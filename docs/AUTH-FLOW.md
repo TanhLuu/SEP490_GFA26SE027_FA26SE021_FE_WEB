@@ -325,4 +325,4 @@ optional login `device` member.
 | Variable | Purpose |
 |----------|---------|
 | `VITE_API_GATEWAY_URL` | Gateway origin; empty = same origin (dev proxy or reverse proxy) |
-| `VITE_DEV_GATEWAY_PROXY_TARGET` | Dev only: Vite proxies `/iam` to this Gateway origin (local default `http://localhost:5000`) |
+| `VITE_DEV_GATEWAY_PROXY_TARGET` | Dev only: Vite proxies `/iam` to this Gateway origin; when unset, `vite dev` uses `https://localhost:5000` |

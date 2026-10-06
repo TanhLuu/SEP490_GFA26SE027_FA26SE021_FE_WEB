@@ -4,11 +4,23 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig(({ mode }) => {
+/** Local API Gateway (API-CONVENTIONS: local Gateway on port 5000; the Gateway serves HTTPS). */
+const DEFAULT_DEV_GATEWAY = 'https://localhost:5000';
+
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   // The dev proxy keeps browser calls same-origin, so local development does not depend on
-  // CORS allow-lists in the Gateway/IAM. The target is environment configuration only.
-  const devProxyTarget = env.VITE_DEV_GATEWAY_PROXY_TARGET;
+  // CORS allow-lists in the Gateway/IAM. A fresh clone without `.env.local` still gets a working
+  // proxy in `vite dev`; production builds never use this value.
+  const configuredTarget = env.VITE_DEV_GATEWAY_PROXY_TARGET?.trim();
+  const devProxyTarget =
+    configuredTarget || (command === 'serve' ? DEFAULT_DEV_GATEWAY : undefined);
+  if (command === 'serve' && !configuredTarget && mode !== 'test') {
+    console.warn(
+      `[bizconnect] VITE_DEV_GATEWAY_PROXY_TARGET is not set; proxying /iam to ${DEFAULT_DEV_GATEWAY}. ` +
+        'Set it in .env.local to use another Gateway (see .env.example).',
+    );
+  }
 
   return {
     plugins: [react(), tailwindcss()],
