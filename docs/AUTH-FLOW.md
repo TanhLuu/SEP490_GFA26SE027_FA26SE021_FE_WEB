@@ -3,7 +3,7 @@
 | Attribute | Value |
 |-----------|-------|
 | **Auth product flow** | DEFINED |
-| **Frontend IAM integration** | NOT YET IMPLEMENTED |
+| **Frontend IAM integration** | PHASE 1 IMPLEMENTED (Identity & Access) — see §9 |
 
 > This document is the canonical owner of: Web client-side authentication and
 > session workflow, token lifecycle, route restoration after login, and layout
@@ -194,3 +194,102 @@ Logout must:
 > Feature code (`src/features/`) must NOT directly manipulate authentication
 > tokens or storage. Features consume auth state via hooks provided by the
 > core auth layer.
+
+---
+
+## 9. Implementation — Identity & Access Phase 1
+
+Contract source: IAM controller/DTO source (`services/iam-service`) in the Backend repository,
+because `contracts/openapi/` does not yet contain an IAM specification. All calls go through the
+API Gateway route `/iam/{everything}` (`gateway/ocelot.json`).
+
+### 9.1 IAM endpoints used
+
+| Flow | Method & path (via Gateway) | Auth | Request → Response |
+|------|-----------------------------|------|--------------------|
+| Register | `POST /iam/api/auth/register` | Anonymous | `{email, password, displayName, phone?}` → 201 `{accountId, email, displayName, status}` |
+| Verify email | `POST /iam/api/auth/verify-email` | Anonymous | `{token}` → 204 |
+| Resend verification | `POST /iam/api/auth/resend-verification` | Anonymous | `{email}` → 202 (same answer for any email) |
+| Forgot password | `POST /iam/api/auth/forgot-password` | Anonymous | `{email}` → 202 (same answer for any email) |
+| Reset password | `POST /iam/api/auth/reset-password` | Anonymous | `{token, newPassword}` → 204; IAM revokes all sessions |
+| Login | `POST /iam/api/auth/login` | Anonymous | `{email, password}` → 200 token pair **or** 200 `{authenticationStatus, mfaChallengeToken, challengeExpiresAt, availableMethods}` |
+| MFA verify | `POST /iam/api/auth/mfa/verify` | Challenge token | `{challengeToken, code}` → token pair |
+| MFA recovery | `POST /iam/api/auth/mfa/recovery` | Challenge token | `{challengeToken, recoveryCode}` → token pair |
+| Mandatory MFA enrollment | `POST /iam/api/auth/mfa/enroll/totp/setup`, `…/confirm` | Challenge token | setup `{challengeToken}` → `{factorId, manualKey, otpauthUri, …}`; confirm `{challengeToken, factorId, code}` → `{tokens, recoveryCodes}` |
+| Refresh | `POST /iam/api/auth/refresh` | Anonymous | `{refreshToken}` → rotated token pair |
+| Logout / logout all | `POST /iam/api/auth/logout`, `…/logout-all` | Bearer | → 204 |
+| Current account | `GET /iam/api/accounts/me` | Bearer | → `{accountId, email, displayName, phone, status, emailVerifiedAt, createdAt, updatedAt}` |
+| Platform role | `GET /iam/api/accounts/me/permissions?scopeType=PLATFORM` | Bearer | → `{scopeType, scopeId, roles[{code,type}], permissions[], mfaVerified}` |
+
+IAM rejects unknown JSON members, so request bodies contain exactly these fields (the registration
+password confirmation is client-only). Token pair = `{accessToken, refreshToken, tokenType,
+accessTokenExpiresAt, refreshTokenExpiresAt, sessionId}`; the access token lives 15 minutes and
+refresh tokens rotate on every use (reuse revokes the whole session).
+
+### 9.2 Session and storage policy (Web)
+
+IAM returns both tokens in JSON; there is no HttpOnly-cookie flow.
+
+| Material | Storage | Reason |
+|----------|---------|--------|
+| Access token | Memory only (`core/auth/tokenStore.ts`) | Never persisted; expires in 15 minutes |
+| Refresh token + expiry + session ID | `sessionStorage` key `bizconnect.iam.session` | Tab-scoped, cleared when the tab closes, never in `localStorage`; enables reload restoration |
+| MFA challenge token, TOTP seed, recovery codes | Component/session memory only | Never stored, logged or put in a URL |
+| Password | Never stored | Cleared from the form after a failed login |
+
+Session restoration: on start, `AuthSession.bootstrap()` performs one refresh with the stored token,
+then loads `/accounts/me` and the PLATFORM-scope roles. Refresh is single-flight because concurrent
+refreshes would trip IAM reuse detection. A rejected refresh clears the session; a network failure
+keeps the token for a later retry. Known limitation: duplicating a browser tab copies
+`sessionStorage`, and the two tabs' refreshes then revoke each other's session.
+
+### 9.3 Route guards and surface resolution
+
+| Guard (`app/router/guards.tsx`) | Behavior |
+|-----------------------------------|----------|
+| `RequireAuth` | Guest → `/login`, preserving the target route in router state; restored after login (same-app paths only). |
+| `GuestOnly` | `/login`, `/login/mfa`, `/register`, `/forgot-password`: an authenticated user continues to the restored target or their surface. |
+| Public | `/verify-email`, `/reset-password` (email-link targets) work with or without a session. Their `?token=` is read into memory and removed from the URL. |
+| `RequireSystemRole` | Wrong surface → 403 state with a way back. |
+
+Surface resolution (`app/router/landing.ts`) uses only the IAM-reported SYSTEM role:
+`SUPER_ADMIN` (from PLATFORM scope) → `/admin` (`SuperAdminLayout` placeholder); every other account
+→ `/account`. `ASSOCIATION_ADMIN` and `BUSINESS_OWNER` cannot be resolved yet (see 9.6).
+
+### 9.4 Error handling
+
+`core/api/httpClient.ts` converts every failure to `AppError` (`core/errors`), reading only the
+ProblemDetails `code` and `correlationId`. Auth pages map IAM codes (for example
+`INVALID_CREDENTIALS`, `EMAIL_VERIFICATION_REQUIRED`, `ACCOUNT_LOCKED`, `ACCOUNT_TEMPORARILY_LOCKED`,
+`EMAIL_ALREADY_REGISTERED`, `PASSWORD_*`, `INVALID_ACTION_TOKEN`, `MFA_*`, `RATE_LIMITED`) to
+Vietnamese copy in `features/auth/model/authErrorMessages.ts`, inline on the field when the code
+names one. Raw bodies, status codes and stack traces are never shown.
+
+### 9.5 Implemented and deferred flows
+
+Implemented: registration, email verification (link or pasted token) and resend, login, MFA
+verification (TOTP or recovery code), mandatory TOTP enrollment at login (QR rendered locally +
+manual key + recovery codes), forgot/reset password, logout and logout-all, session restoration,
+read-only current account page, role-aware entry.
+
+Deferred to the Account capability: profile update (`PATCH /api/accounts/me`), change password,
+session/device management, self-service MFA management (`/api/accounts/me/mfa/*`). Not sent: the
+optional login `device` member.
+
+### 9.6 Backend contract gaps
+
+- **No current-account role/scope lookup.** IAM evaluates roles per scope and only PLATFORM needs no
+  scope ID. Tenant and company IDs are owned by Platform/Company services, so the Web client cannot
+  route `ASSOCIATION_ADMIN` or `BUSINESS_OWNER` to their layouts yet.
+- **No email delivery and no defined link format.** IAM's account-action sender is not configured
+  and does not define the Web URL for verification/reset links. The Web client accepts
+  `/verify-email?token=…` and `/reset-password?token=…` as well as pasted tokens.
+- **No CORS on the Gateway.** Local development uses the Vite proxy (`VITE_DEV_GATEWAY_PROXY_TARGET`);
+  a deployed Web origin needs same-origin hosting or Gateway CORS.
+
+### 9.7 Configuration
+
+| Variable | Purpose |
+|----------|---------|
+| `VITE_API_GATEWAY_URL` | Gateway origin; empty = same origin (dev proxy or reverse proxy) |
+| `VITE_DEV_GATEWAY_PROXY_TARGET` | Dev only: Vite proxies `/iam` to this Gateway origin (local default `http://localhost:5000`) |

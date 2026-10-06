@@ -32,10 +32,17 @@ Trade Promotion in Enterprise Associations in Ho Chi Minh City.
 
 ## Current State
 
-**Structure and governance baseline only.**
+**Initialized (React + Vite + TypeScript + TailwindCSS). Identity & Access phase 1 implemented.**
 
-The Web application has **NOT** yet been initialized or implemented from this baseline.
-No React, Vite, TypeScript, or Tailwind source exists in this repository at this time.
+Only authentication/account foundations exist; no other business feature is implemented yet.
+See [docs/AUTH-FLOW.md §9](docs/AUTH-FLOW.md) for the IAM integration and configuration.
+
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Vite dev server (copy `.env.example` to `.env.local` first) |
+| `npm run typecheck` / `npm run lint` / `npm run format:check` | Static checks |
+| `npm test` | Vitest suite (no backend calls) |
+| `npm run build` | Production build |
 
 ---
 

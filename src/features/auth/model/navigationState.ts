@@ -1,0 +1,25 @@
+import { readRedirectTarget } from '@/core/auth';
+
+/** One-shot notices shown on the login page after another auth flow completes. */
+export type LoginNotice = 'registered' | 'email_verified' | 'password_reset';
+
+export interface AuthNavigationState {
+  /** Protected path to restore after login (see core/auth redirectState). */
+  from?: string;
+  notice?: LoginNotice;
+  /** Pre-fills an email field. Router state lives in memory/history only, never in the URL. */
+  email?: string;
+}
+
+const NOTICES: readonly LoginNotice[] = ['registered', 'email_verified', 'password_reset'];
+
+export function readAuthNavigationState(state: unknown): AuthNavigationState {
+  if (state === null || typeof state !== 'object') return {};
+  const record = state as Record<string, unknown>;
+  const notice = NOTICES.find((value) => value === record.notice);
+  return {
+    from: readRedirectTarget(state) ?? undefined,
+    notice,
+    email: typeof record.email === 'string' ? record.email : undefined,
+  };
+}

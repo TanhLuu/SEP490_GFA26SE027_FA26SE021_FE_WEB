@@ -1,0 +1,74 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { renderApp } from '@tests/helpers/renderApp';
+import { problem } from '@tests/mocks/iamFixtures';
+import { installIamServer } from '@tests/mocks/iamServer';
+
+const STRONG_PASSWORD = 'Sample#Pass2026';
+
+async function fillRegistration(user: ReturnType<typeof renderApp>['user'], email: string) {
+  await user.type(screen.getByLabelText(/Họ và tên/), '  Trần Thị Bình  ');
+  await user.type(screen.getByLabelText(/^Email/), email);
+  await user.type(screen.getByLabelText(/^Mật khẩu/), STRONG_PASSWORD);
+  await user.type(screen.getByLabelText(/Nhập lại mật khẩu/), STRONG_PASSWORD);
+}
+
+describe('Account registration', () => {
+  it('blocks submission and explains each invalid field without calling IAM', async () => {
+    const server = installIamServer();
+    const { user } = renderApp('/register');
+
+    await user.type(await screen.findByLabelText(/^Mật khẩu/), 'short');
+    await user.type(screen.getByLabelText(/Nhập lại mật khẩu/), 'different');
+    await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+
+    expect(screen.getByText('Vui lòng nhập họ và tên.')).toBeInTheDocument();
+    expect(screen.getByText('Vui lòng nhập email.')).toBeInTheDocument();
+    expect(screen.getByText('Mật khẩu chưa đáp ứng đủ yêu cầu bên dưới.')).toBeInTheDocument();
+    expect(screen.getByText('Mật khẩu nhập lại không khớp.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Họ và tên/)).toHaveAttribute('aria-invalid', 'true');
+    expect(server.requests).toHaveLength(0);
+  });
+
+  it('sends exactly the IAM RegisterRequest fields, normalized, and shows the verification step', async () => {
+    const server = installIamServer({
+      'POST /iam/api/auth/register': () => ({
+        status: 201,
+        body: {
+          accountId: 'a1',
+          email: 'binh@example.com',
+          displayName: 'Trần Thị Bình',
+          status: 'PENDING_VERIFICATION',
+        },
+      }),
+    });
+    const { user } = renderApp('/register');
+
+    await fillRegistration(user, '  Binh@Example.COM ');
+    await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+
+    expect(await screen.findByText('Tài khoản đã được tạo')).toBeInTheDocument();
+    const [request] = server.callsTo('POST /iam/api/auth/register');
+    // confirmPassword is client-only: IAM rejects unknown JSON members.
+    expect(request?.body).toEqual({
+      email: 'binh@example.com',
+      password: STRONG_PASSWORD,
+      displayName: 'Trần Thị Bình',
+      phone: null,
+    });
+  });
+
+  it('maps an IAM conflict onto the email field and keeps the entered values', async () => {
+    installIamServer({
+      'POST /iam/api/auth/register': () => problem(409, 'EMAIL_ALREADY_REGISTERED'),
+    });
+    const { user } = renderApp('/register');
+
+    await fillRegistration(user, 'taken@example.com');
+    await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+
+    expect(await screen.findByText('Email này đã được sử dụng để đăng ký.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Email/)).toHaveValue('taken@example.com');
+    expect(screen.getByLabelText(/Họ và tên/)).toHaveValue('  Trần Thị Bình  ');
+  });
+});
