@@ -1,5 +1,5 @@
+import { Icon } from '@/shared/ui';
 import { CAPABILITIES, LANDING_SECTIONS } from '../model/landingContent';
-import { LandingIcon } from './LandingIcon';
 import { SectionHeading } from './SectionHeading';
 
 export function CapabilitiesSection() {
@@ -24,7 +24,7 @@ export function CapabilitiesSection() {
               className="rounded-lg border border-border bg-surface p-6 shadow-card"
             >
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-primary-subtle text-primary">
-                <LandingIcon name={capability.icon} />
+                <Icon name={capability.icon} />
               </span>
               <h3 className="mt-4 text-title text-fg">{capability.title}</h3>
               <p className="mt-2 text-body text-fg-secondary">{capability.description}</p>

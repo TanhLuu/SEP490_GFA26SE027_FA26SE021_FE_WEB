@@ -1,8 +1,8 @@
+import { Icon, type IconName } from '@/shared/ui';
 import { LANDING_SECTIONS } from '../model/landingContent';
 import { LandingActions } from './LandingActions';
-import { LandingIcon, type LandingIconName } from './LandingIcon';
 
-const HUB_NODES: readonly { icon: LandingIconName; label: string; position: string }[] = [
+const HUB_NODES: readonly { icon: IconName; label: string; position: string }[] = [
   { icon: 'association', label: 'Hiệp hội', position: 'left-1/2 top-0 -translate-x-1/2' },
   { icon: 'members', label: 'Hội viên', position: 'right-0 top-1/2 -translate-y-1/2' },
   { icon: 'network', label: 'Kết nối B2B', position: 'bottom-0 left-1/2 -translate-x-1/2' },
@@ -44,7 +44,7 @@ function ConnectionHub() {
           className={`absolute flex items-center gap-2 rounded-pill border border-border bg-surface px-3 py-2 text-caption font-semibold text-fg shadow-card sm:text-body ${node.position}`}
         >
           <span className="text-primary">
-            <LandingIcon name={node.icon} className="h-4 w-4" />
+            <Icon name={node.icon} className="h-4 w-4" />
           </span>
           {node.label}
         </div>
@@ -59,9 +59,14 @@ export function HeroSection() {
     <section
       id={LANDING_SECTIONS.about}
       aria-labelledby={headingId}
-      className="scroll-mt-20 border-b border-border bg-surface"
+      className="relative scroll-mt-20 overflow-hidden border-b border-border bg-surface"
     >
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 md:px-6 md:py-20 lg:grid-cols-2 lg:px-8 lg:py-24">
+      {/* Faint dot grid fading downwards: texture without a decorative gradient. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--bc-color-border-strong)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]"
+      />
+      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 md:px-6 md:py-20 lg:grid-cols-2 lg:px-8 lg:py-24">
         <div>
           <p className="inline-flex rounded-pill bg-primary-subtle px-3 py-1 text-caption font-semibold text-primary">
             Nền tảng đa hiệp hội ứng dụng AI
@@ -78,7 +83,9 @@ export function HeroSection() {
             <LandingActions />
           </div>
         </div>
-        <ConnectionHub />
+        <div className="rounded-xl border border-border bg-page/80 p-6 shadow-overlay sm:p-10">
+          <ConnectionHub />
+        </div>
       </div>
     </section>
   );

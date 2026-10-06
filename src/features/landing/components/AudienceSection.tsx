@@ -1,5 +1,5 @@
+import { Icon } from '@/shared/ui';
 import { AUDIENCES, LANDING_SECTIONS } from '../model/landingContent';
-import { LandingIcon } from './LandingIcon';
 import { SectionHeading } from './SectionHeading';
 
 export function AudienceSection() {
@@ -25,7 +25,7 @@ export function AudienceSection() {
             >
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-primary-subtle text-primary">
-                  <LandingIcon name={audience.icon} />
+                  <Icon name={audience.icon} />
                 </span>
                 <div>
                   <h3 className="text-title text-fg">{audience.title}</h3>

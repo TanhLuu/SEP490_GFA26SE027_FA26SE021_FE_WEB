@@ -1,4 +1,4 @@
-import type { LandingIconName } from '../components/LandingIcon';
+import type { IconName } from '@/shared/ui';
 
 /**
  * Public product copy. Describes BizConnect's product scope and direction only: no customer counts,
@@ -20,7 +20,7 @@ export const LANDING_NAV = [
 ] as const;
 
 export interface Capability {
-  icon: LandingIconName;
+  icon: IconName;
   title: string;
   description: string;
 }
@@ -70,7 +70,7 @@ export const JOURNEY_STEPS = [
 ] as const;
 
 export interface Audience {
-  icon: LandingIconName;
+  icon: IconName;
   title: string;
   /** SYSTEM role name, shown as a small reference label. */
   role: string;

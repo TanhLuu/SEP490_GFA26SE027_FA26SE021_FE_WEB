@@ -1,5 +1,6 @@
 export { Alert, type AlertProps, type AlertTone } from './Alert';
 export { BrandMark } from './BrandMark';
+export { Icon, type IconName } from './Icon';
 export { Button, type ButtonProps } from './Button';
 export { buttonClassName, type ButtonVariant } from './buttonStyles';
 export { PasswordField, type PasswordFieldProps } from './PasswordField';

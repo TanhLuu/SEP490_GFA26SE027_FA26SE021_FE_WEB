@@ -19,7 +19,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={id} className="text-body font-medium text-fg">
+      <label htmlFor={id} className="text-body font-medium text-fg-secondary">
         {label}
         {required ? (
           <span className="text-danger" aria-hidden="true">
@@ -30,9 +30,10 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
       </label>
       <div
         className={[
-          'flex items-center rounded-sm border bg-surface transition-colors',
-          'focus-within:ring-2 focus-within:ring-focus',
-          error ? 'border-danger' : 'border-border-strong',
+          'flex items-center rounded-sm border bg-surface shadow-card transition-colors',
+          'focus-within:border-primary focus-within:ring-2 focus-within:ring-focus',
+          'has-[:disabled]:bg-subtle has-[:disabled]:text-fg-muted',
+          error ? 'border-danger' : 'border-border-strong hover:border-fg-placeholder',
         ].join(' ')}
       >
         <input
@@ -41,7 +42,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className="min-h-11 w-full min-w-0 flex-1 rounded-sm bg-transparent px-3 text-body-lg text-fg placeholder:text-fg-placeholder focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+          className="min-h-11 w-full min-w-0 flex-1 rounded-sm bg-transparent px-3 text-body-lg text-fg placeholder:text-fg-placeholder focus:outline-none disabled:cursor-not-allowed focus-visible:ring-0 focus-visible:ring-offset-0"
           {...inputProps}
         />
         {trailing}

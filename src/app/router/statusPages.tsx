@@ -1,14 +1,15 @@
 import { Link } from 'react-router';
-import { StatusPanel, TEXT_LINK_CLASS } from '@/shared/ui';
+import { buttonClassName, StatusPanel } from '@/shared/ui';
 
 export function NotFoundPage() {
   return (
     <StatusPanel
+      icon="compass"
       eyebrow="404"
       title="Không tìm thấy trang"
       description="Đường dẫn không tồn tại hoặc đã được thay đổi."
       actions={
-        <Link to="/" className={TEXT_LINK_CLASS}>
+        <Link to="/" className={buttonClassName('outline')}>
           Về trang chính
         </Link>
       }
@@ -21,9 +22,10 @@ export function RouteErrorPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-page px-4">
       <StatusPanel
+        icon="shield"
         title="Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau."
         actions={
-          <a href="/" className={TEXT_LINK_CLASS}>
+          <a href="/" className={buttonClassName('outline')}>
             Tải lại ứng dụng
           </a>
         }
@@ -39,6 +41,7 @@ export function RouteErrorPage() {
 export function AreaHomePlaceholder({ title }: { title: string }) {
   return (
     <StatusPanel
+      icon="layout"
       title={title}
       description="Các chức năng của khu vực này sẽ được bổ sung trong các bản cập nhật tiếp theo."
     />

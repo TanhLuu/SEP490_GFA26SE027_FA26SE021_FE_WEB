@@ -3,7 +3,7 @@ import { Link, Outlet } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
 import { accountPaths } from '@/features/account';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
-import { BrandMark, Button, TEXT_LINK_CLASS } from '@/shared/ui';
+import { BrandMark, Button, Icon } from '@/shared/ui';
 
 export interface ApplicationShellProps {
   /** Visible name of the application area, also used as the landmark label. */
@@ -33,7 +33,7 @@ export function ApplicationShell({ areaLabel }: ApplicationShellProps) {
       >
         Bỏ qua đến nội dung chính
       </a>
-      <header className="border-b border-border bg-surface">
+      <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur">
         <div className="mx-auto flex min-h-16 w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 md:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <Link
@@ -48,10 +48,17 @@ export function ApplicationShell({ areaLabel }: ApplicationShellProps) {
             </span>
           </div>
           <nav aria-label="Tài khoản" className="flex items-center gap-4">
-            <Link to={accountPaths.home} className={TEXT_LINK_CLASS}>
-              {account?.displayName || 'Tài khoản'}
+            <Link
+              to={accountPaths.home}
+              className="inline-flex min-h-11 max-w-[14rem] items-center gap-2 rounded-md px-2 text-body font-medium text-fg hover:bg-subtle"
+            >
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-primary-subtle text-primary">
+                <Icon name="user" className="h-4 w-4" />
+              </span>
+              <span className="truncate">{account?.displayName || 'Tài khoản'}</span>
             </Link>
-            <Button variant="outline" loading={signingOut} onClick={() => void signOut()}>
+            <Button variant="ghost" loading={signingOut} onClick={() => void signOut()}>
+              {signingOut ? null : <Icon name="logout" className="h-4 w-4" />}
               Đăng xuất
             </Button>
           </nav>

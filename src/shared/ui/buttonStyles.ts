@@ -4,9 +4,11 @@ export const BUTTON_BASE_CLASSES =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-button transition-colors';
 
 export const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-fg-on-action hover:bg-primary-hover active:bg-primary-pressed',
+  primary:
+    'bg-primary text-fg-on-action shadow-card hover:bg-primary-hover active:bg-primary-pressed',
   secondary: 'bg-secondary text-secondary-fg hover:bg-border',
-  outline: 'border border-border-strong bg-surface text-fg hover:bg-subtle',
+  outline:
+    'border border-border-strong bg-surface text-fg shadow-card hover:border-fg-placeholder hover:bg-subtle',
   ghost: 'bg-transparent text-primary hover:bg-primary-subtle',
   danger: 'bg-danger text-fg-on-action hover:opacity-90',
 };

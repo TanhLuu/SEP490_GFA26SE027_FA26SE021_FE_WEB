@@ -52,6 +52,7 @@ export function RequireSystemRole({ role }: { role: SystemRole }) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-page px-4">
         <StatusPanel
+          icon="lock"
           eyebrow="403"
           title="Bạn không có quyền truy cập trang này."
           description="Khu vực này không thuộc phạm vi tài khoản của bạn."

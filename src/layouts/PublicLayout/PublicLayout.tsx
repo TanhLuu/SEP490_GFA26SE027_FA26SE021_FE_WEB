@@ -21,7 +21,7 @@ export function PublicLayout() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex flex-1 items-start justify-center px-4 py-8 focus:outline-none md:px-6 md:py-12 lg:px-8"
+        className="flex flex-1 items-start justify-center px-4 py-8 focus:outline-none md:px-6 md:py-12 lg:items-center lg:px-8"
       >
         <Outlet />
       </main>

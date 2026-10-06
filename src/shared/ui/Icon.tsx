@@ -1,4 +1,5 @@
-// Inline line icons (24px grid, stroke = currentColor) so the landing page needs no icon library.
+// BizConnect icon set: inline line icons (24px grid, stroke = currentColor). One set for the whole
+// app keeps stroke weight and style consistent without adding an icon library.
 const PATHS = {
   association: (
     <>
@@ -56,15 +57,59 @@ const PATHS = {
       <path d="M3 13h18" />
     </>
   ),
+  shield: (
+    <>
+      <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" />
+      <path d="M9 12l2 2 4-4" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="4" y="10" width="16" height="11" rx="2" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+    </>
+  ),
+  layout: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 9h18M9 9v11" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7l9 6 9-6" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+      <path d="M10 16l-4-4 4-4M6 12h10" />
+    </>
+  ),
 } as const;
 
-export type LandingIconName = keyof typeof PATHS;
+export type IconName = keyof typeof PATHS;
 
-export function LandingIcon({
+export function Icon({
   name,
   className = 'h-6 w-6',
 }: {
-  name: LandingIconName;
+  name: IconName;
+  /** Size/color utilities; defaults to 24px. The icon is always decorative (aria-hidden). */
   className?: string;
 }) {
   return (

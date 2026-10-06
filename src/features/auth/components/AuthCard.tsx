@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { AuthBrandPanel } from './AuthBrandPanel';
 
 export interface AuthCardProps {
   title: string;
@@ -7,23 +8,27 @@ export interface AuthCardProps {
   footer?: ReactNode;
 }
 
+/**
+ * Frame for every auth step: a single focused card on small screens, a two-column card with the
+ * BizConnect brand panel from `lg` up.
+ */
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   const headingId = useId();
   return (
-    <section
-      aria-labelledby={headingId}
-      className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-card sm:p-8"
-    >
-      <h1 id={headingId} className="text-h2 text-fg">
-        {title}
-      </h1>
-      {description ? <p className="mt-2 text-body text-fg-secondary">{description}</p> : null}
-      <div className="mt-6">{children}</div>
-      {footer ? (
-        <div className="mt-6 border-t border-border pt-4 text-center text-body text-fg-secondary">
-          {footer}
-        </div>
-      ) : null}
-    </section>
+    <div className="grid w-full max-w-md overflow-hidden rounded-xl border border-border bg-surface shadow-card lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:shadow-overlay">
+      <AuthBrandPanel />
+      <section aria-labelledby={headingId} className="p-6 sm:p-10 lg:px-14 lg:py-12">
+        <h1 id={headingId} className="text-h2 text-fg">
+          {title}
+        </h1>
+        {description ? <p className="mt-2 text-body text-fg-secondary">{description}</p> : null}
+        <div className="mt-8">{children}</div>
+        {footer ? (
+          <div className="mt-8 border-t border-border pt-5 text-center text-body text-fg-secondary">
+            {footer}
+          </div>
+        ) : null}
+      </section>
+    </div>
   );
 }
