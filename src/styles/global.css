@@ -24,6 +24,11 @@
   --text-display: 2rem;
   --text-display--line-height: 2.5rem;
   --text-display--font-weight: 700;
+  /* Landing hero only (DESIGN-SYSTEM §5 "Hero"). */
+  --text-hero: 3.25rem;
+  --text-hero--line-height: 3.75rem;
+  --text-hero--font-weight: 700;
+  --text-hero--letter-spacing: -0.025em;
   --text-h1: 1.75rem;
   --text-h1--line-height: 2.25rem;
   --text-h1--font-weight: 700;
@@ -69,6 +74,11 @@
   --color-warning: var(--bc-color-warning);
   --color-danger: var(--bc-color-danger);
   --color-info: var(--bc-color-info);
+  --color-inverse: var(--bc-color-bg-inverse);
+  --color-inverse-raised: var(--bc-color-bg-inverse-raised);
+  --color-border-inverse: var(--bc-color-border-inverse);
+  --color-fg-inverse: var(--bc-color-text-inverse);
+  --color-fg-inverse-muted: var(--bc-color-text-inverse-muted);
   --color-transparent: transparent;
 }
 

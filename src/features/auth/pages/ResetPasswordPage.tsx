@@ -18,6 +18,8 @@ import {
   type FieldErrors,
 } from '../model/validation';
 
+const PASSWORD_RULES_ID = 'reset-password-rules';
+
 type ResetField = 'token' | 'password' | 'confirmPassword';
 
 export function ResetPasswordPage() {
@@ -107,28 +109,33 @@ export function ResetPasswordPage() {
             hint="Mã có trong email đặt lại mật khẩu."
           />
         )}
-        <PasswordField
-          label="Mật khẩu mới"
-          name="newPassword"
-          autoComplete="new-password"
-          autoFocus={Boolean(tokenFromLink)}
-          required
-          maxLength={128}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={fieldErrors.password}
-          hint={<PasswordRequirements password={password} />}
-        />
-        <PasswordField
-          label="Nhập lại mật khẩu mới"
-          name="confirmPassword"
-          autoComplete="new-password"
-          required
-          maxLength={128}
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-          error={fieldErrors.confirmPassword}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <PasswordField
+            label="Mật khẩu mới"
+            name="newPassword"
+            autoComplete="new-password"
+            autoFocus={Boolean(tokenFromLink)}
+            required
+            maxLength={128}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={fieldErrors.password}
+            aria-describedby={PASSWORD_RULES_ID}
+          />
+          <PasswordField
+            label="Nhập lại mật khẩu mới"
+            name="confirmPassword"
+            autoComplete="new-password"
+            required
+            maxLength={128}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            error={fieldErrors.confirmPassword}
+          />
+          <div className="sm:col-span-2">
+            <PasswordRequirements id={PASSWORD_RULES_ID} password={password} />
+          </div>
+        </div>
         <Button type="submit" loading={pending} fullWidth>
           {pending ? 'Đang cập nhật…' : 'Đặt lại mật khẩu'}
         </Button>

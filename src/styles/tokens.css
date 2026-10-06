@@ -56,4 +56,11 @@
   --bc-color-warning: var(--bc-amber-600);
   --bc-color-danger: var(--bc-red-600);
   --bc-color-info: var(--bc-sky-600);
+
+  /* Semantic — inverse (dark brand surfaces: landing hero, auth brand panel, final CTA) */
+  --bc-color-bg-inverse: var(--bc-slate-900);
+  --bc-color-bg-inverse-raised: var(--bc-slate-800);
+  --bc-color-border-inverse: var(--bc-slate-700);
+  --bc-color-text-inverse: var(--bc-white);
+  --bc-color-text-inverse-muted: var(--bc-slate-300);
 }

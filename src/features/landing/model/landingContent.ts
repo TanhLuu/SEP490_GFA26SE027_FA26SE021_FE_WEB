@@ -23,6 +23,8 @@ export interface Capability {
   icon: IconName;
   title: string;
   description: string;
+  /** Bento cell width on large screens. */
+  wide?: boolean;
 }
 
 export const CAPABILITIES: readonly Capability[] = [
@@ -31,6 +33,7 @@ export const CAPABILITIES: readonly Capability[] = [
     title: 'Quản lý hiệp hội',
     description:
       'Thiết lập hồ sơ, cấu hình và đội ngũ vận hành cho từng hiệp hội trên cùng một nền tảng.',
+    wide: true,
   },
   {
     icon: 'members',
@@ -47,6 +50,7 @@ export const CAPABILITIES: readonly Capability[] = [
     title: 'Kết nối B2B',
     description:
       'Giúp doanh nghiệp tìm kiếm đối tác và mở rộng cơ hội giao thương trong mạng lưới hiệp hội.',
+    wide: true,
   },
   {
     icon: 'ai',
@@ -58,6 +62,7 @@ export const CAPABILITIES: readonly Capability[] = [
     icon: 'payments',
     title: 'Thanh toán & vận hành',
     description: 'Quản lý hội phí, phí sự kiện, thông báo và các nghiệp vụ vận hành hằng ngày.',
+    wide: true,
   },
 ];
 
@@ -104,3 +109,23 @@ export const AUDIENCES: readonly Audience[] = [
     channels: 'Sử dụng trên Web và ứng dụng di động',
   },
 ];
+
+/** Product principles shown under the hero: true of the platform design, not usage metrics. */
+export const PRINCIPLES: readonly { icon: IconName; title: string; description: string }[] = [
+  { icon: 'association', title: 'Đa hiệp hội', description: 'Mỗi hiệp hội có không gian riêng' },
+  { icon: 'layout', title: 'Đúng vai trò', description: 'Giao diện theo từng vai trò' },
+  { icon: 'shield', title: 'Bảo mật', description: 'Xác thực hai lớp cho quản trị' },
+  { icon: 'ai', title: 'AI hỗ trợ', description: 'Trợ lý cho hoạt động hiệp hội' },
+];
+
+/** Hero composition: the three application areas BizConnect provides. */
+export const AREA_PREVIEWS: readonly { icon: IconName; title: string; tags: readonly string[] }[] =
+  [
+    { icon: 'platform', title: 'Quản trị nền tảng', tags: ['Hiệp hội', 'Cấu hình'] },
+    {
+      icon: 'association',
+      title: 'Quản trị hiệp hội',
+      tags: ['Hội viên', 'Sự kiện', 'Truyền thông'],
+    },
+    { icon: 'business', title: 'Doanh nghiệp', tags: ['Sự kiện', 'Kết nối B2B'] },
+  ];

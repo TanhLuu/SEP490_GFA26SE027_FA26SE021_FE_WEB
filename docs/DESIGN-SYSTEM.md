@@ -129,6 +129,19 @@ configuration and runtime CSS files are NOT yet created.
 | Muted text | `#64748B` (slate-500) |
 | Border | `#E2E8F0` (slate-200) |
 
+### Inverse Surface Tokens
+
+Dark brand surfaces (landing hero, auth brand panel, closing call to action). Used sparingly to
+give marketing and sign-in screens a premium contrast; application screens stay light.
+
+| Semantic Token | Value |
+|----------------|-------|
+| Inverse background | `#0F172A` (slate-900) |
+| Inverse raised surface | `#1E293B` (slate-800) |
+| Inverse border | `#334155` (slate-700) |
+| Inverse text | `#FFFFFF` |
+| Inverse muted text | `#CBD5E1` (slate-300) |
+
 ### Color as Status
 
 Color must **never** be the only signal conveying status or meaning.
@@ -159,6 +172,7 @@ Inter must support **Vietnamese characters** (full diacritic coverage).
 
 | Style | Size (px) | Line Height (px) | Weight |
 |-------|-----------|------------------|--------|
+| Hero (landing only) | 52 | 60 | 700 (tracking -0.025em) |
 | Display | 32 | 40 | 700 |
 | H1 | 28 | 36 | 700 |
 | H2 | 24 | 32 | 600 |

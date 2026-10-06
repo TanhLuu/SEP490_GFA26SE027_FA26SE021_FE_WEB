@@ -15,16 +15,16 @@ export interface AuthCardProps {
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   const headingId = useId();
   return (
-    <div className="grid w-full max-w-md overflow-hidden rounded-xl border border-border bg-surface shadow-card lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:shadow-overlay">
+    <div className="grid w-full max-w-md overflow-hidden rounded-xl border border-border bg-surface shadow-card sm:max-w-xl lg:max-w-5xl lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:shadow-overlay">
       <AuthBrandPanel />
-      <section aria-labelledby={headingId} className="p-6 sm:p-10 lg:px-14 lg:py-12">
+      <section aria-labelledby={headingId} className="p-6 sm:p-10 lg:px-12 lg:py-10">
         <h1 id={headingId} className="text-h2 text-fg">
           {title}
         </h1>
         {description ? <p className="mt-2 text-body text-fg-secondary">{description}</p> : null}
-        <div className="mt-8">{children}</div>
+        <div className="mt-6">{children}</div>
         {footer ? (
-          <div className="mt-8 border-t border-border pt-5 text-center text-body text-fg-secondary">
+          <div className="mt-6 border-t border-border pt-5 text-center text-body text-fg-secondary">
             {footer}
           </div>
         ) : null}

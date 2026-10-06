@@ -5,6 +5,7 @@ import { HeroSection } from '../components/HeroSection';
 import { JourneySection } from '../components/JourneySection';
 import { LandingFooter } from '../components/LandingFooter';
 import { LandingHeader } from '../components/LandingHeader';
+import { PrinciplesStrip } from '../components/PrinciplesStrip';
 
 /**
  * Public BizConnect introduction at `/`. Full-width marketing composition with its own header/footer;
@@ -22,6 +23,7 @@ export function LandingPage() {
       <LandingHeader />
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <HeroSection />
+        <PrinciplesStrip />
         <CapabilitiesSection />
         <JourneySection />
         <AudienceSection />

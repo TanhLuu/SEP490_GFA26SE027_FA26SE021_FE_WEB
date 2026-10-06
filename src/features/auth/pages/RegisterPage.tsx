@@ -20,6 +20,8 @@ import {
   type FieldErrors,
 } from '../model/validation';
 
+const PASSWORD_RULES_ID = 'register-password-rules';
+
 type RegisterField = 'displayName' | 'email' | 'phone' | 'password' | 'confirmPassword';
 
 interface RegisterValues {
@@ -140,61 +142,68 @@ export function RegisterPage() {
             {getAuthErrorMessage(formError)}
           </Alert>
         ) : null}
-        <TextField
-          label="Họ và tên"
-          name="displayName"
-          autoComplete="name"
-          autoFocus
-          required
-          maxLength={150}
-          value={values.displayName}
-          onChange={(event) => setField('displayName', event.target.value)}
-          error={fieldErrors.displayName}
-        />
-        <TextField
-          label="Email"
-          type="email"
-          name="email"
-          autoComplete="email"
-          inputMode="email"
-          required
-          value={values.email}
-          onChange={(event) => setField('email', event.target.value)}
-          error={fieldErrors.email}
-        />
-        <TextField
-          label="Số điện thoại"
-          type="tel"
-          name="phone"
-          autoComplete="tel"
-          inputMode="tel"
-          maxLength={30}
-          value={values.phone}
-          onChange={(event) => setField('phone', event.target.value)}
-          error={fieldErrors.phone}
-          hint="Không bắt buộc."
-        />
-        <PasswordField
-          label="Mật khẩu"
-          name="password"
-          autoComplete="new-password"
-          required
-          maxLength={128}
-          value={values.password}
-          onChange={(event) => setField('password', event.target.value)}
-          error={fieldErrors.password}
-          hint={<PasswordRequirements password={values.password} />}
-        />
-        <PasswordField
-          label="Nhập lại mật khẩu"
-          name="confirmPassword"
-          autoComplete="new-password"
-          required
-          maxLength={128}
-          value={values.confirmPassword}
-          onChange={(event) => setField('confirmPassword', event.target.value)}
-          error={fieldErrors.confirmPassword}
-        />
+        {/* Two columns from `sm` keep the form short; order still reads top-to-bottom. */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label="Họ và tên"
+            name="displayName"
+            autoComplete="name"
+            autoFocus
+            required
+            maxLength={150}
+            value={values.displayName}
+            onChange={(event) => setField('displayName', event.target.value)}
+            error={fieldErrors.displayName}
+          />
+          <TextField
+            label="Số điện thoại"
+            type="tel"
+            name="phone"
+            autoComplete="tel"
+            inputMode="tel"
+            maxLength={30}
+            placeholder="Không bắt buộc"
+            value={values.phone}
+            onChange={(event) => setField('phone', event.target.value)}
+            error={fieldErrors.phone}
+          />
+          <TextField
+            className="sm:col-span-2"
+            label="Email"
+            type="email"
+            name="email"
+            autoComplete="email"
+            inputMode="email"
+            required
+            value={values.email}
+            onChange={(event) => setField('email', event.target.value)}
+            error={fieldErrors.email}
+          />
+          <PasswordField
+            label="Mật khẩu"
+            name="password"
+            autoComplete="new-password"
+            required
+            maxLength={128}
+            value={values.password}
+            onChange={(event) => setField('password', event.target.value)}
+            error={fieldErrors.password}
+            aria-describedby={PASSWORD_RULES_ID}
+          />
+          <PasswordField
+            label="Nhập lại mật khẩu"
+            name="confirmPassword"
+            autoComplete="new-password"
+            required
+            maxLength={128}
+            value={values.confirmPassword}
+            onChange={(event) => setField('confirmPassword', event.target.value)}
+            error={fieldErrors.confirmPassword}
+          />
+          <div className="sm:col-span-2">
+            <PasswordRequirements id={PASSWORD_RULES_ID} password={values.password} />
+          </div>
+        </div>
         <Button type="submit" loading={pending} fullWidth>
           {pending ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
         </Button>

@@ -1,54 +1,55 @@
-import { Icon, type IconName } from '@/shared/ui';
-import { LANDING_SECTIONS } from '../model/landingContent';
+import { Icon } from '@/shared/ui';
+import { AREA_PREVIEWS, LANDING_SECTIONS } from '../model/landingContent';
 import { LandingActions } from './LandingActions';
 
-const HUB_NODES: readonly { icon: IconName; label: string; position: string }[] = [
-  { icon: 'association', label: 'Hiệp hội', position: 'left-1/2 top-0 -translate-x-1/2' },
-  { icon: 'members', label: 'Hội viên', position: 'right-0 top-1/2 -translate-y-1/2' },
-  { icon: 'network', label: 'Kết nối B2B', position: 'bottom-0 left-1/2 -translate-x-1/2' },
-  { icon: 'events', label: 'Sự kiện', position: 'left-0 top-1/2 -translate-y-1/2' },
-];
+const STACK_OFFSETS = ['lg:left-0 lg:top-0', 'lg:left-10 lg:top-28', 'lg:left-20 lg:top-56'];
 
-/** Conceptual illustration of BizConnect as the hub; no product screenshots or figures. */
-function ConnectionHub() {
+/**
+ * The three application areas as layered cards: real product structure, no screenshots, metrics
+ * or names. The front card is light so the stack reads clearly on the dark hero.
+ */
+function AreaStack() {
   return (
     <div
       role="img"
-      aria-label="BizConnect kết nối hiệp hội, hội viên, sự kiện và giao thương B2B"
-      className="relative mx-auto aspect-square w-full max-w-sm"
+      aria-label="Ba khu vực làm việc của BizConnect: quản trị nền tảng, quản trị hiệp hội và doanh nghiệp"
+      className="relative mx-auto flex w-full max-w-md flex-col gap-4 lg:block lg:h-[26rem]"
     >
-      <svg
-        viewBox="0 0 100 100"
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full text-border-strong"
-      >
-        <circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" strokeWidth="0.4" />
-        <path
-          d="M50 14V86M14 50H86"
-          stroke="currentColor"
-          strokeWidth="0.4"
-          strokeDasharray="1.5 1.5"
-        />
-      </svg>
-      <div
-        aria-hidden="true"
-        className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-xl bg-primary text-fg-on-action shadow-overlay"
-      >
-        <span className="text-h3">BC</span>
-        <span className="text-caption font-semibold">BizConnect</span>
-      </div>
-      {HUB_NODES.map((node) => (
-        <div
-          key={node.label}
-          aria-hidden="true"
-          className={`absolute flex items-center gap-2 rounded-pill border border-border bg-surface px-3 py-2 text-caption font-semibold text-fg shadow-card sm:text-body ${node.position}`}
-        >
-          <span className="text-primary">
-            <Icon name={node.icon} className="h-4 w-4" />
-          </span>
-          {node.label}
-        </div>
-      ))}
+      {AREA_PREVIEWS.map((area, index) => {
+        const front = index === AREA_PREVIEWS.length - 1;
+        return (
+          <div
+            key={area.title}
+            aria-hidden="true"
+            className={[
+              'rounded-xl border p-5 lg:absolute lg:w-[22rem]',
+              STACK_OFFSETS[index] ?? '',
+              front
+                ? 'border-border bg-surface text-fg shadow-overlay'
+                : 'border-border-inverse bg-inverse-raised text-fg-inverse',
+            ].join(' ')}
+          >
+            <div className="flex items-center gap-3">
+              <span
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-md ${front ? 'bg-primary text-fg-on-action' : 'bg-inverse text-fg-inverse'}`}
+              >
+                <Icon name={area.icon} className="h-5 w-5" />
+              </span>
+              <span className="text-title">{area.title}</span>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {area.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className={`rounded-pill border px-2.5 py-1 text-caption font-medium ${front ? 'border-border text-fg-secondary' : 'border-border-inverse text-fg-inverse-muted'}`}
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -59,33 +60,32 @@ export function HeroSection() {
     <section
       id={LANDING_SECTIONS.about}
       aria-labelledby={headingId}
-      className="relative scroll-mt-20 overflow-hidden border-b border-border bg-surface"
+      className="relative scroll-mt-20 overflow-hidden bg-inverse text-fg-inverse"
     >
-      {/* Faint dot grid fading downwards: texture without a decorative gradient. */}
+      {/* One soft brand-blue glow; the surface stays flat everywhere else. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--bc-color-border-strong)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]"
+        className="pointer-events-none absolute -top-40 right-0 h-[32rem] w-[32rem] rounded-pill bg-primary opacity-20 blur-3xl"
       />
-      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 md:px-6 md:py-20 lg:grid-cols-2 lg:px-8 lg:py-24">
+      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-14 px-4 pt-16 pb-20 md:px-6 md:pt-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-8 lg:pt-24 lg:pb-28">
         <div>
-          <p className="inline-flex rounded-pill bg-primary-subtle px-3 py-1 text-caption font-semibold text-primary">
+          <p className="inline-flex items-center gap-2 rounded-pill border border-border-inverse px-3 py-1 text-caption font-semibold text-fg-inverse-muted">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-pill bg-primary" />
             Nền tảng đa hiệp hội ứng dụng AI
           </p>
-          <h1 id={headingId} className="mt-5 text-h1 text-balance text-fg md:text-display">
+          <h1 id={headingId} className="mt-6 text-h1 text-balance md:text-display lg:text-hero">
             Kết nối doanh nghiệp.
-            <span className="block text-primary">Vận hành hiệp hội thông minh hơn.</span>
+            <span className="block text-fg-inverse-muted">Vận hành hiệp hội thông minh hơn.</span>
           </h1>
-          <p className="mt-5 max-w-xl text-body-lg text-fg-secondary">
+          <p className="mt-6 max-w-xl text-body-lg text-fg-inverse-muted">
             BizConnect đưa quản lý hiệp hội, chăm sóc hội viên, sự kiện, kết nối giao thương B2B và
             các tính năng hỗ trợ bởi AI về một nền tảng thống nhất cho hiệp hội và doanh nghiệp.
           </p>
-          <div className="mt-8">
-            <LandingActions />
+          <div className="mt-10">
+            <LandingActions tone="dark" />
           </div>
         </div>
-        <div className="rounded-xl border border-border bg-page/80 p-6 shadow-overlay sm:p-10">
-          <ConnectionHub />
-        </div>
+        <AreaStack />
       </div>
     </section>
   );
