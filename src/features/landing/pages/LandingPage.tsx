@@ -1,5 +1,6 @@
 import { AudienceSection } from '../components/AudienceSection';
 import { CapabilitiesSection } from '../components/CapabilitiesSection';
+import { FaqSection } from '../components/FaqSection';
 import { FinalCtaSection } from '../components/FinalCtaSection';
 import { HeroSection } from '../components/HeroSection';
 import { JourneySection } from '../components/JourneySection';
@@ -27,6 +28,7 @@ export function LandingPage() {
         <CapabilitiesSection />
         <JourneySection />
         <AudienceSection />
+        <FaqSection />
         <FinalCtaSection />
       </main>
       <LandingFooter />
