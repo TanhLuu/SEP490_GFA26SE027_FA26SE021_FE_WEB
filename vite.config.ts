@@ -31,7 +31,14 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     server: devProxyTarget
-      ? { proxy: { '/iam': { target: devProxyTarget, changeOrigin: true, secure: false } } }
+      ? {
+          proxy: Object.fromEntries(
+            ['/iam', '/company-membership', '/billing-payment'].map((path) => [
+              path,
+              { target: devProxyTarget, changeOrigin: true, secure: false },
+            ]),
+          ),
+        }
       : undefined,
     test: {
       globals: true,
