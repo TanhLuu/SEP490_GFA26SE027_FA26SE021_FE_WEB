@@ -58,8 +58,11 @@ export interface MfaChallenge {
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
-/** Why the user is currently signed out; drives informational notices on the login page. */
-export type SignedOutReason = 'signed_out' | 'session_expired';
+/**
+ * Why the user is currently signed out; drives informational notices on the login page.
+ * `security_changed`: IAM revoked every session after a password/MFA change made by the user.
+ */
+export type SignedOutReason = 'signed_out' | 'session_expired' | 'security_changed';
 
 export interface AuthSnapshot {
   status: AuthStatus;

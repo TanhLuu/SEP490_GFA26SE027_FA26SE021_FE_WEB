@@ -3,6 +3,7 @@ export { BrandMark } from './BrandMark';
 export { Icon, type IconName } from './Icon';
 export { Button, type ButtonProps } from './Button';
 export { buttonClassName, type ButtonVariant } from './buttonStyles';
+export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { PasswordField, type PasswordFieldProps } from './PasswordField';
 export { PageLoader } from './PageLoader';
 export { Spinner, type SpinnerProps } from './Spinner';

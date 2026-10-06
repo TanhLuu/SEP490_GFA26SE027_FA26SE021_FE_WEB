@@ -1,5 +1,11 @@
 import { appConfig } from '@/app/config/env';
-import { AppError, errorFromResponse, isAbortError, normalizeError } from '@/core/errors';
+import {
+  AppError,
+  errorFromResponse,
+  isAbortError,
+  isSessionChallenge,
+  normalizeError,
+} from '@/core/errors';
 
 /**
  * Bridge implemented by core/auth. Keeps the HTTP client free of session/storage knowledge while
@@ -24,8 +30,12 @@ export interface ApiRequestOptions {
   method?: HttpMethod;
   body?: unknown;
   query?: Record<string, string | number | null | undefined>;
-  /** Attach the Bearer access token and apply the refresh-once-on-401 policy. */
+  /**
+   * Attach the Bearer access token. Only a session-challenge 401 (see isSessionChallenge) triggers
+   * one refresh and one retry; business 401s are returned to the caller unchanged.
+   */
   authenticated?: boolean;
+  replayOnUnauthorized?: boolean;
   signal?: AbortSignal;
 }
 
@@ -99,18 +109,25 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     throw new AppError({ category: 'unauthorized', status: 401 });
   }
 
-  let response = await send(url, options, token);
-  if (response.status === 401) {
-    // Retry exactly once with a rotated token; never loop on repeated 401 or on 403.
-    token = await bridge.refreshAccessToken();
-    if (!token) {
-      bridge.onAuthenticationLost();
-      throw await errorFromResponse(response);
-    }
-    response = await send(url, options, token);
-    if (response.status === 401) bridge.onAuthenticationLost();
-  }
+  const response = await send(url, options, token);
+  if (response.ok) return readBody<T>(response);
 
-  if (!response.ok) throw await errorFromResponse(response);
-  return readBody<T>(response);
+  const error = await errorFromResponse(response);
+  // A business 401 (wrong current password, invalid MFA code, …) belongs to the caller: no refresh,
+  // no replay of the request and no sign-out.
+  if (!isSessionChallenge(error)) throw error;
+
+  // Session challenge: rotate once (single-flight in the bridge) and retry exactly once. Never loop.
+  token = await bridge.refreshAccessToken();
+  if (!token) {
+    bridge.onAuthenticationLost();
+    throw error;
+  }
+  if (options.replayOnUnauthorized === false) throw error;
+  const retried = await send(url, options, token);
+  if (retried.ok) return readBody<T>(retried);
+
+  const retryError = await errorFromResponse(retried);
+  if (isSessionChallenge(retryError)) bridge.onAuthenticationLost();
+  throw retryError;
 }

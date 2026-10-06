@@ -1,6 +1,10 @@
 import type { AuthBridge } from '@/core/api';
 import { isAppError } from '@/core/errors';
-import { UNRESOLVED_ACCESS, type AccessContextResolver } from './accessContext';
+import {
+  accessContextFromEffectivePermissions,
+  UNRESOLVED_ACCESS,
+  type AccessContextResolver,
+} from './accessContext';
 import type { IamSessionApi } from './iamSessionApi';
 import type { TokenStore } from './tokenStore';
 import type {
@@ -119,6 +123,24 @@ export class AuthSession implements AuthBridge {
     });
   }
 
+  /** The reference selects an IAM evaluation context; only its live answer grants authority. */
+  async verifyScope(scopeType: 'COMPANY' | 'TENANT', scopeId: string): Promise<boolean> {
+    if (this.snapshot.status !== 'authenticated') return false;
+    const accountId = this.snapshot.account?.id;
+    const dto = await this.api.getMyEffectivePermissions(scopeType, scopeId);
+    const accessContext = accessContextFromEffectivePermissions(dto);
+    if (
+      dto.scopeType !== scopeType ||
+      dto.scopeId?.toLowerCase() !== scopeId.toLowerCase() ||
+      accessContext.status !== 'resolved' ||
+      this.snapshot.status !== 'authenticated' ||
+      this.snapshot.account?.id !== accountId
+    )
+      return false;
+    this.update({ accessContext });
+    return true;
+  }
+
   beginChallenge(challenge: MfaChallenge): void {
     this.update({ pendingChallenge: challenge, signedOutReason: null });
   }
@@ -138,6 +160,20 @@ export class AuthSession implements AuthBridge {
     } finally {
       this.clearLocal('signed_out');
     }
+  }
+
+  /** Applies an account profile returned by IAM (for example after PATCH /api/accounts/me). */
+  updateAccount(profile: AccountProfileDto): void {
+    if (this.snapshot.status !== 'authenticated') return;
+    this.update({ account: toAccount(profile) });
+  }
+
+  /**
+   * IAM already revoked every session of the account (password change, MFA enable/reset/disable,
+   * revoking this device). Nothing is left to revoke remotely, so only local state is cleared.
+   */
+  endAfterSecurityChange(): void {
+    this.clearLocal('security_changed');
   }
 
   private clearLocal(reason: SignedOutReason | null): void {

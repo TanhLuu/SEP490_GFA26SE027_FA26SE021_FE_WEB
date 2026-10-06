@@ -121,7 +121,7 @@ describe('Login and session', () => {
     const server = installIamServer(signedInHandlers());
     const storage = createMemoryStore();
     persistedSession(storage);
-    const { user, router } = renderApp('/account', { storage });
+    const { user, router } = renderApp('/account/sessions', { storage });
 
     await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }));
 
