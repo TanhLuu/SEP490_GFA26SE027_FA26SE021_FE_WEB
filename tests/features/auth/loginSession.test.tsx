@@ -109,7 +109,7 @@ describe('Login and session', () => {
     const storage = createMemoryStore();
     persistedSession(storage, 'test-refresh-persisted');
 
-    renderApp('/', { storage });
+    renderApp('/app', { storage });
 
     expect(await screen.findByRole('heading', { name: 'Tài khoản của tôi' })).toBeInTheDocument();
     const refreshCalls = server.callsTo('POST /iam/api/auth/refresh');

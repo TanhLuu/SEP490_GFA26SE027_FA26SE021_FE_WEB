@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
+import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { Alert, Button, PageLoader, TEXT_LINK_CLASS } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { getAccountStatusLabel } from '../model/accountStatus';
@@ -41,7 +42,7 @@ export function AccountPage() {
         <Alert
           tone="info"
           action={
-            <Link to="/" className={TEXT_LINK_CLASS}>
+            <Link to={APP_ENTRY_PATH} className={TEXT_LINK_CLASS}>
               Đến khu vực làm việc
             </Link>
           }

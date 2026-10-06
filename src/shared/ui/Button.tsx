@@ -1,15 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { BUTTON_BASE_CLASSES, BUTTON_VARIANT_CLASSES, type ButtonVariant } from './buttonStyles';
 import { Spinner } from './Spinner';
-
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
-
-const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-fg-on-action hover:bg-primary-hover active:bg-primary-pressed',
-  secondary: 'bg-secondary text-secondary-fg hover:bg-border',
-  outline: 'border border-border-strong bg-surface text-fg hover:bg-subtle',
-  ghost: 'bg-transparent text-primary hover:bg-primary-subtle',
-  danger: 'bg-danger text-fg-on-action hover:opacity-90',
-};
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -35,9 +26,9 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={[
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-button transition-colors',
+        BUTTON_BASE_CLASSES,
         'disabled:cursor-not-allowed disabled:opacity-60',
-        VARIANT_CLASSES[variant],
+        BUTTON_VARIANT_CLASSES[variant],
         fullWidth ? 'w-full' : '',
         className,
       ].join(' ')}

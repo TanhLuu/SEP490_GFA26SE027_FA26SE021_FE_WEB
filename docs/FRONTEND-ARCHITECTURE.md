@@ -85,6 +85,7 @@ SEP490_GFA26SE027_FA26SE021_FE_WEB/
 │   ├── features/              ← Business domain features (feature-first)
 │   │   ├── auth/
 │   │   ├── account/
+│   │   ├── landing/           ← Public BizConnect introduction at `/`
 │   │   ├── platform/          ← Platform administration (SUPER_ADMIN)
 │   │   ├── association/       ← Association management
 │   │   ├── company/           ← Company profile & settings

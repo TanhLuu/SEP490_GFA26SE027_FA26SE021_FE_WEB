@@ -3,6 +3,7 @@ import { createRedirectState, readRedirectTarget, useAuth } from '@/core/auth';
 import type { SystemRole } from '@/core/permissions';
 import { accountPaths } from '@/features/account';
 import { authPaths } from '@/features/auth';
+import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { Button, PageLoader, StatusPanel } from '@/shared/ui';
 import { resolveLandingPath } from './landing';
 
@@ -54,7 +55,11 @@ export function RequireSystemRole({ role }: { role: SystemRole }) {
           eyebrow="403"
           title="Bạn không có quyền truy cập trang này."
           description="Khu vực này không thuộc phạm vi tài khoản của bạn."
-          actions={<Button onClick={() => void navigate('/', { replace: true })}>Quay lại</Button>}
+          actions={
+            <Button onClick={() => void navigate(APP_ENTRY_PATH, { replace: true })}>
+              Quay lại
+            </Button>
+          }
         />
       </div>
     );
@@ -62,7 +67,7 @@ export function RequireSystemRole({ role }: { role: SystemRole }) {
   return <Outlet />;
 }
 
-/** `/` entry: resolves the signed-in account's product surface, or sends guests to login. */
+/** `/app` entry: resolves the signed-in account's product surface, or sends guests to login. */
 export function AppEntry() {
   const auth = useAuth();
   if (auth.status === 'loading') return <PageLoader label={RESTORING_LABEL} />;

@@ -24,7 +24,7 @@ describe('Role-based application routing', () => {
   ] as const)(
     'routes a resolved %s context to its area',
     async (role, scopeType, scopeId, path, title) => {
-      const { router } = signedIn('/', { status: 'resolved', role, scopeType, scopeId });
+      const { router } = signedIn('/app', { status: 'resolved', role, scopeType, scopeId });
 
       expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(path);

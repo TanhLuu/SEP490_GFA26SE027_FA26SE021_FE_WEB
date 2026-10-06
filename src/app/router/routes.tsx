@@ -3,10 +3,12 @@ import type { RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
+import { LandingPage } from '@/features/landing';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
 import { BusinessLayout } from '@/layouts/BusinessLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
+import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { AppEntry, GuestOnly, RequireAuth, RequireSystemRole } from './guards';
 import { surfacePaths } from './landing';
 import { AreaHomePlaceholder, NotFoundPage, RouteErrorPage } from './statusPages';
@@ -33,6 +35,8 @@ function applicationArea(role: SystemRole, layout: ReactElement, homeTitle: stri
 
 /**
  * Composition only: features own their route lists; this file decides layouts and guard placement.
+ *   /                      LandingPage (public introduction, session-aware CTAs)
+ *   /app                   AppEntry: resolves the signed-in account's area (or /login)
  *   /login, /register, …   PublicLayout (guest-only or public)
  *   /account               PublicLayout, authenticated — neutral self-service and context fallback
  *   /admin/*               SuperAdminLayout   (SUPER_ADMIN)
@@ -43,7 +47,8 @@ export const appRoutes: RouteObject[] = [
   {
     errorElement: <RouteErrorPage />,
     children: [
-      { index: true, element: <AppEntry /> },
+      { index: true, element: <LandingPage /> },
+      { path: APP_ENTRY_PATH, element: <AppEntry /> },
       {
         element: <PublicLayout />,
         children: [

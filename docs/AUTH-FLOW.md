@@ -102,8 +102,8 @@ contract from `contracts/openapi/` before implementing.
 
 ### Public Routes
 
-Accessible without authentication inside `PublicLayout`. Examples: landing page,
-login, registration, public event discovery.
+Accessible without authentication. The landing page (`/`) has its own full-width header and
+footer; login, registration and the other auth pages use `PublicLayout`.
 
 ### Protected Routes
 
@@ -270,6 +270,8 @@ never derived from email, URL, demo-account lists or a user-selected role.
 
 | Area | Layout | Entered when |
 |------|--------|--------------|
+| `/` | Own header/footer (`features/landing`) | Always: public BizConnect introduction. Signed out: "Bắt đầu" → `/register`, "Đăng nhập" → `/login`. Signed in: "Vào ứng dụng" → `/app` |
+| `/app` | — (`AppEntry`, redirect only) | Always: resolves where to go (below) |
 | `/login`, `/register`, `/forgot-password`, `/login/mfa` | `PublicLayout` | Signed out (guest-only) |
 | `/verify-email`, `/reset-password` | `PublicLayout` | Always |
 | `/account` | `PublicLayout` | Authenticated; neutral self-service and fallback for an unresolved context |
@@ -277,7 +279,7 @@ never derived from email, URL, demo-account lists or a user-selected role.
 | `/association/*` | `AssociationLayout` | Resolved `ASSOCIATION_ADMIN` |
 | `/business/*` | `BusinessLayout` | Resolved `BUSINESS_OWNER` |
 
-`/` (`AppEntry`): signed out → `/login`; resolved context → its area; unresolved → `/account`,
+`/app` (`AppEntry`): signed out → `/login`; resolved context → its area; unresolved → `/account`,
 which states that the application access context is not available yet. Each area currently has
 only a data-free home placeholder inside a shared shell (`layouts/ApplicationShell.tsx`).
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Outlet } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
 import { accountPaths } from '@/features/account';
+import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { BrandMark, Button, TEXT_LINK_CLASS } from '@/shared/ui';
 
 export interface ApplicationShellProps {
@@ -35,7 +36,11 @@ export function ApplicationShell({ areaLabel }: ApplicationShellProps) {
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex min-h-16 w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 md:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <Link to="/" className="rounded-md" aria-label={`BizConnect — ${areaLabel}`}>
+            <Link
+              to={APP_ENTRY_PATH}
+              className="rounded-md"
+              aria-label={`BizConnect — ${areaLabel}`}
+            >
               <BrandMark />
             </Link>
             <span className="rounded-pill bg-primary-subtle px-2.5 py-0.5 text-caption font-semibold text-primary">
