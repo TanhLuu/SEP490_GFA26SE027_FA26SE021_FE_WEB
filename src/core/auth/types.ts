@@ -1,4 +1,6 @@
-import type { EffectiveRole, SystemRole } from '@/core/permissions';
+import type { EffectiveRole, ScopeType, SystemRole } from '@/core/permissions';
+
+export type { ScopeType };
 
 /** IAM `TokenPair` response DTO. */
 export interface TokenPairDto {
@@ -25,9 +27,6 @@ export interface AccountProfileDto {
   createdAt: string;
   updatedAt: string;
 }
-
-/** IAM `ScopeType` enum. */
-export type ScopeType = 'PLATFORM' | 'TENANT' | 'UNIT' | 'COMPANY';
 
 /** IAM `EffectivePermissions` response DTO (`GET /api/accounts/me/permissions`). */
 export interface EffectivePermissionsDto {
@@ -65,11 +64,17 @@ export type SignedOutReason = 'signed_out' | 'session_expired';
 export interface AuthSnapshot {
   status: AuthStatus;
   account: AuthAccount | null;
-  /**
-   * SYSTEM role resolved from IAM. Null when IAM alone cannot establish it (Tenant/Company scope IDs
-   * are owned by other services) — see docs/AUTH-FLOW.md "Surface resolution".
-   */
-  activeSystemRole: SystemRole | null;
+  /** Application context (role + scope) resolved from IAM; never inferred on the client. */
+  accessContext: AccessContext;
   pendingChallenge: MfaChallenge | null;
   signedOutReason: SignedOutReason | null;
 }
+
+/**
+ * Which product application the signed-in account may enter. `resolved` only when IAM reported the
+ * SYSTEM role for a concrete scope; otherwise `unresolved` (never guessed). The scope fields let a
+ * future IAM access-context discovery contract plug in without reshaping the model.
+ */
+export type AccessContext =
+  | { status: 'resolved'; role: SystemRole; scopeType: ScopeType; scopeId: string | null }
+  | { status: 'unresolved' };

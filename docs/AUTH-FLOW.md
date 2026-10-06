@@ -250,11 +250,39 @@ keeps the token for a later retry. Known limitation: duplicating a browser tab c
 | `RequireAuth` | Guest → `/login`, preserving the target route in router state; restored after login (same-app paths only). |
 | `GuestOnly` | `/login`, `/login/mfa`, `/register`, `/forgot-password`: an authenticated user continues to the restored target or their surface. |
 | Public | `/verify-email`, `/reset-password` (email-link targets) work with or without a session. Their `?token=` is read into memory and removed from the URL. |
-| `RequireSystemRole` | Wrong surface → 403 state with a way back. |
+| `RequireSystemRole` | Uses only the resolved access context, never the URL. Unresolved context → `/account` (not a denial). Resolved to another role → 403 state with a way back. |
 
-Surface resolution (`app/router/landing.ts`) uses only the IAM-reported SYSTEM role:
-`SUPER_ADMIN` (from PLATFORM scope) → `/admin` (`SuperAdminLayout` placeholder); every other account
-→ `/account`. `ASSOCIATION_ADMIN` and `BUSINESS_OWNER` cannot be resolved yet (see 9.6).
+**Access context model** (`core/auth/types.ts`, `core/auth/accessContext.ts`):
+
+```ts
+type SystemRole = 'SUPER_ADMIN' | 'ASSOCIATION_ADMIN' | 'BUSINESS_OWNER';
+type AccessContext =
+  | { status: 'resolved'; role: SystemRole; scopeType: ScopeType; scopeId: string | null }
+  | { status: 'unresolved' };
+```
+
+A context is `resolved` only when IAM reported the SYSTEM role at the scope type IAM allows for it
+(`SUPER_ADMIN`↔`PLATFORM`, `ASSOCIATION_ADMIN`↔`TENANT`, `BUSINESS_OWNER`↔`COMPANY`). The resolver
+(`AccessContextResolver`) is the single seam where a future IAM discovery contract plugs in. It is
+never derived from email, URL, demo-account lists or a user-selected role.
+
+**Route and layout matrix** (`app/router/routes.tsx`, policy in `app/router/landing.ts`):
+
+| Area | Layout | Entered when |
+|------|--------|--------------|
+| `/login`, `/register`, `/forgot-password`, `/login/mfa` | `PublicLayout` | Signed out (guest-only) |
+| `/verify-email`, `/reset-password` | `PublicLayout` | Always |
+| `/account` | `PublicLayout` | Authenticated; neutral self-service and fallback for an unresolved context |
+| `/admin/*` | `SuperAdminLayout` | Resolved `SUPER_ADMIN` |
+| `/association/*` | `AssociationLayout` | Resolved `ASSOCIATION_ADMIN` |
+| `/business/*` | `BusinessLayout` | Resolved `BUSINESS_OWNER` |
+
+`/` (`AppEntry`): signed out → `/login`; resolved context → its area; unresolved → `/account`,
+which states that the application access context is not available yet. Each area currently has
+only a data-free home placeholder inside a shared shell (`layouts/ApplicationShell.tsx`).
+
+With today's IAM (see 9.6) only `SUPER_ADMIN` resolves; every other account uses the `/account`
+fallback until Backend provides access-context discovery.
 
 ### 9.4 Error handling
 
@@ -270,7 +298,7 @@ names one. Raw bodies, status codes and stack traces are never shown.
 Implemented: registration, email verification (link or pasted token) and resend, login, MFA
 verification (TOTP or recovery code), mandatory TOTP enrollment at login (QR rendered locally +
 manual key + recovery codes), forgot/reset password, logout and logout-all, session restoration,
-read-only current account page, role-aware entry.
+read-only current account page, role-aware entry and layout shells for all three SYSTEM roles.
 
 Deferred to the Account capability: profile update (`PATCH /api/accounts/me`), change password,
 session/device management, self-service MFA management (`/api/accounts/me/mfa/*`). Not sent: the
@@ -278,9 +306,12 @@ optional login `device` member.
 
 ### 9.6 Backend contract gaps
 
-- **No current-account role/scope lookup.** IAM evaluates roles per scope and only PLATFORM needs no
-  scope ID. Tenant and company IDs are owned by Platform/Company services, so the Web client cannot
-  route `ASSOCIATION_ADMIN` or `BUSINESS_OWNER` to their layouts yet.
+- **No access-context self-discovery.** Backend lacks a simple authoritative contract returning all
+  current role/scope contexts of the authenticated account. `GET /api/accounts/me/permissions`
+  answers only for a scope the caller already knows; only PLATFORM needs no scope ID, and tenant /
+  company IDs are owned by Platform / Company services. Consequently `ASSOCIATION_ADMIN` and
+  `BUSINESS_OWNER` routing cannot be resolved automatically and the client falls back to `/account`.
+  This must be fixed in Backend; the frontend deliberately uses no heuristics.
 - **No email delivery and no defined link format.** IAM's account-action sender is not configured
   and does not define the Web URL for verification/reset links. The Web client accepts
   `/verify-email?token=…` and `/reset-password?token=…` as well as pasted tokens.

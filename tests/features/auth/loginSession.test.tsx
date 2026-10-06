@@ -130,16 +130,4 @@ describe('Login and session', () => {
     expect(server.callsTo('POST /iam/api/auth/logout')).toHaveLength(1);
     expect(storage.get(SESSION_STORAGE_KEY)).toBeNull();
   });
-
-  it('denies the platform surface to an account without the SUPER_ADMIN role', async () => {
-    installIamServer(signedInHandlers({ roles: [] }));
-    const storage = createMemoryStore();
-    persistedSession(storage);
-
-    renderApp('/admin', { storage });
-
-    expect(
-      await screen.findByRole('heading', { name: 'Bạn không có quyền truy cập trang này.' }),
-    ).toBeInTheDocument();
-  });
 });

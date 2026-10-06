@@ -1,6 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { registerAuthBridge } from '@/core/api';
 import { tabSessionStore, type KeyValueStore } from '@/core/storage';
+import { createIamAccessContextResolver, type AccessContextResolver } from './accessContext';
 import { AuthSession } from './authSession';
 import { iamSessionApi, type IamSessionApi } from './iamSessionApi';
 import { TokenStore } from './tokenStore';
@@ -11,6 +12,8 @@ export const AuthSessionContext = createContext<AuthSession | null>(null);
 export interface CreateAuthSessionOptions {
   storage?: KeyValueStore;
   api?: IamSessionApi;
+  /** Overrides access-context resolution (tests inject authoritative contexts here). */
+  resolveAccessContext?: AccessContextResolver;
 }
 
 /**
@@ -18,9 +21,11 @@ export interface CreateAuthSessionOptions {
  * can run without the token bridge in place.
  */
 export function createAuthSession(options: CreateAuthSessionOptions = {}): AuthSession {
+  const api = options.api ?? iamSessionApi;
   const session = new AuthSession(
     new TokenStore(options.storage ?? tabSessionStore),
-    options.api ?? iamSessionApi,
+    api,
+    options.resolveAccessContext ?? createIamAccessContextResolver(api),
   );
   registerAuthBridge(session);
   return session;

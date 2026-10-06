@@ -18,7 +18,7 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
 
 export function AccountPage() {
   const session = useAuthSession();
-  const { account, activeSystemRole } = useAuth();
+  const { account, accessContext } = useAuth();
   const [signingOut, setSigningOut] = useState<'current' | 'all' | null>(null);
 
   if (!account) return <PageLoader />;
@@ -37,7 +37,7 @@ export function AccountPage() {
         <p className="text-body text-fg-secondary">Thông tin tài khoản đăng nhập BizConnect.</p>
       </header>
 
-      {activeSystemRole ? (
+      {accessContext.status === 'resolved' ? (
         <Alert
           tone="info"
           action={
@@ -46,12 +46,13 @@ export function AccountPage() {
             </Link>
           }
         >
-          Tài khoản của bạn có quyền truy cập khu vực quản trị nền tảng.
+          Bạn có thể tiếp tục tới khu vực làm việc của tài khoản.
         </Alert>
       ) : (
-        <Alert tone="info">
-          Khu vực làm việc dành cho Hiệp hội và Doanh nghiệp sẽ được bổ sung trong các bản cập nhật
-          tiếp theo.
+        // Not an authorization failure: the access context simply cannot be discovered yet.
+        <Alert tone="info" title="Ngữ cảnh truy cập ứng dụng chưa khả dụng">
+          Hệ thống chưa thể xác định khu vực làm việc cho tài khoản của bạn. Bạn vẫn có thể xem
+          thông tin tài khoản tại đây.
         </Alert>
       )}
 

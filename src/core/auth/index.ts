@@ -1,3 +1,9 @@
+export {
+  accessContextFromEffectivePermissions,
+  createIamAccessContextResolver,
+  UNRESOLVED_ACCESS,
+  type AccessContextResolver,
+} from './accessContext';
 export { AuthSession } from './authSession';
 export { AuthSessionProvider } from './AuthSessionProvider';
 export {
@@ -8,6 +14,7 @@ export {
 } from './authContext';
 export { createRedirectState, readRedirectTarget, type RedirectState } from './redirectState';
 export type {
+  AccessContext,
   AccountProfileDto,
   AccountStatus,
   AuthAccount,

@@ -1,6 +1,6 @@
 import type { AuthBridge } from '@/core/api';
 import { isAppError } from '@/core/errors';
-import { hasSystemRole, SYSTEM_ROLES, type SystemRole } from '@/core/permissions';
+import { UNRESOLVED_ACCESS, type AccessContextResolver } from './accessContext';
 import type { IamSessionApi } from './iamSessionApi';
 import type { TokenStore } from './tokenStore';
 import type {
@@ -15,7 +15,7 @@ import type {
 const SIGNED_OUT: Omit<AuthSnapshot, 'signedOutReason'> = {
   status: 'unauthenticated',
   account: null,
-  activeSystemRole: null,
+  accessContext: UNRESOLVED_ACCESS,
   pendingChallenge: null,
 };
 
@@ -42,9 +42,9 @@ function isSessionRejection(error: unknown): boolean {
 }
 
 /**
- * Owns the Web client session: token custody (via TokenStore), the current account and the resolved
- * SYSTEM role. It is a plain observable so React subscribes with useSyncExternalStore and the HTTP
- * client can use it as its AuthBridge without importing React.
+ * Owns the Web client session: token custody (via TokenStore), the current account and its resolved
+ * application access context. It is a plain observable so React subscribes with
+ * useSyncExternalStore and the HTTP client can use it as its AuthBridge without importing React.
  */
 export class AuthSession implements AuthBridge {
   private snapshot: AuthSnapshot = { ...SIGNED_OUT, status: 'loading', signedOutReason: null };
@@ -55,6 +55,7 @@ export class AuthSession implements AuthBridge {
   constructor(
     private readonly tokens: TokenStore,
     private readonly api: IamSessionApi,
+    private readonly resolveAccessContext: AccessContextResolver,
   ) {}
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -108,29 +109,14 @@ export class AuthSession implements AuthBridge {
 
   private async loadAccountContext(): Promise<void> {
     const profile = await this.api.getMyProfile();
-    const activeSystemRole = await this.resolvePlatformRole();
+    const accessContext = await this.resolveAccessContext();
     this.update({
       status: 'authenticated',
       account: toAccount(profile),
-      activeSystemRole,
+      accessContext,
       pendingChallenge: null,
       signedOutReason: null,
     });
-  }
-
-  /**
-   * IAM exposes effective roles per scope only. PLATFORM scope needs no scope ID, so SUPER_ADMIN is
-   * resolvable here; TENANT/COMPANY IDs are owned by other services (BACKEND CONTRACT GAP, see
-   * docs/AUTH-FLOW.md), so ASSOCIATION_ADMIN / BUSINESS_OWNER stay unresolved (null) for now.
-   */
-  private async resolvePlatformRole(): Promise<SystemRole | null> {
-    try {
-      const effective = await this.api.getMyEffectivePermissions('PLATFORM', null);
-      return SYSTEM_ROLES.find((role) => hasSystemRole(effective.roles, role)) ?? null;
-    } catch (error) {
-      if (isAppError(error) && error.category === 'unauthorized') throw error;
-      return null;
-    }
   }
 
   beginChallenge(challenge: MfaChallenge): void {

@@ -1,15 +1,43 @@
+import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router';
+import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
+import { AssociationLayout } from '@/layouts/AssociationLayout';
+import { BusinessLayout } from '@/layouts/BusinessLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
 import { AppEntry, GuestOnly, RequireAuth, RequireSystemRole } from './guards';
 import { surfacePaths } from './landing';
-import { NotFoundPage, RouteErrorPage, SuperAdminLandingPlaceholder } from './statusPages';
+import { AreaHomePlaceholder, NotFoundPage, RouteErrorPage } from './statusPages';
 
 /**
- * Composition only: each feature owns its route list; this file decides layout and guard placement.
- * Association and Business surfaces are added when IAM can resolve them (see docs/AUTH-FLOW.md).
+ * One role application area: `<root>/*` behind RequireSystemRole. Each area's features will add
+ * their own child routes here (exported from the feature, like authGuestRoutes / accountRoutes).
+ */
+function applicationArea(role: SystemRole, layout: ReactElement, homeTitle: string): RouteObject {
+  return {
+    element: <RequireSystemRole role={role} />,
+    children: [
+      {
+        path: surfacePaths[role],
+        element: layout,
+        children: [
+          { index: true, element: <AreaHomePlaceholder title={homeTitle} /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * Composition only: features own their route lists; this file decides layouts and guard placement.
+ *   /login, /register, …   PublicLayout (guest-only or public)
+ *   /account               PublicLayout, authenticated — neutral self-service and context fallback
+ *   /admin/*               SuperAdminLayout   (SUPER_ADMIN)
+ *   /association/*         AssociationLayout  (ASSOCIATION_ADMIN)
+ *   /business/*            BusinessLayout     (BUSINESS_OWNER)
  */
 export const appRoutes: RouteObject[] = [
   {
@@ -28,16 +56,9 @@ export const appRoutes: RouteObject[] = [
       {
         element: <RequireAuth />,
         children: [
-          {
-            element: <RequireSystemRole role="SUPER_ADMIN" />,
-            children: [
-              {
-                path: surfacePaths.superAdmin,
-                element: <SuperAdminLayout />,
-                children: [{ index: true, element: <SuperAdminLandingPlaceholder /> }],
-              },
-            ],
-          },
+          applicationArea('SUPER_ADMIN', <SuperAdminLayout />, 'Khu vực quản trị nền tảng'),
+          applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />, 'Khu vực hiệp hội'),
+          applicationArea('BUSINESS_OWNER', <BusinessLayout />, 'Khu vực doanh nghiệp'),
         ],
       },
     ],

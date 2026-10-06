@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { createRedirectState, readRedirectTarget, useAuth } from '@/core/auth';
 import type { SystemRole } from '@/core/permissions';
+import { accountPaths } from '@/features/account';
 import { authPaths } from '@/features/auth';
 import { Button, PageLoader, StatusPanel } from '@/shared/ui';
 import { resolveLandingPath } from './landing';
@@ -26,15 +27,27 @@ export function GuestOnly() {
   const location = useLocation();
   if (auth.status === 'loading') return <PageLoader label={RESTORING_LABEL} />;
   if (auth.status === 'authenticated') {
-    return <Navigate to={readRedirectTarget(location.state) ?? resolveLandingPath(auth)} replace />;
+    return (
+      <Navigate
+        to={readRedirectTarget(location.state) ?? resolveLandingPath(auth.accessContext)}
+        replace
+      />
+    );
   }
   return <Outlet />;
 }
 
+/**
+ * Role area gate, evaluated only against the IAM-resolved access context (never the URL).
+ * - unresolved context: Backend cannot tell yet, so this is not a denial; fall back to `/account`.
+ * - resolved to another role: show the 403 state with a way back to the account's own area.
+ * Must be nested inside RequireAuth.
+ */
 export function RequireSystemRole({ role }: { role: SystemRole }) {
-  const auth = useAuth();
+  const { accessContext } = useAuth();
   const navigate = useNavigate();
-  if (auth.activeSystemRole !== role) {
+  if (accessContext.status === 'unresolved') return <Navigate to={accountPaths.home} replace />;
+  if (accessContext.role !== role) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-page px-4">
         <StatusPanel
@@ -54,5 +67,5 @@ export function AppEntry() {
   const auth = useAuth();
   if (auth.status === 'loading') return <PageLoader label={RESTORING_LABEL} />;
   if (auth.status !== 'authenticated') return <Navigate to={authPaths.login} replace />;
-  return <Navigate to={resolveLandingPath(auth)} replace />;
+  return <Navigate to={resolveLandingPath(auth.accessContext)} replace />;
 }

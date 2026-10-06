@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { AppProviders } from '@/app/providers/AppProviders';
 import { appRoutes } from '@/app/router/routes';
-import { createAuthSession } from '@/core/auth';
+import { createAuthSession, type AccessContext } from '@/core/auth';
 import { createMemoryStore, type KeyValueStore } from '@/core/storage';
 
 export const SESSION_STORAGE_KEY = 'bizconnect.iam.session';
@@ -20,10 +20,20 @@ export function persistedSession(store: KeyValueStore, refreshToken = 'test-refr
   );
 }
 
+export interface RenderAppOptions {
+  storage?: KeyValueStore;
+  /** Authoritative access context to inject instead of the IAM PLATFORM-scope resolver. */
+  accessContext?: AccessContext;
+}
+
 /** Renders the real route tree and providers with an isolated session and in-memory storage. */
-export function renderApp(initialPath: string, options: { storage?: KeyValueStore } = {}) {
+export function renderApp(initialPath: string, options: RenderAppOptions = {}) {
   const storage = options.storage ?? createMemoryStore();
-  const session = createAuthSession({ storage });
+  const { accessContext } = options;
+  const session = createAuthSession({
+    storage,
+    resolveAccessContext: accessContext ? async () => accessContext : undefined,
+  });
   const router = createMemoryRouter(appRoutes, { initialEntries: [initialPath] });
   const user = userEvent.setup();
   const view = render(

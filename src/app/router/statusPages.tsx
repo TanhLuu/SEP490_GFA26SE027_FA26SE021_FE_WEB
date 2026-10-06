@@ -32,12 +32,15 @@ export function RouteErrorPage() {
   );
 }
 
-/** Minimal landing for a product surface whose features are delivered in later capabilities. */
-export function SuperAdminLandingPlaceholder() {
+/**
+ * Minimal home of an application area whose features are delivered in later capabilities.
+ * Deliberately data-free: no metrics, names or fake records.
+ */
+export function AreaHomePlaceholder({ title }: { title: string }) {
   return (
     <StatusPanel
-      title="Khu vực quản trị nền tảng"
-      description="Bạn đã đăng nhập với quyền quản trị nền tảng. Các chức năng quản trị sẽ được bổ sung trong các bản cập nhật tiếp theo."
+      title={title}
+      description="Các chức năng của khu vực này sẽ được bổ sung trong các bản cập nhật tiếp theo."
     />
   );
 }
