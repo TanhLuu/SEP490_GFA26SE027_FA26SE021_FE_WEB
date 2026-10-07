@@ -1,7 +1,11 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { registerAuthBridge } from '@/core/api';
 import { tabSessionStore, type KeyValueStore } from '@/core/storage';
-import { createIamAccessContextResolver, type AccessContextResolver } from './accessContext';
+import {
+  createIamAccessContextResolver,
+  type AccessContextResolver,
+  type ScopeCandidateSource,
+} from './accessContext';
 import { AuthSession } from './authSession';
 import { iamSessionApi, type IamSessionApi } from './iamSessionApi';
 import { TokenStore } from './tokenStore';
@@ -14,6 +18,8 @@ export interface CreateAuthSessionOptions {
   api?: IamSessionApi;
   /** Overrides access-context resolution (tests inject authoritative contexts here). */
   resolveAccessContext?: AccessContextResolver;
+  /** Feature-provided scope references that IAM evaluates when PLATFORM does not resolve. */
+  scopeCandidateSources?: readonly ScopeCandidateSource[];
 }
 
 /**
@@ -25,7 +31,8 @@ export function createAuthSession(options: CreateAuthSessionOptions = {}): AuthS
   const session = new AuthSession(
     new TokenStore(options.storage ?? tabSessionStore),
     api,
-    options.resolveAccessContext ?? createIamAccessContextResolver(api),
+    options.resolveAccessContext ??
+      createIamAccessContextResolver(api, options.scopeCandidateSources),
   );
   registerAuthBridge(session);
   return session;

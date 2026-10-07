@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
+import { associationOnboardingRoutes } from '@/features/associationOnboarding';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
 import { LandingPage } from '@/features/landing';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
@@ -17,17 +18,19 @@ import { AreaHomePlaceholder, NotFoundPage, RouteErrorPage } from './statusPages
  * One role application area: `<root>/*` behind RequireSystemRole. Each area's features will add
  * their own child routes here (exported from the feature, like authGuestRoutes / accountRoutes).
  */
-function applicationArea(role: SystemRole, layout: ReactElement, homeTitle: string): RouteObject {
+function applicationArea(
+  role: SystemRole,
+  layout: ReactElement,
+  homeTitle: string,
+  areaRoutes: RouteObject[] = [{ index: true, element: <AreaHomePlaceholder title={homeTitle} /> }],
+): RouteObject {
   return {
     element: <RequireSystemRole role={role} />,
     children: [
       {
         path: surfacePaths[role],
         element: layout,
-        children: [
-          { index: true, element: <AreaHomePlaceholder title={homeTitle} /> },
-          { path: '*', element: <NotFoundPage /> },
-        ],
+        children: [...areaRoutes, { path: '*', element: <NotFoundPage /> }],
       },
     ],
   };
@@ -54,7 +57,10 @@ export const appRoutes: RouteObject[] = [
         children: [
           { element: <GuestOnly />, children: authGuestRoutes },
           ...authPublicRoutes,
-          { element: <RequireAuth />, children: accountRoutes },
+          {
+            element: <RequireAuth />,
+            children: [...accountRoutes, ...associationOnboardingRoutes],
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

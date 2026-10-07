@@ -1,0 +1,52 @@
+import { getErrorMessage, normalizeError, type AppError } from '@/core/errors';
+
+/**
+ * Platform & Tenant answers ProblemDetails without a stable `code` (only status + English detail),
+ * so messages are chosen by HTTP category and the operation's context, never by parsing text.
+ */
+export interface PlatformErrorContext {
+  /** Message for 409 (state changed / not allowed in the current state). */
+  conflict?: string;
+  /** Message for 403 (missing permission, wrong scope or operational gate). */
+  forbidden?: string;
+  /** Message for 404. */
+  notFound?: string;
+  /** Message for 503 (IAM/Billing dependency unavailable). */
+  unavailable?: string;
+}
+
+export const DEFAULT_CONFLICT =
+  'Thao tác không thực hiện được ở trạng thái hiện tại hoặc dữ liệu vừa thay đổi. Dữ liệu mới nhất đã được tải lại, vui lòng kiểm tra trước khi thao tác tiếp.';
+
+export function platformErrorMessage(error: unknown, context: PlatformErrorContext = {}): string {
+  const appError: AppError = normalizeError(error);
+  if (appError.status === 409) return context.conflict ?? DEFAULT_CONFLICT;
+  if (appError.status === 403) {
+    return context.forbidden ?? 'Bạn không có quyền thực hiện thao tác này trong phạm vi hiện tại.';
+  }
+  if (appError.status === 404) return context.notFound ?? 'Không tìm thấy dữ liệu yêu cầu.';
+  if (appError.status === 503) {
+    return (
+      context.unavailable ??
+      'Dịch vụ liên quan tạm thời không khả dụng. Vui lòng thử lại sau ít phút.'
+    );
+  }
+  if (appError.status === 400) {
+    return 'Thông tin chưa hợp lệ theo quy định của hệ thống. Vui lòng kiểm tra lại các trường đã nhập.';
+  }
+  return getErrorMessage(appError);
+}
+
+/**
+ * A mutation whose response never arrived (network failure) may still have been applied.
+ * The caller must reload authoritative state instead of repeating the request.
+ */
+export function isUnknownOutcome(error: unknown): boolean {
+  const appError = normalizeError(error);
+  return (
+    appError.category === 'network' || (appError.status !== undefined && appError.status >= 500)
+  );
+}
+
+export const UNKNOWN_OUTCOME_MESSAGE =
+  'Không nhận được phản hồi chắc chắn từ hệ thống. Dữ liệu đã được tải lại để kiểm tra kết quả; thao tác không được gửi lại tự động.';

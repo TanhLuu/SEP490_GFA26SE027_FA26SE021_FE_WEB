@@ -31,7 +31,15 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     server: devProxyTarget
-      ? { proxy: { '/iam': { target: devProxyTarget, changeOrigin: true, secure: false } } }
+      ? {
+          // Gateway families used by the Web client (gateway/ocelot.json upstream prefixes).
+          proxy: Object.fromEntries(
+            ['/iam', '/platform-tenant', '/billing-payment'].map((prefix) => [
+              prefix,
+              { target: devProxyTarget, changeOrigin: true, secure: false },
+            ]),
+          ),
+        }
       : undefined,
     test: {
       globals: true,
