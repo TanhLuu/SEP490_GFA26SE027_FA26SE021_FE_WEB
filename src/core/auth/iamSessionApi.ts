@@ -39,6 +39,19 @@ export const iamSessionApi = {
       signal,
     });
   },
+
+  /**
+   * Self-only Company discovery: IAM derives the Company from the caller's live SYSTEM
+   * BUSINESS_OWNER assignment and answers with its effective permissions, or 204 (`null`) when the
+   * account has no effective owner context. Takes no account, role or company selector.
+   */
+  async getMyCompanyAccess(signal?: AbortSignal): Promise<EffectivePermissionsDto | null> {
+    const dto = await apiRequest<EffectivePermissionsDto | undefined>(
+      iamPath('/api/accounts/me/company-access'),
+      { authenticated: true, signal },
+    );
+    return dto ?? null;
+  },
 };
 
 export type IamSessionApi = typeof iamSessionApi;

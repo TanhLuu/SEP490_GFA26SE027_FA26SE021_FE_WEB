@@ -35,12 +35,26 @@ export interface ScopeCandidate {
 export type ScopeCandidateSource = () => Promise<readonly ScopeCandidate[]>;
 
 /**
- * Today IAM can only be asked about scopes the client already knows. PLATFORM needs no scope ID, so
- * SUPER_ADMIN is discoverable; TENANT/COMPANY IDs are owned by other services and IAM has no
- * "my access contexts" endpoint (BACKEND CONTRACT GAP, docs/AUTH-FLOW.md §9.6). Feature-provided
- * candidate sources may propose scope IDs; each is accepted only when IAM's live effective
- * permissions report the matching SYSTEM role for exactly that scope. Otherwise the account stays
- * `unresolved` — nothing is inferred from email, URL or user choice.
+ * The Company comes from IAM, not from the client: `GET /api/accounts/me/company-access` answers
+ * with the live effective permissions of the caller's own SYSTEM BUSINESS_OWNER @ COMPANY
+ * assignment (IAM keeps at most one active assignment per account). It counts only when those
+ * permissions really carry BUSINESS_OWNER for a concrete COMPANY scope.
+ */
+export function accessContextFromCompanyAccess(dto: EffectivePermissionsDto | null): AccessContext {
+  if (!dto || dto.scopeType !== 'COMPANY' || !dto.scopeId) return UNRESOLVED_ACCESS;
+  const context = accessContextFromEffectivePermissions(dto);
+  return context.status === 'resolved' && context.role === 'BUSINESS_OWNER'
+    ? context
+    : UNRESOLVED_ACCESS;
+}
+
+/**
+ * Resolution order: PLATFORM (SUPER_ADMIN needs no scope ID), then IAM's self-only Company
+ * discovery (BUSINESS_OWNER), then feature-provided TENANT candidates. TENANT IDs are still owned by
+ * another service and IAM has no tenant discovery endpoint, so a candidate is accepted only when
+ * IAM's live effective permissions report the matching SYSTEM role for exactly that scope.
+ * Otherwise the account stays `unresolved` — nothing is inferred from email, URL, registration data
+ * or user choice.
  */
 export function createIamAccessContextResolver(
   api: IamSessionApi,
@@ -55,6 +69,13 @@ export function createIamAccessContextResolver(
     } catch (error) {
       if (isAppError(error) && error.category === 'unauthorized') throw error;
       return UNRESOLVED_ACCESS;
+    }
+    try {
+      const company = accessContextFromCompanyAccess(await api.getMyCompanyAccess());
+      if (company.status === 'resolved') return company;
+    } catch (error) {
+      if (isAppError(error) && error.category === 'unauthorized') throw error;
+      // Discovery unavailable: never assume a Company; continue with the other sources.
     }
     for (const source of candidateSources) {
       let candidates: readonly ScopeCandidate[];
