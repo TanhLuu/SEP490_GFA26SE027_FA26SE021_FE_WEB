@@ -325,4 +325,23 @@ optional login `device` member.
 | Variable | Purpose |
 |----------|---------|
 | `VITE_API_GATEWAY_URL` | Gateway origin; empty = same origin (dev proxy or reverse proxy) |
-| `VITE_DEV_GATEWAY_PROXY_TARGET` | Dev only: Vite proxies `/iam` to this Gateway origin; when unset, `vite dev` uses `https://localhost:5000` |
+| `VITE_DEV_GATEWAY_PROXY_TARGET` | Dev only: Vite proxies `/iam`, `/platform-tenant` and `/billing-payment` to this Gateway origin; when unset, `vite dev` uses `https://localhost:5000` |
+
+### 9.8 ASSOCIATION_ADMIN discovery and the association applicant
+
+- IAM still has no "my access contexts" query. `createIamAccessContextResolver` accepts
+  feature-provided **scope candidate sources**; a candidate is only a hint. After PLATFORM does not
+  resolve, each candidate is evaluated with `GET /iam/api/accounts/me/permissions?scopeType=…&scopeId=…`
+  and accepted only when IAM reports the matching SYSTEM role for exactly that scope.
+- `features/associationOnboarding` provides the only TENANT candidate source: the `approvedTenantId`
+  of the account's own APPROVED association registrations (Platform
+  `GET /api/association-registrations/mine/page` + `GET /api/association-registrations/{id}`). An
+  ASSOCIATION_ADMIN is always the original applicant (Platform↔IAM contract). Discovery calls use
+  `replayOnUnauthorized: false` so a Platform failure cannot end the IAM session.
+- An applicant is not a role: registration, review rounds and the initial Platform payment run under
+  the authenticated account only (`/association-registration/**`, `/platform-plans/**`). The
+  association area opens only after IAM confirms ASSOCIATION_ADMIN for the tenant (IAM revokes
+  sessions on that grant, so the applicant signs in again and enrolls MFA).
+- Payment authority: the provider redirect never marks anything paid. The Web client reuses one
+  `clientRequestId` per logical attempt (tab session storage), polls the authoritative invoice a
+  bounded number of times, and never creates a second payment because a response was lost.

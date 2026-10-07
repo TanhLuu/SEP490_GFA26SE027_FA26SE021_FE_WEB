@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { useAuth } from '@/core/auth';
+import { onboardingPaths } from '@/features/associationOnboarding';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { Alert, buttonClassName, PageLoader } from '@/shared/ui';
 import { accountPaths } from '../accountPaths';
@@ -43,9 +44,17 @@ export function AccountLayout() {
         </Alert>
       ) : (
         // Not an authorization failure: the access context simply cannot be discovered yet.
-        <Alert tone="info" title="Ngữ cảnh truy cập ứng dụng chưa khả dụng">
+        <Alert
+          tone="info"
+          title="Ngữ cảnh truy cập ứng dụng chưa khả dụng"
+          action={
+            <Link to={onboardingPaths.registrations} className={buttonClassName('outline')}>
+              Đăng ký hiệp hội
+            </Link>
+          }
+        >
           Hệ thống chưa thể xác định khu vực làm việc cho tài khoản của bạn. Bạn vẫn có thể quản lý
-          tài khoản tại đây.
+          tài khoản tại đây, hoặc đăng ký đưa hiệp hội của bạn lên BizConnect.
         </Alert>
       )}
 

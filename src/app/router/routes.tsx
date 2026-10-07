@@ -1,18 +1,21 @@
-import { ScopeGate, CapabilityHome } from '@/features/company/pages/CapabilityPages';
 import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
+import { associationOnboardingRoutes } from '@/features/associationOnboarding';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
+import { CapabilityHome, ScopeGate } from '@/features/company/pages/CapabilityPages';
 import {
-  companyApplicantRoutes,
-  companyPublicRoutes,
-  companyOwnerRoutes,
   companyAdminRoutes,
+  companyApplicantRoutes,
+  companyOwnerRoutes,
+  companyPublicRoutes,
 } from '@/features/company/routes';
-import { membershipOwnerRoutes, membershipAssociationRoutes } from '@/features/membership/routes';
-import { paymentOwnerRoutes, paymentAssociationRoutes } from '@/features/payment/routes';
 import { LandingPage } from '@/features/landing';
+import { membershipAssociationRoutes, membershipOwnerRoutes } from '@/features/membership/routes';
+import { paymentAssociationRoutes, paymentOwnerRoutes } from '@/features/payment/routes';
+import { platformAdminRoutes } from '@/features/platform/routes';
+import { tenantWorkspaceRoutes } from '@/features/tenant/routes';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
 import { BusinessLayout } from '@/layouts/BusinessLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
@@ -23,46 +26,66 @@ import { surfacePaths } from './landing';
 import { NotFoundPage, RouteErrorPage } from './statusPages';
 
 /**
- * One role application area: `<root>/*` behind RequireSystemRole. Each area's features will add
- * their own child routes here (exported from the feature, like authGuestRoutes / accountRoutes).
+ * One role application area: `<root>/*` behind RequireSystemRole. Each area's features contribute
+ * their child routes (exported from the feature, like authGuestRoutes / accountRoutes).
  */
-function applicationArea(role: SystemRole, layout: ReactElement): RouteObject {
+function applicationArea(
+  role: SystemRole,
+  layout: ReactElement,
+  areaRoutes: RouteObject[],
+): RouteObject {
   return {
     element: <RequireSystemRole role={role} />,
     children: [
       {
         path: surfacePaths[role],
         element: layout,
-        children: [
-          ...(role === 'SUPER_ADMIN'
-            ? [{ index: true, element: <CapabilityHome admin /> }, ...companyAdminRoutes]
-            : [
-                {
-                  element: <ScopeGate type={role === 'BUSINESS_OWNER' ? 'COMPANY' : 'TENANT'} />,
-                  children: [
-                    {
-                      index: true,
-                      element: <CapabilityHome association={role === 'ASSOCIATION_ADMIN'} />,
-                    },
-                    ...(role === 'BUSINESS_OWNER'
-                      ? [...companyOwnerRoutes, ...membershipOwnerRoutes, ...paymentOwnerRoutes]
-                      : [...membershipAssociationRoutes, ...paymentAssociationRoutes]),
-                  ],
-                },
-              ]),
-          { path: '*', element: <NotFoundPage /> },
-        ],
+        children: [...areaRoutes, { path: '*', element: <NotFoundPage /> }],
       },
     ],
   };
 }
+
+/** SUPER_ADMIN (`/admin`): Platform & Tenant administration and Company registration review. */
+const superAdminRoutes: RouteObject[] = [...platformAdminRoutes, ...companyAdminRoutes];
+
+/**
+ * ASSOCIATION_ADMIN (`/association`): every page needs the IAM-confirmed TENANT scope. Tenant
+ * workspace (index, profile, subscription, …) plus membership administration and tenant billing.
+ */
+const associationRoutes: RouteObject[] = [
+  {
+    element: <ScopeGate type="TENANT" />,
+    children: [
+      ...tenantWorkspaceRoutes,
+      ...membershipAssociationRoutes,
+      ...paymentAssociationRoutes,
+    ],
+  },
+];
+
+/** BUSINESS_OWNER (`/business`): every page needs the IAM-confirmed COMPANY scope. */
+const businessRoutes: RouteObject[] = [
+  {
+    element: <ScopeGate type="COMPANY" />,
+    children: [
+      { index: true, element: <CapabilityHome /> },
+      ...companyOwnerRoutes,
+      ...membershipOwnerRoutes,
+      ...paymentOwnerRoutes,
+    ],
+  },
+];
 
 /**
  * Composition only: features own their route lists; this file decides layouts and guard placement.
  *   /                      LandingPage (public introduction, session-aware CTAs)
  *   /app                   AppEntry: resolves the signed-in account's area (or /login)
  *   /login, /register, …   PublicLayout (guest-only or public)
- *   /account               PublicLayout, authenticated — neutral self-service and context fallback
+ *   /public/companies/:id  PublicLayout — public Company profile
+ *   /account, /platform-plans, /association-registration/**, /business-registration/**,
+ *   /company-access, /membership-access
+ *                          PublicLayout, authenticated — self-service, applicants, scope checks
  *   /admin/*               SuperAdminLayout   (SUPER_ADMIN)
  *   /association/*         AssociationLayout  (ASSOCIATION_ADMIN)
  *   /business/*            BusinessLayout     (BUSINESS_OWNER)
@@ -79,16 +102,19 @@ export const appRoutes: RouteObject[] = [
           { element: <GuestOnly />, children: authGuestRoutes },
           ...authPublicRoutes,
           ...companyPublicRoutes,
-          { element: <RequireAuth />, children: [...accountRoutes, ...companyApplicantRoutes] },
+          {
+            element: <RequireAuth />,
+            children: [...accountRoutes, ...associationOnboardingRoutes, ...companyApplicantRoutes],
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
       {
         element: <RequireAuth />,
         children: [
-          applicationArea('SUPER_ADMIN', <SuperAdminLayout />),
-          applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />),
-          applicationArea('BUSINESS_OWNER', <BusinessLayout />),
+          applicationArea('SUPER_ADMIN', <SuperAdminLayout />, superAdminRoutes),
+          applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />, associationRoutes),
+          applicationArea('BUSINESS_OWNER', <BusinessLayout />, businessRoutes),
         ],
       },
     ],

@@ -5,4 +5,4 @@ export {
   type AuthBridge,
   type HttpMethod,
 } from './httpClient';
-export { iamPath } from './serviceRoutes';
+export { billingPath, iamPath, platformTenantPath } from './serviceRoutes';

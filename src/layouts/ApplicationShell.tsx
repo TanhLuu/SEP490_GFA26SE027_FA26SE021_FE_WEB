@@ -1,20 +1,57 @@
 import { useState } from 'react';
-import { Link, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
 import { accountPaths } from '@/features/account';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { BrandMark, Button, Icon } from '@/shared/ui';
 
+export interface AreaNavItem {
+  to: string;
+  label: string;
+  /** Match the path exactly (area home). */
+  end?: boolean;
+}
+
 export interface ApplicationShellProps {
   /** Visible name of the application area, also used as the landmark label. */
   areaLabel: string;
+  /** Section navigation of the area, supplied by the area's features. */
+  navigation?: readonly AreaNavItem[];
+}
+
+function AreaNavigation({ items, label }: { items: readonly AreaNavItem[]; label: string }) {
+  return (
+    <nav aria-label={`Điều hướng ${label}`} className="border-t border-border">
+      <ul className="mx-auto flex w-full max-w-7xl gap-1 overflow-x-auto px-4 md:px-6 lg:px-8">
+        {items.map((item) => (
+          <li key={item.to} className="shrink-0">
+            <NavLink
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                [
+                  '-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-body font-medium transition-colors',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                  isActive
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-fg-secondary hover:text-fg',
+                ].join(' ')
+              }
+            >
+              {item.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
 }
 
 /**
  * Chrome shared by the role application layouts (SuperAdmin / Association / Business): brand,
  * area badge, account link and sign-out. Area navigation is added with each area's features.
  */
-export function ApplicationShell({ areaLabel }: ApplicationShellProps) {
+export function ApplicationShell({ areaLabel, navigation }: ApplicationShellProps) {
   const session = useAuthSession();
   const { account } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -66,6 +103,9 @@ export function ApplicationShell({ areaLabel }: ApplicationShellProps) {
             </Button>
           </nav>
         </div>
+        {navigation && navigation.length > 0 ? (
+          <AreaNavigation items={navigation} label={areaLabel} />
+        ) : null}
       </header>
       <main
         id="main-content"

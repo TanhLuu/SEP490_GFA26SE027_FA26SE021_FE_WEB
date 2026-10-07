@@ -11,6 +11,10 @@ export type ResourceState<T> =
  * StrictMode's development double-mount) cancels the request instead of setting stale state.
  * `reload` re-runs the loader keeping the previous data visible; `setData` applies a local result
  * returned by a mutation without another round trip.
+ *
+ * The loader must be referentially stable (module function, API method or `useCallback`). A new
+ * loader identity (for example a different route parameter) starts a fresh load and drops the data
+ * of the previous resource so it is never shown under the new one.
  */
 export function useAsyncResource<T>(loader: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<ResourceState<T>>({
@@ -19,16 +23,15 @@ export function useAsyncResource<T>(loader: (signal: AbortSignal) => Promise<T>)
     error: null,
   });
   const [version, setVersion] = useState(0);
-  const loaderRef = useRef(loader);
-
-  useEffect(() => {
-    loaderRef.current = loader;
-  }, [loader]);
+  const previousLoader = useRef(loader);
 
   useEffect(() => {
     const controller = new AbortController();
-    loaderRef
-      .current(controller.signal)
+    if (previousLoader.current !== loader) {
+      previousLoader.current = loader;
+      setState({ status: 'loading', data: null, error: null });
+    }
+    loader(controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) setState({ status: 'success', data, error: null });
       })
@@ -41,7 +44,7 @@ export function useAsyncResource<T>(loader: (signal: AbortSignal) => Promise<T>)
         }));
       });
     return () => controller.abort();
-  }, [version]);
+  }, [loader, version]);
 
   const reload = useCallback(() => {
     setState((current) => ({ status: 'loading', data: current.data, error: null }));

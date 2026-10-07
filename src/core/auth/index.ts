@@ -3,6 +3,8 @@ export {
   createIamAccessContextResolver,
   UNRESOLVED_ACCESS,
   type AccessContextResolver,
+  type ScopeCandidate,
+  type ScopeCandidateSource,
 } from './accessContext';
 export { AuthSession } from './authSession';
 export { AuthSessionProvider } from './AuthSessionProvider';
