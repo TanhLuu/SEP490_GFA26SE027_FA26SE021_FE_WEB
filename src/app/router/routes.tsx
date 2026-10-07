@@ -10,6 +10,11 @@ import { notificationAdministrationRoutes } from '@/features/notificationAdmin/r
 import { financeOperationsRoutes } from '@/features/financeOperations/routes';
 import { associationOnboardingRoutes } from '@/features/associationOnboarding';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
+import {
+  BusinessCommunityScope,
+  CommunityAuthorityScope,
+} from '@/features/community/components/CommunityScopes';
+import { communityAssociationRoutes, communityOwnerRoutes } from '@/features/community/routes';
 import { CapabilityHome, ScopeGate } from '@/features/company/pages/CapabilityPages';
 import {
   companyAdminRoutes,
@@ -17,6 +22,7 @@ import {
   companyOwnerRoutes,
   companyPublicRoutes,
 } from '@/features/company/routes';
+import { eventAssociationRoutes, eventOwnerRoutes } from '@/features/event/routes';
 import { LandingPage } from '@/features/landing';
 import { membershipAssociationRoutes, membershipOwnerRoutes } from '@/features/membership/routes';
 import { paymentAssociationRoutes, paymentOwnerRoutes } from '@/features/payment/routes';
@@ -83,6 +89,10 @@ const associationRoutes: RouteObject[] = [
       ...tenantWorkspaceRoutes,
       ...membershipAssociationRoutes,
       ...paymentAssociationRoutes,
+      {
+        element: <CommunityAuthorityScope />,
+        children: [...communityAssociationRoutes, ...eventAssociationRoutes],
+      },
     ],
   },
 ];
@@ -96,6 +106,10 @@ const businessRoutes: RouteObject[] = [
       ...companyOwnerRoutes,
       ...membershipOwnerRoutes,
       ...paymentOwnerRoutes,
+      {
+        element: <BusinessCommunityScope />,
+        children: [...communityOwnerRoutes, ...eventOwnerRoutes],
+      },
     ],
   },
 ];

@@ -24,6 +24,16 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/business/membership-invitations', label: 'Lời mời' },
     ],
   },
+  {
+    label: 'Cộng đồng',
+    items: [
+      { to: '/business/community', label: 'Tổng quan', end: true },
+      { to: '/business/community/news', label: 'Tin tức' },
+      { to: '/business/community/surveys', label: 'Khảo sát' },
+      { to: '/business/community/voting', label: 'Biểu quyết' },
+      { to: '/business/community/events', label: 'Sự kiện' },
+    ],
+  },
   { label: 'Ưu đãi', items: [{ to: '/business/offers', label: 'Ưu đãi' }] },
   { label: 'Thanh toán', items: [{ to: '/business/payments', label: 'Thanh toán' }] },
 ];
