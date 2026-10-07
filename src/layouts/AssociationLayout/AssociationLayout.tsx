@@ -35,6 +35,16 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     ],
   },
   {
+    label: 'Cộng đồng',
+    items: [
+      { to: '/association/community', label: 'Tổng quan', end: true },
+      { to: '/association/community/content', label: 'Tin tức' },
+      { to: '/association/community/surveys', label: 'Khảo sát' },
+      { to: '/association/community/voting', label: 'Biểu quyết' },
+      { to: '/association/community/events', label: 'Sự kiện' },
+    ],
+  },
+  {
     label: 'Gói & thanh toán',
     items: [
       { to: tenantPaths.subscription, label: 'Gói nền tảng' },
