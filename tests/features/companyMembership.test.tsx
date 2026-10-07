@@ -342,39 +342,55 @@ describe('Snapshot and lifecycle rules', () => {
   });
 });
 describe('Company and membership product workflows', () => {
-  it('opens owner functions only after matching live IAM scope confirmation', async () => {
-    server.on('GET /iam/api/accounts/me/permissions', () => ({
+  const ownerAccess = {
+    scopeType: 'COMPANY',
+    scopeId: company,
+    roles: [{ type: 'SYSTEM', code: 'BUSINESS_OWNER' }],
+    permissions: [],
+    mfaVerified: false,
+  };
+  function restored(path: string) {
+    const storage = createMemoryStore();
+    persistedSession(storage);
+    return renderApp(path, { storage });
+  }
+  it('resolves the Business Owner Company from IAM company-access', async () => {
+    server.on('GET /iam/api/accounts/me/company-access', () => ({
       status: 200,
-      body: {
-        scopeType: 'COMPANY',
-        scopeId: company,
-        roles: [{ type: 'SYSTEM', code: 'BUSINESS_OWNER' }],
-        permissions: [],
-        mfaVerified: false,
-      },
+      body: ownerAccess,
     }));
-    const { user, router } = session('/company-access', { status: 'unresolved' });
-    await user.type(await screen.findByLabelText(/Mã doanh nghiệp/), company);
-    await user.click(screen.getByRole('button', { name: 'Kiểm tra quyền với IAM' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/business/company'));
+    const { router, session: auth } = restored('/business/company');
     expect(await screen.findByText('Acme Legal')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/business/company');
+    expect(auth.getSnapshot().accessContext).toEqual(owner);
+    // Discovery needs no Company reference from registrations or the URL.
+    expect(server.requests.some((r) => r.path.includes('business-registrations'))).toBe(false);
   });
-  it('does not resolve authority from a grant at a different company', async () => {
-    server.on('GET /iam/api/accounts/me/permissions', () => ({
-      status: 200,
-      body: {
-        scopeType: 'COMPANY',
-        scopeId: tenant,
-        roles: [{ type: 'SYSTEM', code: 'BUSINESS_OWNER' }],
-        permissions: [],
-        mfaVerified: false,
-      },
-    }));
-    const { user, session: auth } = session('/company-access', { status: 'unresolved' });
-    await user.type(await screen.findByLabelText(/Mã doanh nghiệp/), company);
-    await user.click(screen.getByRole('button', { name: 'Kiểm tra quyền với IAM' }));
-    expect(await screen.findByText(/Quyền tại phạm vi này đang chờ xác nhận/)).toBeInTheDocument();
+  it('keeps the account usable and invents no Business authority without company access', async () => {
+    const { router, session: auth } = restored('/business/company');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/account'));
     expect(auth.getSnapshot().accessContext.status).toBe('unresolved');
+    expect(server.callsTo('GET /iam/api/accounts/me/company-access')).toHaveLength(1);
+  });
+  it('ignores a company-access answer without BUSINESS_OWNER at a concrete Company', async () => {
+    server.on('GET /iam/api/accounts/me/company-access', () => ({
+      status: 200,
+      body: { ...ownerAccess, roles: [{ type: 'CUSTOM', code: 'BUSINESS_OWNER' }] },
+    }));
+    const { router, session: auth } = restored('/business');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+    expect(auth.getSnapshot().accessContext.status).toBe('unresolved');
+  });
+  it('re-checks IAM when owner authority appears after approval', async () => {
+    const { user, router } = restored('/company-access');
+    await user.click(await screen.findByRole('button', { name: 'Kiểm tra lại với IAM' }));
+    expect(await screen.findByText(/IAM chưa xác nhận quyền chủ doanh nghiệp/)).toBeInTheDocument();
+    server.on('GET /iam/api/accounts/me/company-access', () => ({
+      status: 200,
+      body: ownerAccess,
+    }));
+    await user.click(screen.getByRole('button', { name: 'Kiểm tra lại với IAM' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/business/company'));
   });
   it('verified applicant creates a draft without BUSINESS_OWNER authority', async () => {
     server.on('POST /company-membership/api/business-registrations', () => ({

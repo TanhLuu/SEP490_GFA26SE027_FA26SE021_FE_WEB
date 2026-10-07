@@ -1,4 +1,4 @@
-import { ScopeAccessPage } from './pages/CapabilityPages';
+import { CompanyAccessPage, ScopeAccessPage } from './pages/CapabilityPages';
 import type { RouteObject } from 'react-router';
 export const companyApplicantRoutes: RouteObject[] = [
   {
@@ -13,7 +13,7 @@ export const companyApplicantRoutes: RouteObject[] = [
       Component: (await import('./pages/RegistrationPages')).RegistrationDetailPage,
     }),
   },
-  { path: '/company-access', element: <ScopeAccessPage /> },
+  { path: '/company-access', element: <CompanyAccessPage /> },
   { path: '/membership-access', element: <ScopeAccessPage type="TENANT" /> },
 ];
 export const companyPublicRoutes: RouteObject[] = [

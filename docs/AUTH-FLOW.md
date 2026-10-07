@@ -283,8 +283,11 @@ never derived from email, URL, demo-account lists or a user-selected role.
 which states that the application access context is not available yet. Each area currently has
 only a data-free home placeholder inside a shared shell (`layouts/ApplicationShell.tsx`).
 
-With today's IAM (see 9.6) only `SUPER_ADMIN` resolves; every other account uses the `/account`
-fallback until Backend provides access-context discovery.
+Resolution order: PLATFORM effective permissions (`SUPER_ADMIN`), then IAM self-only Company
+discovery `GET /iam/api/accounts/me/company-access` (`BUSINESS_OWNER`; `204` = no owner context),
+then TENANT candidates from the account's own approved association registrations, each confirmed by
+IAM (`ASSOCIATION_ADMIN`). Anything else uses the `/account` fallback. `/company-access` re-runs IAM
+discovery on request (for example right after a Company approval); it accepts no typed Company ID.
 
 ### 9.4 Error handling
 
@@ -308,12 +311,10 @@ optional login `device` member.
 
 ### 9.6 Backend contract gaps
 
-- **No access-context self-discovery.** Backend lacks a simple authoritative contract returning all
-  current role/scope contexts of the authenticated account. `GET /api/accounts/me/permissions`
-  answers only for a scope the caller already knows; only PLATFORM needs no scope ID, and tenant /
-  company IDs are owned by Platform / Company services. Consequently `ASSOCIATION_ADMIN` and
-  `BUSINESS_OWNER` routing cannot be resolved automatically and the client falls back to `/account`.
-  This must be fixed in Backend; the frontend deliberately uses no heuristics.
+- **No TENANT self-discovery.** IAM discovers the Company of a `SYSTEM BUSINESS_OWNER` assignment
+  (`GET /api/accounts/me/company-access`), but has no equivalent for TENANT. `ASSOCIATION_ADMIN` is
+  resolved only through the account's own approved association registration, confirmed by
+  `GET /api/accounts/me/permissions`; the frontend deliberately uses no other heuristics.
 - **Email delivery requires Backend operator configuration.** The IAM Notification adapter builds
   `/verify-email?token=…`, `/reset-password?token=…` and `/accept-invitation?token=…` using an external
   Web origin. These public pages read the token into memory and remove it from the URL.

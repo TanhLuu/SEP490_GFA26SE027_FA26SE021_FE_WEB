@@ -61,6 +61,8 @@ export function signedInHandlers(options: { roles?: string[] } = {}): Record<str
       status: 200,
       body: platformPermissions(options.roles),
     }),
+    // No Company owner assignment unless a test grants one.
+    'GET /iam/api/accounts/me/company-access': () => ({ status: 204 }),
     'POST /iam/api/auth/refresh': () => ({ status: 200, body: tokenPair() }),
     'POST /iam/api/auth/logout': () => ({ status: 204 }),
   };

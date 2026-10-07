@@ -17,6 +17,70 @@ export function ScopeGate({ type }: { type: 'COMPANY' | 'TENANT' }) {
     <Navigate to={type === 'COMPANY' ? '/company-access' : '/membership-access'} replace />
   );
 }
+/**
+ * `/company-access`: the Company is discovered by IAM from the account's own live BUSINESS_OWNER
+ * assignment. Nothing typed, stored or read from a registration can open the Business area.
+ */
+export function CompanyAccessPage() {
+  const { accessContext } = useAuth();
+  const session = useAuthSession();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const owner = accessContext.status === 'resolved' && accessContext.role === 'BUSINESS_OWNER';
+
+  async function recheck() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const context = await session.refreshAccessContext();
+      if (context.status === 'resolved' && context.role === 'BUSINESS_OWNER' && context.scopeId)
+        void navigate('/business/company');
+      else
+        setMessage(
+          'IAM chưa xác nhận quyền chủ doanh nghiệp cho tài khoản này. Nếu hồ sơ doanh nghiệp vừa được duyệt, quyền có thể cần thêm ít phút để được cấp.',
+        );
+    } catch (error) {
+      setMessage(getErrorMessage(normalizeError(error)));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="w-full max-w-3xl space-y-6">
+      <RecordPanel title="Quyền chủ doanh nghiệp">
+        {owner ? (
+          <Alert>
+            IAM đã xác nhận quyền chủ doanh nghiệp.{' '}
+            <Link className="text-primary underline" to="/business/company">
+              Mở khu vực doanh nghiệp
+            </Link>
+          </Alert>
+        ) : (
+          <Alert>
+            Doanh nghiệp được duyệt chưa tự cấp quyền. Khu vực doanh nghiệp chỉ mở khi IAM xác nhận
+            vai trò chủ doanh nghiệp của tài khoản.
+          </Alert>
+        )}
+        {message ? <Alert>{message}</Alert> : null}
+        {owner ? null : (
+          <Button className="mt-4" loading={busy} onClick={() => void recheck()}>
+            Kiểm tra lại với IAM
+          </Button>
+        )}
+        <Link className="mt-4 block text-primary underline" to="/account">
+          Về tài khoản
+        </Link>
+      </RecordPanel>
+      <Link className="text-primary underline" to="/business-registration">
+        Đăng ký doanh nghiệp
+      </Link>
+    </div>
+  );
+}
+
+/** `/membership-access`: a TENANT reference only selects what IAM evaluates; IAM grants authority. */
 export function ScopeAccessPage({ type = 'COMPANY' }: { type?: 'COMPANY' | 'TENANT' }) {
   const session = useAuthSession();
   const navigate = useNavigate();

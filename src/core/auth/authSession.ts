@@ -8,6 +8,7 @@ import {
 import type { IamSessionApi } from './iamSessionApi';
 import type { TokenStore } from './tokenStore';
 import type {
+  AccessContext,
   AccountProfileDto,
   AuthAccount,
   AuthSnapshot,
@@ -121,6 +122,21 @@ export class AuthSession implements AuthBridge {
       pendingChallenge: null,
       signedOutReason: null,
     });
+  }
+
+  /**
+   * Re-runs IAM access discovery for the signed-in account (for example once a just-approved Company
+   * owner assignment exists). Only IAM's answer is applied, and only to the same account's session;
+   * a session that ended or changed meanwhile is left untouched.
+   */
+  async refreshAccessContext(): Promise<AccessContext> {
+    if (this.snapshot.status !== 'authenticated') return UNRESOLVED_ACCESS;
+    const accountId = this.snapshot.account?.id;
+    const accessContext = await this.resolveAccessContext();
+    if (this.snapshot.status === 'authenticated' && this.snapshot.account?.id === accountId) {
+      this.update({ accessContext });
+    }
+    return this.snapshot.accessContext;
   }
 
   /** The reference selects an IAM evaluation context; only its live answer grants authority. */

@@ -1,4 +1,5 @@
 export {
+  accessContextFromCompanyAccess,
   accessContextFromEffectivePermissions,
   createIamAccessContextResolver,
   UNRESOLVED_ACCESS,
