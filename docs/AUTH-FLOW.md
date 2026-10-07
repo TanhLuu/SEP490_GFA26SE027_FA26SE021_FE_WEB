@@ -314,9 +314,13 @@ optional login `device` member.
   company IDs are owned by Platform / Company services. Consequently `ASSOCIATION_ADMIN` and
   `BUSINESS_OWNER` routing cannot be resolved automatically and the client falls back to `/account`.
   This must be fixed in Backend; the frontend deliberately uses no heuristics.
-- **No email delivery and no defined link format.** IAM's account-action sender is not configured
-  and does not define the Web URL for verification/reset links. The Web client accepts
-  `/verify-email?token=…` and `/reset-password?token=…` as well as pasted tokens.
+- **Email delivery requires Backend operator configuration.** The IAM Notification adapter builds
+  `/verify-email?token=…`, `/reset-password?token=…` and `/accept-invitation?token=…` using an external
+  Web origin. These public pages read the token into memory and remove it from the URL.
+  The invitation page inspects the legitimate token, then calls authenticated `/iam/api/access-invitations/accept`
+  for an existing signed-in invitee or anonymous `/accept/register` with `{token,displayName,password}`
+  for a new account. Existing-account guests sign in and reopen the original email link;
+  the token is never persisted or forwarded in login navigation. SMTP acceptance does not prove mailbox receipt.
 - **No CORS on the Gateway.** Local development uses the Vite proxy (`VITE_DEV_GATEWAY_PROXY_TARGET`);
   a deployed Web origin needs same-origin hosting or Gateway CORS.
 

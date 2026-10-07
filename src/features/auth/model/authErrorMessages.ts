@@ -22,6 +22,10 @@ const AUTH_CODE_MESSAGES: Record<string, string> = {
   PASSWORD_REQUIRES_DIGIT: 'Mật khẩu cần có chữ số.',
   PASSWORD_REQUIRES_NON_ALPHANUMERIC: 'Mật khẩu cần có ký tự đặc biệt.',
   INVALID_ACTION_TOKEN: 'Liên kết hoặc mã không hợp lệ, đã được sử dụng hoặc đã hết hạn.',
+  INVITATION_INVALID:
+    'Lời mời không hợp lệ, đã hết hạn hoặc đã được thay thế. Vui lòng yêu cầu lời mời mới.',
+  INVITATION_EMAIL_MISMATCH: 'Vui lòng đăng nhập bằng đúng email được mời.',
+  ROLE_ALREADY_ASSIGNED: 'Tài khoản đã có vai trò đang hoạt động. Vui lòng liên hệ người mời.',
   MFA_INVALID_CODE: 'Mã xác thực không đúng. Vui lòng thử lại.',
   MFA_CODE_REPLAYED: 'Mã này đã được sử dụng. Vui lòng chờ mã mới.',
   MFA_RECOVERY_CODE_INVALID: 'Mã khôi phục không đúng hoặc đã được sử dụng.',
