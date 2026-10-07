@@ -4,6 +4,7 @@ import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
 import { associationOnboardingRoutes } from '@/features/associationOnboarding';
 import { platformAdminRoutes } from '@/features/platform/routes';
+import { tenantWorkspaceRoutes } from '@/features/tenant/routes';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
 import { LandingPage } from '@/features/landing';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
@@ -74,7 +75,12 @@ export const appRoutes: RouteObject[] = [
             'Khu vực quản trị nền tảng',
             platformAdminRoutes,
           ),
-          applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />, 'Khu vực hiệp hội'),
+          applicationArea(
+            'ASSOCIATION_ADMIN',
+            <AssociationLayout />,
+            'Khu vực hiệp hội',
+            tenantWorkspaceRoutes,
+          ),
           applicationArea('BUSINESS_OWNER', <BusinessLayout />, 'Khu vực doanh nghiệp'),
         ],
       },
