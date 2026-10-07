@@ -38,7 +38,7 @@ export function createPaymentAttempts(store: KeyValueStore = tabSessionStore) {
       return read(store, key);
     },
     /** Existing attempt, or a new one with a fresh client request ID. */
-    begin(key: string): PaymentAttempt {
+    begin(key: string): PaymentAttempt | null {
       const existing = read(store, key);
       if (existing) return existing;
       const attempt: PaymentAttempt = {
@@ -46,8 +46,10 @@ export function createPaymentAttempts(store: KeyValueStore = tabSessionStore) {
         paymentIntentId: null,
         startedAt: new Date().toISOString(),
       };
-      store.set(PREFIX + key, JSON.stringify(attempt));
-      return attempt;
+      const encoded = JSON.stringify(attempt);
+      store.set(PREFIX + key, encoded);
+      // Do not launch if a reload/provider round trip would lose the idempotency reference.
+      return store.get(PREFIX + key) === encoded ? attempt : null;
     },
     recordIntent(key: string, paymentIntentId: string): void {
       const existing = read(store, key);
