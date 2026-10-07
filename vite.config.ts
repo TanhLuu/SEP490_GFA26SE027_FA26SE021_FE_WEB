@@ -39,6 +39,7 @@ export default defineConfig(({ command, mode }) => {
               '/iam',
               '/platform-tenant',
               '/company-membership',
+              '/community-event',
               '/billing-payment',
               '/notification',
             ].map((prefix) => [
