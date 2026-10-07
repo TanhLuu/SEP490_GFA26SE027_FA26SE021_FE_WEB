@@ -90,6 +90,13 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
     setNotice(null);
     // Same logical attempt → same clientRequestId, so a retry can never create a second payment.
     const current = paymentAttempts.begin(key);
+    if (!current) {
+      setNotice({
+        tone: 'danger',
+        text: 'Không thể lưu mã yêu cầu thanh toán. Cho phép lưu trữ trên trình duyệt trước khi tiếp tục.',
+      });
+      return;
+    }
     setAttempt(current);
     const result = await pay.run(current.clientRequestId);
     if (result.status === 'skipped') return;
@@ -139,13 +146,6 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
       return;
     }
     setNotice({ tone: 'danger', text: platformErrorMessage(error) });
-  }
-
-  function newAttempt() {
-    paymentAttempts.finish(key);
-    setAttempt(null);
-    setLaunch(null);
-    setNotice(null);
   }
 
   if (invoice.status === 'error' && !invoice.data) {
@@ -245,11 +245,6 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
             <Button loading={pay.pending} onClick={() => void startPayment()}>
               {attempt ? 'Tiếp tục thanh toán' : 'Thanh toán qua MoMo'}
             </Button>
-            {attempt && pollingDone ? (
-              <Button variant="outline" disabled={pay.pending} onClick={newAttempt}>
-                Bắt đầu lần thanh toán mới
-              </Button>
-            ) : null}
           </div>
         ) : null}
         {payable ? (

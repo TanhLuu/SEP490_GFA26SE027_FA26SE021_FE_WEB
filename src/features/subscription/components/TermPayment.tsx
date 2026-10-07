@@ -128,6 +128,13 @@ export function TermPayment({
     if (!invoice) return;
     setNotice(null);
     const current = paymentAttempts.begin(key);
+    if (!current) {
+      setNotice({
+        tone: 'danger',
+        text: 'Không thể lưu mã yêu cầu thanh toán. Cho phép lưu trữ trên trình duyệt trước khi tiếp tục.',
+      });
+      return;
+    }
     setAttempt(current);
     const result = await pay.run(invoice.invoiceId, current.clientRequestId);
     if (result.status === 'skipped') return;
