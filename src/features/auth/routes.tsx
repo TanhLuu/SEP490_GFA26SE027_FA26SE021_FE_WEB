@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { LoadingBlock } from '@/shared/ui';
 import { authPaths } from './authPaths';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { LoginPage } from './pages/LoginPage';
@@ -17,6 +18,13 @@ export const authGuestRoutes: RouteObject[] = [
 
 /** Email-link targets that must work whether or not a session exists in this browser. */
 export const authPublicRoutes: RouteObject[] = [
+  {
+    path: authPaths.acceptInvitation,
+    hydrateFallbackElement: <LoadingBlock label="Đang tải lời mời…" />,
+    lazy: async () => ({
+      Component: (await import('./pages/AcceptInvitationPage')).AcceptInvitationPage,
+    }),
+  },
   { path: authPaths.verifyEmail, element: <VerifyEmailPage /> },
   { path: authPaths.resetPassword, element: <ResetPasswordPage /> },
 ];
