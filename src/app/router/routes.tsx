@@ -2,6 +2,15 @@ import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
+import { accountAdministrationRoutes } from '@/features/adminAccounts/routes';
+import { accessGovernanceRoutes } from '@/features/accessControl/routes';
+import {
+  GovernanceHome,
+  GovernanceLayout,
+} from '@/features/accessControl/components/GovernanceLayout';
+import { staffInvitationRoutes } from '@/features/staffInvitations/routes';
+import { notificationAdministrationRoutes } from '@/features/notificationAdmin/routes';
+import { financeOperationsRoutes } from '@/features/financeOperations/routes';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
 import { LandingPage } from '@/features/landing';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
@@ -25,7 +34,21 @@ function applicationArea(role: SystemRole, layout: ReactElement, homeTitle: stri
         path: surfacePaths[role],
         element: layout,
         children: [
-          { index: true, element: <AreaHomePlaceholder title={homeTitle} /> },
+          ...(role === 'SUPER_ADMIN'
+            ? [
+                {
+                  element: <GovernanceLayout />,
+                  children: [
+                    { index: true, element: <GovernanceHome /> },
+                    ...accountAdministrationRoutes,
+                    ...accessGovernanceRoutes,
+                    ...staffInvitationRoutes,
+                    ...notificationAdministrationRoutes,
+                    ...financeOperationsRoutes,
+                  ],
+                },
+              ]
+            : [{ index: true, element: <AreaHomePlaceholder title={homeTitle} /> }]),
           { path: '*', element: <NotFoundPage /> },
         ],
       },
