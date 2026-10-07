@@ -1,8 +1,10 @@
 import { Link, Outlet } from 'react-router';
 import { BrandMark } from '@/shared/ui';
+import { useAuth } from '@/core/auth';
 
 /** Shell for signed-out pages and accounts without a resolved product surface. */
 export function PublicLayout() {
+  const { status } = useAuth();
   return (
     <div className="flex min-h-screen flex-col bg-page">
       <a
@@ -16,6 +18,16 @@ export function PublicLayout() {
           <Link to="/" className="rounded-md" aria-label="BizConnect — Trang chủ">
             <BrandMark />
           </Link>
+          {status === 'authenticated' ? (
+            <nav
+              aria-label="Doanh nghiệp và quyền truy cập"
+              className="ml-auto flex flex-wrap gap-4 text-caption text-primary"
+            >
+              <Link to="/business-registration">Đăng ký doanh nghiệp</Link>
+              <Link to="/company-access">Quyền doanh nghiệp</Link>
+              <Link to="/membership-access">Quyền hiệp hội</Link>
+            </nav>
+          ) : null}
         </div>
       </header>
       <main

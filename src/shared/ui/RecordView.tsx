@@ -1,0 +1,125 @@
+import { useState, type ReactNode } from 'react';
+import { Button, Alert, Spinner } from '@/shared/ui';
+import { getErrorMessage, type AppError } from '@/core/errors';
+import { text, type Row } from '@/shared/types/records';
+import { ConfirmDialog } from './ConfirmDialog';
+
+export function RecordPanel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-lg border border-border bg-surface p-4 shadow-card md:p-6">
+      <h2 className="mb-4 text-h3 font-semibold text-fg">{title}</h2>
+      {children}
+    </section>
+  );
+}
+export function RecordFacts({ value, fields }: { value: Row; fields: Record<string, string> }) {
+  return (
+    <dl className="grid gap-3 sm:grid-cols-2">
+      {Object.entries(fields)
+        .filter(([key]) => text(value, key))
+        .map(([key, label]) => (
+          <div key={key} className="min-w-0">
+            <dt className="text-caption text-fg-muted">{label}</dt>
+            <dd className="break-words whitespace-pre-wrap text-body text-fg">
+              {text(value, key)}
+            </dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+export function ResourceFeedback({
+  loading,
+  busy,
+  error,
+  reload,
+  message,
+}: {
+  loading: boolean;
+  busy: boolean;
+  error?: AppError;
+  message?: string;
+  reload: () => void;
+}) {
+  return (
+    <>
+      {loading || busy ? (
+        <div role="status" className="flex gap-2 p-4">
+          <Spinner />
+          Đang xử lý…
+        </div>
+      ) : null}
+      {error ? (
+        <Alert tone="danger">
+          {message ??
+            (error.code === 'CONCURRENCY_CONFLICT'
+              ? 'Dữ liệu đã thay đổi. Tải lại, kiểm tra và thực hiện lại thao tác.'
+              : getErrorMessage(error))}
+          <Button variant="outline" onClick={reload}>
+            Tải lại dữ liệu
+          </Button>
+        </Alert>
+      ) : null}
+    </>
+  );
+}
+export function ConfirmAction({
+  title,
+  onConfirm,
+  disabled = false,
+}: {
+  title: string;
+  onConfirm: () => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="danger" disabled={disabled} onClick={() => setOpen(true)}>
+        {title}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        title={title}
+        confirmLabel="Xác nhận"
+        confirmDisabled={disabled}
+        onCancel={() => setOpen(false)}
+        onConfirm={() => {
+          setOpen(false);
+          onConfirm();
+        }}
+      />
+    </>
+  );
+}
+export function PageControls({
+  page,
+  total,
+  pageSize = 20,
+  onPage,
+  disabled = false,
+}: {
+  page: number;
+  total: number;
+  pageSize?: number;
+  onPage: (page: number) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <nav aria-label="Phân trang" className="flex items-center gap-3 py-4">
+      <Button variant="outline" disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>
+        Trước
+      </Button>
+      <span>
+        Trang {page} · {total} kết quả
+      </span>
+      <Button
+        variant="outline"
+        disabled={disabled || page * pageSize >= total}
+        onClick={() => onPage(page + 1)}
+      >
+        Sau
+      </Button>
+    </nav>
+  );
+}

@@ -1,0 +1,325 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { apiRequest } from '@/core/api';
+import { useAuth } from '@/core/auth';
+import { normalizeError } from '@/core/errors';
+import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
+import { useResource } from '@/shared/hooks/useResource';
+import { row, rows, text, version, type Row } from '@/shared/types/records';
+import { Alert, Button } from '@/shared/ui';
+import { RecordForm } from '@/shared/ui/RecordForm';
+import {
+  RecordFacts,
+  RecordPanel,
+  ResourceFeedback,
+  PageControls,
+  ConfirmAction,
+} from '@/shared/ui/RecordView';
+import {
+  COMPANY_API,
+  registrationFields,
+  documentFields,
+  registrationActions,
+  actionLabels,
+} from '../model/companyContracts';
+
+export function RegistrationStartPage() {
+  const navigate = useNavigate();
+  const auth = useAuth();
+  const [error, setError] = useState<ReturnType<typeof normalizeError>>();
+  const [uncertain, setUncertain] = useState(false);
+  const create = useSubmitAction((signal: AbortSignal, fields: Row) =>
+    apiRequest<Row>(`${COMPANY_API}/business-registrations`, {
+      method: 'POST',
+      body: fields,
+      authenticated: true,
+      replayOnUnauthorized: false,
+      signal,
+    }),
+  );
+  return (
+    <div className="w-full max-w-4xl space-y-6">
+      <h1 className="text-h1 font-bold">Đăng ký doanh nghiệp</h1>
+      <RecordPanel title="Theo dõi hồ sơ đã tạo">
+        <RecordForm
+          fields={[{ key: 'id', label: 'Mã hồ sơ đăng ký', kind: 'reference', required: true }]}
+          onSave={(f) => {
+            void navigate(`/business-registration/${f.id}`);
+          }}
+          label="Mở hồ sơ"
+        />
+      </RecordPanel>
+      <RecordPanel title="Hồ sơ mới">
+        <Alert>
+          Đăng ký dành cho tài khoản đã xác minh email. Duyệt doanh nghiệp và cấp quyền chủ doanh
+          nghiệp là các bước riêng.
+        </Alert>
+        <ResourceFeedback
+          loading={false}
+          busy={create.pending}
+          error={error}
+          reload={() => setError(undefined)}
+        />
+        {uncertain ? (
+          <Alert tone="warning">
+            Chưa xác nhận được kết quả tạo hồ sơ. Kiểm tra với quản trị viên trước khi tạo thêm.
+          </Alert>
+        ) : null}
+        <RecordForm
+          fields={registrationFields}
+          busy={create.pending || uncertain || !auth.account?.emailVerifiedAt}
+          onSave={async (fields) => {
+            const result = await create.run(fields);
+            if (result.status === 'success')
+              void navigate(
+                `/business-registration/${text(row(result.value.registration), 'registrationId')}`,
+              );
+            else if (result.status === 'error') {
+              const err = normalizeError(result.error);
+              setError(err);
+              setUncertain(err.category === 'network' || err.category === 'server');
+            }
+          }}
+        />
+      </RecordPanel>
+    </div>
+  );
+}
+
+export function RegistrationQueuePage() {
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState('');
+  const resource = useResource<Row>(`${COMPANY_API}/admin/business-registrations`, {
+    page,
+    pageSize: 20,
+    status: status || null,
+  });
+  return (
+    <div className="w-full max-w-5xl space-y-4">
+      <h1 className="text-h1 font-bold">Xét duyệt doanh nghiệp</h1>
+      <label>
+        Trạng thái{' '}
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+          className="min-h-11 border border-border bg-surface p-2"
+        >
+          <option value="">Tất cả</option>
+          {['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'NEED_MORE_INFO', 'APPROVED', 'REJECTED'].map(
+            (s) => (
+              <option key={s}>{s}</option>
+            ),
+          )}
+        </select>
+      </label>
+      <ResourceFeedback {...resource} />
+      {resource.data ? (
+        <>
+          <div className="space-y-3">
+            {rows(resource.data.items).length === 0 ? (
+              <Alert>Không có hồ sơ khớp bộ lọc.</Alert>
+            ) : null}
+            {rows(resource.data.items).map((r) => (
+              <RecordPanel
+                key={text(r, 'registrationId')}
+                title={`Hồ sơ ${text(r, 'registrationId')}`}
+              >
+                <RecordFacts value={r} fields={{ status: 'Trạng thái', submittedAt: 'Ngày gửi' }} />
+                <Link
+                  className="text-primary underline"
+                  to={`/admin/company-registrations/${r.registrationId}`}
+                >
+                  Xem hồ sơ
+                </Link>
+              </RecordPanel>
+            ))}
+          </div>
+          <PageControls
+            page={page}
+            total={Number(resource.data.total)}
+            onPage={setPage}
+            disabled={resource.loading || resource.busy}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
+  const { id = '' } = useParams();
+  const base = `${COMPANY_API}/${admin ? 'admin/' : ''}business-registrations/${id}`;
+  const resource = useResource<Row>(base);
+  const history = useResource<Row[]>(`${base}/history`);
+  const evidence = useResource<Row[]>(`${base}/documents`);
+  const [reason, setReason] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [success, setSuccess] = useState('');
+  const reg = resource.data ? row(resource.data.registration) : null;
+  const company = resource.data ? row(resource.data.company) : null;
+  async function action(action: string) {
+    if (!reg) return;
+    const result = await resource.mutate(`${base}/${action}`, {
+      version: version(reg),
+      ...(admin ? { reason: reason || null } : {}),
+    });
+    if (result.status === 'success') {
+      setSuccess(
+        action === 'approve'
+          ? 'Doanh nghiệp đã được duyệt — quyền chủ doanh nghiệp đang chờ IAM xác nhận.'
+          : 'Thao tác đã được ghi nhận.',
+      );
+      history.reload();
+      evidence.reload();
+    }
+  }
+  return (
+    <div className="w-full max-w-4xl space-y-6">
+      <h1 className="text-h1 font-bold">Hồ sơ đăng ký doanh nghiệp</h1>
+      <ResourceFeedback {...resource} />
+      {success ? <Alert tone="success">{success}</Alert> : null}
+      {reg && company ? (
+        <>
+          <RecordPanel title={text(company, 'displayName')}>
+            <RecordFacts
+              value={company}
+              fields={Object.fromEntries(registrationFields.map((f) => [f.key, f.label]))}
+            />
+            <RecordFacts
+              value={reg}
+              fields={{
+                status: 'Trạng thái',
+                decisionReason: 'Lý do xét duyệt',
+                submittedAt: 'Ngày gửi',
+                reviewedAt: 'Ngày xét duyệt',
+              }}
+            />
+            {reg.status === 'APPROVED' ? (
+              <Alert>
+                Doanh nghiệp đã được duyệt — quyền chủ doanh nghiệp đang chờ. Chỉ quyền IAM xác nhận
+                mới mở khu vực doanh nghiệp.
+                <Link className="block text-primary underline" to="/company-access">
+                  Kiểm tra quyền doanh nghiệp
+                </Link>
+              </Alert>
+            ) : null}
+            {!admin && ['DRAFT', 'NEED_MORE_INFO'].includes(text(reg, 'status')) ? (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setEditing(!editing)}
+                  disabled={!resource.writable}
+                >
+                  Sửa hồ sơ / bổ sung
+                </Button>
+                {editing ? (
+                  <RecordForm
+                    key={version(reg)}
+                    fields={registrationFields}
+                    initial={company}
+                    busy={!resource.writable}
+                    onSave={async (f) => {
+                      const result = await resource.mutate(
+                        base,
+                        { ...f, version: version(reg), companyVersion: version(company) },
+                        'PUT',
+                      );
+                      if (result.status === 'success') setEditing(false);
+                    }}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {admin && registrationActions(text(reg, 'status'), true).length ? (
+              <label className="block">
+                Lý do / yêu cầu bổ sung
+                <textarea
+                  className="block w-full rounded-sm border border-border p-3"
+                  value={reason}
+                  maxLength={2000}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </label>
+            ) : null}
+            <div className="mt-4 flex flex-wrap gap-3">
+              {registrationActions(text(reg, 'status'), admin).map((a) =>
+                a === 'reject' ? (
+                  <ConfirmAction
+                    key={a}
+                    title="Từ chối hồ sơ"
+                    disabled={!resource.writable || !reason.trim()}
+                    onConfirm={() => void action(a)}
+                  />
+                ) : (
+                  <Button
+                    key={a}
+                    disabled={!resource.writable || (a === 'request-more-info' && !reason.trim())}
+                    onClick={() => void action(a)}
+                  >
+                    {actionLabels[a]}
+                  </Button>
+                ),
+              )}
+            </div>
+          </RecordPanel>
+          <RecordPanel title="Lịch sử">
+            <ResourceFeedback {...history} />
+            {history.data?.map((r, i) => (
+              <RecordFacts
+                key={i}
+                value={r}
+                fields={{
+                  fromStatus: 'Từ',
+                  toStatus: 'Đến',
+                  reason: 'Lý do',
+                  changedAt: 'Thời điểm',
+                }}
+              />
+            ))}
+          </RecordPanel>
+          <RecordPanel title="Tài liệu minh chứng">
+            <ResourceFeedback {...evidence} />
+            {!evidence.loading && evidence.data?.length === 0 ? <p>Chưa có tài liệu.</p> : null}
+            {evidence.data?.map((r) => (
+              <RecordFacts
+                key={text(r, 'documentId')}
+                value={r}
+                fields={{
+                  fileName: 'Tên tệp',
+                  documentType: 'Loại',
+                  objectKey: 'Tham chiếu',
+                  contentType: 'Định dạng',
+                  checksumSha256: 'SHA-256',
+                }}
+              />
+            ))}
+            {!admin && ['DRAFT', 'NEED_MORE_INFO'].includes(text(reg, 'status')) ? (
+              <>
+                <Alert>
+                  Chỉ ghi nhận metadata của tài liệu đã lưu. Bước này không tải tệp lên.
+                </Alert>
+                <RecordForm
+                  fields={[
+                    ...documentFields,
+                    { key: 'contentType', label: 'Định dạng MIME', required: true, max: 120 },
+                  ]}
+                  busy={!resource.writable}
+                  onSave={async (f) => {
+                    const result = await resource.mutate(`${base}/documents`, {
+                      ...f,
+                      version: version(reg),
+                    });
+                    if (result.status === 'success') evidence.reload();
+                  }}
+                />
+              </>
+            ) : null}
+          </RecordPanel>
+        </>
+      ) : null}
+    </div>
+  );
+}

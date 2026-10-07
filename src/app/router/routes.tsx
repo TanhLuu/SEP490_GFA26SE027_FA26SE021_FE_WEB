@@ -1,8 +1,17 @@
+import { ScopeGate, CapabilityHome } from '@/features/company/pages/CapabilityPages';
 import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
+import {
+  companyApplicantRoutes,
+  companyPublicRoutes,
+  companyOwnerRoutes,
+  companyAdminRoutes,
+} from '@/features/company/routes';
+import { membershipOwnerRoutes, membershipAssociationRoutes } from '@/features/membership/routes';
+import { paymentOwnerRoutes, paymentAssociationRoutes } from '@/features/payment/routes';
 import { LandingPage } from '@/features/landing';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
 import { BusinessLayout } from '@/layouts/BusinessLayout';
@@ -11,13 +20,13 @@ import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { AppEntry, GuestOnly, RequireAuth, RequireSystemRole } from './guards';
 import { surfacePaths } from './landing';
-import { AreaHomePlaceholder, NotFoundPage, RouteErrorPage } from './statusPages';
+import { NotFoundPage, RouteErrorPage } from './statusPages';
 
 /**
  * One role application area: `<root>/*` behind RequireSystemRole. Each area's features will add
  * their own child routes here (exported from the feature, like authGuestRoutes / accountRoutes).
  */
-function applicationArea(role: SystemRole, layout: ReactElement, homeTitle: string): RouteObject {
+function applicationArea(role: SystemRole, layout: ReactElement): RouteObject {
   return {
     element: <RequireSystemRole role={role} />,
     children: [
@@ -25,7 +34,22 @@ function applicationArea(role: SystemRole, layout: ReactElement, homeTitle: stri
         path: surfacePaths[role],
         element: layout,
         children: [
-          { index: true, element: <AreaHomePlaceholder title={homeTitle} /> },
+          ...(role === 'SUPER_ADMIN'
+            ? [{ index: true, element: <CapabilityHome admin /> }, ...companyAdminRoutes]
+            : [
+                {
+                  element: <ScopeGate type={role === 'BUSINESS_OWNER' ? 'COMPANY' : 'TENANT'} />,
+                  children: [
+                    {
+                      index: true,
+                      element: <CapabilityHome association={role === 'ASSOCIATION_ADMIN'} />,
+                    },
+                    ...(role === 'BUSINESS_OWNER'
+                      ? [...companyOwnerRoutes, ...membershipOwnerRoutes, ...paymentOwnerRoutes]
+                      : [...membershipAssociationRoutes, ...paymentAssociationRoutes]),
+                  ],
+                },
+              ]),
           { path: '*', element: <NotFoundPage /> },
         ],
       },
@@ -54,16 +78,17 @@ export const appRoutes: RouteObject[] = [
         children: [
           { element: <GuestOnly />, children: authGuestRoutes },
           ...authPublicRoutes,
-          { element: <RequireAuth />, children: accountRoutes },
+          ...companyPublicRoutes,
+          { element: <RequireAuth />, children: [...accountRoutes, ...companyApplicantRoutes] },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
       {
         element: <RequireAuth />,
         children: [
-          applicationArea('SUPER_ADMIN', <SuperAdminLayout />, 'Khu vực quản trị nền tảng'),
-          applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />, 'Khu vực hiệp hội'),
-          applicationArea('BUSINESS_OWNER', <BusinessLayout />, 'Khu vực doanh nghiệp'),
+          applicationArea('SUPER_ADMIN', <SuperAdminLayout />),
+          applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />),
+          applicationArea('BUSINESS_OWNER', <BusinessLayout />),
         ],
       },
     ],

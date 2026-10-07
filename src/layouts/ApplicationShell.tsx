@@ -46,6 +46,9 @@ export function ApplicationShell({ areaLabel }: ApplicationShellProps) {
             <span className="rounded-pill bg-primary-subtle px-2.5 py-0.5 text-caption font-semibold text-primary">
               {areaLabel}
             </span>
+            <Link className="text-primary underline" to={APP_ENTRY_PATH}>
+              Chức năng
+            </Link>
           </div>
           <nav aria-label="Tài khoản" className="flex items-center gap-4">
             <Link
