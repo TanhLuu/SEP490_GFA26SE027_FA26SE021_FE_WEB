@@ -30,8 +30,9 @@ export function InvitationListPage() {
     <div className="space-y-5">
       <h1 className="text-h1 font-bold">Lời mời nhân sự</h1>
       <Alert>
-        Backend hiện chưa cấu hình sender lời mời. Tạo/gửi lại thành công chỉ xác nhận bản ghi
-        invitation; chưa xác nhận email được giao. Không có link/token trả cho manager.
+        Lời mời được gửi qua dịch vụ email Notification đã cấu hình. Tạo/gửi lại thành công xác nhận
+        lời mời đã được ghi nhận và chuyển đi gửi, không đảm bảo email đã vào hộp thư người nhận.
+        Không có link/token trả cho manager.
       </Alert>
       <ScopeSelector types={['TENANT', 'UNIT']}>
         {(scope) => <InvitationList key={`${scope.type}.${scope.id}`} scope={scope} />}
