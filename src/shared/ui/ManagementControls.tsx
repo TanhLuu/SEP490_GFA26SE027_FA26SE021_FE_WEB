@@ -1,0 +1,335 @@
+import { useId, useState, type ReactNode } from 'react';
+import { Alert, Button, ConfirmDialog, TextField } from '@/shared/ui';
+import { getErrorMessage, type AppError } from '@/core/errors';
+import { isGuid, isInstant } from '@/shared/types/serverRecords';
+import { hasControlCharacters } from '@/shared/validation/controlCharacters';
+
+export function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-lg border border-border bg-surface p-5 space-y-4">
+      <h2 className="text-title font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+export function StatusBadge({ value }: { value: string }) {
+  return (
+    <span className="inline-flex rounded-pill bg-subtle px-2 py-1 text-caption font-medium">
+      {value}
+    </span>
+  );
+}
+export function Facts({ values }: { values: Record<string, unknown> }) {
+  return (
+    <dl className="grid gap-3 sm:grid-cols-2">
+      {Object.entries(values).map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-caption text-fg-muted">{label}</dt>
+          <dd className="break-words text-body">
+            {value == null
+              ? '—'
+              : typeof value === 'boolean'
+                ? value
+                  ? 'Có'
+                  : 'Không'
+                : Array.isArray(value)
+                  ? value.join(', ') || '—'
+                  : String(value)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+export function ResourceStatus({
+  status,
+  error,
+  mutationError,
+  notice,
+  reload,
+  errorMessage,
+}: {
+  status: string;
+  error?: AppError | null;
+  mutationError?: AppError | null;
+  notice?: string | null;
+  reload: () => void;
+  errorMessage?: (error: AppError) => string;
+}) {
+  const problem = mutationError ?? error;
+  return (
+    <div aria-live="polite" className="space-y-3">
+      {status === 'loading' ? (
+        <div role="status" className="animate-pulse rounded-md bg-subtle p-4">
+          Đang tải dữ liệu…
+        </div>
+      ) : null}
+      {problem ? (
+        <Alert tone="danger">
+          {errorMessage ? errorMessage(problem) : getErrorMessage(problem)}
+          {problem.status === 409
+            ? ' Dữ liệu mới đã được yêu cầu; hãy xem lại trước khi thao tác.'
+            : ''}
+        </Alert>
+      ) : null}
+      {notice ? <Alert tone="success">{notice}</Alert> : null}
+      <Button variant="outline" onClick={reload} disabled={status === 'loading'}>
+        {problem ? 'Tải lại và xem dữ liệu mới' : 'Tải lại'}
+      </Button>
+    </div>
+  );
+}
+export function Pagination({
+  page,
+  size,
+  total,
+  onPage,
+  onSize,
+}: {
+  page: number;
+  size: number;
+  total: number;
+  onPage: (page: number) => void;
+  onSize?: (size: number) => void;
+}) {
+  return (
+    <nav aria-label="Phân trang" className="flex flex-wrap items-center gap-3 text-body">
+      <span>
+        Trang {page} / {Math.max(1, Math.ceil(total / size))} · {total} bản ghi
+      </span>
+      <Button variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        Trước
+      </Button>
+      <Button variant="outline" disabled={page * size >= total} onClick={() => onPage(page + 1)}>
+        Tiếp
+      </Button>
+      {onSize ? (
+        <label>
+          Số dòng{' '}
+          <select
+            className="rounded-sm border border-border p-2"
+            value={size}
+            onChange={(e) => onSize(Number(e.target.value))}
+          >
+            {[20, 50, 100].map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+    </nav>
+  );
+}
+export interface FormField {
+  key: string;
+  label: string;
+  required?: boolean;
+  max?: number;
+  kind?: 'text' | 'email' | 'password' | 'number' | 'multiline' | 'guid' | 'instant';
+  options?: Record<string, string>;
+  min?: number;
+  maxValue?: number;
+  validate?: (value: string) => string | undefined;
+}
+export function DataForm({
+  fields,
+  initial = {},
+  busy,
+  label = 'Lưu thay đổi',
+  onSave,
+  validate,
+}: {
+  fields: FormField[];
+  initial?: Record<string, unknown>;
+  busy: boolean;
+  label?: string;
+  onSave: (values: Record<string, string | number | null>) => Promise<boolean> | Promise<void>;
+  validate?: (values: Record<string, string | number | null>) => string | undefined;
+}) {
+  const id = useId();
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(fields.map((f) => [f.key, String(initial[f.key] ?? '')])),
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string>();
+  async function submit() {
+    const next: Record<string, string> = {};
+    const body: Record<string, string | number | null> = {};
+    for (const f of fields) {
+      const value = f.kind === 'password' ? (values[f.key] ?? '') : (values[f.key] ?? '').trim();
+      body[f.key] = value === '' ? null : f.kind === 'number' ? Number(value) : value;
+      if (f.required && !value) next[f.key] = 'Vui lòng nhập thông tin này.';
+      else if (
+        value &&
+        ((f.max && value.length > f.max) ||
+          (f.kind === 'guid' && !isGuid(value)) ||
+          (f.kind === 'instant' && !isInstant(value)) ||
+          (f.kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) ||
+          (f.options && !(value in f.options)))
+      )
+        next[f.key] = 'Thông tin chưa hợp lệ.';
+      else if (
+        value &&
+        f.kind === 'number' &&
+        (!Number.isSafeInteger(Number(value)) ||
+          Number(value) < (f.min ?? 0) ||
+          Number(value) > (f.maxValue ?? Number.MAX_SAFE_INTEGER))
+      )
+        next[f.key] = 'Nhập số nguyên trong giới hạn cho phép.';
+      else if (value && f.validate) {
+        const issue = f.validate(value);
+        if (issue) next[f.key] = issue;
+      }
+    }
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    const issue = validate?.(body);
+    setFormError(issue);
+    if (issue) return;
+    const saved = await onSave(body);
+    // Replacement credentials live only in this form and are cleared on every completed attempt.
+    setValues((v) =>
+      Object.fromEntries(
+        Object.entries(v).map(([k, s]) => [
+          k,
+          fields.some((f) => f.key === k && f.kind === 'password') ? '' : s,
+        ]),
+      ),
+    );
+    if (saved) setFormError(undefined);
+  }
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy) void submit();
+      }}
+      className="space-y-4"
+    >
+      {formError ? <Alert tone="danger">{formError}</Alert> : null}
+      <div className="grid gap-4 md:grid-cols-2">
+        {fields.map((f) => {
+          const props = {
+            label: f.label,
+            required: f.required,
+            value: values[f.key] ?? '',
+            disabled: busy,
+            error: errors[f.key],
+            onChange: (e: { target: { value: string } }) =>
+              setValues((v) => ({ ...v, [f.key]: e.target.value })),
+          };
+          return f.options || f.kind === 'multiline' ? (
+            <label key={f.key} className="flex flex-col gap-2 text-body font-medium">
+              {f.label}
+              {f.required ? ' *' : ''}
+              {f.options ? (
+                <select
+                  className="min-h-11 rounded-sm border border-border bg-surface p-3"
+                  value={props.value}
+                  onChange={props.onChange}
+                  disabled={busy}
+                  aria-invalid={!!errors[f.key]}
+                  aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
+                >
+                  <option value="">Chọn…</option>
+                  {Object.entries(f.options).map(([v, s]) => (
+                    <option key={v} value={v}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <textarea
+                  className="min-h-32 rounded-sm border border-border bg-surface p-3"
+                  value={props.value}
+                  onChange={props.onChange}
+                  disabled={busy}
+                  maxLength={f.max}
+                  aria-invalid={!!errors[f.key]}
+                  aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
+                />
+              )}{' '}
+              {errors[f.key] ? (
+                <span id={`${id}-${f.key}`} className="text-caption text-danger">
+                  {errors[f.key]}
+                </span>
+              ) : null}
+            </label>
+          ) : (
+            <TextField
+              key={f.key}
+              {...props}
+              type={
+                f.kind === 'password' || f.kind === 'email' || f.kind === 'number' ? f.kind : 'text'
+              }
+              autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
+              maxLength={f.max}
+            />
+          );
+        })}
+      </div>
+      <Button type="submit" disabled={busy} loading={busy}>
+        {label}
+      </Button>
+    </form>
+  );
+}
+export function ConfirmOperation({
+  title,
+  description,
+  disabled,
+  busy,
+  reason = false,
+  onConfirm,
+}: {
+  title: string;
+  description?: ReactNode;
+  disabled: boolean;
+  busy?: boolean;
+  reason?: boolean;
+  onConfirm: (reason: string) => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState('');
+  const valid = !reason || (!!value.trim() && value.length <= 500 && !hasControlCharacters(value));
+  return (
+    <>
+      <Button
+        variant="outline"
+        disabled={disabled}
+        onClick={() => {
+          setValue('');
+          setOpen(true);
+        }}
+      >
+        {title}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        title={title}
+        description={description}
+        busy={busy}
+        confirmLabel={title}
+        confirmDisabled={disabled || !valid}
+        onCancel={() => setOpen(false)}
+        onConfirm={() => {
+          void onConfirm(value.trim()).then((ok) => {
+            if (ok) setOpen(false);
+          });
+        }}
+      >
+        {reason ? (
+          <TextField
+            label="Lý do"
+            required
+            maxLength={500}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            hint="Tối đa 500 ký tự, không có ký tự xuống dòng/điều khiển."
+          />
+        ) : null}
+      </ConfirmDialog>
+    </>
+  );
+}

@@ -32,11 +32,19 @@ export default defineConfig(({ command, mode }) => {
     },
     server: devProxyTarget
       ? {
-          // Gateway families used by the Web client (gateway/ocelot.json upstream prefixes).
+          // Public Gateway families used by the Web client (gateway/ocelot.json upstream prefixes).
+          // There is no browser AI family; `/internal/**` paths are blocked by the Gateway.
           proxy: Object.fromEntries(
-            ['/iam', '/platform-tenant', '/company-membership', '/billing-payment'].map(
-              (prefix) => [prefix, { target: devProxyTarget, changeOrigin: true, secure: false }],
-            ),
+            [
+              '/iam',
+              '/platform-tenant',
+              '/company-membership',
+              '/billing-payment',
+              '/notification',
+            ].map((prefix) => [
+              prefix,
+              { target: devProxyTarget, changeOrigin: true, secure: false },
+            ]),
           ),
         }
       : undefined,

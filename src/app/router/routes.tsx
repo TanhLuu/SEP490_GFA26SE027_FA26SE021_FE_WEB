@@ -2,6 +2,12 @@ import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
+import { accountAdministrationRoutes } from '@/features/adminAccounts/routes';
+import { accessGovernanceRoutes } from '@/features/accessControl/routes';
+import { GovernanceLayout } from '@/features/accessControl/components/GovernanceLayout';
+import { staffInvitationRoutes } from '@/features/staffInvitations/routes';
+import { notificationAdministrationRoutes } from '@/features/notificationAdmin/routes';
+import { financeOperationsRoutes } from '@/features/financeOperations/routes';
 import { associationOnboardingRoutes } from '@/features/associationOnboarding';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
 import { CapabilityHome, ScopeGate } from '@/features/company/pages/CapabilityPages';
@@ -46,8 +52,25 @@ function applicationArea(
   };
 }
 
-/** SUPER_ADMIN (`/admin`): Platform & Tenant administration and Company registration review. */
-const superAdminRoutes: RouteObject[] = [...platformAdminRoutes, ...companyAdminRoutes];
+/**
+ * SUPER_ADMIN (`/admin`): Platform & Tenant administration and Company registration review, plus
+ * identity governance, notification and finance operations. The governance pages stay inside
+ * GovernanceLayout, which re-confirms SUPER_ADMIN at PLATFORM with IAM and provides their authority.
+ */
+const superAdminRoutes: RouteObject[] = [
+  ...platformAdminRoutes,
+  ...companyAdminRoutes,
+  {
+    element: <GovernanceLayout />,
+    children: [
+      ...accountAdministrationRoutes,
+      ...accessGovernanceRoutes,
+      ...staffInvitationRoutes,
+      ...notificationAdministrationRoutes,
+      ...financeOperationsRoutes,
+    ],
+  },
+];
 
 /**
  * ASSOCIATION_ADMIN (`/association`): every page needs the IAM-confirmed TENANT scope. Tenant
