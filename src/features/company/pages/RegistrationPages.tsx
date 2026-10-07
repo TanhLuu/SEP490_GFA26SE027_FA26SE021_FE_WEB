@@ -23,6 +23,55 @@ import {
   actionLabels,
 } from '../model/companyContracts';
 
+/** The signed-in applicant's own registrations (self-only backend list); no registration ID is typed. */
+function MyRegistrationsPanel() {
+  const [page, setPage] = useState(1);
+  const resource = useResource<Row>(`${COMPANY_API}/business-registrations/mine`, {
+    page,
+    pageSize: 10,
+  });
+  const items = resource.data ? rows(resource.data.items) : [];
+  return (
+    <RecordPanel title="Hồ sơ đăng ký của tôi">
+      <ResourceFeedback {...resource} />
+      {resource.data && items.length === 0 ? <p>Bạn chưa có hồ sơ đăng ký doanh nghiệp.</p> : null}
+      <div className="space-y-3">
+        {items.map((r) => (
+          <div key={text(r, 'registrationId')} className="rounded-md border border-border p-4">
+            <p className="text-body font-semibold">{text(r, 'displayName')}</p>
+            <RecordFacts
+              value={r}
+              fields={{
+                legalName: 'Tên pháp lý',
+                taxId: 'Mã số thuế',
+                status: 'Trạng thái',
+                decisionReason: 'Lý do xét duyệt',
+                submittedAt: 'Ngày gửi',
+                createdAt: 'Ngày tạo',
+              }}
+            />
+            <Link
+              className="text-primary underline"
+              to={`/business-registration/${text(r, 'registrationId')}`}
+            >
+              Mở hồ sơ
+            </Link>
+          </div>
+        ))}
+      </div>
+      {resource.data ? (
+        <PageControls
+          page={page}
+          total={Number(resource.data.total ?? 0)}
+          pageSize={10}
+          disabled={resource.loading || !!resource.error}
+          onPage={setPage}
+        />
+      ) : null}
+    </RecordPanel>
+  );
+}
+
 export function RegistrationStartPage() {
   const navigate = useNavigate();
   const auth = useAuth();
@@ -40,15 +89,7 @@ export function RegistrationStartPage() {
   return (
     <div className="w-full max-w-4xl space-y-6">
       <h1 className="text-h1 font-bold">Đăng ký doanh nghiệp</h1>
-      <RecordPanel title="Theo dõi hồ sơ đã tạo">
-        <RecordForm
-          fields={[{ key: 'id', label: 'Mã hồ sơ đăng ký', kind: 'reference', required: true }]}
-          onSave={(f) => {
-            void navigate(`/business-registration/${f.id}`);
-          }}
-          label="Mở hồ sơ"
-        />
-      </RecordPanel>
+      <MyRegistrationsPanel />
       <RecordPanel title="Hồ sơ mới">
         <Alert>
           Đăng ký dành cho tài khoản đã xác minh email. Duyệt doanh nghiệp và cấp quyền chủ doanh

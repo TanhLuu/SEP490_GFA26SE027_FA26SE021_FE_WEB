@@ -15,7 +15,13 @@ import {
   PageControls,
   ConfirmAction,
 } from '@/shared/ui/RecordView';
-import { associationPath, ownerPath } from '../model/membershipContracts';
+import { EntitySearchPicker, type PickerOption } from '../components/EntitySearchPicker';
+import {
+  ASSOCIATION_DIRECTORY_API,
+  associationPath,
+  companyLookupPath,
+  ownerPath,
+} from '../model/membershipContracts';
 
 export function MembershipListPage({
   kind = 'memberships',
@@ -33,6 +39,7 @@ export function MembershipListPage({
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
+  const [invitee, setInvitee] = useState<PickerOption | null>(null);
   const base = `${association ? associationPath(scopeId ?? '') : ownerPath(scopeId ?? '')}/${kind}`;
   const resource = useResource<Row>(scopeId ? base : null, {
     page,
@@ -88,17 +95,38 @@ export function MembershipListPage({
       ) : null}
       {invitations && association ? (
         <RecordPanel title="Mời doanh nghiệp">
-          <RecordForm
-            fields={[
-              { key: 'companyId', label: 'Mã doanh nghiệp', required: true, kind: 'reference' },
-              { key: 'proposedTierId', label: 'Mã hạng đề xuất', kind: 'reference' },
-              { key: 'expiresAt', label: 'Hết hạn (ISO 8601)', kind: 'instant' },
-            ]}
-            busy={!resource.writable}
-            onSave={async (f) => {
-              await resource.mutate(base, f);
-            }}
+          <EntitySearchPicker
+            label="Tìm doanh nghiệp (tên hoặc mã số thuế)"
+            path={companyLookupPath(scopeId ?? '')}
+            minLength={2}
+            disabled={!resource.writable}
+            pageSize={10}
+            hint="Nhập ít nhất 2 ký tự. Chỉ doanh nghiệp đang hoạt động mới được mời."
+            emptyMessage="Không tìm thấy doanh nghiệp đang hoạt động phù hợp."
+            toOption={(r) => ({ id: text(r, 'companyId'), title: text(r, 'displayName') })}
+            selectedId={invitee?.id}
+            onSelect={setInvitee}
           />
+          {invitee ? (
+            <>
+              <p className="mt-4 text-body">
+                Doanh nghiệp được mời: <strong>{invitee.title}</strong>
+              </p>
+              <RecordForm
+                key={invitee.id}
+                fields={[
+                  { key: 'proposedTierId', label: 'Mã hạng đề xuất', kind: 'reference' },
+                  { key: 'expiresAt', label: 'Hết hạn (ISO 8601)', kind: 'instant' },
+                ]}
+                busy={!resource.writable}
+                label="Gửi lời mời"
+                onSave={async (f) => {
+                  const result = await resource.mutate(base, { ...f, companyId: invitee.id });
+                  if (result.status === 'success') setInvitee(null);
+                }}
+              />
+            </>
+          ) : null}
         </RecordPanel>
       ) : null}
       {resource.data
@@ -252,15 +280,26 @@ export function ApplicationCreatePage() {
         reload={() => setError(undefined)}
       />
       <RecordPanel title="Chọn hiệp hội">
-        <RecordForm
-          fields={[{ key: 'tenantId', label: 'Mã hiệp hội', required: true, kind: 'reference' }]}
-          busy={lookup.pending || create.pending || uncertain}
-          label="Xem lựa chọn"
-          onSave={async (f) => {
+        <EntitySearchPicker
+          label="Tìm hiệp hội"
+          path={ASSOCIATION_DIRECTORY_API}
+          totalKey="totalCount"
+          disabled={lookup.pending || create.pending || uncertain}
+          hint="Chỉ hiển thị hiệp hội đang hoạt động."
+          emptyMessage="Không tìm thấy hiệp hội đang hoạt động phù hợp."
+          toOption={(r) => ({
+            id: text(r, 'tenantId'),
+            title: text(r, 'displayName'),
+            subtitle: text(r, 'shortName') || undefined,
+          })}
+          selectedId={tenant}
+          onSelect={async (option) => {
+            if (lookup.pending || create.pending || uncertain) return;
             setOptions(undefined);
-            const result = await lookup.run(String(f.tenantId));
+            setTenant('');
+            const result = await lookup.run(option.id);
             if (result.status === 'success') {
-              setTenant(String(f.tenantId));
+              setTenant(option.id);
               setOptions(result.value);
             } else if (result.status === 'error') setError(normalizeError(result.error));
           }}

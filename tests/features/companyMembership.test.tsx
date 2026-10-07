@@ -576,3 +576,105 @@ describe('Company and membership product workflows', () => {
     );
   });
 });
+describe('Discovery without typed identifiers', () => {
+  it('applicant opens an own registration from the self-only list', async () => {
+    server.on('GET /company-membership/api/business-registrations/mine', () => ({
+      status: 200,
+      body: {
+        items: [
+          {
+            registrationId: id,
+            companyId: company,
+            status: 'NEED_MORE_INFO',
+            taxId: '1234567890',
+            legalName: 'Acme Legal',
+            displayName: 'Acme',
+            createdAt: '2026-10-01T00:00:00Z',
+            updatedAt: '2026-10-02T00:00:00Z',
+            version: 3,
+          },
+        ],
+        page: 1,
+        pageSize: 10,
+        total: 1,
+      },
+    }));
+    server.on(`GET ${regPath}`, () => ({
+      status: 200,
+      body: { registration: { status: 'NEED_MORE_INFO', version: 3 }, company: profile().company },
+    }));
+    server.on(`GET ${regPath}/history`, () => ({ status: 200, body: [] }));
+    server.on(`GET ${regPath}/documents`, () => ({ status: 200, body: [] }));
+    const { user, router } = session('/business-registration', { status: 'unresolved' });
+    expect(await screen.findByText('NEED_MORE_INFO')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Mã hồ sơ đăng ký/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Mở hồ sơ' }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/business-registration/${id}`),
+    );
+  });
+  it('owner applies after choosing an ACTIVE association from the directory', async () => {
+    server.on('GET /platform-tenant/api/associations', () => ({
+      status: 200,
+      body: {
+        items: [{ tenantId: tenant, displayName: 'Hiệp hội Doanh nghiệp A', shortName: 'HHA' }],
+        page: 1,
+        pageSize: 20,
+        totalCount: 1,
+        totalPages: 1,
+      },
+    }));
+    server.on(`GET ${companyPath}/associations/${tenant}/membership-options`, () => ({
+      status: 200,
+      body: {
+        tiers: [{ tierId: id, name: 'Hạng Vàng' }],
+        benefits: [],
+        requirements: [],
+      },
+    }));
+    server.on(`POST ${companyPath}/membership-applications`, () => ({
+      status: 201,
+      body: { application: { applicationId: id } },
+    }));
+    const { user } = session('/business/membership-applications/new');
+    expect(screen.queryByLabelText(/Mã hiệp hội/)).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: /Hiệp hội Doanh nghiệp A/ }));
+    await user.selectOptions(await screen.findByLabelText(/Hạng mong muốn/), id);
+    await user.click(screen.getByRole('button', { name: 'Tạo hồ sơ' }));
+    await waitFor(() =>
+      expect(server.callsTo(`POST ${companyPath}/membership-applications`)).toHaveLength(1),
+    );
+    expect(server.callsTo(`POST ${companyPath}/membership-applications`)[0]?.body).toMatchObject({
+      tenantId: tenant,
+      requestedTierId: id,
+    });
+  });
+  it('association admin invites a company chosen from the ACTIVE company lookup', async () => {
+    server.on(`GET ${assoc}/membership-invitations`, () => ({
+      status: 200,
+      body: { items: [], page: 1, pageSize: 20, total: 0 },
+    }));
+    server.on(`GET ${assoc}/company-lookup`, () => ({
+      status: 200,
+      body: {
+        items: [{ companyId: company, displayName: 'Acme' }],
+        page: 1,
+        pageSize: 10,
+        total: 1,
+      },
+    }));
+    server.on(`POST ${assoc}/membership-invitations`, () => ({ status: 201, body: {} }));
+    const { user } = session('/association/membership-invitations', admin);
+    expect(screen.queryByLabelText(/Mã doanh nghiệp/)).not.toBeInTheDocument();
+    await user.type(await screen.findByLabelText(/Tìm doanh nghiệp/), 'Ac');
+    await user.click(screen.getByRole('button', { name: 'Tìm' }));
+    await user.click(await screen.findByRole('button', { name: /Acme/ }));
+    await user.click(await screen.findByRole('button', { name: 'Gửi lời mời' }));
+    await waitFor(() =>
+      expect(server.callsTo(`POST ${assoc}/membership-invitations`)).toHaveLength(1),
+    );
+    expect(server.callsTo(`POST ${assoc}/membership-invitations`)[0]?.body).toMatchObject({
+      companyId: company,
+    });
+  });
+});
