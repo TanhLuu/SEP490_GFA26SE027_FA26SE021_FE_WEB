@@ -1,6 +1,34 @@
-import { ApplicationShell } from '../ApplicationShell';
+import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 
-/** BUSINESS_OWNER application area (`/business/*`). Business navigation arrives with its features. */
+/** BUSINESS_OWNER area navigation (presentation only; services authorize every request). */
+const NAVIGATION: readonly AreaNavGroup[] = [
+  { label: 'Tổng quan', items: [{ to: '/business', label: 'Tổng quan', end: true }] },
+  {
+    label: 'Doanh nghiệp',
+    items: [
+      { to: '/business/company', label: 'Hồ sơ', end: true },
+      { to: '/business/company/contacts', label: 'Liên hệ' },
+      { to: '/business/company/representatives', label: 'Người đại diện' },
+      { to: '/business/company/products-services', label: 'Sản phẩm / dịch vụ' },
+      { to: '/business/company/capabilities', label: 'Năng lực' },
+      { to: '/business/company/markets', label: 'Thị trường' },
+      { to: '/business/company/industries', label: 'Ngành nghề' },
+      { to: '/business/company/visibility-policies', label: 'Hiển thị' },
+    ],
+  },
+  {
+    label: 'Hội viên',
+    items: [
+      { to: '/business/memberships', label: 'Hội viên' },
+      { to: '/business/membership-applications', label: 'Hồ sơ gia nhập' },
+      { to: '/business/membership-invitations', label: 'Lời mời' },
+    ],
+  },
+  { label: 'Ưu đãi', items: [{ to: '/business/offers', label: 'Ưu đãi' }] },
+  { label: 'Thanh toán', items: [{ to: '/business/payments', label: 'Thanh toán' }] },
+];
+
+/** BUSINESS_OWNER application area (`/business/*`). */
 export function BusinessLayout() {
-  return <ApplicationShell areaLabel="Doanh nghiệp" />;
+  return <ApplicationShell areaLabel="Doanh nghiệp" navigation={NAVIGATION} />;
 }

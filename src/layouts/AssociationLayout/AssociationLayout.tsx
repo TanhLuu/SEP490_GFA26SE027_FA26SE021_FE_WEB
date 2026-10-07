@@ -1,10 +1,55 @@
-import { tenantNavigation } from '@/features/tenant';
-import { ApplicationShell } from '../ApplicationShell';
+import { tenantPaths } from '@/features/tenant';
+import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
+
+/** ASSOCIATION_ADMIN area navigation (presentation only; services authorize every request). */
+const NAVIGATION: readonly AreaNavGroup[] = [
+  { label: 'Tổng quan', items: [{ to: tenantPaths.home, label: 'Tổng quan', end: true }] },
+  {
+    label: 'Hiệp hội',
+    items: [
+      { to: tenantPaths.profile, label: 'Hồ sơ' },
+      { to: tenantPaths.branding, label: 'Nhận diện' },
+      { to: tenantPaths.settings, label: 'Cấu hình' },
+      { to: tenantPaths.usage, label: 'Hạn mức' },
+      { to: tenantPaths.export, label: 'Xuất dữ liệu' },
+    ],
+  },
+  {
+    label: 'Hội viên',
+    items: [
+      { to: '/association/membership-applications', label: 'Hồ sơ gia nhập' },
+      { to: '/association/memberships', label: 'Hội viên' },
+      { to: '/association/membership-invitations', label: 'Lời mời' },
+      { to: '/association/membership-changes', label: 'Yêu cầu thay đổi' },
+      { to: '/association/member-offers', label: 'Ưu đãi hội viên' },
+    ],
+  },
+  {
+    label: 'Tổ chức',
+    items: [
+      { to: '/association/membership-tiers', label: 'Hạng & quyền lợi' },
+      { to: '/association/membership-requirements', label: 'Yêu cầu hồ sơ' },
+      { to: '/association/membership-tags', label: 'Nhãn hội viên' },
+      { to: '/association/unit-types', label: 'Loại đơn vị' },
+      { to: '/association/units', label: 'Đơn vị' },
+    ],
+  },
+  {
+    label: 'Gói & thanh toán',
+    items: [
+      { to: tenantPaths.subscription, label: 'Gói nền tảng' },
+      { to: '/association/billing', label: 'Hóa đơn hội phí', end: true },
+      { to: '/association/billing/fee-rules', label: 'Biểu phí' },
+      { to: '/association/billing/receiving', label: 'Tài khoản nhận tiền' },
+    ],
+  },
+  { label: 'Hỗ trợ', items: [{ to: tenantPaths.support, label: 'Hỗ trợ' }] },
+];
 
 /**
  * ASSOCIATION_ADMIN application area (`/association/*`). Every section operates the tenant IAM
- * resolved for the session; Platform still checks live permission and tenant state per request.
+ * resolved for the session; services still check live permission and tenant state per request.
  */
 export function AssociationLayout() {
-  return <ApplicationShell areaLabel="Hiệp hội" navigation={tenantNavigation} />;
+  return <ApplicationShell areaLabel="Hiệp hội" navigation={NAVIGATION} />;
 }

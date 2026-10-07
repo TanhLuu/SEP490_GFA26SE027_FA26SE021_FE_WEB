@@ -1,2 +1,2 @@
-export { tenantNavigation, tenantPaths } from './tenantPaths';
+export { tenantPaths } from './tenantPaths';
 export { useTenantId } from './model/tenantScope';

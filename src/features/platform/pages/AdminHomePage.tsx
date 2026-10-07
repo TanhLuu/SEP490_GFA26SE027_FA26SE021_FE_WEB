@@ -93,6 +93,30 @@ export function AdminHomePage() {
           title="Yêu cầu hỗ trợ"
           description="Xử lý yêu cầu hỗ trợ từ các hiệp hội."
         />
+        <Shortcut
+          to="/admin/company-registrations"
+          icon="business"
+          title="Hồ sơ doanh nghiệp"
+          description="Xét duyệt đăng ký doanh nghiệp."
+        />
+        <Shortcut
+          to="/admin/accounts"
+          icon="user"
+          title="Tài khoản & quyền"
+          description="Tài khoản, vai trò tùy chỉnh, gán quyền và lời mời nhân sự."
+        />
+        <Shortcut
+          to="/admin/notifications/email"
+          icon="mail"
+          title="Thông báo"
+          description="Cấu hình email và mẫu email của nền tảng."
+        />
+        <Shortcut
+          to="/admin/finance/reconciliation"
+          icon="payments"
+          title="Tài chính"
+          description="Đối soát giao dịch và khôi phục sự kiện thanh toán."
+        />
       </div>
     </div>
   );

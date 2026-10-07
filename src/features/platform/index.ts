@@ -23,4 +23,4 @@ export {
   RegistrationHistoryView,
 } from './components/RegistrationViews';
 export { ActionFeedbackAlert } from './components/ActionFeedbackAlert';
-export { platformAdminNavigation, platformPaths } from './platformPaths';
+export { platformPaths } from './platformPaths';
