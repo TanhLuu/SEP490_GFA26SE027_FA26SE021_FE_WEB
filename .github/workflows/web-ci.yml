@@ -1,0 +1,37 @@
+name: Web CI
+
+on:
+  push:
+    branches: [main, develop, "feature/integration_FrontendCoreExperiences"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, typecheck, test and production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        # Bound parallel UI workers on shared runners; every test remains included.
+        run: npm test -- --maxWorkers=2
+      - name: Production build
+        run: npm run build
