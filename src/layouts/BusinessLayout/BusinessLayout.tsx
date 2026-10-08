@@ -34,6 +34,18 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/business/community/events', label: 'Sự kiện' },
     ],
   },
+  {
+    label: 'Giao thương',
+    items: [
+      { to: '/business/networking', label: 'Tổng quan', end: true },
+      { to: '/business/networking/companies', label: 'Danh bạ' },
+      { to: '/business/networking/needs', label: 'Nhu cầu' },
+      { to: '/business/networking/opportunities', label: 'Cơ hội' },
+      { to: '/business/networking/connections', label: 'Kết nối' },
+      { to: '/business/networking/meetings', label: 'Lịch hẹn' },
+      { to: '/business/networking/cards', label: 'Danh thiếp' },
+    ],
+  },
   { label: 'Ưu đãi', items: [{ to: '/business/offers', label: 'Ưu đãi' }] },
   { label: 'Thanh toán', items: [{ to: '/business/payments', label: 'Thanh toán' }] },
 ];

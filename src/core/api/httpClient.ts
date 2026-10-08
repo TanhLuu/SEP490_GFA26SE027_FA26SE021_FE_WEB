@@ -37,6 +37,8 @@ export interface ApiRequestOptions {
   authenticated?: boolean;
   replayOnUnauthorized?: boolean;
   signal?: AbortSignal;
+  /** Accept header; JSON by default (file downloads accept any media type). */
+  accept?: string;
 }
 
 function buildUrl(path: string, query: ApiRequestOptions['query']): string {
@@ -58,7 +60,7 @@ async function send(
   accessToken: string | null,
 ): Promise<Response> {
   const headers: Record<string, string> = {
-    Accept: 'application/json',
+    Accept: options.accept ?? 'application/json',
     'X-Correlation-ID': createCorrelationId(),
   };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -93,13 +95,57 @@ async function readBody<T>(response: Response): Promise<T> {
  * Single entry point for backend calls (API Gateway). Errors are always thrown as AppError
  * (or an AbortError when the caller cancelled).
  */
-export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+export function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  return execute(path, options, readBody<T>);
+}
+
+/** Binary file returned by a download endpoint. */
+export interface DownloadedFile {
+  blob: Blob;
+  /** From Content-Disposition when the browser can read it (not exposed cross-origin). */
+  fileName: string | null;
+}
+
+function fileNameFrom(header: string | null): string | null {
+  if (!header) return null;
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      return null;
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain?.[1] ?? null;
+}
+
+async function readFile(response: Response): Promise<DownloadedFile> {
+  return {
+    blob: await response.blob(),
+    fileName: fileNameFrom(response.headers.get('Content-Disposition')),
+  };
+}
+
+/** Authenticated binary download with the same token, refresh and error rules as apiRequest. */
+export function apiDownload(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<DownloadedFile> {
+  return execute(path, { accept: '*/*', ...options }, readFile);
+}
+
+async function execute<T>(
+  path: string,
+  options: ApiRequestOptions,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
   const url = buildUrl(path, options.query);
 
   if (!options.authenticated) {
     const response = await send(url, options, null);
     if (!response.ok) throw await errorFromResponse(response);
-    return readBody<T>(response);
+    return read(response);
   }
 
   const bridge = authBridge;
@@ -110,7 +156,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   const response = await send(url, options, token);
-  if (response.ok) return readBody<T>(response);
+  if (response.ok) return read(response);
 
   const error = await errorFromResponse(response);
   // A business 401 (wrong current password, invalid MFA code, …) belongs to the caller: no refresh,
@@ -125,7 +171,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
   if (options.replayOnUnauthorized === false) throw error;
   const retried = await send(url, options, token);
-  if (retried.ok) return readBody<T>(retried);
+  if (retried.ok) return read(retried);
 
   const retryError = await errorFromResponse(retried);
   if (isSessionChallenge(retryError)) bridge.onAuthenticationLost();

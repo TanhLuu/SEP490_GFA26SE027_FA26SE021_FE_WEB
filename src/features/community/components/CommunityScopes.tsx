@@ -21,7 +21,6 @@ import {
   type MembershipStatus,
 } from '../api/lookupApi';
 import { communityErrorMessage } from '../model/communityErrors';
-import type { CommunityPermission } from '../model/permissions';
 import {
   associationName,
   BusinessCommunityContext,
@@ -55,7 +54,7 @@ export function CommunityAuthorityScope() {
     return {
       tenantId,
       permissions,
-      allows: (permission: CommunityPermission) => permissions.includes(permission),
+      allows: (permission: string) => permissions.includes(permission),
     };
   }, [authority.data, tenantId]);
 
@@ -83,7 +82,7 @@ export function RequireCommunityPermission({
   permission,
   children,
 }: {
-  permission: CommunityPermission;
+  permission: string;
   children: ReactNode;
 }) {
   const authority = useCommunityAuthority();

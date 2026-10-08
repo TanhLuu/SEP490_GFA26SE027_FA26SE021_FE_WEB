@@ -45,6 +45,21 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     ],
   },
   {
+    label: 'Xúc tiến thương mại',
+    items: [
+      { to: '/association/trade/opportunities', label: 'Cơ hội giao thương' },
+      { to: '/association/trade/introductions', label: 'Giới thiệu doanh nghiệp' },
+    ],
+  },
+  {
+    label: 'Báo cáo',
+    items: [
+      { to: '/association/insights', label: 'Tổng quan', end: true },
+      { to: '/association/insights/engagement', label: 'Mức độ gắn kết' },
+      { to: '/association/insights/audit', label: 'Nhật ký kiểm toán' },
+    ],
+  },
+  {
     label: 'Gói & thanh toán',
     items: [
       { to: tenantPaths.subscription, label: 'Gói nền tảng' },

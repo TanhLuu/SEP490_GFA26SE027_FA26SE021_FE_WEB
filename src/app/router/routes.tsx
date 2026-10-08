@@ -23,6 +23,8 @@ import {
   companyPublicRoutes,
 } from '@/features/company/routes';
 import { eventAssociationRoutes, eventOwnerRoutes } from '@/features/event/routes';
+import { insightsAdminRoutes, insightsAssociationRoutes } from '@/features/insights/routes';
+import { networkingAssociationRoutes, networkingOwnerRoutes } from '@/features/networking/routes';
 import { LandingPage } from '@/features/landing';
 import { membershipAssociationRoutes, membershipOwnerRoutes } from '@/features/membership/routes';
 import { paymentAssociationRoutes, paymentOwnerRoutes } from '@/features/payment/routes';
@@ -74,6 +76,7 @@ const superAdminRoutes: RouteObject[] = [
       ...staffInvitationRoutes,
       ...notificationAdministrationRoutes,
       ...financeOperationsRoutes,
+      ...insightsAdminRoutes,
     ],
   },
 ];
@@ -91,7 +94,12 @@ const associationRoutes: RouteObject[] = [
       ...paymentAssociationRoutes,
       {
         element: <CommunityAuthorityScope />,
-        children: [...communityAssociationRoutes, ...eventAssociationRoutes],
+        children: [
+          ...communityAssociationRoutes,
+          ...eventAssociationRoutes,
+          ...networkingAssociationRoutes,
+          ...insightsAssociationRoutes,
+        ],
       },
     ],
   },
@@ -108,7 +116,7 @@ const businessRoutes: RouteObject[] = [
       ...paymentOwnerRoutes,
       {
         element: <BusinessCommunityScope />,
-        children: [...communityOwnerRoutes, ...eventOwnerRoutes],
+        children: [...communityOwnerRoutes, ...eventOwnerRoutes, ...networkingOwnerRoutes],
       },
     ],
   },
