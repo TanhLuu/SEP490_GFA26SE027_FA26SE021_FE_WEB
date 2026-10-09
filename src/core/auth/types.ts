@@ -75,9 +75,16 @@ export interface AuthSnapshot {
 
 /**
  * Which product application the signed-in account may enter. `resolved` only when IAM reported the
- * SYSTEM role for a concrete scope; otherwise `unresolved` (never guessed). The scope fields let a
- * future IAM access-context discovery contract plug in without reshaping the model.
+ * SYSTEM role or CUSTOM tenant assignment for a concrete scope; otherwise unresolved.
+ * CUSTOM is a presentation discriminator, not an additional SYSTEM role.
  */
 export type AccessContext =
   | { status: 'resolved'; role: SystemRole; scopeType: ScopeType; scopeId: string | null }
+  | {
+      status: 'resolved';
+      role: 'CUSTOM';
+      scopeType: 'TENANT';
+      scopeId: string;
+      permissions: readonly string[];
+    }
   | { status: 'unresolved' };

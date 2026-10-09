@@ -564,6 +564,11 @@ function MessageThread({ conversation, live }: { conversation: ConversationView;
                 <p className="mt-1 text-caption text-fg-muted">
                   {mine ? 'Bạn' : 'Đối tác'} · <When value={message.sentAt} />
                   {!mine && message.ownReceipt?.readAt ? ' · Đã đọc' : ''}
+                  {mine && message.partnerReceipt?.readAt
+                    ? ' · Đối tác đã đọc'
+                    : mine && message.partnerReceipt?.deliveredAt
+                      ? ' · Đã giao cho đối tác'
+                      : ''}
                 </p>
               </div>
             </li>

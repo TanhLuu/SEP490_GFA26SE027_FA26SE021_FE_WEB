@@ -221,6 +221,7 @@ describe('Business Owner B2B', () => {
       deletedAt: null,
       attachments: [],
       ownReceipt: null,
+      partnerReceipt: { deliveredAt: future(-1), readAt: future(-1) },
     });
     const theirs = '99999999-9999-4999-8999-999999999991';
     const mine = '99999999-9999-4999-8999-999999999992';
@@ -242,6 +243,7 @@ describe('Business Owner B2B', () => {
     await user.click(await screen.findByRole('tab', { name: 'Trao đổi riêng' }));
     expect(await screen.findByText('Báo giá đính kèm')).toBeInTheDocument();
     expect(screen.getByText('Chào anh')).toBeInTheDocument();
+    expect(screen.getByText(/Đối tác đã đọc/)).toBeInTheDocument();
     await waitFor(() =>
       expect(
         server.callsTo(
@@ -515,9 +517,13 @@ describe('Association B2B management', () => {
         total: 1,
       },
     }));
-    server.on(`POST ${b2bTenant(`/opportunities/${id}/invitations`)}`, () => ({
-      status: 201,
-      body: {
+    let sent: unknown[] = [];
+    server.on(`GET ${b2bTenant('/opportunities/invitations')}`, () => ({
+      status: 200,
+      body: page(sent),
+    }));
+    server.on(`POST ${b2bTenant(`/opportunities/${id}/invitations`)}`, () => {
+      const invitation = {
         opportunityInvitationId: connectionId,
         tradeOpportunityId: id,
         companyId: partner,
@@ -525,8 +531,10 @@ describe('Association B2B management', () => {
         status: 'PENDING',
         invitedAt: future(0),
         respondedAt: null,
-      },
-    }));
+      };
+      sent = [invitation];
+      return { status: 201, body: invitation };
+    });
     const { user } = open(`/association/trade/opportunities/${id}`, admin);
     const search = await screen.findByRole('textbox', { name: /doanh nghiệp/i });
     await user.type(search, 'Đối');
@@ -538,5 +546,35 @@ describe('Association B2B management', () => {
     ).toEqual({
       companyId: partner,
     });
+  });
+});
+
+describe('Persisted Association sent records', () => {
+  it('retrieves prior introductions again after remount without a create command', async () => {
+    setupAdmin(['B2B_INTRODUCTION_MANAGE']);
+    server.on(`GET ${b2bTenant('/introductions')}`, () => ({
+      status: 200,
+      body: page([
+        {
+          introductionId: id,
+          introducerType: 'ASSOCIATION',
+          introducerId: tenant,
+          fromCompanyId: company,
+          toCompanyId: partner,
+          businessNeedId: null,
+          tradeOpportunityId: null,
+          message: 'Persisted introduction note',
+          status: 'SENT',
+          createdAt: future(-1),
+        },
+      ]),
+    }));
+    const first = open('/association/trade/introductions', admin);
+    expect(await screen.findByText('Persisted introduction note')).toBeInTheDocument();
+    first.unmount();
+    open('/association/trade/introductions', admin);
+    expect(await screen.findByText('Persisted introduction note')).toBeInTheDocument();
+    expect(server.callsTo(`GET ${b2bTenant('/introductions')}`)).toHaveLength(2);
+    expect(server.callsTo(`POST ${b2bTenant('/introductions')}`)).toHaveLength(0);
   });
 });

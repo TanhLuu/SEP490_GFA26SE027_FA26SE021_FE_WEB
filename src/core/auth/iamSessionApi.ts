@@ -45,6 +45,15 @@ export const iamSessionApi = {
    * BUSINESS_OWNER assignment and answers with its effective permissions, or 204 (`null`) when the
    * account has no effective owner context. Takes no account, role or company selector.
    */
+  /** IAM derives the active tenant assignment; 204 means no effective tenant context. */
+  async getMyTenantAccess(signal?: AbortSignal): Promise<EffectivePermissionsDto | null> {
+    const dto = await apiRequest<EffectivePermissionsDto | undefined>(
+      iamPath('/api/accounts/me/tenant-access'),
+      { authenticated: true, signal },
+    );
+    return dto ?? null;
+  },
+
   async getMyCompanyAccess(signal?: AbortSignal): Promise<EffectivePermissionsDto | null> {
     const dto = await apiRequest<EffectivePermissionsDto | undefined>(
       iamPath('/api/accounts/me/company-access'),

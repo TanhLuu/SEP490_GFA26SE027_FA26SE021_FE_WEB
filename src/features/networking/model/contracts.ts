@@ -304,6 +304,7 @@ export interface MessageView {
   deletedAt: string | null;
   attachments: AttachmentView[];
   ownReceipt: ReceiptView | null;
+  partnerReceipt: ReceiptView | null;
 }
 
 export interface UnreadCountView {

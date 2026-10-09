@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { createRedirectState, readRedirectTarget, useAuth } from '@/core/auth';
+import { staffCanOpen } from '@/features/tenant/model/staffAccess';
 import type { SystemRole } from '@/core/permissions';
 import { accountPaths } from '@/features/account';
 import { authPaths } from '@/features/auth';
@@ -46,9 +47,14 @@ export function GuestOnly() {
  */
 export function RequireSystemRole({ role }: { role: SystemRole }) {
   const { accessContext } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   if (accessContext.status === 'unresolved') return <Navigate to={accountPaths.home} replace />;
-  if (accessContext.role !== role) {
+  const staffAllowed =
+    role === 'ASSOCIATION_ADMIN' &&
+    accessContext.role === 'CUSTOM' &&
+    staffCanOpen(location.pathname, accessContext.permissions);
+  if (accessContext.role !== role && !staffAllowed) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-page px-4">
         <StatusPanel

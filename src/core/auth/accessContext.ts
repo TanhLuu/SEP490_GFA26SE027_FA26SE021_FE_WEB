@@ -17,9 +17,23 @@ export function accessContextFromEffectivePermissions(dto: EffectivePermissionsD
     (candidate) =>
       SYSTEM_ROLE_SCOPE[candidate] === dto.scopeType && hasSystemRole(dto.roles, candidate),
   );
-  return role
-    ? { status: 'resolved', role, scopeType: dto.scopeType, scopeId: dto.scopeId }
-    : UNRESOLVED_ACCESS;
+  if (role) return { status: 'resolved', role, scopeType: dto.scopeType, scopeId: dto.scopeId };
+  if (
+    dto.scopeType === 'TENANT' &&
+    dto.scopeId &&
+    dto.roles.length === 1 &&
+    dto.roles[0]?.type === 'CUSTOM' &&
+    dto.permissions.length > 0
+  ) {
+    return {
+      status: 'resolved',
+      role: 'CUSTOM',
+      scopeType: 'TENANT',
+      scopeId: dto.scopeId,
+      permissions: [...dto.permissions],
+    };
+  }
+  return UNRESOLVED_ACCESS;
 }
 
 /** A TENANT/COMPANY scope reference owned by another service; only a hint for IAM to evaluate. */
@@ -49,12 +63,8 @@ export function accessContextFromCompanyAccess(dto: EffectivePermissionsDto | nu
 }
 
 /**
- * Resolution order: PLATFORM (SUPER_ADMIN needs no scope ID), then IAM's self-only Company
- * discovery (BUSINESS_OWNER), then feature-provided TENANT candidates. TENANT IDs are still owned by
- * another service and IAM has no tenant discovery endpoint, so a candidate is accepted only when
- * IAM's live effective permissions report the matching SYSTEM role for exactly that scope.
- * Otherwise the account stays `unresolved` — nothing is inferred from email, URL, registration data
- * or user choice.
+ * Resolution order: PLATFORM, IAM self-only TENANT, IAM self-only COMPANY, then domain
+ * candidates revalidated by IAM. Every login/session restore uses live authority.
  */
 export function createIamAccessContextResolver(
   api: IamSessionApi,
@@ -69,6 +79,20 @@ export function createIamAccessContextResolver(
     } catch (error) {
       if (isAppError(error) && error.category === 'unauthorized') throw error;
       return UNRESOLVED_ACCESS;
+    }
+    try {
+      const dto = await api.getMyTenantAccess();
+      if (dto?.scopeType === 'TENANT' && dto.scopeId) {
+        const tenant = accessContextFromEffectivePermissions(dto);
+        if (
+          tenant.status === 'resolved' &&
+          (tenant.role === 'ASSOCIATION_ADMIN' || tenant.role === 'CUSTOM')
+        )
+          return tenant;
+      }
+    } catch (error) {
+      if (isAppError(error) && error.category === 'unauthorized') throw error;
+      // No assumed tenant when discovery is unavailable.
     }
     try {
       const company = accessContextFromCompanyAccess(await api.getMyCompanyAccess());

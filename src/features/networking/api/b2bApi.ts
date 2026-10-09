@@ -371,6 +371,19 @@ export const b2bOwnerApi = {
 
 /** ASSOCIATION_ADMIN / CUSTOM staff with B2B_* tenant permissions (live IAM). */
 export const b2bAssociationApi = {
+  sentInvitations: (
+    tenantId: string,
+    query: PageQuery & { opportunityId?: string; status?: string },
+    signal?: AbortSignal,
+  ) =>
+    get<B2BPage<InvitationView>>(`${tenant(tenantId)}/opportunities/invitations`, signal, {
+      ...query,
+    }),
+  sentIntroductions: (
+    tenantId: string,
+    query: PageQuery & { status?: string },
+    signal?: AbortSignal,
+  ) => get<B2BPage<IntroductionView>>(`${tenant(tenantId)}/introductions`, signal, { ...query }),
   managedOpportunities: (
     tenantId: string,
     query: PageQuery & {

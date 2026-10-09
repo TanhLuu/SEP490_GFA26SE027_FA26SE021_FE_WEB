@@ -1,3 +1,4 @@
+import { useAuth } from '@/core/auth';
 import { useCallback } from 'react';
 import { Link } from 'react-router';
 import { normalizeError } from '@/core/errors';
@@ -125,15 +126,21 @@ function Overview({ tenantId }: { tenantId: string }) {
 
 /** `/association`: association workspace overview. */
 export function WorkspaceHomePage() {
+  const { accessContext } = useAuth();
+  const staff = accessContext.status === 'resolved' && accessContext.role === 'CUSTOM';
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="Không gian hiệp hội"
         description="Quản lý hồ sơ, cấu hình và gói dịch vụ của hiệp hội."
       />
-      <WithTenant>{(tenantId) => <Overview tenantId={tenantId} />}</WithTenant>
+      {staff ? (
+        <Alert>Các chức năng được cấp quyền nằm trong menu hiệp hội.</Alert>
+      ) : (
+        <WithTenant>{(tenantId) => <Overview tenantId={tenantId} />}</WithTenant>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {SECTIONS.map((section) => (
+        {(staff ? [] : SECTIONS).map((section) => (
           <Link
             key={section.to}
             to={section.to}
