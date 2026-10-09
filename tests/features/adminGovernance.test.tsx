@@ -301,3 +301,32 @@ describe('Critical admin governance workflows', () => {
     window.sessionStorage.clear();
   });
 });
+
+it('SA browses only the three immutable SYSTEM definitions in PLATFORM without selecting a tenant', async () => {
+  const codes = ['SUPER_ADMIN', 'ASSOCIATION_ADMIN', 'BUSINESS_OWNER'];
+  const { server } = admin('/admin/access/roles', {
+    'GET /iam/api/roles': () => ({
+      status: 200,
+      body: {
+        items: codes.map((code, i) => ({
+          roleId: `role-${i}`,
+          code,
+          name: code,
+          roleType: 'SYSTEM',
+          ownerScopeType: 'PLATFORM',
+          ownerScopeId: null,
+          status: 'ACTIVE',
+          version: 0,
+        })),
+        page: 1,
+        pageSize: 20,
+        total: 3,
+      },
+    }),
+  });
+  for (const code of codes)
+    expect(await screen.findByRole('link', { name: code })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Tạo CUSTOM role' })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/Tenant ID/)).not.toBeInTheDocument();
+  expect(server.callsTo('GET /iam/api/roles')).toHaveLength(1);
+});
