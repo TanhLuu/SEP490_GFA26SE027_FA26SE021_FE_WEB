@@ -114,8 +114,8 @@ export function VerifyEmailPage() {
         </Link>
       }
     >
-      <div className="flex flex-col gap-6">
-        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
+        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
           {error ? (
             <Alert tone="danger" title="Không thể xác thực">
               {getAuthErrorMessage(error)}
@@ -138,7 +138,7 @@ export function VerifyEmailPage() {
             {pending ? 'Đang xác thực…' : 'Xác thực email'}
           </Button>
         </form>
-        <div className="border-t border-border pt-6">
+        <div className="border-t border-[#E2E7ED] pt-4">
           <ResendVerificationForm initialEmail={initialEmail} />
         </div>
       </div>

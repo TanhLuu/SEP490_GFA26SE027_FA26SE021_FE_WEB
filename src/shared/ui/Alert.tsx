@@ -3,14 +3,14 @@ import type { ReactNode } from 'react';
 export type AlertTone = 'info' | 'success' | 'warning' | 'danger';
 
 const TONE_CLASSES: Record<AlertTone, string> = {
-  info: 'border-info text-fg',
-  success: 'border-success text-fg',
-  warning: 'border-warning text-fg',
-  danger: 'border-danger text-fg',
+  info: 'border-l-[#0F1D30] border-[#E2E7ED] text-[#0F1D30]',
+  success: 'border-l-success border-[#E2E7ED] text-[#0F1D30]',
+  warning: 'border-l-warning border-[#E2E7ED] text-[#0F1D30]',
+  danger: 'border-l-danger border-[#E2E7ED] text-[#0F1D30]',
 };
 
 const TONE_ICON_CLASSES: Record<AlertTone, string> = {
-  info: 'bg-info',
+  info: 'bg-[#0F1D30]',
   success: 'bg-success',
   warning: 'bg-warning',
   danger: 'bg-danger',
@@ -37,17 +37,17 @@ export function Alert({ tone = 'info', title, children, action }: AlertProps) {
   return (
     <div
       role={role}
-      className={`flex gap-3 rounded-md border border-l-4 bg-surface p-3 text-body ${TONE_CLASSES[tone]}`}
+      className={`flex gap-3 rounded-none border border-l-4 bg-[#FFFFFF] p-3.5 text-xs font-sans leading-relaxed ${TONE_CLASSES[tone]}`}
     >
       <span
         aria-hidden="true"
-        className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-pill text-caption font-bold text-fg-on-action ${TONE_ICON_CLASSES[tone]}`}
+        className={`mt-0.5 inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-none text-[11px] font-bold text-white ${TONE_ICON_CLASSES[tone]}`}
       >
         {TONE_GLYPH[tone]}
       </span>
       <div className="min-w-0 flex-1">
-        {title ? <p className="font-semibold">{title}</p> : null}
-        {children ? <div className="text-fg-secondary">{children}</div> : null}
+        {title ? <p className="font-semibold text-[#0F1D30]">{title}</p> : null}
+        {children ? <div className="text-[#3E526A]">{children}</div> : null}
         {action ? <div className="mt-2">{action}</div> : null}
       </div>
     </div>

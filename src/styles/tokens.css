@@ -1,66 +1,70 @@
 /*
- * BizConnect design tokens (docs/DESIGN-SYSTEM.md).
- * Primitive tokens are defined once here; components consume semantic tokens only.
+ * BizConnect design tokens.
+ * Style: Prestigious multi-industry business association.
+ * Primary: soft off-white background, elegant deep slate blue typography, minimal champagne gold accents.
  */
 :root {
-  /* Primitive — Business Blue */
-  --bc-blue-50: #eff6ff;
-  --bc-blue-100: #dbeafe;
-  --bc-blue-200: #bfdbfe;
-  --bc-blue-300: #93c5fd;
-  --bc-blue-400: #60a5fa;
-  --bc-blue-500: #3b82f6;
-  --bc-blue-600: #2563eb;
-  --bc-blue-700: #1d4ed8;
-  --bc-blue-800: #1e40af;
-  --bc-blue-900: #1e3a8a;
+  /* Primitive — Slate Blue & Deep Navy */
+  --bc-navy-950: #0A1422;
+  --bc-navy-900: #0F1D30;
+  --bc-navy-800: #182A42;
+  --bc-navy-700: #233A59;
+  --bc-navy-600: #334E72;
+  --bc-navy-500: #466791;
+  --bc-navy-400: #6283AD;
+  --bc-navy-300: #8FA4BD;
+  --bc-navy-200: #C2D0E0;
+  --bc-navy-100: #E4ECF4;
+  --bc-navy-50: #F3F7FA;
 
-  /* Primitive — Slate */
-  --bc-slate-50: #f8fafc;
-  --bc-slate-100: #f1f5f9;
-  --bc-slate-200: #e2e8f0;
-  --bc-slate-300: #cbd5e1;
-  --bc-slate-400: #94a3b8;
-  --bc-slate-500: #64748b;
-  --bc-slate-600: #475569;
-  --bc-slate-700: #334155;
-  --bc-slate-800: #1e293b;
-  --bc-slate-900: #0f172a;
+  /* Primitive — Champagne Gold */
+  --bc-gold-700: #9E7D36;
+  --bc-gold-600: #B8934A;
+  --bc-gold-500: #C5A059;
+  --bc-gold-400: #D4AF37;
+  --bc-gold-300: #E4C87F;
+  --bc-gold-100: #F7F1E1;
+  --bc-gold-50: #FAF6ED;
+
+  /* Primitive — Soft Off-White & Smooth Slate */
+  --bc-offwhite: #F8F9FA;
+  --bc-white: #FFFFFF;
+  --bc-slate-hairline: #E2E7ED;
+  --bc-slate-border: #D1D9E2;
 
   /* Primitive — status */
   --bc-green-600: #16a34a;
   --bc-amber-600: #d97706;
   --bc-red-600: #dc2626;
   --bc-sky-600: #0284c7;
-  --bc-white: #ffffff;
 
   /* Semantic */
-  --bc-color-bg-page: var(--bc-slate-50);
-  --bc-color-bg-surface: var(--bc-white);
-  --bc-color-bg-subtle: var(--bc-slate-100);
-  --bc-color-text-primary: var(--bc-slate-900);
-  --bc-color-text-secondary: var(--bc-slate-600);
-  --bc-color-text-muted: var(--bc-slate-500);
-  --bc-color-text-placeholder: var(--bc-slate-400);
-  --bc-color-text-on-action: var(--bc-white);
-  --bc-color-border: var(--bc-slate-200);
-  --bc-color-border-strong: var(--bc-slate-300);
-  --bc-color-action-primary: var(--bc-blue-600);
-  --bc-color-action-primary-hover: var(--bc-blue-700);
-  --bc-color-action-primary-pressed: var(--bc-blue-800);
-  --bc-color-action-primary-subtle: var(--bc-blue-50);
-  --bc-color-action-secondary: var(--bc-slate-100);
-  --bc-color-action-secondary-text: var(--bc-slate-700);
-  --bc-color-focus-ring: var(--bc-blue-500);
+  --bc-color-bg-page: #F8F9FA;
+  --bc-color-bg-surface: #FFFFFF;
+  --bc-color-bg-subtle: #F1F4F8;
+  --bc-color-text-primary: #0F1D30;
+  --bc-color-text-secondary: #3E526A;
+  --bc-color-text-muted: #647890;
+  --bc-color-text-placeholder: #8E9FAA;
+  --bc-color-text-on-action: #FFFFFF;
+  --bc-color-border: #E2E7ED;
+  --bc-color-border-strong: #D1D9E2;
+  --bc-color-action-primary: #1A56DB;
+  --bc-color-action-primary-hover: #1E40AF;
+  --bc-color-action-primary-pressed: #1E3A8A;
+  --bc-color-action-primary-subtle: #EBF2FE;
+  --bc-color-action-secondary: #F1F4F8;
+  --bc-color-action-secondary-text: #0F1D30;
+  --bc-color-focus-ring: #1A56DB;
   --bc-color-success: var(--bc-green-600);
   --bc-color-warning: var(--bc-amber-600);
   --bc-color-danger: var(--bc-red-600);
   --bc-color-info: var(--bc-sky-600);
 
-  /* Semantic — inverse (dark brand surfaces: landing hero, auth brand panel, final CTA) */
-  --bc-color-bg-inverse: var(--bc-slate-900);
-  --bc-color-bg-inverse-raised: var(--bc-slate-800);
-  --bc-color-border-inverse: var(--bc-slate-700);
-  --bc-color-text-inverse: var(--bc-white);
-  --bc-color-text-inverse-muted: var(--bc-slate-300);
+  /* Semantic — inverse (dark brand surfaces: auth brand panel) */
+  --bc-color-bg-inverse: #163D6D;
+  --bc-color-bg-inverse-raised: #182A42;
+  --bc-color-border-inverse: #233A59;
+  --bc-color-text-inverse: #FFFFFF;
+  --bc-color-text-inverse-muted: #8FA4BD;
 }

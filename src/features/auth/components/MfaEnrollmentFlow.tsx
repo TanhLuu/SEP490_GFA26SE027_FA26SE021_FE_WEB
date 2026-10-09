@@ -126,17 +126,17 @@ export function MfaEnrollmentFlow({ challenge, onRestart }: MfaEnrollmentFlowPro
         <li>Quét mã QR bằng ứng dụng xác thực, hoặc nhập khóa thủ công.</li>
         <li>Nhập mã 6 số mà ứng dụng hiển thị để xác nhận.</li>
       </ol>
-      <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-subtle p-4">
+      <div className="flex flex-col items-center gap-3 rounded-none border border-[#E2E7ED] bg-[#F8F9FA] p-5">
         {qrDataUrl ? (
           <img
             src={qrDataUrl}
             width={192}
             height={192}
             alt="Mã QR để thêm tài khoản BizConnect vào ứng dụng xác thực"
-            className="rounded-sm bg-surface"
+            className="rounded-none border border-[#E2E7ED] bg-white p-2"
           />
         ) : (
-          <div className="h-48 w-48 animate-pulse rounded-sm bg-border" aria-hidden="true" />
+          <div className="h-48 w-48 animate-pulse rounded-none bg-[#E4ECF4]" aria-hidden="true" />
         )}
         <div className="w-full text-center">
           <p className="text-caption text-fg-muted">Khóa thủ công ({setup.accountName})</p>

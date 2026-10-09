@@ -6,9 +6,14 @@ import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
  * backend service, and the governance pages re-confirm PLATFORM authority with IAM.
  */
 const NAVIGATION: readonly AreaNavGroup[] = [
-  { label: 'Tổng quan', items: [{ to: platformPaths.home, label: 'Tổng quan', end: true }] },
+  {
+    label: 'Tổng quan',
+    icon: 'layout',
+    items: [{ to: platformPaths.home, label: 'Tổng quan', end: true }],
+  },
   {
     label: 'Hiệp hội',
+    icon: 'association',
     items: [
       { to: platformPaths.registrations, label: 'Hồ sơ đăng ký' },
       { to: platformPaths.tenants, label: 'Hiệp hội' },
@@ -17,6 +22,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Gói dịch vụ',
+    icon: 'platform',
     items: [
       { to: platformPaths.plans, label: 'Gói' },
       { to: platformPaths.features, label: 'Tính năng' },
@@ -25,10 +31,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Doanh nghiệp',
+    icon: 'business',
     items: [{ to: '/admin/company-registrations', label: 'Hồ sơ doanh nghiệp' }],
   },
   {
     label: 'Tài khoản & quyền',
+    icon: 'shield',
     items: [
       { to: '/admin/accounts', label: 'Tài khoản' },
       { to: '/admin/access/roles', label: 'Vai trò' },
@@ -39,6 +47,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Thông báo',
+    icon: 'mail',
     items: [
       { to: '/admin/notifications/email', label: 'Cấu hình email' },
       { to: '/admin/notifications/templates', label: 'Mẫu email' },
@@ -46,6 +55,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Tài chính',
+    icon: 'payments',
     items: [
       { to: '/admin/finance/reconciliation', label: 'Đối soát' },
       { to: '/admin/finance/delivery', label: 'Khôi phục sự kiện' },
@@ -53,6 +63,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Báo cáo',
+    icon: 'compass',
     items: [
       { to: '/admin/insights', label: 'Báo cáo nền tảng', end: true },
       { to: '/admin/insights/audit', label: 'Nhật ký kiểm toán' },

@@ -69,14 +69,14 @@ export function ResetPasswordPage() {
   return (
     <AuthCard
       title="Đặt lại mật khẩu"
-      description="Tạo mật khẩu mới cho tài khoản của bạn. Mọi phiên đăng nhập hiện có sẽ bị đăng xuất."
+      description="Thiết lập mật khẩu bảo mật mới cho tài khoản. Mọi phiên đăng nhập hiện có sẽ tự động đăng xuất."
       footer={
         <Link to={authPaths.login} className={TEXT_LINK_CLASS}>
           Quay lại đăng nhập
         </Link>
       }
     >
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
         {formError ? (
           <Alert
             tone="danger"
@@ -109,7 +109,7 @@ export function ResetPasswordPage() {
             hint="Mã có trong email đặt lại mật khẩu."
           />
         )}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <PasswordField
             label="Mật khẩu mới"
             name="newPassword"

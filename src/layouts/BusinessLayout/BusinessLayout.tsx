@@ -2,9 +2,14 @@ import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 
 /** BUSINESS_OWNER area navigation (presentation only; services authorize every request). */
 const NAVIGATION: readonly AreaNavGroup[] = [
-  { label: 'Tổng quan', items: [{ to: '/business', label: 'Tổng quan', end: true }] },
+  {
+    label: 'Tổng quan',
+    icon: 'layout',
+    items: [{ to: '/business', label: 'Tổng quan', end: true }],
+  },
   {
     label: 'Doanh nghiệp',
+    icon: 'business',
     items: [
       { to: '/business/company', label: 'Hồ sơ', end: true },
       { to: '/business/company/contacts', label: 'Liên hệ' },
@@ -18,6 +23,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Hội viên',
+    icon: 'members',
     items: [
       { to: '/business/memberships', label: 'Hội viên' },
       { to: '/business/membership-applications', label: 'Hồ sơ gia nhập' },
@@ -26,6 +32,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Cộng đồng',
+    icon: 'events',
     items: [
       { to: '/business/community', label: 'Tổng quan', end: true },
       { to: '/business/community/news', label: 'Tin tức' },
@@ -36,6 +43,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Giao thương',
+    icon: 'network',
     items: [
       { to: '/business/networking', label: 'Tổng quan', end: true },
       { to: '/business/networking/companies', label: 'Danh bạ' },
@@ -46,8 +54,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/business/networking/cards', label: 'Danh thiếp' },
     ],
   },
-  { label: 'Ưu đãi', items: [{ to: '/business/offers', label: 'Ưu đãi' }] },
-  { label: 'Thanh toán', items: [{ to: '/business/payments', label: 'Thanh toán' }] },
+  { label: 'Ưu đãi', icon: 'sparkles', items: [{ to: '/business/offers', label: 'Ưu đãi' }] },
+  {
+    label: 'Thanh toán',
+    icon: 'payments',
+    items: [{ to: '/business/payments', label: 'Thanh toán' }],
+  },
 ];
 
 /** BUSINESS_OWNER application area (`/business/*`). */

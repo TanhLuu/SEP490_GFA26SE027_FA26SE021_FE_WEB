@@ -1,271 +1,192 @@
 import type { IconName } from '@/shared/ui';
 
-/**
- * Public product copy. Describes BizConnect's product scope and direction only:
- * no customer counts, statistics, testimonials, partner logos or claims that a capability is already live.
- */
-
-/** In-page anchors shared by the header navigation and the sections. */
 export const LANDING_SECTIONS = {
   about: 'gioi-thieu',
-  capabilities: 'tinh-nang',
-  journey: 'hanh-trinh',
-  audience: 'doi-tuong',
-  faq: 'cau-hoi',
+  problem: 'van-de',
+  solutions: 'giai-phap',
+  association: 'hiep-hoi',
+  business: 'doanh-nghiep',
+  b2b: 'xuc-tien-b2b',
+  howItWorks: 'cach-hoat-dong',
+  benefits: 'loi-ich',
+  contact: 'lien-he',
+  cta: 'dang-ky',
 } as const;
 
 export const LANDING_NAV = [
-  { id: LANDING_SECTIONS.about, label: 'Giới thiệu' },
-  { id: LANDING_SECTIONS.capabilities, label: 'Tính năng' },
-  { id: LANDING_SECTIONS.journey, label: 'Hành trình' },
-  { id: LANDING_SECTIONS.audience, label: 'Đối tượng sử dụng' },
-  { id: LANDING_SECTIONS.faq, label: 'Hỏi đáp' },
+  { id: LANDING_SECTIONS.about, label: 'Trang chủ' },
+  { id: LANDING_SECTIONS.solutions, label: 'Giải pháp' },
+  { id: LANDING_SECTIONS.association, label: 'Dành cho Hiệp hội' },
+  { id: LANDING_SECTIONS.business, label: 'Dành cho Doanh nghiệp' },
+  { id: LANDING_SECTIONS.howItWorks, label: 'Cách hoạt động' },
+  { id: LANDING_SECTIONS.contact, label: 'Liên hệ' },
 ] as const;
 
-export interface Capability {
-  icon: IconName;
-  title: string;
-  description: string;
-  highlights: readonly string[];
-}
+export const PROBLEMS = {
+  title: 'Kết nối đúng đối tác vẫn là thách thức đối với Hiệp hội và Doanh nghiệp',
+  desc: 'Các Hiệp hội và doanh nghiệp đều mong muốn mở rộng mạng lưới hợp tác. Tuy nhiên, việc tìm kiếm đối tác phù hợp, quản lý hội viên và duy trì hoạt động kết nối vẫn gặp nhiều khó khăn.',
+  association: [
+    'Thông tin hội viên phân tán, khó quản lý tập trung.',
+    'Khó theo dõi mức độ tham gia các hoạt động của hội viên.',
+    'Tổ chức sự kiện và kết nối doanh nghiệp mất nhiều thời gian.',
+    'Thiếu công cụ tổng hợp và đánh giá hiệu quả xúc tiến thương mại.',
+  ],
+  business: [
+    'Khó tiếp cận các Hiệp hội và cộng đồng doanh nghiệp phù hợp.',
+    'Thiếu kênh chia sẻ nhu cầu và tìm kiếm cơ hội hợp tác.',
+    'Việc tìm kiếm và kết nối đối tác còn phụ thuộc nhiều vào các mối quan hệ truyền thống.',
+    'Khó theo dõi các kết nối, cuộc gặp và kết quả hợp tác.',
+  ],
+  conclusion: 'BizConnect được xây dựng để thu hẹp những khoảng cách đó.',
+};
 
-export const CAPABILITIES: readonly Capability[] = [
+export const CORE_VALUES = [
   {
-    icon: 'association',
-    title: 'Quản lý hiệp hội',
-    description:
-      'Thiết lập hồ sơ tổ chức, cơ cấu ban điều hành và quy chế hoạt động cho từng hiệp hội trên một nền tảng số chuyên nghiệp.',
-    highlights: [
-      'Không gian làm việc biệt lập',
-      'Phân bổ ban điều hành & thư ký',
-      'Quản trị hồ sơ và danh mục',
-    ],
-  },
-  {
-    icon: 'members',
-    title: 'Quản lý thành viên',
-    description:
-      'Chuẩn hóa quy trình tiếp nhận hồ sơ gia nhập, xét duyệt kết nạp và quản lý thông tin doanh nghiệp hội viên tập trung.',
-    highlights: [
-      'Quy trình xét duyệt trực tuyến',
-      'Danh bạ hội viên phân loại',
-      'Theo dõi trạng thái hội viên',
-    ],
-  },
-  {
-    icon: 'events',
-    title: 'Sự kiện & tương tác',
-    description:
-      'Lập kế hoạch tổ chức tọa đàm, hội thảo kết nối, quản lý khách mời, vé tham dự và các kênh trao đổi trực tiếp.',
-    highlights: [
-      'Quản lý vé & đăng ký tham dự',
-      'Điểm danh check-in tiện lợi',
-      'Khảo sát ý kiến cộng đồng',
-    ],
-  },
-  {
-    icon: 'network',
-    title: 'Kết nối B2B',
-    description:
-      'Hỗ trợ doanh nghiệp hội viên giới thiệu năng lực cốt lõi, tìm kiếm đối tác và mở rộng cơ hội hợp tác kinh doanh tin cậy.',
-    highlights: [
-      'Hồ sơ năng lực doanh nghiệp',
-      'Ghép nối nhu cầu cung - cầu',
-      'Mạng lưới đối tác uy tín',
-    ],
-  },
-  {
-    icon: 'ai',
-    title: 'AI hỗ trợ',
-    description:
-      'Trợ lý trí tuệ nhân tạo chuyên sâu hỗ trợ tra cứu điều lệ hiệp hội, tự động hóa soạn thảo văn bản và gợi ý đối tác tiềm năng.',
-    highlights: [
-      'Tra cứu quy chế & điều lệ',
-      'Hỗ trợ soạn thảo nội dung',
-      'Gợi ý kết nối thông minh',
-    ],
-  },
-  {
-    icon: 'payments',
-    title: 'Thanh toán & vận hành',
-    description:
-      'Tự động hóa theo dõi hội phí, biểu phí tham gia sự kiện, phát hành biên nhận và quản lý các tác vụ vận hành thường nhật.',
-    highlights: [
-      'Theo dõi hội phí minh bạch',
-      'Biên nhận & đối soát tự động',
-      'Nhắc hạn định kỳ thông minh',
-    ],
-  },
-];
-
-export interface JourneyStep {
-  step: string;
-  title: string;
-  description: string;
-}
-
-export const JOURNEY_STEPS: readonly JourneyStep[] = [
-  {
-    step: '01',
     title: 'Kết nối',
-    description: 'Gia nhập mạng lưới hiệp hội và cộng đồng doanh nghiệp chính thống.',
+    desc: 'Đưa Hiệp hội và doanh nghiệp đến gần nhau hơn trong một hệ sinh thái thống nhất.',
+    icon: 'network' as IconName,
   },
   {
-    step: '02',
-    title: 'Trao đổi',
-    description: 'Cập nhật thông tin hoạt động, chính sách và tương tác cùng các hội viên.',
-  },
-  {
-    step: '03',
-    title: 'Cơ hội',
-    description: 'Tham gia các diễn đàn, tọa đàm và sự kiện xúc tiến thương mại chuyên ngành.',
-  },
-  {
-    step: '04',
     title: 'Hợp tác',
-    description: 'Khớp nối cung cầu và ký kết thỏa thuận giao thương B2B tin cậy.',
+    desc: 'Hỗ trợ doanh nghiệp tìm kiếm đối tác chiến lược và cơ hội kinh doanh thiết thực.',
+    icon: 'business' as IconName,
   },
   {
-    step: '05',
     title: 'Phát triển',
-    description: 'Mở rộng quy mô, nâng cao năng lực cạnh tranh và đồng hành phát triển bền vững.',
+    desc: 'Giúp Hiệp hội nâng cao giá trị cho hội viên và thúc đẩy hoạt động xúc tiến thương mại.',
+    icon: 'association' as IconName,
   },
 ];
 
-export interface Audience {
-  icon: IconName;
-  title: string;
-  role: string;
-  description: string;
-  channels: string;
-  features: readonly string[];
-}
-
-export const AUDIENCES: readonly Audience[] = [
+export const ASSOCIATION_FEATURES = [
   {
-    icon: 'platform',
-    title: 'Quản trị nền tảng',
-    role: 'SUPER_ADMIN',
-    description:
-      'Vận hành toàn bộ hệ thống BizConnect, khởi tạo các tổ chức hiệp hội và quản trị các cấu hình dùng chung.',
-    channels: 'Sử dụng trên giao diện Web',
-    features: [
-      'Khởi tạo và cấu hình không gian hiệp hội',
-      'Giám sát tài nguyên và hoạt động nền tảng',
-      'Quản lý danh mục và chính sách hệ thống',
-    ],
+    title: 'Quản lý hội viên tập trung',
+    desc: 'Tiếp nhận hồ sơ gia nhập, xét duyệt hội viên, quản lý các cấp hội viên và theo dõi trạng thái tham gia Hiệp hội.',
+    icon: 'members' as IconName,
   },
   {
-    icon: 'association',
-    title: 'Quản trị hiệp hội',
-    role: 'ASSOCIATION_ADMIN',
-    description:
-      'Điều hành toàn diện hoạt động của hiệp hội: quản lý hội viên, tổ chức sự kiện, truyền thông và nhân sự vận hành.',
-    channels: 'Sử dụng trên giao diện Web',
-    features: [
-      'Phê duyệt và quản lý hồ sơ hội viên',
-      'Lập kế hoạch và tổ chức sự kiện tương tác',
-      'Quản lý thu hội phí và thông báo điều hành',
-    ],
+    title: 'Tổ chức sự kiện và hoạt động',
+    desc: 'Tạo và quản lý sự kiện, tiếp nhận đăng ký, theo dõi người tham dự và hỗ trợ điểm danh bằng mã QR.',
+    icon: 'events' as IconName,
   },
   {
-    icon: 'business',
-    title: 'Đại diện doanh nghiệp',
-    role: 'BUSINESS_OWNER',
-    description:
-      'Đại diện cho doanh nghiệp hội viên tham gia các hoạt động kết nối, đăng ký sự kiện và tìm kiếm cơ hội giao thương B2B.',
-    channels: 'Sử dụng trên Web và ứng dụng di động',
-    features: [
-      'Xây dựng hồ sơ năng lực và nhu cầu kinh doanh',
-      'Đăng ký tham dự sự kiện và tọa đàm kết nối',
-      'Mở rộng quan hệ hợp tác trong mạng lưới',
-    ],
+    title: 'Truyền thông và tương tác hội viên',
+    desc: 'Đăng tải thông báo, bài viết, tổ chức khảo sát và các hoạt động tương tác để tăng cường kết nối trong cộng đồng.',
+    icon: 'network' as IconName,
+  },
+  {
+    title: 'Thúc đẩy xúc tiến thương mại',
+    desc: 'Đăng tải cơ hội kinh doanh, giới thiệu doanh nghiệp, kết nối các đối tác tiềm năng và theo dõi hoạt động hợp tác.',
+    icon: 'payments' as IconName,
+  },
+  {
+    title: 'Báo cáo và phân tích hoạt động',
+    desc: 'Theo dõi tình hình hội viên, sự kiện, hoạt động kết nối và mức độ tham gia để hỗ trợ việc đưa ra quyết định.',
+    icon: 'platform' as IconName,
+  },
+  {
+    title: 'Hỗ trợ lập kế hoạch sự kiện bằng AI',
+    desc: 'Hỗ trợ xây dựng đề xuất và kế hoạch sự kiện dựa trên mục tiêu tổ chức, giúp Hiệp hội giảm bớt công việc chuẩn bị.',
+    icon: 'ai' as IconName,
   },
 ];
 
-/** Product principles shown under the hero: architectural qualities of the platform. */
-export const PRINCIPLES: readonly { icon: IconName; title: string; description: string }[] = [
+export const BUSINESS_FEATURES = [
   {
-    icon: 'association',
-    title: 'Đa hiệp hội độc lập',
-    description: 'Mỗi hiệp hội sở hữu một không gian làm việc số riêng biệt và an toàn.',
+    title: 'Khám phá và gia nhập Hiệp hội',
+    desc: 'Tìm hiểu các Hiệp hội phù hợp với lĩnh vực hoạt động, đăng ký tham gia và tiếp cận các hoạt động dành cho hội viên.',
+    icon: 'association' as IconName,
   },
   {
-    icon: 'layout',
-    title: 'Tối ưu theo vai trò',
-    description: 'Giao diện và quyền hạn được cấu hình chuyên biệt cho từng chủ thể.',
+    title: 'Đăng tải nhu cầu kinh doanh',
+    desc: 'Chia sẻ nhu cầu tìm kiếm sản phẩm, dịch vụ, nhà cung cấp hoặc đối tác để mở rộng khả năng kết nối.',
+    icon: 'network' as IconName,
   },
   {
-    icon: 'shield',
-    title: 'Bảo mật đa tầng',
-    description: 'Cơ chế xác thực hai lớp (2FA/MFA) bảo vệ chặt chẽ tài khoản quản trị.',
+    title: 'Khám phá cơ hội hợp tác',
+    desc: 'Tìm kiếm các cơ hội kinh doanh, tiếp nhận lời mời kết nối và tham gia hoạt động xúc tiến thương mại.',
+    icon: 'business' as IconName,
   },
   {
-    icon: 'ai',
-    title: 'Trợ lý AI chuyên biệt',
-    description: 'Hỗ trợ tra cứu quy chế, tối ưu điều hành và gợi ý kết nối kinh doanh.',
+    title: 'Kết nối và trao đổi trực tiếp',
+    desc: 'Gửi yêu cầu kết nối, trò chuyện riêng tư và xây dựng quan hệ với những doanh nghiệp phù hợp.',
+    icon: 'members' as IconName,
+  },
+  {
+    title: 'Sắp xếp cuộc gặp kinh doanh',
+    desc: 'Đề xuất lịch gặp, trao đổi và theo dõi tiến trình hợp tác với đối tác.',
+    icon: 'events' as IconName,
+  },
+  {
+    title: 'Tham gia sự kiện và giao lưu',
+    desc: 'Đăng ký tham gia hội thảo, sự kiện kết nối và các hoạt động do Hiệp hội tổ chức.',
+    icon: 'events' as IconName,
+  },
+  {
+    title: 'Theo dõi hoạt động hợp tác',
+    desc: 'Quản lý các kết nối, cuộc gặp và ghi nhận kết quả để tiếp tục phát triển quan hệ kinh doanh.',
+    icon: 'platform' as IconName,
   },
 ];
 
-/** Hero composition preview areas: the three distinct workspaces. */
-export const AREA_PREVIEWS = [
+export const B2B_STEPS = [
   {
-    icon: 'platform' as const,
-    title: 'Quản trị nền tảng',
-    roleTag: 'SUPER_ADMIN',
-    scope: 'Hệ thống dùng chung',
-    tags: ['Hiệp hội', 'Cấu hình', 'Tài nguyên'],
+    step: 'Bước 1',
+    title: 'Chia sẻ nhu cầu',
+    desc: 'Doanh nghiệp đăng tải nhu cầu kinh doanh hoặc khám phá những cơ hội đang có trên nền tảng.',
   },
   {
-    icon: 'association' as const,
-    title: 'Quản trị hiệp hội',
-    roleTag: 'ASSOCIATION_ADMIN',
-    scope: 'Điều hành hiệp hội',
-    tags: ['Hội viên', 'Sự kiện', 'Hội phí'],
+    step: 'Bước 2',
+    title: 'Khám phá đối tác',
+    desc: 'Tìm hiểu doanh nghiệp, cơ hội kinh doanh và các lời giới thiệu phù hợp.',
   },
   {
-    icon: 'business' as const,
-    title: 'Đại diện doanh nghiệp',
-    roleTag: 'BUSINESS_OWNER',
-    scope: 'Khu vực doanh nghiệp',
-    tags: ['Hồ sơ B2B', 'Sự kiện', 'Giao thương'],
+    step: 'Bước 3',
+    title: 'Thiết lập kết nối',
+    desc: 'Gửi yêu cầu kết nối, trao đổi trực tiếp và xây dựng quan hệ hợp tác.',
   },
-] as const;
+  {
+    step: 'Bước 4',
+    title: 'Gặp gỡ và phát triển',
+    desc: 'Sắp xếp cuộc gặp, trao đổi cơ hội và ghi nhận kết quả để tiếp tục hợp tác.',
+  },
+];
 
-export interface FaqItem {
-  question: string;
-  answer: string;
-}
+export const HOW_IT_WORKS = {
+  association: [
+    'Đăng ký tài khoản và gửi hồ sơ đăng ký Hiệp hội.',
+    'Hoàn tất quy trình xét duyệt và kích hoạt Hiệp hội.',
+    'Thiết lập thông tin, quản lý hội viên và tổ chức các hoạt động.',
+    'Kết nối các doanh nghiệp, phát triển cộng đồng và thúc đẩy xúc tiến thương mại.',
+  ],
+  business: [
+    'Đăng ký tài khoản và hoàn thiện hồ sơ doanh nghiệp.',
+    'Gửi hồ sơ để được xác minh và xét duyệt.',
+    'Khám phá Hiệp hội, đăng ký hoặc tiếp nhận lời mời gia nhập.',
+    'Hoàn thiện hồ sơ hội viên, thực hiện nghĩa vụ phí và chờ xét duyệt theo quy trình.',
+    'Tham gia cộng đồng, khám phá cơ hội và kết nối với các doanh nghiệp khác.',
+  ],
+};
 
-export const FAQ_ITEMS: readonly FaqItem[] = [
+export const BENEFITS = [
   {
-    question: 'BizConnect phù hợp với những mô hình hiệp hội và tổ chức nào?',
-    answer:
-      'BizConnect được tối ưu hóa cho các hiệp hội doanh nghiệp ngành nghề, hội doanh nhân địa phương, câu lạc bộ xúc tiến thương mại và các liên minh kinh tế mong muốn chuẩn hóa và số hóa toàn diện quy trình quản trị.',
+    title: 'Một môi trường kết nối tập trung',
+    desc: 'Hiệp hội và doanh nghiệp quản lý các hoạt động, thông tin và quan hệ hợp tác trên cùng một nền tảng.',
   },
   {
-    question: 'Mỗi tài khoản có thể đảm nhiệm nhiều vai trò cùng một lúc không?',
-    answer:
-      'Để đảm bảo tính bảo mật và phân tách trách nhiệm chặt chẽ, BizConnect áp dụng quy tắc một tài khoản tương ứng với một vai trò xác định (Quản trị nền tảng, Quản trị hiệp hội hoặc Đại diện doanh nghiệp) tại một phiên làm việc.',
+    title: 'Gia tăng giá trị hội viên',
+    desc: 'Hiệp hội không chỉ quản lý danh sách hội viên mà còn chủ động tạo thêm cơ hội tham gia, kết nối và hợp tác.',
   },
   {
-    question: 'Trợ lý AI hỗ trợ những tác vụ cụ thể nào trong hoạt động hiệp hội?',
-    answer:
-      'Trợ lý AI hỗ trợ ban điều hành tra cứu nhanh quy chế hiệp hội, soạn thảo thông báo và nội dung sự kiện, tổng hợp biên bản họp và gợi ý các doanh nghiệp có nhu cầu hợp tác tương đồng.',
+    title: 'Hỗ trợ xúc tiến thương mại thực chất',
+    desc: 'Doanh nghiệp có thể đi từ việc tìm kiếm cơ hội đến kết nối, trao đổi, gặp gỡ và theo dõi kết quả.',
   },
   {
-    question: 'Nền tảng hỗ trợ người dùng trên những thiết bị nào?',
-    answer:
-      'BizConnect cung cấp giao diện Web tối ưu chuyên sâu cho máy tính bàn phục vụ công tác điều hành quản trị, đồng thời hỗ trợ ứng dụng di động cho đại diện doanh nghiệp để theo dõi sự kiện và giao lưu đối tác thuận tiện.',
+    title: 'Quản lý minh bạch và có kiểm soát',
+    desc: 'Hồ sơ được xét duyệt, quyền truy cập được phân chia theo vai trò (Quản trị nền tảng, Quản trị hiệp hội, Đại diện doanh nghiệp) và hoạt động được quản lý theo phạm vi phù hợp.',
   },
   {
-    question: 'Dữ liệu giữa các hiệp hội có được bảo đảm an toàn và độc lập không?',
-    answer:
-      'Hoàn toàn độc lập. Kiến trúc đa hiệp hội (Multi-tenant) đảm bảo mỗi hiệp hội sở hữu một không gian dữ liệu riêng biệt, chỉ thành viên được ủy quyền mới có thể truy cập thông tin nội bộ của hiệp hội.',
-  },
-  {
-    question: 'Doanh nghiệp thành viên bắt đầu tham gia BizConnect như thế nào?',
-    answer:
-      'Doanh nghiệp tạo tài khoản trên BizConnect, hoàn thiện hồ sơ năng lực và gửi yêu cầu gia nhập hiệp hội tương ứng. Sau khi ban quản trị hiệp hội phê duyệt, doanh nghiệp sẽ được kích hoạt toàn bộ quyền lợi giao thương.',
+    title: 'Công nghệ hỗ trợ hoạt động Hiệp hội',
+    desc: 'Kết hợp công cụ quản lý, phân tích và hỗ trợ AI để giảm công việc thủ công và tăng hiệu quả tổ chức.',
   },
 ];

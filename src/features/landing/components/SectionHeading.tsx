@@ -1,31 +1,34 @@
 export interface SectionHeadingProps {
   id: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: string;
-  align?: 'center' | 'left';
 }
 
-/** Section title block; `id` is referenced by the section's aria-labelledby. */
-export function SectionHeading({
-  id,
-  eyebrow,
-  title,
-  description,
-  align = 'center',
-}: SectionHeadingProps) {
-  const isCenter = align === 'center';
+/**
+ * Tiêu đề khối phong cách Executive Association:
+ * Elegant deep slate blue typography, minimal champagne gold accents.
+ */
+export function SectionHeading({ id, eyebrow, title, description }: SectionHeadingProps) {
   return (
-    <div className={isCenter ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl'}>
-      <span className="inline-flex items-center gap-1.5 rounded-pill border border-primary/20 bg-primary-subtle px-3 py-1 text-caption font-semibold text-primary">
-        {eyebrow}
-      </span>
-      <h2 id={id} className="mt-3 text-h2 font-bold tracking-tight text-fg md:text-h1">
+    <div className="mx-auto max-w-2xl text-center">
+      {eyebrow && (
+        <span className="mb-4 inline-flex items-center gap-2 font-sans text-[11px] font-semibold uppercase tracking-[0.25em] text-[#1A56DB]">
+          <span className="h-1 w-1 bg-[#1A56DB]" aria-hidden="true" />
+          {eyebrow}
+        </span>
+      )}
+      <h2
+        id={id}
+        className="font-serif text-3xl font-normal tracking-tight text-[#0F1D30] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.2]"
+      >
         {title}
       </h2>
-      {description ? (
-        <p className="mt-3 text-body-lg text-fg-secondary leading-relaxed">{description}</p>
-      ) : null}
+      {description && (
+        <p className="mx-auto mt-5 max-w-xl font-sans text-sm font-light leading-[1.8] text-[#3E526A] sm:text-base">
+          {description}
+        </p>
+      )}
     </div>
   );
 }

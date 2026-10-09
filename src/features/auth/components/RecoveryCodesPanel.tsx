@@ -33,7 +33,7 @@ export function RecoveryCodesPanel({ codes, onContinue, continuing }: RecoveryCo
       </Alert>
       <ol
         aria-label="Mã khôi phục"
-        className="grid grid-cols-1 gap-2 rounded-md border border-border bg-subtle p-4 font-mono text-body sm:grid-cols-2"
+        className="grid grid-cols-1 gap-2 rounded-none border border-[#E2E7ED] bg-[#F8F9FA] p-4 font-mono text-xs sm:grid-cols-2 text-[#0F1D30]"
       >
         {codes.map((code) => (
           <li key={code} className="select-all">
@@ -57,7 +57,7 @@ export function RecoveryCodesPanel({ codes, onContinue, continuing }: RecoveryCo
           type="checkbox"
           checked={acknowledged}
           onChange={(event) => setAcknowledged(event.target.checked)}
-          className="mt-1 h-4 w-4 accent-primary"
+          className="mt-1 h-4 w-4 rounded-none accent-[#1A56DB]"
         />
         <label htmlFor={checkboxId} className="text-body text-fg">
           Tôi đã lưu các mã khôi phục ở nơi an toàn.

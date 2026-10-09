@@ -126,7 +126,7 @@ export function RegisterPage() {
   return (
     <AuthCard
       title="Tạo tài khoản"
-      description="Tài khoản cá nhân dùng để truy cập BizConnect."
+      description="Khởi tạo tài khoản doanh nghiệp để tham gia định chế Chapter."
       footer={
         <>
           Đã có tài khoản?{' '}
@@ -136,14 +136,14 @@ export function RegisterPage() {
         </>
       }
     >
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-2.5 sm:gap-3">
         {formError ? (
           <Alert tone="danger" title="Không thể đăng ký">
             {getAuthErrorMessage(formError)}
           </Alert>
         ) : null}
-        {/* Two columns from `sm` keep the form short; order still reads top-to-bottom. */}
-        <div className="grid gap-4 sm:grid-cols-2">
+        {/* Two columns from `sm` keep the form compact and fit within 1 screen */}
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <TextField
             label="Họ và tên"
             name="displayName"
@@ -200,11 +200,11 @@ export function RegisterPage() {
             onChange={(event) => setField('confirmPassword', event.target.value)}
             error={fieldErrors.confirmPassword}
           />
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-2 -mt-0.5">
             <PasswordRequirements id={PASSWORD_RULES_ID} password={values.password} />
           </div>
         </div>
-        <Button type="submit" loading={pending} fullWidth>
+        <Button type="submit" loading={pending} fullWidth className="mt-1">
           {pending ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
         </Button>
       </form>

@@ -56,10 +56,10 @@ export function ForgotPasswordPage() {
   return (
     <AuthCard
       title="Quên mật khẩu"
-      description="Nhập email đăng ký để nhận hướng dẫn đặt lại mật khẩu."
+      description="Nhập địa chỉ email doanh nghiệp để nhận hướng dẫn khôi phục bảo mật."
       footer={footer}
     >
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
         {error ? <Alert tone="danger">{getAuthErrorMessage(error)}</Alert> : null}
         <TextField
           label="Email"

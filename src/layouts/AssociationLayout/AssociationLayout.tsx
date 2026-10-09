@@ -5,9 +5,14 @@ import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 
 /** ASSOCIATION_ADMIN area navigation (presentation only; services authorize every request). */
 const NAVIGATION: readonly AreaNavGroup[] = [
-  { label: 'Tổng quan', items: [{ to: tenantPaths.home, label: 'Tổng quan', end: true }] },
+  {
+    label: 'Tổng quan',
+    icon: 'layout',
+    items: [{ to: tenantPaths.home, label: 'Tổng quan', end: true }],
+  },
   {
     label: 'Hiệp hội',
+    icon: 'association',
     items: [
       { to: tenantPaths.profile, label: 'Hồ sơ' },
       { to: tenantPaths.branding, label: 'Nhận diện' },
@@ -18,6 +23,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Hội viên',
+    icon: 'members',
     items: [
       { to: '/association/membership-applications', label: 'Hồ sơ gia nhập' },
       { to: '/association/memberships', label: 'Hội viên' },
@@ -28,6 +34,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Tổ chức',
+    icon: 'platform',
     items: [
       { to: '/association/membership-tiers', label: 'Hạng & quyền lợi' },
       { to: '/association/membership-requirements', label: 'Yêu cầu hồ sơ' },
@@ -38,6 +45,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Cộng đồng',
+    icon: 'events',
     items: [
       { to: '/association/community', label: 'Tổng quan', end: true },
       { to: '/association/community/content', label: 'Tin tức' },
@@ -48,6 +56,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Xúc tiến thương mại',
+    icon: 'network',
     items: [
       { to: '/association/trade/opportunities', label: 'Cơ hội giao thương' },
       { to: '/association/trade/introductions', label: 'Giới thiệu doanh nghiệp' },
@@ -55,6 +64,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Báo cáo',
+    icon: 'compass',
     items: [
       { to: '/association/insights', label: 'Tổng quan', end: true },
       { to: '/association/insights/engagement', label: 'Mức độ gắn kết' },
@@ -63,6 +73,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
   {
     label: 'Gói & thanh toán',
+    icon: 'payments',
     items: [
       { to: tenantPaths.subscription, label: 'Gói nền tảng' },
       { to: '/association/billing', label: 'Hóa đơn hội phí', end: true },
@@ -70,7 +81,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/association/billing/receiving', label: 'Tài khoản nhận tiền' },
     ],
   },
-  { label: 'Hỗ trợ', items: [{ to: tenantPaths.support, label: 'Hỗ trợ' }] },
+  { label: 'Hỗ trợ', icon: 'help', items: [{ to: tenantPaths.support, label: 'Hỗ trợ' }] },
 ];
 
 /**

@@ -1,44 +1,67 @@
-import { BrandMark, Icon, type IconName } from '@/shared/ui';
+import { Icon, type IconName } from '@/shared/ui';
 
 const POINTS: readonly { icon: IconName; text: string }[] = [
-  { icon: 'association', text: 'Quản lý hiệp hội và hội viên trên một nền tảng' },
-  { icon: 'network', text: 'Sự kiện và kết nối giao thương B2B' },
-  { icon: 'shield', text: 'Bảo vệ tài khoản với xác thực hai lớp' },
+  { icon: 'association', text: 'Bảo hộ vị thế độc quyền một ngành nghề cho mỗi đại diện doanh nghiệp.' },
+  { icon: 'network', text: 'Giao lưu cơ hội Referral B2B và xác thực doanh số thực chứng.' },
+  { icon: 'shield', text: 'Bảo mật danh tính cấp cao với chuẩn xác thực đa tầng (MFA).' },
 ];
 
 /**
- * Brand context beside the auth forms on wide screens: what BizConnect is, never live data.
- * Hidden below `lg`, where the form alone keeps the flow focused.
+ * Brand panel hiển thị bên cạnh các biểu mẫu xác thực (Auth) trên màn hình lớn.
+ * Tông màu xanh dương sáng, thanh lịch (Luminous Executive Royal Blue):
+ * Sang trọng, nổi bật, tinh tế và tối ưu độ tương phản cho doanh nhân.
  */
 export function AuthBrandPanel() {
   return (
     <aside
       aria-label="Giới thiệu BizConnect"
-      className="relative hidden flex-col justify-between gap-10 overflow-hidden bg-inverse p-10 text-fg-inverse lg:flex"
+      className="relative hidden flex-col justify-between gap-6 border-r border-[#26538A] bg-gradient-to-b from-[#184478] via-[#153B6A] to-[#102F54] p-6 lg:p-8 text-[#FFFFFF] lg:flex shadow-inner"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-pill bg-primary opacity-25 blur-3xl"
-      />
+      {/* Brand Header */}
       <div className="relative">
-        <BrandMark tone="inverse" />
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-7 w-7 items-center justify-center font-serif text-[11px] font-medium tracking-wider text-[#FFFFFF] bg-[#22538F] border border-[#2E68B0] shadow-xs"
+          >
+            BC
+          </span>
+          <span className="font-serif text-base tracking-tight text-[#FFFFFF]">
+            BizConnect
+          </span>
+        </div>
       </div>
+
+      {/* Main Prose & Key Pillars */}
       <div className="relative">
-        <p className="text-h2 text-balance">Nền tảng kết nối hiệp hội và doanh nghiệp.</p>
-        <ul className="mt-8 flex flex-col gap-4">
+        <div className="mb-2 flex items-center gap-2">
+          <span className="h-px w-5 bg-[#F3D78F]" aria-hidden="true" />
+          <span className="font-sans text-[10px] font-medium uppercase tracking-[0.2em] text-[#F3D78F]">
+            Định chế liên minh
+          </span>
+        </div>
+
+        <p className="font-serif text-xl font-normal leading-snug text-[#FFFFFF]">
+          Hạ tầng giao thương tinh hoa dành cho giới lãnh đạo Chapter.
+        </p>
+
+        <ul className="mt-6 flex flex-col gap-3.5">
           {POINTS.map((point) => (
-            <li key={point.text} className="flex items-start gap-3 text-body text-fg-inverse-muted">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-inverse bg-inverse-raised text-fg-inverse">
-                <Icon name={point.icon} className="h-4 w-4" />
+            <li key={point.text} className="flex items-start gap-3 text-xs font-light leading-relaxed text-[#D2E2F4]">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[#2B5D99] bg-[#1A4373] text-[#F3D78F]">
+                <Icon name={point.icon} className="h-3 w-3" />
               </span>
-              <span className="pt-1.5">{point.text}</span>
+              <span className="pt-0.5">{point.text}</span>
             </li>
           ))}
         </ul>
       </div>
-      <p className="relative text-caption text-fg-inverse-muted">
-        © {new Date().getFullYear()} BizConnect
-      </p>
+
+      {/* Footer footnote */}
+      <div className="flex items-center justify-between border-t border-[#244E80] pt-3 font-mono text-[10px] text-[#A6C8EE]">
+        <span>BIZCONNECT // PROTOCOL</span>
+        <span className="text-[#F3D78F]">EST. 2026</span>
+      </div>
     </aside>
   );
 }

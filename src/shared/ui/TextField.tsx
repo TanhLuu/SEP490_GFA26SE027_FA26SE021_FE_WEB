@@ -28,8 +28,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   const describedBy = [errorId, hintId, extraDescribedBy].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={id} className="text-body font-medium text-fg-secondary">
+    <div className={`flex flex-col gap-1 ${className}`}>
+      <label htmlFor={id} className="text-[11px] font-sans font-medium uppercase tracking-[0.08em] text-[#3E526A]">
         {label}
         {required ? (
           <span className="text-danger" aria-hidden="true">
@@ -40,10 +40,10 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
       </label>
       <div
         className={[
-          'flex items-center rounded-sm border bg-surface shadow-card transition-colors',
-          'focus-within:border-primary focus-within:ring-2 focus-within:ring-focus',
-          'has-[:disabled]:bg-subtle has-[:disabled]:text-fg-muted',
-          error ? 'border-danger' : 'border-border-strong hover:border-fg-placeholder',
+          'flex items-center rounded-none border bg-[#FFFFFF] transition-colors',
+          'focus-within:border-[#1A56DB] focus-within:ring-1 focus-within:ring-[#1A56DB]',
+          'has-[:disabled]:bg-[#F1F4F8] has-[:disabled]:text-[#8E9FAA]',
+          error ? 'border-danger' : 'border-[#D1D9E2] hover:border-[#1A56DB]',
         ].join(' ')}
       >
         <input
@@ -52,20 +52,20 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className="min-h-11 w-full min-w-0 flex-1 rounded-sm bg-transparent px-3 text-body-lg text-fg placeholder:text-fg-placeholder focus:outline-none disabled:cursor-not-allowed focus-visible:ring-0 focus-visible:ring-offset-0"
+          className="min-h-10 w-full min-w-0 flex-1 rounded-none bg-transparent px-3 text-sm font-sans text-[#0F1D30] placeholder:text-[#8E9FAA] focus:outline-none disabled:cursor-not-allowed focus-visible:ring-0 focus-visible:ring-offset-0"
           {...inputProps}
         />
         {trailing}
       </div>
       {error ? (
-        <p id={errorId} className="text-caption text-danger">
+        <p id={errorId} role="alert" className="text-[11px] text-danger font-sans">
           {error}
         </p>
       ) : null}
       {hint ? (
-        <div id={hintId} className="text-caption text-fg-muted">
+        <p id={hintId} className="text-[11px] text-[#647890] font-sans">
           {hint}
-        </div>
+        </p>
       ) : null}
     </div>
   );

@@ -80,17 +80,17 @@ export function LoginPage() {
   return (
     <AuthCard
       title="Đăng nhập"
-      description="Truy cập BizConnect bằng tài khoản của bạn."
+      description="Cổng điều hành và kết nối thương mại BizConnect dành cho lãnh đạo và hội viên."
       footer={
         <>
-          Chưa có tài khoản?{' '}
+          Chưa có tài khoản doanh nghiệp?{' '}
           <Link to={authPaths.register} className={TEXT_LINK_CLASS}>
             Đăng ký
           </Link>
         </>
       }
     >
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
         {notice && !formError ? <Alert tone="info">{notice}</Alert> : null}
         {formError ? (
           <Alert
@@ -133,12 +133,12 @@ export function LoginPage() {
           onChange={(event) => setPassword(event.target.value)}
           error={fieldErrors.password}
         />
-        <div className="-mt-1 text-right text-body">
+        <div className="-mt-1 text-right text-xs">
           <Link to={authPaths.forgotPassword} className={TEXT_LINK_CLASS}>
             Quên mật khẩu?
           </Link>
         </div>
-        <Button type="submit" loading={pending} fullWidth>
+        <Button type="submit" loading={pending} fullWidth className="mt-1">
           {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </Button>
       </form>

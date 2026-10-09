@@ -1,16 +1,19 @@
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 
 export const BUTTON_BASE_CLASSES =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-button transition-colors';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-none px-5 text-xs font-sans font-medium uppercase tracking-[0.16em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1A56DB]';
 
 export const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary text-fg-on-action shadow-card hover:bg-primary-hover active:bg-primary-pressed',
-  secondary: 'bg-secondary text-secondary-fg hover:bg-border',
+    'bg-[#1A56DB] text-[#FFFFFF] border border-[#1A56DB] hover:bg-[#1E40AF] active:bg-[#1E3A8A] shadow-xs',
+  secondary:
+    'bg-[#F1F4F8] text-[#0F1D30] border border-[#E2E7ED] hover:bg-[#E4ECF4] hover:text-[#1A56DB]',
   outline:
-    'border border-border-strong bg-surface text-fg shadow-card hover:border-fg-placeholder hover:bg-subtle',
-  ghost: 'bg-transparent text-primary hover:bg-primary-subtle',
-  danger: 'bg-danger text-fg-on-action hover:opacity-90',
+    'border border-[#E2E7ED] bg-[#FFFFFF] text-[#0F1D30] hover:border-[#1A56DB] hover:text-[#1A56DB] hover:bg-[#F8F9FA]',
+  ghost:
+    'bg-transparent text-[#0F1D30] hover:bg-[#F1F4F8] hover:text-[#1A56DB]',
+  danger:
+    'bg-danger text-fg-on-action hover:opacity-90',
 };
 
 /**
