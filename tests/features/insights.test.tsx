@@ -199,54 +199,63 @@ describe('Association Insights', () => {
     expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(before);
   });
 
-  it('follows a report export from QUEUED to READY and downloads it with the bearer token', async () => {
-    setup(tenantAuthority(['INSIGHTS_REPORT_READ', 'INSIGHTS_EXPORT']));
-    const jobId = '55555555-5555-4555-8555-555555555555';
-    const status = (value: string) => ({
-      id: jobId,
-      kind: 'MEMBERSHIP',
-      status: value,
-      format: 'CSV',
-      requestedAt: '2026-10-01T00:00:00Z',
-      completedAt: value === 'READY' ? '2026-10-01T00:00:05Z' : null,
-      expiresAt: value === 'READY' ? '2026-10-01T01:00:05Z' : null,
-      checksum: null,
-    });
-    server.on(`GET ${tenantPath('/reports/MEMBERSHIP')}`, () => ({
-      status: 200,
-      body: report('MEMBERSHIP', [row('MEMBERSHIP_ACTIVE', 42)]),
-    }));
-    server.on(`POST ${tenantPath('/report-exports')}`, () => ({
-      status: 202,
-      body: status('QUEUED'),
-    }));
-    server.on(`GET ${tenantPath(`/report-exports/${jobId}`)}`, () => ({
-      status: 200,
-      body: status('READY'),
-    }));
-    server.on(`GET ${tenantPath(`/report-exports/${jobId}/download`)}`, () => ({
-      status: 200,
-      body: { csv: true },
-    }));
-    const created: string[] = [];
-    URL.createObjectURL = (() => {
-      created.push('blob');
-      return 'blob:test';
-    }) as typeof URL.createObjectURL;
-    URL.revokeObjectURL = () => undefined;
-    const { user } = open('/association/insights/reports/MEMBERSHIP', admin);
-    await user.click(await screen.findByRole('button', { name: 'Yêu cầu xuất tệp' }));
-    expect(await screen.findByText('Đang chờ xử lý')).toBeInTheDocument();
-    expect(server.callsTo(`POST ${tenantPath('/report-exports')}`)[0]?.body).toMatchObject({
-      reportCode: 'MEMBERSHIP',
-      format: 'CSV',
-    });
-    expect(await screen.findByText('Sẵn sàng tải', {}, { timeout: 6000 })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Tải tệp' }));
-    await waitFor(() => expect(created).toHaveLength(1));
-    const download = server.callsTo(`GET ${tenantPath(`/report-exports/${jobId}/download`)}`)[0];
-    expect(download?.authorization).toMatch(/^Bearer /);
-  }, 15_000);
+  it.each(['MEMBERSHIP', 'ENGAGEMENT'])(
+    'follows %s export from QUEUED to READY and downloads it with the bearer token',
+    async (code) => {
+      setup(tenantAuthority(['INSIGHTS_REPORT_READ', 'INSIGHTS_EXPORT']));
+      const jobId = '55555555-5555-4555-8555-555555555555';
+      const status = (value: string) => ({
+        id: jobId,
+        kind: code,
+        status: value,
+        format: 'CSV',
+        requestedAt: '2026-10-01T00:00:00Z',
+        completedAt: value === 'READY' ? '2026-10-01T00:00:05Z' : null,
+        expiresAt: value === 'READY' ? '2026-10-01T01:00:05Z' : null,
+        checksum: null,
+      });
+      server.on(`GET ${tenantPath(`/reports/${code}`)}`, () => ({
+        status: 200,
+        body: report(
+          code,
+          [row(code === 'ENGAGEMENT' ? 'ENGAGEMENT_SCORE' : 'MEMBERSHIP_ACTIVE', 42)],
+          [],
+          code === 'ENGAGEMENT' ? 'LATEST_AI_PROJECTION' : 'OBSERVED_DATA',
+        ),
+      }));
+      server.on(`POST ${tenantPath('/report-exports')}`, () => ({
+        status: 202,
+        body: status('QUEUED'),
+      }));
+      server.on(`GET ${tenantPath(`/report-exports/${jobId}`)}`, () => ({
+        status: 200,
+        body: status('READY'),
+      }));
+      server.on(`GET ${tenantPath(`/report-exports/${jobId}/download`)}`, () => ({
+        status: 200,
+        body: { csv: true },
+      }));
+      const created: string[] = [];
+      URL.createObjectURL = (() => {
+        created.push('blob');
+        return 'blob:test';
+      }) as typeof URL.createObjectURL;
+      URL.revokeObjectURL = () => undefined;
+      const { user } = open(`/association/insights/reports/${code}`, admin);
+      await user.click(await screen.findByRole('button', { name: 'Yêu cầu xuất tệp' }));
+      expect(await screen.findByText('Đang chờ xử lý')).toBeInTheDocument();
+      expect(server.callsTo(`POST ${tenantPath('/report-exports')}`)[0]?.body).toMatchObject({
+        reportCode: code,
+        format: 'CSV',
+      });
+      expect(await screen.findByText('Sẵn sàng tải', {}, { timeout: 6000 })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Tải tệp' }));
+      await waitFor(() => expect(created).toHaveLength(1));
+      const download = server.callsTo(`GET ${tenantPath(`/report-exports/${jobId}/download`)}`)[0];
+      expect(download?.authorization).toMatch(/^Bearer /);
+    },
+    15_000,
+  );
 
   it('reports a FAILED export without inventing a reason', async () => {
     setup(tenantAuthority(['INSIGHTS_REPORT_READ', 'INSIGHTS_EXPORT']));
@@ -274,7 +283,8 @@ describe('Association Insights', () => {
       body: job('FAILED'),
     }));
     const { user } = open('/association/insights/reports/ENGAGEMENT', admin);
-    expect(await screen.findByText(/chưa được hệ thống hỗ trợ/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Yêu cầu xuất tệp' })).toBeInTheDocument();
+    expect(screen.queryByText(/chưa được hệ thống hỗ trợ/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Yêu cầu xuất tệp' }));
     expect(await screen.findByText('Không tạo được', {}, { timeout: 6000 })).toBeInTheDocument();
     expect(screen.getByText(/Không có thông tin lý do chi tiết/)).toBeInTheDocument();

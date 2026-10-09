@@ -32,7 +32,6 @@ import {
   OPPORTUNITY_STATUSES,
   OPPORTUNITY_VISIBILITIES,
   REQUIREMENT_TYPES,
-  type InvitationView,
   type OpportunitySourceType,
   type OpportunityVisibility,
   type RequirementInput,
@@ -163,6 +162,7 @@ export function OpportunityManagementPage() {
           )}
         </ResourceView>
       </Panel>
+      <SentInvitations />
     </div>
   );
 }
@@ -277,28 +277,17 @@ export function OpportunityAdminDetailPage() {
 
 function InvitePanel({ opportunity }: { opportunity: TradeOpportunityView }) {
   const { tenantId } = useCommunityAuthority();
-  const [sent, setSent] = useState<{ invitation: InvitationView; company: CompanyLookupItem }[]>(
-    [],
-  );
   const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
   const invite = useSubmitAction((signal, company: CompanyLookupItem) =>
     b2bAssociationApi.invite(tenantId, opportunity.tradeOpportunityId, company.companyId, signal),
   );
   async function select(company: CompanyLookupItem) {
     setError(null);
     const outcome = await invite.run(company);
-    if (outcome.status === 'success')
-      setSent((current) => [{ invitation: outcome.value, company }, ...current]);
+    if (outcome.status === 'success') setVersion((v) => v + 1);
     else if (outcome.status === 'error') setError(b2bErrorMessage(outcome.error));
   }
-  const replace = (next: InvitationView) =>
-    setSent((current) =>
-      current.map((item) =>
-        item.invitation.opportunityInvitationId === next.opportunityInvitationId
-          ? { ...item, invitation: next }
-          : item,
-      ),
-    );
   return (
     <div className="flex flex-col gap-4">
       <CompanySearch
@@ -307,48 +296,130 @@ function InvitePanel({ opportunity }: { opportunity: TradeOpportunityView }) {
         onSelect={(company) => void select(company)}
       />
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      {sent.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {sent.map(({ invitation, company }) => (
-            <li
-              key={invitation.opportunityInvitationId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
-            >
-              <span className="text-body font-medium">{company.displayName}</span>
-              <StatusBadge {...invitationStatus(invitation.status)} />
-              {invitation.status === 'PENDING' ? (
-                <LifecycleActions
-                  describe={describeB2B}
-                  actions={[
-                    {
-                      key: 'cancel',
-                      label: 'Hủy lời mời',
-                      confirm: {
-                        title: 'Hủy lời mời?',
-                        description: company.displayName,
-                        confirmLabel: 'Hủy lời mời',
-                      },
-                      run: (signal) =>
-                        b2bAssociationApi.cancelInvitation(
-                          tenantId,
-                          opportunity.tradeOpportunityId,
-                          invitation.opportunityInvitationId,
-                          signal,
-                        ),
-                    },
-                  ]}
-                  onDone={(_, result) => replace(result as InvitationView)}
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <p className="text-caption text-fg-muted">
-        Hệ thống chưa cung cấp danh sách lời mời đã gửi cho hiệp hội; trang này chỉ hiển thị lời mời
-        gửi trong phiên làm việc hiện tại (BACKEND CONTRACT GAP).
-      </p>
+      <SentInvitations opportunityId={opportunity.tradeOpportunityId} key={version} />
     </div>
+  );
+}
+
+function SentInvitations({ opportunityId }: { opportunityId?: string }) {
+  const { tenantId } = useCommunityAuthority();
+  const [page, setPage] = useState(1);
+  const loader = useCallback(
+    (signal: AbortSignal) =>
+      b2bAssociationApi.sentInvitations(tenantId, { opportunityId, page, pageSize: 20 }, signal),
+    [tenantId, opportunityId, page],
+  );
+  const records = useAsyncResource(loader);
+  return (
+    <Panel
+      title="Lời mời đã gửi"
+      actions={
+        <Button variant="outline" onClick={records.reload}>
+          Làm mới
+        </Button>
+      }
+    >
+      <ResourceView resource={records} describe={describeB2B}>
+        {(data) => (
+          <PagedList
+            page={data}
+            loading={records.status === 'loading'}
+            onPage={setPage}
+            empty={{ title: 'Chưa có lời mời đã gửi' }}
+          >
+            {(items) => (
+              <ul className="flex flex-col gap-3">
+                {items.map((invitation) => (
+                  <li
+                    key={invitation.opportunityInvitationId}
+                    className="rounded-md border border-border p-3"
+                  >
+                    <span className="text-body">Doanh nghiệp: {invitation.companyId}</span> ·{' '}
+                    <StatusBadge {...invitationStatus(invitation.status)} />
+                    <p className="text-caption text-fg-muted">
+                      Cơ hội: {invitation.tradeOpportunityId} ·{' '}
+                      <When value={invitation.invitedAt} />
+                    </p>
+                    {invitation.status === 'PENDING' ? (
+                      <LifecycleActions
+                        describe={describeB2B}
+                        actions={[
+                          {
+                            key: 'cancel',
+                            label: 'Hủy lời mời',
+                            confirm: {
+                              title: 'Hủy lời mời?',
+                              description: invitation.companyId,
+                              confirmLabel: 'Hủy lời mời',
+                            },
+                            run: (signal) =>
+                              b2bAssociationApi.cancelInvitation(
+                                tenantId,
+                                invitation.tradeOpportunityId,
+                                invitation.opportunityInvitationId,
+                                signal,
+                              ),
+                          },
+                        ]}
+                        onDone={records.reload}
+                      />
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PagedList>
+        )}
+      </ResourceView>
+    </Panel>
+  );
+}
+
+function SentIntroductions() {
+  const { tenantId } = useCommunityAuthority();
+  const [page, setPage] = useState(1);
+  const loader = useCallback(
+    (signal: AbortSignal) =>
+      b2bAssociationApi.sentIntroductions(tenantId, { page, pageSize: 20 }, signal),
+    [tenantId, page],
+  );
+  const records = useAsyncResource(loader);
+  return (
+    <Panel
+      title="Giới thiệu đã gửi"
+      actions={
+        <Button variant="outline" onClick={records.reload}>
+          Làm mới
+        </Button>
+      }
+    >
+      <ResourceView resource={records} describe={describeB2B}>
+        {(data) => (
+          <PagedList
+            page={data}
+            loading={records.status === 'loading'}
+            onPage={setPage}
+            empty={{ title: 'Chưa có giới thiệu đã gửi' }}
+          >
+            {(items) => (
+              <ul className="flex flex-col gap-3">
+                {items.map((item) => (
+                  <li key={item.introductionId} className="rounded-md border border-border p-3">
+                    <p className="text-body">
+                      {item.fromCompanyId} → {item.toCompanyId}
+                    </p>
+                    <p className="text-caption">
+                      {item.status} · <When value={item.createdAt} />
+                    </p>
+                    {item.message ? <p className="text-body">{item.message}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PagedList>
+        )}
+      </ResourceView>
+    </Panel>
   );
 }
 
@@ -613,6 +684,7 @@ export function AssociationIntroductionPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [sentVersion, setSentVersion] = useState(0);
   const send = useSubmitAction((signal, fromId: string, toId: string) =>
     b2bAssociationApi.introduce(
       tenantId,
@@ -630,6 +702,7 @@ export function AssociationIntroductionPage() {
     const outcome = await send.run(from.companyId, to.companyId);
     if (outcome.status === 'success') {
       setDone(`Đã giới thiệu ${from.displayName} tới ${to.displayName}.`);
+      setSentVersion((v) => v + 1);
       setFrom(null);
       setTo(null);
       setMessage('');
@@ -684,11 +757,7 @@ export function AssociationIntroductionPage() {
           </div>
         </form>
       </Panel>
-      <p className="text-caption text-fg-muted">
-        Hệ thống chưa cung cấp danh sách lời giới thiệu cho hiệp hội (BACKEND CONTRACT GAP); kết quả
-        tổng hợp xem tại báo cáo Xúc tiến thương mại. Nội dung trao đổi riêng giữa doanh nghiệp
-        không hiển thị với hiệp hội.
-      </p>
+      <SentIntroductions key={sentVersion} />
     </div>
   );
 }

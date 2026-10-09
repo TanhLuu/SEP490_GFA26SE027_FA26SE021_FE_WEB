@@ -243,9 +243,6 @@ function ExportJobRow({
         <Alert tone="danger">
           Hệ thống không tạo được tệp cho yêu cầu này. Không có thông tin lý do chi tiết; bạn có thể
           gửi yêu cầu mới khi dữ liệu đã sẵn sàng.
-          {job.kind === 'ENGAGEMENT'
-            ? ' Lưu ý: xuất báo cáo mức độ gắn kết hiện chưa được hệ thống hỗ trợ.'
-            : ''}
         </Alert>
       ) : null}
       {job.status === 'EXPIRED' ? (
@@ -273,11 +270,6 @@ export function ReportExportPanel({
     <ExportRequests
       scope={scope}
       kind="report"
-      note={
-        reportCode === 'ENGAGEMENT'
-          ? 'Xuất báo cáo mức độ gắn kết hiện chưa được hệ thống hỗ trợ: yêu cầu sẽ được ghi nhận nhưng chuyển sang trạng thái "Không tạo được".'
-          : undefined
-      }
       controls={
         <div className="w-40">
           <SelectField

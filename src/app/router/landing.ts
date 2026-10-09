@@ -15,5 +15,9 @@ export const surfacePaths: Readonly<Record<SystemRole, string>> = {
  * to the neutral account page. Nothing is inferred from email, URL or user choice.
  */
 export function resolveLandingPath(accessContext: AccessContext): string {
-  return accessContext.status === 'resolved' ? surfacePaths[accessContext.role] : accountPaths.home;
+  return accessContext.status === 'resolved'
+    ? accessContext.role === 'CUSTOM'
+      ? '/association'
+      : surfacePaths[accessContext.role]
+    : accountPaths.home;
 }

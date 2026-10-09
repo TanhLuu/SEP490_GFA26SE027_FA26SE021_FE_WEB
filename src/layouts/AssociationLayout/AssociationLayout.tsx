@@ -1,3 +1,5 @@
+import { useAuth } from '@/core/auth';
+import { staffCanOpen } from '@/features/tenant/model/staffAccess';
 import { tenantPaths } from '@/features/tenant';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 
@@ -76,5 +78,13 @@ const NAVIGATION: readonly AreaNavGroup[] = [
  * resolved for the session; services still check live permission and tenant state per request.
  */
 export function AssociationLayout() {
-  return <ApplicationShell areaLabel="Hiệp hội" navigation={NAVIGATION} />;
+  const { accessContext } = useAuth();
+  const navigation =
+    accessContext.status === 'resolved' && accessContext.role === 'CUSTOM'
+      ? NAVIGATION.map((group) => ({
+          ...group,
+          items: group.items.filter((item) => staffCanOpen(item.to, accessContext.permissions)),
+        })).filter((group) => group.items.length > 0)
+      : NAVIGATION;
+  return <ApplicationShell areaLabel="Hiệp hội" navigation={navigation} />;
 }

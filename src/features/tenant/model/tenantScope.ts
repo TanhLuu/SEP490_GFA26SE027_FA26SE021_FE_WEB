@@ -8,7 +8,7 @@ import { platformErrorMessage, type PlatformErrorContext } from '@/features/plat
 export function useTenantId(): string | null {
   const { accessContext } = useAuth();
   return accessContext.status === 'resolved' &&
-    accessContext.role === 'ASSOCIATION_ADMIN' &&
+    (accessContext.role === 'ASSOCIATION_ADMIN' || accessContext.role === 'CUSTOM') &&
     accessContext.scopeType === 'TENANT'
     ? accessContext.scopeId
     : null;
