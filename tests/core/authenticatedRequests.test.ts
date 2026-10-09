@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { apiRequest } from '@/core/api';
+import { describe, expect, it, vi } from 'vitest';
+import { apiRequest, apiDownload, registerAuthBridge } from '@/core/api';
 import { createAuthSession } from '@/core/auth';
 import { createMemoryStore } from '@/core/storage';
 import { persistedSession } from '@tests/helpers/renderApp';
@@ -49,5 +49,50 @@ describe('Authenticated requests', () => {
     );
     expect(storage.get('bizconnect.iam.session')).toBeNull();
     expect(session.getSnapshot().status).toBe('unauthenticated');
+  });
+});
+
+describe('Private document transport', () => {
+  it('sends the same bearer token with real multipart bytes and a browser boundary, and downloads binary unchanged', async () => {
+    registerAuthBridge({
+      getAccessToken: () => 'controlled-document-token',
+      refreshAccessToken: async () => null,
+      onAuthenticationLost: () => undefined,
+    });
+    const file = new File(['%PDF-1.7 evidence'], 'legal.pdf', { type: 'application/pdf' });
+    const body = new FormData();
+    body.set('file', file);
+    body.set('version', '4');
+    body.set('documentType', 'BUSINESS_REGISTRATION_CERTIFICATE');
+    const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get('Authorization')).toBe(
+        'Bearer controlled-document-token',
+      );
+      if (init?.method === 'POST') {
+        expect(init.body).toBe(body);
+        expect(new Headers(init.headers).has('Content-Type')).toBe(false);
+        return new Response('{}', { status: 201, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('%PDF-1.7 evidence', {
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': 'attachment; filename="legal.pdf"',
+        },
+      });
+    });
+    vi.stubGlobal('fetch', fetch);
+    await apiRequest('/company-membership/api/business-registrations/id/documents/upload', {
+      method: 'POST',
+      body,
+      authenticated: true,
+      replayOnUnauthorized: false,
+    });
+    const downloaded = await apiDownload(
+      '/company-membership/api/business-registrations/id/documents/doc/download',
+      { authenticated: true },
+    );
+    expect(downloaded.fileName).toBe('legal.pdf');
+    expect(await downloaded.blob.text()).toBe('%PDF-1.7 evidence');
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 });

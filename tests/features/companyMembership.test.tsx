@@ -528,6 +528,7 @@ describe('Company and membership product workflows', () => {
     }));
     const { user } = session(`/association/membership-applications/${id}`, admin);
     await user.type(await screen.findByLabelText(/Mã hạng duyệt/), tenant);
+    await user.type(screen.getByLabelText(/Hạn thanh toán/), '2027-01-01T00:00:00Z');
     await user.click(screen.getByRole('button', { name: 'Duyệt hồ sơ' }));
     expect(await screen.findByText(/Tạo hóa đơn: FAILED/)).toBeInTheDocument();
     expect(screen.queryByText('ACTIVE')).not.toBeInTheDocument();

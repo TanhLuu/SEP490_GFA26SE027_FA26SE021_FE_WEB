@@ -1,3 +1,5 @@
+import { useAuth } from '@/core/auth';
+import { SYSTEM_ROLE_SCOPE, type SystemRole } from '@/core/permissions/systemRoles';
 import { useScopedAuthority } from '@/features/accessControl/hooks/useScopedAuthority';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -31,12 +33,18 @@ const roleFields: FormField[] = [
   { key: 'description', label: 'Mô tả', kind: 'multiline', max: 2000 },
 ];
 export function RoleListPage() {
+  const { accessContext } = useAuth();
+  const systemAdmin = accessContext.status === 'resolved' && accessContext.role === 'SUPER_ADMIN';
   return (
     <div className="space-y-5">
       <h1 className="text-h1 font-bold">Vai trò và quyền</h1>
-      <ScopeSelector types={['PLATFORM', 'TENANT']}>
-        {(scope) => <RoleList key={`${scope.type}.${scope.id}`} scope={scope} />}
-      </ScopeSelector>
+      {systemAdmin ? (
+        <RoleList scope={{ type: 'PLATFORM', id: null }} />
+      ) : (
+        <ScopeSelector types={['TENANT']}>
+          {(scope) => <RoleList key={`${scope.type}.${scope.id}`} scope={scope} />}
+        </ScopeSelector>
+      )}
     </div>
   );
 }
@@ -203,6 +211,10 @@ function RoleDetail({ id }: { id: string }) {
                 'Role ID': r.roleId,
                 Loại: r.roleType,
                 'Owner scope': r.ownerScopeType,
+                'Phạm vi áp dụng':
+                  r.roleType === 'SYSTEM'
+                    ? SYSTEM_ROLE_SCOPE[r.code as SystemRole]
+                    : 'TENANT / UNIT',
                 'Owner ID': r.ownerScopeId,
                 'Trạng thái': r.status,
                 Version: r.version,

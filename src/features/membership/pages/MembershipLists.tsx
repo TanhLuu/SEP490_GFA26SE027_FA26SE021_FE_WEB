@@ -39,6 +39,7 @@ export function MembershipListPage({
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
+  const [inviteRequestId, setInviteRequestId] = useState(() => crypto.randomUUID());
   const [invitee, setInvitee] = useState<PickerOption | null>(null);
   const base = `${association ? associationPath(scopeId ?? '') : ownerPath(scopeId ?? '')}/${kind}`;
   const resource = useResource<Row>(scopeId ? base : null, {
@@ -96,7 +97,7 @@ export function MembershipListPage({
       {invitations && association ? (
         <RecordPanel title="Mời doanh nghiệp">
           <EntitySearchPicker
-            label="Tìm doanh nghiệp (tên hoặc mã số thuế)"
+            label="Tìm doanh nghiệp (tên hoặc email chủ doanh nghiệp)"
             path={companyLookupPath(scopeId ?? '')}
             minLength={2}
             disabled={!resource.writable}
@@ -105,7 +106,10 @@ export function MembershipListPage({
             emptyMessage="Không tìm thấy doanh nghiệp đang hoạt động phù hợp."
             toOption={(r) => ({ id: text(r, 'companyId'), title: text(r, 'displayName') })}
             selectedId={invitee?.id}
-            onSelect={setInvitee}
+            onSelect={(value) => {
+              setInvitee(value);
+              setInviteRequestId(crypto.randomUUID());
+            }}
           />
           {invitee ? (
             <>
@@ -121,7 +125,11 @@ export function MembershipListPage({
                 busy={!resource.writable}
                 label="Gửi lời mời"
                 onSave={async (f) => {
-                  const result = await resource.mutate(base, { ...f, companyId: invitee.id });
+                  const result = await resource.mutate(base, {
+                    ...f,
+                    companyId: invitee.id,
+                    clientRequestId: inviteRequestId,
+                  });
                   if (result.status === 'success') setInvitee(null);
                 }}
               />

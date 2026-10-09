@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DocumentUpload, DocumentDownload } from '../components/DocumentFiles';
 import { Link, useNavigate, useParams } from 'react-router';
 import { apiRequest } from '@/core/api';
 import { useAuth } from '@/core/auth';
@@ -18,7 +19,6 @@ import {
 import {
   COMPANY_API,
   registrationFields,
-  documentFields,
   registrationActions,
   actionLabels,
 } from '../model/companyContracts';
@@ -325,38 +325,29 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
             <ResourceFeedback {...evidence} />
             {!evidence.loading && evidence.data?.length === 0 ? <p>Chưa có tài liệu.</p> : null}
             {evidence.data?.map((r) => (
-              <RecordFacts
-                key={text(r, 'documentId')}
-                value={r}
-                fields={{
-                  fileName: 'Tên tệp',
-                  documentType: 'Loại',
-                  objectKey: 'Tham chiếu',
-                  contentType: 'Định dạng',
-                  checksumSha256: 'SHA-256',
-                }}
-              />
+              <div key={text(r, 'documentId')}>
+                <RecordFacts
+                  value={r}
+                  fields={{ fileName: 'Tên tệp', documentType: 'Loại', contentType: 'Định dạng' }}
+                />
+                <DocumentDownload
+                  path={`${base}/documents/${text(r, 'documentId')}/download`}
+                  fileName={text(r, 'fileName')}
+                />
+              </div>
             ))}
             {!admin && ['DRAFT', 'NEED_MORE_INFO'].includes(text(reg, 'status')) ? (
-              <>
-                <Alert>
-                  Chỉ ghi nhận metadata của tài liệu đã lưu. Bước này không tải tệp lên.
-                </Alert>
-                <RecordForm
-                  fields={[
-                    ...documentFields,
-                    { key: 'contentType', label: 'Định dạng MIME', required: true, max: 120 },
-                  ]}
-                  busy={!resource.writable}
-                  onSave={async (f) => {
-                    const result = await resource.mutate(`${base}/documents`, {
-                      ...f,
-                      version: version(reg),
-                    });
-                    if (result.status === 'success') evidence.reload();
-                  }}
-                />
-              </>
+              <DocumentUpload
+                key={version(reg)}
+                path={base}
+                version={version(reg)}
+                requiredLegal
+                disabled={!resource.writable}
+                onUploaded={() => {
+                  resource.reload();
+                  evidence.reload();
+                }}
+              />
             ) : null}
           </RecordPanel>
         </>

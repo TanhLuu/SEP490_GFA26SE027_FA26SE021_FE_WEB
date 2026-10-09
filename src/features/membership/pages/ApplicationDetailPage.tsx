@@ -6,7 +6,7 @@ import { row, rows, text, version, type Row } from '@/shared/types/records';
 import { Button, Alert } from '@/shared/ui';
 import { RecordForm } from '@/shared/ui/RecordForm';
 import { RecordPanel, RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
-import { documentFields } from '@/features/company/model/companyContracts';
+import { DocumentUpload, DocumentDownload } from '@/features/company/components/DocumentFiles';
 import {
   MEMBERSHIP_API,
   associationPath,
@@ -80,8 +80,8 @@ export function ApplicationDetailPage({ association = false }: { association?: b
             ) : null}
           </RecordPanel>
           <RecordPanel title="Yêu cầu theo hồ sơ lúc tạo">
-            {rows(resource.data.requirements).length === 0 ? <p>Không có yêu cầu.</p> : null}
-            {rows(resource.data.requirements).map((r) => (
+            {rows(resource.data?.requirements).length === 0 ? <p>Không có yêu cầu.</p> : null}
+            {rows(resource.data?.requirements).map((r) => (
               <div
                 key={text(r, 'applicationRequirementId')}
                 className="my-4 border-t border-border pt-4"
@@ -119,77 +119,38 @@ export function ApplicationDetailPage({ association = false }: { association?: b
             ))}
           </RecordPanel>
           <RecordPanel title="Minh chứng tài liệu">
-            <Alert>
-              Chỉ ghi nhận metadata và object reference. Chưa có tải lên hoặc tải xuống nội dung
-              tệp.
-            </Alert>
             {rows(resource.data.documents).map((r) => (
               <div className="my-4" key={text(r, 'documentId')}>
-                <RecordFacts
-                  value={r}
-                  fields={{
-                    fileName: 'Tên tệp',
-                    documentType: 'Loại',
-                    objectKey: 'Tham chiếu',
-                    checksumSha256: 'SHA-256',
-                  }}
+                <RecordFacts value={r} fields={{ fileName: 'Tên tệp', documentType: 'Loại' }} />
+                <DocumentDownload
+                  path={`${base}/documents/${text(r, 'documentId')}/download`}
+                  fileName={text(r, 'fileName')}
                 />
                 {!association && isOwner && editable ? (
                   <details>
-                    <summary>Sửa metadata</summary>
-                    <RecordForm
+                    <summary>Thay thế tài liệu</summary>
+                    <DocumentUpload
                       key={`${r.documentId}-${version(app)}`}
-                      fields={[
-                        {
-                          key: 'applicationRequirementId',
-                          label: 'Yêu cầu tài liệu',
-                          options: Object.fromEntries(
-                            rows(resource.data?.requirements)
-                              .filter((r) => r.requirementTypeSnapshot === 'DOCUMENT')
-                              .map((r) => [
-                                text(r, 'applicationRequirementId'),
-                                text(r, 'requirementNameSnapshot'),
-                              ]),
-                          ),
-                        },
-                        ...documentFields,
-                      ]}
+                      path={base}
+                      version={version(app)}
+                      documentId={text(r, 'documentId')}
                       initial={r}
-                      busy={!resource.writable}
-                      onSave={async (f) => {
-                        await resource.mutate(
-                          `${base}/documents/${r.documentId}`,
-                          { ...f, version: version(app) },
-                          'PUT',
-                        );
-                      }}
+                      requirements={rows(resource.data?.requirements)}
+                      disabled={!resource.writable}
+                      onUploaded={resource.reload}
                     />
                   </details>
                 ) : null}
               </div>
             ))}
             {!association && isOwner && editable ? (
-              <RecordForm
+              <DocumentUpload
                 key={`document-${version(app)}`}
-                fields={[
-                  {
-                    key: 'applicationRequirementId',
-                    label: 'Yêu cầu tài liệu',
-                    options: Object.fromEntries(
-                      rows(resource.data.requirements)
-                        .filter((r) => r.requirementTypeSnapshot === 'DOCUMENT')
-                        .map((r) => [
-                          text(r, 'applicationRequirementId'),
-                          text(r, 'requirementNameSnapshot'),
-                        ]),
-                    ),
-                  },
-                  ...documentFields,
-                ]}
-                busy={!resource.writable}
-                onSave={async (f) => {
-                  await resource.mutate(`${base}/documents`, { ...f, version: version(app) });
-                }}
+                path={base}
+                version={version(app)}
+                requirements={rows(resource.data?.requirements)}
+                disabled={!resource.writable}
+                onUploaded={resource.reload}
               />
             ) : null}
           </RecordPanel>
@@ -263,7 +224,8 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                   { key: 'decisionReason', label: 'Ghi chú', max: 2000, kind: 'multiline' },
                   {
                     key: 'membershipFeeDueAt',
-                    label: 'Hạn thanh toán nếu có phí (ISO 8601)',
+                    required: true,
+                    label: 'Hạn thanh toán (ISO 8601)',
                     kind: 'instant',
                   },
                 ]}
