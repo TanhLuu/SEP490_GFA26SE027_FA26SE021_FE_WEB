@@ -40,6 +40,8 @@ export default defineConfig(({ command, mode }) => {
               '/platform-tenant',
               '/company-membership',
               '/community-event',
+              '/b2b-networking',
+              '/insights-audit',
               '/billing-payment',
               '/notification',
             ].map((prefix) => [

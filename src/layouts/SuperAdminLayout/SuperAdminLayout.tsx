@@ -51,6 +51,13 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/admin/finance/delivery', label: 'Khôi phục sự kiện' },
     ],
   },
+  {
+    label: 'Báo cáo',
+    items: [
+      { to: '/admin/insights', label: 'Báo cáo nền tảng', end: true },
+      { to: '/admin/insights/audit', label: 'Nhật ký kiểm toán' },
+    ],
+  },
 ];
 
 /** SUPER_ADMIN application area (`/admin/*`). */

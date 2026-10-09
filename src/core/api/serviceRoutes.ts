@@ -25,3 +25,13 @@ export function billingPath(path: `/api/billing/${string}`): string {
 export function communityEventPath(tenantId: string, path: `/${string}`): string {
   return `${COMMUNITY_EVENT_PREFIX}/api/tenants/${encodeURIComponent(tenantId)}${path}`;
 }
+
+/** B2B Networking public APIs (`/b2b-networking/{everything}`); `/api/internal/**` is never called. */
+export function b2bPath(path: `/api/${string}`): string {
+  return `/b2b-networking${path}`;
+}
+
+/** Insights & Audit public APIs (`/insights-audit/{everything}`). */
+export function insightsPath(path: `/api/${string}`): string {
+  return `/insights-audit${path}`;
+}

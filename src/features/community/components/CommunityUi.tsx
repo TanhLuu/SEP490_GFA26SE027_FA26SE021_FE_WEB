@@ -27,19 +27,23 @@ interface LoadState<T> {
 export function ResourceView<T>({
   resource,
   errorCopy,
+  describe,
   loadingLabel,
   children,
 }: {
   resource: LoadState<T>;
   errorCopy?: CommunityErrorCopy;
+  /** Feature-specific error copy (for example B2B ProblemDetails codes); overrides `errorCopy`. */
+  describe?: (error: unknown) => string;
   loadingLabel?: string;
   children: (data: T) => ReactNode;
 }) {
+  const message = (error: AppError) => describe?.(error) ?? communityErrorMessage(error, errorCopy);
   if (resource.status === 'error' && resource.error && !resource.data) {
     return (
       <ErrorBlock
         error={resource.error}
-        message={communityErrorMessage(resource.error, errorCopy)}
+        message={message(resource.error)}
         onRetry={resource.reload}
       />
     );
@@ -52,7 +56,7 @@ export function ResourceView<T>({
     <>
       {resource.status === 'error' && resource.error ? (
         <div className="p-5 pb-0">
-          <Alert tone="danger">{communityErrorMessage(resource.error, errorCopy)}</Alert>
+          <Alert tone="danger">{message(resource.error)}</Alert>
         </div>
       ) : null}
       {children(resource.data as T)}
@@ -105,10 +109,12 @@ export interface LifecycleAction {
 export function LifecycleActions({
   actions,
   errorCopy,
+  describe,
   onDone,
 }: {
   actions: readonly LifecycleAction[];
   errorCopy?: CommunityErrorCopy;
+  describe?: (error: unknown) => string;
   onDone: (key: string, result: unknown) => void;
 }) {
   const [confirming, setConfirming] = useState<LifecycleAction | null>(null);
@@ -123,7 +129,8 @@ export function LifecycleActions({
     setRunningKey(null);
     setConfirming(null);
     if (outcome.status === 'success') onDone(action.key, outcome.value);
-    else if (outcome.status === 'error') setError(communityErrorMessage(outcome.error, errorCopy));
+    else if (outcome.status === 'error')
+      setError(describe?.(outcome.error) ?? communityErrorMessage(outcome.error, errorCopy));
   }
 
   if (actions.length === 0) return null;

@@ -1,12 +1,12 @@
 import { createContext, useContext } from 'react';
 import type { AssociationDirectoryItem, MembershipStatus } from '../api/lookupApi';
-import type { CommunityPermission } from './permissions';
 
 /** Association side: the IAM-resolved tenant plus the live effective permissions IAM reported. */
 export interface CommunityAuthority {
   tenantId: string;
   permissions: readonly string[];
-  allows: (permission: CommunityPermission) => boolean;
+  /** Live IAM effective permission check (Community, B2B and Insights codes alike). */
+  allows: (permission: string) => boolean;
 }
 
 export const CommunityAuthorityContext = createContext<CommunityAuthority | null>(null);
