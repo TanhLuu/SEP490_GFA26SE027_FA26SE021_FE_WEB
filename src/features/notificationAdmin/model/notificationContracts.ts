@@ -43,7 +43,6 @@ export interface TemplateVersion {
   templateVersionId: string;
   versionNo: number;
   channel: string;
-  locale: string;
   subjectTemplate: string | null;
   bodyTemplate: string;
   isActive: boolean;
@@ -98,14 +97,6 @@ export const smtpFields: FormField[] = [
   { key: 'replyToEmail', label: 'Reply-To Email', kind: 'email', max: 320 },
 ];
 export const templateFields: FormField[] = [
-  {
-    key: 'locale',
-    label: 'Locale',
-    required: true,
-    max: 20,
-    validate: (v) =>
-      !/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(v) ? 'Locale chưa hợp lệ.' : undefined,
-  },
   { key: 'subjectTemplate', label: 'Tiêu đề', required: true, max: 300 },
   { key: 'bodyTemplate', label: 'Nội dung mẫu', required: true, kind: 'multiline', max: 100000 },
 ];
@@ -139,7 +130,7 @@ const messages: Record<string, string> = {
   EMAIL_CONFIGURATION_INVALID: 'Kiểm tra host, port, địa chỉ email và mật khẩu / App Password.',
   EMAIL_PROVIDER_INVALID: 'Cấu hình SMTP không hợp lệ.',
   TEMPLATE_PLACEHOLDER_INVALID: 'Placeholder không phù hợp mẫu này.',
-  EMAIL_TEMPLATE_INVALID: 'Nội dung hoặc locale của mẫu chưa hợp lệ.',
+  EMAIL_TEMPLATE_INVALID: 'Nội dung mẫu email chưa hợp lệ.',
   IAM_IDENTITY_UNAVAILABLE:
     'Notification chưa xác minh được quyền qua IAM. Thử lại khi kết nối sẵn sàng.',
   CONCURRENCY_CONFLICT:
@@ -153,9 +144,8 @@ const messages: Record<string, string> = {
     'Dịch vụ mã hóa thông tin tạm thời không khả dụng. Vui lòng liên hệ quản trị viên.',
 };
 export const notificationError = (e: AppError): string => {
-  if (e.code && messages[e.code]) {
-    return messages[e.code]!;
-  }
+  const message = e.code ? messages[e.code] : undefined;
+  if (message) return message;
   if (e.status === 400) {
     return 'Thông tin yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại.';
   }

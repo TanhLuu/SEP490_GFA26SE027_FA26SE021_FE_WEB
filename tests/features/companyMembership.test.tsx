@@ -679,3 +679,71 @@ describe('Discovery without typed identifiers', () => {
     });
   });
 });
+
+describe('Business applicant corrections', () => {
+  it('offers Company onboarding to a signed-in account without granting a business role', async () => {
+    const { session: auth } = session('/account', { status: 'unresolved' });
+    expect(
+      await screen.findByRole('link', { name: 'Hoàn thiện hồ sơ doanh nghiệp' }),
+    ).toHaveAttribute('href', '/business-registration');
+    expect(auth.getSnapshot().accessContext.status).toBe('unresolved');
+    expect(screen.getByRole('link', { name: 'Hiệp hội được cấp' })).toHaveAttribute(
+      'href',
+      '/association-registration',
+    );
+  });
+
+  it.each(['REJECTED', 'NEED_MORE_INFO'])(
+    'allows correction of %s and explains unchanged resubmission',
+    async (status) => {
+      const companyData = profile().company as Row;
+      let registration = { status, version: 6, decisionReason: 'Bổ sung giấy tờ hợp lệ' };
+      server.on(`GET ${regPath}`, () => ({
+        status: 200,
+        body: { registration, company: companyData },
+      }));
+      server.on(`GET ${regPath}/history`, () => ({ status: 200, body: [] }));
+      server.on(`GET ${regPath}/documents`, () => ({ status: 200, body: [] }));
+      server.on(`POST ${regPath}/resubmit`, () => ({
+        status: 400,
+        body: { code: 'REGISTRATION_SUPPLEMENT_REQUIRED' },
+      }));
+      server.on(`PUT ${regPath}`, (request) => {
+        expect(request.body).toMatchObject({
+          displayName: 'Acme corrected',
+          version: 6,
+          companyVersion: 2,
+        });
+        Object.assign(companyData, request.body);
+        registration = { ...registration, version: 7 };
+        return { status: 200, body: { registration, company: companyData } };
+      });
+      const { user } = session(`/business-registration/${id}`, { status: 'unresolved' });
+      expect(await screen.findByText('Bổ sung giấy tờ hợp lệ')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Gửi lại' }));
+      expect(
+        await screen.findByText(/Bạn cần sửa thông tin doanh nghiệp hoặc bổ sung tài liệu/),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Sửa hồ sơ / bổ sung' })).toBeEnabled(),
+      );
+      await user.click(screen.getByRole('button', { name: 'Sửa hồ sơ / bổ sung' }));
+      await user.clear(screen.getByLabelText(/Tên hiển thị/));
+      await user.type(screen.getByLabelText(/Tên hiển thị/), 'Acme corrected');
+      await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
+      await waitFor(() => expect(server.callsTo(`PUT ${regPath}`)).toHaveLength(1));
+      await waitFor(() => expect(screen.queryByLabelText(/Tên hiển thị/)).not.toBeInTheDocument());
+      server.on(`POST ${regPath}/resubmit`, (request) => {
+        expect(request.body).toEqual({ version: 7 });
+        registration = { ...registration, status: 'SUBMITTED', version: 8 };
+        return { status: 200, body: { registration, company: companyData } };
+      });
+      await user.click(screen.getByRole('button', { name: 'Gửi lại' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Gửi lại' })).not.toBeInTheDocument(),
+      );
+      expect(server.callsTo('POST /company-membership/api/business-registrations')).toHaveLength(0);
+    },
+  );
+});

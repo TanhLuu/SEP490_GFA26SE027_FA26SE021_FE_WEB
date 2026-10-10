@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { Alert, Button, ConfirmDialog, TextField } from '@/shared/ui';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import { isGuid, isInstant } from '@/shared/types/serverRecords';
+import type { ButtonVariant } from './buttonStyles';
 import { hasControlCharacters } from '@/shared/validation/controlCharacters';
 
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
@@ -323,6 +324,7 @@ export function DataForm({
 }
 export function ConfirmOperation({
   title,
+  variant = 'outline',
   description,
   disabled,
   busy,
@@ -334,6 +336,7 @@ export function ConfirmOperation({
   disabled: boolean;
   busy?: boolean;
   reason?: boolean;
+  variant?: ButtonVariant;
   onConfirm: (reason: string) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
@@ -342,7 +345,7 @@ export function ConfirmOperation({
   return (
     <>
       <Button
-        variant="outline"
+        variant={variant}
         disabled={disabled}
         onClick={() => {
           setValue('');
@@ -357,6 +360,7 @@ export function ConfirmOperation({
         description={description}
         busy={busy}
         confirmLabel={title}
+        confirmVariant={variant === 'outline' ? 'danger' : variant}
         confirmDisabled={disabled || !valid}
         onCancel={() => setOpen(false)}
         onConfirm={() => {

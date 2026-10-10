@@ -212,13 +212,13 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
           items={[
             {
               label: 'Tổng tiền',
-              value: formatMoney(detail.invoice.totalAmount, detail.invoice.currency),
+              value: formatMoney(detail.invoice.totalAmount),
             },
             {
               label: 'Đã thanh toán',
-              value: formatMoney(detail.invoice.paidAmount, detail.invoice.currency),
+              value: formatMoney(detail.invoice.paidAmount),
             },
-            { label: 'Còn lại', value: formatMoney(remaining, detail.invoice.currency) },
+            { label: 'Còn lại', value: formatMoney(remaining) },
             { label: 'Hạn thanh toán', value: formatDate(detail.invoice.dueAt) },
           ]}
         />
@@ -227,9 +227,7 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
             {detail.lines.map((line) => (
               <li key={line.invoiceLineId} className="flex flex-wrap justify-between gap-2 p-3">
                 <span className="text-body text-fg">{line.descriptionSnapshot}</span>
-                <span className="text-body font-medium text-fg">
-                  {formatMoney(line.amount, detail.invoice.currency)}
-                </span>
+                <span className="text-body font-medium text-fg">{formatMoney(line.amount)}</span>
               </li>
             ))}
           </ul>
@@ -286,7 +284,7 @@ export function RegistrationPaymentPage() {
         title="Thanh toán kỳ đầu"
         description="Thanh toán kỳ đầu của gói dịch vụ để BizConnect khởi tạo hiệp hội của bạn."
         breadcrumbs={[
-          { label: 'Đăng ký hiệp hội', to: onboardingPaths.registrations },
+          { label: 'Hiệp hội được cấp', to: onboardingPaths.registrations },
           data
             ? { label: data.legalName, to: onboardingPaths.registration(registrationId) }
             : { label: 'Hồ sơ' },

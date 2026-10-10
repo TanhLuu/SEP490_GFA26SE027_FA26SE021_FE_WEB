@@ -16,10 +16,19 @@ export interface RegisteredAccountDto {
   status: string;
 }
 
-/** IAM `LoginRequest`. The optional `device` member is not sent by the Web client. */
+/** IAM `LoginDevice`: descriptive browser metadata, never authorization evidence. */
+export interface LoginDeviceDto {
+  identifier: string;
+  name: string;
+  platform: string;
+  browser: string;
+}
+
+/** IAM `LoginRequest`. */
 export interface LoginRequestDto {
   email: string;
   password: string;
+  device?: LoginDeviceDto;
 }
 
 /** IAM `MfaChallengeResult` returned by login (200) instead of a token pair. */

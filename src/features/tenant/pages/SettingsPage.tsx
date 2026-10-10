@@ -147,7 +147,9 @@ function FeaturePreferences({ tenantId }: { tenantId: string }) {
               header: 'Thao tác',
               align: 'right',
               cell: (row) =>
-                row.tenantEnabled ? (
+                row.source === 'BASIC' ? (
+                  <span className="text-caption text-fg-muted">Có sẵn</span>
+                ) : row.tenantEnabled ? (
                   <Button
                     variant="ghost"
                     disabled={action.pending}

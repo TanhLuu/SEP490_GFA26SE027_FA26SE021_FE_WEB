@@ -2,9 +2,11 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
+  Button,
   DataTable,
   EmptyBlock,
   ErrorBlock,
+  Icon,
   LoadingBlock,
   PageHeader,
   Pagination,
@@ -14,6 +16,7 @@ import {
 } from '@/shared/ui';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { platformApi } from '../api/platformApi';
+import { CreateTenantModal } from '../components/CreateTenantModal';
 import type { TenantSummary } from '../model/contracts';
 import { subscriptionStatus, TENANT_STATUSES, tenantStatus } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
@@ -25,6 +28,7 @@ const PAGE_SIZE = 20;
 export function TenantsPage() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const loader = useCallback(
     (signal: AbortSignal) =>
       platformApi.adminTenants({ page, pageSize: PAGE_SIZE, status: status || undefined }, signal),
@@ -37,6 +41,14 @@ export function TenantsPage() {
       <PageHeader
         title="Hiệp hội trên nền tảng"
         description="Theo dõi trạng thái vòng đời và kỳ đăng ký hiện tại của từng hiệp hội."
+        actions={
+          <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+            <span className="flex items-center gap-1.5">
+              <Icon name="association" className="h-4 w-4" />
+              <span>Tạo hiệp hội</span>
+            </span>
+          </Button>
+        }
       />
       <Panel
         title="Danh sách hiệp hội"
@@ -72,7 +84,17 @@ export function TenantsPage() {
           <EmptyBlock
             icon="association"
             title={status ? 'Không có hiệp hội ở trạng thái này' : 'Chưa có hiệp hội nào'}
-            description="Hiệp hội được tạo khi một hồ sơ đăng ký được phê duyệt."
+            description="Hiệp hội được tạo khi một hồ sơ đăng ký được phê duyệt hoặc tạo trực tiếp bởi Quản trị viên."
+            action={
+              !status ? (
+                <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+                  <span className="flex items-center gap-1.5">
+                    <Icon name="association" className="h-4 w-4" />
+                    <span>Tạo hiệp hội</span>
+                  </span>
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
           <>
@@ -128,6 +150,13 @@ export function TenantsPage() {
           </>
         )}
       </Panel>
+      <CreateTenantModal
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onSuccess={() => {
+          tenants.reload();
+        }}
+      />
     </div>
   );
 }

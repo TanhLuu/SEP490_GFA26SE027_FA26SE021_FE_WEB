@@ -220,7 +220,14 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
   return (
     <div className="w-full max-w-4xl space-y-6">
       <h1 className="text-h1 font-bold">Hồ sơ đăng ký doanh nghiệp</h1>
-      <ResourceFeedback {...resource} />
+      <ResourceFeedback
+        {...resource}
+        message={
+          resource.error?.code === 'REGISTRATION_SUPPLEMENT_REQUIRED'
+            ? 'Bạn cần sửa thông tin doanh nghiệp hoặc bổ sung tài liệu sau lần trả hồ sơ trước khi gửi lại.'
+            : undefined
+        }
+      />
       {success ? <Alert tone="success">{success}</Alert> : null}
       {reg && company ? (
         <>
@@ -238,6 +245,12 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
                 reviewedAt: 'Ngày xét duyệt',
               }}
             />
+            {!admin && ['NEED_MORE_INFO', 'REJECTED'].includes(text(reg, 'status')) ? (
+              <Alert tone="warning" title="Hồ sơ cần bổ sung để xét duyệt lại">
+                Xem lý do xét duyệt và lịch sử bên dưới. Sửa thông tin hoặc bổ sung tài liệu, sau đó
+                chọn Gửi lại trên chính hồ sơ này. Không cần tạo Company hoặc hồ sơ mới.
+              </Alert>
+            ) : null}
             {reg.status === 'APPROVED' ? (
               <Alert>
                 Doanh nghiệp đã được duyệt — quyền chủ doanh nghiệp đang chờ. Chỉ quyền IAM xác nhận
@@ -247,7 +260,7 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
                 </Link>
               </Alert>
             ) : null}
-            {!admin && ['DRAFT', 'NEED_MORE_INFO'].includes(text(reg, 'status')) ? (
+            {!admin && ['DRAFT', 'NEED_MORE_INFO', 'REJECTED'].includes(text(reg, 'status')) ? (
               <>
                 <Button
                   variant="outline"
@@ -336,7 +349,7 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
                 />
               </div>
             ))}
-            {!admin && ['DRAFT', 'NEED_MORE_INFO'].includes(text(reg, 'status')) ? (
+            {!admin && ['DRAFT', 'NEED_MORE_INFO', 'REJECTED'].includes(text(reg, 'status')) ? (
               <DocumentUpload
                 key={version(reg)}
                 path={base}

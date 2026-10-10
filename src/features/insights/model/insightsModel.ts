@@ -126,14 +126,7 @@ export function toPeriod(from: string, to: string): { start: string; end: string
   return { start: new Date(start).toISOString(), end: new Date(end).toISOString() };
 }
 
-export function formatValue(value: number, unit: string, currency: string | null): string {
-  if (unit === 'AMOUNT' && currency) {
-    try {
-      return new Intl.NumberFormat('vi-VN', { style: 'currency', currency }).format(value);
-    } catch {
-      return `${value.toLocaleString('vi-VN')} ${currency}`;
-    }
-  }
+export function formatValue(value: number, unit: string): string {
   if (unit === 'PERCENT') return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
   return value.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 }

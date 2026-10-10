@@ -1,5 +1,6 @@
 import { getErrorMessage, type AppError } from '@/core/errors';
 const messages: Record<string, string> = {
+  ASSOCIATION_ADMIN_REQUIRED: 'Chỉ quản trị hiệp hội được quản lý quyền nhân sự trong hiệp hội mình.',
   LAST_SUPER_ADMIN_PROTECTED: 'Không thể vô hiệu hóa quản trị viên cuối cùng.',
   LAST_SUPER_ADMIN: 'Không thể vô hiệu hóa quản trị viên cuối cùng.',
   CANNOT_CHANGE_OWN_ADMIN_STATE: 'Không thể vô hiệu hóa chính tài khoản quản trị đang sử dụng.',

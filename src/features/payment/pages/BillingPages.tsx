@@ -16,8 +16,7 @@ import {
 import { BILLING_API, billingScope } from '../model/paymentExperience';
 
 const price: Field[] = [
-  { key: 'amount', label: 'Phí (VND)', kind: 'number', required: true },
-  { key: 'currency', label: 'Tiền tệ', required: true, options: { VND: 'VND' } },
+  { key: 'amount', label: 'Phí', kind: 'number', required: true },
   { key: 'effectiveTo', label: 'Kết thúc (ISO 8601)', kind: 'instant' },
 ];
 const config: Field[] = [
@@ -122,7 +121,6 @@ export function BillingCatalogPage({ configuration = false }: { configuration?: 
                       }
                     : {
                         amount: 'Phí',
-                        currency: 'Tiền tệ',
                         billingCycle: 'Chu kỳ',
                         effectiveFrom: 'Bắt đầu',
                         effectiveTo: 'Kết thúc',
@@ -175,7 +173,7 @@ export function BillingCatalogPage({ configuration = false }: { configuration?: 
           <RecordForm
             key={editing ? text(editing, idKey) : 'new'}
             fields={fields}
-            initial={editing ?? { currency: 'VND', amount: 0 }}
+            initial={editing ?? { amount: 0 }}
             busy={!resource.writable || (configuration && !channel.data)}
             onSave={async (f) => {
               const payload = editing
@@ -267,7 +265,6 @@ export function InvoiceListPage() {
                   sourceId: 'Nghĩa vụ',
                   totalAmount: 'Tổng',
                   paidAmount: 'Đã trả',
-                  currency: 'Tiền tệ',
                   dueAt: 'Hạn trả',
                 }}
               />
@@ -331,7 +328,6 @@ export function InvoiceDetailPage() {
                 status: 'Trạng thái',
                 totalAmount: 'Tổng',
                 paidAmount: 'Đã trả',
-                currency: 'Tiền tệ',
                 dueAt: 'Hạn trả',
               }}
             />
@@ -415,7 +411,6 @@ export function InvoiceDetailPage() {
                     paymentTransactionId: 'Mã giao dịch',
                     transactionType: 'Loại',
                     amount: 'Số tiền',
-                    currency: 'Tiền tệ',
                     status: 'Trạng thái',
                     verifiedAt: 'Đã xác minh',
                   }}
@@ -546,7 +541,7 @@ function RefundRequestForm({
   return (
     <details>
       <summary>Đề nghị hoàn tiền cho giao dịch này</summary>
-      <p>Giới hạn giao dịch: {maxAmount} VND; backend kiểm tra phần còn được hoàn.</p>
+      <p>Giới hạn giao dịch: {maxAmount}; backend kiểm tra phần còn được hoàn.</p>
       {storageError ? (
         <Alert tone="danger">
           Không thể lưu mã yêu cầu. Cho phép lưu trữ trước khi gửi hoàn tiền.
@@ -584,7 +579,7 @@ function RefundRequestForm({
           fields={[
             {
               key: 'amount',
-              label: 'Số tiền hoàn (VND)',
+              label: 'Số tiền hoàn',
               required: true,
               kind: 'number',
               minValue: 1000,
@@ -596,7 +591,7 @@ function RefundRequestForm({
           busy={!resource.writable}
           label="Tạo yêu cầu hoàn tiền"
           onSave={async (fields) => {
-            if (window.confirm(`Đề nghị hoàn ${fields.amount} VND?`)) await send(fields);
+            if (window.confirm(`Đề nghị hoàn ${fields.amount}?`)) await send(fields);
           }}
         />
       )}

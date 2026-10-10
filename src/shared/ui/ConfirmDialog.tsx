@@ -100,7 +100,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-overlay"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-4 shadow-overlay sm:p-6"
       >
         <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
           <h2 id={titleId} className="text-title text-fg">

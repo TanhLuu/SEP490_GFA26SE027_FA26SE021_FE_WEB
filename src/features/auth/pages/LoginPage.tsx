@@ -8,6 +8,7 @@ import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
 import { getAuthErrorMessage, toAuthError } from '../model/authErrorMessages';
+import { browserDevice } from '../model/browserDevice';
 import { readAuthNavigationState, type LoginNotice } from '../model/navigationState';
 import type { LoginRequestDto } from '../model/types';
 import {
@@ -59,7 +60,7 @@ export function LoginPage() {
     if (hasErrors(errors)) return;
 
     setFormError(null);
-    const result = await run({ email: normalizeEmail(email), password });
+    const result = await run({ email: normalizeEmail(email), password, device: browserDevice() });
     if (result.status === 'error') {
       setFormError(toAuthError(result.error));
       setPassword('');

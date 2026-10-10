@@ -78,10 +78,12 @@ export function TenantOverridesPanel({
 
   const targets =
     kind === 'feature'
-      ? (features.data ?? []).map((item) => ({
-          value: item.featureId,
-          label: `${item.name} (${item.code})`,
-        }))
+      ? (features.data ?? [])
+          .filter((item) => item.code !== 'MEMBERSHIP_ACTIVATION')
+          .map((item) => ({
+            value: item.featureId,
+            label: `${item.name} (${item.code})`,
+          }))
       : (quotas.data ?? []).map((item) => ({
           value: item.quotaId,
           label: `${item.name} (${item.unit})`,

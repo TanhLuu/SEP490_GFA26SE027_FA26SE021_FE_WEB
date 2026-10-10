@@ -52,7 +52,6 @@ export interface MetricRow {
   dimensionId: string | null;
   dimensionLabel: string | null;
   value: number;
-  currency: string | null;
   start: string;
   end: string;
   capturedAt: string;

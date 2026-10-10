@@ -5,7 +5,6 @@ const AUTH_CODE_MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
   EMAIL_VERIFICATION_REQUIRED:
     'Tài khoản chưa xác thực email. Vui lòng xác thực trước khi đăng nhập.',
-  ACCOUNT_LOCKED: 'Tài khoản đang bị khóa. Vui lòng liên hệ quản trị viên.',
   ACCOUNT_TEMPORARILY_LOCKED:
     'Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.',
   ACCOUNT_SUSPENDED: 'Tài khoản đang bị tạm ngưng. Vui lòng liên hệ quản trị viên.',

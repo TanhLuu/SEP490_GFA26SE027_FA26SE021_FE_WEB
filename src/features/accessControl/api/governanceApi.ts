@@ -73,12 +73,17 @@ export const listRoles = (scope: Scope, page: number, pageSize: number, signal?:
     page,
     pageSize,
   });
-export function provenAuthority(dto: EffectivePermissionsDto | null, scope: Scope) {
+export type GovernanceRole = 'SUPER_ADMIN' | 'ASSOCIATION_ADMIN';
+export function provenAuthority(
+  dto: EffectivePermissionsDto | null,
+  scope: Scope,
+  requiredRole: GovernanceRole = 'SUPER_ADMIN',
+) {
   return (
     !!dto &&
     dto.scopeType === scope.type &&
     (dto.scopeId?.toLowerCase() ?? null) === (scope.id?.toLowerCase() ?? null) &&
-    dto.roles.some((r) => r.type === 'SYSTEM' && r.code === 'SUPER_ADMIN')
+    dto.roles.some((r) => r.type === 'SYSTEM' && r.code === requiredRole)
   );
 }
 export const customDelegable = (p: Permission, scope: ScopeType) =>
@@ -87,7 +92,12 @@ export const customDelegable = (p: Permission, scope: ScopeType) =>
   p.allowedScopes.includes(scope) &&
   !['iam.roles.manage', 'iam.role_permissions.manage'].includes(p.code);
 
-export async function loadCustomDelegation(scope: Scope, roleId: string, signal?: AbortSignal) {
+export async function loadCustomDelegation(
+  scope: Scope,
+  roleId: string,
+  signal?: AbortSignal,
+  requiredRole: GovernanceRole = 'SUPER_ADMIN',
+) {
   const [role, permissions] = await Promise.all([
     readIam<Role>(`roles/${roleId}`, signal),
     readIam<Permission[]>(`roles/${roleId}/permissions`, signal),
@@ -103,8 +113,8 @@ export async function loadCustomDelegation(scope: Scope, roleId: string, signal?
     role.ownerScopeType === 'TENANT' &&
     (scope.type === 'UNIT' ||
       (scope.type === 'TENANT' && role.ownerScopeId?.toLowerCase() === scope.id?.toLowerCase())) &&
-    provenAuthority(authority, owner) &&
-    provenAuthority(targetAuthority, scope) &&
+    provenAuthority(authority, owner, requiredRole) &&
+    provenAuthority(targetAuthority, scope, requiredRole) &&
     authority.permissions.includes('iam.role_assignments.manage') &&
     targetAuthority.permissions.includes('iam.role_assignments.manage') &&
     permissions.every(

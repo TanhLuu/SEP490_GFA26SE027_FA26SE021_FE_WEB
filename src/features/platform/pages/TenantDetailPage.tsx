@@ -119,7 +119,7 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
                     </p>
                     <p className="text-caption text-fg-secondary">
                       {subscriptionOperationLabel(row.operation)} · v{row.planVersion.versionNo} ·{' '}
-                      {formatMoney(row.planVersion.priceAmount, row.planVersion.currency)} /{' '}
+                      {formatMoney(row.planVersion.priceAmount)} /{' '}
                       {billingPeriodLabel(row.planVersion.billingPeriod).toLowerCase()}
                     </p>
                   </div>
@@ -195,13 +195,13 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
             {
               header: 'Tổng tiền',
               align: 'right',
-              cell: (row) => formatMoney(row.totalAmount, row.currency),
+              cell: (row) => formatMoney(row.totalAmount),
             },
             {
               header: 'Đã thu',
               align: 'right',
               hideOnMobile: true,
-              cell: (row) => formatMoney(row.paidAmount, row.currency),
+              cell: (row) => formatMoney(row.paidAmount),
             },
             { header: 'Hạn', hideOnMobile: true, cell: (row) => formatDate(row.dueAt) ?? '—' },
             { header: 'Trạng thái', cell: (row) => <StatusBadge {...invoiceStatus(row.status)} /> },

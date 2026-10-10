@@ -70,12 +70,11 @@ export function PeriodControls({
   );
 }
 
-const rowKey = (row: MetricRow) =>
-  `${row.code}|${row.dimensionType}|${row.dimensionId ?? ''}|${row.currency ?? ''}`;
+const rowKey = (row: MetricRow) => `${row.code}|${row.dimensionType}|${row.dimensionId ?? ''}`;
 
 /**
  * Current window next to the Backend's immediately preceding window. Values are shown exactly as
- * returned: no client-side totals, deltas or currency mixing.
+ * returned: no client-side totals, deltas or mixing unrelated metrics.
  */
 export function ReportTable({
   report,
@@ -121,7 +120,7 @@ export function ReportTable({
         {
           header: 'Kỳ này',
           align: 'right',
-          cell: (row) => <strong>{formatValue(row.value, row.unit, row.currency)}</strong>,
+          cell: (row) => <strong>{formatValue(row.value, row.unit)}</strong>,
         },
         ...(showPrevious
           ? [
@@ -131,7 +130,7 @@ export function ReportTable({
                 hideOnMobile: true,
                 cell: (row: MetricRow) => {
                   const before = previous.get(rowKey(row));
-                  return before ? formatValue(before.value, before.unit, before.currency) : '—';
+                  return before ? formatValue(before.value, before.unit) : '—';
                 },
               },
             ]

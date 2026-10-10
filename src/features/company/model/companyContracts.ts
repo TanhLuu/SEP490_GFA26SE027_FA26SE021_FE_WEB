@@ -124,7 +124,7 @@ export function registrationActions(status: string, admin: boolean): string[] {
         : []
     : status === 'DRAFT'
       ? ['submit']
-      : status === 'NEED_MORE_INFO'
+      : ['NEED_MORE_INFO', 'REJECTED'].includes(status)
         ? ['resubmit']
         : [];
 }

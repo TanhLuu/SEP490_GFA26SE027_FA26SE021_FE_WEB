@@ -24,6 +24,8 @@ export function isDependencyUnavailable(error: AppError): boolean {
 
 export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy = {}): string {
   const appError = normalizeError(error);
+  if (appError.code === 'EVENT_QUOTA_EXCEEDED')
+    return 'Đã đạt hạn mức sự kiện trong tháng UTC của gói. Sự kiện nháp hoặc đã hủy vẫn được tính.';
   if (isDependencyUnavailable(appError)) return copy.unavailable ?? UNAVAILABLE_MESSAGE;
   switch (appError.category) {
     case 'validation':

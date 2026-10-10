@@ -231,8 +231,8 @@ export function TermPayment({
       </div>
       <DetailList
         items={[
-          { label: 'Tổng tiền', value: formatMoney(invoice.totalAmount, invoice.currency) },
-          { label: 'Còn lại', value: formatMoney(remaining, invoice.currency) },
+          { label: 'Tổng tiền', value: formatMoney(invoice.totalAmount) },
+          { label: 'Còn lại', value: formatMoney(remaining) },
           { label: 'Hạn thanh toán', value: formatDate(invoice.dueAt) },
         ]}
       />

@@ -1,12 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useAuthSession } from '@/core/auth';
 import { normalizeError, type AppError } from '@/core/errors';
-import {
-  groupManualKey,
-  RecoveryCodesPanel,
-  useQrDataUrl,
-  validateTotpCode,
-} from '@/features/auth';
+import { groupManualKey, useQrDataUrl, validateTotpCode } from '@/features/auth';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, ConfirmDialog, PasswordField, Spinner, TextField } from '@/shared/ui';
@@ -14,6 +9,7 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { accountApi } from '../api/accountApi';
 import { getAccountErrorMessage } from '../model/accountErrorMessages';
 import type { MfaRecoveryDto, MfaSetupDto, MfaStatusDto } from '../model/types';
+import { RecoveryCodesDialog } from './RecoveryCodesDialog';
 import { SettingsCard } from './SettingsCard';
 
 const EMPTY_STATUS: MfaStatusDto = {
@@ -54,7 +50,7 @@ const DIALOG_COPY: Record<
   regenerate: {
     title: 'Tạo lại mã khôi phục',
     description:
-      'Các mã khôi phục cũ sẽ không còn dùng được và các phiên đăng nhập khác sẽ kết thúc.',
+      'Các mã khôi phục cũ sẽ không còn dùng được. Mã mới sẽ hiện một lần để bạn lưu lại.',
     confirm: 'Tạo mã mới',
     danger: false,
   },
@@ -327,18 +323,7 @@ export function TwoFactorCard() {
     );
   } else if (flow.step === 'codes') {
     body = (
-      <div className="flex flex-col gap-4">
-        {flow.result.requiresReauthentication ? (
-          <Alert tone="info">
-            Sau khi lưu mã, bạn sẽ được đăng xuất để đăng nhập lại bằng xác thực hai lớp.
-          </Alert>
-        ) : null}
-        <RecoveryCodesPanel
-          codes={flow.result.recoveryCodes}
-          continuing={false}
-          onContinue={() => finishCodes(flow.result)}
-        />
-      </div>
+      <p className="text-body text-fg-secondary">Hãy lưu các mã khôi phục mới trong hộp thoại.</p>
     );
   } else if (flow.step === 'reverify') {
     body = (
@@ -412,6 +397,9 @@ export function TwoFactorCard() {
       description="Bảo vệ tài khoản bằng mã 6 số từ ứng dụng xác thực (TOTP) mỗi khi đăng nhập."
     >
       {body}
+      {flow.step === 'codes' ? (
+        <RecoveryCodesDialog result={flow.result} onDone={() => finishCodes(flow.result)} />
+      ) : null}
       <ConfirmDialog
         open={copy !== null}
         title={copy?.title ?? ''}

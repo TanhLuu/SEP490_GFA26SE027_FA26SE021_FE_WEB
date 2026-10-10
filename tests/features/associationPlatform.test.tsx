@@ -48,28 +48,23 @@ function start(
 }
 
 describe('Association applicant', () => {
-  it('submits a draft only after confirmation and shows the returned status', async () => {
-    const { user, server } = start(`/association-registration/${REGISTRATION_ID}`, {
+  it('blocks applicant self-registration and shows that only Super Admin may establish an association', async () => {
+    const { server } = start(`/association-registration/${REGISTRATION_ID}`, {
       [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
         status: 200,
         body: registration(),
       }),
-      [`POST ${P}/api/association-registrations/${REGISTRATION_ID}/submit`]: () => ({
-        status: 200,
-        body: registration({ status: 'SUBMITTED', submittedAt: '2026-10-03T08:00:00Z' }),
-      }),
+      [`GET ${P}/api/platform/plans`]: () => ({ status: 200, body: [] }),
     });
-
-    await user.click(await screen.findByRole('button', { name: 'Gửi xét duyệt' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Gửi hồ sơ xét duyệt?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Gửi xét duyệt' }));
-
-    expect(await screen.findByText('Đã gửi hồ sơ xét duyệt.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Chỉ hiệp hội đã được Super Admin tạo mới được đăng ký gói. Liên hệ quản trị nền tảng.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gửi xét duyệt' })).not.toBeInTheDocument();
     expect(
       server.callsTo(`POST ${P}/api/association-registrations/${REGISTRATION_ID}/submit`),
-    ).toHaveLength(1);
-    // Draft-only actions disappear once the registration is SUBMITTED.
-    expect(screen.queryByRole('link', { name: 'Chỉnh sửa' })).not.toBeInTheDocument();
+    ).toHaveLength(0);
   });
 
   it('reuses the same clientRequestId after a lost payment response and never marks paid locally', async () => {
@@ -107,7 +102,6 @@ describe('Association applicant', () => {
                 invoiceId: initialInvoice().invoice.invoiceId,
                 clientRequestId: 'echo',
                 requestedAmount: 500000,
-                currency: 'VND',
                 status: 'PENDING',
                 providerReference: null,
                 createdAt: '2026-10-03T08:00:00Z',

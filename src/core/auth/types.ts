@@ -13,8 +13,7 @@ export interface TokenPairDto {
 }
 
 /** IAM `AccountStatus` enum. */
-export type AccountStatus =
-  'PENDING_VERIFICATION' | 'ACTIVE' | 'LOCKED' | 'SUSPENDED' | 'DEACTIVATED';
+export type AccountStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
 
 /** IAM `AccountProfile` response DTO (`GET /api/accounts/me`). */
 export interface AccountProfileDto {

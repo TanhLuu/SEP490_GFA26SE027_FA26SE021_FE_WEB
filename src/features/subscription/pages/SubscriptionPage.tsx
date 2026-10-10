@@ -43,7 +43,7 @@ function versionOptions(
       .filter((version) => filter(plan.planId, version.planVersionId))
       .map((version) => ({
         value: version.planVersionId,
-        label: `${plan.name} · v${version.versionNo} · ${formatMoney(version.priceAmount, version.currency) ?? ''} / ${billingPeriodLabel(version.billingPeriod).toLowerCase()}`,
+        label: `${plan.name} · v${version.versionNo} · ${formatMoney(version.priceAmount) ?? ''} / ${billingPeriodLabel(version.billingPeriod).toLowerCase()}`,
       })),
   );
 }
@@ -56,7 +56,7 @@ function TermSummary({ term }: { term: Subscription }) {
         { label: 'Loại kỳ', value: subscriptionOperationLabel(term.operation) },
         {
           label: 'Giá',
-          value: `${formatMoney(term.planVersion.priceAmount, term.planVersion.currency) ?? ''} / ${billingPeriodLabel(term.planVersion.billingPeriod).toLowerCase()} (phiên bản ${term.planVersion.versionNo})`,
+          value: `${formatMoney(term.planVersion.priceAmount) ?? ''} / ${billingPeriodLabel(term.planVersion.billingPeriod).toLowerCase()} (phiên bản ${term.planVersion.versionNo})`,
         },
         {
           label: 'Thời gian',
@@ -303,7 +303,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
                 {
                   header: 'Giá',
                   hideOnMobile: true,
-                  cell: (row) => formatMoney(row.planVersion.priceAmount, row.planVersion.currency),
+                  cell: (row) => formatMoney(row.planVersion.priceAmount),
                 },
                 {
                   header: 'Trạng thái',

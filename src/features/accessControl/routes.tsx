@@ -12,6 +12,9 @@ export const accessGovernanceRoutes: RouteObject[] = [
     path: 'access/permissions',
     lazy: async () => ({ Component: (await import('./pages/RolePages')).PermissionCatalogPage }),
   },
+];
+export const associationAssignmentRoutes: RouteObject[] = [
+  ...accessGovernanceRoutes,
   {
     path: 'access/assignments',
     lazy: async () => ({ Component: (await import('./pages/AssignmentPage')).AssignmentPage }),

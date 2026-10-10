@@ -110,7 +110,6 @@ export function PaymentPage() {
                 fields={{
                   status: 'Trạng thái thanh toán',
                   requestedAmount: 'Số tiền',
-                  currency: 'Tiền tệ',
                   expiresAt: 'Hết hạn',
                 }}
               />
@@ -138,7 +137,6 @@ export function PaymentPage() {
               fields={{
                 transactionType: 'Loại',
                 requestedAmount: 'Số tiền',
-                currency: 'Tiền tệ',
                 status: 'Trạng thái',
                 occurredAt: 'Thời gian',
               }}

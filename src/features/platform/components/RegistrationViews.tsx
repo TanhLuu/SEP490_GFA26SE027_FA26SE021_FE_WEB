@@ -29,7 +29,7 @@ export function RegistrationFieldsView({
         {
           label: 'Gói dịch vụ đã chọn',
           value: plan
-            ? `${plan.planName} · phiên bản ${plan.versionNo} · ${formatMoney(plan.priceAmount, plan.currency) ?? ''} / ${billingPeriodLabel(plan.billingPeriod).toLowerCase()}`
+            ? `${plan.planName} · phiên bản ${plan.versionNo} · ${formatMoney(plan.priceAmount) ?? ''} / ${billingPeriodLabel(plan.billingPeriod).toLowerCase()}`
             : null,
           wide: true,
         },

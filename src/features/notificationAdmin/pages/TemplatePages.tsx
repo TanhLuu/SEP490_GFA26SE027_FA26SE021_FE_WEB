@@ -54,10 +54,9 @@ function TemplateDetail({ id }: { id: string }) {
     apiRequest<EmailTemplate>(`${base}/${id}`, { authenticated: true, signal }),
   );
   const [seed, setSeed] = useState<{
-    locale: string;
     subjectTemplate: string | null;
     bodyTemplate: string;
-  }>({ locale: 'vi', subjectTemplate: '', bodyTemplate: '' });
+  }>({ subjectTemplate: '', bodyTemplate: '' });
   const [seedKey, setSeedKey] = useState(0);
   const t = resource.data;
   return (
@@ -79,8 +78,8 @@ function TemplateDetail({ id }: { id: string }) {
               }}
             />
             <Alert>
-              Nội dung phiên bản bất biến. Tạo phiên bản mới để sửa; activation kiểm tra active
-              version hiện tại theo locale. Nội dung được hiển thị dạng văn bản an toàn.
+              Nội dung phiên bản bất biến. Tạo phiên bản mới để sửa; kích hoạt sẽ thay thế phiên bản
+              email hệ thống hiện tại. Nội dung được hiển thị dạng văn bản an toàn.
             </Alert>
           </Panel>
           <Panel title="Tạo phiên bản mới">
@@ -93,22 +92,23 @@ function TemplateDetail({ id }: { id: string }) {
               validate={(v) => validateTemplate(v, t)}
               onSave={async (v) => {
                 const payload = {
-                  locale: String(v.locale ?? '').trim(),
                   subjectTemplate: String(v.subjectTemplate ?? '').trim(),
                   bodyTemplate: String(v.bodyTemplate ?? ''),
                 };
                 return (
-                  await resource.mutate(
-                    `${base}/${id}/versions`,
-                    { method: 'POST', body: payload },
-                    'Đã tạo phiên bản mới, chưa kích hoạt.',
-                  )
-                ).status === 'success';
+                  (
+                    await resource.mutate(
+                      `${base}/${id}/versions`,
+                      { method: 'POST', body: payload },
+                      'Đã tạo phiên bản mới, chưa kích hoạt.',
+                    )
+                  ).status === 'success'
+                );
               }}
             />
           </Panel>
           {t.versions.map((v) => (
-            <Panel key={v.templateVersionId} title={`Phiên bản ${v.versionNo} · ${v.locale}`}>
+            <Panel key={v.templateVersionId} title={`Phiên bản ${v.versionNo}`}>
               <Facts
                 values={{
                   'Version ID': v.templateVersionId,
@@ -128,7 +128,6 @@ function TemplateDetail({ id }: { id: string }) {
                   disabled={!resource.writable}
                   onClick={() => {
                     setSeed({
-                      locale: v.locale,
                       subjectTemplate: v.subjectTemplate,
                       bodyTemplate: v.bodyTemplate,
                     });
@@ -139,10 +138,10 @@ function TemplateDetail({ id }: { id: string }) {
                 </button>
                 {!v.isActive && t.status === 'ACTIVE' ? (
                   <ConfirmOperation
-                    title={`Kích hoạt phiên bản ${v.versionNo} (${v.locale})`}
+                    title={`Kích hoạt phiên bản ${v.versionNo}`}
                     busy={resource.busy}
                     disabled={!resource.writable}
-                    description="Thay thế phiên bản đang hoạt động cho cùng locale."
+                    description="Thay thế phiên bản email hệ thống đang hoạt động."
                     onConfirm={async () =>
                       (
                         await resource.mutate(
@@ -151,8 +150,8 @@ function TemplateDetail({ id }: { id: string }) {
                             method: 'POST',
                             body: {
                               expectedActiveVersionId:
-                                t.versions.find((p) => p.isActive && p.locale === v.locale)
-                                  ?.templateVersionId ?? null,
+                                t.versions.find((version) => version.isActive)?.templateVersionId ??
+                                null,
                             },
                           },
                           'Backend đã kích hoạt phiên bản được chọn.',

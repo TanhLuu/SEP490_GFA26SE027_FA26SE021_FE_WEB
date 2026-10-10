@@ -40,7 +40,7 @@ function planOptions(plans: readonly PlatformPlanListItem[]) {
   return plans.flatMap((plan) =>
     plan.versions.map((version) => ({
       value: version.planVersionId,
-      label: `${plan.name} · phiên bản ${version.versionNo} · ${formatMoney(version.priceAmount, version.currency) ?? ''} / ${billingPeriodLabel(version.billingPeriod).toLowerCase()}`,
+      label: `${plan.name} · phiên bản ${version.versionNo} · ${formatMoney(version.priceAmount) ?? ''} / ${billingPeriodLabel(version.billingPeriod).toLowerCase()}`,
     })),
   );
 }

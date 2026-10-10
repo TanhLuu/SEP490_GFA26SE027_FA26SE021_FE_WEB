@@ -1,5 +1,8 @@
+import { useAuth } from '@/core/auth';
+import { AppError } from '@/core/errors';
 import { useScopedAuthority } from '@/features/accessControl/hooks/useScopedAuthority';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { Alert } from '@/shared/ui';
 import {
   ConfirmOperation,
@@ -21,21 +24,57 @@ import {
   type Role,
   type Scope,
 } from '../api/governanceApi';
-import { ScopeSelector, ScopeAuthorityStatus } from '../components/ScopeSelector';
+import { ScopeAuthorityStatus } from '../components/ScopeSelector';
 import { CustomGrantForm } from '../components/CustomGrantForm';
 import { governanceError } from '../model/governanceErrors';
 export function AssignmentPage() {
+  const { accessContext } = useAuth();
+  if (
+    accessContext.status !== 'resolved' ||
+    accessContext.role !== 'ASSOCIATION_ADMIN' ||
+    accessContext.scopeType !== 'TENANT' ||
+    !accessContext.scopeId
+  )
+    return <Alert>Chỉ quản trị hiệp hội được gán quyền cho nhân sự của hiệp hội mình.</Alert>;
   return (
     <div className="space-y-5">
-      <h1 className="text-h1 font-bold">Gán quyền theo phạm vi</h1>
-      <ScopeSelector types={['PLATFORM', 'TENANT', 'UNIT', 'COMPANY']}>
-        {(scope) => <Assignments key={`${scope.type}.${scope.id}`} scope={scope} />}
-      </ScopeSelector>
+      <h1 className="text-h1 font-bold">Gán quyền nhân sự hiệp hội</h1>
+      <Link to="/association/access/roles" className="text-primary underline">
+        Quản lý vai trò nhân sự
+      </Link>
+      <AssociationAssignmentScope key={accessContext.scopeId} tenantId={accessContext.scopeId} />
     </div>
   );
 }
+function AssociationAssignmentScope({ tenantId }: { tenantId: string }) {
+  const [scope, setScope] = useState<Scope>({ type: 'TENANT', id: tenantId });
+  return (
+    <>
+      <DataForm
+        label="Chọn phạm vi nhân sự"
+        busy={false}
+        fields={[
+          {
+            key: 'unitId',
+            label: 'Unit ID trong hiệp hội (để trống cho toàn hiệp hội)',
+            kind: 'guid',
+          },
+        ]}
+        onSave={async (values) => {
+          setScope(
+            values.unitId
+              ? { type: 'UNIT', id: String(values.unitId) }
+              : { type: 'TENANT', id: tenantId },
+          );
+          return true;
+        }}
+      />
+      <Assignments key={`${scope.type}.${scope.id}`} scope={scope} />
+    </>
+  );
+}
 function Assignments({ scope }: { scope: Scope }) {
-  const authority = useScopedAuthority(scope);
+  const authority = useScopedAuthority(scope, 'ASSOCIATION_ADMIN');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   const [filters, setFilters] = useState<Record<string, string | number | null>>({});
@@ -106,13 +145,23 @@ function AssignmentRows({
     const ids = [...new Set(list.items.map((a) => a.roleId))];
     const roles = await Promise.all(
       ids.map(async (id) => {
-        const role = await readIam<Role>(`roles/${id}`, signal);
+        let role: Role;
+        try {
+          role = await readIam<Role>(`roles/${id}`, signal);
+        } catch (error) {
+          // SYSTEM definitions or inaccessible roles remain read-only assignment rows.
+          // Never require PLATFORM authority to display the tenant's own assignments.
+          if (error instanceof AppError && (error.status === 403 || error.status === 404))
+            return null;
+          throw error;
+        }
+        if (role.roleType !== 'CUSTOM') return { ...role, canRevoke: false };
         const owner: Scope = { type: role.ownerScopeType, id: role.ownerScopeId };
         const authority = await liveAuthority(owner, signal);
         return {
           ...role,
           canRevoke:
-            provenAuthority(authority, owner) &&
+            provenAuthority(authority, owner, 'ASSOCIATION_ADMIN') &&
             authority.permissions.includes('iam.role_assignments.manage'),
         };
       }),
@@ -123,12 +172,17 @@ function AssignmentRows({
     <div className="space-y-4">
       <ResourceStatus {...resource} errorMessage={governanceError} />
       {canManage ? (
-        <CustomGrantForm scope={scope} writable={resource.writable} mutate={resource.mutate} />
+        <CustomGrantForm
+          scope={scope}
+          authorityRole="ASSOCIATION_ADMIN"
+          writable={resource.writable}
+          mutate={resource.mutate}
+        />
       ) : (
         <Alert>SYSTEM assignments chỉ xem, không cấp/thu hồi qua luồng public này.</Alert>
       )}
       {resource.data?.list.items.map((a) => {
-        const role = resource.data?.roles.find((r) => r.roleId === a.roleId);
+        const role = resource.data?.roles.find((r) => r?.roleId === a.roleId);
         return (
           <Panel key={a.assignmentId} title={role?.name ?? a.roleId}>
             <Facts

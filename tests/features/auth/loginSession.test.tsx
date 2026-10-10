@@ -32,6 +32,12 @@ describe('Login and session', () => {
     expect(server.callsTo('POST /iam/api/auth/login')[0]?.body).toEqual({
       email: 'owner@example.com',
       password: PASSWORD,
+      device: {
+        identifier: expect.any(String),
+        name: expect.any(String),
+        browser: expect.any(String),
+        platform: expect.any(String),
+      },
     });
     expect(server.callsTo('GET /iam/api/accounts/me')[0]?.authorization).toBe(
       `Bearer ${pair.accessToken}`,
@@ -123,7 +129,10 @@ describe('Login and session', () => {
     persistedSession(storage);
     const { user, router } = renderApp('/account/sessions', { storage });
 
-    await user.click(await screen.findByRole('button', { name: 'Đăng xuất' }));
+    const logoutButtons = await screen.findAllByRole('button', { name: 'Đăng xuất' });
+    const logoutButton = logoutButtons[0];
+    if (!logoutButton) throw new Error('Expected a logout action');
+    await user.click(logoutButton);
 
     expect(await screen.findByText('Bạn đã đăng xuất.')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');

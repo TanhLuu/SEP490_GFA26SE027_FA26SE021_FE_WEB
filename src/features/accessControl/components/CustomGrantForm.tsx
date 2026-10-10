@@ -2,16 +2,18 @@ import { useState } from 'react';
 import { Alert } from '@/shared/ui';
 import { DataForm, Facts, Panel, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
-import { iam, loadCustomDelegation, type Scope } from '../api/governanceApi';
+import { iam, loadCustomDelegation, type GovernanceRole, type Scope } from '../api/governanceApi';
 /** Fetch the selected role and live owner authority before enabling any normal grant/invitation. */
 export function CustomGrantForm({
   scope,
   invitation = false,
+  authorityRole = 'SUPER_ADMIN',
   mutate,
   writable,
 }: {
   scope: Scope;
   invitation?: boolean;
+  authorityRole?: GovernanceRole;
   mutate: (
     path: string,
     options: Parameters<ReturnType<typeof useManagedResource>['mutate']>[1],
@@ -43,6 +45,7 @@ export function CustomGrantForm({
           scope={scope}
           roleId={roleId}
           invitation={invitation}
+          authorityRole={authorityRole}
           mutate={mutate}
           writable={writable}
         />
@@ -54,16 +57,18 @@ function VerifiedGrant({
   scope,
   roleId,
   invitation,
+  authorityRole,
   mutate,
   writable,
 }: {
   scope: Scope;
   roleId: string;
   invitation: boolean;
+  authorityRole: GovernanceRole;
   mutate: Parameters<typeof CustomGrantForm>[0]['mutate'];
   writable: boolean;
 }) {
-  const verification = useManagedResource((signal) => loadCustomDelegation(scope, roleId, signal));
+  const verification = useManagedResource((signal) => loadCustomDelegation(scope, roleId, signal, authorityRole));
   const data = verification.data;
   const allowed =
     verification.status === 'success' &&

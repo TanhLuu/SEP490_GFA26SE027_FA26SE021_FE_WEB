@@ -2,6 +2,10 @@ import { useResource } from '@/shared/hooks/useResource';
 export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>>) {
   const resource = useResource<T>(...args);
   const messages: Record<string, string> = {
+    MEMBERSHIP_QUOTA_EXCEEDED:
+      'Đã đạt hạn mức hội viên của gói, kể cả chỗ giữ cho hồ sơ chờ thanh toán.',
+    PLATFORM_QUOTA_UNAVAILABLE: 'Chưa xác minh được hạn mức từ Platform. Vui lòng thử lại sau.',
+    PLATFORM_OPERATIONAL_ACCESS_DENIED: 'Hiệp hội hoặc gói dịch vụ chưa hoạt động.',
     FINANCIAL_RECALCULATION_CONTRACT_DEFERRED:
       'Đổi hạng có phí chưa khả dụng. Hệ thống chưa hỗ trợ tính lại phí hoặc phân bổ theo thời gian.',
     REQUIRED_INFORMATION_MISSING: 'Vui lòng trả lời các yêu cầu bắt buộc.',

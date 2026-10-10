@@ -293,7 +293,7 @@ discovery on request (for example right after a Company approval); it accepts no
 
 `core/api/httpClient.ts` converts every failure to `AppError` (`core/errors`), reading only the
 ProblemDetails `code` and `correlationId`. Auth pages map IAM codes (for example
-`INVALID_CREDENTIALS`, `EMAIL_VERIFICATION_REQUIRED`, `ACCOUNT_LOCKED`, `ACCOUNT_TEMPORARILY_LOCKED`,
+`INVALID_CREDENTIALS`, `EMAIL_VERIFICATION_REQUIRED`, `ACCOUNT_TEMPORARILY_LOCKED`,
 `EMAIL_ALREADY_REGISTERED`, `PASSWORD_*`, `INVALID_ACTION_TOKEN`, `MFA_*`, `RATE_LIMITED`) to
 Vietnamese copy in `features/auth/model/authErrorMessages.ts`, inline on the field when the code
 names one. Raw bodies, status codes and stack traces are never shown.
@@ -306,8 +306,8 @@ manual key + recovery codes), forgot/reset password, logout and logout-all, sess
 read-only current account page, role-aware entry and layout shells for all three SYSTEM roles.
 
 Deferred to the Account capability: profile update (`PATCH /api/accounts/me`), change password,
-session/device management, self-service MFA management (`/api/accounts/me/mfa/*`). Not sent: the
-optional login `device` member.
+session/device management, self-service MFA management (`/api/accounts/me/mfa/*`). The optional
+login `device` member is now sent by Web: a random browser-profile identifier (non-secret, stored under `bizconnect.iam.browser-device` in localStorage), plus best-effort browser/platform labels. Tokens and recovery codes are never stored there.
 
 ### 9.6 Backend contract gaps
 
@@ -350,3 +350,34 @@ optional login `device` member.
 - Payment authority: the provider redirect never marks anything paid. The Web client reuses one
   `clientRequestId` per logical attempt (tab session storage), polls the authoritative invoice a
   bounded number of times, and never creates a second payment because a response was lost.
+
+### Super Admin managed association onboarding
+
+Super Admin creates an association at `/admin/tenants/new`, providing the association details and
+new administrator email/name. Platform returns only IDs and `emailAccepted`; no password is exposed
+in Web. IAM generates/hashes the initial password and sends the IAM-only welcome template through
+Notification's global SMTP configuration. SENT means SMTP acceptance, not mailbox delivery.
+
+A pending administrator logs in with the emailed password and uses the existing account security
+page to change it. `/association-registration` lists only associations owned by that account;
+`/association-registration/:registrationId` offers initial plan selection, then the existing invoice
+and payment page. The new owner-only API is
+`POST /platform-tenant/api/association-registrations/{id}/select-plan` with `{planVersionId}`.
+The account-only area works before an ACTIVE AA assignment exists. Billing verifies payment and
+Platform provisions Tenant/Subscription before IAM activates AA; a browser payment return never
+activates them. The operational workspace gate remains unchanged.
+
+The public association creation/edit routes are unmounted. Legacy registration create/submit APIs
+now require Super Admin. These rules replace the earlier self-registration description in this doc.
+Staff invitation routes are mounted at `/association/access/invitations`, limited to current AA
+permissions in their own Tenant or an authoritative Unit. They are not mounted in Super Admin.
+The new welcome template must be seeded/explicitly activated and SMTP/trust configured before
+runtime email use. An unconfirmed welcome leaves the created account recoverable through the
+existing Forgot Password flow; Web displays the unconfirmed result and never a password/token.
+
+### IAM role management screens
+
+- `/admin/access/roles` and `/:roleId`: Super Admin views immutable SYSTEM definitions only.
+- `/association/access/roles` and `/:roleId`: Association Admin lists, creates, edits, activates/deactivates CUSTOM roles and replaces permissions in the IAM-resolved tenant.
+- `/association/access/permissions`: reads that tenant's permission catalog. Live IAM SYSTEM AA authority and permissions are rechecked; CUSTOM staff cannot manage role definitions.
+- Invitation and assignment administration remains under `/association/access/invitations` and `/association/access/assignments`; all mutations keep their existing version/scope contracts.

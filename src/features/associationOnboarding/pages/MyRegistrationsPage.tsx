@@ -19,8 +19,8 @@ import { onboardingPaths } from '../onboardingPaths';
 const PAGE_SIZE = 10;
 
 /**
- * `/association-registration`: the signed-in account's own association registrations. Registering
- * an association does not need (or grant) any SYSTEM role until Platform activates the tenant.
+ * `/association-registration`: associations assigned to the signed-in administrator by Super Admin.
+ * Initial plan selection/payment requires ownership, without active tenant workspace access.
  */
 export function MyRegistrationsPage() {
   const [page, setPage] = useState(1);
@@ -34,24 +34,21 @@ export function MyRegistrationsPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
-        title="Đăng ký hiệp hội"
-        description="Đưa hiệp hội của bạn lên BizConnect: chọn gói dịch vụ, gửi hồ sơ để Quản trị nền tảng xét duyệt, sau đó thanh toán kỳ đầu để khởi tạo không gian hiệp hội."
+        title="Hiệp hội được cấp"
+        description="Hiệp hội do Super Admin tạo và cấp tài khoản quản trị. Chọn gói và thanh toán kỳ đầu để bắt đầu hoạt động."
         actions={
           <>
             <Link to={onboardingPaths.plans} className={buttonClassName('outline')}>
               Xem gói dịch vụ
             </Link>
-            <Link to={onboardingPaths.newRegistration} className={buttonClassName('primary')}>
-              Tạo hồ sơ mới
-            </Link>
           </>
         }
       />
       <Alert tone="info">
-        Tài khoản của bạn chỉ trở thành Quản trị hiệp hội sau khi hồ sơ được duyệt, thanh toán kỳ
-        đầu được xác nhận và hệ thống khởi tạo xong hiệp hội.
+        Quyền hoạt động của Quản trị hiệp hội chỉ có hiệu lực sau khi thanh toán kỳ đầu được
+        Billing xác nhận và Tenant cùng Subscription đều ACTIVE.
       </Alert>
-      <Panel title="Hồ sơ của tôi" flush>
+      <Panel title="Hiệp hội của tôi" flush>
         {registrations.status === 'error' && !data ? (
           <ErrorBlock
             error={registrations.error}
@@ -59,17 +56,12 @@ export function MyRegistrationsPage() {
             onRetry={registrations.reload}
           />
         ) : !data ? (
-          <LoadingBlock label="Đang tải hồ sơ…" />
+          <LoadingBlock label="Đang tải hiệp hội…" />
         ) : data.items.length === 0 ? (
           <EmptyBlock
             icon="association"
-            title="Bạn chưa có hồ sơ đăng ký hiệp hội"
-            description="Tạo hồ sơ nháp, bạn có thể lưu và hoàn thiện trước khi gửi xét duyệt."
-            action={
-              <Link to={onboardingPaths.newRegistration} className={buttonClassName('primary')}>
-                Tạo hồ sơ mới
-              </Link>
-            }
+            title="Bạn chưa được cấp hiệp hội"
+            description="Liên hệ Super Admin để được tạo hiệp hội và cấp tài khoản quản trị."
           />
         ) : (
           <>

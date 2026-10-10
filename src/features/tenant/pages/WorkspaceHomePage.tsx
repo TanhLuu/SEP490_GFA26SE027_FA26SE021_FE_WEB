@@ -112,7 +112,7 @@ function Overview({ tenantId }: { tenantId: string }) {
               },
               {
                 label: 'Giá',
-                value: `${formatMoney(current.data.planVersion.priceAmount, current.data.planVersion.currency) ?? ''} / ${billingPeriodLabel(current.data.planVersion.billingPeriod).toLowerCase()}`,
+                value: `${formatMoney(current.data.planVersion.priceAmount) ?? ''} / ${billingPeriodLabel(current.data.planVersion.billingPeriod).toLowerCase()}`,
               },
               { label: 'Bắt đầu', value: formatDate(current.data.startsAt) },
               { label: 'Kết thúc', value: formatDate(current.data.endsAt) },

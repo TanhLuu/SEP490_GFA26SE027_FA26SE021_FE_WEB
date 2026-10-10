@@ -32,7 +32,6 @@ export interface PlanVersionSummary {
   planVersionId: string;
   versionNo: number;
   priceAmount: number;
-  currency: string;
   billingPeriod: BillingPeriod;
   effectiveFrom: string;
   effectiveTo: string | null;
@@ -52,7 +51,6 @@ export interface PlanVersionFeature {
   code: string;
   name: string;
   status: CatalogStatus;
-  isEnabled: boolean;
 }
 
 export interface PlanVersionQuota {
@@ -80,6 +78,21 @@ export interface PlatformPlanDetail {
   versions: PlanVersionDetail[];
 }
 
+export interface CatalogCapability {
+  code: string;
+  name: string;
+  description: string;
+  unit: string | null;
+  consumer: string;
+  featureCode?: string | null;
+  isCore?: boolean;
+}
+export interface ImplementedCatalog {
+  features: CatalogCapability[];
+  quotas: CatalogCapability[];
+  billingPeriods: { code: BillingPeriod; name: string }[];
+}
+
 export interface FeatureDefinition {
   featureId: string;
   code: string;
@@ -96,7 +109,25 @@ export interface QuotaDefinition {
   description: string | null;
 }
 
+export interface AdminPlan {
+  planId: string;
+  code: string;
+  name: string;
+  description: string | null;
+  status: CatalogStatus;
+  createdAt: string;
+  configuration: PlanVersionDetail | null;
+}
+export interface PlanConfigurationRequest {
+  priceAmount: number;
+  billingPeriod: BillingPeriod;
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  features: { code: string; quotas: { code: string; limitValue: number }[] }[];
+  expectedPlanVersionId: string | null;
+}
 export interface PlanRequest {
+  configuration?: PlanConfigurationRequest;
   code?: string;
   name: string;
   description: string | null;
@@ -118,13 +149,12 @@ export interface QuotaRequest {
 }
 
 export interface CreatePlanVersionRequest {
-  versionNo: number;
+  versionNo?: number;
   priceAmount: number;
-  currency: string;
   billingPeriod: BillingPeriod;
   effectiveFrom: string;
   effectiveTo: string | null;
-  features: { featureId: string; isEnabled: boolean }[];
+  features: { featureId: string }[];
   quotas: { quotaId: string; limitValue: number }[];
 }
 
@@ -148,7 +178,6 @@ export interface RequestedPlanVersion {
   planName: string;
   versionNo: number;
   priceAmount: number;
-  currency: string;
   billingPeriod: BillingPeriod;
   effectiveFrom: string;
   effectiveTo: string | null;
@@ -335,7 +364,6 @@ export interface Subscription {
     planVersionId: string;
     versionNo: number;
     priceAmount: number;
-    currency: string;
     billingPeriod: BillingPeriod;
   };
   status: TenantSubscriptionStatus;

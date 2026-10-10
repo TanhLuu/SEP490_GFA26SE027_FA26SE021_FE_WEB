@@ -177,6 +177,7 @@ function SidebarNav({
 function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
   const session = useAuthSession();
   const { account } = useAuth();
+  const { pathname } = useLocation();
   const [signingOut, setSigningOut] = useState(false);
 
   async function signOut() {
@@ -184,6 +185,8 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
     setSigningOut(true);
     await session.logout();
   }
+
+  const isAccountActive = pathname.startsWith(accountPaths.home);
 
   return (
     <div className="border-t border-border p-3">
@@ -199,7 +202,13 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
         <Link
           to={accountPaths.home}
           onClick={onNavigate}
-          className="flex items-center gap-3 rounded-md p-2 text-body font-medium text-fg transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          aria-current={isAccountActive ? 'page' : undefined}
+          className={[
+            'flex items-center gap-3 rounded-md p-2 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+            isAccountActive
+              ? 'bg-primary-subtle font-semibold text-primary'
+              : 'text-fg hover:bg-subtle',
+          ].join(' ')}
         >
           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-primary-subtle text-primary">
             <Icon name="user" className="h-4 w-4" />
@@ -356,6 +365,13 @@ export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShel
                 </span>
                 <span className="text-fg-secondary">{active.group.label}</span>
               </>
+            ) : pathname.startsWith(accountPaths.home) ? (
+              <>
+                <span className="text-fg-muted" aria-hidden="true">
+                  /
+                </span>
+                <span className="font-semibold text-primary">Cài đặt tài khoản</span>
+              </>
             ) : null}
             {active?.item && active.item.label !== active.group.label ? (
               <>
@@ -376,7 +392,12 @@ export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShel
             </Link>
             <Link
               to={accountPaths.home}
-              className="inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-body font-medium text-fg transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className={[
+                'inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                pathname.startsWith(accountPaths.home)
+                  ? 'bg-primary-subtle font-semibold text-primary'
+                  : 'text-fg hover:bg-subtle',
+              ].join(' ')}
             >
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-pill bg-primary-subtle text-primary">
                 <Icon name="user" className="h-3.5 w-3.5" />

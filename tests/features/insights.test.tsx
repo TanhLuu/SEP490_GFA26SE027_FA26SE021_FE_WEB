@@ -40,7 +40,6 @@ const row = (code: string, value: number, extra: Record<string, unknown> = {}) =
   dimensionId: null,
   dimensionLabel: null,
   value,
-  currency: null,
   start: '2026-09-01T00:00:00Z',
   end: '2026-10-01T00:00:00Z',
   capturedAt: '2026-10-01T00:00:00Z',

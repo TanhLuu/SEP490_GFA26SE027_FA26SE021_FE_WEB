@@ -22,20 +22,18 @@ export interface AdminAccountDetail {
   lastMfaFailureAt: string | null;
   effectiveSystemRoles: string[];
 }
-export function accountActions(account: AdminAccount, actorId: string) {
+export type AccountAction = 'suspend' | 'reactivate' | 'deactivate';
+export function accountActions(account: AdminAccount, actorId: string): AccountAction[] {
   if (account.accountId === actorId) return [];
-  return [
-    ...(['ACTIVE', 'LOCKED'].includes(account.status) ? ['suspend'] : []),
-    ...(account.status === 'ACTIVE' ? ['lock'] : []),
-    ...(account.status === 'SUSPENDED' && account.emailVerified ? ['reactivate'] : []),
-    ...(account.status === 'LOCKED' && account.emailVerified ? ['unlock'] : []),
-    ...(account.status !== 'DEACTIVATED' ? ['deactivate'] : []),
-  ];
+  const actions: AccountAction[] = [];
+  if (account.status === 'ACTIVE') actions.push('suspend');
+  if (['SUSPENDED', 'DEACTIVATED'].includes(account.status) && account.emailVerified)
+    actions.push('reactivate');
+  if (account.status !== 'DEACTIVATED') actions.push('deactivate');
+  return actions;
 }
-export const accountActionLabels: Record<string, string> = {
+export const accountActionLabels: Record<AccountAction, string> = {
   suspend: 'Tạm ngưng',
-  lock: 'Khóa',
   reactivate: 'Kích hoạt lại',
-  unlock: 'Mở khóa',
   deactivate: 'Vô hiệu hóa',
 };

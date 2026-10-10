@@ -19,7 +19,17 @@ import type {
   TokenReceipt,
 } from '../model/contracts';
 
+export interface EventQuotaUsage {
+  tenantId: string;
+  code: 'EVENTS_PER_MONTH';
+  usageValue: number;
+  limitValue: number | null;
+  periodStart: string;
+  periodEnd: string;
+}
 export const eventApi = {
+  quotaUsage: (tenantId: string, signal?: AbortSignal) =>
+    read<EventQuotaUsage>(tenantId, '/events/quota-usage', signal),
   list: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
     read<CommunityPage<EventSummary>>(tenantId, '/events', signal, query),
   get: (tenantId: string, eventId: string, signal?: AbortSignal) =>

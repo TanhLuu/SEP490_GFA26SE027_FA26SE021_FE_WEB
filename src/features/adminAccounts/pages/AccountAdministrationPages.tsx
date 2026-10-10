@@ -62,7 +62,7 @@ export function AccountListPage() {
             'Trạng thái',
             status,
             setStatus,
-            ['PENDING_VERIFICATION', 'ACTIVE', 'LOCKED', 'SUSPENDED', 'DEACTIVATED'],
+            ['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED', 'DEACTIVATED'],
           ],
           ['Nguồn tạo', source, setSource, ['SELF_REGISTRATION', 'INVITATION', 'BOOTSTRAP']],
           ['Xác minh email', verified, setVerified, ['true', 'false']],
@@ -230,16 +230,22 @@ function AccountDetail({ id }: { id: string }) {
               ? accountActions(a, actor?.id ?? '').map((action) => (
                   <ConfirmOperation
                     key={action}
-                    title={`${accountActionLabels[action]} ${a.email}`}
-                    reason
+                    title={accountActionLabels[action]}
+                    variant={
+                      action === 'suspend'
+                        ? 'warning'
+                        : action === 'deactivate'
+                          ? 'danger'
+                          : 'primary'
+                    }
                     busy={resource.busy}
                     disabled={!resource.writable}
-                    description="Kiểm tra trạng thái và tài khoản đích trước khi tiếp tục."
-                    onConfirm={async (reason) =>
+                    description={`Thao tác áp dụng cho ${a.email}. Kiểm tra trạng thái và tài khoản trước khi tiếp tục.`}
+                    onConfirm={async () =>
                       (
                         await resource.mutate(iam(`admin/accounts/${id}/${action}`), {
                           method: 'POST',
-                          body: { reason, version: a.version },
+                          body: { version: a.version },
                         })
                       ).status === 'success'
                     }

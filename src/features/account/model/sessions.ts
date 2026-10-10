@@ -31,5 +31,7 @@ export function describeClient(item: {
   platform: string | null;
 }): string {
   const parts = [item.browser, item.platform].filter(Boolean);
-  return item.deviceName ?? (parts.length > 0 ? parts.join(' · ') : 'Thiết bị không xác định');
+  return (
+    item.deviceName?.trim() || (parts.length > 0 ? parts.join(' · ') : 'Thiết bị không xác định')
+  );
 }

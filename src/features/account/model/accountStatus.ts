@@ -4,7 +4,6 @@ import type { AccountStatus } from '@/core/auth';
 export const ACCOUNT_STATUS_LABELS: Record<AccountStatus, string> = {
   PENDING_VERIFICATION: 'Chờ xác thực email',
   ACTIVE: 'Đang hoạt động',
-  LOCKED: 'Đang bị khóa',
   SUSPENDED: 'Tạm ngưng',
   DEACTIVATED: 'Ngừng hoạt động',
 };
@@ -21,6 +20,6 @@ export type AccountStatusTone = 'success' | 'warning' | 'danger' | 'neutral';
 export function getAccountStatusTone(status: string): AccountStatusTone {
   if (status === 'ACTIVE') return 'success';
   if (status === 'PENDING_VERIFICATION') return 'warning';
-  if (status === 'LOCKED' || status === 'SUSPENDED' || status === 'DEACTIVATED') return 'danger';
+  if (status === 'SUSPENDED' || status === 'DEACTIVATED') return 'danger';
   return 'neutral';
 }

@@ -19,7 +19,6 @@ export interface BillingInvoice {
   payerId: string;
   payeeType: string;
   payeeId: string | null;
-  currency: string;
   subtotal: number;
   totalAmount: number;
   paidAmount: number;
@@ -54,7 +53,6 @@ export interface PaymentIntent {
   invoiceId: string;
   clientRequestId: string;
   requestedAmount: number;
-  currency: string;
   status: PaymentIntentStatus;
   providerReference: string | null;
   createdAt: string;
@@ -73,7 +71,6 @@ export interface PaymentStatus {
   invoice: {
     invoiceId: string;
     status: InvoiceStatus;
-    currency: string;
     totalAmount: number;
     paidAmount: number;
     remainingAmount: number;

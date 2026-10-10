@@ -1,3 +1,4 @@
+import { useAuth } from '@/core/auth';
 import { useScopedAuthority } from '@/features/accessControl/hooks/useScopedAuthority';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -19,13 +20,18 @@ import {
   type Invitation,
   type Scope,
 } from '@/features/accessControl/api/governanceApi';
-import {
-  ScopeSelector,
-  ScopeAuthorityStatus,
-} from '@/features/accessControl/components/ScopeSelector';
+import { ScopeAuthorityStatus } from '@/features/accessControl/components/ScopeSelector';
 import { CustomGrantForm } from '@/features/accessControl/components/CustomGrantForm';
 import { governanceError } from '@/features/accessControl/model/governanceErrors';
 export function InvitationListPage() {
+  const { accessContext } = useAuth();
+  if (
+    accessContext.status !== 'resolved' ||
+    accessContext.role !== 'ASSOCIATION_ADMIN' ||
+    accessContext.scopeType !== 'TENANT' ||
+    !accessContext.scopeId
+  )
+    return <Alert>Chỉ quản trị hiệp hội được mời nhân sự của hiệp hội mình.</Alert>;
   return (
     <div className="space-y-5">
       <h1 className="text-h1 font-bold">Lời mời nhân sự</h1>
@@ -34,14 +40,42 @@ export function InvitationListPage() {
         lời mời đã được ghi nhận và chuyển đi gửi, không đảm bảo email đã vào hộp thư người nhận.
         Không có link/token trả cho manager.
       </Alert>
-      <ScopeSelector types={['TENANT', 'UNIT']}>
-        {(scope) => <InvitationList key={`${scope.type}.${scope.id}`} scope={scope} />}
-      </ScopeSelector>
+      <Link to="/association/access/roles" className="text-primary underline">
+        Quản lý vai trò nhân sự
+      </Link>
+      <AssociationInvitationScope tenantId={accessContext.scopeId} />
     </div>
   );
 }
+function AssociationInvitationScope({ tenantId }: { tenantId: string }) {
+  const [scope, setScope] = useState<Scope>({ type: 'TENANT', id: tenantId });
+  return (
+    <>
+      <DataForm
+        label="Chọn phạm vi nhân sự"
+        busy={false}
+        fields={[
+          {
+            key: 'unitId',
+            label: 'Unit ID trong hiệp hội (để trống cho toàn hiệp hội)',
+            kind: 'guid',
+          },
+        ]}
+        onSave={async (values) => {
+          setScope(
+            values.unitId
+              ? { type: 'UNIT', id: String(values.unitId) }
+              : { type: 'TENANT', id: tenantId },
+          );
+          return true;
+        }}
+      />
+      <InvitationList key={`${scope.type}.${scope.id}`} scope={scope} />
+    </>
+  );
+}
 function InvitationList({ scope }: { scope: Scope }) {
-  const authority = useScopedAuthority(scope);
+  const authority = useScopedAuthority(scope, 'ASSOCIATION_ADMIN');
   const [filters, setFilters] = useState<Record<string, string | number | null>>({});
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
@@ -125,6 +159,7 @@ function InvitationRows({
         <CustomGrantForm
           scope={scope}
           invitation
+          authorityRole="ASSOCIATION_ADMIN"
           writable={resource.writable}
           mutate={resource.mutate}
         />
@@ -143,7 +178,7 @@ function InvitationRows({
             }}
           />
           <Link
-            to={`/admin/access/invitations/${i.invitationId}`}
+            to={`/association/access/invitations/${i.invitationId}`}
             className="text-primary underline"
           >
             Chi tiết lời mời
@@ -167,7 +202,14 @@ function InvitationRows({
 }
 export function InvitationDetailPage() {
   const { invitationId = '' } = useParams();
-  return <InvitationDetail key={invitationId} id={invitationId} />;
+  const { accessContext } = useAuth();
+  if (
+    accessContext.status !== 'resolved' ||
+    accessContext.role !== 'ASSOCIATION_ADMIN' ||
+    accessContext.scopeType !== 'TENANT'
+  )
+    return <Alert>Chỉ quản trị hiệp hội được quản lý lời mời nhân sự.</Alert>;
+  return <InvitationDetail key={`${accessContext.scopeId}.${invitationId}`} id={invitationId} />;
 }
 function InvitationDetail({ id }: { id: string }) {
   const resource = useManagedResource((signal) =>
@@ -175,7 +217,7 @@ function InvitationDetail({ id }: { id: string }) {
   );
   return (
     <div className="space-y-5">
-      <Link className="text-primary underline" to="/admin/access/invitations">
+      <Link className="text-primary underline" to="/association/access/invitations">
         Lời mời nhân sự
       </Link>
       <h1 className="text-h1 font-bold">Chi tiết lời mời</h1>
@@ -197,9 +239,17 @@ function InvitationActions({
   invitation: Invitation;
   resource: ReturnType<typeof useManagedResource<Invitation>>;
 }) {
-  const authority = useScopedAuthority({ type: i.targetScopeType, id: i.targetScopeId });
+  const authority = useScopedAuthority(
+    { type: i.targetScopeType, id: i.targetScopeId },
+    'ASSOCIATION_ADMIN',
+  );
   const delegation = useManagedResource((signal) =>
-    loadCustomDelegation({ type: i.targetScopeType, id: i.targetScopeId }, i.roleId, signal),
+    loadCustomDelegation(
+      { type: i.targetScopeType, id: i.targetScopeId },
+      i.roleId,
+      signal,
+      'ASSOCIATION_ADMIN',
+    ),
   );
   const navigate = useNavigate();
   return (
@@ -260,7 +310,7 @@ function InvitationActions({
               );
               if (result.status === 'success') {
                 const next = result.value as Invitation;
-                void navigate(`/admin/access/invitations/${next.invitationId}`);
+                void navigate(`/association/access/invitations/${next.invitationId}`);
               }
               return result.status === 'success';
             }}

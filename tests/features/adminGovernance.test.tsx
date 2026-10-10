@@ -4,7 +4,10 @@ import { createMemoryStore } from '@/core/storage';
 import { persistedSession, renderApp } from '@tests/helpers/renderApp';
 import { installIamServer, signedInHandlers } from '@tests/mocks/iamServer';
 import { platformPermissions } from '@tests/mocks/iamFixtures';
-import type { AdminAccountDetail } from '@/features/adminAccounts/model/accountAdministration';
+import {
+  accountActions,
+  type AdminAccountDetail,
+} from '@/features/adminAccounts/model/accountAdministration';
 import type { EmailTemplate } from '@/features/notificationAdmin/model/notificationContracts';
 const id = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
@@ -68,6 +71,22 @@ const account = (version: number): AdminAccountDetail => ({
   effectiveSystemRoles: [],
 });
 describe('Critical admin governance workflows', () => {
+  it('keeps account suspension, reactivation and deactivation without administrative lock actions', () => {
+    const active = account(1).account;
+    expect(accountActions(active, other)).toEqual(['suspend', 'deactivate']);
+    expect(accountActions({ ...active, status: 'SUSPENDED' }, other)).toEqual([
+      'reactivate',
+      'deactivate',
+    ]);
+    expect(accountActions({ ...active, status: 'SUSPENDED', emailVerified: false }, other)).toEqual(
+      ['deactivate'],
+    );
+    expect(accountActions({ ...active, status: 'DEACTIVATED' }, other)).toEqual(['reactivate']);
+    expect(
+      accountActions({ ...active, status: 'DEACTIVATED', emailVerified: false }, other),
+    ).toEqual([]);
+    expect(accountActions(active, active.accountId)).toEqual([]);
+  });
   it('does not open admin data from an injected role when live IAM authority is absent', async () => {
     const { server } = admin('/admin/accounts', {
       'GET /iam/api/accounts/me/permissions': () => ({
@@ -80,29 +99,87 @@ describe('Critical admin governance workflows', () => {
     ).toBeInTheDocument();
     expect(server.callsTo('GET /iam/api/admin/accounts')).toHaveLength(0);
   });
-  it('sends exact account reason/version, reloads a 409, and never retries the mutation', async () => {
+  it('sends exact account version without a reason, reloads a 409, and never retries the mutation', async () => {
     let reads = 0;
     const { user, server } = admin(`/admin/accounts/${id}`, {
       [`GET /iam/api/admin/accounts/${id}`]: () => ({
         status: 200,
         body: account(++reads === 1 ? 7 : 9),
       }),
-      [`POST /iam/api/admin/accounts/${id}/lock`]: () => ({
+      [`POST /iam/api/admin/accounts/${id}/suspend`]: () => ({
         status: 409,
         body: { code: 'CONCURRENCY_CONFLICT', status: 409 },
       }),
     });
-    await user.click(await screen.findByRole('button', { name: 'Khóa target@example.com' }));
-    await user.type(screen.getByLabelText(/Lý do/), 'Kiểm tra hoạt động bất thường');
-    await user.click(confirmationButton('Khóa target@example.com'));
+    const suspend = await screen.findByRole('button', { name: 'Tạm ngưng' });
+    expect(suspend).toHaveClass('bg-warning/10');
+    expect(screen.getByRole('button', { name: 'Vô hiệu hóa' })).toHaveClass('bg-danger');
+    expect(screen.queryByRole('button', { name: /Tạm ngưng target@/ })).not.toBeInTheDocument();
+    await user.click(suspend);
+    expect(screen.queryByLabelText(/Lý do/)).not.toBeInTheDocument();
+    await user.click(confirmationButton('Tạm ngưng'));
     await waitFor(() => expect(reads).toBeGreaterThan(1));
-    expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/lock`)[0]?.body).toEqual({
-      reason: 'Kiểm tra hoạt động bất thường',
+    expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/suspend`)[0]?.body).toEqual({
       version: 7,
     });
-    expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/lock`)).toHaveLength(1);
+    expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/suspend`)).toHaveLength(1);
     expect(await screen.findByText('9')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Khóa target@example.com' })[0]).toBeDisabled();
+    expect(screen.getAllByRole('button', { name: 'Tạm ngưng' })[0]).toBeDisabled();
+  });
+  it('reactivates a verified deactivated account with the existing API and current version', async () => {
+    let restored = false;
+    const { user, server } = admin(`/admin/accounts/${id}`, {
+      [`GET /iam/api/admin/accounts/${id}`]: () => {
+        const detail = account(restored ? 8 : 7);
+        return {
+          status: 200,
+          body: {
+            ...detail,
+            account: { ...detail.account, status: restored ? 'ACTIVE' : 'DEACTIVATED' },
+          },
+        };
+      },
+      [`POST /iam/api/admin/accounts/${id}/reactivate`]: () => {
+        restored = true;
+        return { status: 200, body: account(8).account };
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Kích hoạt lại' }));
+    expect(screen.getByText(/Thao tác áp dụng cho target@example.com/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Lý do/)).not.toBeInTheDocument();
+    await user.click(confirmationButton('Kích hoạt lại'));
+    expect(await screen.findByRole('button', { name: 'Tạm ngưng' })).toBeInTheDocument();
+    expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/reactivate`)).toHaveLength(1);
+    expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/reactivate`)[0]?.body).toEqual({
+      version: 7,
+    });
+  });
+  it('deactivates an account with version only and no reason input', async () => {
+    let deactivated = false;
+    const { user, server } = admin(`/admin/accounts/${id}`, {
+      [`GET /iam/api/admin/accounts/${id}`]: () => {
+        const detail = account(deactivated ? 8 : 7);
+        return {
+          status: 200,
+          body: {
+            ...detail,
+            account: { ...detail.account, status: deactivated ? 'DEACTIVATED' : 'ACTIVE' },
+          },
+        };
+      },
+      [`POST /iam/api/admin/accounts/${id}/deactivate`]: () => {
+        deactivated = true;
+        return { status: 200, body: { ...account(8).account, status: 'DEACTIVATED' } };
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Vô hiệu hóa' }));
+    expect(screen.queryByLabelText(/Lý do/)).not.toBeInTheDocument();
+    await user.click(confirmationButton('Vô hiệu hóa'));
+    expect(await screen.findByRole('button', { name: 'Kích hoạt lại' })).toBeInTheDocument();
+    expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/deactivate`)).toHaveLength(1);
+    expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/deactivate`)[0]?.body).toEqual({
+      version: 7,
+    });
   });
   it('keeps SYSTEM role definitions immutable', async () => {
     const { server } = admin(`/admin/access/roles/${id}`, {
@@ -132,7 +209,7 @@ describe('Critical admin governance workflows', () => {
     const c = {
       emailConfigurationId: id,
       notificationProviderId: other,
-      providerCode: 'SMTP',
+      providerCode: 'PLATFORM_SMTP',
       smtpHost: 'smtp.example.com',
       smtpPort: 587,
       securityMode: 'STARTTLS',
@@ -158,7 +235,12 @@ describe('Critical admin governance workflows', () => {
       'GET /notification/api/admin/email-configuration/providers': () => ({
         status: 200,
         body: [
-          { notificationProviderId: other, providerCode: 'SMTP', name: 'SMTP', status: 'ACTIVE' },
+          {
+            notificationProviderId: other,
+            providerCode: 'PLATFORM_SMTP',
+            name: 'SMTP',
+            status: 'ACTIVE',
+          },
         ],
       }),
       'PUT /notification/api/admin/email-configuration': () => ({
@@ -166,14 +248,13 @@ describe('Critical admin governance workflows', () => {
         body: { ...c, version: 6 },
       }),
     });
-    const field = await screen.findByLabelText(/Credential thay thế/);
+    const field = await screen.findByLabelText(/Mật khẩu \/ App Password/);
     expect(field).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() =>
       expect(server.callsTo('PUT /notification/api/admin/email-configuration')).toHaveLength(1),
     );
     expect(server.callsTo('PUT /notification/api/admin/email-configuration')[0]?.body).toEqual({
-      notificationProviderId: other,
       version: 5,
       smtpHost: c.smtpHost,
       smtpPort: 587,
@@ -186,7 +267,7 @@ describe('Critical admin governance workflows', () => {
       replyToEmail: null,
     });
   });
-  it('activates an immutable template version using the current active ID for its locale', async () => {
+  it('activates a system email version against the active version without language selection', async () => {
     const t: EmailTemplate = {
       notificationTemplateId: id,
       code: 'DEMO_NOTICE',
@@ -199,7 +280,6 @@ describe('Critical admin governance workflows', () => {
           templateVersionId: id,
           versionNo: 1,
           channel: 'EMAIL',
-          locale: 'vi',
           subjectTemplate: 'Xin chào',
           bodyTemplate: 'Xin chào {{displayName}}',
           isActive: true,
@@ -210,7 +290,6 @@ describe('Critical admin governance workflows', () => {
           templateVersionId: other,
           versionNo: 2,
           channel: 'EMAIL',
-          locale: 'vi',
           subjectTemplate: 'Phiên bản mới',
           bodyTemplate: '<b>{{displayName}}</b>',
           isActive: false,
@@ -227,8 +306,9 @@ describe('Critical admin governance workflows', () => {
       }),
     });
     expect(await screen.findByText('<b>{{displayName}}</b>')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Kích hoạt phiên bản 2 (vi)' }));
-    await user.click(confirmationButton('Kích hoạt phiên bản 2 (vi)'));
+    expect(screen.queryByLabelText('Locale')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Kích hoạt phiên bản 2' }));
+    await user.click(confirmationButton('Kích hoạt phiên bản 2'));
     await waitFor(() =>
       expect(
         server.callsTo(

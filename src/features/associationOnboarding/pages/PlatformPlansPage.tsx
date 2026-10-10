@@ -22,7 +22,7 @@ export function PlatformPlansPage() {
         title="Gói dịch vụ nền tảng"
         description="Các gói BizConnect dành cho hiệp hội. Giá và quyền lợi của mỗi phiên bản gói được cố định khi phát hành."
         breadcrumbs={[
-          { label: 'Đăng ký hiệp hội', to: onboardingPaths.registrations },
+          { label: 'Hiệp hội được cấp', to: onboardingPaths.registrations },
           { label: 'Gói dịch vụ' },
         ]}
       />
@@ -42,12 +42,7 @@ export function PlatformPlansPage() {
         <Panel flush>
           <EmptyBlock
             title="Chưa có gói dịch vụ nào đang mở"
-            description="Quản trị nền tảng chưa phát hành gói dịch vụ. Bạn vẫn có thể lưu hồ sơ đăng ký nháp và chọn gói sau."
-            action={
-              <Link to={onboardingPaths.newRegistration} className={buttonClassName('outline')}>
-                Tạo hồ sơ nháp
-              </Link>
-            }
+            description="Quản trị nền tảng chưa phát hành gói dịch vụ. Hiệp hội có thể chọn gói khi được phát hành."
           />
         </Panel>
       ) : (

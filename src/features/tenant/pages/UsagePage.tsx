@@ -1,4 +1,7 @@
 import { useCallback } from 'react';
+import { useAuth } from '@/core/auth';
+import { membershipQuotaApi } from '@/features/membership/api/quotaApi';
+import { eventApi } from '@/features/event/api/eventApi';
 import {
   entitlementSourceLabel,
   platformApi,
@@ -93,8 +96,57 @@ function Usage({ tenantId }: { tenantId: string }) {
   );
 }
 
+function CurrentMembershipUsage({ tenantId }: { tenantId: string }) {
+  const load = useCallback(
+    (signal: AbortSignal) => membershipQuotaApi.usage(tenantId, signal),
+    [tenantId],
+  );
+  const resource = useAsyncResource(load);
+  if (resource.status === 'error')
+    return <WorkspaceError error={resource.error} onRetry={resource.reload} />;
+  if (!resource.data) return <LoadingBlock rows={1} />;
+  const d = resource.data;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-body">
+        Hội viên: {number(d.active)} ACTIVE + {number(d.reserved)} chờ thanh toán ={' '}
+        {number(d.usageValue)} /{' '}
+        {d.limitValue === null ? 'Chưa cấu hình giới hạn' : number(d.limitValue)}
+      </p>
+      <p className="text-caption text-fg-secondary">
+        Hồ sơ PENDING_FEE giữ chỗ trước khi phát hành hóa đơn.
+      </p>
+    </div>
+  );
+}
+function CurrentEventUsage({ tenantId }: { tenantId: string }) {
+  const load = useCallback(
+    (signal: AbortSignal) => eventApi.quotaUsage(tenantId, signal),
+    [tenantId],
+  );
+  const resource = useAsyncResource(load);
+  if (resource.status === 'error')
+    return <WorkspaceError error={resource.error} onRetry={resource.reload} />;
+  if (!resource.data) return <LoadingBlock rows={1} />;
+  const d = resource.data;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-body">
+        Sự kiện tháng UTC: {number(d.usageValue)} /{' '}
+        {d.limitValue === null ? 'Chưa cấu hình giới hạn' : number(d.limitValue)}
+      </p>
+      <p className="text-caption text-fg-secondary">
+        Tính mọi sự kiện tạo từ {formatDateTime(d.periodStart)} đến trước{' '}
+        {formatDateTime(d.periodEnd)}, kể cả nháp và đã hủy.
+      </p>
+    </div>
+  );
+}
+
 /** `/association/usage`: effective quotas and the usage snapshots recorded by the platform. */
 export function UsagePage() {
+  const { accessContext } = useAuth();
+  const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
@@ -102,11 +154,20 @@ export function UsagePage() {
         description="Giới hạn theo gói hiện tại và số liệu sử dụng đã được ghi nhận."
       />
       <Alert tone="info">
-        Số liệu sử dụng là các bản ghi đã lưu tại thời điểm đo, không phải số liệu thời gian thực.
+        Mức sử dụng hiện tại được đếm từ Company và Community. Bảng lịch sử bên dưới là các snapshot
+        đã ghi nhận.
       </Alert>
       <WithTenant>
         {(tenantId) => (
           <>
+            {admin ? (
+              <Panel title="Mức sử dụng hiện tại">
+                <div className="flex flex-col gap-4">
+                  <CurrentMembershipUsage tenantId={tenantId} />
+                  <CurrentEventUsage tenantId={tenantId} />
+                </div>
+              </Panel>
+            ) : null}
             <Panel title="Hạn mức hiệu lực">
               <Quotas tenantId={tenantId} />
             </Panel>

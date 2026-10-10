@@ -1,209 +1,92 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Button,
-  ConfirmDialog,
   DataTable,
   EmptyBlock,
   ErrorBlock,
   LoadingBlock,
   PageHeader,
   Panel,
-  SelectField,
   StatusBadge,
-  TextAreaField,
-  TextField,
 } from '@/shared/ui';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatMoney } from '@/shared/utils/formatMoney';
 import { platformApi } from '../api/platformApi';
 import { ActionFeedbackAlert } from '../components/ActionFeedbackAlert';
-import type { CatalogStatus } from '../model/contracts';
-import { catalogStatus } from '../model/labels';
+import { PlanEditorDialog } from '../components/PlanEditorDialog';
+import type { AdminPlan, PlanRequest } from '../model/contracts';
+import { billingPeriodLabel } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
 import { useResourceAction } from '../model/useResourceAction';
 import { platformPaths } from '../platformPaths';
 
-const STATUS_OPTIONS = [
-  { value: 'ACTIVE', label: 'Đang dùng' },
-  { value: 'INACTIVE', label: 'Ngừng dùng' },
-];
-
-interface AdminPlan {
-  planId: string;
-  code: string;
-  name: string;
-  description: string | null;
-  status: CatalogStatus;
-  createdAt: string;
-}
-
-interface PlanForm {
-  code: string;
-  name: string;
-  description: string;
-  status: CatalogStatus;
-}
-
-function PlanDialog({
-  plan,
-  busy,
-  onCancel,
-  onSave,
-}: {
-  plan: AdminPlan | null;
-  busy: boolean;
-  onCancel: () => void;
-  onSave: (form: PlanForm) => Promise<void>;
-}) {
-  const [form, setForm] = useState<PlanForm>({
-    code: plan?.code ?? '',
-    name: plan?.name ?? '',
-    description: plan?.description ?? '',
-    status: plan?.status ?? 'ACTIVE',
-  });
-  const [errors, setErrors] = useState<Partial<Record<keyof PlanForm, string>>>({});
-
-  async function save() {
-    const next: Partial<Record<keyof PlanForm, string>> = {};
-    if (!plan) {
-      if (!form.code.trim()) next.code = 'Vui lòng nhập mã gói.';
-      else if (form.code.trim().length > 80) next.code = 'Mã gói tối đa 80 ký tự.';
-    }
-    if (!form.name.trim()) next.name = 'Vui lòng nhập tên gói.';
-    else if (form.name.trim().length > 150) next.name = 'Tên gói tối đa 150 ký tự.';
-    setErrors(next);
-    if (Object.values(next).some(Boolean)) return;
-    await onSave(form);
-  }
-
-  return (
-    <ConfirmDialog
-      open
-      title={plan ? 'Sửa gói dịch vụ' : 'Thêm gói dịch vụ'}
-      description={
-        plan
-          ? 'Chỉ sửa tên, mô tả và trạng thái của gói. Giá và quyền lợi nằm trong từng phiên bản và không thể sửa.'
-          : 'Sau khi tạo gói, hãy tạo phiên bản đầu tiên để khai báo giá, tính năng và hạn mức.'
-      }
-      confirmLabel={plan ? 'Lưu thay đổi' : 'Tạo gói'}
-      confirmVariant="primary"
-      busy={busy}
-      onCancel={onCancel}
-      onConfirm={() => void save()}
-    >
-      {plan ? (
-        <p className="text-body text-fg-secondary">
-          Mã gói: <span className="font-mono font-semibold text-fg">{plan.code}</span>
-        </p>
-      ) : (
-        <TextField
-          label="Mã gói"
-          name="planCode"
-          required
-          maxLength={80}
-          value={form.code}
-          onChange={(event) => setForm({ ...form, code: event.target.value })}
-          error={errors.code}
-          hint="Không thể đổi sau khi tạo."
-        />
-      )}
-      <TextField
-        label="Tên gói"
-        name="planName"
-        required
-        maxLength={150}
-        value={form.name}
-        onChange={(event) => setForm({ ...form, name: event.target.value })}
-        error={errors.name}
-      />
-      <TextAreaField
-        label="Mô tả"
-        name="planDescription"
-        rows={3}
-        value={form.description}
-        onChange={(event) => setForm({ ...form, description: event.target.value })}
-      />
-      <SelectField
-        label="Trạng thái"
-        name="planStatus"
-        options={STATUS_OPTIONS}
-        value={form.status}
-        onChange={(event) => setForm({ ...form, status: event.target.value as CatalogStatus })}
-        hint="Gói ngừng dùng không còn hiển thị cho người đăng ký mới."
-      />
-    </ConfirmDialog>
-  );
-}
-
-/** `/admin/platform/plans`: plan catalog (versions are managed on each plan page). */
+const loadPlans = (signal: AbortSignal) => platformApi.adminPlans(undefined, signal);
 export function PlansPage() {
-  const [status, setStatus] = useState('');
-  const loader = useCallback(
-    (signal: AbortSignal) =>
-      platformApi.adminPlans((status || undefined) as CatalogStatus | undefined, signal),
-    [status],
-  );
-  const plans = useAsyncResource(loader);
+  const plans = useAsyncResource(loadPlans);
+  const catalog = useAsyncResource(platformApi.catalogCapabilities);
   const action = useResourceAction(plans.reload);
   const [editing, setEditing] = useState<{ plan: AdminPlan | null } | null>(null);
-
-  async function save(form: PlanForm) {
-    const body = {
-      name: form.name.trim(),
-      description: form.description.trim() ? form.description.trim() : null,
-      status: form.status,
-    };
-    const plan = editing?.plan;
+  async function save(body: PlanRequest) {
     const result = await action.execute(
       (signal) =>
-        plan
-          ? platformApi.updatePlan(plan.planId, body, signal)
-          : platformApi.createPlan({ ...body, code: form.code.trim() }, signal),
+        editing?.plan
+          ? platformApi.updatePlan(editing.plan.planId, body, signal)
+          : platformApi.createPlan(body, signal),
       {
-        success: plan ? 'Đã cập nhật gói dịch vụ.' : 'Đã tạo gói dịch vụ.',
-        errors: { conflict: 'Mã gói đã tồn tại hoặc dữ liệu vừa thay đổi.' },
+        success: 'Đã lưu gói dịch vụ.',
+        errors: {
+          conflict:
+            'Cấu hình đã thay đổi hoặc ngày áp dụng không hợp lệ. Hãy đóng form, tải lại gói và kiểm tra trước khi lưu.',
+        },
       },
     );
     if (result !== undefined) setEditing(null);
   }
-
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
-        title="Gói dịch vụ nền tảng"
-        description="Mỗi gói có nhiều phiên bản bất biến; hiệp hội đăng ký theo một phiên bản cụ thể."
-        actions={<Button onClick={() => setEditing({ plan: null })}>Thêm gói</Button>}
-      />
-      <ActionFeedbackAlert feedback={action.feedback} />
-      <Panel
-        title="Danh sách gói"
-        flush
+        title="Gói dịch vụ"
+        description="Quản lý giá, chu kỳ, tính năng và hạn mức trong từng gói."
         actions={
-          <div className="w-48">
-            <SelectField
-              label="Trạng thái"
-              name="planStatusFilter"
-              placeholder="Tất cả"
-              options={STATUS_OPTIONS}
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            />
-          </div>
+          <Button onClick={() => setEditing({ plan: null })} disabled={!catalog.data}>
+            Thêm gói
+          </Button>
         }
-      >
-        {plans.status === 'error' && !plans.data ? (
-          <ErrorBlock
-            error={plans.error}
-            message={platformErrorMessage(plans.error)}
-            onRetry={plans.reload}
-          />
-        ) : !plans.data ? (
-          <LoadingBlock />
-        ) : plans.data.length === 0 ? (
+      />
+      <Panel>
+        <div className="space-y-3 p-5">
+          <h2 className="text-title font-semibold">Chức năng cơ bản trong mọi gói</h2>
+          <p className="text-body text-fg-secondary">
+            Thông tin hiệp hội; nhân sự và phân quyền; tìm kiếm/mời doanh nghiệp; xét duyệt và quản
+            lý hội viên; đơn vị/nhóm hội viên; tin tức/thông báo; quản lý đăng ký gói và thanh toán.
+          </p>
+          <p className="text-caption text-fg-muted">
+            Đây là quyền lợi cơ bản khi gói còn hiệu lực, vẫn áp dụng quyền người dùng và hạn mức
+            hội viên. Khi chưa đăng ký, hiệp hội sử dụng luồng chọn gói/thanh toán để kích hoạt;
+            chưa được mở toàn bộ workspace.
+          </p>
+        </div>
+      </Panel>
+      <ActionFeedbackAlert feedback={action.feedback} />
+      {catalog.status === 'error' ? (
+        <ErrorBlock error={catalog.error} onRetry={catalog.reload} />
+      ) : null}
+      <Panel flush>
+        {!plans.data ? (
+          plans.status === 'error' ? (
+            <ErrorBlock
+              error={plans.error}
+              message={platformErrorMessage(plans.error)}
+              onRetry={plans.reload}
+            />
+          ) : (
+            <LoadingBlock />
+          )
+        ) : !plans.data.length ? (
           <EmptyBlock
-            title="Chưa có gói dịch vụ nào"
-            description="Tạo gói rồi phát hành phiên bản đầu tiên để hiệp hội có thể đăng ký."
+            title="Chưa có gói dịch vụ"
+            description="Thêm gói và cấu hình đầy đủ quyền lợi trong một lần lưu."
           />
         ) : (
           <DataTable<AdminPlan>
@@ -214,31 +97,58 @@ export function PlansPage() {
               {
                 header: 'Gói',
                 cell: (row) => (
-                  <div>
-                    <Link
-                      to={platformPaths.plan(row.planId)}
-                      className="font-semibold text-primary hover:underline"
-                    >
-                      {row.name}
-                    </Link>
-                    <p className="font-mono text-caption text-fg-muted">{row.code}</p>
-                  </div>
+                  <Link
+                    to={platformPaths.plan(row.planId)}
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    {row.name}
+                  </Link>
                 ),
               },
               {
-                header: 'Tạo lúc',
-                hideOnMobile: true,
-                cell: (row) => formatDateTime(row.createdAt),
+                header: 'Giá / chu kỳ',
+                cell: (row) =>
+                  row.configuration
+                    ? `${formatMoney(row.configuration.priceAmount)} / ${billingPeriodLabel(row.configuration.billingPeriod).toLowerCase()}`
+                    : 'Chưa cấu hình',
+              },
+              {
+                header: 'Quyền lợi',
+                cell: (row) =>
+                  (row.configuration
+                    ? [
+                        ...(catalog.data?.features.filter((f) => f.isCore).map((f) => f.name) ??
+                          []),
+                        ...row.configuration.features
+                          .filter(
+                            (f) => !catalog.data?.features.find((c) => c.code === f.code)?.isCore,
+                          )
+                          .map(
+                            (f) =>
+                              catalog.data?.features.find((c) => c.code === f.code)?.name ?? f.name,
+                          ),
+                      ]
+                    : []
+                  ).join(', ') || 'Chưa cấu hình',
               },
               {
                 header: 'Trạng thái',
-                cell: (row) => <StatusBadge {...catalogStatus(row.status)} />,
+                cell: (row) => (
+                  <StatusBadge
+                    label={row.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}
+                    tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}
+                  />
+                ),
               },
               {
                 header: 'Thao tác',
                 align: 'right',
                 cell: (row) => (
-                  <Button variant="ghost" onClick={() => setEditing({ plan: row })}>
+                  <Button
+                    variant="ghost"
+                    disabled={!catalog.data}
+                    onClick={() => setEditing({ plan: row })}
+                  >
                     Sửa
                   </Button>
                 ),
@@ -247,12 +157,13 @@ export function PlansPage() {
           />
         )}
       </Panel>
-      {editing ? (
-        <PlanDialog
+      {editing && catalog.data ? (
+        <PlanEditorDialog
           plan={editing.plan}
+          catalog={catalog.data}
           busy={action.pending}
-          onCancel={() => setEditing(null)}
           onSave={save}
+          onCancel={() => setEditing(null)}
         />
       ) : null}
     </div>

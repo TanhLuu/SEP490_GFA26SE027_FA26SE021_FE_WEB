@@ -3,7 +3,7 @@ import type { RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
 import { accountAdministrationRoutes } from '@/features/adminAccounts/routes';
-import { accessGovernanceRoutes } from '@/features/accessControl/routes';
+import { accessGovernanceRoutes, associationAssignmentRoutes } from '@/features/accessControl/routes';
 import { GovernanceLayout } from '@/features/accessControl/components/GovernanceLayout';
 import { staffInvitationRoutes } from '@/features/staffInvitations/routes';
 import { notificationAdministrationRoutes } from '@/features/notificationAdmin/routes';
@@ -73,7 +73,6 @@ const superAdminRoutes: RouteObject[] = [
     children: [
       ...accountAdministrationRoutes,
       ...accessGovernanceRoutes,
-      ...staffInvitationRoutes,
       ...notificationAdministrationRoutes,
       ...financeOperationsRoutes,
       ...insightsAdminRoutes,
@@ -90,6 +89,8 @@ const associationRoutes: RouteObject[] = [
     element: <ScopeGate type="TENANT" />,
     children: [
       ...tenantWorkspaceRoutes,
+      ...staffInvitationRoutes,
+      ...associationAssignmentRoutes,
       ...membershipAssociationRoutes,
       ...paymentAssociationRoutes,
       {
@@ -149,7 +150,7 @@ export const appRoutes: RouteObject[] = [
           ...companyPublicRoutes,
           {
             element: <RequireAuth />,
-            children: [...accountRoutes, ...associationOnboardingRoutes, ...companyApplicantRoutes],
+            children: [...associationOnboardingRoutes, ...companyApplicantRoutes],
           },
           { path: '*', element: <NotFoundPage /> },
         ],
@@ -157,6 +158,7 @@ export const appRoutes: RouteObject[] = [
       {
         element: <RequireAuth />,
         children: [
+          ...accountRoutes,
           applicationArea('SUPER_ADMIN', <SuperAdminLayout />, superAdminRoutes),
           applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />, associationRoutes),
           applicationArea('BUSINESS_OWNER', <BusinessLayout />, businessRoutes),

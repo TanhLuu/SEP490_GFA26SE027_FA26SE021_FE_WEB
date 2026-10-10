@@ -1,6 +1,8 @@
 import { apiRequest, platformTenantPath, type ApiRequestOptions } from '@/core/api';
 import type {
   AddDocumentRequest,
+  AdminPlan,
+  ImplementedCatalog,
   ApprovalResult,
   AssociationRegistration,
   AssociationRegistrationListItem,
@@ -56,6 +58,54 @@ export interface PageQuery {
  * service from live IAM authority; the tenant scope is always the `{tenantId}` path segment.
  */
 export const platformApi = {
+  catalogCapabilities(signal?: AbortSignal) {
+    return call<ImplementedCatalog>('/api/admin/platform/catalog-capabilities', { signal });
+  },
+  adminPlanDetail(planId: string, signal?: AbortSignal) {
+    return call<PlatformPlanDetail>(`/api/admin/platform/plans/${id(planId)}`, { signal });
+  },
+  deleteFeature(featureId: string, signal?: AbortSignal) {
+    return call<undefined>(`/api/admin/platform/features/${id(featureId)}`, {
+      method: 'DELETE',
+      signal,
+    });
+  },
+  deleteQuota(quotaId: string, signal?: AbortSignal) {
+    return call<undefined>(`/api/admin/platform/quotas/${id(quotaId)}`, {
+      method: 'DELETE',
+      signal,
+    });
+  },
+  createManagedTenant(
+    body: {
+      clientRequestId: string;
+      legalName: string;
+      shortName: string | null;
+      contactEmail: string;
+      contactPhone: string | null;
+      addressText: string | null;
+      administratorEmail: string;
+      administratorName: string;
+    },
+    signal?: AbortSignal,
+  ) {
+    return call<{
+      tenantId: string;
+      registrationId: string;
+      administratorAccountId: string;
+      emailAccepted: boolean;
+    }>('/api/admin/tenants', { method: 'POST', body, signal });
+  },
+  selectInitialPlan(registrationId: string, planVersionId: string, signal?: AbortSignal) {
+    return call<{ subscriptionId: string }>(
+      `/api/association-registrations/${id(registrationId)}/select-plan`,
+      {
+        method: 'POST',
+        body: { planVersionId },
+        signal,
+      },
+    );
+  },
   // ---- Plans (any verified account) ----
   listPlans(signal?: AbortSignal) {
     return call<PlatformPlanListItem[]>('/api/platform/plans', { signal });
@@ -187,22 +237,13 @@ export const platformApi = {
 
   // ---- SUPER_ADMIN: catalog ----
   adminPlans(status: CatalogStatus | undefined, signal?: AbortSignal) {
-    return call<
-      {
-        planId: string;
-        code: string;
-        name: string;
-        description: string | null;
-        status: CatalogStatus;
-        createdAt: string;
-      }[]
-    >('/api/admin/platform/plans', { query: { status }, signal });
+    return call<AdminPlan[]>('/api/admin/platform/plans', { query: { status }, signal });
   },
   createPlan(body: PlanRequest, signal?: AbortSignal) {
-    return call<unknown>('/api/admin/platform/plans', { method: 'POST', body, signal });
+    return call<AdminPlan>('/api/admin/platform/plans', { method: 'POST', body, signal });
   },
   updatePlan(planId: string, body: PlanRequest, signal?: AbortSignal) {
-    return call<unknown>(`/api/admin/platform/plans/${id(planId)}`, {
+    return call<AdminPlan>(`/api/admin/platform/plans/${id(planId)}`, {
       method: 'PUT',
       body,
       signal,

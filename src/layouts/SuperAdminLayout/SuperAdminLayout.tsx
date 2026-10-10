@@ -23,11 +23,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   {
     label: 'Gói dịch vụ',
     icon: 'platform',
-    items: [
-      { to: platformPaths.plans, label: 'Gói' },
-      { to: platformPaths.features, label: 'Tính năng' },
-      { to: platformPaths.quotas, label: 'Hạn mức' },
-    ],
+    items: [{ to: platformPaths.plans, label: 'Gói' }],
   },
   {
     label: 'Doanh nghiệp',
@@ -41,8 +37,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/admin/accounts', label: 'Tài khoản' },
       { to: '/admin/access/roles', label: 'Vai trò' },
       { to: '/admin/access/permissions', label: 'Danh mục quyền' },
-      { to: '/admin/access/assignments', label: 'Gán quyền' },
-      { to: '/admin/access/invitations', label: 'Mời nhân sự' },
     ],
   },
   {
@@ -59,6 +53,15 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: '/admin/finance/reconciliation', label: 'Đối soát' },
       { to: '/admin/finance/delivery', label: 'Khôi phục sự kiện' },
+    ],
+  },
+  {
+    label: 'Quản trị AI',
+    icon: 'platform',
+    items: [
+      { to: '/admin/ai/providers', label: 'Provider' },
+      { to: '/admin/ai/models', label: 'Model' },
+      { to: '/admin/ai/tenants', label: 'Cấu hình và token hiệp hội' },
     ],
   },
   {

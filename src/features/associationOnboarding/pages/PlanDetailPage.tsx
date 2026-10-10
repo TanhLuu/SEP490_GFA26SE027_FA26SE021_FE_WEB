@@ -44,10 +44,6 @@ function VersionCard({ version }: { version: PlanVersionDetail }) {
               {version.features.map((feature) => (
                 <li key={feature.featureId} className="flex items-center justify-between gap-3">
                   <span className="text-body text-fg">{feature.name}</span>
-                  <StatusBadge
-                    label={feature.isEnabled ? 'Bao gồm' : 'Không bao gồm'}
-                    tone={feature.isEnabled ? 'success' : 'neutral'}
-                  />
                 </li>
               ))}
             </ul>
@@ -73,11 +69,8 @@ function VersionCard({ version }: { version: PlanVersionDetail }) {
       </div>
       {selectable ? (
         <div>
-          <Link
-            to={`${onboardingPaths.newRegistration}?planVersionId=${encodeURIComponent(version.planVersionId)}`}
-            className={buttonClassName('primary')}
-          >
-            Đăng ký hiệp hội với phiên bản này
+          <Link to={onboardingPaths.registrations} className={buttonClassName('primary')}>
+            Chọn gói cho hiệp hội được cấp
           </Link>
         </div>
       ) : null}

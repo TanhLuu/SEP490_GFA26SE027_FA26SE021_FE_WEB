@@ -124,6 +124,7 @@ export function settingValueTypeLabel(value: string): string {
 
 /** `source` of an effective feature/quota: plan baseline or a SUPER_ADMIN override. */
 export function entitlementSourceLabel(source: string): string {
+  if (source === 'BASIC') return 'Quyền cơ bản';
   if (source === 'PLAN') return 'Theo gói';
   if (source === 'OVERRIDE') return 'Điều chỉnh riêng';
   return source;

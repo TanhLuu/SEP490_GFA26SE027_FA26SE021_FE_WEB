@@ -2,6 +2,14 @@
 
 SYSTEM roles stay SUPER_ADMIN (PLATFORM), ASSOCIATION_ADMIN (TENANT), BUSINESS_OWNER (COMPANY). IAM lists all three at PLATFORM for Super Admin and forbids all SYSTEM definition mutations. Association CUSTOM management stays TENANT/UNIT.
 
+## Business registration review and resubmission
+
+Public IAM registration creates only an account pending email verification; it does not create a Company or grant BUSINESS_OWNER. Verified applicants enter Company data at `/business-registration`. SA alone creates associations at `/admin/tenants/new`.
+
+Existing POST `/api/business-registrations/{id}/resubmit` accepts `{version}` from both NEED_MORE_INFO and REJECTED. The same owned registration/Company is reused. PUT edits and document uploads are available in DRAFT, NEED_MORE_INFO and REJECTED. Resubmission requires a meaningful Company field edit or an uploaded document after the latest return decision; unchanged submissions return 400 `REGISTRATION_SUPPLEMENT_REQUIRED`. Saving identical Company fields does not qualify. Required binary evidence still applies.
+
+SA request-more-info/reject still require `{version,reason}`. Reasons remain in history; rejection also sets decisionReason. Resubmission clears the current decision/reviewer fields, preserving history and the initial submittedAt. Company remains PENDING_VERIFICATION until SA approval, then ACTIVE; IAM asynchronously grants BUSINESS_OWNER. An approved Company can hold independent memberships in multiple tenants. No new API, DTO fields or database migration.
+
 ## Binary evidence
 
 Business registration requires documentType `BUSINESS_REGISTRATION_CERTIFICATE` at submit and approve. Both transitions re-read stored binary and verify checksum. Membership submit/approve revalidate snapshot INFORMATION and DOCUMENT requirements and stored binaries.

@@ -26,17 +26,20 @@ export function RecoveryCodesPanel({ codes, onContinue, continuing }: RecoveryCo
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-3">
       <Alert tone="warning" title="Lưu mã khôi phục ngay bây giờ">
         Mỗi mã dùng được một lần khi bạn không truy cập được ứng dụng xác thực. Các mã này sẽ không
         được hiển thị lại.
       </Alert>
       <ol
         aria-label="Mã khôi phục"
-        className="grid grid-cols-1 gap-2 rounded-none border border-[#E2E7ED] bg-[#F8F9FA] p-4 font-mono text-xs sm:grid-cols-2 text-[#0F1D30]"
+        className="grid min-w-0 grid-cols-2 gap-2 rounded-md border border-border bg-subtle p-3 font-mono text-sm text-fg"
       >
         {codes.map((code) => (
-          <li key={code} className="select-all">
+          <li
+            key={code}
+            className="min-w-0 break-all rounded-sm border border-border bg-surface px-2 py-1.5 select-all"
+          >
             {code}
           </li>
         ))}
@@ -57,7 +60,7 @@ export function RecoveryCodesPanel({ codes, onContinue, continuing }: RecoveryCo
           type="checkbox"
           checked={acknowledged}
           onChange={(event) => setAcknowledged(event.target.checked)}
-          className="mt-1 h-4 w-4 rounded-none accent-[#1A56DB]"
+          className="mt-1 h-4 w-4 rounded-none accent-primary"
         />
         <label htmlFor={checkboxId} className="text-body text-fg">
           Tôi đã lưu các mã khôi phục ở nơi an toàn.

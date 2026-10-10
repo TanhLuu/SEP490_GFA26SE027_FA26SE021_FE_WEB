@@ -1,4 +1,5 @@
 import { apiRequest, iamPath } from '@/core/api';
+import { AppError } from '@/core/errors';
 import type { AccountProfileDto } from '@/core/auth';
 import type {
   DeviceDto,
@@ -97,13 +98,23 @@ export const accountApi = {
     });
   },
 
-  /** Requires recent MFA. IAM also ends the account's other sessions. */
-  regenerateRecoveryCodes(currentPassword: string, signal?: AbortSignal) {
-    return authed<MfaRecoveryDto>(`${MFA}/recovery-codes/regenerate`, {
+  /** Requires recent MFA. Returns the new recovery codes once. */
+  async regenerateRecoveryCodes(currentPassword: string, signal?: AbortSignal) {
+    const result = await authed<MfaRecoveryDto>(`${MFA}/recovery-codes/regenerate`, {
       method: 'POST',
       body: { currentPassword },
       signal,
     });
+    if (
+      !result ||
+      !Array.isArray(result.recoveryCodes) ||
+      result.recoveryCodes.length === 0 ||
+      result.recoveryCodes.some((code) => typeof code !== 'string' || !code.trim())
+    ) {
+      // A successful status without the one-time codes cannot be presented as a successful flow.
+      throw new AppError({ category: 'unexpected', code: 'RECOVERY_CODES_MISSING' });
+    }
+    return result;
   },
 
   /** 204. Refreshes "recent MFA" for this session after MFA_REAUTHENTICATION_REQUIRED. */

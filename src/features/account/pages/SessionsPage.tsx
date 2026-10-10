@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuthSession } from '@/core/auth';
 import { normalizeError, type AppError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -69,6 +69,29 @@ export function SessionsPage() {
   const session = useAuthSession();
   const sessions = useAsyncResource(loadSessions);
   const devices = useAsyncResource(loadDevices);
+  const [now, setNow] = useState(Date.now);
+  const reloadSessions = sessions.reload;
+  const reloadDevices = devices.reload;
+  useEffect(() => {
+    // Refresh when returning to this screen, without background HTTP polling that would
+    // keep an otherwise idle IAM session alive. Local expiry is re-evaluated every second.
+    let lastRefresh = 0;
+    function refreshVisible() {
+      if (document.visibilityState === 'hidden' || Date.now() - lastRefresh < 1_000) return;
+      lastRefresh = Date.now();
+      setNow(Date.now());
+      reloadSessions();
+      reloadDevices();
+    }
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    window.addEventListener('focus', refreshVisible);
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshVisible);
+      document.removeEventListener('visibilitychange', refreshVisible);
+    };
+  }, [reloadSessions, reloadDevices]);
   const [pending, setPending] = useState<PendingRevoke | null>(null);
   const [actionError, setActionError] = useState<AppError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -81,7 +104,7 @@ export function SessionsPage() {
       : accountApi.revokeDevice(target.item.deviceId, signal),
   );
 
-  const sessionList = sessions.data ? activeSessions(sessions.data) : [];
+  const sessionList = sessions.data ? activeSessions(sessions.data, now) : [];
   const deviceList = devices.data ? activeDevices(devices.data) : [];
   const currentDeviceId = sessionList.find((item) => item.isCurrent)?.deviceId ?? null;
 
@@ -123,11 +146,14 @@ export function SessionsPage() {
       <SettingsCard
         icon="device"
         title="Phiên đăng nhập đang hoạt động"
-        description="Các trình duyệt và ứng dụng đang đăng nhập bằng tài khoản của bạn."
+        description="Các phiên đã đăng nhập, chưa bị thu hồi và chưa hết hạn. Đây không phải trạng thái đang online; hoạt động gần nhất được IAM cập nhật theo chu kỳ."
         action={
           <Button
             variant="ghost"
-            onClick={sessions.reload}
+            onClick={() => {
+              sessions.reload();
+              devices.reload();
+            }}
             disabled={sessions.status === 'loading'}
           >
             <Icon name="refresh" className="h-4 w-4" />
@@ -135,9 +161,10 @@ export function SessionsPage() {
           </Button>
         }
       >
-        {sessions.status === 'error' && !sessions.data ? (
+        {sessions.status === 'error' ? (
           <LoadError error={sessions.error} onRetry={sessions.reload} />
-        ) : !sessions.data ? (
+        ) : null}
+        {!sessions.data && sessions.status === 'error' ? null : !sessions.data ? (
           <LoadingRow label="Đang tải phiên đăng nhập…" />
         ) : sessionList.length === 0 ? (
           <p className="text-body text-fg-secondary">
@@ -189,11 +216,12 @@ export function SessionsPage() {
       <SettingsCard
         icon="smartphone"
         title="Thiết bị đã ghi nhận"
-        description="Thiết bị chỉ được ghi nhận khi ứng dụng gửi định danh thiết bị lúc đăng nhập. Thu hồi một thiết bị sẽ kết thúc mọi phiên của thiết bị đó."
+        description="Các trình duyệt/ứng dụng đã ghi nhận và chưa bị thu hồi, kể cả khi đã đăng xuất. Mỗi hồ sơ trình duyệt được tính riêng; đây không phải danh sách thiết bị đang online. Những lần đăng nhập Web cũ chưa gửi định danh sẽ không có thiết bị."
       >
-        {devices.status === 'error' && !devices.data ? (
+        {devices.status === 'error' ? (
           <LoadError error={devices.error} onRetry={devices.reload} />
-        ) : !devices.data ? (
+        ) : null}
+        {!devices.data && devices.status === 'error' ? null : !devices.data ? (
           <LoadingRow label="Đang tải thiết bị…" />
         ) : deviceList.length === 0 ? (
           <p className="text-body text-fg-secondary">Chưa có thiết bị nào được ghi nhận.</p>

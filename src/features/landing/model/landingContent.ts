@@ -154,8 +154,8 @@ export const B2B_STEPS = [
 
 export const HOW_IT_WORKS = {
   association: [
-    'Đăng ký tài khoản và gửi hồ sơ đăng ký Hiệp hội.',
-    'Hoàn tất quy trình xét duyệt và kích hoạt Hiệp hội.',
+    'Super Admin tạo Hiệp hội và cấp tài khoản quản trị qua email.',
+    'Quản trị Hiệp hội đăng ký gói và hoàn tất thanh toán để kích hoạt.',
     'Thiết lập thông tin, quản lý hội viên và tổ chức các hoạt động.',
     'Kết nối các doanh nghiệp, phát triển cộng đồng và thúc đẩy xúc tiến thương mại.',
   ],

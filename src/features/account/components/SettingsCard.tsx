@@ -16,7 +16,7 @@ export function SettingsCard({ icon, title, description, action, children }: Set
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-5 shadow-card sm:p-6"
+      className="flex min-w-0 w-full flex-col gap-5 rounded-xl border border-border bg-surface p-5 shadow-card sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
