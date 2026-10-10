@@ -35,8 +35,18 @@ export async function errorFromResponse(response: Response): Promise<AppError> {
     const body: unknown = await response.json();
     if (body !== null && typeof body === 'object') {
       const record = body as Record<string, unknown>;
-      code = readString(record, 'code');
-      correlationId = readString(record, 'correlationId') ?? correlationId;
+      code =
+        readString(record, 'code') ??
+        (typeof record.extensions === 'object' && record.extensions !== null
+          ? readString(record.extensions as Record<string, unknown>, 'code')
+          : undefined) ??
+        readString(record, 'title');
+      correlationId =
+        readString(record, 'correlationId') ??
+        (typeof record.extensions === 'object' && record.extensions !== null
+          ? readString(record.extensions as Record<string, unknown>, 'correlationId')
+          : undefined) ??
+        correlationId;
     }
   } catch {
     // Non-JSON error bodies (routing/infrastructure failures) fall back to the HTTP status.

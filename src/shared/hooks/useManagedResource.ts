@@ -24,9 +24,10 @@ export function useManagedResource<T>(loader: (signal: AbortSignal) => Promise<T
       replayOnUnauthorized: false,
     }),
   );
-  const writable = resource.status === 'success' && !action.pending && !mutationError;
+  const writable = resource.status === 'success' && !action.pending && mutationError?.status !== 409;
   async function mutate(path: string, options: ApiRequestOptions, message = 'Đã lưu thay đổi.') {
     if (!writable) return { status: 'skipped' } as const;
+    setMutationError(null);
     setNotice(null);
     const result = await action.run(path, options);
     if (result.status === 'success') {

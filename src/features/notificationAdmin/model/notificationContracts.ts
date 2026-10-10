@@ -60,13 +60,17 @@ export interface EmailTemplate {
   versions: TemplateVersion[];
 }
 export const smtpFields: FormField[] = [
-  { key: 'smtpHost', label: 'SMTP host', required: true, max: 255 },
-  { key: 'smtpPort', label: 'SMTP port', kind: 'number', required: true, min: 1, maxValue: 65535 },
+  { key: 'smtpHost', label: 'SMTP Host', required: true, max: 255 },
+  { key: 'smtpPort', label: 'SMTP Port', kind: 'number', required: true, min: 1, maxValue: 65535 },
   {
     key: 'securityMode',
     label: 'Bảo mật kết nối',
     required: true,
-    options: { NONE: 'NONE', SSL_TLS: 'SSL/TLS', STARTTLS: 'STARTTLS' },
+    options: {
+      NONE: 'Không bảo mật',
+      STARTTLS: 'STARTTLS',
+      SSL_TLS: 'SSL/TLS',
+    },
   },
   {
     key: 'authType',
@@ -75,24 +79,23 @@ export const smtpFields: FormField[] = [
     options: {
       NONE: 'Không xác thực',
       USER_PASSWORD: 'Username/password',
-      APP_PASSWORD: 'App password',
-      OAUTH2: 'OAuth2 credential',
+      APP_PASSWORD: 'App Password',
     },
   },
   { key: 'username', label: 'Username', max: 320 },
   {
     key: 'credential',
-    label: 'Credential thay thế (để trống để giữ giá trị đã lưu)',
+    label: 'Mật khẩu / App Password',
+    hint: 'Để trống nếu không muốn thay đổi mật khẩu đã lưu.',
     kind: 'password',
+    passwordToggle: true,
     max: 4096,
     validate: (v) =>
-      !v.trim() || /^[*•●]+$/.test(v)
-        ? 'Nhập credential mới, không nhập chuỗi che dấu.'
-        : undefined,
+      /^[*•●]+$/.test(v) ? 'Nhập mật khẩu mới, không nhập chuỗi che dấu.' : undefined,
   },
   { key: 'fromEmail', label: 'Email gửi', kind: 'email', required: true, max: 320 },
   { key: 'fromDisplayName', label: 'Tên người gửi', required: true, max: 150 },
-  { key: 'replyToEmail', label: 'Reply-to email', kind: 'email', max: 320 },
+  { key: 'replyToEmail', label: 'Reply-To Email', kind: 'email', max: 320 },
 ];
 export const templateFields: FormField[] = [
   {
@@ -132,13 +135,44 @@ export function validateTemplate(
   return undefined;
 }
 const messages: Record<string, string> = {
-  EMAIL_CREDENTIAL_REQUIRED: 'Cấu hình cần username và credential.',
-  EMAIL_CONFIGURATION_INVALID: 'Kiểm tra host, port, địa chỉ email và credential.',
-  EMAIL_PROVIDER_INVALID: 'Provider email không hợp lệ.',
+  EMAIL_CREDENTIAL_REQUIRED: 'Cấu hình cần username và mật khẩu / App Password.',
+  EMAIL_CONFIGURATION_INVALID: 'Kiểm tra host, port, địa chỉ email và mật khẩu / App Password.',
+  EMAIL_PROVIDER_INVALID: 'Cấu hình SMTP không hợp lệ.',
   TEMPLATE_PLACEHOLDER_INVALID: 'Placeholder không phù hợp mẫu này.',
   EMAIL_TEMPLATE_INVALID: 'Nội dung hoặc locale của mẫu chưa hợp lệ.',
   IAM_IDENTITY_UNAVAILABLE:
     'Notification chưa xác minh được quyền qua IAM. Thử lại khi kết nối sẵn sàng.',
-  CONCURRENCY_CONFLICT: 'Cấu hình hoặc phiên bản đang hoạt động đã thay đổi.',
+  CONCURRENCY_CONFLICT:
+    'Cấu hình hoặc phiên bản đang hoạt động đã thay đổi. Vui lòng tải lại và thử lại.',
+  INVALID_REQUEST:
+    'Thông tin cấu hình chưa hợp lệ. Vui lòng kiểm tra lại host, port, email hoặc xác thực.',
+  EMAIL_CONFIGURATION_NOT_FOUND: 'Chưa có cấu hình email nào được lưu.',
+  EMAIL_TEMPLATE_NOT_FOUND: 'Không tìm thấy mẫu email được yêu cầu.',
+  EMAIL_TEMPLATE_VERSION_NOT_FOUND: 'Không tìm thấy phiên bản mẫu email được yêu cầu.',
+  CREDENTIAL_ENCRYPTION_UNAVAILABLE:
+    'Dịch vụ mã hóa thông tin tạm thời không khả dụng. Vui lòng liên hệ quản trị viên.',
 };
-export const notificationError = (e: AppError) => messages[e.code ?? ''] ?? getErrorMessage(e);
+export const notificationError = (e: AppError): string => {
+  if (e.code && messages[e.code]) {
+    return messages[e.code]!;
+  }
+  if (e.status === 400) {
+    return 'Thông tin yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại.';
+  }
+  if (e.status === 404) {
+    return 'Không tìm thấy tài nguyên yêu cầu.';
+  }
+  if (e.status === 409) {
+    return (
+      messages.CONCURRENCY_CONFLICT ??
+      'Cấu hình hoặc phiên bản đang hoạt động đã thay đổi. Vui lòng tải lại và thử lại.'
+    );
+  }
+  if (e.status === 429) {
+    return 'Thao tác quá nhanh hoặc vượt quá tần suất kiểm tra. Vui lòng thử lại sau ít phút.';
+  }
+  if (e.status === 503) {
+    return 'Dịch vụ tạm thời không khả dụng (kết nối IAM, mã hóa hoặc SMTP). Vui lòng thử lại sau.';
+  }
+  return getErrorMessage(e) ?? 'Đã xảy ra lỗi.';
+};

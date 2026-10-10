@@ -14,20 +14,16 @@ import {
   smtpFields,
   notificationError,
   type ConfigurationState,
-  type Provider,
   type ValidationResult,
 } from '../model/notificationContracts';
 const base = `${NOTIFICATION_ADMIN}/email-configuration`;
 export function EmailConfigurationPage() {
-  const resource = useManagedResource(async (signal) => {
-    const [state, providers] = await Promise.all([
-      apiRequest<ConfigurationState>(base, { authenticated: true, signal }),
-      apiRequest<Provider[]>(`${base}/providers`, { authenticated: true, signal }),
-    ]);
-    return { state, providers };
-  });
+  const resource = useManagedResource((signal) =>
+    apiRequest<ConfigurationState>(base, { authenticated: true, signal }),
+  );
   const [validation, setValidation] = useState<ValidationResult>();
-  const c = resource.data?.state.configuration;
+  const [formDirty, setFormDirty] = useState(false);
+  const c = resource.data?.configuration;
   return (
     <div className="space-y-5">
       <h1 className="text-h1 font-bold">Cấu hình email</h1>
@@ -38,17 +34,16 @@ export function EmailConfigurationPage() {
       </Alert>
       {resource.data ? (
         <>
-          <Panel title={c ? 'Cấu hình hiện tại' : 'Chưa cấu hình email'}>
+          <Panel title={c ? 'Đã cấu hình' : 'Chưa cấu hình email'}>
             {c ? (
               <Facts
                 values={{
-                  Provider: c.providerCode,
                   Host: c.smtpHost,
                   Port: c.smtpPort,
                   'Bảo mật': c.securityMode,
                   'Xác thực': c.authType,
                   Username: c.username,
-                  'Đã có credential': c.credentialConfigured,
+                  'Đã lưu mật khẩu': c.credentialConfigured,
                   'Email gửi': c.fromEmail,
                   'Tên gửi': c.fromDisplayName,
                   'Reply-to': c.replyToEmail,
@@ -59,56 +54,82 @@ export function EmailConfigurationPage() {
                 }}
               />
             ) : (
-              <p>Chọn provider và nhập cấu hình trước khi kích hoạt.</p>
+              <p>Nhập cấu hình SMTP trước khi kích hoạt.</p>
             )}
             <DataForm
-              key={c ? `${c.emailConfigurationId}.${c.version}` : 'new'}
-              fields={[
-                {
-                  key: 'notificationProviderId',
-                  label: 'Provider email',
-                  required: true,
-                  options: Object.fromEntries(
-                    resource.data.providers.map((p) => [
-                      p.notificationProviderId,
-                      `${p.name} (${p.status})`,
-                    ]),
-                  ),
-                },
-                ...smtpFields,
-              ]}
+              key={c ? `global-smtp-${c.version}` : 'global-smtp-new'}
+              fields={smtpFields}
+              preservePasswordsOnFailure
+              onDirtyChange={setFormDirty}
               initial={
                 c
-                  ? { ...c }
-                  : { smtpPort: 587, securityMode: 'STARTTLS', authType: 'USER_PASSWORD' }
+                  ? { ...c, credential: '' }
+                  : {
+                      smtpPort: 587,
+                      securityMode: 'STARTTLS',
+                      authType: 'USER_PASSWORD',
+                      credential: '',
+                    }
               }
               busy={!resource.writable}
-              validate={(v) =>
-                v.authType === 'NONE' && (v.username || v.credential || c?.credentialConfigured)
-                  ? 'NONE không cho phép username/credential. Backend chưa có thao tác xóa credential đã lưu.'
-                  : v.authType !== 'NONE' &&
-                      (!v.username || (!v.credential && !c?.credentialConfigured))
-                    ? 'Nhập username và credential cho cấu hình xác thực.'
-                    : undefined
-              }
+              validate={(v) => {
+                if (v.authType !== 'NONE') {
+                  if (!v.username || !String(v.username).trim()) {
+                    return 'Nhập username cho cấu hình xác thực.';
+                  }
+                  const hasPassword = typeof v.credential === 'string' && v.credential.length > 0;
+                  const isConfigured = !!c?.credentialConfigured;
+                  if (!isConfigured && !hasPassword) {
+                    return 'Nhập mật khẩu / App Password cho cấu hình mới.';
+                  }
+                }
+                return undefined;
+              }}
               onSave={async (v) => {
                 setValidation(undefined);
-                return (
-                  (
-                    await resource.mutate(
-                      base,
-                      { method: 'PUT', body: { ...v, version: c?.version ?? null } },
-                      'Đã lưu cấu hình email; chưa xác minh giao thư.',
-                    )
-                  ).status === 'success'
+                const outcome = await resource.mutate(
+                  base,
+                  {
+                    method: 'PUT',
+                    body: {
+                      version: c?.version ?? null,
+                      smtpHost: typeof v.smtpHost === 'string' ? v.smtpHost.trim() : v.smtpHost,
+                      smtpPort: Number(v.smtpPort),
+                      securityMode: v.securityMode,
+                      authType: v.authType,
+                      username:
+                        v.authType === 'NONE'
+                          ? null
+                          : v.username && String(v.username).trim()
+                            ? String(v.username).trim()
+                            : null,
+                      credential:
+                        v.authType === 'NONE'
+                          ? null
+                          : typeof v.credential === 'string' && v.credential.length > 0
+                            ? v.credential
+                            : null,
+                      fromEmail: typeof v.fromEmail === 'string' ? v.fromEmail.trim() : v.fromEmail,
+                      fromDisplayName:
+                        typeof v.fromDisplayName === 'string'
+                          ? v.fromDisplayName.trim()
+                          : v.fromDisplayName,
+                      replyToEmail:
+                        typeof v.replyToEmail === 'string' && v.replyToEmail.trim() !== ''
+                          ? v.replyToEmail.trim()
+                          : null,
+                    },
+                  },
+                  'Đã lưu cấu hình email; chưa xác minh giao thư.',
                 );
+                return outcome.status === 'success';
               }}
             />
           </Panel>
           {c ? (
             <div className="flex flex-wrap gap-3">
               <ConfirmOperation
-                title={c.status === 'ACTIVE' ? 'Ngừng cấu hình email' : 'Kích hoạt cấu hình email'}
+                title={c.status === 'ACTIVE' ? 'Vô hiệu hóa' : 'Kích hoạt'}
                 disabled={!resource.writable}
                 busy={resource.busy}
                 onConfirm={async () => {
@@ -125,11 +146,12 @@ export function EmailConfigurationPage() {
                 }}
               />
               <ConfirmOperation
-                title="Kiểm tra kết nối SMTP"
-                disabled={!resource.writable}
+                title="Kiểm tra kết nối"
+                disabled={!resource.writable || formDirty}
                 busy={resource.busy}
-                description="Backend kết nối và xác thực SMTP; không xác nhận giao thư đến mailbox."
+                description="Kiểm tra cấu hình SMTP đã lưu; không gửi email."
                 onConfirm={async () => {
+                  if (formDirty) return false;
                   setValidation(undefined);
                   const result = await resource.mutate(
                     `${base}/test`,
@@ -141,6 +163,11 @@ export function EmailConfigurationPage() {
                 }}
               />
             </div>
+          ) : null}
+          {formDirty ? (
+            <p className="text-caption text-fg-muted" role="status">
+              Lưu cấu hình trước khi kiểm tra kết nối.
+            </p>
           ) : null}
         </>
       ) : null}

@@ -45,9 +45,9 @@ export function ForgotPasswordPage() {
             Nếu <strong>{submittedEmail}</strong> thuộc một tài khoản đủ điều kiện, hướng dẫn đặt
             lại mật khẩu sẽ được gửi tới email này.
           </Alert>
-          <Link to={authPaths.resetPassword} className={TEXT_LINK_CLASS}>
-            Tôi đã có mã đặt lại mật khẩu
-          </Link>
+          <p className="text-sm text-[var(--bc-color-text-secondary)]">
+            Mở liên kết trong email để đặt lại mật khẩu.
+          </p>
         </div>
       </AuthCard>
     );

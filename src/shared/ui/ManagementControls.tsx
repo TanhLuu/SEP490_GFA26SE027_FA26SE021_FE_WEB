@@ -123,6 +123,8 @@ export function Pagination({
 export interface FormField {
   key: string;
   label: string;
+  hint?: string;
+  passwordToggle?: boolean;
   required?: boolean;
   max?: number;
   kind?: 'text' | 'email' | 'password' | 'number' | 'multiline' | 'guid' | 'instant';
@@ -134,24 +136,30 @@ export interface FormField {
 export function DataForm({
   fields,
   initial = {},
-  busy,
+  busy = false,
   label = 'Lưu thay đổi',
   onSave,
   validate,
+  preservePasswordsOnFailure = false,
+  onDirtyChange,
 }: {
   fields: FormField[];
   initial?: Record<string, unknown>;
-  busy: boolean;
+  busy?: boolean;
   label?: string;
   onSave: (values: Record<string, string | number | null>) => Promise<boolean> | Promise<void>;
   validate?: (values: Record<string, string | number | null>) => string | undefined;
+  preservePasswordsOnFailure?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const id = useId();
+  const [submitting, setSubmitting] = useState(false);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.key, String(initial[f.key] ?? '')])),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
+  const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
   async function submit() {
     const next: Record<string, string> = {};
     const body: Record<string, string | number | null> = {};
@@ -186,24 +194,38 @@ export function DataForm({
     const issue = validate?.(body);
     setFormError(issue);
     if (issue) return;
-    const saved = await onSave(body);
-    // Replacement credentials live only in this form and are cleared on every completed attempt.
-    setValues((v) =>
-      Object.fromEntries(
-        Object.entries(v).map(([k, s]) => [
-          k,
-          fields.some((f) => f.key === k && f.kind === 'password') ? '' : s,
-        ]),
-      ),
-    );
-    if (saved) setFormError(undefined);
+    try {
+      setSubmitting(true);
+      const saved = await onSave(body);
+      // SMTP drafts survive failed saves; unrelated forms retain their existing clearing policy.
+      if (saved || !preservePasswordsOnFailure) {
+        setValues((v) =>
+          Object.fromEntries(
+            Object.entries(v).map(([k, s]) => [
+              k,
+              fields.some((f) => f.key === k && f.kind === 'password') ? '' : s,
+            ]),
+          ),
+        );
+        setVisiblePasswords({});
+      }
+      if (saved) {
+        setFormError(undefined);
+        onDirtyChange?.(false);
+      }
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Có lỗi xảy ra khi lưu.');
+    } finally {
+      setSubmitting(false);
+    }
   }
+  const isFormBusy = busy || submitting;
   return (
     <form
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (!busy) void submit();
+        if (!isFormBusy) void submit();
       }}
       className="space-y-4"
     >
@@ -212,12 +234,16 @@ export function DataForm({
         {fields.map((f) => {
           const props = {
             label: f.label,
+            hint: f.hint,
             required: f.required,
             value: values[f.key] ?? '',
-            disabled: busy,
+            disabled: isFormBusy,
             error: errors[f.key],
-            onChange: (e: { target: { value: string } }) =>
-              setValues((v) => ({ ...v, [f.key]: e.target.value })),
+            onChange: (e: { target: { value: string } }) => {
+              const value = e.target.value;
+              setValues((v) => ({ ...v, [f.key]: value }));
+              onDirtyChange?.(true);
+            },
           };
           return f.options || f.kind === 'multiline' ? (
             <label key={f.key} className="flex flex-col gap-2 text-body font-medium">
@@ -228,7 +254,7 @@ export function DataForm({
                   className="min-h-11 rounded-sm border border-border bg-surface p-3"
                   value={props.value}
                   onChange={props.onChange}
-                  disabled={busy}
+                  disabled={isFormBusy}
                   aria-invalid={!!errors[f.key]}
                   aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
                 >
@@ -244,7 +270,7 @@ export function DataForm({
                   className="min-h-32 rounded-sm border border-border bg-surface p-3"
                   value={props.value}
                   onChange={props.onChange}
-                  disabled={busy}
+                  disabled={isFormBusy}
                   maxLength={f.max}
                   aria-invalid={!!errors[f.key]}
                   aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
@@ -261,15 +287,35 @@ export function DataForm({
               key={f.key}
               {...props}
               type={
-                f.kind === 'password' || f.kind === 'email' || f.kind === 'number' ? f.kind : 'text'
+                f.kind === 'password'
+                  ? visiblePasswords[f.key]
+                    ? 'text'
+                    : 'password'
+                  : f.kind === 'email' || f.kind === 'number'
+                    ? f.kind
+                    : 'text'
               }
               autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
+              trailing={
+                f.kind === 'password' && f.passwordToggle ? (
+                  <button
+                    type="button"
+                    className="min-h-10 px-3 text-caption font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed"
+                    disabled={isFormBusy}
+                    aria-label={visiblePasswords[f.key] ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    aria-pressed={!!visiblePasswords[f.key]}
+                    onClick={() => setVisiblePasswords((v) => ({ ...v, [f.key]: !v[f.key] }))}
+                  >
+                    {visiblePasswords[f.key] ? 'Ẩn' : 'Hiện'}
+                  </button>
+                ) : undefined
+              }
               maxLength={f.max}
             />
           );
         })}
       </div>
-      <Button type="submit" disabled={busy} loading={busy}>
+      <Button type="submit" disabled={isFormBusy} loading={submitting}>
         {label}
       </Button>
     </form>

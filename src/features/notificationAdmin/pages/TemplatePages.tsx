@@ -91,15 +91,20 @@ function TemplateDetail({ id }: { id: string }) {
               busy={!resource.writable}
               label="Tạo phiên bản"
               validate={(v) => validateTemplate(v, t)}
-              onSave={async (v) =>
-                (
+              onSave={async (v) => {
+                const payload = {
+                  locale: String(v.locale ?? '').trim(),
+                  subjectTemplate: String(v.subjectTemplate ?? '').trim(),
+                  bodyTemplate: String(v.bodyTemplate ?? ''),
+                };
+                return (
                   await resource.mutate(
                     `${base}/${id}/versions`,
-                    { method: 'POST', body: v },
+                    { method: 'POST', body: payload },
                     'Đã tạo phiên bản mới, chưa kích hoạt.',
                   )
-                ).status === 'success'
-              }
+                ).status === 'success';
+              }}
             />
           </Panel>
           {t.versions.map((v) => (

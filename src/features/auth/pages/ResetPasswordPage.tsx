@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
 import type { AppError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, PasswordField, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
+import { Alert, Button, PasswordField, TEXT_LINK_CLASS } from '@/shared/ui';
 import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
@@ -26,8 +26,7 @@ export function ResetPasswordPage() {
   const session = useAuthSession();
   const { status } = useAuth();
   const navigate = useNavigate();
-  const tokenFromLink = useActionTokenFromUrl();
-  const [token, setToken] = useState(tokenFromLink);
+  const token = useActionTokenFromUrl();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<ResetField>>({});
@@ -66,6 +65,32 @@ export function ResetPasswordPage() {
     }
   }
 
+  if (!token.trim()) {
+    return (
+      <AuthCard
+        title="Đặt lại mật khẩu"
+        description="Mở liên kết trong email để đặt lại mật khẩu của bạn."
+        footer={
+          <Link to={authPaths.login} className={TEXT_LINK_CLASS}>
+            Quay lại đăng nhập
+          </Link>
+        }
+      >
+        <Alert
+          tone="warning"
+          title="Thiếu liên kết đặt lại mật khẩu"
+          action={
+            <Link to={authPaths.forgotPassword} className={TEXT_LINK_CLASS}>
+              Yêu cầu liên kết mới
+            </Link>
+          }
+        >
+          Vui lòng mở liên kết được gửi trong email. Nếu chưa nhận được email, hãy yêu cầu liên kết mới.
+        </Alert>
+      </AuthCard>
+    );
+  }
+
   return (
     <AuthCard
       title="Đặt lại mật khẩu"
@@ -92,29 +117,24 @@ export function ResetPasswordPage() {
             {getAuthErrorMessage(formError)}
           </Alert>
         ) : null}
-        {tokenFromLink ? (
-          fieldErrors.token ? (
-            <Alert tone="danger">{fieldErrors.token}</Alert>
-          ) : null
-        ) : (
-          <TextField
-            label="Mã đặt lại mật khẩu"
-            name="token"
-            autoComplete="off"
-            spellCheck={false}
-            required
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            error={fieldErrors.token}
-            hint="Mã có trong email đặt lại mật khẩu."
-          />
-        )}
+        {fieldErrors.token ? (
+          <Alert
+            tone="danger"
+            action={
+              <Link to={authPaths.forgotPassword} className={TEXT_LINK_CLASS}>
+                Yêu cầu liên kết mới
+              </Link>
+            }
+          >
+            {fieldErrors.token}
+          </Alert>
+        ) : null}
         <div className="grid gap-2.5 sm:grid-cols-2">
           <PasswordField
             label="Mật khẩu mới"
             name="newPassword"
             autoComplete="new-password"
-            autoFocus={Boolean(tokenFromLink)}
+            autoFocus
             required
             maxLength={128}
             value={password}
