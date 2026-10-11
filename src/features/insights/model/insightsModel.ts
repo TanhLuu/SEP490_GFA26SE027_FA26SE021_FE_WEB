@@ -13,6 +13,8 @@ export const REPORT_LABELS: Record<ReportCode, string> = {
 
 /** Names for the fixed Backend metric catalog (no catalog endpoint exists). Unknown codes show raw. */
 export const METRIC_LABELS: Record<string, string> = {
+  EVENT_TOTAL: 'Tổng số sự kiện',
+  TENANTS_TOTAL: 'Tổng số hiệp hội',
   MEMBERSHIP_ACTIVE: 'Hội viên đang hoạt động',
   MEMBERSHIP_SUSPENDED: 'Hội viên tạm ngưng',
   MEMBERSHIP_CREATED: 'Hội viên mới trong kỳ',
@@ -68,6 +70,8 @@ export const exportStatusLabel = (value: string) =>
   EXPORT_STATUS[value as ExportJobStatus] ?? { label: value, tone: 'neutral' as StatusTone };
 
 const CODE_MESSAGES: Record<string, string> = {
+  REPORT_DATA_UNAVAILABLE:
+    'Chưa có dữ liệu thực trong kỳ đã chọn để xuất báo cáo. Hãy chọn kỳ khác hoặc chờ đồng bộ dữ liệu.',
   INVALID_FILTER:
     'Bộ lọc không hợp lệ: kỳ báo cáo tối đa 366 ngày và ngày bắt đầu phải trước ngày kết thúc.',
   REPORT_NOT_SUPPORTED: 'Loại báo cáo này không được hỗ trợ.',

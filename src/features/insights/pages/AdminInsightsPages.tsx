@@ -12,32 +12,18 @@ import { ReportBlock } from './ReportPages';
 
 const ADMIN_SCOPE: InsightsScope = { type: 'admin' };
 
-/** Admin routes read only platform-level (null-tenant) data; ENGAGEMENT needs a tenant. */
+/** PLATFORM uses source platform totals; other families aggregate synchronized tenant snapshots. */
 const ADMIN_REPORTS: readonly ReportCode[] = [
   'PLATFORM',
   'MEMBERSHIP',
   'EVENT_AND_COMMUNICATION',
   'TRADE_PROMOTION',
-  'PAYMENT',
 ];
 
 function usePermissions() {
   const authority = usePlatformAuthority();
   const permissions = authority?.scopeType === 'PLATFORM' ? authority.permissions : [];
   return (code: string) => permissions.includes(code);
-}
-
-function PlatformGap() {
-  return (
-    <div className="rounded-md border border-dashed border-border-strong bg-subtle p-4 text-body text-fg-secondary">
-      <p className="font-semibold text-fg">PLATFORM AGGREGATION CONTRACT GAP</p>
-      <p className="mt-1">
-        Báo cáo quản trị nền tảng chỉ đọc số liệu cấp nền tảng (không thuộc hiệp hội nào). Hệ thống
-        chưa có báo cáo tổng hợp số liệu riêng của mọi hiệp hội, nên trang này không cộng gộp dữ
-        liệu từng hiệp hội trên trình duyệt. Mức độ gắn kết chỉ xem được trong phạm vi một hiệp hội.
-      </p>
-    </div>
-  );
 }
 
 /** `/admin/insights`: SUPER_ADMIN platform reports (live PLATFORM authority from GovernanceLayout). */
@@ -61,7 +47,6 @@ export function AdminInsightsPage() {
           ) : undefined
         }
       />
-      <PlatformGap />
       <Panel>
         <div className="flex flex-col gap-4">
           <div className="max-w-sm">
