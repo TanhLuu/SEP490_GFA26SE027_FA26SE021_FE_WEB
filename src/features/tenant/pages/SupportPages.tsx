@@ -1,18 +1,16 @@
+import { useTenantPermission } from '../model/useTenantPermission';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   ActionFeedbackAlert,
-  exportStatus,
   platformApi,
   platformErrorMessage,
   supportStatus,
   useResourceAction,
   type SupportRequestListItem,
-  type TenantExportPackage,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
-  Alert,
   Button,
   ConfirmDialog,
   DataTable,
@@ -32,6 +30,7 @@ import { WithTenant } from '../components/WorkspaceStates';
 import { tenantPaths } from '../tenantPaths';
 
 function SupportList({ tenantId }: { tenantId: string }) {
+  const canCreate = useTenantPermission('TENANT_SUPPORT_CREATE');
   const [page, setPage] = useState(1);
   const loader = useCallback(
     (signal: AbortSignal) =>
@@ -45,6 +44,7 @@ function SupportList({ tenantId }: { tenantId: string }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canCreate) return;
     const next = {
       category: !form.category.trim()
         ? 'Vui lòng nhập phân loại.'
@@ -78,46 +78,48 @@ function SupportList({ tenantId }: { tenantId: string }) {
 
   return (
     <>
-      <Panel title="Gửi yêu cầu mới">
-        <ActionFeedbackAlert feedback={action.feedback} />
-        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <TextField
-              label="Phân loại"
-              name="category"
+      {canCreate ? (
+        <Panel title="Gửi yêu cầu mới">
+          <ActionFeedbackAlert feedback={action.feedback} />
+          <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <TextField
+                label="Phân loại"
+                name="category"
+                required
+                maxLength={80}
+                value={form.category}
+                onChange={(event) => setForm({ ...form, category: event.target.value })}
+                error={errors.category}
+                hint="Ví dụ: Thanh toán, Tài khoản, Kỹ thuật."
+              />
+              <TextField
+                label="Tiêu đề"
+                name="subject"
+                required
+                maxLength={200}
+                value={form.subject}
+                onChange={(event) => setForm({ ...form, subject: event.target.value })}
+                error={errors.subject}
+              />
+            </div>
+            <TextAreaField
+              label="Mô tả"
+              name="description"
               required
-              maxLength={80}
-              value={form.category}
-              onChange={(event) => setForm({ ...form, category: event.target.value })}
-              error={errors.category}
-              hint="Ví dụ: Thanh toán, Tài khoản, Kỹ thuật."
+              rows={4}
+              value={form.description}
+              onChange={(event) => setForm({ ...form, description: event.target.value })}
+              error={errors.description}
             />
-            <TextField
-              label="Tiêu đề"
-              name="subject"
-              required
-              maxLength={200}
-              value={form.subject}
-              onChange={(event) => setForm({ ...form, subject: event.target.value })}
-              error={errors.subject}
-            />
-          </div>
-          <TextAreaField
-            label="Mô tả"
-            name="description"
-            required
-            rows={4}
-            value={form.description}
-            onChange={(event) => setForm({ ...form, description: event.target.value })}
-            error={errors.description}
-          />
-          <div>
-            <Button type="submit" loading={action.pending}>
-              Gửi yêu cầu
-            </Button>
-          </div>
-        </form>
-      </Panel>
+            <div>
+              <Button type="submit" loading={action.pending}>
+                Gửi yêu cầu
+              </Button>
+            </div>
+          </form>
+        </Panel>
+      ) : null}
       <Panel title="Yêu cầu đã gửi" flush>
         {requests.status === 'error' && !requests.data ? (
           <ErrorBlock
@@ -190,6 +192,7 @@ export function TenantSupportPage() {
 }
 
 function SupportDetail({ tenantId, requestId }: { tenantId: string; requestId: string }) {
+  const canCancel = useTenantPermission('TENANT_SUPPORT_CANCEL');
   const loader = useCallback(
     (signal: AbortSignal) => platformApi.tenantSupportRequest(tenantId, requestId, signal),
     [tenantId, requestId],
@@ -213,6 +216,7 @@ function SupportDetail({ tenantId, requestId }: { tenantId: string; requestId: s
   const data = request.data;
 
   async function cancel() {
+    if (!canCancel) return;
     await action.execute(
       (signal) => platformApi.cancelSupportRequest(tenantId, requestId, signal),
       {
@@ -231,7 +235,7 @@ function SupportDetail({ tenantId, requestId }: { tenantId: string; requestId: s
         meta={<StatusBadge {...supportStatus(data.status)} />}
         breadcrumbs={[{ label: 'Hỗ trợ', to: tenantPaths.support }, { label: data.subject }]}
         actions={
-          data.status === 'OPEN' ? (
+          canCancel && data.status === 'OPEN' ? (
             <Button variant="outline" onClick={() => setConfirming(true)}>
               Hủy yêu cầu
             </Button>
@@ -275,107 +279,6 @@ export function TenantSupportDetailPage() {
       <WithTenant>
         {(tenantId) => <SupportDetail tenantId={tenantId} requestId={requestId} />}
       </WithTenant>
-    </div>
-  );
-}
-
-function Exports({ tenantId }: { tenantId: string }) {
-  const loader = useCallback(
-    (signal: AbortSignal) => platformApi.exports(tenantId, signal),
-    [tenantId],
-  );
-  const exports = useAsyncResource(loader);
-  const action = useResourceAction(exports.reload);
-  const [confirming, setConfirming] = useState(false);
-
-  async function request() {
-    await action.execute((signal) => platformApi.requestExport(tenantId, signal), {
-      success: 'Đã ghi nhận yêu cầu xuất dữ liệu.',
-      errors: {
-        conflict:
-          'Đã có yêu cầu xuất dữ liệu đang xử lý hoặc hiệp hội không ở trạng thái cho phép.',
-      },
-    });
-    setConfirming(false);
-  }
-
-  const sorted = [...(exports.data ?? [])].sort(
-    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
-  );
-
-  return (
-    <>
-      <PageHeader
-        title="Xuất dữ liệu"
-        description="Yêu cầu gói xuất dữ liệu của hiệp hội và theo dõi trạng thái."
-        actions={<Button onClick={() => setConfirming(true)}>Yêu cầu xuất dữ liệu</Button>}
-      />
-      <Alert tone="info">
-        Hệ thống hiện chỉ ghi nhận yêu cầu và trạng thái xử lý. Chức năng tải gói dữ liệu chưa được
-        cung cấp.
-      </Alert>
-      <ActionFeedbackAlert feedback={action.feedback} />
-      <Panel title="Lịch sử yêu cầu" flush>
-        {exports.status === 'error' && !exports.data ? (
-          <ErrorBlock
-            error={exports.error}
-            message={platformErrorMessage(exports.error)}
-            onRetry={exports.reload}
-          />
-        ) : !exports.data ? (
-          <LoadingBlock rows={2} />
-        ) : sorted.length === 0 ? (
-          <EmptyBlock title="Chưa có yêu cầu xuất dữ liệu" />
-        ) : (
-          <DataTable<TenantExportPackage>
-            caption="Yêu cầu xuất dữ liệu"
-            rows={sorted}
-            rowKey={(row) => row.exportPackageId}
-            columns={[
-              { header: 'Yêu cầu lúc', cell: (row) => formatDateTime(row.createdAt) },
-              {
-                header: 'Trạng thái',
-                cell: (row) => <StatusBadge {...exportStatus(row.status)} />,
-              },
-              {
-                header: 'Tạo xong lúc',
-                hideOnMobile: true,
-                cell: (row) => formatDateTime(row.generatedAt) ?? '—',
-              },
-              {
-                header: 'Số bản ghi',
-                hideOnMobile: true,
-                align: 'right',
-                cell: (row) => row.recordCount?.toLocaleString('vi-VN') ?? '—',
-              },
-              {
-                header: 'Hết hạn',
-                hideOnMobile: true,
-                cell: (row) => formatDateTime(row.expiresAt) ?? '—',
-              },
-            ]}
-          />
-        )}
-      </Panel>
-      <ConfirmDialog
-        open={confirming}
-        title="Yêu cầu xuất dữ liệu?"
-        description="Hệ thống sẽ ghi nhận một yêu cầu xuất dữ liệu mới cho hiệp hội."
-        confirmLabel="Gửi yêu cầu"
-        confirmVariant="primary"
-        busy={action.pending}
-        onCancel={() => setConfirming(false)}
-        onConfirm={() => void request()}
-      />
-    </>
-  );
-}
-
-/** `/association/export`: request/status metadata only; no download is offered. */
-export function TenantExportPage() {
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <WithTenant>{(tenantId) => <Exports tenantId={tenantId} />}</WithTenant>
     </div>
   );
 }

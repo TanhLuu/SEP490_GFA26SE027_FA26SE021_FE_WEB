@@ -80,8 +80,6 @@ export function tenantDetail(overrides: Partial<TenantDetail> = {}): TenantDetai
     tenantCode: 'HHTN',
     legalName: 'Hiệp hội Thử nghiệm',
     status: 'ACTIVE',
-    timezone: 'Asia/Ho_Chi_Minh',
-    locale: 'vi-VN',
     createdAt: '2026-10-02T08:00:00Z',
     updatedAt: '2026-10-02T08:00:00Z',
     version: 3,

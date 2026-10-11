@@ -1,6 +1,7 @@
 import { useAuth } from '@/core/auth';
 import { staffCanOpen } from '@/features/tenant/model/staffAccess';
-import { tenantPaths } from '@/features/tenant';
+import { tenantPaths, useTenantId } from '@/features/tenant';
+import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 
 /** ASSOCIATION_ADMIN area navigation (presentation only; services authorize every request). */
@@ -22,7 +23,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/association/access/invitations', label: 'Mời nhân sự' },
       { to: '/association/access/assignments', label: 'Gán quyền nhân sự' },
       { to: tenantPaths.usage, label: 'Hạn mức' },
-      { to: tenantPaths.export, label: 'Xuất dữ liệu' },
     ],
   },
   {
@@ -94,6 +94,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
  */
 export function AssociationLayout() {
   const { accessContext } = useAuth();
+  const tenantId = useTenantId();
   const navigation =
     accessContext.status === 'resolved' && accessContext.role === 'CUSTOM'
       ? NAVIGATION.map((group) => ({
@@ -101,5 +102,9 @@ export function AssociationLayout() {
           items: group.items.filter((item) => staffCanOpen(item.to, accessContext.permissions)),
         })).filter((group) => group.items.length > 0)
       : NAVIGATION;
-  return <ApplicationShell areaLabel="Hiệp hội" navigation={navigation} />;
+  return (
+    <TenantColorScope tenantId={tenantId}>
+      <ApplicationShell areaLabel="Hiệp hội" navigation={navigation} />
+    </TenantColorScope>
+  );
 }

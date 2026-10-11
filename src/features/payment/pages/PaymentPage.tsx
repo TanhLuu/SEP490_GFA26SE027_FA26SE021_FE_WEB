@@ -4,6 +4,8 @@ import { useAuth } from '@/core/auth';
 import { Alert, Button } from '@/shared/ui';
 import { row, text } from '@/shared/types/records';
 import { RecordPanel, RecordFacts, PageControls } from '@/shared/ui/RecordView';
+import { FinancialRecordDetails, ReceiptIssueButton } from '../components/FinancialRecords';
+import { billingScope } from '../model/paymentExperience';
 import { PaymentExperience } from '../model/paymentExperience';
 export function PaymentPage() {
   const { id = '' } = useParams();
@@ -15,6 +17,10 @@ export function PaymentPage() {
         accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '',
         id,
       ),
+  );
+  const scope = billingScope(
+    'COMPANY',
+    accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '',
   );
   const state = useSyncExternalStore(experience.subscribe, experience.getSnapshot);
   useEffect(() => {
@@ -131,16 +137,32 @@ export function PaymentPage() {
           <p>Chưa có giao dịch.</p>
         ) : (
           state.transactions.map((r) => (
-            <RecordFacts
+            <div
               key={text(r, 'paymentTransactionId')}
-              value={r}
-              fields={{
-                transactionType: 'Loại',
-                requestedAmount: 'Số tiền',
-                status: 'Trạng thái',
-                occurredAt: 'Thời gian',
-              }}
-            />
+              className="space-y-3 border-t border-border py-4"
+            >
+              <RecordFacts
+                value={r}
+                fields={{
+                  transactionType: 'Loại',
+                  amount: 'Số tiền',
+                  status: 'Trạng thái',
+                  occurredAt: 'Thời gian',
+                }}
+              />
+              {state.member?.billingInvoiceId &&
+              !state.receipts.some(
+                (receipt) => receipt.paymentTransactionId === r.paymentTransactionId,
+              ) ? (
+                <ReceiptIssueButton
+                  invoiceId={String(state.member.billingInvoiceId)}
+                  transaction={r}
+                  scope={scope}
+                  disabled={state.busy || !!state.error}
+                  onIssued={() => void experience.reload(state.page)}
+                />
+              ) : null}
+            </div>
           ))
         )}
         <PageControls
@@ -155,15 +177,13 @@ export function PaymentPage() {
           <p>Chưa có biên nhận.</p>
         ) : (
           state.receipts.map((r) => (
-            <RecordFacts
-              key={text(r, 'receiptId')}
-              value={r}
-              fields={{
-                receiptNumber: 'Số biên nhận',
-                issuedAt: 'Phát hành',
-                objectKey: 'Tham chiếu lưu trữ',
-              }}
-            />
+            <div key={text(r, 'receiptId')} className="space-y-3 border-t border-border py-4">
+              <RecordFacts
+                value={r}
+                fields={{ receiptNumber: 'Số biên nhận', issuedAt: 'Phát hành' }}
+              />
+              <FinancialRecordDetails kind="receipts" id={text(r, 'receiptId')} scope={scope} />
+            </div>
           ))
         )}
         <p className="text-fg-muted">API trả metadata; chưa có tải tệp biên nhận.</p>
@@ -173,16 +193,18 @@ export function PaymentPage() {
           <p>Chưa có hoàn tiền.</p>
         ) : (
           state.refunds.map((r) => (
-            <RecordFacts
-              key={text(r, 'refundId')}
-              value={r}
-              fields={{
-                status: 'Trạng thái',
-                requestedAmount: 'Số tiền',
-                reason: 'Lý do',
-                completedAt: 'Hoàn tất',
-              }}
-            />
+            <div key={text(r, 'refundId')} className="space-y-3 border-t border-border py-4">
+              <RecordFacts
+                value={r}
+                fields={{
+                  status: 'Trạng thái',
+                  amount: 'Số tiền',
+                  reason: 'Lý do',
+                  completedAt: 'Hoàn tất',
+                }}
+              />
+              <FinancialRecordDetails kind="refunds" id={text(r, 'refundId')} scope={scope} />
+            </div>
           ))
         )}
         <p className="text-fg-muted">Hoàn tiền không tự xác nhận hủy hoặc thu hồi hội viên.</p>

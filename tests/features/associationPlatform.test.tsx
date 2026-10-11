@@ -208,43 +208,42 @@ describe('Association applicant', () => {
 });
 
 describe('SUPER_ADMIN review and administration', () => {
-  it('reloads the registration after a 409 approval and does not repeat the request', async () => {
-    let reads = 0;
-    const { user, server } = start(
-      `/admin/association-registrations/${REGISTRATION_ID}`,
-      {
-        [`GET ${P}/api/admin/association-registrations/${REGISTRATION_ID}`]: () => {
-          reads += 1;
-          return {
+  it.each([
+    '/admin/association-registrations',
+    `/admin/association-registrations/${REGISTRATION_ID}`,
+  ])(
+    'redirects obsolete review URL %s to association management without calling review APIs',
+    async (route) => {
+      const { server } = start(
+        route,
+        {
+          [`GET ${P}/api/admin/tenants`]: () => ({
             status: 200,
-            body: registration({
-              status: reads === 1 ? 'UNDER_REVIEW' : 'REJECTED',
-              rejectionReason: 'Đã xử lý ở phiên khác',
-            }),
-          };
+            body: { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 },
+          }),
         },
-        [`POST ${P}/api/admin/association-registrations/${REGISTRATION_ID}/approve`]: () =>
-          platformProblem(409),
-      },
-      SUPER_ADMIN,
-    );
+        SUPER_ADMIN,
+      );
+      expect(
+        await screen.findByRole('heading', { name: 'Hiệp hội trên nền tảng' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Hồ sơ đăng ký' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Phê duyệt' })).not.toBeInTheDocument();
+      expect(
+        server.callsTo(`GET ${P}/api/admin/association-registrations/${REGISTRATION_ID}`),
+      ).toHaveLength(0);
+      expect(server.callsTo(`GET ${P}/api/admin/association-registrations`)).toHaveLength(0);
+    },
+  );
 
-    await user.click(await screen.findByRole('button', { name: 'Phê duyệt' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Phê duyệt' }));
-
-    expect(await screen.findByText(/Dữ liệu mới nhất đã được tải lại/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByText('Bị từ chối').length).toBeGreaterThan(0));
-    expect(
-      server.callsTo(`POST ${P}/api/admin/association-registrations/${REGISTRATION_ID}/approve`),
-    ).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Phê duyệt' })).not.toBeInTheDocument();
-  });
-
-  it('offers only the lifecycle actions valid for the tenant status and requires a reason', async () => {
+  it('offers only valid lifecycle actions and submits without a reason', async () => {
     const { user, server } = start(
       `/admin/tenants/${TENANT_ID}`,
       {
+        [`POST ${P}/api/admin/tenants/${TENANT_ID}/start-closing`]: () => ({
+          status: 200,
+          body: { tenantId: TENANT_ID, status: 'CLOSING' },
+        }),
         [`GET ${P}/api/admin/tenants/${TENANT_ID}`]: () => ({
           status: 200,
           body: tenantDetail({ status: 'ACTIVE' }),
@@ -253,16 +252,6 @@ describe('SUPER_ADMIN review and administration', () => {
           status: 200,
           body: { items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 },
         }),
-        [`GET ${P}/api/admin/tenants/${TENANT_ID}/feature-overrides`]: () => ({
-          status: 200,
-          body: [],
-        }),
-        [`GET ${P}/api/admin/tenants/${TENANT_ID}/quota-overrides`]: () => ({
-          status: 200,
-          body: [],
-        }),
-        [`GET ${P}/api/admin/platform/features`]: () => ({ status: 200, body: [] }),
-        [`GET ${P}/api/admin/platform/quotas`]: () => ({ status: 200, body: [] }),
         [`GET /billing-payment/api/billing/invoices`]: () => ({
           status: 200,
           body: { items: [], pageNumber: 1, pageSize: 50, total: 0 },
@@ -271,17 +260,94 @@ describe('SUPER_ADMIN review and administration', () => {
       SUPER_ADMIN,
     );
 
-    expect(await screen.findByRole('button', { name: 'Tạm đình chỉ' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Bắt đầu đóng' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bắt đầu đóng' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Kích hoạt lại' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Đóng hiệp hội' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Tạm đình chỉ' }));
+    await waitFor(() =>
+      expect(server.callsTo('GET /billing-payment/api/billing/invoices')).toHaveLength(1),
+    );
+    expect(screen.queryByRole('heading', { name: 'Điều chỉnh tính năng' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Điều chỉnh hạn mức' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Thêm điều chỉnh' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Múi giờ')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ngôn ngữ')).not.toBeInTheDocument();
+    for (const resource of ['feature-overrides', 'quota-overrides']) {
+      expect(server.callsTo(`GET ${P}/api/admin/tenants/${TENANT_ID}/${resource}`)).toHaveLength(0);
+    }
+    for (const resource of ['features', 'quotas']) {
+      expect(server.callsTo(`GET ${P}/api/admin/platform/${resource}`)).toHaveLength(0);
+    }
+
+    await user.click(screen.getByRole('button', { name: 'Bắt đầu đóng' }));
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Tạm đình chỉ' }));
-    expect(await within(dialog).findByText('Vui lòng nhập lý do.')).toBeInTheDocument();
-    expect(server.callsTo(`POST ${P}/api/admin/tenants/${TENANT_ID}/suspend`)).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Bắt đầu đóng' }));
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(server.callsTo(`POST ${P}/api/admin/tenants/${TENANT_ID}/start-closing`)).toHaveLength(
+        1,
+      ),
+    );
+    expect(
+      server.callsTo(`POST ${P}/api/admin/tenants/${TENANT_ID}/start-closing`)[0]?.body,
+    ).toBeUndefined();
   });
+});
+
+describe('closed association recovery', () => {
+  it.each([false, true])(
+    'reopens CLOSED without a term check and handles concurrent status conflicts (%s)',
+    async (conflict) => {
+      let status: 'CLOSED' | 'ACTIVE' = 'CLOSED';
+      const { user, server } = start(
+        `/admin/tenants/${TENANT_ID}`,
+        {
+          [`GET ${P}/api/admin/tenants/${TENANT_ID}`]: () => ({
+            status: 200,
+            body: tenantDetail({ status }),
+          }),
+          [`GET ${P}/api/admin/tenants/${TENANT_ID}/subscriptions`]: () => ({
+            status: 200,
+            body: { items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 },
+          }),
+          ['GET /billing-payment/api/billing/invoices']: () => ({
+            status: 200,
+            body: { items: [], pageNumber: 1, pageSize: 50, total: 0 },
+          }),
+          [`POST ${P}/api/admin/tenants/${TENANT_ID}/reactivate`]: () => {
+            if (conflict) return platformProblem(409);
+            status = 'ACTIVE';
+            return {
+              status: 200,
+              body: { tenantId: TENANT_ID, status, closedAt: null, wasAlreadyApplied: false },
+            };
+          },
+        },
+        SUPER_ADMIN,
+      );
+      await user.click(await screen.findByRole('button', { name: 'Kích hoạt lại' }));
+      expect(screen.queryByRole('button', { name: 'Bắt đầu đóng' })).not.toBeInTheDocument();
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Kích hoạt lại' }));
+      await waitFor(() =>
+        expect(server.callsTo(`POST ${P}/api/admin/tenants/${TENANT_ID}/reactivate`)).toHaveLength(
+          1,
+        ),
+      );
+      expect(
+        server.callsTo(`POST ${P}/api/admin/tenants/${TENANT_ID}/reactivate`)[0]?.body,
+      ).toBeUndefined();
+      if (conflict) {
+        expect(await screen.findByText(/Không thể kích hoạt lại/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Kích hoạt lại' })).toBeInTheDocument();
+      } else {
+        expect(await screen.findByRole('button', { name: 'Bắt đầu đóng' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Kích hoạt lại' })).not.toBeInTheDocument();
+      }
+    },
+  );
 });
 
 describe('ASSOCIATION_ADMIN workspace', () => {
@@ -338,5 +404,90 @@ describe('ASSOCIATION_ADMIN workspace', () => {
       async () => [{ scopeType: 'TENANT', scopeId: TENANT_ID }],
     ])();
     expect(denied).toEqual({ status: 'unresolved' });
+  });
+});
+
+describe('Expired subscription recovery', () => {
+  it('loads a completed EXPIRED term and submits renewal without a current subscription', async () => {
+    const planId = '44444444-4444-4444-8444-444444444444';
+    const versionId = '33333333-3333-4333-8333-333333333333';
+    const term = {
+      subscriptionId: '55555555-5555-4555-8555-555555555555',
+      tenantId: TENANT_ID,
+      planVersion: {
+        planId,
+        planVersionId: versionId,
+        versionNo: 1,
+        priceAmount: 500000,
+        billingPeriod: 'MONTHLY',
+      },
+      status: 'EXPIRED',
+      startsAt: '2025-01-01T00:00:00Z',
+      endsAt: '2025-02-01T00:00:00Z',
+      operation: 'INITIAL',
+      autoRenew: false,
+      billingInvoiceId: null,
+      cancelAtPeriodEnd: false,
+      cancellationReason: null,
+      cancelledAt: null,
+      paymentVerified: true,
+      tenantOperational: false,
+      createdAt: '2025-01-01T00:00:00Z',
+      updatedAt: '2025-02-01T00:00:00Z',
+    };
+    const { user, server } = start(
+      '/association/subscription',
+      {
+        [`GET ${P}/api/tenants/${TENANT_ID}/subscriptions/current`]: () => platformProblem(404),
+        [`GET ${P}/api/tenants/${TENANT_ID}/subscriptions`]: () => ({
+          status: 200,
+          body: { items: [term], page: 1, pageSize: 100, totalCount: 1, totalPages: 1 },
+        }),
+        [`GET ${P}/api/platform/plans`]: () => ({
+          status: 200,
+          body: [
+            {
+              planId,
+              code: 'STANDARD',
+              name: 'Standard',
+              status: 'ACTIVE',
+              description: null,
+              versions: [
+                {
+                  planVersionId: versionId,
+                  versionNo: 1,
+                  priceAmount: 500000,
+                  billingPeriod: 'MONTHLY',
+                  effectiveFrom: '2025-01-01T00:00:00Z',
+                  effectiveTo: null,
+                },
+              ],
+            },
+          ],
+        }),
+        [`POST ${P}/api/tenants/${TENANT_ID}/subscriptions/renew`]: () => ({
+          status: 201,
+          body: {
+            subscription: { ...term, status: 'PENDING_PAYMENT', paymentVerified: false },
+            warnings: [],
+          },
+        }),
+      },
+      ASSOCIATION_ADMIN,
+    );
+    const renew = await screen.findByRole('button', { name: 'Gia hạn' });
+    await waitFor(() => expect(renew).not.toBeDisabled());
+    await user.click(renew);
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(within(dialog).getByRole('combobox'), versionId);
+    await user.click(within(dialog).getByRole('button', { name: 'Tạo kỳ gia hạn' }));
+    await waitFor(() =>
+      expect(server.callsTo(`POST ${P}/api/tenants/${TENANT_ID}/subscriptions/renew`)).toHaveLength(
+        1,
+      ),
+    );
+    expect(
+      server.callsTo(`POST ${P}/api/tenants/${TENANT_ID}/subscriptions/renew`)[0]?.body,
+    ).toEqual({ targetPlanVersionId: versionId });
   });
 });

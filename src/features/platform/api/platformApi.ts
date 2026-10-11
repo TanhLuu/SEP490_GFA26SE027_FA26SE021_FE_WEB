@@ -1,9 +1,7 @@
 import { apiRequest, platformTenantPath, type ApiRequestOptions } from '@/core/api';
 import type {
-  AddDocumentRequest,
   AdminPlan,
   ImplementedCatalog,
-  ApprovalResult,
   AssociationRegistration,
   AssociationRegistrationListItem,
   CatalogStatus,
@@ -12,7 +10,6 @@ import type {
   EffectiveFeature,
   EffectiveQuotas,
   FeatureDefinition,
-  FeatureOverride,
   FeatureRequest,
   PagedResponse,
   PlanRequest,
@@ -20,10 +17,7 @@ import type {
   PlatformPlanDetail,
   PlatformPlanListItem,
   QuotaDefinition,
-  QuotaOverride,
   QuotaRequest,
-  RegistrationDocument,
-  RegistrationFields,
   Subscription,
   SubscriptionChangeResult,
   SupportAccessGrant,
@@ -32,7 +26,6 @@ import type {
   TenantActivationResult,
   TenantBranding,
   TenantDetail,
-  TenantExportPackage,
   TenantLifecycleResult,
   TenantProfile,
   TenantSetting,
@@ -114,7 +107,7 @@ export const platformApi = {
     return call<PlatformPlanDetail>(`/api/platform/plans/${id(planId)}`, { signal });
   },
 
-  // ---- Own association registrations (applicant) ----
+  // ---- Assigned association: discovery and initial subscription ----
   myRegistrations(query: PageQuery, signal?: AbortSignal) {
     return call<PagedResponse<AssociationRegistrationListItem>>(
       '/api/association-registrations/mine/page',
@@ -126,56 +119,6 @@ export const platformApi = {
       signal,
     });
   },
-  createRegistration(body: RegistrationFields, signal?: AbortSignal) {
-    return call<AssociationRegistration>('/api/association-registrations', {
-      method: 'POST',
-      body,
-      signal,
-    });
-  },
-  updateRegistration(registrationId: string, body: RegistrationFields, signal?: AbortSignal) {
-    return call<AssociationRegistration>(`/api/association-registrations/${id(registrationId)}`, {
-      method: 'PUT',
-      body,
-      signal,
-    });
-  },
-  submitRegistration(registrationId: string, signal?: AbortSignal) {
-    return call<AssociationRegistration>(
-      `/api/association-registrations/${id(registrationId)}/submit`,
-      { method: 'POST', signal },
-    );
-  },
-  withdrawRegistration(registrationId: string, reason: string | null, signal?: AbortSignal) {
-    return call<AssociationRegistration>(
-      `/api/association-registrations/${id(registrationId)}/withdraw`,
-      { method: 'POST', body: { reason }, signal },
-    );
-  },
-  addRegistrationDocument(registrationId: string, body: AddDocumentRequest, signal?: AbortSignal) {
-    return call<RegistrationDocument>(
-      `/api/association-registrations/${id(registrationId)}/documents`,
-      { method: 'POST', body, signal },
-    );
-  },
-  deleteRegistrationDocument(registrationId: string, documentId: string, signal?: AbortSignal) {
-    return call<undefined>(
-      `/api/association-registrations/${id(registrationId)}/documents/${id(documentId)}`,
-      { method: 'DELETE', signal },
-    );
-  },
-  respondInformationRequest(
-    registrationId: string,
-    requestId: string,
-    message: string,
-    signal?: AbortSignal,
-  ) {
-    return call<AssociationRegistration>(
-      `/api/association-registrations/${id(registrationId)}/information-requests/${id(requestId)}/respond`,
-      { method: 'POST', body: { message }, signal },
-    );
-  },
-
   /**
    * Initial Platform subscription invoice of the caller's own APPROVED registration. Platform picks
    * the tenant, term and invoice server-side; Billing errors surface as 503.
@@ -191,47 +134,6 @@ export const platformApi = {
     return call<PaymentLaunch>(
       `/api/association-registrations/${id(registrationId)}/initial-billing/payment-intents`,
       { method: 'POST', body: { clientRequestId }, signal },
-    );
-  },
-
-  // ---- SUPER_ADMIN: registration review ----
-  adminRegistrations(
-    query: PageQuery & { status?: string; submittedFrom?: string; submittedTo?: string },
-    signal?: AbortSignal,
-  ) {
-    return call<PagedResponse<AssociationRegistrationListItem>>(
-      '/api/admin/association-registrations',
-      { query: { ...query }, signal },
-    );
-  },
-  adminRegistration(registrationId: string, signal?: AbortSignal) {
-    return call<AssociationRegistration>(
-      `/api/admin/association-registrations/${id(registrationId)}`,
-      { signal },
-    );
-  },
-  startReview(registrationId: string, signal?: AbortSignal) {
-    return call<AssociationRegistration>(
-      `/api/admin/association-registrations/${id(registrationId)}/start-review`,
-      { method: 'POST', signal },
-    );
-  },
-  requestInformation(registrationId: string, message: string, signal?: AbortSignal) {
-    return call<AssociationRegistration>(
-      `/api/admin/association-registrations/${id(registrationId)}/request-information`,
-      { method: 'POST', body: { message }, signal },
-    );
-  },
-  rejectRegistration(registrationId: string, reason: string, signal?: AbortSignal) {
-    return call<AssociationRegistration>(
-      `/api/admin/association-registrations/${id(registrationId)}/reject`,
-      { method: 'POST', body: { reason }, signal },
-    );
-  },
-  approveRegistration(registrationId: string, signal?: AbortSignal) {
-    return call<ApprovalResult>(
-      `/api/admin/association-registrations/${id(registrationId)}/approve`,
-      { method: 'POST', signal },
     );
   },
 
@@ -314,73 +216,14 @@ export const platformApi = {
   },
   tenantLifecycle(
     tenantId: string,
-    action: 'suspend' | 'reactivate' | 'start-closing' | 'close',
-    reason: string,
+    action: 'reactivate' | 'start-closing' | 'close',
     signal?: AbortSignal,
   ) {
     return call<TenantLifecycleResult>(`/api/admin/tenants/${id(tenantId)}/${action}`, {
       method: 'POST',
-      body: { reason },
       signal,
     });
   },
-  featureOverrides(tenantId: string, signal?: AbortSignal) {
-    return call<FeatureOverride[]>(`/api/admin/tenants/${id(tenantId)}/feature-overrides`, {
-      signal,
-    });
-  },
-  createFeatureOverride(
-    tenantId: string,
-    body: {
-      featureId: string;
-      isEnabled: boolean;
-      reason: string;
-      effectiveFrom: string;
-      effectiveTo: string | null;
-    },
-    signal?: AbortSignal,
-  ) {
-    return call<FeatureOverride>(`/api/admin/tenants/${id(tenantId)}/feature-overrides`, {
-      method: 'POST',
-      body,
-      signal,
-    });
-  },
-  expireFeatureOverride(tenantId: string, overrideId: string, signal?: AbortSignal) {
-    return call<FeatureOverride>(
-      `/api/admin/tenants/${id(tenantId)}/feature-overrides/${id(overrideId)}/expire`,
-      { method: 'POST', signal },
-    );
-  },
-  quotaOverrides(tenantId: string, signal?: AbortSignal) {
-    return call<QuotaOverride[]>(`/api/admin/tenants/${id(tenantId)}/quota-overrides`, {
-      signal,
-    });
-  },
-  createQuotaOverride(
-    tenantId: string,
-    body: {
-      quotaId: string;
-      limitValue: number;
-      reason: string;
-      effectiveFrom: string;
-      effectiveTo: string | null;
-    },
-    signal?: AbortSignal,
-  ) {
-    return call<QuotaOverride>(`/api/admin/tenants/${id(tenantId)}/quota-overrides`, {
-      method: 'POST',
-      body,
-      signal,
-    });
-  },
-  expireQuotaOverride(tenantId: string, overrideId: string, signal?: AbortSignal) {
-    return call<QuotaOverride>(
-      `/api/admin/tenants/${id(tenantId)}/quota-overrides/${id(overrideId)}/expire`,
-      { method: 'POST', signal },
-    );
-  },
-
   // ---- SUPER_ADMIN: support review ----
   adminSupportRequests(query: PageQuery, signal?: AbortSignal) {
     return call<PagedResponse<SupportRequestListItem>>('/api/admin/support-requests/page', {
@@ -485,8 +328,35 @@ export const platformApi = {
   quotasForTenant(tenantId: string, signal?: AbortSignal) {
     return call<EffectiveQuotas>(`/api/tenants/${id(tenantId)}/quotas`, { signal });
   },
-  usage(tenantId: string, signal?: AbortSignal) {
-    return call<TenantUsage[]>(`/api/tenants/${id(tenantId)}/usage`, { signal });
+  usage(
+    tenantId: string,
+    query: { quotaId?: string; periodStart?: string; periodEnd?: string },
+    signal?: AbortSignal,
+  ) {
+    return call<TenantUsage[]>(`/api/tenants/${id(tenantId)}/usage`, {
+      query: { ...query },
+      signal,
+    });
+  },
+  subscription(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
+    return call<Subscription>(`/api/tenants/${id(tenantId)}/subscriptions/${id(subscriptionId)}`, {
+      signal,
+    });
+  },
+  async subscriptionHistory(tenantId: string, signal?: AbortSignal) {
+    const items: Subscription[] = [];
+    for (let page = 1, totalPages = 1; page <= totalPages; page++) {
+      const history = await call<PagedResponse<Subscription>>(
+        `/api/tenants/${id(tenantId)}/subscriptions`,
+        {
+          query: { page, pageSize: 100 },
+          signal,
+        },
+      );
+      items.push(...history.items);
+      totalPages = history.totalPages;
+    }
+    return items;
   },
   subscriptions(tenantId: string, query: PageQuery, signal?: AbortSignal) {
     return call<PagedResponse<Subscription>>(`/api/tenants/${id(tenantId)}/subscriptions`, {
@@ -548,13 +418,10 @@ export const platformApi = {
       { method: 'POST', signal },
     );
   },
-  exports(tenantId: string, signal?: AbortSignal) {
-    return call<TenantExportPackage[]>(`/api/tenants/${id(tenantId)}/exports`, { signal });
-  },
-  requestExport(tenantId: string, signal?: AbortSignal) {
-    return call<TenantExportPackage>(`/api/tenants/${id(tenantId)}/exports`, {
-      method: 'POST',
-      signal,
-    });
+  associationColors(tenantId: string, signal?: AbortSignal) {
+    return call<{ tenantId: string; primaryColor: string | null; secondaryColor: string | null }>(
+      `/api/associations/${id(tenantId)}/colors`,
+      { signal },
+    );
   },
 };

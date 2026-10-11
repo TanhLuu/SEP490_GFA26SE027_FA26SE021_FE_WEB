@@ -1,3 +1,4 @@
+import { useTenantPermission } from '../model/useTenantPermission';
 import { useCallback, useState, type FormEvent } from 'react';
 import {
   ActionFeedbackAlert,
@@ -181,6 +182,7 @@ function FeaturePreferences({ tenantId }: { tenantId: string }) {
 }
 
 function GeneralSettings({ tenantId }: { tenantId: string }) {
+  const canEdit = useTenantPermission('TENANT_SETTING_UPDATE');
   const loader = useCallback(
     (signal: AbortSignal) => platformApi.tenantSettings(tenantId, signal),
     [tenantId],
@@ -194,6 +196,7 @@ function GeneralSettings({ tenantId }: { tenantId: string }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canEdit) return;
     const next = validateSetting(key, value, type);
     setErrors(next);
     if (next.key || next.value) return;
@@ -248,63 +251,68 @@ function GeneralSettings({ tenantId }: { tenantId: string }) {
             {
               header: 'Thao tác',
               align: 'right',
-              cell: (row) => (
-                <Button variant="ghost" onClick={() => edit(row)}>
-                  Sửa
-                </Button>
-              ),
+              cell: (row) =>
+                canEdit ? (
+                  <Button variant="ghost" onClick={() => edit(row)}>
+                    Sửa
+                  </Button>
+                ) : null,
             },
           ]}
         />
       )}
-      <form
-        noValidate
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-4 rounded-md border border-border p-4"
-      >
-        <p className="text-body font-semibold text-fg">Thêm hoặc cập nhật cấu hình</p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <TextField
-            label="Khóa"
-            name="settingKey"
+      {canEdit ? (
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4 rounded-md border border-border p-4"
+        >
+          <p className="text-body font-semibold text-fg">Thêm hoặc cập nhật cấu hình</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <TextField
+              label="Khóa"
+              name="settingKey"
+              required
+              maxLength={120}
+              value={key}
+              onChange={(event) => setKey(event.target.value)}
+              error={errors.key}
+            />
+            <SelectField
+              label="Kiểu giá trị"
+              name="settingType"
+              options={SETTING_VALUE_TYPES.map((item) => ({
+                value: item,
+                label: settingValueTypeLabel(item),
+              }))}
+              value={type}
+              onChange={(event) => setType(event.target.value as TenantSettingValueType)}
+            />
+          </div>
+          <TextAreaField
+            label="Giá trị"
+            name="settingValue"
             required
-            maxLength={120}
-            value={key}
-            onChange={(event) => setKey(event.target.value)}
-            error={errors.key}
+            rows={2}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            error={errors.value}
           />
-          <SelectField
-            label="Kiểu giá trị"
-            name="settingType"
-            options={SETTING_VALUE_TYPES.map((item) => ({
-              value: item,
-              label: settingValueTypeLabel(item),
-            }))}
-            value={type}
-            onChange={(event) => setType(event.target.value as TenantSettingValueType)}
-          />
-        </div>
-        <TextAreaField
-          label="Giá trị"
-          name="settingValue"
-          required
-          rows={2}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          error={errors.value}
-        />
-        <div>
-          <Button type="submit" loading={action.pending}>
-            Lưu cấu hình
-          </Button>
-        </div>
-      </form>
+          <div>
+            <Button type="submit" loading={action.pending}>
+              Lưu cấu hình
+            </Button>
+          </div>
+        </form>
+      ) : null}
     </div>
   );
 }
 
 /** `/association/settings`: feature preferences (within the Platform entitlement) and settings. */
 export function TenantSettingsPage() {
+  const canConfigure = useTenantPermission('TENANT_FEATURE_CONFIGURE');
+  const canReadSettings = useTenantPermission('TENANT_SETTING_READ');
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
@@ -314,15 +322,19 @@ export function TenantSettingsPage() {
       <WithTenant>
         {(tenantId) => (
           <>
-            <Panel
-              title="Tính năng"
-              description="Bạn chỉ có thể bật tính năng mà gói (hoặc điều chỉnh của Quản trị nền tảng) cho phép. Tắt tính năng không thay đổi gói."
-            >
-              <FeaturePreferences tenantId={tenantId} />
-            </Panel>
-            <Panel title="Cấu hình chung">
-              <GeneralSettings tenantId={tenantId} />
-            </Panel>
+            {canConfigure ? (
+              <Panel
+                title="Tính năng"
+                description="Bạn chỉ có thể bật tính năng mà gói cho phép. Tắt tính năng không thay đổi gói."
+              >
+                <FeaturePreferences tenantId={tenantId} />
+              </Panel>
+            ) : null}
+            {canReadSettings ? (
+              <Panel title="Cấu hình chung">
+                <GeneralSettings tenantId={tenantId} />
+              </Panel>
+            ) : null}
           </>
         )}
       </WithTenant>

@@ -1,7 +1,6 @@
 /**
- * Insights & Audit public contract, exactly as recorded in Backend
- * `.artifacts/insights-api-handoff/INSIGHTS-AUDIT-API-HANDOFF.md` (b2b44e6). Nothing here is
- * computed by the client: values are rendered as the Backend returns them.
+ * Insights & Audit public contract: contracts/openapi/insights-audit.md.
+ * Values and synchronization status come from Backend; no client aggregation.
  */
 
 export const REPORT_CODES = [
@@ -42,6 +41,11 @@ export interface PageResult<T> {
   page: number;
   size: number;
   total: number;
+  /** Platform lifecycle reconciliation only; absent on tenant/engagement pages. */
+  synchronization?: {
+    status: 'UPDATED' | 'UNAVAILABLE' | 'NOT_CONFIGURED';
+    lastSynchronizedAt: string | null;
+  } | null;
 }
 
 export interface MetricRow {
@@ -59,6 +63,19 @@ export interface MetricRow {
 
 export type ReportAvailability = 'OBSERVED_DATA' | 'NOT_AVAILABLE' | 'LATEST_AI_PROJECTION';
 
+export interface TenantReportBreakdown {
+  tenantId: string;
+  metrics: MetricRow[];
+}
+export interface MetricTrendPoint {
+  code: string;
+  semantics: string;
+  start: string;
+  end: string;
+  value: number;
+  capturedAt: string;
+  sourceTenantCount: number;
+}
 export interface ReportResult {
   code: string;
   tenantId: string | null;
@@ -68,6 +85,9 @@ export interface ReportResult {
   availability: ReportAvailability;
   aggregationScope?: string | null;
   sourceTenantCount?: number | null;
+  /** Admin-only details; no missing days/metrics are filled with zero. */
+  tenantBreakdown?: TenantReportBreakdown[] | null;
+  trend?: MetricTrendPoint[] | null;
 }
 
 /** AuditFilter (POST body) and the GET query fields of the same names (PascalCase as published). */

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeError } from '@/core/errors';
 import {
@@ -236,6 +237,12 @@ export function TermPayment({
           { label: 'Hạn thanh toán', value: formatDate(invoice.dueAt) },
         ]}
       />
+      <Link
+        className="text-primary underline"
+        to={`/association/billing/subscription-invoices/${invoice.invoiceId}`}
+      >
+        Giao dịch, biên nhận và hoàn tiền
+      </Link>
       <div className="flex flex-wrap gap-3">
         {isPayable(status?.invoice.status ?? invoice.status) ? (
           <Button loading={pay.pending} onClick={() => void start()}>

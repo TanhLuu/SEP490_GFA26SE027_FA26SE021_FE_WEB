@@ -1,8 +1,22 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
-import { Button, Alert } from '@/shared/ui';
-import { Panel, DataForm, ResourceStatus } from '@/shared/ui/ManagementControls';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link, useNavigate, useParams } from 'react-router';
+import { ConnectionCheck } from '../components/ConnectionCheck';
+import { AiAdminNav } from '../components/AiAdminNav';
+import {
+  Button,
+  Alert,
+  PageHeader,
+  Panel,
+  Icon,
+  EmptyBlock,
+  ConfirmDialog,
+  DetailList,
+} from '@/shared/ui';
+import { DataForm, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
+import { formatMoney } from '@/shared/utils/formatMoney';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import {
   AI_ADMIN,
   aiApi,
@@ -14,138 +28,176 @@ import {
   type AiModel,
 } from '../model/contracts';
 
-export function AiProvidersPage() {
-  const resource = useManagedResource(aiApi.providers);
-  const [editing, setEditing] = useState<{ value: AiProvider | null } | null>(null);
-  return (
-    <div className="space-y-5">
-      <h1 className="text-h1 font-bold">Provider AI</h1>
-      <Alert>
-        Chỉ cấu hình địa chỉ và tham chiếu credential. Khóa truy cập thật được đặt bên ngoài source.
-        Bật provider không tự cấp quyền AI cho hiệp hội.
-      </Alert>
-      <ResourceStatus {...resource} errorMessage={aiError} />
-      <Button disabled={!resource.writable} onClick={() => setEditing({ value: null })}>
-        Thêm provider
-      </Button>
-      <Panel title="Danh sách provider">
-        {resource.data?.length === 0 ? (
-          <p>Chưa có provider AI. Thêm provider trước khi cấu hình model.</p>
-        ) : null}
-        {resource.data?.map((p) => (
-          <div
-            key={p.id}
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3"
-          >
+/* -------------------------------------------------------------------------- */
+/*                               Provider Modal                               */
+/* -------------------------------------------------------------------------- */
+
+function ProviderModal({
+  editing,
+  busy,
+  onClose,
+  onSave,
+}: {
+  editing: { value: AiProvider | null };
+  busy: boolean;
+  onClose: () => void;
+  onSave: (values: Record<string, string | number | null>) => Promise<boolean>;
+}) {
+  const isEdit = Boolean(editing.value);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !busy) onClose();
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [busy, onClose]);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={isEdit ? 'Sửa cấu hình' : 'Thêm cấu hình'}
+        className="relative w-full max-w-2xl rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
+        <div className="flex items-center justify-between border-b border-border bg-subtle/50 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Icon name="platform" className="h-5 w-5" />
+            </div>
             <div>
-              <p className="font-semibold">
-                {p.displayName} · {p.code}
-              </p>
-              <p>
-                {p.providerKind} · {p.baseUrl} · {p.isEnabled ? 'Bật' : 'Tắt'}
+              <h2 className="text-h3 font-semibold text-fg">
+                {isEdit ? `Chỉnh sửa Provider: ${editing.value?.code}` : 'Thêm Nhà cung cấp AI mới'}
+              </h2>
+              <p className="text-caption text-fg-secondary">
+                {isEdit
+                  ? 'Cập nhật endpoint, loại provider và trạng thái vận hành.'
+                  : 'Đăng ký endpoint provider AI để liên kết với các mô hình.'}
               </p>
             </div>
-            <Button
-              variant="outline"
-              disabled={!resource.writable}
-              onClick={() => setEditing({ value: p })}
-            >
-              Sửa provider
-            </Button>
           </div>
-        ))}
-      </Panel>
-      {editing ? (
-        <Panel title={editing.value ? `Sửa provider ${editing.value.code}` : 'Thêm provider'}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-fg-muted hover:bg-subtle hover:text-fg transition-colors"
+          >
+            <span className="text-xl font-bold leading-none">&times;</span>
+          </button>
+        </div>
+
+        <div className="max-h-[80vh] overflow-y-auto p-6">
           <DataForm
             key={editing.value?.id ?? 'new-provider'}
-            fields={providerFields(Boolean(editing.value))}
+            fields={providerFields(isEdit)}
             initial={
               editing.value
                 ? { ...editing.value, isEnabled: String(editing.value.isEnabled) }
                 : { providerKind: 'LOCAL', adapterType: 'OPENAI_COMPATIBLE', isEnabled: 'false' }
             }
-            busy={resource.busy}
-            onSave={async (values) => {
-              const { code, ...body } = values;
-              const result = await resource.mutate(
-                `${AI_ADMIN}/providers/${encodeURIComponent(editing.value?.code ?? String(code))}`,
-                { method: 'PUT', body: bodyWithEnabled(body) },
-              );
-              if (result.status === 'success') setEditing(null);
-              return result.status === 'success';
-            }}
+            busy={busy}
+            label="Lưu thay đổi"
+            onSave={onSave}
           />
-          <Button variant="outline" disabled={resource.busy} onClick={() => setEditing(null)}>
-            Hủy
-          </Button>
-        </Panel>
-      ) : null}
-      <Link className="text-action-primary" to="/admin/ai/models">
-        Quản lý model AI
-      </Link>
-    </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
-export function AiModelsPage() {
-  const resource = useManagedResource(aiApi.models);
-  const providers = useManagedResource(aiApi.providers);
-  const [editing, setEditing] = useState<{ value: AiModel | null } | null>(null);
-  const editingModel = editing?.value;
-  const owner = editingModel ? providers.data?.find((p) => p.id === editingModel.providerId) : null;
-  const ready = resource.writable && providers.status === 'success';
-  return (
-    <div className="space-y-5">
-      <h1 className="text-h1 font-bold">Model AI</h1>
-      <ResourceStatus {...resource} errorMessage={aiError} />
-      {providers.error ? <ResourceStatus {...providers} errorMessage={aiError} /> : null}
-      <Button
-        disabled={!ready || !providers.data?.length}
-        onClick={() => setEditing({ value: null })}
+/* -------------------------------------------------------------------------- */
+/*                                Model Modal                                 */
+/* -------------------------------------------------------------------------- */
+
+function ModelModal({
+  editing,
+  providers,
+  owner,
+  busy,
+  onClose,
+  onSave,
+}: {
+  editing: { value: AiModel | null };
+  providers: AiProvider[];
+  owner?: AiProvider | null;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (values: Record<string, string | number | null>) => Promise<boolean>;
+}) {
+  const isEdit = Boolean(editing.value);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !busy) onClose();
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [busy, onClose]);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={isEdit ? 'Sửa cấu hình' : 'Thêm cấu hình'}
+        className="relative w-full max-w-2xl rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
-        Thêm model
-      </Button>
-      <Panel title="Danh sách model">
-        {resource.data?.length === 0 ? (
-          <p>Chưa có model AI. Cấu hình provider rồi thêm model tương ứng.</p>
-        ) : null}
-        {resource.data?.map((m) => (
-          <div
-            key={m.id}
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3"
-          >
+        <div className="flex items-center justify-between border-b border-border bg-subtle/50 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Icon name="ai" className="h-5 w-5" />
+            </div>
             <div>
-              <p className="font-semibold">
-                {m.displayName} · {m.code}
-              </p>
-              <p>
-                {providers.data?.find((p) => p.id === m.providerId)?.displayName ??
-                  'Provider chưa tải'}{' '}
-                · {m.providerModelName} · {m.modelKind} · {m.isEnabled ? 'Bật' : 'Tắt'}
+              <h2 className="text-h3 font-semibold text-fg">
+                {isEdit
+                  ? `Chỉnh sửa Model: ${editing.value?.code} (${owner?.displayName ?? ''})`
+                  : 'Thêm Mô hình AI mới'}
+              </h2>
+              <p className="text-caption text-fg-secondary">
+                {isEdit
+                  ? 'Cập nhật cửa sổ ngữ cảnh, hạn mức token và trạng thái.'
+                  : 'Khai báo model mới và liên kết với một Provider đã có.'}
               </p>
             </div>
-            <Button variant="outline" disabled={!ready} onClick={() => setEditing({ value: m })}>
-              Sửa model
-            </Button>
           </div>
-        ))}
-      </Panel>
-      {editing && (!editing.value || owner) ? (
-        <Panel
-          title={
-            editing.value ? `Sửa model ${editing.value.code} (${owner?.displayName})` : 'Thêm model'
-          }
-        >
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-fg-muted hover:bg-subtle hover:text-fg transition-colors"
+          >
+            <span className="text-xl font-bold leading-none">&times;</span>
+          </button>
+        </div>
+
+        <div className="max-h-[80vh] overflow-y-auto p-6">
+          {owner ? (
+            <p className="mb-4 text-body text-fg-secondary">Provider: {owner.displayName}</p>
+          ) : null}
           <DataForm
             key={editing.value?.id ?? 'new-model'}
-            fields={modelFields(providers.data ?? [], Boolean(editing.value))}
+            fields={modelFields(providers, isEdit).filter(
+              (field) => !owner || field.key !== 'providerCode',
+            )}
             initial={
               editing.value
                 ? { ...editing.value, isEnabled: String(editing.value.isEnabled) }
-                : { modelKind: 'CHAT', isEnabled: 'false' }
+                : { providerCode: owner?.code ?? '', modelKind: 'CHAT', isEnabled: 'false' }
             }
-            busy={resource.busy}
+            busy={busy}
+            label="Lưu thay đổi"
             validate={(v) =>
               v.contextWindow != null &&
               v.maxOutputTokens != null &&
@@ -153,30 +205,374 @@ export function AiModelsPage() {
                 ? 'Token đầu ra không được vượt cửa sổ ngữ cảnh.'
                 : undefined
             }
-            onSave={async (values) => {
-              const { code, ...body } = values;
-              const result = await resource.mutate(
-                `${AI_ADMIN}/models/${encodeURIComponent(editing.value?.code ?? String(code))}`,
-                {
-                  method: 'PUT',
-                  body: {
-                    ...bodyWithEnabled(body),
-                    providerCode: owner?.code ?? body.providerCode,
-                  },
-                },
-              );
-              if (result.status === 'success') setEditing(null);
-              return result.status === 'success';
-            }}
+            onSave={onSave}
           />
-          <Button variant="outline" disabled={resource.busy} onClick={() => setEditing(null)}>
-            Hủy
-          </Button>
-        </Panel>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+async function loadAiCatalog(signal: AbortSignal) {
+  const [providers, models] = await Promise.all([aiApi.providers(signal), aiApi.models(signal)]);
+  return { providers, models };
+}
+
+type Deletion = { kind: 'providers' | 'models'; code: string; name: string; providerCode: string };
+
+export function AiProvidersPage() {
+  return <AiProviderWorkspace />;
+}
+
+export function AiProviderDetailPage() {
+  const { providerCode } = useParams<{ providerCode: string }>();
+  return <AiProviderWorkspace key={providerCode} providerCode={providerCode} />;
+}
+
+function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
+  const navigate = useNavigate();
+  const isDetail = providerCode !== undefined;
+  const resource = useManagedResource(loadAiCatalog);
+  const [editingProvider, setEditingProvider] = useState<{ value: AiProvider | null } | null>(null);
+  const [editingModel, setEditingModel] = useState<{ value: AiModel | null } | null>(null);
+  const [deletion, setDeletion] = useState<Deletion | null>(null);
+  const providers = resource.data?.providers ?? [];
+  const models = resource.data?.models ?? [];
+  const selected = isDetail
+    ? providers.find((provider) => provider.code === providerCode)
+    : undefined;
+  const selectedModels = models.filter((model) => model.providerId === selected?.id);
+
+  async function remove() {
+    if (!deletion) return;
+    const query =
+      deletion.kind === 'models'
+        ? `?providerCode=${encodeURIComponent(deletion.providerCode)}`
+        : '';
+    const result = await resource.mutate(
+      `${AI_ADMIN}/${deletion.kind}/${encodeURIComponent(deletion.code)}${query}`,
+      { method: 'DELETE' },
+      'Đã xóa thành công.',
+    );
+    if (result.status === 'success') {
+      setDeletion(null);
+      if (isDetail && deletion.kind === 'providers')
+        navigate('/admin/ai/providers', { replace: true });
+    }
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <PageHeader
+        title={isDetail ? (selected?.displayName ?? 'Chi tiết provider') : 'Nhà cung cấp AI'}
+        description={
+          isDetail
+            ? 'Thông tin provider và các model thuộc provider này.'
+            : 'Mở provider để xem thông tin và quản lý model.'
+        }
+        actions={
+          isDetail ? (
+            <Link
+              to="/admin/ai/providers"
+              className="text-body font-medium text-primary hover:underline"
+            >
+              Quay lại danh sách provider
+            </Link>
+          ) : (
+            <Button
+              disabled={!resource.writable}
+              onClick={() => setEditingProvider({ value: null })}
+            >
+              Thêm provider
+            </Button>
+          )
+        }
+      />
+      <AiAdminNav />
+      <ResourceStatus {...resource} errorMessage={aiError} />
+      {resource.status === 'success' ? (
+        <>
+          {!isDetail ? (
+            <Panel title="Danh sách provider" flush>
+              {providers.length === 0 ? (
+                <EmptyBlock
+                  title="Chưa có provider"
+                  description="Thêm provider trước khi tạo model."
+                />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-body">
+                    <thead>
+                      <tr className="border-b border-border bg-subtle text-caption text-fg-muted">
+                        <th className="p-4">Provider</th>
+                        <th className="p-4">Địa chỉ API</th>
+                        <th className="p-4">Trạng thái</th>
+                        <th className="p-4">Model</th>
+                        <th className="p-4">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {providers.map((provider) => (
+                        <tr key={provider.id}>
+                          <td className="p-4">
+                            <Link
+                              to={`/admin/ai/providers/${encodeURIComponent(provider.code)}`}
+                              className="text-left font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            >
+                              {provider.displayName}
+                            </Link>
+                            <div className="text-caption text-fg-muted">
+                              {provider.code} ·{' '}
+                              {provider.providerKind === 'LOCAL' ? 'Local' : 'Từ xa'}
+                            </div>
+                          </td>
+                          <td className="p-4 break-all">{provider.baseUrl}</td>
+                          <td className="p-4">{provider.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
+                          <td className="p-4">
+                            {models.filter((model) => model.providerId === provider.id).length}
+                          </td>
+                          <td className="p-4">
+                            <div className="flex flex-wrap gap-2">
+                              <ConnectionCheck kind="providers" code={provider.code} />
+                              <Button
+                                variant="outline"
+                                disabled={!resource.writable}
+                                onClick={() => setEditingProvider({ value: provider })}
+                              >
+                                Sửa provider
+                              </Button>
+                              <Button
+                                variant="danger"
+                                disabled={!resource.writable}
+                                aria-label={`Xóa provider ${provider.displayName}`}
+                                onClick={() =>
+                                  setDeletion({
+                                    kind: 'providers',
+                                    code: provider.code,
+                                    name: provider.displayName,
+                                    providerCode: provider.code,
+                                  })
+                                }
+                              >
+                                Xóa
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+          ) : selected ? (
+            <Panel
+              title="Thông tin provider"
+              actions={
+                <div className="flex flex-wrap gap-2">
+                  <ConnectionCheck kind="providers" code={selected.code} />
+                  <Button
+                    variant="outline"
+                    disabled={!resource.writable}
+                    onClick={() => setEditingProvider({ value: selected })}
+                  >
+                    Sửa provider
+                  </Button>
+                  <Button
+                    variant="danger"
+                    disabled={!resource.writable}
+                    aria-label={`Xóa provider ${selected.displayName}`}
+                    onClick={() =>
+                      setDeletion({
+                        kind: 'providers',
+                        code: selected.code,
+                        name: selected.displayName,
+                        providerCode: selected.code,
+                      })
+                    }
+                  >
+                    Xóa provider
+                  </Button>
+                </div>
+              }
+            >
+              <DetailList
+                items={[
+                  { label: 'Tên provider', value: selected.displayName },
+                  { label: 'Mã định danh', value: selected.code },
+                  {
+                    label: 'Loại provider',
+                    value: selected.providerKind === 'LOCAL' ? 'Local' : 'Từ xa',
+                  },
+                  {
+                    label: 'Giao thức',
+                    value:
+                      selected.adapterType === 'OPENAI_COMPATIBLE'
+                        ? 'OpenAI Compatible'
+                        : selected.adapterType,
+                  },
+                  { label: 'Địa chỉ API', value: selected.baseUrl, wide: true },
+                  {
+                    label: 'Tham chiếu khóa truy cập',
+                    value: selected.secretReference || 'Không cấu hình',
+                  },
+                  { label: 'Trạng thái', value: selected.isEnabled ? 'Đang bật' : 'Đang tắt' },
+                  { label: 'Ngày tạo', value: formatDateTime(selected.createdAt) },
+                  { label: 'Cập nhật lần cuối', value: formatDateTime(selected.updatedAt) },
+                ]}
+              />
+            </Panel>
+          ) : (
+            <EmptyBlock
+              title="Không tìm thấy provider"
+              description="Provider không tồn tại hoặc đã được xóa. Quay lại danh sách để chọn provider khác."
+            />
+          )}
+          {selected ? (
+            <Panel
+              title={`Model của ${selected.displayName}`}
+              flush
+              actions={
+                <Button
+                  disabled={!resource.writable}
+                  onClick={() => setEditingModel({ value: null })}
+                >
+                  Thêm model
+                </Button>
+              }
+            >
+              {selectedModels.length === 0 ? (
+                <EmptyBlock
+                  title="Provider chưa có model"
+                  description="Thêm model đã có tại provider này."
+                />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-body">
+                    <thead>
+                      <tr className="border-b border-border bg-subtle text-caption text-fg-muted">
+                        <th className="p-4">Model</th>
+                        <th className="p-4">Loại</th>
+                        <th className="p-4">Giới hạn token</th>
+                        <th className="p-4">Trạng thái</th>
+                        <th className="p-4">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {selectedModels.map((model) => (
+                        <tr key={model.id}>
+                          <td className="p-4">
+                            <div className="font-semibold">{model.displayName}</div>
+                            <div className="text-caption text-fg-muted">
+                              {model.code} · {model.providerModelName}
+                            </div>
+                          </td>
+                          <td className="p-4">{model.modelKind}</td>
+                          <td className="p-4 text-caption">
+                            <div>
+                              Ngữ cảnh:{' '}
+                              {model.contextWindow == null
+                                ? 'Mặc định'
+                                : formatMoney(model.contextWindow)}
+                            </div>
+                            <div>
+                              Đầu ra:{' '}
+                              {model.maxOutputTokens == null
+                                ? 'Theo model và gói'
+                                : formatMoney(model.maxOutputTokens)}
+                            </div>
+                          </td>
+                          <td className="p-4">{model.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
+                          <td className="p-4">
+                            <div className="flex flex-wrap gap-2">
+                              <ConnectionCheck
+                                kind="models"
+                                code={model.code}
+                                providerCode={selected.code}
+                              />
+                              <Button
+                                variant="outline"
+                                disabled={!resource.writable}
+                                onClick={() => setEditingModel({ value: model })}
+                              >
+                                Sửa model
+                              </Button>
+                              <Button
+                                variant="danger"
+                                disabled={!resource.writable}
+                                aria-label={`Xóa model ${model.displayName}`}
+                                onClick={() =>
+                                  setDeletion({
+                                    kind: 'models',
+                                    code: model.code,
+                                    name: model.displayName,
+                                    providerCode: selected.code,
+                                  })
+                                }
+                              >
+                                Xóa
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+          ) : null}
+        </>
       ) : null}
-      <Link className="text-action-primary" to="/admin/ai/tenants">
-        Cấu hình AI theo hiệp hội
-      </Link>
+      {editingProvider ? (
+        <ProviderModal
+          editing={editingProvider}
+          busy={resource.busy}
+          onClose={() => setEditingProvider(null)}
+          onSave={async (values) => {
+            const { code, ...body } = values;
+            const result = await resource.mutate(
+              `${AI_ADMIN}/providers/${encodeURIComponent(editingProvider.value?.code ?? String(code))}`,
+              { method: 'PUT', body: bodyWithEnabled(body) },
+            );
+            if (result.status === 'success') setEditingProvider(null);
+            return result.status === 'success';
+          }}
+        />
+      ) : null}
+      {editingModel && selected ? (
+        <ModelModal
+          editing={editingModel}
+          owner={selected}
+          providers={[selected]}
+          busy={resource.busy}
+          onClose={() => setEditingModel(null)}
+          onSave={async (values) => {
+            const { code, ...body } = values;
+            const result = await resource.mutate(
+              `${AI_ADMIN}/models/${encodeURIComponent(editingModel.value?.code ?? String(code))}`,
+              { method: 'PUT', body: { ...bodyWithEnabled(body), providerCode: selected.code } },
+            );
+            if (result.status === 'success') setEditingModel(null);
+            return result.status === 'success';
+          }}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={deletion !== null}
+        title={deletion?.kind === 'providers' ? 'Xóa provider' : 'Xóa model'}
+        description={`Xóa “${deletion?.name ?? ''}”? Chỉ xóa được khi không còn tham chiếu hoặc lịch sử sử dụng.`}
+        confirmLabel="Xóa"
+        busy={resource.busy}
+        confirmDisabled={!resource.writable}
+        onConfirm={() => void remove()}
+        onCancel={() => setDeletion(null)}
+      >
+        {resource.mutationError ? (
+          <Alert tone="danger">{aiError(resource.mutationError)}</Alert>
+        ) : null}
+      </ConfirmDialog>
     </div>
   );
 }

@@ -130,6 +130,28 @@ export function PlanVersionsPage() {
               </li>
             ))}
           </ul>
+          {version.features.some((f) => f.code === 'AI_ACCESS') ? (
+            <div className="mt-3 space-y-2">
+              <p className="font-semibold">Model AI theo thứ tự ưu tiên</p>
+              {version.aiModels == null ? (
+                <p className="text-caption text-fg-secondary">
+                  Gói cũ chưa có model. Cần cấu hình model trong phiên bản gói mới để cấp quyền AI.
+                </p>
+              ) : (
+                version.aiModels.map((m, priority) => (
+                  <p
+                    key={`${m.providerCode}/${m.modelCode}`}
+                    className="text-body text-fg-secondary"
+                  >
+                    {priority + 1}. {m.providerCode} / {m.modelCode}
+                  </p>
+                ))
+              )}
+              <p className="text-caption text-fg-secondary">
+                Dùng model theo thứ tự; provider lỗi sẽ chuyển model nếu còn hạn mức.
+              </p>
+            </div>
+          ) : null}
           {!version.features.length ? (
             <p className="mt-3 text-body text-fg-secondary">Chưa chọn tính năng.</p>
           ) : null}

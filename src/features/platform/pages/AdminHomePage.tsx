@@ -4,8 +4,6 @@ import { Icon, PageHeader, type IconName } from '@/shared/ui';
 import { platformApi } from '../api/platformApi';
 import { platformPaths } from '../platformPaths';
 
-const loadSubmitted = (signal: AbortSignal) =>
-  platformApi.adminRegistrations({ page: 1, pageSize: 1, status: 'SUBMITTED' }, signal);
 const loadProvisioning = (signal: AbortSignal) =>
   platformApi.adminTenants({ page: 1, pageSize: 1, status: 'PROVISIONING' }, signal);
 
@@ -43,29 +41,20 @@ function Shortcut({ to, icon, title, description, count, countLabel }: ShortcutP
 
 /** `/admin`: entry to platform administration tasks (counts come straight from the backend). */
 export function AdminHomePage() {
-  const submitted = useAsyncResource(loadSubmitted);
   const provisioning = useAsyncResource(loadProvisioning);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="Quản trị nền tảng"
-        description="Xét duyệt hiệp hội, quản lý gói dịch vụ và vòng đời hiệp hội trên BizConnect."
+        description="Tạo hiệp hội, cấp tài khoản quản trị và theo dõi gói đăng ký trên BizConnect."
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Shortcut
-          to={platformPaths.registrations}
-          icon="association"
-          title="Hồ sơ hiệp hội"
-          description="Xét duyệt hồ sơ đăng ký mới và yêu cầu bổ sung thông tin."
-          count={submitted.data?.totalCount}
-          countLabel="hồ sơ chờ bắt đầu xét duyệt"
-        />
         <Shortcut
           to={platformPaths.tenants}
           icon="platform"
           title="Hiệp hội"
-          description="Vòng đời, kỳ đăng ký, điều chỉnh quyền lợi và hóa đơn phí nền tảng."
+          description="Tạo hiệp hội và tài khoản quản trị; theo dõi trạng thái, kỳ đăng ký và hóa đơn."
           count={provisioning.data?.totalCount}
           countLabel="hiệp hội đang khởi tạo"
         />
@@ -103,7 +92,7 @@ export function AdminHomePage() {
           to="/admin/accounts"
           icon="user"
           title="Tài khoản & quyền"
-          description="Tài khoản, vai trò tùy chỉnh, gán quyền và lời mời nhân sự."
+          description="Quản lý tài khoản và xem các vai trò hệ thống."
         />
         <Shortcut
           to="/admin/notifications/email"

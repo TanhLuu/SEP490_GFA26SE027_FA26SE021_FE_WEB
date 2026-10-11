@@ -1,3 +1,4 @@
+import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -63,426 +64,429 @@ export function MemberDetailPage({ association = false }: { association?: boolea
     return result;
   }
   return (
-    <div className="w-full max-w-5xl space-y-6">
-      <h1 className="text-h1 font-bold">Chi tiết hội viên</h1>
-      <ResourceFeedback {...member} />
-      {m ? (
-        <>
-          <RecordPanel title={`Hội viên ${id}`}>
-            <RecordFacts
-              value={m}
-              fields={{
-                status: 'Trạng thái',
-                tenantId: 'Hiệp hội',
-                companyId: 'Doanh nghiệp',
-                tierId: 'Hạng',
-                startsAt: 'Bắt đầu',
-                endsAt: 'Kết thúc',
-                activatedAt: 'Kích hoạt',
-                billingInvoiceId: 'Hóa đơn',
-              }}
-            />
-            {m.status === 'PENDING_FEE' ? (
-              <Alert>
-                Đang chờ phí. Hóa đơn chưa có không đồng nghĩa miễn phí; liên hệ hiệp hội nếu cần hỗ
-                trợ.
-              </Alert>
-            ) : null}
-            {m.billingInvoiceId ? (
-              <Link
-                className="mt-4 block text-primary underline"
-                to={`/${association ? 'association/billing/invoices' : 'business/payments/membership'}/${association ? m.billingInvoiceId : id}`}
-              >
-                Khoản phí / thanh toán
-              </Link>
-            ) : null}
-            {association && m.status === 'ACTIVE' ? (
-              <details className="mt-4">
-                <summary>Thay đổi trạng thái hội viên</summary>
-                <RecordForm
-                  fields={[
-                    {
-                      key: 'action',
-                      label: 'Thao tác',
-                      required: true,
-                      options: {
-                        suspend: 'Tạm ngưng',
-                        ...(m.endsAt && Date.parse(String(m.endsAt)) <= now
-                          ? { expire: 'Hết hạn' }
-                          : {}),
-                        cancel: 'Hủy hội viên',
+    <TenantColorScope tenantId={association ? null : m ? text(m, 'tenantId') || null : null}>
+      <div className="w-full max-w-5xl space-y-6">
+        <h1 className="text-h1 font-bold">Chi tiết hội viên</h1>
+        <ResourceFeedback {...member} />
+        {m ? (
+          <>
+            <RecordPanel title={`Hội viên ${id}`}>
+              <RecordFacts
+                value={m}
+                fields={{
+                  status: 'Trạng thái',
+                  tenantId: 'Hiệp hội',
+                  companyId: 'Doanh nghiệp',
+                  tierId: 'Hạng',
+                  startsAt: 'Bắt đầu',
+                  endsAt: 'Kết thúc',
+                  activatedAt: 'Kích hoạt',
+                  billingInvoiceId: 'Hóa đơn',
+                }}
+              />
+              {m.status === 'PENDING_FEE' ? (
+                <Alert>
+                  Đang chờ phí. Hóa đơn chưa có không đồng nghĩa miễn phí; liên hệ hiệp hội nếu cần
+                  hỗ trợ.
+                </Alert>
+              ) : null}
+              {m.billingInvoiceId ? (
+                <Link
+                  className="mt-4 block text-primary underline"
+                  to={`/${association ? 'association/billing/invoices' : 'business/payments/membership'}/${association ? m.billingInvoiceId : id}`}
+                >
+                  Khoản phí / thanh toán
+                </Link>
+              ) : null}
+              {association && m.status === 'ACTIVE' ? (
+                <details className="mt-4">
+                  <summary>Thay đổi trạng thái hội viên</summary>
+                  <RecordForm
+                    fields={[
+                      {
+                        key: 'action',
+                        label: 'Thao tác',
+                        required: true,
+                        options: {
+                          suspend: 'Tạm ngưng',
+                          ...(m.endsAt && Date.parse(String(m.endsAt)) <= now
+                            ? { expire: 'Hết hạn' }
+                            : {}),
+                          cancel: 'Hủy hội viên',
+                        },
                       },
-                    },
-                    reasonField,
-                  ]}
-                  busy={!member.writable}
-                  onSave={async (f) => {
-                    const action = String(f.action);
-                    delete f.action;
-                    if (window.confirm(`${action} hội viên ${id}?`))
-                      await member.mutate(`${base}/${action}`, { ...f, version: version(m) });
+                      reasonField,
+                    ]}
+                    busy={!member.writable}
+                    onSave={async (f) => {
+                      const action = String(f.action);
+                      delete f.action;
+                      if (window.confirm(`${action} hội viên ${id}?`))
+                        await member.mutate(`${base}/${action}`, { ...f, version: version(m) });
+                    }}
+                  />
+                </details>
+              ) : null}
+              {association && m.status === 'PENDING_FEE' && !m.billingInvoiceId ? (
+                <Button
+                  disabled={!member.writable}
+                  onClick={async () => {
+                    const result = await member.mutate(`${base}/billing-invoice/retry`, {
+                      version: version(m),
+                    });
+                    if (result.status === 'success') setInvoiceResult(row(result.value));
                   }}
-                />
-              </details>
-            ) : null}
-            {association && m.status === 'PENDING_FEE' && !m.billingInvoiceId ? (
-              <Button
-                disabled={!member.writable}
-                onClick={async () => {
-                  const result = await member.mutate(`${base}/billing-invoice/retry`, {
-                    version: version(m),
-                  });
-                  if (result.status === 'success') setInvoiceResult(row(result.value));
-                }}
-              >
-                Thử tạo lại hóa đơn
-              </Button>
-            ) : null}
-            {invoiceResult ? (
-              <Alert>
-                Tạo hóa đơn: {text(invoiceResult, 'invoiceProvisioningStatus')}. Trạng thái hội
-                viên: {text(row(invoiceResult.membership), 'status')}. Chưa có hóa đơn không xác
-                nhận miễn phí.
-              </Alert>
-            ) : null}
-          </RecordPanel>
-          <nav className="flex flex-wrap gap-3">
-            {[
-              'contacts',
-              'change-requests',
-              'offers',
-              ...(association ? ['tags', 'history'] : []),
-            ].map((s) => (
-              <Button
-                variant={s === section ? 'primary' : 'outline'}
-                key={s}
-                onClick={() => {
-                  setSection(s);
-                  setPage(1);
-                }}
-              >
-                {s === 'contacts'
-                  ? 'Liên hệ'
-                  : s === 'change-requests'
+                >
+                  Thử tạo lại hóa đơn
+                </Button>
+              ) : null}
+              {invoiceResult ? (
+                <Alert>
+                  Tạo hóa đơn: {text(invoiceResult, 'invoiceProvisioningStatus')}. Trạng thái hội
+                  viên: {text(row(invoiceResult.membership), 'status')}. Chưa có hóa đơn không xác
+                  nhận miễn phí.
+                </Alert>
+              ) : null}
+            </RecordPanel>
+            <nav className="flex flex-wrap gap-3">
+              {[
+                'contacts',
+                'change-requests',
+                'offers',
+                ...(association ? ['tags', 'history'] : []),
+              ].map((s) => (
+                <Button
+                  variant={s === section ? 'primary' : 'outline'}
+                  key={s}
+                  onClick={() => {
+                    setSection(s);
+                    setPage(1);
+                  }}
+                >
+                  {s === 'contacts'
+                    ? 'Liên hệ'
+                    : s === 'change-requests'
+                      ? 'Yêu cầu thay đổi'
+                      : s === 'offers'
+                        ? 'Ưu đãi'
+                        : s === 'tags'
+                          ? 'Nhãn'
+                          : 'Lịch sử'}
+                </Button>
+              ))}
+            </nav>
+            <ResourceFeedback {...child} />
+            <RecordPanel
+              title={
+                section === 'contacts'
+                  ? 'Liên hệ hội viên'
+                  : section === 'change-requests'
                     ? 'Yêu cầu thay đổi'
-                    : s === 'offers'
+                    : section === 'offers'
                       ? 'Ưu đãi'
-                      : s === 'tags'
+                      : section === 'tags'
                         ? 'Nhãn'
-                        : 'Lịch sử'}
-              </Button>
-            ))}
-          </nav>
-          <ResourceFeedback {...child} />
-          <RecordPanel
-            title={
-              section === 'contacts'
-                ? 'Liên hệ hội viên'
-                : section === 'change-requests'
-                  ? 'Yêu cầu thay đổi'
-                  : section === 'offers'
-                    ? 'Ưu đãi'
-                    : section === 'tags'
-                      ? 'Nhãn'
-                      : 'Lịch sử'
-            }
-          >
-            {items.length === 0 && !child.loading ? <p>Chưa có dữ liệu.</p> : null}
-            {section === 'contacts' ? (
-              <>
-                {items.map((r) => (
-                  <div className="my-4" key={text(r, 'membershipContactId')}>
-                    <RecordFacts
-                      value={r}
-                      fields={Object.fromEntries(contactFields.map((f) => [f.key, f.label]))}
-                    />
-                    {association ? (
-                      <>
-                        <details>
-                          <summary>Sửa liên hệ</summary>
+                        : 'Lịch sử'
+              }
+            >
+              {items.length === 0 && !child.loading ? <p>Chưa có dữ liệu.</p> : null}
+              {section === 'contacts' ? (
+                <>
+                  {items.map((r) => (
+                    <div className="my-4" key={text(r, 'membershipContactId')}>
+                      <RecordFacts
+                        value={r}
+                        fields={Object.fromEntries(contactFields.map((f) => [f.key, f.label]))}
+                      />
+                      {association ? (
+                        <>
+                          <details>
+                            <summary>Sửa liên hệ</summary>
+                            <RecordForm
+                              fields={contactFields}
+                              initial={r}
+                              busy={!writable}
+                              onSave={async (f) => {
+                                await write(`${base}/contacts/${r.membershipContactId}`, f, 'PUT');
+                              }}
+                            />
+                          </details>
+                          <ConfirmAction
+                            title={`Xóa liên hệ ${text(r, 'fullName')}`}
+                            disabled={!writable}
+                            onConfirm={() =>
+                              void write(`${base}/contacts/${r.membershipContactId}`, {}, 'DELETE')
+                            }
+                          />
+                        </>
+                      ) : null}
+                    </div>
+                  ))}
+                  {association ? (
+                    <>
+                      <Alert>Liên hệ hội viên không cấp tài khoản nhân sự hoặc quyền IAM.</Alert>
+                      <RecordForm
+                        fields={contactFields}
+                        busy={!writable}
+                        onSave={async (f) => {
+                          await write(`${base}/contacts`, f);
+                        }}
+                      />
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+              {section === 'change-requests' ? (
+                <>
+                  {m.billingInvoiceId ? (
+                    <Alert>
+                      Đổi hạng có phí chưa khả dụng. Chưa có tính lại phí hoặc phân bổ theo thời
+                      gian.
+                    </Alert>
+                  ) : null}
+                  {items.map((r) => (
+                    <div
+                      key={text(r, 'changeRequestId')}
+                      className="my-4 border-t border-border pt-4"
+                    >
+                      <RecordFacts
+                        value={r}
+                        fields={{
+                          requestType: 'Loại',
+                          reason: 'Lý do',
+                          requestedTierId: 'Hạng mong muốn',
+                          status: 'Trạng thái',
+                          createdAt: 'Ngày yêu cầu',
+                          reviewedAt: 'Ngày duyệt',
+                        }}
+                      />
+                      {r.status === 'PENDING' ? (
+                        association ? (
                           <RecordForm
-                            fields={contactFields}
-                            initial={r}
+                            fields={[
+                              {
+                                key: 'action',
+                                label: 'Quyết định',
+                                required: true,
+                                options: { approve: 'Duyệt', reject: 'Từ chối' },
+                              },
+                              reasonField,
+                            ]}
                             busy={!writable}
                             onSave={async (f) => {
-                              await write(`${base}/contacts/${r.membershipContactId}`, f, 'PUT');
+                              const action = String(f.action);
+                              delete f.action;
+                              await write(
+                                `${base}/change-requests/${r.changeRequestId}/${action}`,
+                                f,
+                              );
                             }}
                           />
-                        </details>
-                        <ConfirmAction
-                          title={`Xóa liên hệ ${text(r, 'fullName')}`}
-                          disabled={!writable}
-                          onConfirm={() =>
-                            void write(`${base}/contacts/${r.membershipContactId}`, {}, 'DELETE')
-                          }
-                        />
-                      </>
-                    ) : null}
-                  </div>
-                ))}
-                {association ? (
-                  <>
-                    <Alert>Liên hệ hội viên không cấp tài khoản nhân sự hoặc quyền IAM.</Alert>
-                    <RecordForm
-                      fields={contactFields}
-                      busy={!writable}
-                      onSave={async (f) => {
-                        await write(`${base}/contacts`, f);
-                      }}
-                    />
-                  </>
-                ) : null}
-              </>
-            ) : null}
-            {section === 'change-requests' ? (
-              <>
-                {m.billingInvoiceId ? (
-                  <Alert>
-                    Đổi hạng có phí chưa khả dụng. Chưa có tính lại phí hoặc phân bổ theo thời gian.
-                  </Alert>
-                ) : null}
-                {items.map((r) => (
-                  <div
-                    key={text(r, 'changeRequestId')}
-                    className="my-4 border-t border-border pt-4"
-                  >
-                    <RecordFacts
-                      value={r}
-                      fields={{
-                        requestType: 'Loại',
-                        reason: 'Lý do',
-                        requestedTierId: 'Hạng mong muốn',
-                        status: 'Trạng thái',
-                        createdAt: 'Ngày yêu cầu',
-                        reviewedAt: 'Ngày duyệt',
-                      }}
-                    />
-                    {r.status === 'PENDING' ? (
-                      association ? (
+                        ) : (
+                          <ConfirmAction
+                            title={`Hủy yêu cầu ${text(r, 'changeRequestId')}`}
+                            disabled={!writable}
+                            onConfirm={() =>
+                              void write(`${base}/change-requests/${r.changeRequestId}/cancel`, {})
+                            }
+                          />
+                        )
+                      ) : null}
+                    </div>
+                  ))}
+                  {!association && Object.keys(ownerChangeTypes(m)).length > 0 ? (
+                    <>
+                      <RecordForm
+                        fields={[
+                          {
+                            key: 'requestType',
+                            label: 'Loại yêu cầu',
+                            required: true,
+                            options: ownerChangeTypes(m),
+                          },
+                        ]}
+                        busy={!writable}
+                        label="Chọn loại yêu cầu"
+                        onSave={(f) => setType(String(f.requestType))}
+                      />
+                      {type ? (
                         <RecordForm
+                          key={type}
                           fields={[
-                            {
-                              key: 'action',
-                              label: 'Quyết định',
-                              required: true,
-                              options: { approve: 'Duyệt', reject: 'Từ chối' },
-                            },
+                            ...(['UPGRADE_TIER', 'DOWNGRADE_TIER'].includes(type)
+                              ? [
+                                  {
+                                    key: 'requestedTierId',
+                                    label: 'Mã hạng mới',
+                                    required: true,
+                                    kind: 'reference' as const,
+                                  },
+                                ]
+                              : []),
                             reasonField,
                           ]}
                           busy={!writable}
                           onSave={async (f) => {
-                            const action = String(f.action);
-                            delete f.action;
-                            await write(
-                              `${base}/change-requests/${r.changeRequestId}/${action}`,
-                              f,
-                            );
+                            await write(`${base}/change-requests`, {
+                              ...f,
+                              requestType: type,
+                              requestedTierId: f.requestedTierId ?? null,
+                            });
                           }}
                         />
-                      ) : (
-                        <ConfirmAction
-                          title={`Hủy yêu cầu ${text(r, 'changeRequestId')}`}
-                          disabled={!writable}
-                          onConfirm={() =>
-                            void write(`${base}/change-requests/${r.changeRequestId}/cancel`, {})
-                          }
-                        />
-                      )
-                    ) : null}
-                  </div>
-                ))}
-                {!association && Object.keys(ownerChangeTypes(m)).length > 0 ? (
-                  <>
-                    <RecordForm
-                      fields={[
-                        {
-                          key: 'requestType',
-                          label: 'Loại yêu cầu',
-                          required: true,
-                          options: ownerChangeTypes(m),
-                        },
-                      ]}
-                      busy={!writable}
-                      label="Chọn loại yêu cầu"
-                      onSave={(f) => setType(String(f.requestType))}
-                    />
-                    {type ? (
-                      <RecordForm
-                        key={type}
-                        fields={[
-                          ...(['UPGRADE_TIER', 'DOWNGRADE_TIER'].includes(type)
-                            ? [
-                                {
-                                  key: 'requestedTierId',
-                                  label: 'Mã hạng mới',
-                                  required: true,
-                                  kind: 'reference' as const,
-                                },
-                              ]
-                            : []),
-                          reasonField,
-                        ]}
-                        busy={!writable}
-                        onSave={async (f) => {
-                          await write(`${base}/change-requests`, {
-                            ...f,
-                            requestType: type,
-                            requestedTierId: f.requestedTierId ?? null,
-                          });
-                        }}
-                      />
-                    ) : null}
-                  </>
-                ) : null}
-              </>
-            ) : null}
-            {section === 'offers' ? (
-              <>
-                {items.map((view) => {
-                  const r = row(view.offer);
-                  return (
-                    <div
-                      className="my-4 border-t border-border pt-4"
-                      key={text(r, 'memberOfferId')}
-                    >
-                      <RecordFacts
-                        value={{ ...r, effectivelyVisible: view.effectivelyVisible }}
-                        fields={{
-                          title: 'Tiêu đề',
-                          description: 'Nội dung',
-                          status: 'Trạng thái',
-                          effectivelyVisible: 'Hiển thị có hiệu lực',
-                          validFrom: 'Bắt đầu',
-                          validTo: 'Kết thúc',
-                        }}
-                      />
-                      {!association ? (
-                        <>
-                          <details>
-                            <summary>Sửa ưu đãi</summary>
-                            <RecordForm
-                              fields={offerFields}
-                              initial={r}
-                              busy={
-                                !writable ||
-                                m.status !== 'ACTIVE' ||
-                                !['DRAFT', 'ACTIVE'].includes(text(r, 'status'))
-                              }
-                              onSave={async (f) => {
-                                await write(`${base}/offers/${r.memberOfferId}`, f, 'PUT');
-                              }}
-                            />
-                          </details>
-                          <div className="mt-3 flex flex-wrap gap-3">
-                            {m.status === 'ACTIVE' &&
-                            r.status === 'DRAFT' &&
-                            (!r.validTo || Date.parse(String(r.validTo)) > now) ? (
-                              <Button
-                                disabled={!writable}
-                                onClick={() =>
-                                  void write(`${base}/offers/${r.memberOfferId}/activate`, {})
-                                }
-                              >
-                                Kích hoạt
-                              </Button>
-                            ) : null}
-                            {r.status === 'ACTIVE' &&
-                            r.validTo &&
-                            Date.parse(String(r.validTo)) <= now ? (
-                              <Button
-                                disabled={!writable}
-                                onClick={() =>
-                                  void write(`${base}/offers/${r.memberOfferId}/expire`, {})
-                                }
-                              >
-                                Xác nhận hết hạn
-                              </Button>
-                            ) : null}
-                            {r.status !== 'ARCHIVED' ? (
-                              <ConfirmAction
-                                title={`Ngừng ưu đãi ${text(r, 'title')}`}
-                                disabled={!writable}
-                                onConfirm={() =>
-                                  void write(`${base}/offers/${r.memberOfferId}/deactivate`, {})
-                                }
-                              />
-                            ) : null}
-                          </div>
-                        </>
                       ) : null}
-                    </div>
-                  );
-                })}
-                {!association && m.status === 'ACTIVE' ? (
-                  <RecordForm
-                    fields={offerFields}
-                    busy={!writable}
-                    label="Tạo ưu đãi"
-                    onSave={async (f) => {
-                      await write(`${base}/offers`, f);
-                    }}
-                  />
-                ) : null}
-              </>
-            ) : null}
-            {section === 'tags' ? (
-              <>
-                {items.map((r) => (
-                  <div key={text(r, 'membershipTagId')}>
-                    <RecordFacts value={r} fields={{ name: 'Nhãn', description: 'Mô tả' }} />
-                    <ConfirmAction
-                      title={`Bỏ nhãn ${text(r, 'name')}`}
-                      disabled={!writable}
-                      onConfirm={() =>
-                        void write(`${base}/tags/${r.membershipTagId}`, {}, 'DELETE')
-                      }
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+              {section === 'offers' ? (
+                <>
+                  {items.map((view) => {
+                    const r = row(view.offer);
+                    return (
+                      <div
+                        className="my-4 border-t border-border pt-4"
+                        key={text(r, 'memberOfferId')}
+                      >
+                        <RecordFacts
+                          value={{ ...r, effectivelyVisible: view.effectivelyVisible }}
+                          fields={{
+                            title: 'Tiêu đề',
+                            description: 'Nội dung',
+                            status: 'Trạng thái',
+                            effectivelyVisible: 'Hiển thị có hiệu lực',
+                            validFrom: 'Bắt đầu',
+                            validTo: 'Kết thúc',
+                          }}
+                        />
+                        {!association ? (
+                          <>
+                            <details>
+                              <summary>Sửa ưu đãi</summary>
+                              <RecordForm
+                                fields={offerFields}
+                                initial={r}
+                                busy={
+                                  !writable ||
+                                  m.status !== 'ACTIVE' ||
+                                  !['DRAFT', 'ACTIVE'].includes(text(r, 'status'))
+                                }
+                                onSave={async (f) => {
+                                  await write(`${base}/offers/${r.memberOfferId}`, f, 'PUT');
+                                }}
+                              />
+                            </details>
+                            <div className="mt-3 flex flex-wrap gap-3">
+                              {m.status === 'ACTIVE' &&
+                              r.status === 'DRAFT' &&
+                              (!r.validTo || Date.parse(String(r.validTo)) > now) ? (
+                                <Button
+                                  disabled={!writable}
+                                  onClick={() =>
+                                    void write(`${base}/offers/${r.memberOfferId}/activate`, {})
+                                  }
+                                >
+                                  Kích hoạt
+                                </Button>
+                              ) : null}
+                              {r.status === 'ACTIVE' &&
+                              r.validTo &&
+                              Date.parse(String(r.validTo)) <= now ? (
+                                <Button
+                                  disabled={!writable}
+                                  onClick={() =>
+                                    void write(`${base}/offers/${r.memberOfferId}/expire`, {})
+                                  }
+                                >
+                                  Xác nhận hết hạn
+                                </Button>
+                              ) : null}
+                              {r.status !== 'ARCHIVED' ? (
+                                <ConfirmAction
+                                  title={`Ngừng ưu đãi ${text(r, 'title')}`}
+                                  disabled={!writable}
+                                  onConfirm={() =>
+                                    void write(`${base}/offers/${r.memberOfferId}/deactivate`, {})
+                                  }
+                                />
+                              ) : null}
+                            </div>
+                          </>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                  {!association && m.status === 'ACTIVE' ? (
+                    <RecordForm
+                      fields={offerFields}
+                      busy={!writable}
+                      label="Tạo ưu đãi"
+                      onSave={async (f) => {
+                        await write(`${base}/offers`, f);
+                      }}
                     />
-                  </div>
-                ))}
-                <RecordForm
-                  fields={[
-                    {
-                      key: 'tagId',
-                      label: 'Mã nhãn từ danh mục',
-                      required: true,
-                      kind: 'reference',
-                    },
-                  ]}
-                  busy={!writable}
-                  label="Gắn nhãn"
-                  onSave={async (f) => {
-                    await write(`${base}/tags/${f.tagId}`, {}, 'PUT');
-                  }}
-                />
-              </>
-            ) : null}
-            {section === 'history'
-              ? items.map((r, i) => (
-                  <RecordFacts
-                    key={i}
-                    value={r}
-                    fields={{
-                      eventType: 'Sự kiện',
-                      fromStatus: 'Từ',
-                      toStatus: 'Đến',
-                      reason: 'Lý do',
-                      occurredAt: 'Thời điểm',
+                  ) : null}
+                </>
+              ) : null}
+              {section === 'tags' ? (
+                <>
+                  {items.map((r) => (
+                    <div key={text(r, 'membershipTagId')}>
+                      <RecordFacts value={r} fields={{ name: 'Nhãn', description: 'Mô tả' }} />
+                      <ConfirmAction
+                        title={`Bỏ nhãn ${text(r, 'name')}`}
+                        disabled={!writable}
+                        onConfirm={() =>
+                          void write(`${base}/tags/${r.membershipTagId}`, {}, 'DELETE')
+                        }
+                      />
+                    </div>
+                  ))}
+                  <RecordForm
+                    fields={[
+                      {
+                        key: 'tagId',
+                        label: 'Mã nhãn từ danh mục',
+                        required: true,
+                        kind: 'reference',
+                      },
+                    ]}
+                    busy={!writable}
+                    label="Gắn nhãn"
+                    onSave={async (f) => {
+                      await write(`${base}/tags/${f.tagId}`, {}, 'PUT');
                     }}
                   />
-                ))
-              : null}
-            {child.data && !Array.isArray(child.data) ? (
-              <PageControls
-                page={page}
-                total={Number(child.data.total)}
-                onPage={setPage}
-                disabled={child.loading || child.busy}
-              />
-            ) : null}
-          </RecordPanel>
-        </>
-      ) : null}
-    </div>
+                </>
+              ) : null}
+              {section === 'history'
+                ? items.map((r, i) => (
+                    <RecordFacts
+                      key={i}
+                      value={r}
+                      fields={{
+                        eventType: 'Sự kiện',
+                        fromStatus: 'Từ',
+                        toStatus: 'Đến',
+                        reason: 'Lý do',
+                        occurredAt: 'Thời điểm',
+                      }}
+                    />
+                  ))
+                : null}
+              {child.data && !Array.isArray(child.data) ? (
+                <PageControls
+                  page={page}
+                  total={Number(child.data.total)}
+                  onPage={setPage}
+                  disabled={child.loading || child.busy}
+                />
+              ) : null}
+            </RecordPanel>
+          </>
+        ) : null}
+      </div>
+    </TenantColorScope>
   );
 }
 

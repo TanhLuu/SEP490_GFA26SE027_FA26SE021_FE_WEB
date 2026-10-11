@@ -1,5 +1,5 @@
-import { screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EffectivePermissionsDto } from '@/core/auth';
 import { createMemoryStore } from '@/core/storage';
 import { persistedSession, renderApp } from '../helpers/renderApp';
@@ -85,6 +85,12 @@ function open(path: string, context: typeof admin | typeof owner | typeof superA
   return renderApp(path, { storage, accessContext: context });
 }
 
+const queryCalls = (path: string) =>
+  vi
+    .mocked(fetch)
+    .mock.calls.map(([input]) => new URL(String(input), 'http://localhost'))
+    .filter((url) => url.pathname === path);
+
 const insightsCalls = () =>
   server.requests.filter((request) => request.path.startsWith('/insights-audit'));
 
@@ -162,8 +168,8 @@ describe('Association Insights', () => {
     expect(insightsCalls()).toHaveLength(0);
   });
 
-  it('filters audit evidence by correlation id and validates UUID filters locally', async () => {
-    setup(tenantAuthority(['INSIGHTS_AUDIT_READ']));
+  it('applies simple audit filters on the server, preserves them for paging/export and clears them', async () => {
+    setup(tenantAuthority(['INSIGHTS_AUDIT_READ', 'INSIGHTS_EXPORT']));
     const event = {
       auditEventId: membership,
       tenantId: tenant,
@@ -182,20 +188,75 @@ describe('Association Insights', () => {
     };
     server.on(`GET ${tenantPath('/audit')}`, () => ({
       status: 200,
-      body: { items: [event], page: 1, size: 50, total: 1 },
+      body: {
+        items: [event],
+        page: Number(queryCalls(tenantPath('/audit')).at(-1)?.searchParams.get('Page') ?? 1),
+        size: 50,
+        total: 101,
+      },
     }));
     const { user } = open('/association/insights/audit', admin);
-    expect(await screen.findByText('LOGIN_FAILED')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Xem sự kiện cùng mã' }));
-    expect(await screen.findByDisplayValue(correlation)).toBeInTheDocument();
-    await waitFor(() => expect(server.callsTo(`GET ${tenantPath('/audit')}`).length).toBe(2));
-
-    const before = server.callsTo(`GET ${tenantPath('/audit')}`).length;
-    await user.clear(screen.getByLabelText('Mã người thực hiện'));
-    await user.type(screen.getByLabelText('Mã người thực hiện'), 'not-a-uuid');
-    await user.click(screen.getByRole('button', { name: 'Tìm' }));
-    expect(await screen.findByText('Mã phải đúng định dạng UUID.')).toBeInTheDocument();
-    expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(before);
+    expect(await screen.findByText('Đăng nhập thất bại')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Xem sự kiện cùng mã' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /Mã/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Bộ lọc nâng cao')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '30 ngày gần đây' }));
+    await user.selectOptions(screen.getByLabelText('Loại hoạt động'), 'SECURITY');
+    await user.selectOptions(screen.getByLabelText('Kết quả'), 'FAILURE');
+    expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(1);
+    // Editing a draft must not silently filter the list or change the export scope.
+    fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-09-01' } });
+    fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-09-30' } });
+    await user.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }));
+    await waitFor(() => expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(2));
+    const query = queryCalls(tenantPath('/audit')).at(-1)?.searchParams;
+    expect(query?.get('Start')).toBe('2026-09-01T00:00:00.000Z');
+    expect(query?.get('End')).toBe('2026-10-01T00:00:00.000Z');
+    expect(query?.get('Category')).toBe('SECURITY');
+    expect(query?.get('Result')).toBe('FAILURE');
+    for (const key of ['Action', 'ResourceType', 'ResourceId', 'ActorId', 'CorrelationId']) {
+      expect(query?.has(key)).toBe(false);
+    }
+    await user.click(screen.getByRole('button', { name: 'Trang sau' }));
+    await waitFor(() => expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(3));
+    expect(queryCalls(tenantPath('/audit')).at(-1)?.searchParams.get('Page')).toBe('2');
+    expect(queryCalls(tenantPath('/audit')).at(-1)?.searchParams.get('Category')).toBe('SECURITY');
+    server.on(`POST ${tenantPath('/audit-exports')}`, () => ({
+      status: 202,
+      body: {
+        id: correlation,
+        kind: 'AUDIT',
+        status: 'QUEUED',
+        format: 'CSV',
+        requestedAt: '2026-10-11T07:00:00Z',
+      },
+    }));
+    await user.selectOptions(screen.getByLabelText('Loại hoạt động'), 'ADMIN');
+    await user.click(screen.getByRole('button', { name: 'Yêu cầu xuất CSV' }));
+    await waitFor(() =>
+      expect(server.callsTo(`POST ${tenantPath('/audit-exports')}`)).toHaveLength(1),
+    );
+    expect(server.callsTo(`POST ${tenantPath('/audit-exports')}`)[0]?.body).toMatchObject({
+      category: 'SECURITY',
+      result: 'FAILURE',
+      start: '2026-09-01T00:00:00.000Z',
+      end: '2026-10-01T00:00:00.000Z',
+      correlationId: null,
+    });
+    await user.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }));
+    await waitFor(() => expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(4));
+    const reset = queryCalls(tenantPath('/audit')).at(-1)?.searchParams;
+    expect(reset?.has('Category')).toBe(false);
+    expect(reset?.has('Result')).toBe(false);
+    expect(reset?.get('Page')).toBe('1');
+    expect(screen.getByLabelText('Loại hoạt động')).toHaveValue('');
+    expect(screen.getByLabelText('Kết quả')).toHaveValue('');
+    // Invalid dates must not discard the applied list or issue another backend request.
+    fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-10-02' } });
+    fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-10-01' } });
+    await user.click(screen.getByRole('button', { name: 'Áp dụng bộ lọc' }));
+    expect(await screen.findByText(/Chọn đủ hai ngày/)).toBeInTheDocument();
+    expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(4);
   });
 
   it.each(['MEMBERSHIP', 'ENGAGEMENT'])(
@@ -304,6 +365,453 @@ describe('Association Insights', () => {
 });
 
 describe('Insights role boundaries', () => {
+  it.each([false, true])(
+    'resolves SA actor names once per account and keeps log visible on IAM failure=%s',
+    async (failure) => {
+      setup({
+        ...platformPermissions(['SUPER_ADMIN']),
+        permissions: ['INSIGHTS_AUDIT_READ', 'iam.accounts.read'],
+      });
+      const event = {
+        auditEventId: membership,
+        tenantId: tenant,
+        category: 'ADMIN',
+        action: 'Tenant_CLOSED',
+        actorType: 'ACCOUNT',
+        actorId: company,
+        resourceType: 'Tenant',
+        resourceId: tenant,
+        result: 'SUCCESS',
+        ipAddress: null,
+        correlationId: null,
+        metadata: null,
+        occurredAt: '2026-10-11T07:01:47Z',
+        ingestedAt: '2026-10-11T07:02:00Z',
+      };
+      server.on(`GET ${adminPath('/audit')}`, () => ({
+        status: 200,
+        body: {
+          items: [
+            event,
+            { ...event, auditEventId: correlation },
+            { ...event, auditEventId: tenant, actorType: 'SYSTEM', actorId: null },
+          ],
+          page: 1,
+          size: 50,
+          total: 3,
+        },
+      }));
+      server.on(`GET /iam/api/admin/accounts/${company}`, () =>
+        failure
+          ? problem(503, 'DEPENDENCY_UNAVAILABLE')
+          : {
+              status: 200,
+              body: { account: { accountId: company, displayName: 'Nguyễn Minh Anh' } },
+            },
+      );
+      open('/admin/insights/audit', superAdmin);
+      expect((await screen.findAllByText('Đóng hiệp hội')).length).toBe(3);
+      expect(
+        (await screen.findAllByText(failure ? 'Chưa lấy được tên tài khoản' : 'Nguyễn Minh Anh'))
+          .length,
+      ).toBe(2);
+      expect(screen.getByRole('cell', { name: 'Hệ thống' })).toBeInTheDocument();
+      expect(
+        screen.queryByRole('cell', { name: `Tài khoản · ${company}` }),
+      ).not.toBeInTheDocument();
+      expect(server.callsTo(`GET /iam/api/admin/accounts/${company}`)).toHaveLength(1);
+    },
+  );
+
+  it('shows tenant close evidence to SA, exposes freshness and reloads without discarding scope', async () => {
+    setup({ ...platformPermissions(['SUPER_ADMIN']), permissions: ['INSIGHTS_AUDIT_READ'] });
+    let calls = 0;
+    server.on(`GET ${adminPath('/audit')}`, () => ({
+      status: 200,
+      body: {
+        items: [
+          {
+            auditEventId: membership,
+            tenantId: tenant,
+            category: 'ADMIN',
+            action: 'Tenant_CLOSED',
+            actorType: 'ACCOUNT',
+            actorId: company,
+            resourceType: 'Tenant',
+            resourceId: tenant,
+            result: 'SUCCESS',
+            ipAddress: null,
+            correlationId: null,
+            metadata: null,
+            occurredAt: '2026-10-11T07:01:47Z',
+            ingestedAt: '2026-10-11T07:02:00Z',
+          },
+        ],
+        page: 1,
+        size: 50,
+        total: 1,
+        synchronization: {
+          status: ++calls === 1 ? 'UPDATED' : 'UNAVAILABLE',
+          lastSynchronizedAt: '2026-10-11T07:02:00Z',
+        },
+      },
+    }));
+    const { user } = open('/admin/insights/audit', superAdmin);
+    expect(await screen.findByText('Đóng hiệp hội')).toBeInTheDocument();
+    expect(await screen.findByText('Chưa lấy được tên tài khoản')).toBeInTheDocument();
+    expect(server.callsTo(`GET /iam/api/admin/accounts/${company}`)).toHaveLength(0);
+
+    expect(screen.getByText('Thành công', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText(/Cập nhật hoạt động quản lý hiệp hội lúc/)).toBeInTheDocument();
+    await user.click(screen.getByText('Xem chi tiết'));
+    expect(screen.getByText(`Hiệp hội · ${tenant}`)).toBeInTheDocument();
+    expect(screen.getByText('Dịch vụ nguồn không ghi mã')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tải lại nhật ký' }));
+    expect(
+      await screen.findByText(/Chưa cập nhật được hoạt động quản lý hiệp hội/),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Đóng hiệp hội')).toBeInTheDocument();
+    expect(server.callsTo(`GET ${adminPath('/audit')}`)).toHaveLength(2);
+    expect(insightsCalls().every((request) => request.path.startsWith(adminPath('')))).toBe(true);
+  });
+
+  it('applies a report date preset explicitly and sends an inclusive UTC range without changing the report family', async () => {
+    setup({ ...platformPermissions(['SUPER_ADMIN']), permissions: ['INSIGHTS_REPORT_READ'] });
+    server.on(`GET ${adminPath('/reports/PLATFORM')}`, () => ({
+      status: 200,
+      body: { ...report('PLATFORM', [row('TENANTS_ACTIVE', 12)]), tenantId: null },
+    }));
+    const { user } = open('/admin/insights', superAdmin);
+    expect(
+      await screen.findByRole('heading', { name: 'Hiệp hội đang hoạt động' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '7 ngày gần đây' }));
+    expect(server.callsTo(`GET ${adminPath('/reports/PLATFORM')}`)).toHaveLength(1);
+    const from = (screen.getByLabelText('Từ ngày') as HTMLInputElement).value;
+    const to = (screen.getByLabelText('Đến ngày') as HTMLInputElement).value;
+    expect(Date.parse(to) - Date.parse(from)).toBe(6 * 86400000);
+    await user.click(screen.getByRole('button', { name: 'Áp dụng' }));
+    await waitFor(() =>
+      expect(server.callsTo(`GET ${adminPath('/reports/PLATFORM')}`)).toHaveLength(2),
+    );
+    const query = queryCalls(adminPath('/reports/PLATFORM')).at(-1)?.searchParams;
+    expect(query?.get('Start')).toBe(`${from}T00:00:00.000Z`);
+    expect(Date.parse(query?.get('End') ?? '') - Date.parse(`${to}T00:00:00Z`)).toBe(86400000);
+    // Reversed or missing dates must not replace the valid report selection.
+    fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-10-02' } });
+    fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-10-01' } });
+    await user.click(screen.getByRole('button', { name: 'Áp dụng' }));
+    expect(await screen.findByText(/ngày bắt đầu không sau ngày kết thúc/)).toBeInTheDocument();
+    expect(server.callsTo(`GET ${adminPath('/reports/PLATFORM')}`)).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Đặt lại' }));
+    await waitFor(() =>
+      expect(server.callsTo(`GET ${adminPath('/reports/PLATFORM')}`)).toHaveLength(3),
+    );
+    expect(screen.getByLabelText('Nội dung báo cáo')).toHaveValue('PLATFORM');
+    const resetQuery = queryCalls(adminPath('/reports/PLATFORM')).at(-1)?.searchParams;
+    expect(
+      Date.parse(resetQuery?.get('End') ?? '') - Date.parse(resetQuery?.get('Start') ?? ''),
+    ).toBe(30 * 86400000);
+    expect(screen.getByText(/Khoảng ngày 1\/9\/2026 – 30\/9\/2026/)).toBeInTheDocument();
+  });
+
+  it('renames SA navigation and drills from an active-tenant highlight into the authoritative tenant list', async () => {
+    setup({
+      ...platformPermissions(['SUPER_ADMIN']),
+      permissions: ['INSIGHTS_REPORT_READ', 'INSIGHTS_AUDIT_READ'],
+    });
+    server.on(`GET ${adminPath('/reports/PLATFORM')}`, () => ({
+      status: 200,
+      body: {
+        ...report('PLATFORM', [
+          row('TENANTS_TOTAL', 2),
+          row('TENANTS_ACTIVE', 1),
+          row('SUBSCRIPTIONS_ACTIVE', 1),
+        ]),
+        tenantId: null,
+      },
+    }));
+    const association = {
+      tenantId: tenant,
+      tenantCode: 'HH-A',
+      legalName: 'Hiệp hội Doanh nghiệp A',
+      status: 'ACTIVE',
+      currentSubscription: null,
+    };
+    server.on('GET /platform-tenant/api/admin/tenants', () => ({
+      status: 200,
+      body: { items: [association], page: 1, pageSize: 20, totalCount: 1, totalPages: 1 },
+    }));
+    const { user } = open('/admin/insights', superAdmin);
+    expect(await screen.findByRole('heading', { name: 'Thống kê nền tảng' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Báo cáo nền tảng' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Nhật ký kiểm toán/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Nhật ký hoạt động' }).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('link', { name: 'Hiệp hội Doanh nghiệp A' })).toHaveAttribute(
+      'href',
+      `/admin/tenants/${tenant}`,
+    );
+    await user.click(screen.getByRole('link', { name: 'Xem hiệp hội đang hoạt động' }));
+    await waitFor(() =>
+      expect(
+        queryCalls('/platform-tenant/api/admin/tenants').at(-1)?.searchParams.get('status'),
+      ).toBe('ACTIVE'),
+    );
+    expect(screen.getByLabelText('Trạng thái hiệp hội')).toHaveValue('ACTIVE');
+    await user.selectOptions(screen.getByLabelText('Trạng thái hiệp hội'), 'CLOSED');
+    await waitFor(() =>
+      expect(
+        queryCalls('/platform-tenant/api/admin/tenants').at(-1)?.searchParams.get('status'),
+      ).toBe('CLOSED'),
+    );
+    await user.click(screen.getByRole('link', { name: 'Xem hiệp hội đang hoạt động' }));
+    await waitFor(() =>
+      expect(
+        queryCalls('/platform-tenant/api/admin/tenants').at(-1)?.searchParams.get('status'),
+      ).toBe('ACTIVE'),
+    );
+    expect(screen.getByLabelText('Trạng thái hiệp hội')).toHaveValue('ACTIVE');
+    await user.click(screen.getByRole('link', { name: 'Xem kỳ đăng ký của hiệp hội' }));
+    await waitFor(() => expect(screen.getByLabelText('Trạng thái hiệp hội')).toHaveValue(''));
+    await waitFor(() =>
+      expect(
+        queryCalls('/platform-tenant/api/admin/tenants').at(-1)?.searchParams.get('status'),
+      ).toBeNull(),
+    );
+    expect(screen.getByRole('link', { name: 'Xem hồ sơ Hiệp hội Doanh nghiệp A' })).toHaveAttribute(
+      'href',
+      `/admin/tenants/${tenant}`,
+    );
+  });
+
+  it.each([false, true])(
+    'shows server tenant breakdown and observed trend without inventing missing data; name lookup failure=%s',
+    async (failure) => {
+      setup({ ...platformPermissions(['SUPER_ADMIN']), permissions: ['INSIGHTS_REPORT_READ'] });
+      const other = '66666666-6666-4666-8666-666666666666';
+      server.on(`GET ${adminPath('/reports/PLATFORM')}`, () => ({
+        status: 200,
+        body: { ...report('PLATFORM', []), tenantId: null },
+      }));
+      const metric = (value: number, code = 'MEMBERSHIP_ACTIVE') => row(code, value);
+      server.on(`GET ${adminPath('/reports/MEMBERSHIP')}`, () => ({
+        status: 200,
+        body: {
+          ...report('MEMBERSHIP', [
+            row('MEMBERSHIP_ACTIVE', 12, {
+              dimensionType: 'OTHER',
+              dimensionLabel: 'Tổng từ 2 hiệp hội có số liệu',
+            }),
+          ]),
+          tenantId: null,
+          aggregationScope: 'SYNCED_TENANTS',
+          sourceTenantCount: 2,
+          tenantBreakdown: [
+            { tenantId: tenant, metrics: [metric(5), metric(2, 'MEMBERSHIP_SUSPENDED')] },
+            { tenantId: other, metrics: [metric(7)] },
+          ],
+          trend: [
+            {
+              code: 'MEMBERSHIP_ACTIVE',
+              semantics: 'CURRENT_STATE_AT_CAPTURE',
+              start: '2026-09-01T00:00:00Z',
+              end: '2026-09-02T00:00:00Z',
+              value: 5,
+              capturedAt: '2026-09-01T12:00:00Z',
+              sourceTenantCount: 1,
+            },
+            {
+              code: 'MEMBERSHIP_ACTIVE',
+              semantics: 'CURRENT_STATE_AT_CAPTURE',
+              start: '2026-09-03T00:00:00Z',
+              end: '2026-09-04T00:00:00Z',
+              value: 12,
+              capturedAt: '2026-09-03T12:00:00Z',
+              sourceTenantCount: 2,
+            },
+          ],
+        },
+      }));
+      for (const [id, legalName] of [
+        [tenant, 'Hiệp hội A'],
+        [other, 'Hiệp hội B'],
+      ]) {
+        server.on(`GET /platform-tenant/api/admin/tenants/${id}`, () =>
+          failure
+            ? problem(503, 'SOURCE_UNAVAILABLE')
+            : { status: 200, body: { tenantId: id, legalName } },
+        );
+      }
+      const { user } = open('/admin/insights', superAdmin);
+      await user.selectOptions(await screen.findByLabelText('Nội dung báo cáo'), 'MEMBERSHIP');
+      expect(
+        await screen.findByRole('region', { name: 'Biểu đồ Hội viên đang hoạt động' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('5 · 1 hiệp hội có số liệu')).toBeInTheDocument();
+      expect(screen.getByText('12 · 2 hiệp hội có số liệu')).toBeInTheDocument();
+      expect(screen.queryByText('2/9/2026')).not.toBeInTheDocument(); // Missing day is not synthesized.
+      expect(
+        screen.getByText(/biến động tổng số chưa chắc là tăng trưởng thực tế/),
+      ).toBeInTheDocument();
+      if (failure)
+        expect((await screen.findAllByText('Chưa lấy được tên hiệp hội')).length).toBeGreaterThan(
+          0,
+        );
+      else expect(await screen.findByText('Hiệp hội B')).toBeInTheDocument();
+      await user.click(screen.getAllByRole('button', { name: /^Xem số liệu/ })[0] as HTMLElement);
+      expect(await screen.findByRole('link', { name: 'Mở hồ sơ hiệp hội' })).toHaveAttribute(
+        'href',
+        `/admin/tenants/${other}`,
+      );
+      expect(
+        screen.getByRole('table', { name: 'Chỉ số của hiệp hội trong kỳ đã chọn' }),
+      ).toBeInTheDocument();
+      await user.selectOptions(screen.getByLabelText('Chỉ số cần xem'), 'MEMBERSHIP_ACTIVE');
+      expect(insightsCalls().every((request) => request.path.startsWith(adminPath('')))).toBe(true);
+      expect(server.callsTo(`GET ${tenantPath('/reports/MEMBERSHIP')}`)).toHaveLength(0);
+      expect(server.callsTo(`GET /platform-tenant/api/admin/tenants/${tenant}`)).toHaveLength(1);
+    },
+  );
+
+  it('keeps a single observed day visible and opens the selected metric from an SA highlight', async () => {
+    setup({ ...platformPermissions(['SUPER_ADMIN']), permissions: ['INSIGHTS_REPORT_READ'] });
+    server.on(`GET ${adminPath('/reports/PLATFORM')}`, () => ({
+      status: 200,
+      body: { ...report('PLATFORM', []), tenantId: null },
+    }));
+    server.on(`GET ${adminPath('/reports/MEMBERSHIP')}`, () => ({
+      status: 200,
+      body: {
+        ...report('MEMBERSHIP', [
+          row('MEMBERSHIP_ACTIVE', 4, { dimensionType: 'OTHER' }),
+          row('MEMBERSHIP_CREATED', 9, { dimensionType: 'OTHER', semantics: 'FLOW_IN_PERIOD' }),
+        ]),
+        tenantId: null,
+        aggregationScope: 'SYNCED_TENANTS',
+        sourceTenantCount: 1,
+        tenantBreakdown: [],
+        trend: [
+          {
+            code: 'MEMBERSHIP_ACTIVE',
+            value: 4,
+            semantics: 'CURRENT_STATE_AT_CAPTURE',
+            start: '2026-09-03T00:00:00Z',
+            end: '2026-09-04T00:00:00Z',
+            capturedAt: '2026-09-03T12:00:00Z',
+            sourceTenantCount: 1,
+          },
+          {
+            code: 'MEMBERSHIP_CREATED',
+            value: 9,
+            semantics: 'FLOW_IN_PERIOD',
+            start: '2026-09-03T00:00:00Z',
+            end: '2026-09-04T00:00:00Z',
+            capturedAt: '2026-09-03T12:00:00Z',
+            sourceTenantCount: 1,
+          },
+        ],
+      },
+    }));
+    const { user } = open('/admin/insights', superAdmin);
+    await user.selectOptions(await screen.findByLabelText('Nội dung báo cáo'), 'MEMBERSHIP');
+    expect(
+      await screen.findByRole('region', { name: 'Biểu đồ Hội viên đang hoạt động' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('4 · 1 hiệp hội có số liệu')).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('link', { name: 'Xem chi tiết Quan hệ hội viên tạo trong kỳ' }),
+    );
+    expect(screen.getByLabelText('Chỉ số cần xem')).toHaveValue('MEMBERSHIP_CREATED');
+    expect(
+      screen.getByRole('region', { name: 'Biểu đồ Quan hệ hội viên tạo trong kỳ' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('9 · 1 hiệp hội có số liệu')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Xuất báo cáo' })).not.toBeInTheDocument();
+  });
+
+  it('blocks empty SA exports, enables them after reload and queues the actual report range', async () => {
+    setup({
+      ...platformPermissions(['SUPER_ADMIN']),
+      permissions: ['INSIGHTS_REPORT_READ', 'INSIGHTS_EXPORT'],
+    });
+    let available = false;
+    server.on(`GET ${adminPath('/reports/PLATFORM')}`, () => ({
+      status: 200,
+      body: {
+        ...report(
+          'PLATFORM',
+          available ? [row('TENANTS_ACTIVE', 2)] : [],
+          [],
+          available ? 'OBSERVED_DATA' : 'NOT_AVAILABLE',
+        ),
+        tenantId: null,
+      },
+    }));
+    const job = {
+      id: correlation,
+      kind: 'PLATFORM',
+      status: 'READY',
+      format: 'CSV',
+      requestedAt: '2026-10-01T00:00:00Z',
+      completedAt: '2026-10-01T00:00:00Z',
+      expiresAt: null,
+      checksum: null,
+    };
+    server.on(`POST ${adminPath('/report-exports')}`, () => ({ status: 202, body: job }));
+    const { user } = open('/admin/insights', superAdmin);
+    const exportButton = await screen.findByRole('button', { name: 'Xuất báo cáo' });
+    expect(exportButton).toBeDisabled();
+    expect(
+      await screen.findByText('Chưa có số liệu để xuất. Chọn khoảng ngày khác hoặc tải lại.'),
+    ).toBeInTheDocument();
+    await user.click(exportButton);
+    expect(server.callsTo(`POST ${adminPath('/report-exports')}`)).toHaveLength(0);
+    available = true;
+    await user.click(screen.getByRole('button', { name: 'Tải lại số liệu' }));
+    await waitFor(() => expect(exportButton).toBeEnabled());
+    await user.click(exportButton);
+    expect(await screen.findByRole('button', { name: 'Tải tệp' })).toBeInTheDocument();
+    const query = queryCalls(adminPath('/reports/PLATFORM')).at(-1)?.searchParams;
+    expect(server.callsTo(`POST ${adminPath('/report-exports')}`)[0]?.body).toMatchObject({
+      reportCode: 'PLATFORM',
+      format: 'CSV',
+      period: { start: query?.get('Start'), end: query?.get('End') },
+    });
+    // Changing the date filter must not discard already requested downloads.
+    await user.click(screen.getByRole('button', { name: '7 ngày gần đây' }));
+    await user.click(screen.getByRole('button', { name: 'Áp dụng' }));
+    expect(await screen.findByRole('button', { name: 'Tải tệp' })).toBeInTheDocument();
+    expect(server.callsTo(`POST ${adminPath('/report-exports')}`)).toHaveLength(1);
+  });
+
+  it('keeps cached SA totals readable but disallows export after a report reload fails', async () => {
+    setup({
+      ...platformPermissions(['SUPER_ADMIN']),
+      permissions: ['INSIGHTS_REPORT_READ', 'INSIGHTS_EXPORT'],
+    });
+    let fail = false;
+    server.on(`GET ${adminPath('/reports/PLATFORM')}`, () =>
+      fail
+        ? problem(503, 'SOURCE_UNAVAILABLE')
+        : {
+            status: 200,
+            body: { ...report('PLATFORM', [row('TENANTS_ACTIVE', 2)]), tenantId: null },
+          },
+    );
+    const { user } = open('/admin/insights', superAdmin);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất báo cáo' })).toBeEnabled());
+    fail = true;
+    await user.click(screen.getByRole('button', { name: 'Tải lại số liệu' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Tải lại số liệu' })).toBeEnabled(),
+    );
+    expect(screen.getByRole('button', { name: 'Xuất báo cáo' })).toBeDisabled();
+    expect(screen.getByRole('heading', { name: 'Hiệp hội đang hoạt động' })).toBeInTheDocument();
+    expect(screen.getAllByText('2').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Xuất báo cáo' }));
+    expect(server.callsTo(`POST ${adminPath('/report-exports')}`)).toHaveLength(0);
+  });
+
   it('gives BUSINESS_OWNER no Insights area', async () => {
     setup(platformPermissions([]));
     open('/business/insights', owner);
@@ -324,8 +832,10 @@ describe('Insights role boundaries', () => {
     expect(screen.queryByText('PLATFORM AGGREGATION CONTRACT GAP')).not.toBeInTheDocument();
     expect(await screen.findByRole('option', { name: 'Hội viên' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Thanh toán' })).not.toBeInTheDocument();
-    expect(await screen.findByText('Hiệp hội đang hoạt động')).toBeInTheDocument();
-    expect(screen.getByText('12')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Hiệp hội đang hoạt động' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('12').length).toBeGreaterThan(0);
     server.on(`GET ${adminPath('/reports/MEMBERSHIP')}`, () => ({
       status: 200,
       body: {
@@ -339,7 +849,7 @@ describe('Insights role boundaries', () => {
       await import('@testing-library/user-event')
     ).default
       .setup()
-      .selectOptions(screen.getByLabelText('Báo cáo'), 'MEMBERSHIP');
+      .selectOptions(screen.getByLabelText('Nội dung báo cáo'), 'MEMBERSHIP');
     expect(await screen.findByText(/Tổng hợp từ 2 hiệp hội/)).toBeInTheDocument();
     expect(server.callsTo(`GET ${adminPath('/reports/MEMBERSHIP')}`)).toHaveLength(1);
     // Admin calls carry no tenant segment, and no per-tenant fan-out happens in the browser.

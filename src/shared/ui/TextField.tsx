@@ -29,7 +29,10 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <label htmlFor={id} className="text-[11px] font-sans font-medium uppercase tracking-[0.08em] text-[#3E526A]">
+      <label
+        htmlFor={id}
+        className="text-[11px] font-sans font-medium uppercase tracking-[0.08em] text-[#3E526A]"
+      >
         {label}
         {required ? (
           <span className="text-danger" aria-hidden="true">
@@ -40,10 +43,10 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
       </label>
       <div
         className={[
-          'flex items-center rounded-none border bg-[#FFFFFF] transition-colors',
-          'focus-within:border-[#1A56DB] focus-within:ring-1 focus-within:ring-[#1A56DB]',
-          'has-[:disabled]:bg-[#F1F4F8] has-[:disabled]:text-[#8E9FAA]',
-          error ? 'border-danger' : 'border-[#D1D9E2] hover:border-[#1A56DB]',
+          'flex items-center rounded-none border bg-surface transition-colors',
+          'focus-within:border-primary focus-within:ring-1 focus-within:ring-primary',
+          'has-[:disabled]:bg-subtle has-[:disabled]:text-[#8E9FAA]',
+          error ? 'border-danger' : 'border-border-strong hover:border-primary',
         ].join(' ')}
       >
         <input

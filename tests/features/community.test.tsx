@@ -550,3 +550,29 @@ describe('Business Owner participation', () => {
     expect(await screen.findByText('Bạn không có quyền truy cập trang này.')).toBeInTheDocument();
   });
 });
+
+it('applies the selected association colors to Business community and removes them when leaving that association area', async () => {
+  setupOwner();
+  for (const [tenantId, color] of [
+    [tenant, '#123456'],
+    [tenantB, '#661122'],
+  ]) {
+    server.on(`GET /platform-tenant/api/associations/${tenantId}/colors`, () => ({
+      status: 200,
+      body: { tenantId, primaryColor: color, secondaryColor: null },
+    }));
+  }
+  const app = open('/business/community', owner);
+  const scope = () => app.container.querySelector('[data-tenant-colors]') as HTMLElement | null;
+  await waitFor(() =>
+    expect(scope()?.style.getPropertyValue('--bc-color-action-primary')).toBe('#123456'),
+  );
+  await app.user.selectOptions(await screen.findByRole('combobox'), tenantB);
+  await waitFor(() =>
+    expect(scope()?.style.getPropertyValue('--bc-color-action-primary')).toBe('#661122'),
+  );
+  expect(server.callsTo(`GET /platform-tenant/api/tenants/${tenantB}/branding`)).toHaveLength(0);
+  expect(document.documentElement.style.length).toBe(0);
+  await app.router.navigate('/business/memberships');
+  await waitFor(() => expect(scope()).toBeNull());
+});

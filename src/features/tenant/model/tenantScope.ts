@@ -16,7 +16,7 @@ export function useTenantId(): string | null {
 
 /**
  * Normal workspace operations need Tenant ACTIVE (409 otherwise) and a current ACTIVE subscription
- * plus live permission (403 otherwise). Subscription, support and export stay reachable.
+ * plus live permission (403 otherwise). Subscription and support stay reachable.
  */
 export const WORKSPACE_ERRORS: PlatformErrorContext = {
   conflict:

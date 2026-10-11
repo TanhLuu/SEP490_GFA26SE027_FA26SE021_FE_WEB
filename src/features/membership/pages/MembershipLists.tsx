@@ -1,3 +1,4 @@
+import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiRequest } from '@/core/api';
@@ -319,61 +320,63 @@ export function ApplicationCreatePage() {
         </Alert>
       ) : null}
       {options ? (
-        <>
-          <Alert>
-            Phí sẽ được hệ thống xác định khi xét duyệt. Các lựa chọn này không xác nhận miễn phí
-            hay trạng thái hoạt động của hiệp hội.
-          </Alert>
-          {rows(options.tiers).map((r) => (
-            <RecordPanel key={text(r, 'tierId')} title={text(r, 'name')}>
-              <RecordFacts value={r} fields={{ description: 'Mô tả' }} />
-              {rows(options.benefits)
-                .filter((b) => b.tierId === r.tierId)
-                .map((b) => (
-                  <RecordFacts
-                    key={text(b, 'benefitId')}
-                    value={b}
-                    fields={{ benefitName: 'Quyền lợi', description: 'Mô tả' }}
-                  />
-                ))}
-            </RecordPanel>
-          ))}
-          {rows(options.requirements).map((r) => (
-            <RecordPanel key={text(r, 'membershipRequirementId')} title={text(r, 'name')}>
-              <RecordFacts
-                value={r}
-                fields={{ requirementType: 'Loại', isRequired: 'Bắt buộc', description: 'Mô tả' }}
+        <TenantColorScope tenantId={tenant}>
+          <div className="space-y-6">
+            <Alert>
+              Phí sẽ được hệ thống xác định khi xét duyệt. Các lựa chọn này không xác nhận miễn phí
+              hay trạng thái hoạt động của hiệp hội.
+            </Alert>
+            {rows(options.tiers).map((r) => (
+              <RecordPanel key={text(r, 'tierId')} title={text(r, 'name')}>
+                <RecordFacts value={r} fields={{ description: 'Mô tả' }} />
+                {rows(options.benefits)
+                  .filter((b) => b.tierId === r.tierId)
+                  .map((b) => (
+                    <RecordFacts
+                      key={text(b, 'benefitId')}
+                      value={b}
+                      fields={{ benefitName: 'Quyền lợi', description: 'Mô tả' }}
+                    />
+                  ))}
+              </RecordPanel>
+            ))}
+            {rows(options.requirements).map((r) => (
+              <RecordPanel key={text(r, 'membershipRequirementId')} title={text(r, 'name')}>
+                <RecordFacts
+                  value={r}
+                  fields={{ requirementType: 'Loại', isRequired: 'Bắt buộc', description: 'Mô tả' }}
+                />
+              </RecordPanel>
+            ))}
+            <RecordPanel title="Tạo hồ sơ nháp">
+              <RecordForm
+                fields={[
+                  {
+                    key: 'requestedTierId',
+                    label: 'Hạng mong muốn',
+                    options: Object.fromEntries(
+                      rows(options.tiers).map((t) => [text(t, 'tierId'), text(t, 'name')]),
+                    ),
+                  },
+                ]}
+                busy={create.pending || uncertain}
+                label="Tạo hồ sơ"
+                onSave={async (f) => {
+                  const result = await create.run(f.requestedTierId);
+                  if (result.status === 'success')
+                    void navigate(
+                      `/business/membership-applications/${text(row(result.value.application), 'applicationId')}`,
+                    );
+                  else if (result.status === 'error') {
+                    const e = normalizeError(result.error);
+                    setError(e);
+                    setUncertain(e.category === 'network' || e.category === 'server');
+                  }
+                }}
               />
             </RecordPanel>
-          ))}
-          <RecordPanel title="Tạo hồ sơ nháp">
-            <RecordForm
-              fields={[
-                {
-                  key: 'requestedTierId',
-                  label: 'Hạng mong muốn',
-                  options: Object.fromEntries(
-                    rows(options.tiers).map((t) => [text(t, 'tierId'), text(t, 'name')]),
-                  ),
-                },
-              ]}
-              busy={create.pending || uncertain}
-              label="Tạo hồ sơ"
-              onSave={async (f) => {
-                const result = await create.run(f.requestedTierId);
-                if (result.status === 'success')
-                  void navigate(
-                    `/business/membership-applications/${text(row(result.value.application), 'applicationId')}`,
-                  );
-                else if (result.status === 'error') {
-                  const e = normalizeError(result.error);
-                  setError(e);
-                  setUncertain(e.category === 'network' || e.category === 'server');
-                }
-              }}
-            />
-          </RecordPanel>
-        </>
+          </div>
+        </TenantColorScope>
       ) : null}
     </div>
   );

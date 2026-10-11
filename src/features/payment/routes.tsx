@@ -1,4 +1,4 @@
-﻿import type { RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 export const paymentOwnerRoutes: RouteObject[] = [
   {
     path: 'payments',
@@ -15,6 +15,13 @@ export const paymentOwnerRoutes: RouteObject[] = [
   },
 ];
 export const paymentAssociationRoutes: RouteObject[] = [
+  {
+    path: 'billing/subscription-invoices/:id',
+    lazy: async () => {
+      const { InvoiceDetailPage } = await import('./pages/BillingPages');
+      return { Component: () => <InvoiceDetailPage payer /> };
+    },
+  },
   {
     path: 'billing',
     lazy: async () => ({ Component: (await import('./pages/BillingPages')).InvoiceListPage }),

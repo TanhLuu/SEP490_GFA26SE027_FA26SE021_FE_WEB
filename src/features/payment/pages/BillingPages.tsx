@@ -13,6 +13,7 @@ import {
   PageControls,
   ConfirmAction,
 } from '@/shared/ui/RecordView';
+import { FinancialRecordDetails, ReceiptIssueButton } from '../components/FinancialRecords';
 import { BILLING_API, billingScope } from '../model/paymentExperience';
 
 const price: Field[] = [
@@ -82,6 +83,7 @@ export function BillingCatalogPage({ configuration = false }: { configuration?: 
           { key: 'effectiveFrom', label: 'Bắt đầu (ISO 8601)', required: true, kind: 'instant' },
         ];
   const idKey = configuration ? 'tenantPaymentConfigurationId' : 'chargeRuleId';
+  const detail = useResource<Row>(editing ? `${base}/${editing[idKey]}` : null, selector);
   return (
     <div className="w-full max-w-5xl space-y-6">
       <h1 className="text-h1 font-bold">
@@ -170,31 +172,38 @@ export function BillingCatalogPage({ configuration = false }: { configuration?: 
         : null}
       {editing !== undefined ? (
         <RecordPanel title="Thông tin cấu hình">
-          <RecordForm
-            key={editing ? text(editing, idKey) : 'new'}
-            fields={fields}
-            initial={editing ?? { amount: 0 }}
-            busy={!resource.writable || (configuration && !channel.data)}
-            onSave={async (f) => {
-              const payload = editing
-                ? f
-                : configuration
-                  ? {
-                      ...f,
-                      tenantId,
-                      paymentChannelId: channel.data?.paymentChannelId,
-                      destinationType: 'MERCHANT_ACCOUNT',
-                    }
-                  : { ...f, tenantId, chargeType: 'MEMBERSHIP_FEE' };
-              const result = await resource.mutate(
-                `${base}${editing ? `/${editing[idKey]}` : ''}`,
-                payload,
-                editing ? 'PUT' : 'POST',
-                selector,
-              );
-              if (result.status === 'success') setEditing(undefined);
-            }}
-          />
+          {editing ? <ResourceFeedback {...detail} /> : null}
+          {!editing || (detail.data && !detail.error && !detail.loading) ? (
+            <RecordForm
+              key={editing ? text(editing, idKey) : 'new'}
+              fields={fields}
+              initial={editing ? detail.data : { amount: 0 }}
+              busy={
+                !resource.writable ||
+                (configuration && !channel.data) ||
+                (!!editing && !detail.writable)
+              }
+              onSave={async (f) => {
+                const payload = editing
+                  ? f
+                  : configuration
+                    ? {
+                        ...f,
+                        tenantId,
+                        paymentChannelId: channel.data?.paymentChannelId,
+                        destinationType: 'MERCHANT_ACCOUNT',
+                      }
+                    : { ...f, tenantId, chargeType: 'MEMBERSHIP_FEE' };
+                const result = await resource.mutate(
+                  `${base}${editing ? `/${editing[idKey]}` : ''}`,
+                  payload,
+                  editing ? 'PUT' : 'POST',
+                  selector,
+                );
+                if (result.status === 'success') setEditing(undefined);
+              }}
+            />
+          ) : null}
           <Button variant="ghost" onClick={() => setEditing(undefined)}>
             Đóng
           </Button>
@@ -221,23 +230,26 @@ function BillingNav() {
     </nav>
   );
 }
-export function InvoiceListPage() {
+export function InvoiceListPage({ platform = false }: { platform?: boolean }) {
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const resource = useResource<Row>(`${BILLING_API}/invoices`, {
-    ...billingScope('TENANT', tenantId),
-    tenantId,
-    sourceType: 'MEMBERSHIP_FEE',
+    ...(platform
+      ? { iamScopeType: 'PLATFORM' }
+      : { ...billingScope('TENANT', tenantId), tenantId }),
+    sourceType: platform ? 'PLATFORM_SUBSCRIPTION' : 'MEMBERSHIP_FEE',
     page,
     pageSize: 20,
     status: status || null,
   });
   return (
     <div className="w-full max-w-5xl space-y-6">
-      <h1 className="text-h1 font-bold">Hóa đơn hội viên</h1>
-      <BillingNav />
+      <h1 className="text-h1 font-bold">
+        {platform ? 'Hóa đơn gói nền tảng' : 'Hóa đơn hội viên'}
+      </h1>
+      {!platform ? <BillingNav /> : null}
       <label>
         Trạng thái{' '}
         <select
@@ -261,7 +273,7 @@ export function InvoiceListPage() {
                 value={r}
                 fields={{
                   status: 'Trạng thái',
-                  payerId: 'Doanh nghiệp',
+                  payerId: platform ? 'Hiệp hội' : 'Doanh nghiệp',
                   sourceId: 'Nghĩa vụ',
                   totalAmount: 'Tổng',
                   paidAmount: 'Đã trả',
@@ -270,7 +282,7 @@ export function InvoiceListPage() {
               />
               <Link
                 className="text-primary underline"
-                to={`/association/billing/invoices/${r.invoiceId}`}
+                to={`${platform ? '/admin/finance/invoices' : '/association/billing/invoices'}/${r.invoiceId}`}
               >
                 Chi tiết và lịch sử
               </Link>
@@ -286,12 +298,20 @@ export function InvoiceListPage() {
     </div>
   );
 }
-export function InvoiceDetailPage() {
+export function InvoiceDetailPage({
+  platform = false,
+  payer = false,
+}: {
+  platform?: boolean;
+  payer?: boolean;
+}) {
   const [now] = useState(() => Date.now());
   const { id = '' } = useParams();
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
-  const selector = { ...billingScope('TENANT', tenantId), tenantId };
+  const selector: Record<string, string> = platform
+    ? { iamScopeType: 'PLATFORM' }
+    : { ...billingScope('TENANT', tenantId), tenantId };
   const base = `${BILLING_API}/invoices/${id}`;
   const invoice = useResource<Row>(base, selector);
   const [page, setPage] = useState(1);
@@ -303,9 +323,10 @@ export function InvoiceDetailPage() {
   const receipts = useResource<Row[]>(`${base}/receipts`, selector);
   const refunds = useResource<Row[]>(`${base}/refunds`, selector);
   const i = invoice.data ? row(invoice.data.invoice) : undefined;
-  const membershipInvoice = i?.sourceType === 'MEMBERSHIP_FEE';
-  const writable =
-    invoice.writable && refunds.writable && transactions.writable && membershipInvoice;
+  const membershipInvoice = !platform && !payer && i?.sourceType === 'MEMBERSHIP_FEE';
+  const managesRefunds =
+    membershipInvoice || (platform && i?.sourceType === 'PLATFORM_SUBSCRIPTION');
+  const writable = invoice.writable && refunds.writable && transactions.writable && managesRefunds;
   async function refundAction(target: string) {
     await refunds.mutate(target, undefined, 'POST', selector);
     invoice.reload();
@@ -314,7 +335,17 @@ export function InvoiceDetailPage() {
   return (
     <div className="w-full max-w-5xl space-y-6">
       <h1 className="text-h1 font-bold">Chi tiết hóa đơn</h1>
-      <BillingNav />
+      {platform ? (
+        <Link className="text-primary underline" to="/admin/finance/invoices">
+          Hóa đơn gói nền tảng
+        </Link>
+      ) : payer ? (
+        <Link className="text-primary underline" to="/association/subscription">
+          Gói đăng ký
+        </Link>
+      ) : (
+        <BillingNav />
+      )}
       <ResourceFeedback {...invoice} />
       {i ? (
         <>
@@ -324,15 +355,17 @@ export function InvoiceDetailPage() {
               fields={{
                 sourceType: 'Nguồn',
                 sourceId: 'Nghĩa vụ',
-                payerId: 'Doanh nghiệp',
+                payerId: platform || payer ? 'Hiệp hội thanh toán' : 'Doanh nghiệp',
                 status: 'Trạng thái',
                 totalAmount: 'Tổng',
                 paidAmount: 'Đã trả',
                 dueAt: 'Hạn trả',
               }}
             />
-            {!membershipInvoice ? (
-              <Alert>Trang này chỉ quản lý nghĩa vụ phí hội viên.</Alert>
+            {platform || payer ? (
+              <Alert>
+                Thanh toán và hoàn tiền do Billing xác nhận; không tự thay đổi kỳ đăng ký.
+              </Alert>
             ) : null}
             {membershipInvoice ? (
               <RecordForm
@@ -415,6 +448,16 @@ export function InvoiceDetailPage() {
                     verifiedAt: 'Đã xác minh',
                   }}
                 />
+                {['PAID', 'PARTIALLY_PAID', 'REFUNDED'].includes(text(i ?? {}, 'status')) &&
+                !receipts.data?.some((r) => r.paymentTransactionId === t.paymentTransactionId) ? (
+                  <ReceiptIssueButton
+                    invoiceId={id}
+                    transaction={t}
+                    scope={selector}
+                    disabled={!invoice.writable || !transactions.writable || !receipts.writable}
+                    onIssued={receipts.reload}
+                  />
+                ) : null}
                 {writable &&
                 ['PAID', 'PARTIALLY_PAID'].includes(text(i ?? {}, 'status')) &&
                 t.transactionType === 'PAYMENT' &&
@@ -442,13 +485,15 @@ export function InvoiceDetailPage() {
       <RecordPanel title="Biên nhận">
         <ResourceFeedback {...receipts} />
         {receipts.data?.map((r) => (
-          <RecordFacts
-            key={text(r, 'receiptId')}
-            value={r}
-            fields={{ receiptNumber: 'Số', issuedAt: 'Phát hành', objectKey: 'Tham chiếu lưu trữ' }}
-          />
+          <div key={text(r, 'receiptId')} className="space-y-3 border-t border-border py-4">
+            <RecordFacts
+              value={r}
+              fields={{ receiptNumber: 'Số biên nhận', issuedAt: 'Phát hành' }}
+            />
+            <FinancialRecordDetails kind="receipts" id={text(r, 'receiptId')} scope={selector} />
+          </div>
         ))}
-        <p>Chỉ metadata; chưa có API tải tệp.</p>
+        <p>Biên nhận hiện có thông tin xác nhận thanh toán; chưa hỗ trợ tải tệp.</p>
       </RecordPanel>
       <RecordPanel title="Hoàn tiền">
         <ResourceFeedback {...refunds} />
@@ -468,7 +513,8 @@ export function InvoiceDetailPage() {
                 completedAt: 'Hoàn tất',
               }}
             />
-            {membershipInvoice ? (
+            <FinancialRecordDetails kind="refunds" id={text(r, 'refundId')} scope={selector} />
+            {managesRefunds ? (
               <div className="flex flex-wrap gap-3">
                 {(r.status === 'REQUESTED'
                   ? ['approve', 'reject']

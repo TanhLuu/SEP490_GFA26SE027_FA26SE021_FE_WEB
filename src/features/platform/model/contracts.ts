@@ -8,14 +8,11 @@ export type AssociationRegistrationStatus =
 export type InformationRequestStatus = 'OPEN' | 'RESPONDED' | 'CLOSED' | 'CANCELLED';
 export type BillingPeriod = 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
 export type CatalogStatus = 'ACTIVE' | 'INACTIVE';
-export type TenantStatus =
-  'PENDING' | 'PROVISIONING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSING' | 'CLOSED';
+export type TenantStatus = 'PENDING' | 'PROVISIONING' | 'ACTIVE' | 'CLOSING' | 'CLOSED';
 export type TenantSubscriptionStatus =
   'PENDING_PAYMENT' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELLED' | 'EXPIRED';
 export type SubscriptionOperation = 'INITIAL' | 'RENEW' | 'CHANGE_PLAN';
 export type SupportRequestStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'CANCELLED';
-export type TenantExportPackageStatus =
-  'REQUESTED' | 'GENERATING' | 'READY' | 'DOWNLOADED' | 'EXPIRED' | 'FAILED';
 export type TenantSettingValueType = 'STRING' | 'BOOLEAN' | 'NUMBER' | 'JSON';
 
 export interface PagedResponse<T> {
@@ -61,9 +58,15 @@ export interface PlanVersionQuota {
   limitValue: number;
 }
 
+export interface PlanAiModel {
+  providerCode: string;
+  modelCode: string;
+}
+
 export interface PlanVersionDetail extends PlanVersionSummary {
   planId: string;
   createdAt: string;
+  aiModels?: PlanAiModel[] | null;
   features: PlanVersionFeature[];
   quotas: PlanVersionQuota[];
 }
@@ -124,6 +127,7 @@ export interface PlanConfigurationRequest {
   effectiveFrom: string | null;
   effectiveTo: string | null;
   features: { code: string; quotas: { code: string; limitValue: number }[] }[];
+  aiModels?: PlanAiModel[] | null;
   expectedPlanVersionId: string | null;
 }
 export interface PlanRequest {
@@ -149,6 +153,7 @@ export interface QuotaRequest {
 }
 
 export interface CreatePlanVersionRequest {
+  aiModels?: PlanAiModel[] | null;
   versionNo?: number;
   priceAmount: number;
   billingPeriod: BillingPeriod;
@@ -159,17 +164,6 @@ export interface CreatePlanVersionRequest {
 }
 
 // ---- Association registration ----
-
-export interface RegistrationFields {
-  legalName: string;
-  shortName: string | null;
-  contactEmail: string;
-  contactPhone: string | null;
-  addressText: string | null;
-  representativeName: string;
-  representativeEmail: string;
-  requestedPlanVersionId: string | null;
-}
 
 export interface RequestedPlanVersion {
   planVersionId: string;
@@ -252,14 +246,6 @@ export interface AssociationRegistrationListItem {
   version: number;
 }
 
-export interface AddDocumentRequest {
-  documentType: string;
-  fileName: string;
-  objectKey: string;
-  mimeType: string | null;
-  checksum: string | null;
-}
-
 // ---- Tenants and subscriptions ----
 
 export interface TenantSubscriptionSummary {
@@ -298,7 +284,6 @@ export interface TenantStatusHistory {
   historyId: string;
   fromStatus: TenantStatus | null;
   toStatus: TenantStatus;
-  reason: string | null;
   changedByAccountId: string | null;
   changedAt: string;
 }
@@ -308,8 +293,6 @@ export interface TenantSummary {
   tenantCode: string;
   legalName: string;
   status: TenantStatus;
-  timezone: string;
-  locale: string;
   createdAt: string;
   updatedAt: string;
   version: number;
@@ -324,14 +307,6 @@ export interface TenantDetail extends TenantSummary {
   branding: TenantBranding | null;
   sourceAssociationRegistrationId: string | null;
   statusHistory: TenantStatusHistory[];
-}
-
-export interface ApprovalResult {
-  associationRegistrationId: string;
-  registrationStatus: AssociationRegistrationStatus;
-  approvedAt: string;
-  tenant: TenantSummary;
-  subscription: TenantSubscriptionSummary;
 }
 
 export interface TenantLifecycleResult {
@@ -461,31 +436,7 @@ export interface TenantSetting {
   updatedAt: string;
 }
 
-export interface FeatureOverride {
-  overrideId: string;
-  tenantId: string;
-  feature: { featureId: string; code: string; name: string };
-  isEnabled: boolean;
-  reason: string;
-  effectiveFrom: string;
-  effectiveTo: string | null;
-  createdByAccountId: string;
-  createdAt: string;
-}
-
-export interface QuotaOverride {
-  overrideId: string;
-  tenantId: string;
-  quota: QuotaSummary;
-  limitValue: number;
-  reason: string;
-  effectiveFrom: string;
-  effectiveTo: string | null;
-  createdByAccountId: string;
-  createdAt: string;
-}
-
-// ---- Support and export ----
+// ---- Support ----
 
 export interface SupportAccessGrant {
   grantId: string;
@@ -527,17 +478,3 @@ export const SUPPORT_ACCESS_SCOPES = [
   'TENANT_SETTINGS_READ',
   'TENANT_SUPPORT_DIAGNOSTICS',
 ] as const;
-
-export interface TenantExportPackage {
-  exportPackageId: string;
-  tenantId: string;
-  requestedByAccountId: string;
-  status: TenantExportPackageStatus;
-  objectAvailable: boolean;
-  objectKey: string | null;
-  manifestChecksumSha256: string | null;
-  recordCount: number | null;
-  generatedAt: string | null;
-  expiresAt: string | null;
-  createdAt: string;
-}

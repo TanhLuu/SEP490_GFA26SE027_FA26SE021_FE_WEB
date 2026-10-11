@@ -13,7 +13,6 @@ import {
   Pagination,
   Panel,
   StatusBadge,
-  TextAreaField,
   Timeline,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
@@ -21,7 +20,6 @@ import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { billingApi } from '../api/billingApi';
 import { platformApi } from '../api/platformApi';
 import { ActionFeedbackAlert } from '../components/ActionFeedbackAlert';
-import { TenantOverridesPanel } from '../components/TenantOverridesPanel';
 import type { BillingInvoice } from '../model/billingContracts';
 import { invoiceStatus } from '../model/billingLabels';
 import type { Subscription, TenantStatus } from '../model/contracts';
@@ -35,36 +33,30 @@ import { platformErrorMessage } from '../model/platformErrors';
 import { useResourceAction } from '../model/useResourceAction';
 import { platformPaths } from '../platformPaths';
 
-type LifecycleAction = 'suspend' | 'reactivate' | 'start-closing' | 'close';
+type LifecycleAction = 'reactivate' | 'start-closing' | 'close';
 
 const LIFECYCLE: Record<
   LifecycleAction,
   { label: string; title: string; description: string; danger: boolean }
 > = {
-  suspend: {
-    label: 'Tạm đình chỉ',
-    title: 'Tạm đình chỉ hiệp hội?',
-    description:
-      'Hiệp hội ngừng hoạt động ngay; quyền Quản trị hiệp hội bị thu hồi theo tiến trình đồng bộ với IAM.',
-    danger: true,
-  },
   reactivate: {
     label: 'Kích hoạt lại',
     title: 'Kích hoạt lại hiệp hội?',
-    description: 'Chỉ thực hiện được khi hiệp hội còn kỳ đăng ký hợp lệ.',
+    description:
+      'Mở lại hiệp hội để đăng ký hoặc gia hạn gói. Các chức năng chỉ sử dụng được khi có gói còn hiệu lực.',
     danger: false,
   },
   'start-closing': {
     label: 'Bắt đầu đóng',
     title: 'Bắt đầu đóng hiệp hội?',
     description:
-      'Hiệp hội chuyển sang trạng thái đang đóng và không còn hoạt động. Bước này không thể hoàn tác.',
+      'Hiệp hội chuyển sang trạng thái đang đóng và dừng hoạt động. Sau khi đóng, Super Admin có thể mở lại để đăng ký hoặc gia hạn gói.',
     danger: true,
   },
   close: {
     label: 'Đóng hiệp hội',
-    title: 'Đóng hiệp hội vĩnh viễn?',
-    description: 'Đây là bước cuối của vòng đời hiệp hội và không thể hoàn tác.',
+    title: 'Đóng hiệp hội?',
+    description: 'Hiệp hội dừng hoạt động. Super Admin có thể mở lại để đăng ký hoặc gia hạn gói.',
     danger: true,
   },
 };
@@ -73,11 +65,11 @@ const LIFECYCLE: Record<
 function availableActions(status: TenantStatus): LifecycleAction[] {
   switch (status) {
     case 'ACTIVE':
-      return ['suspend', 'start-closing'];
-    case 'SUSPENDED':
-      return ['reactivate', 'start-closing'];
+      return ['start-closing'];
     case 'CLOSING':
       return ['close'];
+    case 'CLOSED':
+      return ['reactivate'];
     default:
       return [];
   }
@@ -190,7 +182,14 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
           columns={[
             {
               header: 'Số hóa đơn',
-              cell: (row) => <span className="font-mono text-caption">{row.invoiceNumber}</span>,
+              cell: (row) => (
+                <Link
+                  className="text-primary underline"
+                  to={`/admin/finance/invoices/${row.invoiceId}`}
+                >
+                  {row.invoiceNumber}
+                </Link>
+              ),
             },
             {
               header: 'Tổng tiền',
@@ -212,7 +211,7 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
   );
 }
 
-/** `/admin/tenants/:tenantId`: tenant lifecycle, provisioning, history, terms and overrides. */
+/** `/admin/tenants/:tenantId`: tenant lifecycle, provisioning, history and purchased terms. */
 export function TenantDetailPage() {
   const { tenantId = '' } = useParams();
   const loader = useCallback(
@@ -222,8 +221,6 @@ export function TenantDetailPage() {
   const tenant = useAsyncResource(loader);
   const action = useResourceAction(tenant.reload);
   const [pending, setPending] = useState<LifecycleAction | 'provision' | null>(null);
-  const [reason, setReason] = useState('');
-  const [reasonError, setReasonError] = useState<string | undefined>();
 
   const data = tenant.data;
 
@@ -240,29 +237,20 @@ export function TenantDetailPage() {
       setPending(null);
       return;
     }
-    if (!reason.trim()) {
-      setReasonError('Vui lòng nhập lý do.');
-      return;
-    }
     const lifecycle = pending;
-    await action.execute(
-      (signal) => platformApi.tenantLifecycle(tenantId, lifecycle, reason.trim(), signal),
-      {
-        success: `Đã thực hiện: ${LIFECYCLE[lifecycle].label.toLowerCase()}.`,
-        errors: {
-          conflict:
-            lifecycle === 'reactivate'
-              ? 'Không thể kích hoạt lại: hiệp hội không còn kỳ đăng ký hợp lệ hoặc trạng thái đã thay đổi. Dữ liệu đã được tải lại.'
-              : undefined,
-        },
+    await action.execute((signal) => platformApi.tenantLifecycle(tenantId, lifecycle, signal), {
+      success: `Đã thực hiện: ${LIFECYCLE[lifecycle].label.toLowerCase()}.`,
+      errors: {
+        conflict:
+          lifecycle === 'reactivate'
+            ? 'Không thể kích hoạt lại: trạng thái hiệp hội đã thay đổi. Dữ liệu đã được tải lại.'
+            : undefined,
       },
-    );
+    });
     setPending(null);
   }
 
   function open(next: LifecycleAction | 'provision') {
-    setReason('');
-    setReasonError(undefined);
     setPending(next);
   }
 
@@ -301,7 +289,6 @@ export function TenantDetailPage() {
         </span>
       ),
       meta: formatDateTime(item.changedAt),
-      description: item.reason,
     }));
   const lifecycleCopy = pending && pending !== 'provision' ? LIFECYCLE[pending] : null;
 
@@ -350,28 +337,13 @@ export function TenantDetailPage() {
               items={[
                 { label: 'Tên hiển thị', value: data.profile?.displayName },
                 { label: 'Email liên hệ', value: data.profile?.contactEmail },
-                { label: 'Múi giờ', value: data.timezone },
-                { label: 'Ngôn ngữ', value: data.locale },
                 { label: 'Khởi tạo lúc', value: formatDateTime(data.provisionedAt) },
                 { label: 'Kích hoạt lúc', value: formatDateTime(data.activatedAt) },
                 { label: 'Đóng lúc', value: formatDateTime(data.closedAt) },
-                {
-                  label: 'Hồ sơ đăng ký nguồn',
-                  value: data.sourceAssociationRegistrationId ? (
-                    <Link
-                      to={platformPaths.registration(data.sourceAssociationRegistrationId)}
-                      className="text-primary hover:underline"
-                    >
-                      Xem hồ sơ
-                    </Link>
-                  ) : null,
-                },
               ]}
             />
           </Panel>
           <SubscriptionsPanel tenantId={tenantId} />
-          <TenantOverridesPanel tenantId={tenantId} kind="feature" />
-          <TenantOverridesPanel tenantId={tenantId} kind="quota" />
           <PlatformInvoicesPanel tenantId={tenantId} />
         </div>
         <Panel title="Lịch sử trạng thái">
@@ -402,17 +374,7 @@ export function TenantDetailPage() {
         busy={action.pending}
         onCancel={() => setPending(null)}
         onConfirm={() => void confirm()}
-      >
-        <TextAreaField
-          label="Lý do"
-          name="lifecycleReason"
-          required
-          rows={3}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          error={reasonError}
-        />
-      </ConfirmDialog>
+      />
     </div>
   );
 }

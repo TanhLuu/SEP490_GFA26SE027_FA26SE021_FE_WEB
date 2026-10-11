@@ -17,7 +17,7 @@ export const METRIC_LABELS: Record<string, string> = {
   TENANTS_TOTAL: 'Tổng số hiệp hội',
   MEMBERSHIP_ACTIVE: 'Hội viên đang hoạt động',
   MEMBERSHIP_SUSPENDED: 'Hội viên tạm ngưng',
-  MEMBERSHIP_CREATED: 'Hội viên mới trong kỳ',
+  MEMBERSHIP_CREATED: 'Quan hệ hội viên tạo trong kỳ',
   EVENT_CREATED: 'Sự kiện tạo trong kỳ',
   REGISTRATION_CONFIRMED: 'Đăng ký sự kiện đã xác nhận',
   ATTENDANCE_RECORDED: 'Lượt điểm danh trong kỳ',
@@ -75,6 +75,7 @@ const CODE_MESSAGES: Record<string, string> = {
   INVALID_FILTER:
     'Bộ lọc không hợp lệ: kỳ báo cáo tối đa 366 ngày và ngày bắt đầu phải trước ngày kết thúc.',
   REPORT_NOT_SUPPORTED: 'Loại báo cáo này không được hỗ trợ.',
+  REPORT_NOT_SUPPORTED_IN_SCOPE: 'Loại báo cáo này không hỗ trợ trong phạm vi đang xem.',
   FORMAT_NOT_SUPPORTED: 'Định dạng xuất không được hỗ trợ.',
   INVALID_RISK_LEVEL: 'Mức rủi ro không hợp lệ.',
   TENANT_SCOPE_REQUIRED: 'Báo cáo này chỉ xem được trong phạm vi một hiệp hội.',

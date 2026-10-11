@@ -16,11 +16,5 @@ export {
 } from './model/platformErrors';
 export { useResourceAction, type ActionFeedback } from './model/useResourceAction';
 export { isSafePayUrl, paymentAttempts, type PaymentAttempt } from './model/paymentAttempts';
-export {
-  DocumentList,
-  InformationRequestList,
-  RegistrationFieldsView,
-  RegistrationHistoryView,
-} from './components/RegistrationViews';
 export { ActionFeedbackAlert } from './components/ActionFeedbackAlert';
 export { platformPaths } from './platformPaths';

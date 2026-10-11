@@ -1,12 +1,9 @@
 import type { RouteObject } from 'react-router';
+import { SubscriptionDetailPage } from '@/features/subscription/pages/SubscriptionDetailPage';
 import { SubscriptionPage } from '@/features/subscription/pages/SubscriptionPage';
 import { TenantBrandingPage, TenantProfilePage } from './pages/ProfileBrandingPages';
 import { TenantSettingsPage } from './pages/SettingsPage';
-import {
-  TenantExportPage,
-  TenantSupportDetailPage,
-  TenantSupportPage,
-} from './pages/SupportExportPages';
+import { TenantSupportDetailPage, TenantSupportPage } from './pages/SupportPages';
 import { UsagePage } from './pages/UsagePage';
 import { WorkspaceHomePage } from './pages/WorkspaceHomePage';
 
@@ -17,8 +14,8 @@ export const tenantWorkspaceRoutes: RouteObject[] = [
   { path: 'branding', element: <TenantBrandingPage /> },
   { path: 'settings', element: <TenantSettingsPage /> },
   { path: 'subscription', element: <SubscriptionPage /> },
+  { path: 'subscription/:subscriptionId', element: <SubscriptionDetailPage /> },
   { path: 'usage', element: <UsagePage /> },
   { path: 'support', element: <TenantSupportPage /> },
   { path: 'support/:requestId', element: <TenantSupportDetailPage /> },
-  { path: 'export', element: <TenantExportPage /> },
 ];

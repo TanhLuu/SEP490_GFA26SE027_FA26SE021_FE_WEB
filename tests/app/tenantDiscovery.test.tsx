@@ -76,7 +76,10 @@ describe('Live self-only tenant discovery', () => {
     server.on('GET /iam/api/accounts/me/tenant-access', () => ({ status: 204 }));
     const storage = createMemoryStore();
     persistedSession(storage);
-    renderApp('/association', { storage });
-    expect(await screen.findByText('Ngữ cảnh truy cập ứng dụng chưa khả dụng')).toBeInTheDocument();
+    const app = renderApp('/association', { storage });
+    expect(await screen.findByRole('heading', { name: 'Tài khoản của tôi' })).toBeInTheDocument();
+    expect(app.router.state.location.pathname).toBe('/account');
+    expect(screen.queryByRole('heading', { name: 'Không gian hiệp hội' })).not.toBeInTheDocument();
+    expect(server.requests.filter((r) => r.path.startsWith('/platform-tenant/'))).toHaveLength(0);
   });
 });

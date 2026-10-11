@@ -1,3 +1,6 @@
+import { useRefreshTenantColors } from '../model/tenantColorContext';
+import { tenantColorStyle } from '../model/tenantColors';
+import { useTenantPermission } from '../model/useTenantPermission';
 import { useCallback, useState, type FormEvent } from 'react';
 import {
   ActionFeedbackAlert,
@@ -7,15 +10,7 @@ import {
   type TenantProfile,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  Alert,
-  Button,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-  TextAreaField,
-  TextField,
-} from '@/shared/ui';
+import { Button, LoadingBlock, PageHeader, Panel, TextAreaField, TextField } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { WORKSPACE_ERRORS } from '../model/tenantScope';
@@ -66,6 +61,7 @@ function validateProfile(values: ProfileValues) {
 }
 
 function ProfileForm({ tenantId }: { tenantId: string }) {
+  const canEdit = useTenantPermission('TENANT_PROFILE_UPDATE');
   const loader = useCallback(
     (signal: AbortSignal) => platformApi.tenantProfile(tenantId, signal),
     [tenantId],
@@ -86,6 +82,7 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canEdit) return;
     const next = validateProfile(current);
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
@@ -119,74 +116,78 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
       <ActionFeedbackAlert feedback={action.feedback} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <TextField
-          label="Tên hiển thị"
-          name="displayName"
-          required
-          maxLength={255}
-          value={current.displayName}
-          onChange={(event) => set('displayName', event.target.value)}
-          error={errors.displayName}
+      <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-5">
+        <div className="grid gap-4 md:grid-cols-2">
+          <TextField
+            label="Tên hiển thị"
+            name="displayName"
+            required
+            maxLength={255}
+            value={current.displayName}
+            onChange={(event) => set('displayName', event.target.value)}
+            error={errors.displayName}
+          />
+          <TextField
+            label="Tên viết tắt"
+            name="shortName"
+            maxLength={100}
+            value={current.shortName}
+            onChange={(event) => set('shortName', event.target.value)}
+            error={errors.shortName}
+          />
+          <TextField
+            label="Website"
+            name="websiteUrl"
+            type="url"
+            maxLength={500}
+            value={current.websiteUrl}
+            onChange={(event) => set('websiteUrl', event.target.value)}
+            error={errors.websiteUrl}
+          />
+          <TextField
+            label="Email liên hệ"
+            name="contactEmail"
+            type="email"
+            maxLength={320}
+            value={current.contactEmail}
+            onChange={(event) => set('contactEmail', event.target.value)}
+            error={errors.contactEmail}
+          />
+          <TextField
+            label="Số điện thoại"
+            name="contactPhone"
+            type="tel"
+            maxLength={30}
+            value={current.contactPhone}
+            onChange={(event) => set('contactPhone', event.target.value)}
+            error={errors.contactPhone}
+          />
+        </div>
+        <TextAreaField
+          label="Giới thiệu"
+          name="description"
+          rows={4}
+          value={current.description}
+          onChange={(event) => set('description', event.target.value)}
         />
-        <TextField
-          label="Tên viết tắt"
-          name="shortName"
-          maxLength={100}
-          value={current.shortName}
-          onChange={(event) => set('shortName', event.target.value)}
-          error={errors.shortName}
+        <TextAreaField
+          label="Địa chỉ"
+          name="addressText"
+          rows={2}
+          value={current.addressText}
+          onChange={(event) => set('addressText', event.target.value)}
         />
-        <TextField
-          label="Website"
-          name="websiteUrl"
-          type="url"
-          maxLength={500}
-          value={current.websiteUrl}
-          onChange={(event) => set('websiteUrl', event.target.value)}
-          error={errors.websiteUrl}
-        />
-        <TextField
-          label="Email liên hệ"
-          name="contactEmail"
-          type="email"
-          maxLength={320}
-          value={current.contactEmail}
-          onChange={(event) => set('contactEmail', event.target.value)}
-          error={errors.contactEmail}
-        />
-        <TextField
-          label="Số điện thoại"
-          name="contactPhone"
-          type="tel"
-          maxLength={30}
-          value={current.contactPhone}
-          onChange={(event) => set('contactPhone', event.target.value)}
-          error={errors.contactPhone}
-        />
-      </div>
-      <TextAreaField
-        label="Giới thiệu"
-        name="description"
-        rows={4}
-        value={current.description}
-        onChange={(event) => set('description', event.target.value)}
-      />
-      <TextAreaField
-        label="Địa chỉ"
-        name="addressText"
-        rows={2}
-        value={current.addressText}
-        onChange={(event) => set('addressText', event.target.value)}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-caption text-fg-muted">
-          Cập nhật lần cuối: {formatDateTime(profile.data.updatedAt)}
-        </p>
-        <Button type="submit" loading={action.pending}>
-          Lưu hồ sơ
-        </Button>
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-caption text-fg-muted">
+            Cập nhật lần cuối: {formatDateTime(profile.data.updatedAt)}
+          </p>
+          {canEdit ? (
+            <Button type="submit" loading={action.pending}>
+              Lưu hồ sơ
+            </Button>
+          ) : null}
+        </div>
+      </fieldset>
     </form>
   );
 }
@@ -260,6 +261,8 @@ function ColorField({
 }
 
 function BrandingForm({ tenantId }: { tenantId: string }) {
+  const canEdit = useTenantPermission('TENANT_BRANDING_UPDATE');
+  const refreshColors = useRefreshTenantColors();
   const loader = useCallback(
     (signal: AbortSignal) => platformApi.tenantBranding(tenantId, signal),
     [tenantId],
@@ -280,6 +283,7 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canEdit) return;
     const color = (value: string) =>
       value.trim() && !COLOR.test(value.trim()) ? 'Nhập mã màu dạng #RRGGBB.' : undefined;
     const next = {
@@ -305,6 +309,7 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
         errors: WORKSPACE_ERRORS,
         onSuccess: (value) => {
           branding.setData(() => value);
+          refreshColors?.();
           setValues(null);
         },
         reloadOnSuccess: false,
@@ -315,50 +320,48 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
       <ActionFeedbackAlert feedback={action.feedback} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <ColorField
-          label="Màu chủ đạo"
-          name="primaryColor"
-          value={current.primaryColor}
-          error={errors.primaryColor}
-          onChange={(value) => set('primaryColor', value)}
-        />
-        <ColorField
-          label="Màu phụ"
-          name="secondaryColor"
-          value={current.secondaryColor}
-          error={errors.secondaryColor}
-          onChange={(value) => set('secondaryColor', value)}
-        />
-      </div>
-      <Alert tone="info">
-        BizConnect chưa hỗ trợ tải ảnh logo/biểu tượng lên. Các trường dưới đây chỉ lưu mã tham
-        chiếu tệp do kho lưu trữ cấp; hệ thống không kiểm tra hay hiển thị ảnh từ mã này.
-      </Alert>
-      <div className="grid gap-4 md:grid-cols-2">
-        <TextField
-          label="Mã tham chiếu logo"
-          name="logoObjectKey"
-          maxLength={500}
-          value={current.logoObjectKey}
-          onChange={(event) => set('logoObjectKey', event.target.value)}
-        />
-        <TextField
-          label="Mã tham chiếu biểu tượng (favicon)"
-          name="faviconObjectKey"
-          maxLength={500}
-          value={current.faviconObjectKey}
-          onChange={(event) => set('faviconObjectKey', event.target.value)}
-        />
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-caption text-fg-muted">
-          Cập nhật lần cuối: {formatDateTime(branding.data.updatedAt)}
+      <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-5">
+        <div className="grid gap-4 md:grid-cols-2">
+          <ColorField
+            label="Màu chủ đạo"
+            name="primaryColor"
+            value={current.primaryColor}
+            error={errors.primaryColor}
+            onChange={(value) => set('primaryColor', value)}
+          />
+          <ColorField
+            label="Màu phụ"
+            name="secondaryColor"
+            value={current.secondaryColor}
+            error={errors.secondaryColor}
+            onChange={(value) => set('secondaryColor', value)}
+          />
+        </div>
+        <p className="text-caption text-fg-secondary">
+          Để trống để dùng màu BizConnect. Màu áp dụng cho không gian hiệp hội và trang doanh nghiệp
+          đang xem hiệp hội này. Hệ thống điều chỉnh sắc độ để chữ và nút dễ đọc; màu cảnh báo, lỗi
+          và thành công giữ nguyên.
         </p>
-        <Button type="submit" loading={action.pending}>
-          Lưu nhận diện
-        </Button>
-      </div>
+        <div style={tenantColorStyle(current)} className="rounded-md border border-border p-4">
+          <p className="mb-3 font-semibold text-primary">Xem trước màu sắc</p>
+          <div className="flex flex-wrap gap-3">
+            <Button type="button">Nút chính</Button>
+            <Button type="button" variant="secondary">
+              Nút phụ
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-caption text-fg-muted">
+            Cập nhật lần cuối: {formatDateTime(branding.data.updatedAt)}
+          </p>
+          {canEdit ? (
+            <Button type="submit" loading={action.pending}>
+              Lưu nhận diện
+            </Button>
+          ) : null}
+        </div>
+      </fieldset>
     </form>
   );
 }
@@ -369,7 +372,7 @@ export function TenantBrandingPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <PageHeader
         title="Nhận diện thương hiệu"
-        description="Màu sắc và tham chiếu logo của hiệp hội."
+        description="Màu chủ đạo và màu phụ của hiệp hội."
       />
       <Panel>
         <WithTenant>{(tenantId) => <BrandingForm tenantId={tenantId} />}</WithTenant>

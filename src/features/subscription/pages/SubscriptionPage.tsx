@@ -1,4 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { useAuth } from '@/core/auth';
+import { tenantPaths } from '@/features/tenant';
+import { useTenantPermission } from '@/features/tenant/model/useTenantPermission';
+import { TermSummary } from '../components/TermSummary';
 import { normalizeError } from '@/core/errors';
 import { useTenantId } from '@/features/tenant';
 import {
@@ -19,7 +24,6 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
-  DetailList,
   ErrorBlock,
   LoadingBlock,
   PageHeader,
@@ -48,33 +52,15 @@ function versionOptions(
   );
 }
 
-function TermSummary({ term }: { term: Subscription }) {
-  return (
-    <DetailList
-      items={[
-        { label: 'Trạng thái', value: <StatusBadge {...subscriptionStatus(term.status)} /> },
-        { label: 'Loại kỳ', value: subscriptionOperationLabel(term.operation) },
-        {
-          label: 'Giá',
-          value: `${formatMoney(term.planVersion.priceAmount) ?? ''} / ${billingPeriodLabel(term.planVersion.billingPeriod).toLowerCase()} (phiên bản ${term.planVersion.versionNo})`,
-        },
-        {
-          label: 'Thời gian',
-          value: `${formatDate(term.startsAt) ?? ''} – ${formatDate(term.endsAt) ?? ''}`,
-        },
-        { label: 'Thanh toán', value: term.paymentVerified ? 'Đã xác nhận' : 'Chưa xác nhận' },
-        {
-          label: 'Hủy',
-          value: term.cancelAtPeriodEnd
-            ? `Sẽ kết thúc khi hết kỳ${term.cancellationReason ? ` — ${term.cancellationReason}` : ''}`
-            : null,
-        },
-      ]}
-    />
-  );
-}
-
 function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
+  const canManage = useTenantPermission('TENANT_SUBSCRIPTION_MANAGE');
+  const { accessContext } = useAuth();
+  const canPay = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [page, setPage] = useState(1);
   const loadCurrent = useCallback(
     (signal: AbortSignal) => platformApi.currentSubscription(tenantId, signal),
@@ -87,12 +73,20 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
   const current = useAsyncResource(loadCurrent);
   const terms = useAsyncResource(loadTerms);
   const plans = useAsyncResource(platformApi.listPlans);
+  const noCurrent = current.status === 'error' && normalizeError(current.error).status === 404;
+  const loadHistory = useCallback(
+    (signal: AbortSignal) => platformApi.subscriptionHistory(tenantId, signal),
+    [tenantId],
+  );
+  const history = useAsyncResource(loadHistory);
+  const reloadHistory = history.reload;
   const reloadCurrent = current.reload;
   const reloadTerms = terms.reload;
   const reloadAll = useCallback(() => {
     reloadCurrent();
     reloadTerms();
-  }, [reloadCurrent, reloadTerms]);
+    reloadHistory();
+  }, [reloadCurrent, reloadTerms, reloadHistory]);
   const action = useResourceAction(reloadAll);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [target, setTarget] = useState('');
@@ -100,10 +94,26 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [warnings, setWarnings] = useState<QuotaChangeWarning[]>([]);
 
-  const noCurrent = current.status === 'error' && normalizeError(current.error).status === 404;
-  const pendingTerm = terms.data?.items.find((term) => term.status === 'PENDING_PAYMENT') ?? null;
+  const pendingTerm = history.data?.find((term) => term.status === 'PENDING_PAYMENT') ?? null;
   const reference =
-    current.data ?? terms.data?.items.find((term) => term.status === 'ACTIVE') ?? null;
+    (noCurrent ? null : current.data) ??
+    history.data
+      ?.filter((term) => term.status !== 'PENDING_PAYMENT' && Date.parse(term.endsAt) <= now)
+      .sort((a, b) => Date.parse(b.endsAt) - Date.parse(a.endsAt))[0] ??
+    null;
+  const historyReady = history.status === 'success';
+  const currentEffective =
+    current.status === 'success' &&
+    current.data.tenantOperational &&
+    current.data.status === 'ACTIVE' &&
+    Date.parse(current.data.startsAt) <= now &&
+    now < Date.parse(current.data.endsAt);
+  const canCreate =
+    canManage &&
+    historyReady &&
+    !pendingTerm &&
+    (current.status === 'success' || noCurrent) &&
+    !(currentEffective && current.data?.cancelAtPeriodEnd);
 
   const renewOptions = useMemo(
     () =>
@@ -131,7 +141,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
   }
 
   async function confirm() {
-    if (!dialog) return;
+    if (!dialog || !canManage) return;
     if (dialog.kind === 'cancel') {
       if (!reason.trim()) {
         setFieldError('Vui lòng nhập lý do.');
@@ -164,6 +174,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
       return;
     }
     const kind = dialog.kind;
+    if (!canCreate || (kind === 'change-plan' && !currentEffective)) return;
     await action.execute(
       (signal) => platformApi.changeSubscription(tenantId, kind, target, signal),
       {
@@ -201,24 +212,28 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
         title="Kỳ đăng ký hiện tại"
         actions={
           <>
-            <Button
-              variant="outline"
-              disabled={pendingTerm !== null}
-              onClick={() => open({ kind: 'renew' })}
-            >
-              Gia hạn
-            </Button>
-            <Button
-              variant="outline"
-              disabled={pendingTerm !== null}
-              onClick={() => open({ kind: 'change-plan' })}
-            >
-              Đổi gói
-            </Button>
-            {current.data && !current.data.cancelAtPeriodEnd ? (
+            {canManage ? (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={!canCreate || reference === null}
+                  onClick={() => open({ kind: 'renew' })}
+                >
+                  Gia hạn
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!canCreate || !currentEffective}
+                  onClick={() => open({ kind: 'change-plan' })}
+                >
+                  Đổi gói
+                </Button>
+              </>
+            ) : null}
+            {canManage && currentEffective && current.data && !current.data.cancelAtPeriodEnd ? (
               <Button
                 variant="danger"
-                disabled={pendingTerm !== null}
+                disabled={!historyReady || pendingTerm !== null}
                 onClick={() => open({ kind: 'cancel', term: current.data as Subscription })}
               >
                 Hủy khi hết kỳ
@@ -243,6 +258,13 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
         ) : (
           <TermSummary term={current.data} />
         )}
+        {history.status === 'error' ? (
+          <ErrorBlock
+            error={history.error}
+            message={platformErrorMessage(history.error)}
+            onRetry={history.reload}
+          />
+        ) : null}
         {pendingTerm ? (
           <p className="text-caption text-fg-muted">
             Đang có một kỳ chờ thanh toán; hãy thanh toán hoặc hủy kỳ đó trước khi tạo thay đổi
@@ -255,17 +277,23 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
         <Panel
           title={`Kỳ chờ thanh toán: ${subscriptionOperationLabel(pendingTerm.operation).toLowerCase()}`}
           actions={
-            <Button variant="outline" onClick={() => open({ kind: 'cancel', term: pendingTerm })}>
-              Hủy kỳ này
-            </Button>
+            canManage ? (
+              <Button variant="outline" onClick={() => open({ kind: 'cancel', term: pendingTerm })}>
+                Hủy kỳ này
+              </Button>
+            ) : null
           }
         >
           <TermSummary term={pendingTerm} />
-          <TermPayment
-            tenantId={tenantId}
-            subscriptionId={pendingTerm.subscriptionId}
-            onSettled={reloadAll}
-          />
+          {canPay ? (
+            <TermPayment
+              tenantId={tenantId}
+              subscriptionId={pendingTerm.subscriptionId}
+              onSettled={reloadAll}
+            />
+          ) : (
+            <Alert>Quản trị hiệp hội thực hiện thanh toán kỳ đăng ký này.</Alert>
+          )}
         </Panel>
       ) : null}
 
@@ -292,7 +320,12 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
                   cell: (row) => (
                     <div>
                       <p className="font-medium">
-                        {formatDate(row.startsAt)} – {formatDate(row.endsAt)}
+                        <Link
+                          className="text-primary hover:underline"
+                          to={tenantPaths.subscriptionDetail(row.subscriptionId)}
+                        >
+                          {formatDate(row.startsAt)} – {formatDate(row.endsAt)}
+                        </Link>
                       </p>
                       <p className="text-caption text-fg-secondary">
                         {subscriptionOperationLabel(row.operation)} · v{row.planVersion.versionNo}
@@ -328,7 +361,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
         title={dialog?.kind === 'renew' ? 'Gia hạn gói dịch vụ' : 'Đổi gói dịch vụ'}
         description={
           dialog?.kind === 'renew'
-            ? 'Kỳ mới dùng phiên bản của cùng gói và bắt đầu khi kỳ hiện tại kết thúc. Quyền lợi chỉ có hiệu lực sau khi thanh toán được xác nhận.'
+            ? 'Kỳ mới dùng phiên bản của cùng gói và bắt đầu khi kỳ hiện tại kết thúc; nếu đã hết hạn, kỳ mới bắt đầu tại thời điểm đăng ký. Quyền lợi chỉ có hiệu lực sau khi thanh toán được xác nhận.'
             : 'Kỳ mới theo phiên bản gói đã chọn và bắt đầu khi kỳ hiện tại kết thúc. Quyền lợi chỉ có hiệu lực sau khi thanh toán được xác nhận.'
         }
         confirmLabel={dialog?.kind === 'renew' ? 'Tạo kỳ gia hạn' : 'Tạo kỳ đổi gói'}

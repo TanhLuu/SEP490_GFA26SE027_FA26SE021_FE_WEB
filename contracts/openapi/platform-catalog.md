@@ -89,3 +89,42 @@ not loaded from IAM permissions or live service discovery. Rebuild Platform afte
 Private GET /api/internal/package-capabilities/tenants/{tenantId}/{code} is for RS256 machine callers
 only and stays blocked at Gateway. It returns tenantId/code/isEnabled/evaluatedAt/validUntil;
 executing services validate each bounded (at most ten seconds) snapshot without browser mediation.
+
+## Super Admin association detail
+
+The association detail page shows lifecycle, purchased subscription terms, invoices and
+history. It does not offer per-Tenant feature/quota override controls or call the legacy
+override APIs. Configure package benefits and nested limits in the package editor.
+Backend override endpoints have been removed; historical data is retained.
+Tenant summary/detail responses no longer contain timezone or locale.
+POST /api/admin/tenants/{tenantId}/reactivate accepts CLOSED without a current
+subscription. It returns ACTIVE with closedAt=null and keeps history; only Super Admin
+may call it. Workspace access remains denied until a paid effective ACTIVE term exists.
+The subscription page can renew a completed EXPIRED term into PENDING_PAYMENT.
+
+Tenant reactivate/start-closing/close POST operations no longer accept a request body.
+Tenant status history no longer returns `reason`; actor, time and status transition remain.
+
+Tenant suspension is removed. TenantStatus has PENDING, PROVISIONING, ACTIVE, CLOSING, CLOSED.
+The old tenant suspend POST returns 404. ACTIVE offers start-closing; CLOSING offers close;
+CLOSED offers reactivate even without a current effective term. Subscription/account/member suspension
+statuses are separate domains and are unchanged.
+
+## Association colors and removed data export
+
+The unfinished Tenant data-export APIs have been removed (POST/GET
+`/api/tenants/{tenantId}/exports`, GET `/api/tenants/{tenantId}/exports/{exportPackageId}`).
+They no longer block Tenant closing. Insights report exports remain separate and unchanged.
+
+GET `/api/associations/{tenantId}/colors` through `/platform-tenant` requires an
+authenticated IAM account. It exposes only `tenantId`, nullable `primaryColor`, nullable
+`secondaryColor` for ACTIVE associations. Unknown/non-ACTIVE IDs return 404; anonymous
+requests return 401. This is public visual identity, not workspace authorization.
+GET/PUT Tenant branding keep their existing tenant permissions and paid operational gate.
+PUT rejects non-empty colors outside #RRGGBB with 400. Blank colors clear customization.
+
+Web scopes color variables to the Association shell or the Business page displaying a
+specific association. Colors are not global document settings. Invalid/missing/error
+responses use the BizConnect defaults. Status colors remain unchanged; contrast-safe
+action variants are derived from the saved color. Successful branding saves refresh the
+scoped theme. Logo references are preserved but are no longer editable in the color form.

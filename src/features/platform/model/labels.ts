@@ -6,7 +6,6 @@ import type {
   InformationRequestStatus,
   SubscriptionOperation,
   SupportRequestStatus,
-  TenantExportPackageStatus,
   TenantSettingValueType,
   TenantStatus,
   TenantSubscriptionStatus,
@@ -42,10 +41,9 @@ const INFORMATION_REQUEST: Record<InformationRequestStatus, StatusMeta> = {
 };
 
 const TENANT: Record<TenantStatus, StatusMeta> = {
-  PENDING: { label: 'Chờ thanh toán', tone: 'warning' },
+  PENDING: { label: 'Chờ kích hoạt', tone: 'warning' },
   PROVISIONING: { label: 'Đang khởi tạo', tone: 'info' },
   ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
-  SUSPENDED: { label: 'Tạm đình chỉ', tone: 'danger' },
   CLOSING: { label: 'Đang đóng', tone: 'warning' },
   CLOSED: { label: 'Đã đóng', tone: 'neutral' },
 };
@@ -67,15 +65,6 @@ const SUPPORT: Record<SupportRequestStatus, StatusMeta> = {
   CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
 };
 
-const EXPORT: Record<TenantExportPackageStatus, StatusMeta> = {
-  REQUESTED: { label: 'Đã yêu cầu', tone: 'info' },
-  GENERATING: { label: 'Đang tạo', tone: 'info' },
-  READY: { label: 'Sẵn sàng', tone: 'success' },
-  DOWNLOADED: { label: 'Đã tải', tone: 'neutral' },
-  EXPIRED: { label: 'Hết hạn', tone: 'neutral' },
-  FAILED: { label: 'Thất bại', tone: 'danger' },
-};
-
 const CATALOG: Record<CatalogStatus, StatusMeta> = {
   ACTIVE: { label: 'Đang dùng', tone: 'success' },
   INACTIVE: { label: 'Ngừng dùng', tone: 'neutral' },
@@ -86,10 +75,8 @@ export const informationRequestStatus = (value: string) => lookup(INFORMATION_RE
 export const tenantStatus = (value: string) => lookup(TENANT, value);
 export const subscriptionStatus = (value: string) => lookup(SUBSCRIPTION, value);
 export const supportStatus = (value: string) => lookup(SUPPORT, value);
-export const exportStatus = (value: string) => lookup(EXPORT, value);
 export const catalogStatus = (value: string) => lookup(CATALOG, value);
 
-export const REGISTRATION_STATUSES = Object.keys(REGISTRATION) as AssociationRegistrationStatus[];
 export const TENANT_STATUSES = Object.keys(TENANT) as TenantStatus[];
 
 const BILLING_PERIOD: Record<BillingPeriod, string> = {

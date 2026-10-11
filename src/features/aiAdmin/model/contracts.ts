@@ -28,17 +28,6 @@ export interface AiModel {
   createdAt: string;
   updatedAt: string;
 }
-export interface AiTenant {
-  tenantId: string;
-  defaultProviderCode: string | null;
-  defaultModelCode: string | null;
-  isEnabled: boolean;
-  maxOutputTokens: number | null;
-  dailyTotalTokenBudget: number | null;
-  monthlyTotalTokenBudget: number | null;
-  createdAt: string;
-  updatedAt: string;
-}
 export interface TokenPeriod {
   periodStart: string;
   periodEnd: string;
@@ -49,21 +38,66 @@ export interface TokenPeriod {
   unlimited: boolean;
   resetAt: string;
 }
-export interface TokenUsage {
+export interface AiModelUsage {
+  providerCode: string;
+  modelCode: string;
+  displayName: string;
+  requests: number;
+  succeeded: number;
+  failed: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+}
+export interface AiStatistics {
+  models: AiModelUsage[];
+  accountedTokensAllTime: number;
+}
+export interface TokenUsage extends AiStatistics {
+  policyConfigured: boolean;
   tenantId: string;
   daily: TokenPeriod;
   monthly: TokenPeriod;
 }
+export interface AiConnectionResult {
+  success: boolean;
+  code: string;
+  providerCode: string;
+  modelCode: string | null;
+  modelAvailable: boolean | null;
+  checkedAt: string;
+}
+export interface AiTenantModelPolicy {
+  tenantId: string;
+  aiModels: { providerCode: string; modelCode: string }[] | null;
+  sourcePlanVersionId: string | null;
+  effectiveUntil: string | null;
+}
 export const aiApi = {
+  statistics: (signal: AbortSignal) =>
+    apiRequest<AiStatistics>(`${AI_ADMIN}/statistics`, { authenticated: true, signal }),
+  modelPolicy: (tenant: string, signal: AbortSignal) =>
+    apiRequest<AiTenantModelPolicy>(
+      `${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/model-policy`,
+      { authenticated: true, signal },
+    ),
+  testConnection: (
+    kind: 'providers' | 'models',
+    code: string,
+    providerCode: string | undefined,
+    signal: AbortSignal,
+  ) =>
+    apiRequest<AiConnectionResult>(`${AI_ADMIN}/${kind}/${encodeURIComponent(code)}/test`, {
+      authenticated: true,
+      replayOnUnauthorized: false,
+      method: 'POST',
+      body: providerCode ? { providerCode } : {},
+      signal,
+    }),
   providers: (signal: AbortSignal) =>
     apiRequest<AiProvider[]>(`${AI_ADMIN}/providers`, { authenticated: true, signal }),
   models: (signal: AbortSignal) =>
     apiRequest<AiModel[]>(`${AI_ADMIN}/models`, { authenticated: true, signal }),
-  configuration: (tenant: string, signal: AbortSignal) =>
-    apiRequest<AiTenant>(`${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/configuration`, {
-      authenticated: true,
-      signal,
-    }),
   usage: (tenant: string, signal: AbortSignal) =>
     apiRequest<TokenUsage>(`${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/token-usage`, {
       authenticated: true,
@@ -80,6 +114,12 @@ export function aiError(error: AppError) {
       'Provider/model đã có lịch sử sử dụng. Tạo mã mới nếu muốn đổi định danh vận hành.',
     AI_ADMIN_PROVIDER_CONFIGURATION_INVALID:
       'Địa chỉ provider chưa hợp lệ. Provider từ xa phải sử dụng HTTPS.',
+    AI_ADMIN_PROVIDER_HAS_MODELS: 'Provider còn model. Hãy xóa các model chưa sử dụng trước.',
+    AI_ADMIN_RESOURCE_IN_USE:
+      'Không thể xóa vì đã có lịch sử sử dụng hoặc dữ liệu đang tham chiếu. Bạn có thể tắt cấu hình.',
+    AI_ADMIN_PACKAGE_REFERENCE:
+      'Provider/model đang được tham chiếu trong phiên bản gói. Không thể xóa.',
+    AI_ADMIN_MODEL_NOT_FOUND: 'Model không còn tồn tại. Hãy tải lại danh sách.',
     AI_ADMIN_PROVIDER_NOT_FOUND: 'Provider không tồn tại. Tải lại danh sách provider.',
   };
   return (error.code ? messages[error.code] : undefined) ?? getErrorMessage(error);
@@ -192,21 +232,3 @@ export const bodyWithEnabled = (v: Record<string, string | number | null>) => ({
   ...v,
   isEnabled: v.isEnabled === 'true',
 });
-export const budgetFields: FormField[] = [
-  outputField,
-  {
-    key: 'dailyTotalTokenBudget',
-    label: 'Ngân sách token mỗi ngày (UTC)',
-    kind: 'number',
-    min: 1,
-    hint: 'Để trống: không đặt ngân sách ngày; tính cả input và output.',
-  },
-  {
-    key: 'monthlyTotalTokenBudget',
-    label: 'Ngân sách token mỗi tháng (UTC)',
-    kind: 'number',
-    min: 1,
-    hint: 'Để trống: không đặt ngân sách tháng; chỉnh hạn mức không reset token đã dùng.',
-  },
-  enabledField,
-];

@@ -64,6 +64,31 @@ const catalog = {
       consumer: 'Community',
       featureCode: 'EVENT_CREATION',
     },
+    {
+      code: 'AI_OUTPUT_TOKENS',
+      name: 'Token đầu ra mỗi yêu cầu',
+      unit: 'token/request',
+      description: 'Giới hạn phản hồi mỗi yêu cầu; vẫn áp dụng giới hạn model.',
+      consumer: 'AI Service',
+      featureCode: 'AI_ACCESS',
+    },
+    {
+      code: 'AI_TOKENS_PER_DAY',
+      name: 'Token mỗi ngày (UTC)',
+      unit: 'token/day',
+      description:
+        'Tổng input + output theo ngày UTC; bao gồm giữ chỗ và ước tính lần gọi lỗi không rõ usage.',
+      consumer: 'AI Service',
+      featureCode: 'AI_ACCESS',
+    },
+    {
+      code: 'AI_TOKENS_PER_MONTH',
+      name: 'Token mỗi tháng (UTC)',
+      unit: 'token/month',
+      description: 'Tổng input + output theo tháng UTC; không reset usage khi thay gói.',
+      consumer: 'AI Service',
+      featureCode: 'AI_ACCESS',
+    },
   ],
   billingPeriods: [
     { code: 'MONTHLY', name: 'Theo tháng' },
@@ -87,6 +112,39 @@ function start(
 describe('Unified association package configuration', () => {
   it('creates price, period and nested feature limits in one save, without a code or separate definitions', async () => {
     const { user, server } = start('/admin/platform/plans', {
+      [`GET ${prefix}/ai/providers`]: () => ({
+        status: 200,
+        body: [{ id: 'provider1', code: 'local', displayName: 'Local', isEnabled: true }],
+      }),
+      [`GET ${prefix}/ai/models`]: () => ({
+        status: 200,
+        body: [
+          {
+            id: 'model1',
+            providerId: 'provider1',
+            code: 'chat1',
+            displayName: 'First',
+            modelKind: 'CHAT',
+            isEnabled: true,
+          },
+          {
+            id: 'model2',
+            providerId: 'provider1',
+            code: 'chat2',
+            displayName: 'Second',
+            modelKind: 'CHAT',
+            isEnabled: true,
+          },
+          {
+            id: 'model3',
+            providerId: 'provider1',
+            code: 'embed',
+            displayName: 'Embedding',
+            modelKind: 'EMBEDDING',
+            isEnabled: true,
+          },
+        ],
+      }),
       [`GET ${prefix}/plans`]: () => ({ status: 200, body: [] }),
       [`GET ${prefix}/catalog-capabilities`]: () => ({ status: 200, body: catalog }),
       [`POST ${prefix}/plans`]: () => ({ status: 400, body: { code: 'VALIDATION_ERROR' } }),
@@ -109,6 +167,22 @@ describe('Unified association package configuration', () => {
     await user.selectOptions(within(dialog).getByLabelText('Chu kỳ sử dụng'), 'YEARLY');
     await user.type(within(dialog).getByLabelText('Số hội viên tối đa'), '3');
     await user.click(within(dialog).getByRole('checkbox', { name: /Trợ lý AI/ }));
+    await user.type(within(dialog).getByLabelText('Token đầu ra mỗi yêu cầu'), '256');
+    await user.type(within(dialog).getByLabelText('Token mỗi ngày (UTC)'), '1000');
+    await user.type(within(dialog).getByLabelText('Token mỗi tháng (UTC)'), '10000');
+    const choices = await within(dialog).findByLabelText('Chọn model CHAT');
+    await waitFor(() =>
+      expect(within(choices).getByRole('option', { name: 'Local · First' })).toBeInTheDocument(),
+    );
+    expect(within(choices).queryByRole('option', { name: /Embedding/ })).not.toBeInTheDocument();
+    await user.selectOptions(choices, 'model1');
+    await user.click(within(dialog).getByRole('button', { name: 'Thêm model vào gói' }));
+    await user.selectOptions(choices, 'model2');
+    await user.click(within(dialog).getByRole('button', { name: 'Thêm model vào gói' }));
+    const moveUp = within(dialog).getAllByRole('button', { name: 'Lên' })[1];
+    if (!moveUp) throw new Error('Second model priority control is missing');
+    await user.click(moveUp);
+
     await user.click(within(dialog).getByRole('checkbox', { name: /Xúc tiến và kết nối B2B/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Lưu gói' }));
     await waitFor(() => expect(server.callsTo(`POST ${prefix}/plans`)).toHaveLength(1));
@@ -116,11 +190,22 @@ describe('Unified association package configuration', () => {
     expect(body).toMatchObject({
       name: 'Gói doanh nghiệp',
       configuration: {
+        aiModels: [
+          { providerCode: 'local', modelCode: 'chat2' },
+          { providerCode: 'local', modelCode: 'chat1' },
+        ],
         priceAmount: 120000,
         billingPeriod: 'YEARLY',
         features: [
           { code: 'MEMBERSHIP_ACTIVATION', quotas: [{ code: 'ACTIVE_MEMBERS', limitValue: 3 }] },
-          { code: 'AI_ACCESS', quotas: [] },
+          {
+            code: 'AI_ACCESS',
+            quotas: [
+              { code: 'AI_OUTPUT_TOKENS', limitValue: 256 },
+              { code: 'AI_TOKENS_PER_DAY', limitValue: 1000 },
+              { code: 'AI_TOKENS_PER_MONTH', limitValue: 10000 },
+            ],
+          },
           { code: 'B2B_NETWORKING', quotas: [] },
         ],
       },

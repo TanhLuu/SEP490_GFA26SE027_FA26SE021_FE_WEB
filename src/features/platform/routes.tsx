@@ -1,12 +1,10 @@
 import type { RouteObject } from 'react-router';
 import { AdminHomePage } from './pages/AdminHomePage';
-import { AiProvidersPage, AiModelsPage } from '@/features/aiAdmin/pages/AiMetadataPages';
-import { AiTenantsPage, AiTenantPage } from '@/features/aiAdmin/pages/AiTenantPages';
+import { AiProviderDetailPage, AiProvidersPage } from '@/features/aiAdmin/pages/AiMetadataPages';
+import { AiStatisticsPage, AiTenantStatisticsPage } from '@/features/aiAdmin/pages/AiTenantPages';
 import { Navigate } from 'react-router';
 import { PlansPage } from './pages/PlansPage';
 import { PlanVersionsPage } from './pages/PlanVersionsPage';
-import { RegistrationQueuePage } from './pages/RegistrationQueuePage';
-import { RegistrationReviewPage } from './pages/RegistrationReviewPage';
 import { SupportDetailPage, SupportQueuePage } from './pages/SupportPages';
 import { TenantDetailPage } from './pages/TenantDetailPage';
 import { TenantsPage } from './pages/TenantsPage';
@@ -15,11 +13,14 @@ import { TenantsPage } from './pages/TenantsPage';
 export const platformAdminRoutes: RouteObject[] = [
   { index: true, element: <AdminHomePage /> },
   { path: 'ai/providers', element: <AiProvidersPage /> },
-  { path: 'ai/models', element: <AiModelsPage /> },
-  { path: 'ai/tenants', element: <AiTenantsPage /> },
-  { path: 'ai/tenants/:tenantId', element: <AiTenantPage /> },
-  { path: 'association-registrations', element: <RegistrationQueuePage /> },
-  { path: 'association-registrations/:id', element: <RegistrationReviewPage /> },
+  { path: 'ai/providers/:providerCode', element: <AiProviderDetailPage /> },
+  { path: 'ai/models', element: <Navigate to="/admin/ai/providers" replace /> },
+  { path: 'ai/statistics', element: <AiStatisticsPage /> },
+  { path: 'ai/tenants', element: <Navigate to="/admin/ai/statistics" replace /> },
+  { path: 'ai/statistics/:tenantId', element: <AiTenantStatisticsPage /> },
+  { path: 'ai/tenants/:tenantId', element: <AiTenantStatisticsPage /> },
+  { path: 'association-registrations', element: <Navigate to="/admin/tenants" replace /> },
+  { path: 'association-registrations/:id', element: <Navigate to="/admin/tenants" replace /> },
   { path: 'platform/plans', element: <PlansPage /> },
   { path: 'platform/plans/:planId', element: <PlanVersionsPage /> },
   { path: 'platform/features', element: <Navigate to="/admin/platform/plans" replace /> },

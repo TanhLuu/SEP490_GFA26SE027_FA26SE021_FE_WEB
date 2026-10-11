@@ -40,7 +40,7 @@ export function TenantsPage() {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader
         title="Hiệp hội trên nền tảng"
-        description="Theo dõi trạng thái vòng đời và kỳ đăng ký hiện tại của từng hiệp hội."
+        description="Super Admin tạo hiệp hội và cấp tài khoản quản trị. Hiệp hội tự chọn gói và thanh toán để hoạt động."
         actions={
           <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
             <span className="flex items-center gap-1.5">
@@ -56,7 +56,7 @@ export function TenantsPage() {
         actions={
           <div className="w-52">
             <SelectField
-              label="Trạng thái"
+              label="Trạng thái hiệp hội"
               name="tenantStatus"
               placeholder="Tất cả trạng thái"
               options={TENANT_STATUSES.map((value) => ({
@@ -84,7 +84,7 @@ export function TenantsPage() {
           <EmptyBlock
             icon="association"
             title={status ? 'Không có hiệp hội ở trạng thái này' : 'Chưa có hiệp hội nào'}
-            description="Hiệp hội được tạo khi một hồ sơ đăng ký được phê duyệt hoặc tạo trực tiếp bởi Quản trị viên."
+            description="Super Admin tạo hiệp hội và cấp tài khoản quản trị. Sau đó hiệp hội chọn gói đăng ký và thanh toán."
             action={
               !status ? (
                 <Button variant="primary" onClick={() => setIsCreateOpen(true)}>

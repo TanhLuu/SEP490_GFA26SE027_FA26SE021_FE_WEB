@@ -15,7 +15,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Hiệp hội',
     icon: 'association',
     items: [
-      { to: platformPaths.registrations, label: 'Hồ sơ đăng ký' },
       { to: platformPaths.tenants, label: 'Hiệp hội' },
       { to: platformPaths.support, label: 'Hỗ trợ' },
     ],
@@ -51,6 +50,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Tài chính',
     icon: 'payments',
     items: [
+      { to: '/admin/finance/invoices', label: 'Hóa đơn và hoàn tiền' },
       { to: '/admin/finance/reconciliation', label: 'Đối soát' },
       { to: '/admin/finance/delivery', label: 'Khôi phục sự kiện' },
     ],
@@ -59,17 +59,16 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Quản trị AI',
     icon: 'platform',
     items: [
-      { to: '/admin/ai/providers', label: 'Provider' },
-      { to: '/admin/ai/models', label: 'Model' },
-      { to: '/admin/ai/tenants', label: 'Cấu hình và token hiệp hội' },
+      { to: '/admin/ai/providers', label: 'Provider & Model' },
+      { to: '/admin/ai/statistics', label: 'Thống kê model và token' },
     ],
   },
   {
-    label: 'Báo cáo',
+    label: 'Thống kê & nhật ký',
     icon: 'compass',
     items: [
-      { to: '/admin/insights', label: 'Báo cáo nền tảng', end: true },
-      { to: '/admin/insights/audit', label: 'Nhật ký kiểm toán' },
+      { to: '/admin/insights', label: 'Thống kê nền tảng', end: true },
+      { to: '/admin/insights/audit', label: 'Nhật ký hoạt động' },
     ],
   },
 ];

@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { aiApi, aiError } from '@/features/aiAdmin/model/contracts';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { ErrorBlock, LoadingBlock } from '@/shared/ui';
 import {
   Alert,
+  Button,
   CheckboxField,
   ConfirmDialog,
   SelectField,
@@ -58,11 +62,38 @@ export function PlanEditorDialog({
       ]),
     ),
   }));
+  const providers = useAsyncResource(aiApi.providers);
+  const models = useAsyncResource(aiApi.models);
+  const [aiModels, setAiModels] = useState(baseline?.aiModels ?? []);
+  const [modelToAdd, setModelToAdd] = useState('');
+  const available = useMemo(
+    () =>
+      (models.data ?? []).filter(
+        (m) =>
+          m.isEnabled &&
+          m.modelKind === 'CHAT' &&
+          providers.data?.some((p) => p.id === m.providerId && p.isEnabled),
+      ),
+    [models.data, providers.data],
+  );
+  function moveModel(index: number, delta: number) {
+    setAiModels((before) => {
+      const next = [...before];
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return before;
+      const current = next[index];
+      const neighbor = next[target];
+      if (!current || !neighbor) return before;
+      next[index] = neighbor;
+      next[target] = current;
+      return next;
+    });
+  }
   const [errors, setErrors] = useState<Record<string, string>>({});
   const unknown =
     baseline?.features.filter((f) => !catalog.features.some((c) => c.code === f.code)) ?? [];
 
-  async function save() {
+  const save = useCallback(async () => {
     const next: Record<string, string> = {};
     const price = Number(form.price);
     if (!form.name.trim() || form.name.trim().length > 150)
@@ -83,11 +114,70 @@ export function PlanEditorDialog({
           .filter((q) => q.featureCode === f.code && form.limits[q.code]?.trim())
           .map((q) => {
             const limit = Number(form.limits[q.code]);
-            if (!Number.isSafeInteger(limit) || limit < 0)
+            if (!Number.isSafeInteger(limit) || limit < 0 || (q.code === 'AI_OUTPUT_TOKENS' && limit > 2147483647))
               next[q.code] = 'Nhập số nguyên không âm hoặc để trống.';
             return { code: q.code, limitValue: limit };
           }),
       }));
+    const unchangedLegacy = Boolean(
+      plan &&
+      baseline &&
+      baseline.aiModels == null &&
+      aiModels.length === 0 &&
+      price === baseline.priceAmount &&
+      !form.from &&
+      to === baseline.effectiveTo &&
+      features
+        .map((f) => f.code)
+        .sort()
+        .join(',') ===
+        baseline.features
+          .map((f) => f.code)
+          .sort()
+          .join(',') &&
+      features
+        .flatMap((f) => f.quotas)
+        .every((q) =>
+          baseline.quotas.some((b) => b.code === q.code && b.limitValue === q.limitValue),
+        ) &&
+      features.flatMap((f) => f.quotas).length === baseline.quotas.length,
+    );
+    if (form.features.AI_ACCESS && !unchangedLegacy && !aiModels.length)
+      next.aiModels = 'Chọn ít nhất một model CHAT cho gói có AI.';
+    const unchangedPackage = Boolean(
+      baseline &&
+      price === baseline.priceAmount &&
+      !form.from &&
+      to === baseline.effectiveTo &&
+      JSON.stringify(aiModels) === JSON.stringify(baseline.aiModels ?? []) &&
+      features
+        .map((f) => f.code)
+        .sort()
+        .join(',') ===
+        baseline.features
+          .map((f) => f.code)
+          .sort()
+          .join(',') &&
+      features
+        .flatMap((f) => f.quotas)
+        .every((q) =>
+          baseline.quotas.some((b) => b.code === q.code && b.limitValue === q.limitValue),
+        ) &&
+      features.flatMap((f) => f.quotas).length === baseline.quotas.length,
+    );
+    if (
+      form.features.AI_ACCESS &&
+      !unchangedPackage &&
+      aiModels.some(
+        (entry) =>
+          !available.some(
+            (m) =>
+              m.code === entry.modelCode &&
+              providers.data?.some((p) => p.code === entry.providerCode && p.id === m.providerId),
+          ),
+      )
+    )
+      next.aiModels = 'Model/provider không còn hợp lệ. Tải lại và chọn model đang bật.';
     setErrors(next);
     if (Object.keys(next).length) return;
     await onSave({
@@ -100,10 +190,11 @@ export function PlanEditorDialog({
         effectiveFrom: from,
         effectiveTo: to,
         features,
+        aiModels: unchangedLegacy ? null : form.features.AI_ACCESS ? aiModels : [],
         expectedPlanVersionId: baseline?.planVersionId ?? null,
       },
     });
-  }
+  }, [form, baseline, aiModels, plan, catalog, available, providers.data, onSave]);
 
   return (
     <ConfirmDialog
@@ -217,7 +308,7 @@ export function PlanEditorDialog({
                         min={0}
                         step="1"
                         value={form.limits[quota.code] ?? ''}
-                        hint={`${quota.description} Để trống: không giới hạn; 0: không cho tăng thêm.`}
+                        hint={`${quota.description} Để trống: không giới hạn tại gói; 0: không cho sử dụng thêm.`}
                         onChange={(e) =>
                           setForm((prev) => ({
                             ...prev,
@@ -232,6 +323,101 @@ export function PlanEditorDialog({
           </div>
         ))}
       </fieldset>
+      {form.features.AI_ACCESS ? (
+        <fieldset className="space-y-3">
+          <legend className="text-body font-semibold">
+            Model AI trong gói (theo thứ tự ưu tiên)
+          </legend>
+          <p className="text-caption text-fg-secondary">
+            Dùng model theo thứ tự; tự chuyển sang model tiếp theo khi provider lỗi, nếu còn hạn
+            mức.
+          </p>
+          {providers.status === 'error' ? (
+            <ErrorBlock
+              error={providers.error}
+              message={aiError(providers.error)}
+              onRetry={providers.reload}
+            />
+          ) : null}
+          {models.status === 'error' ? (
+            <ErrorBlock
+              error={models.error}
+              message={aiError(models.error)}
+              onRetry={models.reload}
+            />
+          ) : null}
+          {providers.status === 'loading' || models.status === 'loading' ? <LoadingBlock /> : null}
+          <SelectField
+            label="Chọn model CHAT"
+            value={modelToAdd}
+            onChange={(e) => setModelToAdd(e.target.value)}
+            options={[
+              { value: '', label: 'Chọn model' },
+              ...available.map((m) => ({
+                value: m.id,
+                label: `${providers.data?.find((p) => p.id === m.providerId)?.displayName} · ${m.displayName}`,
+              })),
+            ]}
+          />
+          <Button
+            variant="outline"
+            disabled={busy || !modelToAdd || aiModels.length >= 8}
+            onClick={() => {
+              const model = available.find((m) => m.id === modelToAdd);
+              const provider = providers.data?.find((p) => p.id === model?.providerId);
+              if (
+                !model ||
+                !provider ||
+                aiModels.some((r) => r.providerCode === provider.code && r.modelCode === model.code)
+              )
+                return;
+              setAiModels((prev) => [
+                ...prev,
+                { providerCode: provider.code, modelCode: model.code },
+              ]);
+              setModelToAdd('');
+            }}
+          >
+            Thêm model vào gói
+          </Button>
+          {aiModels.map((entry, index) => (
+            <div
+              key={`${entry.providerCode}/${entry.modelCode}`}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span>
+                {index + 1}. {entry.providerCode} / {entry.modelCode}
+              </span>
+              <Button
+                variant="ghost"
+                disabled={busy || index === 0}
+                onClick={() => moveModel(index, -1)}
+              >
+                Lên
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={busy || index === aiModels.length - 1}
+                onClick={() => moveModel(index, 1)}
+              >
+                Xuống
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() => setAiModels((prev) => prev.filter((_, i) => i !== index))}
+              >
+                Bỏ model
+              </Button>
+            </div>
+          ))}
+          {errors.aiModels ? (
+            <p role="alert" className="text-caption text-fg-secondary">
+              {errors.aiModels}
+            </p>
+          ) : null}
+        </fieldset>
+      ) : null}
       <SelectField
         label="Trạng thái gói"
         options={[

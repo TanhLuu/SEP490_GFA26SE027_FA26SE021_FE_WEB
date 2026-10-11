@@ -1,3 +1,4 @@
+import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -236,30 +237,32 @@ export function BusinessCommunityScope() {
   const sectionRoot = pathname.split('/').slice(0, 4).join('/');
   return (
     <BusinessCommunityContext.Provider value={value}>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-        {value.associations.length > 1 ? (
-          <div className="max-w-md">
-            <SelectField
-              label="Hiệp hội"
-              value={value.current.tenantId}
-              options={value.associations.map((item) => ({
-                value: item.tenantId,
-                label: `${item.name} — ${MEMBERSHIP_STATUS_LABEL[item.membershipStatus]}`,
-              }))}
-              onChange={(event) => {
-                value.select(event.target.value);
-                void navigate(sectionRoot);
-              }}
-            />
-          </div>
-        ) : (
-          <p className="text-body text-fg-secondary">
-            Hiệp hội: <strong className="text-fg">{value.current.name}</strong> ·{' '}
-            {MEMBERSHIP_STATUS_LABEL[value.current.membershipStatus]}
-          </p>
-        )}
-        <Outlet />
-      </div>
+      <TenantColorScope tenantId={value.current.tenantId}>
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+          {value.associations.length > 1 ? (
+            <div className="max-w-md">
+              <SelectField
+                label="Hiệp hội"
+                value={value.current.tenantId}
+                options={value.associations.map((item) => ({
+                  value: item.tenantId,
+                  label: `${item.name} — ${MEMBERSHIP_STATUS_LABEL[item.membershipStatus]}`,
+                }))}
+                onChange={(event) => {
+                  value.select(event.target.value);
+                  void navigate(sectionRoot);
+                }}
+              />
+            </div>
+          ) : (
+            <p className="text-body text-fg-secondary">
+              Hiệp hội: <strong className="text-fg">{value.current.name}</strong> ·{' '}
+              {MEMBERSHIP_STATUS_LABEL[value.current.membershipStatus]}
+            </p>
+          )}
+          <Outlet />
+        </div>
+      </TenantColorScope>
     </BusinessCommunityContext.Provider>
   );
 }
