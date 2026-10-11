@@ -186,7 +186,7 @@ describe('Association Insights', () => {
     }));
     const { user } = open('/association/insights/audit', admin);
     expect(await screen.findByText('LOGIN_FAILED')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Lọc theo tương quan' }));
+    await user.click(screen.getByRole('button', { name: 'Xem sự kiện cùng mã' }));
     expect(await screen.findByDisplayValue(correlation)).toBeInTheDocument();
     await waitFor(() => expect(server.callsTo(`GET ${tenantPath('/audit')}`).length).toBe(2));
 
@@ -311,7 +311,7 @@ describe('Insights role boundaries', () => {
     expect(insightsCalls()).toHaveLength(0);
   });
 
-  it('shows SUPER_ADMIN platform-level reports from the admin route with the aggregation gap', async () => {
+  it('shows SUPER_ADMIN platform-level reports from the admin route with supported aggregation families only', async () => {
     setup({
       ...platformPermissions(['SUPER_ADMIN']),
       permissions: ['INSIGHTS_REPORT_READ', 'INSIGHTS_AUDIT_READ'],
@@ -321,9 +321,27 @@ describe('Insights role boundaries', () => {
       body: { ...report('PLATFORM', [row('TENANTS_ACTIVE', 12)]), tenantId: null },
     }));
     open('/admin/insights', superAdmin);
-    expect(await screen.findByText('PLATFORM AGGREGATION CONTRACT GAP')).toBeInTheDocument();
+    expect(screen.queryByText('PLATFORM AGGREGATION CONTRACT GAP')).not.toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Hội viên' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Thanh toán' })).not.toBeInTheDocument();
     expect(await screen.findByText('Hiệp hội đang hoạt động')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
+    server.on(`GET ${adminPath('/reports/MEMBERSHIP')}`, () => ({
+      status: 200,
+      body: {
+        ...report('MEMBERSHIP', [row('MEMBERSHIP_ACTIVE', 3)]),
+        tenantId: null,
+        aggregationScope: 'SYNCED_TENANTS',
+        sourceTenantCount: 2,
+      },
+    }));
+    await (
+      await import('@testing-library/user-event')
+    ).default
+      .setup()
+      .selectOptions(screen.getByLabelText('Báo cáo'), 'MEMBERSHIP');
+    expect(await screen.findByText(/Tổng hợp từ 2 hiệp hội/)).toBeInTheDocument();
+    expect(server.callsTo(`GET ${adminPath('/reports/MEMBERSHIP')}`)).toHaveLength(1);
     // Admin calls carry no tenant segment, and no per-tenant fan-out happens in the browser.
     expect(insightsCalls().every((request) => request.path.startsWith(adminPath('')))).toBe(true);
   });

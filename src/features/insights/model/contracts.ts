@@ -66,6 +66,8 @@ export interface ReportResult {
   current: MetricRow[];
   previous: MetricRow[];
   availability: ReportAvailability;
+  aggregationScope?: string | null;
+  sourceTenantCount?: number | null;
 }
 
 /** AuditFilter (POST body) and the GET query fields of the same names (PascalCase as published). */

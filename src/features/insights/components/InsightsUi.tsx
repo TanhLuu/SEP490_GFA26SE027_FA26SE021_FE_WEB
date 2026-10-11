@@ -154,6 +154,12 @@ export function AvailabilityNote({ report }: { report: ReportResult }) {
     <p className="text-caption text-fg-secondary">
       {AVAILABILITY_LABELS[report.availability]} · Kỳ {formatDateTime(report.period.start)} –{' '}
       {formatDateTime(report.period.end)}
+      {report.current.length > 0
+        ? ` · Dữ liệu cập nhật đến: ${formatDateTime(report.current.reduce((oldest, row) => (row.capturedAt < oldest ? row.capturedAt : oldest), report.current[0]?.capturedAt ?? report.period.end))}`
+        : ''}
+      {report.aggregationScope === 'SYNCED_TENANTS'
+        ? ` · Tổng hợp từ ${report.sourceTenantCount ?? 0} hiệp hội có dữ liệu trong kỳ; chưa bảo đảm bao phủ mọi hiệp hội. Số hội viên là số quan hệ hội viên, không phải doanh nghiệp duy nhất. Chưa so sánh kỳ trước vì phạm vi đồng bộ có thể khác nhau.`
+        : ''}
     </p>
   );
 }

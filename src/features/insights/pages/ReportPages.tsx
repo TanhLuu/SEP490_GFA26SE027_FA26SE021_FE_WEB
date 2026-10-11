@@ -168,8 +168,8 @@ export function InsightsReportPage() {
       </Panel>
       {reportCode === 'PAYMENT' ? (
         <Alert tone="info">
-          Tổng thu là các khoản thanh toán thành công (gộp) theo từng loại tiền; không phải doanh
-          thu và không cộng gộp giữa các loại tiền.
+          Tổng thu là các khoản thanh toán thành công, chưa trừ hoàn tiền và điều chỉnh; không phải
+          doanh thu thuần.
         </Alert>
       ) : null}
       {reportCode === 'ENGAGEMENT' ? (

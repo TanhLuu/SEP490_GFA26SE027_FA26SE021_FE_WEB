@@ -57,7 +57,7 @@ their own PlanVersion, price, benefits and StartsAt/EndsAt until their cycle exp
 | VOTING | Community voting capability | none |
 | SURVEYS | Survey lifecycle, audience, responses and results | none |
 | B2B_NETWORKING | Needs, opportunities, introductions, connections, chat, meetings, outcomes | none |
-| ADVANCED_ANALYTICS | Tenant aggregate reports and engagement analysis | none |
+| ADVANCED_ANALYTICS | Tenant engagement reports, risk projections and AI engagement analysis | none |
 | REPORT_EXPORT | Tenant report/audit CSV, XLSX and PDF exports | none |
 
 ACTIVE_MEMBERS counts ACTIVE plus reserved PENDING_FEE memberships per association.
@@ -67,9 +67,11 @@ feature removes its quota entries and denies that feature's enforced operations 
 The catalog has one core feature and seven optional groups. Core membership is always selected
 and cannot be disabled; ACTIVE_MEMBERS is still configurable. Other basic association workflows
 retain their existing role/scope/lifecycle checks. Community event and survey read/write paths,
-B2B workflows and tenant Insights reports/exports enforce their groups in the executing service.
-Report exports need REPORT_EXPORT plus ADVANCED_ANALYTICS; audit exports need REPORT_EXPORT
-and the existing audit permission. AI engagement analysis additionally meets AI_ACCESS downstream.
+B2B workflows and tenant Insights engagement/exports enforce their groups in the executing service.
+Basic tenant MEMBERSHIP, EVENT_AND_COMMUNICATION, TRADE_PROMOTION and PAYMENT reports
+require their existing read permissions, not ADVANCED_ANALYTICS. Engagement requires ADVANCED_ANALYTICS.
+Basic report exports need REPORT_EXPORT plus read permission; engagement exports additionally
+need ADVANCED_ANALYTICS. Audit exports need REPORT_EXPORT and the existing audit permission. AI engagement analysis additionally meets AI_ACCESS downstream.
 Unavailable/trust-invalid policy responses fail closed (503); disabled groups deny access (403).
 Core effective feature responses use source=BASIC; Web hides their disable/override controls.
 

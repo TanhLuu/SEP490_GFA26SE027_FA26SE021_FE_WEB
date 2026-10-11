@@ -234,13 +234,13 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                   ),
                 },
                 {
-                  header: 'Kết quả',
+                  header: 'Liên kết sự kiện',
                   cell: (row) => (
                     <StatusBadge label={row.result} tone={RESULT_TONE[row.result] ?? 'neutral'} />
                   ),
                 },
                 {
-                  header: 'Chi tiết',
+                  header: 'Liên kết sự kiện',
                   hideOnMobile: true,
                   cell: (row) => (
                     <div className="flex flex-col gap-1">
@@ -250,7 +250,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                           className="text-left text-caption text-primary underline"
                           onClick={() => traceCorrelation(row.correlationId ?? '')}
                         >
-                          Lọc theo tương quan
+                          Xem sự kiện cùng mã
                         </button>
                       ) : null}
                       {row.metadata ? (
