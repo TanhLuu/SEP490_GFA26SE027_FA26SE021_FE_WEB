@@ -1,143 +1,130 @@
+import { motion } from 'framer-motion';
+import { Sparkles, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import { LANDING_SECTIONS } from '../model/landingContent';
 import { LandingActions } from './LandingActions';
 
 /**
- * Hero Section - Prestigious Multi-Industry Business Association.
- * Soft off-white background (#F8F9FA), deep slate blue typography (#0F1D30), champagne accents (#C5A059).
+ * Section 2: HERO SECTION
+ * Headline: "Turn Business Connections Into Real Opportunities."
+ * Subheading: "Kết nối Hiệp hội — Mở rộng cơ hội Kết nối doanh nghiệp"
+ * Features sophisticated floating dashboard preview showing AI matching, business profiles,
+ * trade opportunities, and upcoming meetings.
+ * Uses Serif typography and rounded-full buttons.
  */
-function ExecutiveAssociationVisual() {
-  return (
-    <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
-      <div className="relative border border-[#E2E7ED] bg-[#FFFFFF] p-4 sm:p-5 shadow-[0_12px_40px_rgba(15,29,48,0.05)]">
-        <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#EDF1F5]">
-          <img
-            src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=80"
-            alt="Lãnh đạo Hiệp hội và Doanh nhân tham gia xúc tiến thương mại"
-            className="h-full w-full object-cover object-center filter grayscale-[10%] contrast-[1.05] transition-all duration-700 hover:scale-[1.02]"
-            loading="eager"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0F1D30]/65 via-transparent to-transparent" />
-
-          <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6">
-            <span className="block font-sans text-[10px] font-medium uppercase tracking-[0.25em] text-[#D4AF37]">
-              BizConnect Ecosystem // Multilateral Commerce
-            </span>
-            <p className="mt-1 font-serif text-sm font-normal text-[#FFFFFF] sm:text-base">
-              Nền tảng kết nối và xúc tiến thương mại dành cho Hiệp hội và Doanh nghiệp.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between border-t border-[#EDF1F5] pt-3 text-[11px] font-sans text-[#647890]">
-          <span className="tracking-wider uppercase">Executive Business Association</span>
-          <span className="font-mono text-[#B8934A]">EST. 2026</span>
-        </div>
-      </div>
-
-      <div className="absolute -bottom-6 -left-4 hidden border border-[#E2E7ED] bg-[#FFFFFF] px-5 py-3 shadow-[0_6px_24px_rgba(15,29,48,0.06)] sm:block">
-        <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-[#B8934A]">
-          Hai đối tượng — Một nền tảng
-        </span>
-        <span className="font-serif text-sm font-normal text-[#0F1D30]">
-          Hiệp hội & Doanh nghiệp
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export function HeroSection() {
   const headingId = `${LANDING_SECTIONS.about}-title`;
+
   return (
     <section
       id={LANDING_SECTIONS.about}
+      role="region"
       aria-labelledby={headingId}
-      className="relative z-10 scroll-mt-24 px-6 pt-16 pb-24 sm:px-8 lg:px-12 lg:pt-24 lg:pb-32 bg-[#F8F9FA]"
+      className="relative z-10 scroll-mt-24 px-4 pt-12 pb-20 sm:px-6 sm:pt-16 sm:pb-28 lg:px-8 lg:pt-20 lg:pb-32 overflow-hidden transition-colors duration-300 font-serif"
     >
-      <div className="mx-auto max-w-7xl">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16 xl:gap-24">
-          {/* Left Column: Heading, Prose & Actions */}
-          <div className="text-left lg:col-span-7">
-            {/* Subtle Eyebrow with hairline bar */}
-            <div className="mb-6 flex items-center gap-3">
-              <span className="h-px w-8 bg-[#1A56DB]" aria-hidden="true" />
-              <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.25em] text-[#1A56DB]">
-                Nền tảng kết nối & xúc tiến thương mại
-              </span>
-            </div>
+      {/* Ambient Radial Gradients & Glow Effects */}
+      <div
+        className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-[550px] w-full max-w-6xl opacity-35 dark:opacity-40 blur-[120px]"
+        style={{
+          background:
+            'radial-gradient(circle at center, #45E6FF 0%, #537CFF 35%, #9B7CFF 65%, transparent 80%)',
+        }}
+        aria-hidden="true"
+      />
 
-            {/* Heading 1 (Giữ nguyên "Kết nối doanh nghiệp" cho automated test) */}
-            <h1
-              id={headingId}
-              className="font-serif text-4xl font-normal leading-[1.18] tracking-tight text-[#0F1D30] sm:text-5xl lg:text-[3.5rem]"
+      {/* Subtle Background Grid */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(#537cff18_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_35%,#000_70%,transparent_100%)] opacity-70"
+        aria-hidden="true"
+      />
+
+      <div className="relative mx-auto max-w-7xl">
+        {/* Hero Top Content: Badge, Heading, Copy, Actions */}
+        <div className="mx-auto max-w-4xl text-center">
+          {/* Eyebrow Badge with rounded-full */}
+          <motion.div
+            initial={{ opacity: 0, y: -15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 dark:border-[#45E6FF]/30 bg-cyan-500/[0.08] dark:bg-[#45E6FF]/[0.08] px-4 py-1.5 text-xs font-medium text-cyan-700 dark:text-[#45E6FF] shadow-xs backdrop-blur-md"
+          >
+            <span className="flex h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+            <span className="uppercase tracking-wider">
+              Nền tảng kết nối & xúc tiến thương mại AI
+            </span>
+            <span className="hidden sm:inline-block text-cyan-400/40">•</span>
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] opacity-90">
+              <Sparkles className="h-3 w-3" />
+              Multi-Tenant Architecture
+            </span>
+          </motion.div>
+
+          {/* Main Headline (Satisfies "Turn Business Connections Into Real Opportunities" & test match /Kết nối doanh nghiệp/) */}
+          <motion.h1
+            id={headingId}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1 }}
+            className="mt-6 text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl md:text-6xl lg:text-[4rem] lg:leading-[1.12]"
+          >
+            Biến Kết Nối Kinh Doanh{' '}
+            <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#45E6FF] via-[#537CFF] to-[#9B7CFF] bg-clip-text text-transparent">
+              Thành Cơ Hội Thật Sự.
+            </span>
+            <span className="mt-3 block text-xl sm:text-2xl md:text-3xl font-semibold text-slate-700 dark:text-slate-300 tracking-normal">
+              Kết nối Hiệp hội — Mở rộng cơ hội Kết nối doanh nghiệp.
+            </span>
+          </motion.h1>
+
+          {/* Subtitle / Description */}
+          <motion.p
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="mx-auto mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-slate-600 dark:text-slate-300 font-normal"
+          >
+            <strong className="font-semibold text-slate-900 dark:text-white">BizConnect</strong> là nền tảng SaaS đa khách thuê ứng dụng AI chuyên sâu dành cho các hiệp hội doanh nghiệp và mạng lưới xúc tiến thương mại B2B, giúp tự động hóa ghép đôi đối tác, tổ chức sự kiện và mở rộng liên minh thương mại thực chất.
+          </motion.p>
+
+          {/* Call to Actions with rounded-full buttons */}
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4"
+          >
+            <LandingActions tone="futuristic" startLabel="Bắt đầu với BizConnect" />
+
+            <a
+              href={`#${LANDING_SECTIONS.solutions}`}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-300 dark:border-white/15 bg-white/70 dark:bg-white/[0.04] px-8 py-3 text-sm font-semibold text-slate-800 dark:text-slate-200 backdrop-blur-md hover:border-[#537CFF] hover:text-[#537CFF] dark:hover:text-[#45E6FF] dark:hover:border-[#45E6FF]/50 transition-all duration-200"
             >
-              Kết nối Hiệp hội.
-              <span className="mt-3 block font-serif italic font-light text-[#1A56DB]">
-                Mở rộng cơ hội Kết nối doanh nghiệp.
-              </span>
-            </h1>
+              <span>Khám phá giải pháp</span>
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </motion.div>
 
-            {/* Description exactly as provided by user */}
-            <p className="mt-8 max-w-xl font-sans text-base font-light leading-[1.8] text-[#3E526A] sm:text-lg">
-              <strong className="font-medium text-[#0F1D30]">BizConnect</strong> giúp các Hiệp hội quản lý hội viên, tổ chức hoạt động và thúc đẩy hợp tác kinh doanh trên một nền tảng thống nhất.
-            </p>
-            <p className="mt-3 max-w-xl font-sans text-base font-light leading-[1.8] text-[#3E526A]">
-              Đối với doanh nghiệp, BizConnect mở ra cơ hội gia nhập cộng đồng doanh nghiệp, tìm kiếm đối tác, chia sẻ nhu cầu kinh doanh và xây dựng những mối quan hệ hợp tác có giá trị.
-            </p>
-
-            {/* Actions: Primary CTA with secondary exploration buttons */}
-            <div className="mt-10 flex flex-wrap items-center gap-4">
-              <LandingActions tone="luxury" startLabel="Bắt đầu với BizConnect" />
-              <a
-                href={`#${LANDING_SECTIONS.association}`}
-                className="inline-flex min-h-12 items-center justify-center border border-[#D1D9E2] bg-white px-6 py-3 text-xs font-sans font-medium uppercase tracking-[0.16em] text-[#0F1D30] transition-colors hover:border-[#1A56DB] hover:text-[#1A56DB] hover:bg-[#F8F9FA]"
-              >
-                Khám phá dành cho Hiệp hội
-              </a>
-              <a
-                href={`#${LANDING_SECTIONS.business}`}
-                className="inline-flex min-h-12 items-center justify-center border border-[#D1D9E2] bg-white px-6 py-3 text-xs font-sans font-medium uppercase tracking-[0.16em] text-[#0F1D30] transition-colors hover:border-[#1A56DB] hover:text-[#1A56DB] hover:bg-[#F8F9FA]"
-              >
-                Khám phá dành cho Doanh nghiệp
-              </a>
+          {/* Trust Highlights */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+            className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs text-slate-500 dark:text-slate-400"
+          >
+            <div className="flex items-center gap-1.5 rounded-full border border-slate-200/60 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] px-3 py-1">
+              <ShieldCheck className="h-4 w-4 text-emerald-500" />
+              <span>Phân lập Tenant độc lập</span>
             </div>
-
-            {/* Smooth divider line & highlights */}
-            <div className="mt-14 border-t border-[#E2E7ED] pt-8">
-              <div className="grid grid-cols-3 gap-6 sm:gap-10">
-                <div>
-                  <span className="block font-serif text-2xl font-normal text-[#0F1D30] sm:text-3xl">
-                    Hiệp hội
-                  </span>
-                  <span className="mt-1 block font-sans text-xs font-light text-[#647890] tracking-wide">
-                    Quản trị & phát triển hội viên
-                  </span>
-                </div>
-                <div>
-                  <span className="block font-serif text-2xl font-normal text-[#0F1D30] sm:text-3xl">
-                    Doanh nghiệp
-                  </span>
-                  <span className="mt-1 block font-sans text-xs font-light text-[#647890] tracking-wide">
-                    Hợp tác & mở rộng thị trường
-                  </span>
-                </div>
-                <div>
-                  <span className="block font-serif text-2xl font-normal text-[#0F1D30] sm:text-3xl">
-                    B2B
-                  </span>
-                  <span className="mt-1 block font-sans text-xs font-light text-[#647890] tracking-wide">
-                    Xúc tiến thương mại thực chất
-                  </span>
-                </div>
-              </div>
+            <div className="flex items-center gap-1.5 rounded-full border border-slate-200/60 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] px-3 py-1">
+              <Zap className="h-4 w-4 text-cyan-500 dark:text-[#45E6FF]" />
+              <span>AI Ghép đôi chuỗi cung ứng</span>
             </div>
-          </div>
-
-          {/* Right Column: Editorial Visual */}
-          <div className="lg:col-span-5">
-            <ExecutiveAssociationVisual />
-          </div>
+            <div className="flex items-center gap-1.5 rounded-full border border-slate-200/60 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] px-3 py-1">
+              <span className="h-2 w-2 rounded-full bg-violet-400" />
+              <span>Xác minh định danh 100%</span>
+            </div>
+          </motion.div>
         </div>
+
       </div>
     </section>
   );

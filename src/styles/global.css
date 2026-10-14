@@ -4,15 +4,16 @@
 /*
  * Tailwind exposes only BizConnect semantic tokens. The default palette is reset so business
  * components cannot reach primitive colors directly.
+ * Font system exclusively uses Plus Jakarta Sans.
  */
 @theme {
   --color-*: initial;
   --font-*: initial;
 
   --font-sans:
-    'Inter Variable', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif:
-    'Playfair Display', Georgia, Cambria, 'Times New Roman', serif;
+    'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   --radius-sm: 0px;
   --radius-md: 0px;
@@ -88,10 +89,12 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
   body {
-    @apply bg-page font-sans text-body text-fg antialiased;
+    @apply bg-page text-body text-fg antialiased;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     min-height: 100vh;
   }
 
@@ -111,6 +114,7 @@
   }
 }
 
-.font-serif {
-  font-family: 'Playfair Display', Georgia, Cambria, 'Times New Roman', serif;
+.font-serif,
+.font-sans {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
 }

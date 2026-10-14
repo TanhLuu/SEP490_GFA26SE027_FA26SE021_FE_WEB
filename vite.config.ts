@@ -59,6 +59,10 @@ export default defineConfig(({ command, mode }) => {
       css: false,
       restoreMocks: true,
       env: { VITE_API_GATEWAY_URL: '' },
+      // Alias framer-motion to a lightweight mock that works in jsdom without browser animation APIs.
+      alias: {
+        'framer-motion': fileURLToPath(new URL('./tests/mocks/framermotionMock.tsx', import.meta.url)),
+      },
     },
   };
 });
