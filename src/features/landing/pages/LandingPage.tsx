@@ -49,17 +49,15 @@ function LandingPageContent() {
   }, [theme]);
 
   const containerClasses =
-    theme === 'dark'
-      ? 'dark bg-[#080B14] text-slate-100'
-      : 'bg-[#F5F8FF] text-slate-900';
+    theme === 'dark' ? 'dark bg-[#080B14] text-slate-100' : 'bg-[#F5F8FF] text-slate-900';
 
   return (
     <div
-      className={`relative min-h-screen antialiased font-sans selection:bg-[#45E6FF] selection:text-[#080B14] transition-colors duration-300 ${containerClasses}`}
+      className={`relative min-h-screen antialiased font-sans selection:bg-[#1A56D8] selection:text-white transition-colors duration-300 ${containerClasses}`}
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-cyan-500 focus:px-6 focus:py-2.5 focus:text-slate-950 font-semibold focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-none focus:bg-[#1A56D8] focus:px-6 focus:py-2.5 focus:text-white font-semibold focus:shadow-lg uppercase tracking-wider text-xs"
       >
         Bỏ qua đến nội dung chính
       </a>
