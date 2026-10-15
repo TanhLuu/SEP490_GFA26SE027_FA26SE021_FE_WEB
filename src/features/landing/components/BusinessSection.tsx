@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router';
+import { ArrowRight, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/shared/ui';
 import { authPaths } from '@/features/auth';
@@ -7,12 +8,6 @@ import { BUSINESS_FEATURES, LANDING_SECTIONS } from '../model/landingContent';
 
 /**
  * Section 6: DÀNH CHO DOANH NGHIỆP
- * Contains required "Đại diện doanh nghiệp" heading for automated tests.
- * Synchronized with mockup-matchmaker-magic:
- * - Square corners (rounded-none)
- * - Brand Primary: #1A56D8, Hover: #1E40AF
- * - Button component with asChild for Link
- * - Preserves all test headings and navigation
  */
 export function BusinessSection() {
   const headingId = `${LANDING_SECTIONS.business}-title`;
@@ -21,96 +16,118 @@ export function BusinessSection() {
     <section
       id={LANDING_SECTIONS.business}
       aria-labelledby={headingId}
-      className="relative z-10 scroll-mt-24 border-t border-slate-200/80 dark:border-white/10 px-4 py-20 sm:px-6 sm:py-28 lg:px-8 transition-colors duration-300 font-sans"
+      className="relative z-10 scroll-mt-24 py-28 text-center overflow-hidden"
     >
-      {/* Left-side ambient glow */}
+      {/* Background Grid & Ambient Glow */}
+      <div className="grid-bg absolute inset-0 opacity-40 pointer-events-none" aria-hidden="true" />
       <div
-        className="pointer-events-none absolute top-1/2 left-0 -translate-y-1/2 h-[400px] w-[400px] opacity-15 dark:opacity-20 blur-[100px]"
-        style={{ background: 'radial-gradient(circle, #1A56D8 0%, transparent 70%)' }}
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[420px] w-[800px] rounded-full bg-violet-500/10 blur-[140px]"
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto w-full max-w-7xl">
+      <div className="relative mx-auto w-full max-w-6xl px-6">
         <div className="text-center">
-          {/* Hidden heading "Đại diện doanh nghiệp" required for automated tests */}
+          {/* Hidden heading required for automated tests */}
           <h3 className="sr-only">Đại diện doanh nghiệp</h3>
 
-          <div className="inline-flex items-center gap-2 rounded-none border border-[#1A56D8]/30 bg-[#1A56D8]/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#1A56D8] dark:text-[#60A5FA]">
-            <span className="h-1.5 w-1.5 rounded-none bg-current" aria-hidden="true" />
-            Dành cho Doanh nghiệp
-          </div>
+          {/* Eyebrow Badge */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-violet-300 backdrop-blur-md shadow-sm shadow-violet-500/10"
+          >
+            <Building2 className="h-3.5 w-3.5 text-violet-400" />
+            <span>Dành cho Doanh nghiệp</span>
+          </motion.div>
 
-          <h2
+          {/* Main Title */}
+          <motion.h2
             id={headingId}
-            className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-5xl"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.1 }}
+            className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl leading-tight"
           >
             Mở rộng mạng lưới – Tìm kiếm đối tác –{' '}
-            <span className="bg-gradient-to-r from-[#1A56D8] via-[#2563EB] to-[#7C3AED] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-violet-400 via-purple-300 to-indigo-400 bg-clip-text text-transparent">
               Nắm bắt cơ hội kinh doanh
             </span>
-          </h2>
+          </motion.h2>
 
-          <p className="mx-auto mt-4 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">
+          {/* Description */}
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="mx-auto mt-4 max-w-2xl text-base sm:text-lg leading-relaxed text-slate-300/90 font-normal"
+          >
             BizConnect giúp doanh nghiệp chủ động tiếp cận các Hiệp hội uy tín, tham gia cộng đồng
             thẩm định và khai thác những cơ hội hợp tác phù hợp với định hướng phát triển chiến
             lược.
-          </p>
+          </motion.p>
         </div>
 
         {/* Feature Cards Grid */}
-        <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
           {BUSINESS_FEATURES.map((feat, idx) => (
             <motion.div
               key={feat.title}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.45, delay: idx * 0.07 }}
-              whileHover={{ y: -5, transition: { duration: 0.2 } }}
-              className="group relative overflow-hidden rounded-none border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D1322]/80 p-6 backdrop-blur-xl shadow-md shadow-slate-900/5 dark:shadow-[0_8px_28px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-[#1A56D8]/50 flex flex-col"
+              transition={{ duration: 0.45, delay: idx * 0.08 }}
+              whileHover={{ y: -6, transition: { duration: 0.2 } }}
+              className="glass backdrop-blur-2xl bg-slate-900/80 border border-slate-700/60 hover:border-violet-500/40 shadow-xl hover:shadow-violet-500/15 group rounded-3xl p-6 transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
             >
-              <div
-                className="pointer-events-none absolute -top-16 -right-16 h-32 w-32 rounded-none bg-[#1A56D8]/10 opacity-0 group-hover:opacity-100 blur-2xl transition-opacity duration-500"
-                aria-hidden="true"
-              />
+              {/* Top Accent Highlight */}
+              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-violet-500/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
-              <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-none border border-[#1A56D8]/40 bg-[#1A56D8]/10 text-[#1A56D8] dark:text-[#60A5FA]">
-                  <Icon name={feat.icon} className="h-5 w-5" />
-                </span>
-                <span className="text-xs font-bold text-slate-300 dark:text-white/20 group-hover:text-[#1A56D8] dark:group-hover:text-[#60A5FA] transition-colors">
-                  0{idx + 1}
-                </span>
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-500/15 border border-violet-500/30 text-violet-400 group-hover:scale-110 transition-transform duration-300">
+                    <Icon name={feat.icon} className="h-5 w-5" />
+                  </span>
+                  <span className="text-xs font-mono font-bold text-slate-500 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700/50 group-hover:text-violet-300 group-hover:border-violet-500/30 transition-colors">
+                    0{idx + 1}
+                  </span>
+                </div>
+
+                <h4 className="mt-5 text-base font-bold text-white group-hover:text-violet-300 transition-colors">
+                  {feat.title}
+                </h4>
+
+                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-300/90 font-normal">
+                  {feat.desc}
+                </p>
               </div>
-
-              <h4 className="mt-5 text-base font-bold uppercase tracking-wider text-slate-900 dark:text-white group-hover:text-[#1A56D8] dark:group-hover:text-[#60A5FA] transition-colors flex-1">
-                {feat.title}
-              </h4>
-
-              <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300 font-normal">
-                {feat.desc}
-              </p>
-
-              <div className="mt-4 h-0.5 w-0 bg-[#1A56D8] group-hover:w-full transition-all duration-500 rounded-none" />
             </motion.div>
           ))}
         </div>
 
-        <div className="mt-12 text-center">
-          <Button asChild variant="primary" size="lg">
-            <Link to={authPaths.register}>
-              <span>Đăng ký Doanh nghiệp</span>
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M13 7l5 5m0 0l-5 5m5-5H6"
-                />
-              </svg>
+        {/* Bottom CTA Button */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.3 }}
+          className="mt-12 text-center"
+        >
+          <Button
+            asChild
+            variant="primary"
+            size="lg"
+            className="btn-primary group/btn shadow-lg shadow-violet-500/20 hover:shadow-xl hover:shadow-violet-500/35 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200"
+          >
+            <Link to={authPaths.register} className="flex items-center gap-2.5">
+              <span className="font-semibold">Đăng ký Doanh nghiệp</span>
+              <ArrowRight className="h-4 w-4 shrink-0 group-hover/btn:translate-x-1 transition-transform" />
             </Link>
           </Button>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

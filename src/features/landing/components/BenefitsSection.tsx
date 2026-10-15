@@ -1,102 +1,153 @@
 import { motion } from 'framer-motion';
-import { Award, ArrowUpRight } from 'lucide-react';
-import { BENEFITS, LANDING_SECTIONS } from '../model/landingContent';
+import { ShieldCheck, Lock, KeyRound, BadgeCheck, Lightbulb } from 'lucide-react';
+import { LANDING_SECTIONS } from '../model/landingContent';
+import { useLandingTheme } from '../context/ThemeContext';
+
+const TRUST_ITEMS = [
+  {
+    icon: Lock,
+    title: 'Cô lập khách thuê',
+    desc: 'Dữ liệu của từng hiệp hội được tách riêng, không khách thuê nào khác xem được.',
+  },
+  {
+    icon: KeyRound,
+    title: 'Phân quyền theo phạm vi',
+    desc: 'Truy cập theo vai trò cho quản trị viên, nhân viên và thành viên, đến từng hành động.',
+  },
+  {
+    icon: BadgeCheck,
+    title: 'Hồ sơ doanh nghiệp đã xác minh',
+    desc: 'Thành viên được xét duyệt trước khi xuất hiện trong ghép nối và danh bạ.',
+  },
+  {
+    icon: Lightbulb,
+    title: 'Gợi ý AI có kiểm soát',
+    desc: 'AI gợi ý, con người quyết định. Quản trị viên quy định dữ liệu được phép dùng.',
+  },
+];
 
 /**
- * Section 9: LỢI ÍCH (BENEFITS)
- * "Tại sao chọn BizConnect?"
- * Contains required "Quản trị nền tảng" heading for automated tests.
- * Synchronized with mockup-matchmaker-magic:
- * - Square corners (rounded-none)
- * - Brand Primary: #1A56D8, Hover: #1E40AF
- * - Clean enterprise styling with uppercase tracking-wider badges
+ * Section: BẢO MẬT & NIỀM TIN (Light Theme)
  */
 export function BenefitsSection() {
+  const { theme } = useLandingTheme();
+  const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.benefits}-title`;
 
   return (
     <section
-      id={LANDING_SECTIONS.benefits}
-      aria-labelledby={headingId}
-      className="relative z-10 scroll-mt-24 border-t border-slate-200/80 dark:border-white/10 px-4 py-20 sm:px-6 sm:py-28 lg:px-8 transition-colors duration-300 font-sans"
+      id="security"
+      className={`relative scroll-mt-24 py-28 text-left overflow-hidden transition-colors duration-300 ${
+        isDark
+          ? 'bg-gradient-to-b from-[#0a1020] to-[#080b14]'
+          : 'bg-gradient-to-b from-slate-50/50 to-sky-50/30'
+      }`}
     >
-      {/* Background radial glow */}
-      <div
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[450px] w-full max-w-5xl opacity-15 dark:opacity-20 blur-[120px]"
-        style={{
-          background:
-            'radial-gradient(circle at center, #1A56D8 0%, #3B82F6 40%, #7C3AED 75%, transparent 85%)',
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="relative mx-auto w-full max-w-7xl">
-        <div className="text-center">
-          {/* Heading 'Quản trị nền tảng' required for automated tests */}
+      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-2">
+        {/* Left Column */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+        >
           <h3 className="sr-only">Quản trị nền tảng</h3>
 
-          <div className="inline-flex items-center gap-2 rounded-none border border-[#1A56D8]/30 bg-[#1A56D8]/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#1A56D8] dark:text-[#60A5FA]">
-            <Award className="h-3.5 w-3.5" />
-            <span>Giá trị thực chứng</span>
+          <div
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] shadow-sm ${
+              isDark
+                ? 'border-sky-900 bg-sky-950/50 text-sky-400'
+                : 'border-sky-200 bg-sky-50 text-sky-600'
+            }`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-sky-500 animate-ping" aria-hidden="true" />
+            Bảo mật & niềm tin
           </div>
 
           <h2
             id={headingId}
-            className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-5xl"
+            className={`mt-4 text-3xl font-extrabold sm:text-5xl tracking-tight leading-tight ${
+              isDark ? 'text-slate-100' : 'text-slate-900'
+            }`}
           >
-            Tại sao chọn{' '}
-            <span className="bg-gradient-to-r from-[#1A56D8] via-[#2563EB] to-[#7C3AED] bg-clip-text text-transparent">
-              BizConnect?
-            </span>
+            Niềm tin là nền tảng của mọi kết nối
           </h2>
 
-          <p className="mx-auto mt-4 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300 font-normal">
-            Nền tảng kiến tạo giá trị thực chứng, đảm bảo tính bảo mật, minh bạch và hiệu quả xúc
-            tiến cao nhất cho các tổ chức hiệp hội và cộng đồng thương gia.
+          <p
+            className={`mt-5 text-base sm:text-lg font-medium leading-relaxed ${
+              isDark ? 'text-slate-400' : 'text-slate-600'
+            }`}
+          >
+            BizConnect được thiết kế để hiệp hội luôn nắm quyền kiểm soát thành viên, dữ liệu và
+            cách AI được áp dụng.
           </p>
-        </div>
 
-        {/* Benefits Grid */}
-        <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {BENEFITS.map((item, idx) => {
-            const isFullSpan = idx === 4;
+          <div
+            className={`mt-10 inline-flex items-center gap-4.5 rounded-2xl border p-5 ${
+              isDark
+                ? 'bg-[#0d1322] border-slate-700 shadow-lg shadow-black/20'
+                : 'bg-white border-slate-200/90 shadow-lg shadow-slate-200/50'
+            }`}
+          >
+            <div
+              className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl border text-sky-600 ${
+                isDark ? 'bg-sky-950/50 border-sky-900' : 'bg-sky-50 border-sky-100'
+              }`}
+            >
+              <ShieldCheck className="h-7 w-7 text-sky-600" />
+            </div>
+            <p
+              className={`text-sm font-semibold leading-relaxed ${
+                isDark ? 'text-slate-300' : 'text-slate-700'
+              }`}
+            >
+              Các nguyên tắc bảo mật nằm sẵn trong nền tảng, <br className="hidden sm:block" />
+              không phải gắn thêm về sau.
+            </p>
+          </div>
+        </motion.div>
 
-            return (
-              <motion.div
-                key={item.title}
-                initial={{ opacity: 0, y: 25 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ duration: 0.45, delay: idx * 0.08 }}
-                whileHover={{ y: -5, transition: { duration: 0.2 } }}
-                className={`group relative overflow-hidden rounded-none border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D1322]/80 p-8 backdrop-blur-xl shadow-lg shadow-slate-900/5 dark:shadow-[0_12px_36px_rgba(0,0,0,0.5)] transition-all duration-300 hover:border-[#1A56D8]/50 ${
-                  isFullSpan ? 'sm:col-span-2 lg:col-span-1' : ''
+        {/* Right Column Grid */}
+        <div className="grid gap-5 sm:grid-cols-2">
+          {TRUST_ITEMS.map(({ icon: IconComp, title, desc }, idx) => (
+            <motion.div
+              key={title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: idx * 0.1 }}
+              whileHover={{ y: -5, transition: { duration: 0.2 } }}
+              className={`border hover:border-sky-400 group h-full rounded-2xl p-6 transition-all duration-300 ${
+                isDark
+                  ? 'bg-[#0d1322] border-slate-700/70 shadow-lg shadow-black/20 hover:shadow-xl'
+                  : 'bg-white border-slate-200/90 shadow-lg shadow-slate-200/50 hover:border-sky-300 hover:shadow-xl'
+              }`}
+            >
+              <div
+                className={`flex h-11 w-11 items-center justify-center rounded-xl border text-sky-600 group-hover:scale-110 transition-transform ${
+                  isDark ? 'bg-sky-950/50 border-sky-900' : 'bg-sky-50 border-sky-100'
                 }`}
               >
-                <div
-                  className="pointer-events-none absolute -top-16 -right-16 h-32 w-32 rounded-none bg-[#1A56D8]/10 opacity-0 group-hover:opacity-100 blur-2xl transition-opacity duration-500"
-                  aria-hidden="true"
-                />
+                <IconComp className="h-5 w-5" />
+              </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#1A56D8] dark:text-[#60A5FA]">
-                    0{idx + 1} // GIÁ TRỊ CỐT LÕI
-                  </span>
-                  <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:text-[#1A56D8] dark:group-hover:text-[#60A5FA] transition-colors" />
-                </div>
+              <h3
+                className={`mt-4 text-base font-bold group-hover:text-sky-500 transition-colors ${
+                  isDark ? 'text-slate-100' : 'text-slate-900'
+                }`}
+              >
+                {title}
+              </h3>
 
-                <h4 className="mt-5 text-xl font-bold uppercase tracking-wider text-slate-900 dark:text-white group-hover:text-[#1A56D8] dark:group-hover:text-[#60A5FA] transition-colors">
-                  {item.title}
-                </h4>
-
-                <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300 font-normal">
-                  {item.desc}
-                </p>
-
-                <div className="mt-6 h-0.5 w-0 bg-[#1A56D8] group-hover:w-full transition-all duration-500 rounded-none" />
-              </motion.div>
-            );
-          })}
+              <p
+                className={`mt-2 text-sm leading-relaxed font-medium ${
+                  isDark ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
+                {desc}
+              </p>
+            </motion.div>
+          ))}
         </div>
       </div>
     </section>

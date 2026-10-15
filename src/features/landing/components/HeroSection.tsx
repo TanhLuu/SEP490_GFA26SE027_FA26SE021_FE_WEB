@@ -1,17 +1,41 @@
-import { motion, useReducedMotion } from 'framer-motion';
-import {
-  Sparkles,
-  ArrowRight,
-  ShieldCheck,
-  Zap,
-  Building2,
-  Globe2,
-  TrendingUp,
-  CalendarClock,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { Sparkles, Building2, Globe2, TrendingUp, CalendarClock } from 'lucide-react';
 import { LANDING_SECTIONS } from '../model/landingContent';
 import { LandingActions } from './LandingActions';
+import { useLandingTheme } from '../context/ThemeContext';
+
+const ease = [0.22, 1, 0.36, 1] as const;
+
+function Float({
+  children,
+  className,
+  delay = 0,
+  y = 10,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+  y?: number;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 30 }}
+      animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -y, 0] }}
+      transition={
+        reduce
+          ? { duration: 0.6, delay }
+          : {
+              opacity: { duration: 0.8, delay },
+              y: { duration: 6, repeat: Infinity, ease: 'easeInOut', delay },
+            }
+      }
+    >
+      {children}
+    </motion.div>
+  );
+}
 
 function Network() {
   const nodes: [number, number][] = [
@@ -37,9 +61,9 @@ function Network() {
   return (
     <svg viewBox="0 0 360 190" className="h-full w-full" aria-hidden="true">
       <defs>
-        <linearGradient id="hero-edge" x1="0" x2="1">
-          <stop offset="0" stopColor="#1A56D8" />
-          <stop offset="1" stopColor="#7C3AED" />
+        <linearGradient id="edge-light" x1="0" x2="1">
+          <stop offset="0" stopColor="#0284c7" />
+          <stop offset="1" stopColor="#6366f1" />
         </linearGradient>
       </defs>
       {edges.map(([a, b], i) => {
@@ -53,16 +77,16 @@ function Network() {
             y1={p[1]}
             x2={q[0]}
             y2={q[1]}
-            stroke="url(#hero-edge)"
+            stroke="url(#edge-light)"
             strokeWidth="1.5"
-            strokeOpacity="0.6"
+            strokeOpacity="0.5"
           />
         );
       })}
       {nodes.map(([x, y], i) => (
         <g key={i}>
-          <circle cx={x} cy={y} r="10" fill="#1A56D8" opacity="0.18" className="animate-pulse" />
-          <circle cx={x} cy={y} r="4" fill={i % 2 ? '#7C3AED' : '#1A56D8'} />
+          <circle cx={x} cy={y} r="10" fill="#0284c7" opacity="0.15" className="animate-pulse" />
+          <circle cx={x} cy={y} r="4" fill={i % 2 ? '#6366f1' : '#0284c7'} />
         </g>
       ))}
     </svg>
@@ -70,160 +94,159 @@ function Network() {
 }
 
 /**
- * Section 2: HERO SECTION
- * Headline: "Biến Kết Nối Kinh Doanh Thành Cơ Hội Thật Sự."
- * Subheading: "Kết nối Hiệp hội — Mở rộng cơ hội Kết nối doanh nghiệp"
- * Synchronized with mockup-matchmaker-magic:
- * - Sharp borders and square corners (rounded-none)
- * - Brand Primary: #1A56D8, Hover: #1E40AF
- * - Button component with asChild for link navigation
- * - Preserves region role, heading ID, and test strings
+ * Section 2: HERO SECTION (Light Theme Crisp Design)
  */
 export function HeroSection() {
+  const { theme } = useLandingTheme();
+  const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.about}-title`;
+  const { scrollY } = useScroll();
+  const py = useTransform(scrollY, [0, 600], [0, -60]);
   const reduce = useReducedMotion();
 
   return (
     <section
       id={LANDING_SECTIONS.about}
       role="region"
+      aria-label="Kết nối doanh nghiệp — BizConnect"
       aria-labelledby={headingId}
-      className="relative z-10 scroll-mt-24 px-4 pt-12 pb-20 sm:px-6 sm:pt-16 sm:pb-28 lg:px-8 lg:pt-20 lg:pb-32 overflow-hidden transition-colors duration-300 font-sans"
+      className={`relative overflow-hidden pt-36 pb-24 sm:pt-44 text-center transition-colors duration-300 ${
+        isDark
+          ? 'bg-gradient-to-b from-[#080b14] via-[#0b1424] to-[#080b14]'
+          : 'bg-gradient-to-b from-slate-50/80 via-sky-50/30 to-white'
+      }`}
     >
-      {/* Ambient Radial Gradients & Glow Effects */}
       <div
-        className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-[550px] w-full max-w-6xl opacity-25 dark:opacity-35 blur-[120px]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[820px]"
         style={{
-          background:
-            'radial-gradient(circle at center, #1A56D8 0%, #3B82F6 40%, #7C3AED 70%, transparent 85%)',
+          backgroundImage: isDark
+            ? 'radial-gradient(ellipse 48% 82% at 32% 0%, rgba(14, 165, 233, 0.24), transparent 100%), radial-gradient(ellipse 48% 78% at 68% 0%, rgba(99, 102, 241, 0.24), transparent 100%)'
+            : 'radial-gradient(ellipse 52% 88% at 30% 0%, rgba(56, 189, 248, 0.32), transparent 100%), radial-gradient(ellipse 52% 84% at 68% 0%, rgba(129, 140, 248, 0.28), transparent 100%)',
         }}
         aria-hidden="true"
       />
 
-      {/* Subtle Background Grid */}
+      {/* Light Mesh/Grid Background */}
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(#1a56d818_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_35%,#000_70%,transparent_100%)] opacity-70"
+        className={`absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none ${
+          isDark ? 'opacity-[0.08]' : 'opacity-40'
+        }`}
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto max-w-7xl">
-        {/* Hero Top Content: Badge, Heading, Copy, Actions */}
-        <div className="mx-auto max-w-4xl text-center">
-          {/* Eyebrow Badge with rounded-none */}
-          <motion.div
-            initial={{ opacity: 0, y: -15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 rounded-none border border-[#1A56D8]/30 bg-[#1A56D8]/[0.08] dark:bg-[#1A56D8]/[0.15] px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#1A56D8] dark:text-[#60A5FA] shadow-xs backdrop-blur-md"
-          >
-            <span className="flex h-2 w-2 rounded-none bg-[#1A56D8] animate-pulse" />
-            <span>Nền tảng kết nối & xúc tiến thương mại AI</span>
-            <span className="hidden sm:inline-block text-[#1A56D8]/40">•</span>
-            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] opacity-90">
-              <Sparkles className="h-3 w-3" />
-              Multi-Tenant Architecture
-            </span>
-          </motion.div>
-
-          {/* Main Headline (Satisfies "Turn Business Connections Into Real Opportunities" & test match /Kết nối doanh nghiệp/) */}
-          <motion.h1
-            id={headingId}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="mt-6 text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl md:text-6xl lg:text-[4rem] lg:leading-[1.12]"
-          >
-            Biến Kết Nối Kinh Doanh{' '}
-            <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#1A56D8] via-[#2563EB] to-[#7C3AED] bg-clip-text text-transparent">
-              Thành Cơ Hội Thật Sự.
-            </span>
-            <span className="mt-3 block text-xl sm:text-2xl md:text-3xl font-semibold text-slate-700 dark:text-slate-300 tracking-normal">
-              Kết nối Hiệp hội — Mở rộng cơ hội Kết nối doanh nghiệp.
-            </span>
-          </motion.h1>
-
-          {/* Subtitle / Description */}
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="mx-auto mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-slate-600 dark:text-slate-300 font-normal"
-          >
-            <strong className="font-semibold text-slate-900 dark:text-white">BizConnect</strong> là
-            nền tảng SaaS đa khách thuê ứng dụng AI chuyên sâu dành cho các hiệp hội doanh nghiệp và
-            mạng lưới xúc tiến thương mại B2B, giúp tự động hóa ghép đôi đối tác, tổ chức sự kiện và
-            mở rộng liên minh thương mại thực chất.
-          </motion.p>
-
-          {/* Call to Actions with Button components */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4"
-          >
-            <LandingActions tone="futuristic" startLabel="Bắt đầu với BizConnect" />
-
-            <Button asChild variant="outline" size="lg">
-              <a href={`#${LANDING_SECTIONS.solutions}`}>
-                <span>Khám phá giải pháp</span>
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </Button>
-          </motion.div>
-
-          {/* Trust Highlights */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider"
-          >
-            <div className="flex items-center gap-1.5 rounded-none border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03] px-3.5 py-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Phân lập Tenant độc lập</span>
-            </div>
-            <div className="flex items-center gap-1.5 rounded-none border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03] px-3.5 py-1.5">
-              <Zap className="h-4 w-4 text-[#1A56D8] dark:text-[#60A5FA]" />
-              <span>AI Ghép đôi chuỗi cung ứng</span>
-            </div>
-            <div className="flex items-center gap-1.5 rounded-none border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03] px-3.5 py-1.5">
-              <span className="h-2 w-2 rounded-none bg-violet-500" />
-              <span>Xác minh định danh 100%</span>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Floating Mockup Preview: Opportunity Space Dashboard */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
+      <div className="relative mx-auto max-w-6xl px-6">
+        {/* Eyebrow Pill */}
+        <motion.a
+          href="#features"
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.45 }}
-          className="relative mx-auto mt-16 max-w-5xl"
+          transition={{ duration: 0.6, ease }}
+          className={`mx-auto inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold backdrop-blur-md transition-all hover:scale-105 active:scale-95 ${
+            isDark
+              ? 'bg-slate-900/80 border border-slate-700/80 text-slate-300 shadow-sm hover:border-cyan-500/60'
+              : 'bg-white/80 border border-sky-200/80 text-sky-800 shadow-sm hover:shadow-md hover:border-sky-300'
+          }`}
         >
-          <div className="rounded-none border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0D1322]/80 p-5 sm:p-7 backdrop-blur-xl shadow-xl shadow-slate-900/5 dark:shadow-[0_16px_40px_rgba(0,0,0,0.5)] text-left">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-200/80 dark:border-white/10 pb-3">
+          <Sparkles className="h-3.5 w-3.5 text-sky-600 animate-pulse" />
+          <span>Ghép nối đối tác bằng AI dành cho hiệp hội</span>
+        </motion.a>
+
+        {/* Main Title - Dark Crisp Text */}
+        <motion.h1
+          id={headingId}
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.1, ease }}
+          className={`mx-auto mt-7 max-w-4xl text-4xl font-extrabold leading-[1.1] sm:text-6xl lg:text-7xl tracking-tight ${
+            isDark ? 'text-slate-100' : 'text-slate-900'
+          }`}
+        >
+          Biến Kết Nối Kinh Doanh <br className="hidden sm:inline" />
+          Thành{' '}
+          <span className="bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 bg-clip-text text-transparent">
+            Cơ Hội Thực Tế.
+          </span>
+          <span className="sr-only">Kết nối doanh nghiệp</span>
+        </motion.h1>
+
+        {/* Description - Slate Dark Subtext */}
+        <motion.p
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.2, ease }}
+          className={`mx-auto mt-6 max-w-2xl text-base sm:text-lg leading-relaxed font-medium ${
+            isDark ? 'text-slate-400' : 'text-slate-600'
+          }`}
+        >
+          BizConnect mang đến cho hiệp hội doanh nghiệp một nền tảng bảo mật duy nhất để quản lý
+          thành viên, tổ chức sự kiện và để AI gợi mở những đối tác, lời giới thiệu cùng cơ hội giao
+          thương thực sự quan trọng.
+        </motion.p>
+
+        {/* CTA Buttons */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.3, ease }}
+          className="mt-9"
+        >
+          <LandingActions startLabel="Bắt đầu với BizConnect" />
+        </motion.div>
+
+        {/* 3D dashboard preview adapts to the selected theme. */}
+        <motion.div
+          style={reduce ? {} : { y: py }}
+          className="relative mx-auto mt-20 max-w-5xl [perspective:1600px]"
+        >
+          <motion.div
+            initial={{ opacity: 0, rotateX: 18, y: 60 }}
+            animate={{ opacity: 1, rotateX: 8, y: 0 }}
+            transition={{ duration: 1.2, delay: 0.35, ease }}
+            className={`backdrop-blur-2xl rounded-3xl p-4 text-left sm:p-6 relative group transition-all duration-500 ${
+              isDark
+                ? 'bg-[#0d1322]/90 border border-slate-700/70 shadow-2xl shadow-black/40 hover:border-cyan-500/50'
+                : 'bg-white/80 border border-slate-200/90 shadow-2xl shadow-slate-300/50 hover:border-sky-300/80'
+            }`}
+          >
+            {/* Top Mac-style dots & Window title */}
+            <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-none bg-slate-400/50" />
-                <span className="h-2.5 w-2.5 rounded-none bg-slate-400/50" />
-                <span className="h-2.5 w-2.5 rounded-none bg-slate-400/50" />
-                <span className="ml-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Không gian cơ hội & Ghép nối B2B
+                <span
+                  className={`h-3 w-3 rounded-full ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`}
+                />
+                <span
+                  className={`h-3 w-3 rounded-full ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`}
+                />
+                <span
+                  className={`h-3 w-3 rounded-full ${isDark ? 'bg-slate-700' : 'bg-slate-300'}`}
+                />
+                <span
+                  className={`ml-3 text-xs font-semibold tracking-wide ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+                >
+                  Không gian cơ hội
                 </span>
               </div>
-              <span className="rounded-none border border-[#1A56D8]/30 bg-[#1A56D8]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1A56D8] dark:text-[#60A5FA]">
-                Hệ thống trực tiếp
-              </span>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-3">
-              <div className="rounded-none border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#080B14]/70 p-4 md:col-span-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                    Bản đồ kết nối đối tác AI
+            <div className="grid gap-4 md:grid-cols-3">
+              {/* Left Graph Card */}
+              <div
+                className={`rounded-2xl border p-4 md:col-span-2 backdrop-blur-md relative overflow-hidden ${
+                  isDark
+                    ? 'border-slate-700/80 bg-slate-900/70'
+                    : 'border-slate-200/80 bg-slate-50/80'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <p
+                    className={`text-sm font-bold flex items-center gap-2 ${isDark ? 'text-slate-100' : 'text-slate-800'}`}
+                  >
+                    <Sparkles className="h-4 w-4 text-sky-500" />
+                    Ghép nối AI
                   </p>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    Thuật toán Graph Match
+                  <span className="rounded-full bg-sky-100 border border-sky-200 px-2.5 py-0.5 text-[11px] font-bold text-sky-600 flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-sky-500 animate-ping" />
+                    Trực tiếp
                   </span>
                 </div>
                 <div className="h-44">
@@ -231,12 +254,13 @@ export function HeroSection() {
                 </div>
               </div>
 
+              {/* Right Side Cards */}
               <div className="space-y-3">
                 {[
                   {
                     i: Building2,
                     t: 'Hồ sơ doanh nghiệp',
-                    s: 'Đã xác minh · Ngành Sản xuất',
+                    s: 'Đã xác minh · Sản xuất',
                   },
                   {
                     i: Globe2,
@@ -246,62 +270,86 @@ export function HeroSection() {
                   {
                     i: TrendingUp,
                     t: 'Đã gửi giới thiệu',
-                    s: 'Đang chờ phản hồi hợp tác',
+                    s: 'Đang chờ phản hồi',
                   },
                 ].map(({ i: IconComp, t, s }) => (
                   <div
                     key={t}
-                    className="flex items-center gap-3 rounded-none border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#080B14]/70 p-3 hover:border-[#1A56D8]/50 transition-colors"
+                    className={`flex items-center gap-3 rounded-xl border p-3 transition-all cursor-pointer group/item ${
+                      isDark
+                        ? 'border-slate-700/80 bg-slate-800/70 hover:border-cyan-500/50 hover:shadow-sm'
+                        : 'border-slate-200/80 bg-white hover:border-sky-300 hover:shadow-sm'
+                    }`}
                   >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-none bg-[#1A56D8]/10 text-[#1A56D8] dark:text-[#60A5FA]">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-600 group-hover/item:bg-sky-100 transition-colors">
                       <IconComp className="h-4 w-4" />
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                    <div>
+                      <p
+                        className={`text-sm font-bold group-hover/item:text-sky-500 transition-colors ${isDark ? 'text-slate-100' : 'text-slate-900'}`}
+                      >
                         {t}
                       </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{s}</p>
+                      <p
+                        className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+                      >
+                        {s}
+                      </p>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-
-          {/* Floating Pill Badges */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={reduce ? { duration: 0.5 } : { duration: 0.8, delay: 0.6 }}
-            className="absolute -left-4 -bottom-6 hidden w-64 rounded-none border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#0D1322]/95 p-3.5 text-left shadow-lg lg:block backdrop-blur-md"
-          >
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1A56D8] dark:text-[#60A5FA]">
-              <Sparkles className="h-3.5 w-3.5" /> Gợi ý ghép nối AI
-            </p>
-            <p className="mt-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-              Bao bì công nghiệp ↔ Xuất khẩu nông sản
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-              Độ tương thích năng lực 94%
-            </p>
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={reduce ? { duration: 0.5 } : { duration: 0.8, delay: 0.7 }}
-            className="absolute -right-4 -top-6 hidden w-64 rounded-none border border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#0D1322]/95 p-3.5 text-left shadow-lg lg:block backdrop-blur-md"
+          {/* Floating Pill Left */}
+          <Float
+            delay={0.9}
+            className={`backdrop-blur-xl absolute -left-4 top-24 hidden w-64 rounded-2xl p-4 text-left lg:block z-20 ${
+              isDark
+                ? 'bg-[#0d1322]/95 border border-slate-700/80 shadow-xl shadow-black/40'
+                : 'bg-white/90 border border-slate-200/90 shadow-xl shadow-slate-200/60'
+            }`}
           >
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
-              <CalendarClock className="h-3.5 w-3.5" /> Lịch gặp gỡ sắp tới
+            <p className="flex items-center gap-2 text-xs font-bold text-sky-600 tracking-wide uppercase">
+              <Sparkles className="h-3.5 w-3.5" /> Gợi ý ghép nối
             </p>
-            <p className="mt-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-              Họp xúc tiến song phương
+            <p
+              className={`mt-2 text-sm font-bold leading-snug ${isDark ? 'text-slate-100' : 'text-slate-900'}`}
+            >
+              Nhà cung cấp bao bì ↔ Nhà xuất khẩu thực phẩm
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-              Thứ Năm · 10:00 · Trực tuyến
+            <p
+              className={`mt-1 text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+            >
+              Năng lực và khu vực bổ trợ cho nhau
             </p>
-          </motion.div>
+          </Float>
+
+          {/* Floating Pill Right */}
+          <Float
+            delay={1.2}
+            y={14}
+            className={`backdrop-blur-xl absolute -right-6 bottom-10 hidden w-64 rounded-2xl p-4 text-left lg:block z-20 ${
+              isDark
+                ? 'bg-[#0d1322]/95 border border-slate-700/80 shadow-xl shadow-black/40'
+                : 'bg-white/90 border border-slate-200/90 shadow-xl shadow-slate-200/60'
+            }`}
+          >
+            <p className="flex items-center gap-2 text-xs font-bold text-indigo-600 tracking-wide uppercase">
+              <CalendarClock className="h-3.5 w-3.5" /> Cuộc họp sắp tới
+            </p>
+            <p
+              className={`mt-2 text-sm font-bold leading-snug ${isDark ? 'text-slate-100' : 'text-slate-900'}`}
+            >
+              Cuộc gọi giới thiệu hợp tác
+            </p>
+            <p
+              className={`mt-1 text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+            >
+              Thứ Năm · 10:00 · 30 phút
+            </p>
+          </Float>
         </motion.div>
       </div>
     </section>

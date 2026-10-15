@@ -10,21 +10,32 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const THEME_STORAGE_KEY = 'bizconnect_landing_theme';
+const THEME_STORAGE_KEY = 'bizconnect_landing_theme_v2';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return 'dark';
+    if (typeof window === 'undefined') return 'light';
     try {
       const stored = localStorage.getItem(THEME_STORAGE_KEY);
       if (stored === 'light' || stored === 'dark') return stored;
     } catch {
       // Ignore localStorage access failures
     }
-    return 'dark'; // Default is dark theme per prompt specification
+    return 'light'; // Mặc định là Light theme
   });
 
   useEffect(() => {
+    const root = document.documentElement;
+    
+    // Cập nhật class trên thẻ <html> cho Tailwind CSS nhận diện
+    if (theme === 'dark') {
+      root.classList.add('dark');
+      root.classList.remove('light');
+    } else {
+      root.classList.add('light');
+      root.classList.remove('dark');
+    }
+
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
@@ -51,7 +62,7 @@ export function useLandingTheme() {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
     return {
-      theme: 'dark' as Theme,
+      theme: 'light' as Theme,
       toggleTheme: () => {},
       setTheme: () => {},
     };

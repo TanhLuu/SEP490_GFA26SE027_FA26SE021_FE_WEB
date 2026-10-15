@@ -1,98 +1,100 @@
 import { Link } from 'react-router';
+import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/core/auth';
 import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { Button } from '@/components/ui/button';
+import { useLandingTheme } from '../context/ThemeContext';
 
 export interface LandingActionsProps {
-  /** Label of the primary call to action for signed-out visitors. */
   startLabel?: string;
-  /** Compact header variant (shorter labels, no wrapping). */
   compact?: boolean;
-  /** Surface tone for contrast. */
   tone?: 'light' | 'dark' | 'luxury' | 'executive' | 'bni' | 'futuristic';
-  /** Additional custom classNames */
   className?: string;
 }
 
-/**
- * Calls to action that adapt to the session.
- * Standardized using @/components/ui/button with sharp corners and uppercase tracking.
- */
 export function LandingActions({
   startLabel = 'Bắt đầu với BizConnect',
   compact = false,
   className = '',
 }: LandingActionsProps) {
+  const { theme } = useLandingTheme();
+  const isDark = theme === 'dark';
   const { status } = useAuth();
   const layout = compact
-    ? 'flex items-center gap-2.5 whitespace-nowrap flex-nowrap'
-    : 'flex flex-col sm:flex-row items-center gap-3.5 whitespace-nowrap flex-nowrap';
+    ? 'flex items-center gap-2.5 whitespace-nowrap'
+    : 'flex flex-wrap items-center justify-center gap-3.5 whitespace-nowrap';
 
   if (status === 'authenticated') {
     return (
       <div className={`${layout} ${className}`.trim()}>
-        <Button asChild variant="primary" size={compact ? 'sm' : 'lg'}>
-          <Link to={APP_ENTRY_PATH}>
-            <span className="flex items-center gap-2">
-              Vào ứng dụng
-              <svg
-                className="h-4 w-4 shrink-0"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M13 7l5 5m0 0l-5 5m5-5H6"
-                />
-              </svg>
-            </span>
+        <Button
+          asChild
+          variant="primary"
+          size={compact ? 'sm' : 'default'}
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-md shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all rounded-full px-6"
+        >
+          <Link to={APP_ENTRY_PATH} className="flex items-center gap-2">
+            <span>Vào ứng dụng</span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
           </Link>
         </Button>
       </div>
     );
   }
 
-  const start = (
-    <Button asChild variant="primary" size={compact ? 'sm' : 'lg'}>
-      <Link to={authPaths.register}>
-        <span className="flex items-center gap-2">
-          {startLabel}
-          {!compact && (
-            <svg
-              className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M13 7l5 5m0 0l-5 5m5-5H6"
-              />
-            </svg>
-          )}
-        </span>
-      </Link>
-    </Button>
-  );
-
-  const login = (
-    <Button asChild variant="outline" size={compact ? 'sm' : 'lg'}>
-      <Link to={authPaths.login}>
-        <span>Đăng nhập</span>
-      </Link>
-    </Button>
-  );
+  if (compact) {
+    return (
+      <div className={`${layout} ${className}`.trim()}>
+        <Link
+          to={authPaths.login}
+          className={`hidden px-3.5 py-1.5 text-sm font-semibold sm:inline transition-colors ${
+            isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-900'
+          }`}
+        >
+          Đăng nhập
+        </Link>
+        <Button
+          asChild
+          variant="primary"
+          size="sm"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-full px-4 py-2 shadow-sm hover:shadow-blue-500/20 hover:scale-[1.02] transition-all"
+        >
+          <Link to={authPaths.register}>
+            <span>Bắt đầu</span>
+          </Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className={`${layout} ${className}`.trim()}>
-      {compact ? login : start}
-      {compact ? start : login}
+      <Button
+        asChild
+        variant="primary"
+        size="lg"
+        className="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold shadow-lg shadow-sky-500/25 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 rounded-full px-7 py-3.5"
+      >
+        <Link to={authPaths.register} className="flex items-center gap-2">
+          <span>{startLabel}</span>
+          <ArrowRight className="h-4 w-4 shrink-0" />
+        </Link>
+      </Button>
+      <Button
+        asChild
+        variant="ghost"
+        size="lg"
+        className={`font-semibold border shadow-sm rounded-full px-7 py-3.5 transition-all duration-200 ${
+          isDark
+            ? 'bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-700'
+            : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/90'
+        }`}
+      >
+        <a href="#how">
+          <span>Xem cách hoạt động</span>
+        </a>
+      </Button>
     </div>
   );
 }

@@ -1,145 +1,194 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sun, Moon, Menu, X, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Sun, Moon, Menu, X } from 'lucide-react';
 import { useLandingTheme } from '../context/ThemeContext';
-import { LANDING_NAV } from '../model/landingContent';
 import { LandingActions } from './LandingActions';
 
+const NAV_LINKS = [
+  { href: '#features', label: 'Nền tảng' },
+  { href: '#how', label: 'Cách hoạt động' },
+  { href: '#solutions', label: 'Giải pháp' },
+  { href: '#security', label: 'Bảo mật' },
+];
+
 /**
- * Section 1: HEADER – Navigation Bar
- * Synchronized with mockup design tokens:
- * - Brand Primary: #1A56D8, Hover: #1E40AF
- * - Sharp borders and square corners (rounded-none)
- * - Typography: uppercase tracking-wider for actions & navigation
- * - Preserves implicit role="banner" and auth entry points for automated tests.
+ * Section 1: HEADER – Floating Navigation Island
  */
 export function LandingHeader() {
   const { theme, toggleTheme } = useLandingTheme();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
-  const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    e.preventDefault();
-    setMobileMenuOpen(false);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      window.history.pushState(null, '', `#${id}`);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (href.startsWith('#')) {
+      e.preventDefault();
+      setOpen(false);
+      const id = href.replace('#', '');
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.history.pushState(null, '', href);
+      }
     }
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-[#080B14]/90 backdrop-blur-xl transition-colors duration-300 whitespace-nowrap">
-      <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 whitespace-nowrap flex-nowrap">
-        {/* Brand Logo - Strictly 1 Line */}
+    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4">
+      <nav
+        className={`mx-auto flex max-w-6xl items-center justify-between rounded-2xl px-4 py-2.5 transition-all duration-300 ${
+          theme === 'dark'
+            ? scrolled
+              ? 'glass shadow-lg backdrop-blur-xl bg-slate-900/80 border border-slate-700/50'
+              : 'glass backdrop-blur-md bg-slate-900/60 border border-white/10'
+            : scrolled
+              ? 'glass shadow-lg backdrop-blur-xl bg-white/90 border border-slate-200/80'
+              : 'glass backdrop-blur-md bg-white/75 border border-slate-200/70'
+        }`}
+        aria-label="Điều hướng chính"
+      >
+        {/* Brand Logo with Connected Nodes Icon */}
         <Link
           to="/"
-          className="shrink-0 flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1A56D8] rounded-none whitespace-nowrap"
-          aria-label="BizConnect — Trang chủ"
+          className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 group"
+          aria-label="Trang chủ BizConnect"
         >
-          <div className="relative group flex items-center whitespace-nowrap">
-            <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
-              <span
-                aria-hidden="true"
-                className="inline-flex h-9 w-9 items-center justify-center text-xs font-bold tracking-wider rounded-none bg-[#1A56D8] text-white border border-[#1A56D8] shadow-xs shrink-0"
-              >
-                BC
-              </span>
-              <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-                BizConnect
-              </span>
-            </span>
-          </div>
+          <span className="bg-brand-gradient relative grid h-8 w-8 place-items-center rounded-lg shadow-md group-hover:scale-105 transition-transform duration-200">
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              style={{ color: '#ffffff' }}
+            >
+              <circle cx="6" cy="12" r="2.5" />
+              <circle cx="18" cy="6" r="2.5" />
+              <circle cx="18" cy="18" r="2.5" />
+              <path d="M8.2 11 15.8 7M8.2 13l7.6 4" />
+            </svg>
+          </span>
+          <span
+            className={`text-lg font-bold tracking-tight transition-colors ${
+              theme === 'dark' ? 'text-white' : 'text-slate-900'
+            } group-hover:text-cyan-500`}
+          >
+            BizConnect
+          </span>
         </Link>
 
-        {/* Main Desktop Navigation Menu - Strictly 1 Line */}
-        <nav aria-label="Điều hướng chính" className="hidden lg:block whitespace-nowrap shrink-0">
-          <ul className="flex items-center gap-1 xl:gap-2 whitespace-nowrap flex-nowrap">
-            {LANDING_NAV.map((item) => (
-              <li key={item.id} className="whitespace-nowrap shrink-0">
-                <a
-                  href={`#${item.id}`}
-                  onClick={(e) => handleScroll(e, item.id)}
-                  className="rounded-none px-3 xl:px-4 py-2 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 hover:text-[#1A56D8] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all duration-200 whitespace-nowrap select-none"
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {/* Center Desktop Navigation Links */}
+        <ul className="hidden items-center gap-1 md:flex">
+          {NAV_LINKS.map((l) => (
+            <li key={l.href}>
+              <a
+                href={l.href}
+                onClick={(e) => handleScroll(e, l.href)}
+                className={`relative rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all duration-200 active:scale-95 ${
+                  theme === 'dark'
+                    ? 'text-slate-300 hover:text-white hover:bg-white/5'
+                    : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/5'
+                }`}
+              >
+                {l.label}
+              </a>
+            </li>
+          ))}
+        </ul>
 
-        {/* Action Controls: Theme Toggle & LandingActions - Strictly 1 Line */}
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 whitespace-nowrap flex-nowrap">
-          {/* Functional Dark/Light Theme Toggle with Button */}
-          <Button
+        {/* Right Action Controls: Theme toggle, Login, Start button */}
+        <div className="flex items-center gap-2">
+          <button
             type="button"
-            variant="outline"
-            size="icon"
             onClick={toggleTheme}
-            aria-label={
-              theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
-            }
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] hover:text-[#1A56D8] dark:hover:text-white transition-all duration-200 shadow-sm"
+            aria-label={`Chuyển sang giao diện ${theme === 'dark' ? 'sáng' : 'tối'}`}
+            className={`glass grid h-9 w-9 place-items-center rounded-full active:scale-90 cursor-pointer transition-all ${
+              theme === 'dark'
+                ? 'text-slate-300 hover:text-white hover:bg-white/10 border border-white/10'
+                : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/5 border border-slate-200'
+            }`}
           >
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4 text-[#1A56D8] dark:text-[#45E6FF] transition-transform hover:rotate-45" />
-            ) : (
-              <Moon className="h-4 w-4 text-slate-700 transition-transform hover:-rotate-12" />
-            )}
-          </Button>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={theme}
+                initial={{ rotate: -90, opacity: 0 }}
+                animate={{ rotate: 0, opacity: 1 }}
+                exit={{ rotate: 90, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="flex items-center justify-center"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="h-4 w-4 text-amber-400" />
+                ) : (
+                  <Moon className="h-4 w-4 text-cyan-400" />
+                )}
+              </motion.span>
+            </AnimatePresence>
+          </button>
 
-          {/* Desktop Auth CTAs (Đăng nhập & Bắt đầu với BizConnect / Vào ứng dụng) */}
-          <div className="hidden sm:block shrink-0 whitespace-nowrap">
-            <LandingActions compact tone="futuristic" startLabel="Đăng ký ngay" />
-          </div>
+          {/* Desktop Auth CTAs */}
+          <LandingActions compact />
 
-          {/* Mobile Menu Hamburger Button with Button component */}
-          <Button
+          {/* Mobile menu button */}
+          <button
             type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 lg:hidden hover:bg-slate-100 dark:hover:bg-white/[0.08] shadow-sm"
+            onClick={() => setOpen((o) => !o)}
+            aria-label="Mở hoặc đóng menu"
+            aria-expanded={open}
+            className={`glass grid h-9 w-9 place-items-center rounded-full active:scale-90 md:hidden cursor-pointer transition-all ${
+              theme === 'dark'
+                ? 'text-slate-300 hover:text-white hover:bg-white/10 border border-white/10'
+                : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/5 border border-slate-200'
+            }`}
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
+            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </div>
-      </div>
+      </nav>
 
-      {/* Mobile Navigation Drawer (Framer Motion) */}
+      {/* Mobile Drawer */}
       <AnimatePresence>
-        {mobileMenuOpen && (
+        {open && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25, ease: 'easeInOut' }}
-            className="overflow-hidden border-b border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#080B14]/95 backdrop-blur-2xl lg:hidden whitespace-nowrap"
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ duration: 0.2 }}
+            className={`glass shadow-2xl backdrop-blur-xl mx-auto mt-2 max-w-6xl rounded-2xl p-4 md:hidden ${
+              theme === 'dark'
+                ? 'bg-slate-900/95 border border-slate-700/60'
+                : 'bg-white/95 border border-slate-200'
+            }`}
           >
-            <div className="px-5 py-6 space-y-4">
-              <nav aria-label="Điều hướng di động">
-                <ul className="flex flex-col space-y-1">
-                  {LANDING_NAV.map((item) => (
-                    <li key={item.id} className="whitespace-nowrap">
-                      <a
-                        href={`#${item.id}`}
-                        onClick={(e) => handleScroll(e, item.id)}
-                        className="flex items-center justify-between rounded-none px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-[#1A56D8] dark:hover:text-white transition-colors whitespace-nowrap"
-                      >
-                        <span className="whitespace-nowrap">{item.label}</span>
-                        <ArrowRight className="h-4 w-4 text-slate-400 shrink-0" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-
-              <div className="pt-4 border-t border-slate-200/80 dark:border-white/10 sm:hidden whitespace-nowrap">
-                <LandingActions tone="futuristic" startLabel="Bắt đầu ngay" />
-              </div>
+            <div className="flex flex-col gap-1">
+              {NAV_LINKS.map((l) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  onClick={(e) => handleScroll(e, l.href)}
+                  className={`block rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
+                    theme === 'dark'
+                      ? 'text-slate-200 hover:bg-white/10 hover:text-white'
+                      : 'text-slate-700 hover:bg-slate-900/5 hover:text-slate-950'
+                  }`}
+                >
+                  {l.label}
+                </a>
+              ))}
+            </div>
+            <div
+              className={`mt-3 flex gap-2 border-t pt-4 ${
+                theme === 'dark' ? 'border-white/10' : 'border-slate-200'
+              }`}
+            >
+              <LandingActions compact={false} className="w-full justify-between" />
             </div>
           </motion.div>
         )}
