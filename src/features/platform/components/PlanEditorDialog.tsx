@@ -71,7 +71,7 @@ export function PlanEditorDialog({
       (models.data ?? []).filter(
         (m) =>
           m.isEnabled &&
-          m.modelKind === 'CHAT' &&
+          (m.modelKind === 'CHAT' || m.modelKind === 'EMBEDDING') &&
           providers.data?.some((p) => p.id === m.providerId && p.isEnabled),
       ),
     [models.data, providers.data],
@@ -114,7 +114,11 @@ export function PlanEditorDialog({
           .filter((q) => q.featureCode === f.code && form.limits[q.code]?.trim())
           .map((q) => {
             const limit = Number(form.limits[q.code]);
-            if (!Number.isSafeInteger(limit) || limit < 0 || (q.code === 'AI_OUTPUT_TOKENS' && limit > 2147483647))
+            if (
+              !Number.isSafeInteger(limit) ||
+              limit < 0 ||
+              (q.code === 'AI_OUTPUT_TOKENS' && limit > 2147483647)
+            )
               next[q.code] = 'Nhập số nguyên không âm hoặc để trống.';
             return { code: q.code, limitValue: limit };
           }),
@@ -142,7 +146,18 @@ export function PlanEditorDialog({
         ) &&
       features.flatMap((f) => f.quotas).length === baseline.quotas.length,
     );
-    if (form.features.AI_ACCESS && !unchangedLegacy && !aiModels.length)
+    if (
+      form.features.AI_ACCESS &&
+      !unchangedLegacy &&
+      !aiModels.some((entry) =>
+        available.some(
+          (m) =>
+            m.code === entry.modelCode &&
+            m.modelKind === 'CHAT' &&
+            providers.data?.some((p) => p.id === m.providerId && p.code === entry.providerCode),
+        ),
+      )
+    )
       next.aiModels = 'Chọn ít nhất một model CHAT cho gói có AI.';
     const unchangedPackage = Boolean(
       baseline &&
@@ -329,8 +344,8 @@ export function PlanEditorDialog({
             Model AI trong gói (theo thứ tự ưu tiên)
           </legend>
           <p className="text-caption text-fg-secondary">
-            Dùng model theo thứ tự; tự chuyển sang model tiếp theo khi provider lỗi, nếu còn hạn
-            mức.
+            Chọn ít nhất một model hội thoại; thêm embedding nếu cần tìm kiếm ngữ nghĩa. Mỗi loại
+            dùng thứ tự ưu tiên riêng trong danh sách; tự chuyển khi provider lỗi nếu còn hạn mức.
           </p>
           {providers.status === 'error' ? (
             <ErrorBlock
@@ -348,14 +363,14 @@ export function PlanEditorDialog({
           ) : null}
           {providers.status === 'loading' || models.status === 'loading' ? <LoadingBlock /> : null}
           <SelectField
-            label="Chọn model CHAT"
+            label="Chọn model hội thoại hoặc embedding"
             value={modelToAdd}
             onChange={(e) => setModelToAdd(e.target.value)}
             options={[
               { value: '', label: 'Chọn model' },
               ...available.map((m) => ({
                 value: m.id,
-                label: `${providers.data?.find((p) => p.id === m.providerId)?.displayName} · ${m.displayName}`,
+                label: `${providers.data?.find((p) => p.id === m.providerId)?.displayName} · ${m.displayName} · ${m.modelKind === 'EMBEDDING' ? 'Embedding' : 'Hội thoại'}`,
               })),
             ]}
           />

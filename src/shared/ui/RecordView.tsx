@@ -4,7 +4,7 @@ import { getErrorMessage, type AppError } from '@/core/errors';
 import { text, type Row } from '@/shared/types/records';
 import { ConfirmDialog } from './ConfirmDialog';
 
-export function RecordPanel({ title, children }: { title: string; children: ReactNode }) {
+export function RecordPanel({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-lg border border-border bg-surface p-4 shadow-card md:p-6">
       <h2 className="mb-4 text-h3 font-semibold text-fg">{title}</h2>
@@ -12,7 +12,15 @@ export function RecordPanel({ title, children }: { title: string; children: Reac
     </section>
   );
 }
-export function RecordFacts({ value, fields }: { value: Row; fields: Record<string, string> }) {
+export function RecordFacts({
+  value,
+  fields,
+  renderValue,
+}: {
+  value: Row;
+  fields: Record<string, string>;
+  renderValue?: (key: string) => ReactNode;
+}) {
   return (
     <dl className="grid gap-3 sm:grid-cols-2">
       {Object.entries(fields)
@@ -21,7 +29,7 @@ export function RecordFacts({ value, fields }: { value: Row; fields: Record<stri
           <div key={key} className="min-w-0">
             <dt className="text-caption text-fg-muted">{label}</dt>
             <dd className="break-words whitespace-pre-wrap text-body text-fg">
-              {text(value, key)}
+              {renderValue ? renderValue(key) : text(value, key)}
             </dd>
           </div>
         ))}

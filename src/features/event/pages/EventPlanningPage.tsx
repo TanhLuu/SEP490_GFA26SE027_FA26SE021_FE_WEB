@@ -177,7 +177,7 @@ export function EventPlanningPage() {
         title="Lên kế hoạch sự kiện với AI"
         description="AI chỉ gợi ý. Sự kiện chỉ được tạo (ở trạng thái nháp) khi bạn xem lại và xác nhận."
         breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
+          { label: 'Cộng đồng' },
           { label: 'Sự kiện', to: communityAdminPaths.events },
           { label: 'Lên kế hoạch với AI' },
         ]}

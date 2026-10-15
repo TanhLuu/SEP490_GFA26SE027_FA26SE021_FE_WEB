@@ -29,14 +29,15 @@ export function ProblemSection() {
               <span className="flex h-8 w-8 items-center justify-center border border-[#1A56DB] bg-[#1A56DB] text-[#FFFFFF] shadow-xs">
                 <Icon name="association" className="h-4 w-4" />
               </span>
-              <h3 className="font-serif text-xl font-normal text-[#0F1D30]">
-                Đối với Hiệp hội
-              </h3>
+              <h3 className="font-serif text-xl font-normal text-[#0F1D30]">Đối với Hiệp hội</h3>
             </div>
 
             <ul className="mt-6 flex flex-col gap-4">
               {PROBLEMS.association.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-sm font-light leading-relaxed text-[#3E526A]">
+                <li
+                  key={item}
+                  className="flex items-start gap-3 text-sm font-light leading-relaxed text-[#3E526A]"
+                >
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#1A56DB]" aria-hidden="true" />
                   <span>{item}</span>
                 </li>
@@ -57,7 +58,10 @@ export function ProblemSection() {
 
             <ul className="mt-6 flex flex-col gap-4">
               {PROBLEMS.business.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-sm font-light leading-relaxed text-[#3E526A]">
+                <li
+                  key={item}
+                  className="flex items-start gap-3 text-sm font-light leading-relaxed text-[#3E526A]"
+                >
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#1A56DB]" aria-hidden="true" />
                   <span>{item}</span>
                 </li>
@@ -76,4 +80,3 @@ export function ProblemSection() {
     </section>
   );
 }
-

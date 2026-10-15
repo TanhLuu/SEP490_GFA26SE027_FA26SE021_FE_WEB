@@ -1,6 +1,8 @@
 export {
   apiDownload,
   apiRequest,
+  currentAccessToken,
+  gatewayUrl,
   registerAuthBridge,
   type ApiRequestOptions,
   type AuthBridge,
@@ -13,5 +15,6 @@ export {
   communityEventPath,
   iamPath,
   insightsPath,
+  notificationPath,
   platformTenantPath,
 } from './serviceRoutes';

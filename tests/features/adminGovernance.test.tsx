@@ -232,17 +232,6 @@ describe('Critical admin governance workflows', () => {
         status: 200,
         body: { configured: true, configuration: c },
       }),
-      'GET /notification/api/admin/email-configuration/providers': () => ({
-        status: 200,
-        body: [
-          {
-            notificationProviderId: other,
-            providerCode: 'PLATFORM_SMTP',
-            name: 'SMTP',
-            status: 'ACTIVE',
-          },
-        ],
-      }),
       'PUT /notification/api/admin/email-configuration': () => ({
         status: 200,
         body: { ...c, version: 6 },
@@ -321,64 +310,6 @@ describe('Critical admin governance workflows', () => {
         `POST /notification/api/admin/email-templates/${id}/versions/${other}/activate`,
       )[0]?.body,
     ).toEqual({ expectedActiveVersionId: id });
-  });
-  it('does not expose close or ledger repair for a NEED_REVIEW batch', async () => {
-    admin(`/admin/finance/reconciliation/${id}`, {
-      [`GET /billing-payment/api/billing/reconciliations/${id}`]: () => ({
-        status: 200,
-        body: {
-          batchId: id,
-          providerCode: 'MOMO',
-          periodStart: '2026-10-01T00:00:00Z',
-          periodEnd: '2026-10-02T00:00:00Z',
-          status: 'NEED_REVIEW',
-          closedAt: null,
-          items: [
-            {
-              itemId: other,
-              paymentTransactionId: null,
-              providerTransactionId: 'provider-1',
-              providerAmount: 1000,
-              systemAmount: null,
-              matchStatus: 'MISSING_SYSTEM',
-              note: 'Verified mismatch',
-            },
-          ],
-        },
-      }),
-    });
-    expect(await screen.findByText(/Còn chênh lệch cần kiểm tra/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Đóng batch đã khớp' })).not.toBeInTheDocument();
-    expect(screen.getByText('MISSING_SYSTEM')).toBeInTheDocument();
-  });
-  it('persists a reconciliation request before POST and manually recovers the same batch and period', async () => {
-    window.sessionStorage.clear();
-    const { user, server } = admin('/admin/finance/reconciliation', {
-      'POST /billing-payment/api/billing/reconciliations': (request) => {
-        const draft = window.sessionStorage.getItem(
-          'bizconnect.reconciliation.draft.3d2b1c0a-0000-4000-8000-000000000002',
-        );
-        expect(draft).not.toBeNull();
-        if (draft === null) throw new Error('Reconciliation request was not persisted.');
-        expect(JSON.parse(draft)).toEqual(request.body);
-        return { status: 503, body: { code: 'IAM_DEPENDENCY_UNAVAILABLE', status: 503 } };
-      },
-    });
-    await user.type(await screen.findByLabelText(/Bắt đầu kỳ/), '2026-10-01T00:00:00Z');
-    await user.type(screen.getByLabelText(/Kết thúc kỳ/), '2026-10-02T00:00:00Z');
-    await user.click(screen.getByRole('button', { name: 'Xem lại kỳ đối soát' }));
-    await user.click(screen.getByRole('button', { name: 'Tạo batch và truy vấn provider' }));
-    await user.click(confirmationButton('Tạo batch và truy vấn provider'));
-    await user.click(
-      await screen.findByRole('button', { name: 'Khôi phục cùng yêu cầu đối soát' }),
-    );
-    await user.click(confirmationButton('Khôi phục cùng yêu cầu đối soát'));
-    await waitFor(() =>
-      expect(server.callsTo('POST /billing-payment/api/billing/reconciliations')).toHaveLength(2),
-    );
-    const attempts = server.callsTo('POST /billing-payment/api/billing/reconciliations');
-    expect(attempts[0]?.body).toEqual(attempts[1]?.body);
-    window.sessionStorage.clear();
   });
 });
 

@@ -14,6 +14,7 @@ export interface RegisteredAccountDto {
   email: string;
   displayName: string;
   status: string;
+  onboardingRole?: 'BUSINESS_OWNER';
 }
 
 /** IAM `LoginDevice`: descriptive browser metadata, never authorization evidence. */
@@ -33,7 +34,7 @@ export interface LoginRequestDto {
 
 /** IAM `MfaChallengeResult` returned by login (200) instead of a token pair. */
 export interface MfaChallengeResultDto {
-  authenticationStatus: 'MFA_REQUIRED' | 'MFA_ENROLLMENT_REQUIRED';
+  authenticationStatus: 'MFA_REQUIRED' | 'MFA_ENROLLMENT_REQUIRED' | 'PASSWORD_CHANGE_REQUIRED';
   mfaChallengeToken: string;
   challengeExpiresAt: string;
   availableMethods: string[];

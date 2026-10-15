@@ -1,9 +1,14 @@
-# Stabilization read contracts
+# B2B Business post contracts
 
-All routes below use Gateway `/b2b-networking` prefix with unchanged bearer/correlation forwarding.
+All routes use the Gateway `/b2b-networking` prefix and the authenticated Business Owner's Company context.
 
-* GET `/api/tenants/{tenantId}/b2b/opportunities/invitations`: current own-tenant AA/CUSTOM with B2B_OPPORTUNITY_MANAGE. Query page=1,pageSize=20 (existing maximum 100), optional opportunityId and status PENDING/ACCEPTED/DECLINED/CANCELLED. Tenant constrained by join to persisted TradeOpportunity. Returns PagedResult<InvitationView> (items,page,pageSize,totalCount), unchanged fields opportunityInvitationId,tradeOpportunityId,companyId,invitedByAccountId,status,invitedAt,respondedAt. Does not expose hidden opportunity bodies.
-* GET `/api/tenants/{tenantId}/b2b/introductions`: current own-tenant AA/CUSTOM with B2B_INTRODUCTION_MANAGE. Query page,pageSize,status (existing introduction vocabulary). Reads only introducerType=ASSOCIATION and introducerId=tenantId. Returns existing PagedResult<IntroductionView>; no new persistence.
-* Existing company conversation message GET adds `partnerReceipt: {deliveredAt,readAt} | null`. Only messages sent by the actual caller account, still visible, contain earliest recorded delivery/read timestamps across partner receipts. The acknowledgement writer rejects the sender company. Other accounts (including another account of sender company) receive null. Recipient `ownReceipt` is unchanged. No recipient identifiers/names are exposed by the aggregate. No read mutation/realtime lifecycle changes; the existing refresh reloads receipt status.
+- One post source: `BusinessNeed`, API `/api/companies/{companyId}/b2b/needs`, directions `BUY` / `SELL`. Business creates drafts, publishes, edits, pauses and closes its own posts. AA cannot create or manage posts or connections for a Business.
+- Discovery: GET `/api/tenants/{tenantId}/b2b/needs` and `/needs/{businessNeedId}`. Only currently visible, effective posts are disclosed.
+- Matching for the post owner: existing `/api/companies/{companyId}/b2b/needs/{businessNeedId}/recommendations`.
+- Matching for the suggested Business: GET `/api/companies/{companyId}/b2b/recommended-posts?tenantId=...&page=1&pageSize=20`. Returns `items,page,pageSize,totalCount`; each item has `businessNeedId,companyId,companyName,title,description,needType,recommendedAt`. Read-only, rechecks visibility/active membership/blocking/dismissal; does not create a connection.
+- Bookmarks: GET/POST `/api/companies/{companyId}/b2b/saved-posts`; POST body `{businessNeedId}`. Response `savedPostId,businessNeedId,savedAt,title`. DELETE `.../saved-posts/{savedPostId}` removes the current owner's bookmark.
+- Connection: Business B opens A's post and sends a request with `sourceType=BUSINESS_NEED` / `sourceRefId=businessNeedId`. Only recipient A may accept or decline. Messaging/meetings require the accepted connection.
+- AA opportunity CRUD, opportunity invitations/recommendations and AA introductions were removed. No caller should use them. Business-to-Business referrals remain and no longer include `tradeOpportunityId`.
+- AA configures access/quotas through membership packages and reads B2B analytics. Backend continues to enforce package/member boundaries; hidden UI alone is never authorization.
 
-Cross-tenant/permission denial is 403 before reading; invalid filters/pagination 400. Existing private chat stays BUSINESS_OWNER only. No schema/migrations changed.
+The conversation message response retains `partnerReceipt: {deliveredAt,readAt} | null`: only messages sent by the actual caller account receive the partner's aggregate receipt. Private participant data is not disclosed to AA.

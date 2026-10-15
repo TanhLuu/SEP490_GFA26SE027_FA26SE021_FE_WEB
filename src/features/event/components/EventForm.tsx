@@ -237,7 +237,9 @@ export function EventForm<T>({
             hint={
               draft.visibility === 'TARGETED'
                 ? 'Sự kiện nhóm mục tiêu chưa thể công bố vì hệ thống chưa hỗ trợ chọn đối tượng cho sự kiện.'
-                : undefined
+                : draft.visibility === 'PUBLIC'
+                  ? 'Sự kiện công khai hiện trên trang giới thiệu của hiệp hội.'
+                  : `Chỉ hội viên thấy. Chọn “${EVENT_VISIBILITY_LABELS.PUBLIC}” để hiện trên trang giới thiệu của hiệp hội.`
             }
             onChange={(event) => set('visibility', event.target.value as EventVisibility)}
           />

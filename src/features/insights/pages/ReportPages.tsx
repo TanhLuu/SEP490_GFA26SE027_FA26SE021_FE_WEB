@@ -106,7 +106,7 @@ export function InsightsDashboardPage() {
           <div className="flex flex-wrap gap-2">
             {allows(INSIGHTS_PERMISSIONS.report) ? (
               <Link className={buttonClassName('outline')} to={insightsPaths.engagement}>
-                Mức độ gắn kết
+                Điểm hoạt động
               </Link>
             ) : null}
             {allows(INSIGHTS_PERMISSIONS.audit) ? (
@@ -182,8 +182,8 @@ export function InsightsReportPage() {
       </Panel>
       {reportCode === 'PAYMENT' ? (
         <Alert tone="info">
-          Tổng thu là các khoản thanh toán thành công, chưa trừ hoàn tiền và điều chỉnh; không phải
-          doanh thu thuần.
+          Tổng thu là các khoản thanh toán thành công, chưa tính điều chỉnh; không phải doanh thu
+          thuần.
         </Alert>
       ) : null}
       {reportCode === 'ENGAGEMENT' ? (

@@ -28,7 +28,7 @@ export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 export const AUDIT_RESULTS = ['SUCCESS', 'FAILURE', 'DENIED'] as const;
 export type AuditResult = (typeof AUDIT_RESULTS)[number];
 
-export const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH'] as const;
+export const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'UNKNOWN'] as const;
 export type RiskLevel = (typeof RISK_LEVELS)[number];
 
 export interface PeriodFilter {
@@ -101,6 +101,7 @@ export interface AuditFilter {
   actorId: string | null;
   result: AuditResult | null;
   correlationId: string | null;
+  search?: string | null;
   page: number;
   size: number;
 }
@@ -128,15 +129,100 @@ export interface EngagementRiskProjection {
   tenantId: string;
   companyId: string;
   membershipId: string | null;
-  score: number;
+  /** Normalized activity score; null when no meaningful activity opportunities exist. */
+  score: number | null;
   riskLevel: RiskLevel;
+  availablePoints: number;
+  renewalStatus: 'ACTIVE' | 'EXPIRING' | 'EXPIRED' | 'NONE';
+  membershipEndsAt: string | null;
+  renewed: boolean;
   explanationSummary: string | null;
   sourceCalculatedAt: string;
   updatedAt: string;
+  /** Activity analyses only (engagement-risk-v3; policy prefix activity-v3). */
+  policyVersion?: string | null;
+  windowDays?: number | null;
+  /** JSON array of measured contributions and whether each criterion applies in this window. */
+  contributionsJson?: string | null;
+  highRiskNotifiedAt?: string | null;
 }
+
+export interface SignalContribution {
+  code: string;
+  value: number;
+  points: number;
+  available: boolean;
+}
+
+/** Signal catalog row (platform data). Code is the owner service's measurement point. */
+export interface SignalDefinition {
+  code: string;
+  name: string;
+  description: string | null;
+  sourceService: string;
+  direction: 'POSITIVE';
+  status: 'ACTIVE' | 'INACTIVE';
+  displayOrder: number;
+  version: number;
+}
+
+export type SignalDefinitionInput = Omit<SignalDefinition, 'code' | 'version'> & {
+  expectedVersion: number | null;
+};
+
+export interface SignalWeight {
+  code: string;
+  weight: number;
+  cap: number;
+}
+
+/** Scoring policy. For a tenant, `inherited` means the platform default currently applies. */
+export interface EngagementPolicy {
+  tenantId: string | null;
+  inherited: boolean;
+  windowDays: number;
+  baseScore: number;
+  lowThreshold: number;
+  mediumThreshold: number;
+  expiringWithinDays: number;
+  autoAnalysisEnabled: boolean;
+  analysisIntervalHours: number;
+  notifyOnHighRisk: boolean;
+  version: number;
+  updatedAt: string;
+  weights: SignalWeight[];
+}
+
+export type EngagementPolicyInput = Omit<
+  EngagementPolicy,
+  'tenantId' | 'inherited' | 'version' | 'updatedAt'
+> & {
+  expectedVersion: number | null;
+};
 
 export interface AnalyzeResult {
   status: 'APPLIED' | 'REPLAY' | 'STALE';
+}
+
+export interface EngagementNarrativeResult {
+  analysisId: string;
+  engagementLevel: string;
+  rationaleText: string;
+  duplicate: boolean;
+}
+
+/** Durable explanation job; status reads are scoped to the requesting account and tenant. */
+export interface EngagementNarrativeJob {
+  jobId: string;
+  tenantId: string;
+  companyId: string;
+  status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+  requestedAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  retryAfterSeconds: number;
+  result: EngagementNarrativeResult | null;
+  errorCode: string | null;
 }
 
 export interface ExportInput {

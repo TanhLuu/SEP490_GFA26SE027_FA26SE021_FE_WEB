@@ -1,0 +1,78 @@
+# Gói hội viên do Hiệp hội bán
+
+Đối chiếu trực tiếp controller, DTO và service Company & Membership ngày 2026-10-13.
+Mọi đường dẫn dưới đây đi qua Gateway với prefix `/company-membership`.
+
+## Luồng
+
+BO nộp hồ sơ doanh nghiệp → SA duyệt → Company ACTIVE → BO gửi yêu cầu gia nhập dùng hồ sơ đã duyệt → AA chấp nhận → Membership `PENDING_FEE` chưa có gói/hóa đơn → BO chọn phiên bản gói → Billing tạo hóa đơn riêng → sự kiện PAID đã xác minh → Membership ACTIVE trong kỳ tháng/năm.
+Một doanh nghiệp có thể có Membership độc lập tại nhiều Tenant. Một cặp Company–Tenant chỉ có một Membership.
+Phê duyệt chỉ gửi `{version,decisionReason?}`; không gửi approvedPackageId hoặc membershipFeeDueAt.
+
+## Catalog (Web AA; Mobile không có màn quản trị)
+
+`/api/association/tenants/{tenantId}/membership-packages`
+
+- GET collection: query `status?,page=1,pageSize=20`; `{items,page,pageSize,total}`.
+- GET `/{packageId}`: một MembershipPackage.
+- POST collection (201) / PUT `/{packageId}` (200): `{code,name,description?,price,billingCycle,benefits}`.
+- POST `/{packageId}/activate` và `/deactivate`: không có body nghiệp vụ.
+
+Chu kỳ MONTHLY/YEARLY không đổi sau khi đã cấu hình; sửa giá/tên/mô tả/quyền lợi tạo phiên bản mới. Catalog trả `packageId,tenantId,code,name,description,price,billingCycle,benefits,currentVersion,currentVersionId,status,createdAt,updatedAt`.
+Giá và quyền lợi nằm trong gói, không chỉnh phí ở ChargeRule riêng. Quyền lợi là nội dung gói bán cho hội viên, không tự tạo permission IAM.
+Gói INACTIVE không được mua mới nhưng kỳ đã thanh toán vẫn có hiệu lực đến hết hạn.
+
+## Mua gói (Web và Mobile BO sở hữu đúng Company)
+
+`/api/companies/{companyId}/memberships/{membershipId}/package-subscriptions`
+
+- GET: mảng `{subscription,packageVersion}`.
+- POST: `{packageVersionId,clientRequestId}`; không gửi giá/chu kỳ/status/invoiceId.
+- POST `/{subscriptionId}/billing-invoice/retry`: thử cấp hóa đơn cho yêu cầu đã tồn tại.
+- Hai POST trả `{purchase:{subscription,packageVersion},invoiceProvisioningStatus}`.
+
+Subscription: `subscriptionId,membershipId,packageVersionId,clientRequestId,billingInvoiceId?,status,dueAt,startsAt?,endsAt?,createdAt`.
+PackageVersion: `packageVersionId,packageId,version,name,description?,benefits,price,billingCycle,createdAt`.
+PROVISIONED nghĩa là đã có hóa đơn, không có nghĩa đã thanh toán. Lỗi Billing giữ yêu cầu PENDING để thử lại cùng subscription, không tạo yêu cầu mới.
+Một Membership chỉ có một yêu cầu PENDING. Gia hạn tạo hóa đơn riêng; kỳ mới nối tiếp kỳ cũ nếu còn hiệu lực. Chỉ đổi sang gói khác sau khi kỳ cũ kết thúc. Khi kỳ hội viên hết hạn, không giữ quyền ACTIVE vì một kỳ mới chưa thanh toán.
+Payment đọc hóa đơn của subscription PENDING trước hóa đơn của kỳ cũ. Mọi ACTIVE/PAID vẫn do Backend xác nhận.
+
+## Đã bỏ
+
+Trang/route hạng hội viên, editor quyền lợi riêng, đổi hạng ngay bằng UPGRADE/DOWNGRADE, lựa chọn gói lúc tạo hồ sơ. Lịch sử cũ được giữ; endpoint thay đổi hội viên chỉ còn LEAVE_ASSOCIATION/REACTIVATE hợp lệ và không cho kích hoạt miễn phí kỳ đã hết hạn.
+Community audience dùng MEMBERSHIP_PACKAGE; Voting dùng membershipPackageIds; B2B dùng packageId; Insights dimension dùng PACKAGE.
+
+## Database
+
+Company dùng MembershipPackage, MembershipPackageVersion và MembershipPackageSubscription. Migration RemoveLegacyMembershipDossier bỏ 5 bảng hồ sơ/benefit cũ và 3 cột chọn gói trước khi mua. Không thay dữ liệu hóa đơn hoặc kỳ đã mua.
+Migration tương thích tại Community/B2B/Insights; không đổi IAM/Notification hoặc schema Billing để mua gói.
+
+## Hồ sơ SA duyệt và yêu cầu gia nhập
+
+GET yêu cầu gia nhập trả thêm `approvedBusinessRegistration`: `registrationId,status,reviewedAt,documents[]`; mỗi document chỉ có `documentId,documentType,fileName,contentType,uploadedAt`, không có objectKey/checksum. BO đúng Company được xem; AA đúng Tenant chỉ được xem hồ sơ/tải tài liệu sau khi yêu cầu đã gửi, không xem DRAFT.
+
+Hai GET download mới, cùng prefix Gateway `/company-membership`:
+- `/api/membership-applications/{id}/approved-business-documents/{documentId}/download`
+- `/api/association/tenants/{tenantId}/membership-applications/{id}/approved-business-documents/{documentId}/download`
+
+Backend yêu cầu Company ACTIVE và BusinessRegistration APPROVED khi tạo/gửi/chấp nhận gia nhập.
+MembershipOptions trả `{packages,authoritativeFeeStatus,tenantValidationStatus}`. ApplicationCreateInput chỉ có `{tenantId}`.
+MembershipApplicationView trả `{application,company,approvedBusinessRegistration}`; không còn requestedPackage, requirements, documents hoặc informationRequests.
+Chỉ DRAFT được POST `/api/membership-applications/{id}/submit`; không còn membership resubmit hoặc NEED_MORE_INFO. Migration đưa các yêu cầu NEED_MORE_INFO cũ về DRAFT để gửi lại bằng hồ sơ SA đã duyệt.
+Đã gỡ GET requirements/documents/information-requests và download tài liệu gia nhập cũ. Download approved-business-documents được giữ.
+Đã gỡ AA POST `/api/association/tenants/{tenantId}/memberships/{id}/billing-invoice/retry`. BO thử lại hóa đơn theo package-subscription như trên.
+ChangeRequestInput/response không còn requestedPackageId; chỉ LEAVE_ASSOCIATION/REACTIVATE được tạo mới. Kiểu yêu cầu đổi gói cũ chỉ đọc lịch sử, không được duyệt để cấp quyền.
+Từ chối gia nhập vẫn cần lý do; không đổi kết quả SA duyệt Company. Không sửa hồ sơ SA hoặc requirement chứng nhận đăng ký kinh doanh.
+
+## Display identities (2026-10-13)
+
+- Authorized AA/owner membership list/detail GET responses retain all existing fields and add nullable `companyName`, `packageName`.
+- AA membership-application list GET adds nullable `companyName`.
+- Membership invitation list/detail GET retains `{ invitation, effectiveStatus }` and adds nullable `companyName`, `proposedPackageName` at the envelope level.
+- Names are read projections, not IDs for mutation, price snapshots or authorization evidence. Missing/deleted references remain null.
+- Platform's authenticated ACTIVE association colors GET adds nullable `displayName`; its existing ACTIVE-only visibility is unchanged.
+- IAM assignment list GET adds `accountName`, `roleName`, `revokedByAccountName`; staff invitation list/detail GET adds `roleName`.
+- B2B association sent invitations GET adds `companyName`, `opportunityTitle`; authorized introduction GET/list adds `fromCompanyName`, `toCompanyName`. Hidden opportunity titles are not added to owner invitation history.
+- Web displays names and retains IDs for requests/links. Inaccessible or missing display references show an unnamed state, never a shortened UUID.
+
+B2B authorized connection history, conversation messages and meeting participants also add nullable display names from existing Company-scoped active business cards (`changedByAccountName`, `senderName`, `accountName` / `companyName`). No IAM account-directory privileges are added.

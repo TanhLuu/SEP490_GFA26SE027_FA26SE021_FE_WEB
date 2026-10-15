@@ -19,7 +19,7 @@ function setup(context: AccessContext, handlers: Parameters<typeof installIamSer
   const server = installIamServer({ ...signedInHandlers(), ...handlers });
   const storage = createMemoryStore();
   persistedSession(storage);
-  return { server, ...renderApp('/association/branding', { storage, accessContext: context }) };
+  return { server, ...renderApp('/association/profile', { storage, accessContext: context }) };
 }
 const admin: AccessContext = {
   status: 'resolved',

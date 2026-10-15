@@ -26,7 +26,7 @@ import {
 import { b2bOwnerApi } from '../../api/b2bApi';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
 import { MEETING_STATUSES, type MeetingDetailView, type MeetingView } from '../../model/contracts';
-import { b2bErrorMessage, isVersionConflict, meetingStatus, shortId } from '../../model/b2bModel';
+import { b2bErrorMessage, isVersionConflict, meetingStatus } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 
 const RESPONSE_LABELS: Record<string, string> = {
@@ -250,11 +250,11 @@ export function MeetingDetailPage() {
                       <span>
                         {item.companyId.toLowerCase() === companyId.toLowerCase()
                           ? 'Doanh nghiệp của bạn'
-                          : 'Đối tác'}{' '}
+                          : item.companyName || 'Đối tác'}{' '}
                         ·
                         {account && item.accountId.toLowerCase() === account.id.toLowerCase()
                           ? ' Bạn'
-                          : ` Đại diện ${shortId(item.accountId)}`}
+                          : ` ${item.accountName || 'Người đại diện chưa có tên'}`}
                       </span>
                       <StatusBadge
                         label={RESPONSE_LABELS[item.responseStatus] ?? item.responseStatus}

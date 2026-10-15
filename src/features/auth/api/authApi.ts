@@ -16,7 +16,8 @@ function isChallenge(body: unknown): body is MfaChallengeResultDto {
   const record = body as Record<string, unknown>;
   return (
     (record.authenticationStatus === 'MFA_REQUIRED' ||
-      record.authenticationStatus === 'MFA_ENROLLMENT_REQUIRED') &&
+      record.authenticationStatus === 'MFA_ENROLLMENT_REQUIRED' ||
+      record.authenticationStatus === 'PASSWORD_CHANGE_REQUIRED') &&
     typeof record.mfaChallengeToken === 'string'
   );
 }
@@ -78,7 +79,12 @@ export const authApi = {
       return {
         kind: 'challenge',
         challenge: {
-          kind: response.authenticationStatus === 'MFA_ENROLLMENT_REQUIRED' ? 'enroll' : 'verify',
+          kind:
+            response.authenticationStatus === 'PASSWORD_CHANGE_REQUIRED'
+              ? 'password-change'
+              : response.authenticationStatus === 'MFA_ENROLLMENT_REQUIRED'
+                ? 'enroll'
+                : 'verify',
           challengeToken: response.mfaChallengeToken,
           expiresAt: response.challengeExpiresAt,
           availableMethods: response.availableMethods,
@@ -87,6 +93,18 @@ export const authApi = {
     }
     if (isTokenPair(response)) return { kind: 'session', pair: response };
     throw new AppError({ category: 'unexpected' });
+  },
+
+  completeInitialPassword(
+    challengeToken: string,
+    newPassword: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    return apiRequest(iamPath('/api/auth/initial-password'), {
+      method: 'POST',
+      body: { challengeToken, newPassword },
+      signal,
+    });
   },
 
   verifyMfaCode(challengeToken: string, code: string, signal?: AbortSignal): Promise<TokenPairDto> {

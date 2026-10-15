@@ -23,20 +23,14 @@ const SECTIONS: { to: string; icon: IconName; title: string; description: string
   {
     to: tenantPaths.profile,
     icon: 'association',
-    title: 'Hồ sơ hiệp hội',
-    description: 'Giới thiệu và thông tin liên hệ.',
-  },
-  {
-    to: tenantPaths.branding,
-    icon: 'layout',
-    title: 'Nhận diện',
-    description: 'Màu sắc và tham chiếu logo.',
+    title: 'Hồ sơ & trang giới thiệu',
+    description: 'Thông tin liên hệ, nhận diện và trang giới thiệu công khai.',
   },
   {
     to: tenantPaths.settings,
     icon: 'shield',
-    title: 'Cấu hình',
-    description: 'Tính năng và cấu hình chung.',
+    title: 'Tính năng',
+    description: 'Bật/tắt tính năng trong phạm vi gói nền tảng.',
   },
   {
     to: tenantPaths.subscription,

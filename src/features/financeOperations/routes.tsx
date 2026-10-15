@@ -1,35 +1,26 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
+
 export const financeOperationsRoutes: RouteObject[] = [
   {
+    path: 'finance',
+    element: <Navigate to="/admin/finance/invoices" replace />,
+  },
+  {
     path: 'finance/invoices',
-    lazy: async () => {
-      const { InvoiceListPage } = await import('@/features/payment/pages/BillingPages');
-      return { Component: () => <InvoiceListPage platform /> };
-    },
+    lazy: async () => ({
+      Component: (await import('./pages/FinanceInvoicesPage')).FinanceInvoicesPage,
+    }),
   },
   {
     path: 'finance/invoices/:id',
-    lazy: async () => {
-      const { InvoiceDetailPage } = await import('@/features/payment/pages/BillingPages');
-      return { Component: () => <InvoiceDetailPage platform /> };
-    },
-  },
-  {
-    path: 'finance/reconciliation',
     lazy: async () => ({
-      Component: (await import('./pages/ReconciliationPages')).ReconciliationOverviewPage,
+      Component: (await import('./pages/FinanceInvoiceDetailPage')).FinanceInvoiceDetailPage,
     }),
   },
   {
-    path: 'finance/reconciliation/:batchId',
+    path: 'finance/payment-channels',
     lazy: async () => ({
-      Component: (await import('./pages/ReconciliationPages')).ReconciliationDetailPage,
-    }),
-  },
-  {
-    path: 'finance/delivery',
-    lazy: async () => ({
-      Component: (await import('./pages/DeliveryRecoveryPage')).DeliveryRecoveryPage,
+      Component: (await import('./pages/PaymentChannelsPage')).PaymentChannelsPage,
     }),
   },
 ];

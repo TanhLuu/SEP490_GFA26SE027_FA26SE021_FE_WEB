@@ -1,15 +1,13 @@
 import { Link } from 'react-router';
 import { Icon, PageHeader, type IconName } from '@/shared/ui';
-import { communityAdminPaths, communityMemberPaths } from '../communityPaths';
-import { COMMUNITY_PERMISSIONS, type CommunityPermission } from '../model/permissions';
-import { useBusinessCommunity, useCommunityAuthority } from '../model/scopeContext';
+import { communityMemberPaths } from '../communityPaths';
+import { useBusinessCommunity } from '../model/scopeContext';
 
 interface Section {
   to: string;
   title: string;
   description: string;
   icon: IconName;
-  permission?: CommunityPermission;
 }
 
 function SectionGrid({ sections }: { sections: readonly Section[] }) {
@@ -32,60 +30,6 @@ function SectionGrid({ sections }: { sections: readonly Section[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-const ADMIN_SECTIONS: readonly Section[] = [
-  {
-    to: communityAdminPaths.content,
-    title: 'Tin tức & bài viết',
-    description: 'Soạn, xuất bản, lưu trữ bài viết và cấu hình đối tượng được đọc.',
-    icon: 'layout',
-    permission: COMMUNITY_PERMISSIONS.contentRead,
-  },
-  {
-    to: communityAdminPaths.surveys,
-    title: 'Khảo sát',
-    description: 'Thiết kế bảng hỏi, mở/đóng khảo sát và xem kết quả tổng hợp.',
-    icon: 'check',
-    permission: COMMUNITY_PERMISSIONS.surveyRead,
-  },
-  {
-    to: communityAdminPaths.voting,
-    title: 'Biểu quyết',
-    description: 'Phiên biểu quyết theo danh sách hội viên đủ điều kiện, phiếu kín.',
-    icon: 'shield',
-    permission: COMMUNITY_PERMISSIONS.votingRead,
-  },
-  {
-    to: communityAdminPaths.events,
-    title: 'Sự kiện',
-    description: 'Tạo sự kiện, lên kế hoạch cùng AI, quản lý đăng ký và điểm danh.',
-    icon: 'events',
-    permission: COMMUNITY_PERMISSIONS.eventRead,
-  },
-];
-
-/** `/association/community`: only sections the live IAM permissions allow are offered. */
-export function CommunityAdminHomePage() {
-  const authority = useCommunityAuthority();
-  const sections = ADMIN_SECTIONS.filter(
-    (section) => !section.permission || authority.allows(section.permission),
-  );
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader
-        title="Cộng đồng hiệp hội"
-        description="Kết nối hội viên qua tin tức, khảo sát, biểu quyết và sự kiện."
-      />
-      {sections.length > 0 ? (
-        <SectionGrid sections={sections} />
-      ) : (
-        <p className="text-body text-fg-secondary">
-          Tài khoản chưa được cấp quyền cho mục cộng đồng nào của hiệp hội.
-        </p>
-      )}
-    </div>
   );
 }
 

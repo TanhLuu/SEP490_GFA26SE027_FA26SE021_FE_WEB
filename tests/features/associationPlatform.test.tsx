@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import type { AccessContext } from '@/core/auth';
 import { createIamAccessContextResolver } from '@/core/auth';
@@ -37,7 +38,14 @@ function start(
   handlers: Parameters<typeof installIamServer>[0],
   accessContext?: AccessContext,
 ) {
-  const server = installIamServer({ ...signedInHandlers(), ...handlers });
+  const server = installIamServer({
+    ...signedInHandlers(),
+    'GET /billing-payment/api/billing/platform-payment-channel': () => ({
+      status: 200,
+      body: { available: true, providerCode: 'PAYOS', displayName: 'PayOS' },
+    }),
+    ...handlers,
+  });
   const storage = createMemoryStore();
   persistedSession(storage);
   const view = renderApp(path, {
@@ -48,6 +56,78 @@ function start(
 }
 
 describe('Association applicant', () => {
+  it('initial checkout displays PayOS selected by SA from backend metadata', async () => {
+    start(`/association-registration/${REGISTRATION_ID}/payment`, {
+      [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+        status: 200,
+        body: registration({ status: 'ESTABLISHED', approvedTenantId: TENANT_ID }),
+      }),
+      [`GET ${P}/api/association-registrations/${REGISTRATION_ID}/initial-billing/invoice`]:
+        () => ({ status: 200, body: initialInvoice() }),
+      'GET /billing-payment/api/billing/platform-payment-channel': () => ({
+        status: 200,
+        body: { available: true, providerCode: 'PAYOS', displayName: 'PayOS' },
+      }),
+    });
+    expect(await screen.findByRole('button', { name: 'Thanh toán qua PayOS' })).toBeEnabled();
+    expect(screen.getByText('PayOS', { selector: 'strong' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Thanh toán qua Unsupported gateway' }),
+    ).not.toBeInTheDocument();
+  });
+  it('initial checkout cannot start a new payment when SA has no active channel', async () => {
+    const { server } = start(`/association-registration/${REGISTRATION_ID}/payment`, {
+      [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+        status: 200,
+        body: registration({ status: 'ESTABLISHED', approvedTenantId: TENANT_ID }),
+      }),
+      [`GET ${P}/api/association-registrations/${REGISTRATION_ID}/initial-billing/invoice`]:
+        () => ({ status: 200, body: initialInvoice() }),
+      'GET /billing-payment/api/billing/platform-payment-channel': () => ({
+        status: 200,
+        body: { available: false, providerCode: null, displayName: null },
+      }),
+    });
+    expect(await screen.findByText(/Nền tảng chưa bật kênh nhận tiền/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Thanh toán gói' })).toBeDisabled();
+    expect(
+      server.callsTo(
+        `POST ${P}/api/association-registrations/${REGISTRATION_ID}/initial-billing/payment-intents`,
+      ),
+    ).toHaveLength(0);
+  });
+  it('renewal checkout reads platform PayOS metadata without asking for AA merchant keys', async () => {
+    const server = installIamServer({
+      'GET /billing-payment/api/billing/platform-payment-channel': () => ({
+        status: 200,
+        body: { available: true, providerCode: 'PAYOS', displayName: 'PayOS' },
+      }),
+      'GET /billing-payment/api/billing/invoices': () => ({
+        status: 200,
+        body: { items: [initialInvoice().invoice], pageNumber: 1, pageSize: 50, total: 1 },
+      }),
+    });
+    registerAuthBridge({
+      getAccessToken: () => 'test-access',
+      refreshAccessToken: async () => 'test-access',
+      onAuthenticationLost: () => {},
+    });
+    try {
+      render(
+        <MemoryRouter>
+          <TermPayment tenantId={TENANT_ID} subscriptionId={REGISTRATION_ID} onSettled={() => {}} />
+        </MemoryRouter>,
+      );
+      expect(await screen.findByRole('button', { name: 'Thanh toán qua PayOS' })).toBeEnabled();
+      expect(screen.queryByLabelText(/API Key/)).not.toBeInTheDocument();
+      expect(
+        server.callsTo('GET /billing-payment/api/billing/platform-payment-channel'),
+      ).toHaveLength(1);
+    } finally {
+      registerAuthBridge(null);
+    }
+  });
+
   it('blocks applicant self-registration and shows that only Super Admin may establish an association', async () => {
     const { server } = start(`/association-registration/${REGISTRATION_ID}`, {
       [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
@@ -83,7 +163,7 @@ describe('Association applicant', () => {
     const { user, server } = start(`/association-registration/${REGISTRATION_ID}/payment`, {
       [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
         status: 200,
-        body: registration({ status: 'APPROVED', approvedTenantId: TENANT_ID }),
+        body: registration({ status: 'ESTABLISHED', approvedTenantId: TENANT_ID }),
       }),
       [`GET ${P}/api/association-registrations/${REGISTRATION_ID}/initial-billing/invoice`]:
         () => ({
@@ -107,13 +187,13 @@ describe('Association applicant', () => {
                 createdAt: '2026-10-03T08:00:00Z',
                 updatedAt: '2026-10-03T08:00:00Z',
               },
-              payUrl: 'https://test-payment.momo.vn/pay/abc',
+              payUrl: 'https://pay.payos.vn/web/abc',
             },
           };
         },
     });
 
-    await user.click(await screen.findByRole('button', { name: 'Thanh toán qua MoMo' }));
+    await user.click(await screen.findByRole('button', { name: 'Thanh toán qua PayOS' }));
     expect(
       await screen.findByText(/Chưa xác định được kết quả khởi tạo thanh toán/),
     ).toBeInTheDocument();
@@ -133,9 +213,7 @@ describe('Association applicant', () => {
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Tiếp tục thanh toán' }));
-    await waitFor(() =>
-      expect(assign).toHaveBeenCalledWith('https://test-payment.momo.vn/pay/abc'),
-    );
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.payos.vn/web/abc'));
 
     const bodies = server
       .callsTo(
@@ -163,7 +241,7 @@ describe('Association applicant', () => {
         const view = start(`/association-registration/${REGISTRATION_ID}/payment`, {
           [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
             status: 200,
-            body: registration({ status: 'APPROVED', approvedTenantId: TENANT_ID }),
+            body: registration({ status: 'ESTABLISHED', approvedTenantId: TENANT_ID }),
           }),
           [`GET ${P}/api/association-registrations/${REGISTRATION_ID}/initial-billing/invoice`]:
             () => ({ status: 200, body: initialInvoice('ISSUED') }),
@@ -172,6 +250,10 @@ describe('Association applicant', () => {
         server = view.server;
       } else {
         server = installIamServer({
+          'GET /billing-payment/api/billing/platform-payment-channel': () => ({
+            status: 200,
+            body: { available: true, providerCode: 'PAYOS', displayName: 'PayOS' },
+          }),
           'GET /billing-payment/api/billing/invoices': () => ({
             status: 200,
             body: {
@@ -188,16 +270,18 @@ describe('Association applicant', () => {
           onAuthenticationLost: () => {},
         });
         render(
-          <TermPayment
-            tenantId={TENANT_ID}
-            subscriptionId={REGISTRATION_ID}
-            onSettled={() => {}}
-          />,
+          <MemoryRouter>
+            <TermPayment
+              tenantId={TENANT_ID}
+              subscriptionId={REGISTRATION_ID}
+              onSettled={() => {}}
+            />
+          </MemoryRouter>,
         );
         user = userEvent.setup();
       }
       try {
-        await user.click(await screen.findByRole('button', { name: 'Thanh toán qua MoMo' }));
+        await user.click(await screen.findByRole('button', { name: 'Thanh toán qua PayOS' }));
         expect(await screen.findByText(/Không thể lưu mã yêu cầu thanh toán/)).toBeInTheDocument();
         expect(server.callsTo(`POST ${route}`)).toHaveLength(0);
       } finally {
@@ -489,5 +573,363 @@ describe('Expired subscription recovery', () => {
     expect(
       server.callsTo(`POST ${P}/api/tenants/${TENANT_ID}/subscriptions/renew`)[0]?.body,
     ).toEqual({ targetPlanVersionId: versionId });
+  });
+});
+
+describe('Assigned association activation progress', () => {
+  it.each([
+    ['PENDING', false, null, 'Chờ chọn gói'],
+    ['PENDING', true, 'PENDING_PAYMENT', 'Chờ thanh toán'],
+    ['PROVISIONING', true, 'PENDING_PAYMENT', 'Đang khởi tạo'],
+    ['ACTIVE', true, 'ACTIVE', 'Đang hoạt động'],
+    ['CLOSING', true, 'ACTIVE', 'Đang đóng'],
+    ['CLOSED', true, 'ACTIVE', 'Đã đóng'],
+  ] as const)(
+    'shows %s from real tenant progress instead of ESTABLISHED',
+    async (tenantStatus, selected, initialSubscriptionStatus, label) => {
+      const item = registration({
+        status: 'ESTABLISHED',
+        approvedTenantId: TENANT_ID,
+        activation: { tenantId: TENANT_ID, tenantStatus, initialSubscriptionStatus },
+      });
+      if (!selected) item.requestedPlanVersion = null;
+      start('/association-registration', {
+        [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+          status: 200,
+          body: item,
+        }),
+        [`GET ${P}/api/platform/plans`]: () => ({ status: 200, body: [] }),
+        [`GET ${P}/api/association-registrations/mine/page`]: () => ({
+          status: 200,
+          body: { items: [item], page: 1, pageSize: 10, totalCount: 1, totalPages: 1 },
+        }),
+      });
+      expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(screen.queryByText('Đã duyệt')).not.toBeInTheDocument();
+    },
+  );
+
+  it('refreshes the detail from waiting payment to ACTIVE without granting IAM access locally', async () => {
+    let active = false;
+    const { user, server } = start(`/association-registration/${REGISTRATION_ID}`, {
+      [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+        status: 200,
+        body: registration({
+          status: 'ESTABLISHED',
+          approvedTenantId: TENANT_ID,
+          activation: {
+            tenantId: TENANT_ID,
+            tenantStatus: active ? 'ACTIVE' : 'PENDING',
+            initialSubscriptionStatus: active ? 'ACTIVE' : 'PENDING_PAYMENT',
+          },
+        }),
+      }),
+      [`GET ${P}/api/platform/plans`]: () => ({ status: 200, body: [] }),
+    });
+    expect(await screen.findByText('Chờ thanh toán')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Hóa đơn và thanh toán kỳ đầu' })).toBeInTheDocument();
+    active = true;
+    await user.click(screen.getByRole('button', { name: 'Tải lại' }));
+    expect(await screen.findByText('Đang hoạt động')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Hóa đơn và thanh toán kỳ đầu' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kiểm tra quyền truy cập' })).toBeInTheDocument();
+    expect(server.callsTo('GET /iam/api/accounts/me/permissions')).toHaveLength(0);
+  });
+
+  it('does not infer activation from an ESTABLISHED record when operational state is missing', async () => {
+    start('/association-registration', {
+      [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+        status: 200,
+        body: registration({ status: 'ESTABLISHED' }),
+      }),
+      [`GET ${P}/api/association-registrations/mine/page`]: () => ({
+        status: 200,
+        body: {
+          items: [registration({ status: 'ESTABLISHED' })],
+          page: 1,
+          pageSize: 10,
+          totalCount: 1,
+          totalPages: 1,
+        },
+      }),
+    });
+    expect(await screen.findByText('Chưa có trạng thái kích hoạt')).toBeInTheDocument();
+    expect(screen.queryByText('Đã duyệt')).not.toBeInTheDocument();
+  });
+});
+
+describe('Pending association account and inline plans', () => {
+  const planId = '44444444-4444-4444-8444-444444444444';
+  const versionId = '33333333-3333-4333-8333-333333333333';
+  const version = {
+    planVersionId: versionId,
+    planId,
+    versionNo: 1,
+    priceAmount: 500000,
+    billingPeriod: 'MONTHLY',
+    effectiveFrom: '2020-01-01T00:00:00Z',
+    effectiveTo: null,
+    createdAt: '2020-01-01T00:00:00Z',
+    features: [{ featureId: 'event', code: 'EVENT_ACCESS', name: 'Sự kiện', status: 'ACTIVE' }],
+    aiModels: [{ providerCode: 'LOCAL', modelCode: 'association-chat' }],
+    quotas: [
+      {
+        quotaId: 'events',
+        code: 'EVENTS_PER_MONTH',
+        name: 'Sự kiện mỗi tháng',
+        unit: 'sự kiện',
+        limitValue: 10,
+      },
+    ],
+  };
+  const plan = {
+    planId,
+    code: 'STANDARD',
+    name: 'Tiêu chuẩn',
+    description: 'Dành cho hiệp hội',
+    status: 'ACTIVE',
+    versions: [version],
+  };
+  function assigned(selected = false) {
+    return registration({
+      status: 'ESTABLISHED',
+      approvedTenantId: TENANT_ID,
+      contactPhone: '0901234567',
+      addressText: 'Hà Nội',
+      requestedPlanVersion: selected ? registration().requestedPlanVersion : null,
+      activation: {
+        tenantId: TENANT_ID,
+        tenantStatus: 'PENDING',
+        initialSubscriptionStatus: selected ? 'PENDING_PAYMENT' : null,
+      },
+    });
+  }
+  const onboarding: AccessContext = { status: 'onboarding', role: 'ASSOCIATION_ADMIN' };
+
+  it('opens the sole association with account controls, real plan benefits and direct selection; a failed selection can be retried', async () => {
+    let attempts = 0;
+    let selected = false;
+    const { user, server, router } = start(
+      '/association-registration',
+      {
+        [`GET ${P}/api/association-registrations/mine/page`]: () => ({
+          status: 200,
+          body: { items: [assigned()], page: 1, pageSize: 10, totalCount: 1, totalPages: 1 },
+        }),
+        [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+          status: 200,
+          body: assigned(selected),
+        }),
+        [`GET ${P}/api/platform/plans`]: () => ({ status: 200, body: [plan] }),
+        [`GET ${P}/api/platform/plans/${planId}`]: () => ({
+          status: 200,
+          body: { ...plan, createdAt: version.createdAt },
+        }),
+        [`POST ${P}/api/association-registrations/${REGISTRATION_ID}/select-plan`]: () => {
+          attempts += 1;
+          if (attempts === 1) return platformProblem(409);
+          selected = true;
+          return { status: 200, body: { subscriptionId: 'initial-subscription' } };
+        },
+        [`GET ${P}/api/association-registrations/${REGISTRATION_ID}/initial-billing/invoice`]:
+          () => ({ status: 200, body: initialInvoice() }),
+      },
+      onboarding,
+    );
+    const choose = await screen.findByRole('button', { name: 'Chọn gói Tiêu chuẩn 1' });
+    expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Tài khoản' })).getByRole('link', {
+        name: /Nguyễn Văn An/,
+      }),
+    ).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('region', { name: 'Thông tin hiệp hội' })).toHaveTextContent(
+      'lienhe@example.com',
+    );
+    expect(screen.getByRole('region', { name: 'Thông tin hiệp hội' })).toHaveTextContent(
+      'owner@example.com',
+    );
+    expect(screen.getByRole('region', { name: 'Thông tin hiệp hội' })).toHaveTextContent('Hà Nội');
+    expect(screen.getByText('Sự kiện')).toBeInTheDocument();
+    expect(screen.getByText('Sự kiện mỗi tháng: 10 sự kiện')).toBeInTheDocument();
+    const detailsButton = screen.getByRole('button', { name: 'Xem chi tiết gói' });
+    await user.click(detailsButton);
+    const dialog = await screen.findByRole('dialog', { name: 'Chi tiết gói Tiêu chuẩn' });
+    expect(await within(dialog).findByText('association-chat')).toBeInTheDocument();
+    expect(within(dialog).getByText('Sự kiện mỗi tháng: 10 sự kiện')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/association-registration');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(detailsButton).toHaveFocus();
+    expect(screen.getByText('association-chat')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      server.callsTo(`POST ${P}/api/association-registrations/${REGISTRATION_ID}/select-plan`),
+    ).toHaveLength(0);
+    await user.click(choose);
+    await waitFor(() => expect(attempts).toBe(1));
+    await waitFor(() => expect(choose).not.toBeDisabled());
+    expect(router.state.location.pathname).toBe('/association-registration');
+    await user.click(choose);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        `/association-registration/${REGISTRATION_ID}/payment`,
+      ),
+    );
+    expect(
+      server
+        .callsTo(`POST ${P}/api/association-registrations/${REGISTRATION_ID}/select-plan`)
+        .map((request) => request.body),
+    ).toEqual([{ planVersionId: versionId }, { planVersionId: versionId }]);
+    expect(server.callsTo(`POST ${P}/api/tenants/${TENANT_ID}/activate`)).toHaveLength(0);
+  });
+
+  it('lets a pending administrator sign out without buying a plan', async () => {
+    const { user, server, router } = start(
+      '/association-registration',
+      {
+        [`GET ${P}/api/association-registrations/mine/page`]: () => ({
+          status: 200,
+          body: { items: [assigned()], page: 1, pageSize: 10, totalCount: 1, totalPages: 1 },
+        }),
+        [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+          status: 200,
+          body: assigned(),
+        }),
+        [`GET ${P}/api/platform/plans`]: () => ({ status: 200, body: [] }),
+      },
+      onboarding,
+    );
+    await screen.findByText('Chưa có gói đang mở đăng ký');
+    await user.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(server.callsTo('POST /iam/api/auth/logout')).toHaveLength(1);
+    expect(
+      server.callsTo(`POST ${P}/api/association-registrations/${REGISTRATION_ID}/select-plan`),
+    ).toHaveLength(0);
+  });
+
+  it('does not offer an expired version returned by plan details', async () => {
+    start(
+      `/association-registration/${REGISTRATION_ID}`,
+      {
+        [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+          status: 200,
+          body: assigned(),
+        }),
+        [`GET ${P}/api/platform/plans`]: () => ({ status: 200, body: [plan] }),
+        [`GET ${P}/api/platform/plans/${planId}`]: () => ({
+          status: 200,
+          body: { ...plan, versions: [{ ...version, effectiveTo: '2020-02-01T00:00:00Z' }] },
+        }),
+      },
+      onboarding,
+    );
+    expect(await screen.findByText('Gói chưa có phiên bản đang mở đăng ký.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chọn gói Tiêu chuẩn 1' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Package detail account controls', () => {
+  it('shows the complete package and logout on its existing detail route', async () => {
+    const plan = registration().requestedPlanVersion;
+    if (!plan) throw new Error('Plan fixture is required');
+    const { user, server, router } = start(
+      `/platform-plans/${plan.planId}`,
+      {
+        [`GET ${P}/api/platform/plans/${plan.planId}`]: () => ({
+          status: 200,
+          body: {
+            planId: plan.planId,
+            code: plan.planCode,
+            name: plan.planName,
+            description: 'Gói cho hiệp hội',
+            status: 'ACTIVE',
+            createdAt: plan.effectiveFrom,
+            versions: [
+              {
+                ...plan,
+                createdAt: plan.effectiveFrom,
+                features: [
+                  {
+                    featureId: 'survey',
+                    code: 'SURVEY_ACCESS',
+                    name: 'Khảo sát hội viên',
+                    status: 'ACTIVE',
+                  },
+                ],
+                quotas: [
+                  {
+                    quotaId: 'members',
+                    code: 'ACTIVE_MEMBERS',
+                    name: 'Hội viên ACTIVE',
+                    unit: 'hội viên',
+                    limitValue: 100,
+                  },
+                ],
+                aiModels: [{ providerCode: 'LOCAL', modelCode: 'tenant-chat' }],
+              },
+            ],
+          },
+        }),
+      },
+      { status: 'onboarding', role: 'ASSOCIATION_ADMIN' },
+    );
+    expect(await screen.findByText('Khảo sát hội viên')).toBeInTheDocument();
+    expect(screen.getByText('Hội viên ACTIVE: 100 hội viên')).toBeInTheDocument();
+    expect(screen.getByText('tenant-chat')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Tài khoản' })).getByRole('link', {
+        name: /Nguyễn Văn An/,
+      }),
+    ).toHaveAttribute('href', '/account');
+    await user.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(server.callsTo('POST /iam/api/auth/logout')).toHaveLength(1);
+  });
+});
+
+describe('Consistent pending administrator sidebar', () => {
+  it('keeps the same association sidebar when navigating to personal settings and back', async () => {
+    const item = registration({
+      status: 'ESTABLISHED',
+      approvedTenantId: TENANT_ID,
+      requestedPlanVersion: null,
+      activation: { tenantId: TENANT_ID, tenantStatus: 'PENDING', initialSubscriptionStatus: null },
+    });
+    const { user, router } = start(
+      '/association-registration',
+      {
+        [`GET ${P}/api/association-registrations/mine/page`]: () => ({
+          status: 200,
+          body: { items: [item], page: 1, pageSize: 10, totalCount: 1, totalPages: 1 },
+        }),
+        [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+          status: 200,
+          body: item,
+        }),
+        [`GET ${P}/api/platform/plans`]: () => ({ status: 200, body: [] }),
+      },
+      { status: 'onboarding', role: 'ASSOCIATION_ADMIN' },
+    );
+    await screen.findByText('Chưa có gói đang mở đăng ký');
+    expect(
+      screen.getByRole('complementary', { name: 'Thanh bên Quản trị hiệp hội' }),
+    ).toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Tài khoản' })).getByRole('link', {
+        name: /Nguyễn Văn An/,
+      }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+    expect(
+      screen.getByRole('complementary', { name: 'Thanh bên Quản trị hiệp hội' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Hiệp hội' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/association-registration'));
+    expect(await screen.findByText('Chưa có gói đang mở đăng ký')).toBeInTheDocument();
   });
 });

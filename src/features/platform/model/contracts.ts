@@ -3,17 +3,14 @@
 // Platform keeps optimistic concurrency server-side: mutations carry no version and a concurrent
 // change answers 409 (reload, then let the user decide).
 
-export type AssociationRegistrationStatus =
-  'DRAFT' | 'SUBMITTED' | 'UNDER_REVIEW' | 'NEED_MORE_INFO' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
-export type InformationRequestStatus = 'OPEN' | 'RESPONDED' | 'CLOSED' | 'CANCELLED';
-export type BillingPeriod = 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+export type AssociationRegistrationStatus = 'PENDING_CREATION' | 'ESTABLISHED';
+export type BillingPeriod = 'MONTHLY' | 'YEARLY';
 export type CatalogStatus = 'ACTIVE' | 'INACTIVE';
 export type TenantStatus = 'PENDING' | 'PROVISIONING' | 'ACTIVE' | 'CLOSING' | 'CLOSED';
 export type TenantSubscriptionStatus =
   'PENDING_PAYMENT' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELLED' | 'EXPIRED';
 export type SubscriptionOperation = 'INITIAL' | 'RENEW' | 'CHANGE_PLAN';
 export type SupportRequestStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'CANCELLED';
-export type TenantSettingValueType = 'STRING' | 'BOOLEAN' | 'NUMBER' | 'JSON';
 
 export interface PagedResponse<T> {
   items: T[];
@@ -177,38 +174,23 @@ export interface RequestedPlanVersion {
   effectiveTo: string | null;
 }
 
-export interface RegistrationDocument {
-  associationRegistrationDocumentId: string;
-  documentType: string;
-  fileName: string;
-  objectKey: string;
-  mimeType: string | null;
-  checksum: string | null;
-  uploadedByAccountId: string;
-  createdAt: string;
-}
-
-export interface RegistrationInformationRequest {
-  informationRequestId: string;
-  requestedByAccountId: string;
-  requestMessage: string;
-  status: InformationRequestStatus;
-  requestedAt: string;
-  respondedAt: string | null;
-  responseMessage: string | null;
-  closedAt: string | null;
-}
-
 export interface RegistrationHistory {
   associationRegistrationHistoryId: string;
-  fromStatus: AssociationRegistrationStatus | null;
-  toStatus: AssociationRegistrationStatus;
+  fromStatus: string | null;
+  toStatus: string;
   reason: string | null;
   changedByAccountId: string | null;
   changedAt: string;
 }
 
+export interface AssociationActivation {
+  tenantId: string;
+  tenantStatus: TenantStatus;
+  initialSubscriptionStatus: TenantSubscriptionStatus | null;
+}
+
 export interface AssociationRegistration {
+  activation: AssociationActivation | null;
   associationRegistrationId: string;
   submittedByAccountId: string;
   legalName: string;
@@ -221,26 +203,22 @@ export interface AssociationRegistration {
   requestedPlanVersion: RequestedPlanVersion | null;
   status: AssociationRegistrationStatus;
   approvedTenantId: string | null;
-  submittedAt: string | null;
-  reviewedAt: string | null;
-  reviewedByAccountId: string | null;
-  rejectionReason: string | null;
+  establishedAt: string | null;
+  establishedByAccountId: string | null;
   createdAt: string;
   updatedAt: string;
   version: number;
-  documents: RegistrationDocument[];
-  informationRequests: RegistrationInformationRequest[];
   history: RegistrationHistory[];
 }
 
 export interface AssociationRegistrationListItem {
+  activation: AssociationActivation | null;
   associationRegistrationId: string;
   submittedByAccountId: string;
   legalName: string;
   shortName: string | null;
   status: AssociationRegistrationStatus;
   requestedPlanVersion: RequestedPlanVersion | null;
-  submittedAt: string | null;
   createdAt: string;
   updatedAt: string;
   version: number;
@@ -428,14 +406,6 @@ export interface TenantUsage {
   capturedAt: string;
 }
 
-export interface TenantSetting {
-  tenantSettingId: string;
-  settingKey: string;
-  settingValue: string;
-  valueType: TenantSettingValueType;
-  updatedAt: string;
-}
-
 // ---- Support ----
 
 export interface SupportAccessGrant {
@@ -473,8 +443,4 @@ export interface SupportRequestListItem {
 }
 
 /** Scope codes accepted by `POST …/access-grants` (SupportAccessScopes). */
-export const SUPPORT_ACCESS_SCOPES = [
-  'TENANT_PROFILE_READ',
-  'TENANT_SETTINGS_READ',
-  'TENANT_SUPPORT_DIAGNOSTICS',
-] as const;
+export const SUPPORT_ACCESS_SCOPES = ['TENANT_PROFILE_READ', 'TENANT_SUPPORT_DIAGNOSTICS'] as const;

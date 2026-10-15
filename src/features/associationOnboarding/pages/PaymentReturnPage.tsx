@@ -14,10 +14,13 @@ const loadRegistrations = (signal: AbortSignal) => platformApi.myRegistrations(F
  */
 export function PaymentReturnPage() {
   const registrations = useAsyncResource(loadRegistrations);
-  const approved = registrations.data?.items.filter((item) => item.status === 'APPROVED') ?? [];
+  const assigned =
+    registrations.data?.items.filter(
+      (item) => item.status === 'ESTABLISHED' && item.requestedPlanVersion !== null,
+    ) ?? [];
 
-  if (registrations.data && approved.length === 1 && approved[0]) {
-    return <Navigate to={onboardingPaths.payment(approved[0].associationRegistrationId)} replace />;
+  if (registrations.data && assigned.length === 1 && assigned[0]) {
+    return <Navigate to={onboardingPaths.payment(assigned[0].associationRegistrationId)} replace />;
   }
 
   return (
@@ -35,18 +38,18 @@ export function PaymentReturnPage() {
           />
         ) : !registrations.data ? (
           <LoadingBlock />
-        ) : approved.length === 0 ? (
+        ) : assigned.length === 0 ? (
           <div className="flex flex-col items-start gap-3 p-5">
             <p className="text-body text-fg-secondary">
-              Không có hồ sơ đã duyệt nào đang chờ thanh toán.
+              Chưa có hiệp hội đã chọn gói để kiểm tra thanh toán kỳ đầu.
             </p>
             <Link to={onboardingPaths.registrations} className={buttonClassName('outline')}>
-              Về hồ sơ đăng ký
+              Về hiệp hội được cấp
             </Link>
           </div>
         ) : (
           <ul className="divide-y divide-border">
-            {approved.map((item) => (
+            {assigned.map((item) => (
               <li
                 key={item.associationRegistrationId}
                 className="flex items-center justify-between gap-3 px-5 py-4"

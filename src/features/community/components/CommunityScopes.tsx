@@ -21,6 +21,7 @@ import {
   type AssociationDirectoryItem,
   type MembershipStatus,
 } from '../api/lookupApi';
+import { usePortalTenant } from '@/core/tenantSite';
 import { communityErrorMessage } from '../model/communityErrors';
 import {
   associationName,
@@ -180,6 +181,8 @@ export function BusinessCommunityScope() {
     [companyId],
   );
   const associations = useAsyncResource(loader);
+  // An association portal (subdomain) preselects its association until the user picks another in this tab.
+  const portal = usePortalTenant();
   const [selected, setSelected] = useState<string | null>(() => tabSessionStore.get(SELECTION_KEY));
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -187,7 +190,9 @@ export function BusinessCommunityScope() {
   const value = useMemo(() => {
     const list = associations.data ?? [];
     const current =
-      list.find((item) => item.tenantId.toLowerCase() === selected?.toLowerCase()) ?? list[0];
+      list.find((item) => item.tenantId.toLowerCase() === selected?.toLowerCase()) ??
+      list.find((item) => item.tenantId.toLowerCase() === portal?.tenantId.toLowerCase()) ??
+      list[0];
     if (!companyId || !current) return null;
     return {
       companyId,
@@ -198,7 +203,7 @@ export function BusinessCommunityScope() {
         setSelected(tenantId);
       },
     };
-  }, [associations.data, companyId, selected]);
+  }, [associations.data, companyId, selected, portal]);
 
   if (associations.status === 'error' && !associations.data) {
     return (

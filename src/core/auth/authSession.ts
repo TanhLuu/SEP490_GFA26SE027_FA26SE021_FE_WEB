@@ -1,7 +1,9 @@
 import type { AuthBridge } from '@/core/api';
 import { isAppError } from '@/core/errors';
+import { stopAllHubs } from '@/core/realtime';
 import {
   accessContextFromEffectivePermissions,
+  accessContextWithOnboarding,
   UNRESOLVED_ACCESS,
   type AccessContextResolver,
 } from './accessContext';
@@ -33,6 +35,7 @@ function toAccount(dto: AccountProfileDto): AuthAccount {
     status: dto.status,
     emailVerifiedAt: dto.emailVerifiedAt,
     createdAt: dto.createdAt,
+    onboardingRole: dto.onboardingRole ?? null,
   };
 }
 
@@ -114,7 +117,7 @@ export class AuthSession implements AuthBridge {
 
   private async loadAccountContext(): Promise<void> {
     const profile = await this.api.getMyProfile();
-    const accessContext = await this.resolveAccessContext();
+    const accessContext = accessContextWithOnboarding(await this.resolveAccessContext(), profile);
     this.update({
       status: 'authenticated',
       account: toAccount(profile),
@@ -132,9 +135,14 @@ export class AuthSession implements AuthBridge {
   async refreshAccessContext(): Promise<AccessContext> {
     if (this.snapshot.status !== 'authenticated') return UNRESOLVED_ACCESS;
     const accountId = this.snapshot.account?.id;
-    const accessContext = await this.resolveAccessContext();
-    if (this.snapshot.status === 'authenticated' && this.snapshot.account?.id === accountId) {
-      this.update({ accessContext });
+    const profile = await this.api.getMyProfile();
+    const accessContext = accessContextWithOnboarding(await this.resolveAccessContext(), profile);
+    if (
+      this.snapshot.status === 'authenticated' &&
+      this.snapshot.account?.id === accountId &&
+      profile.accountId === accountId
+    ) {
+      this.update({ accessContext, account: toAccount(profile) });
     }
     return this.snapshot.accessContext;
   }
@@ -195,6 +203,8 @@ export class AuthSession implements AuthBridge {
   private clearLocal(reason: SignedOutReason | null): void {
     this.tokens.clear();
     this.refreshInFlight = null;
+    // Realtime connections must not outlive the signed-in identity.
+    void stopAllHubs();
     this.update({ ...SIGNED_OUT, signedOutReason: reason });
   }
 

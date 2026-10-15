@@ -11,6 +11,7 @@ import {
   StatusBadge,
 } from '@/shared/ui';
 import { PlanVersionPrice } from '../components/PlanVersionSummary';
+import { PlanVersionBenefits } from '../components/PlanVersionBenefits';
 import { onboardingPaths } from '../onboardingPaths';
 
 function isSelectable(version: PlanVersionDetail, now = Date.now()): boolean {
@@ -34,39 +35,7 @@ function VersionCard({ version }: { version: PlanVersionDetail }) {
       }
     >
       <PlanVersionPrice version={version} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <div>
-          <h3 className="text-body font-semibold text-fg">Tính năng</h3>
-          {version.features.length === 0 ? (
-            <p className="mt-1 text-body text-fg-secondary">Phiên bản không khai báo tính năng.</p>
-          ) : (
-            <ul className="mt-2 flex flex-col gap-1.5">
-              {version.features.map((feature) => (
-                <li key={feature.featureId} className="flex items-center justify-between gap-3">
-                  <span className="text-body text-fg">{feature.name}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
-          <h3 className="text-body font-semibold text-fg">Hạn mức</h3>
-          {version.quotas.length === 0 ? (
-            <p className="mt-1 text-body text-fg-secondary">Phiên bản không khai báo hạn mức.</p>
-          ) : (
-            <ul className="mt-2 flex flex-col gap-1.5">
-              {version.quotas.map((quota) => (
-                <li key={quota.quotaId} className="flex items-center justify-between gap-3">
-                  <span className="text-body text-fg">{quota.name}</span>
-                  <span className="text-body font-medium text-fg">
-                    {quota.limitValue.toLocaleString('vi-VN')} {quota.unit}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+      <PlanVersionBenefits version={version} />
       {selectable ? (
         <div>
           <Link to={onboardingPaths.registrations} className={buttonClassName('primary')}>

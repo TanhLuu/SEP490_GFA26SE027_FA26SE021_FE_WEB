@@ -14,4 +14,5 @@ export const insightsPaths = {
 export const adminInsightsPaths = {
   home: '/admin/insights',
   audit: '/admin/insights/audit',
+  engagement: '/admin/insights/engagement',
 } as const;

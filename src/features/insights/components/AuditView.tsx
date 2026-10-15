@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -8,18 +8,16 @@ import {
   DataTable,
   EmptyBlock,
   ErrorBlock,
+  Icon,
   LoadingBlock,
   Pagination,
   Panel,
-  SelectField,
   StatusBadge,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { readAuditActorNames, type AuditActorName } from '../api/auditActorsApi';
 import { insightsApi } from '../api/insightsApi';
 import {
-  AUDIT_CATEGORIES,
-  AUDIT_RESULTS,
   type AuditCategory,
   type AuditEvent,
   type AuditFilter,
@@ -27,7 +25,9 @@ import {
   type InsightsScope,
 } from '../model/contracts';
 import { defaultPeriodDays, insightsErrorMessage, toPeriod } from '../model/insightsModel';
-import { DateRangeFields, ExportRequests } from './InsightsUi';
+import { AuditDetailModal } from './AuditDetailModal';
+import { AuditFilterBar, type AuditDraft } from './AuditFilterBar';
+import { ExportRequests } from './InsightsUi';
 
 const CATEGORY_LABELS: Record<AuditCategory, string> = {
   SECURITY: 'Bảo mật',
@@ -70,14 +70,7 @@ const RESOURCE_LABELS: Record<string, string> = {
 
 const PAGE_SIZE = 50;
 
-interface Draft {
-  from: string;
-  to: string;
-  category: string;
-  result: string;
-}
-
-const initialDraft = (): Draft => ({
+const initialDraft = (): AuditDraft => ({
   ...defaultPeriodDays(7),
   category: '',
   result: '',
@@ -85,8 +78,9 @@ const initialDraft = (): Draft => ({
 
 /** User-facing filters are applied server-side; technical identifiers remain in event details. */
 export function AuditView({ scope, canExport }: { scope: InsightsScope; canExport: boolean }) {
-  const [draft, setDraft] = useState<Draft>(initialDraft);
-  const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
+  const [selectedEvent, setSelectedEvent] = useState<AuditEvent | null>(null);
+  const [draft, setDraft] = useState<AuditDraft>(initialDraft);
+  const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<AuditFilter | null>(
     () => buildFilter(initialDraft()).filter,
   );
@@ -149,65 +143,44 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
     actorNames.reload();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const built = buildFilter(draft);
-    setErrors(built.errors);
-    if (built.filter) setFilter(built.filter);
+  function handleApplyFilter(newDraft: AuditDraft) {
+    setDraft(newDraft);
+    const built = buildFilter(newDraft);
+    if (built.filter) setFilter({ ...built.filter, search: searchQuery.trim() || null });
+  }
+
+  function handleReset() {
+    const reset = initialDraft();
+    setDraft(reset);
+    setSearchQuery('');
+    setFilter(buildFilter(reset).filter);
   }
 
   const page = events.data;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilter((current) => {
+        const search = searchQuery.trim() || null;
+        return current && current.search !== search ? { ...current, search, page: 1 } : current;
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   return (
     <div className="flex flex-col gap-6">
-      <Panel title="Bộ lọc">
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <DateRangeFields
-            from={draft.from}
-            to={draft.to}
-            error={errors.to}
-            onChange={(range) => {
-              setDraft((current) => ({ ...current, ...range }));
-              setErrors({});
-            }}
-          />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Loại hoạt động"
-              value={draft.category}
-              placeholder="Tất cả loại hoạt động"
-              options={AUDIT_CATEGORIES.map((value) => ({ value, label: CATEGORY_LABELS[value] }))}
-              onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-            />
-            <SelectField
-              label="Kết quả"
-              value={draft.result}
-              placeholder="Tất cả kết quả"
-              options={AUDIT_RESULTS.map((value) => ({ value, label: RESULT_LABELS[value] }))}
-              onChange={(e) => setDraft({ ...draft, result: e.target.value })}
-            />
-          </div>
-          <p className="text-caption text-fg-muted">
-            Chọn “Áp dụng bộ lọc” để cập nhật danh sách. Mặc định hiển thị 7 ngày gần đây.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" variant="outline">
-              Áp dụng bộ lọc
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                const reset = initialDraft();
-                setDraft(reset);
-                setErrors({});
-                setFilter(buildFilter(reset).filter);
-              }}
-            >
-              Xóa bộ lọc
-            </Button>
-          </div>
-        </form>
-      </Panel>
+      <AuditFilterBar
+        draft={draft}
+        onApplyFilter={handleApplyFilter}
+        onReset={handleReset}
+        onReload={reloadAudit}
+        isLoading={events.status === 'loading'}
+        totalCount={page?.total}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+      />
+
       <Panel
         flush
         title="Hoạt động đã ghi nhận"
@@ -222,18 +195,6 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
           </Button>
         }
       >
-        {filter ? (
-          <p className="px-5 py-3 text-caption text-fg-secondary">
-            Bộ lọc đang áp dụng:{' '}
-            {new Date(filter.start).toLocaleDateString('vi-VN', { timeZone: 'UTC' })}
-            {' – '}
-            {new Date(Date.parse(filter.end) - 1).toLocaleDateString('vi-VN', { timeZone: 'UTC' })}
-            {' · '}
-            {filter.category ? CATEGORY_LABELS[filter.category] : 'Tất cả loại hoạt động'}
-            {' · '}
-            {filter.result ? RESULT_LABELS[filter.result] : 'Tất cả kết quả'}
-          </p>
-        ) : null}
         {scope.type === 'admin' && page?.synchronization ? (
           <div className="px-5 py-3" role="status">
             {page.synchronization.status === 'UPDATED' ? (
@@ -276,10 +237,13 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                   header: 'Hành động',
                   cell: (row) => (
                     <div>
-                      <p className="font-semibold">{ACTION_LABELS[row.action] ?? row.action}</p>
+                      <p className="font-semibold text-fg">
+                        {ACTION_LABELS[row.action] ?? row.action}
+                      </p>
                       <p className="text-caption text-fg-secondary">
                         {CATEGORY_LABELS[row.category] ?? row.category} ·{' '}
                         {RESOURCE_LABELS[row.resourceType] ?? row.resourceType}
+                        {row.ipAddress ? ` · IP ${row.ipAddress}` : ''}
                       </p>
                     </div>
                   ),
@@ -299,41 +263,16 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                   ),
                 },
                 {
-                  header: 'Chi tiết',
-                  hideOnMobile: true,
+                  header: 'Thao tác',
                   cell: (row) => (
-                    <div className="flex flex-col gap-1">
-                      <details>
-                        <summary className="cursor-pointer text-caption text-primary">
-                          Xem chi tiết
-                        </summary>
-                        <dl className="max-w-md break-all text-caption text-fg-secondary">
-                          <dt>Phạm vi</dt>
-                          <dd>{row.tenantId ? `Hiệp hội · ${row.tenantId}` : 'Nền tảng'}</dd>
-                          <dt>Mã hành động</dt>
-                          <dd>{row.action}</dd>
-                          <dt>Mã tài nguyên</dt>
-                          <dd>{row.resourceId ?? 'Không ghi nhận'}</dd>
-                          <dt>Mã người thực hiện</dt>
-                          <dd>{row.actorId ?? 'Không ghi nhận'}</dd>
-                          <dt>Mã tương quan</dt>
-                          <dd>{row.correlationId ?? 'Dịch vụ nguồn không ghi mã'}</dd>
-                          <dt>Đồng bộ vào nhật ký</dt>
-                          <dd>{formatDateTime(row.ingestedAt) ?? '—'}</dd>
-                        </dl>
-                      </details>
-                      {row.metadata ? (
-                        <details>
-                          <summary className="cursor-pointer text-caption">Dữ liệu bổ sung</summary>
-                          <pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-all text-caption">
-                            {row.metadata}
-                          </pre>
-                        </details>
-                      ) : null}
-                      {row.ipAddress ? (
-                        <span className="text-caption text-fg-muted">IP {row.ipAddress}</span>
-                      ) : null}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEvent(row)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-fg shadow-2xs hover:border-primary hover:text-primary hover:bg-subtle/60 active:scale-[0.98] transition-all cursor-pointer"
+                    >
+                      <Icon name="compass" className="h-3.5 w-3.5 text-primary" />
+                      <span>Xem chi tiết</span>
+                    </button>
                   ),
                 },
               ]}
@@ -359,22 +298,43 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
             scope={scope}
             kind="audit"
             label="Yêu cầu xuất CSV"
-            queue={(signal) => insightsApi.queueAuditExport(scope, filter, signal)}
+            queue={(signal) =>
+              insightsApi.queueAuditExport(
+                scope,
+                {
+                  ...filter,
+                  search: searchQuery.trim() || null,
+                },
+                signal,
+              )
+            }
           />
         </Panel>
       ) : null}
       {events.status === 'error' && events.data ? (
         <Alert tone="danger">{insightsErrorMessage(events.error)}</Alert>
       ) : null}
+
+      <AuditDetailModal
+        event={selectedEvent}
+        onClose={() => setSelectedEvent(null)}
+        actorLabel={actorLabel}
+        categoryLabels={CATEGORY_LABELS}
+        resultLabels={RESULT_LABELS}
+        resultTones={RESULT_TONE}
+        actionLabels={ACTION_LABELS}
+        actorLabels={ACTOR_LABELS}
+        resourceLabels={RESOURCE_LABELS}
+      />
     </div>
   );
 }
 
-function buildFilter(draft: Draft): {
+function buildFilter(draft: AuditDraft): {
   filter: AuditFilter | null;
-  errors: Partial<Record<keyof Draft, string>>;
+  errors: Partial<Record<keyof AuditDraft, string>>;
 } {
-  const errors: Partial<Record<keyof Draft, string>> = {};
+  const errors: Partial<Record<keyof AuditDraft, string>> = {};
   const period = toPeriod(draft.from, draft.to);
   if (!period)
     errors.to =
@@ -392,6 +352,7 @@ function buildFilter(draft: Draft): {
       actorId: null,
       result: (draft.result || null) as AuditResult | null,
       correlationId: null,
+      search: null,
       page: 1,
       size: PAGE_SIZE,
     },

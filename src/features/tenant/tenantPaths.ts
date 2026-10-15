@@ -2,7 +2,6 @@
 export const tenantPaths = {
   home: '/association',
   profile: '/association/profile',
-  branding: '/association/branding',
   settings: '/association/settings',
   subscription: '/association/subscription',
   subscriptionDetail: (id: string) => `/association/subscription/${encodeURIComponent(id)}`,

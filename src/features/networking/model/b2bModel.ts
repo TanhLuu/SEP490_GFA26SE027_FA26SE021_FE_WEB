@@ -9,15 +9,10 @@ import type {
   NeedStatus,
   NeedType,
   NeedVisibility,
-  OpportunitySourceType,
-  OpportunityStatus,
-  OpportunityVisibility,
   OutcomeResponse,
   OutcomeType,
-  RequirementType,
   ConnectionSourceType,
   IntroductionStatus,
-  InvitationStatus,
 } from './contracts';
 
 export interface Label {
@@ -27,14 +22,7 @@ export interface Label {
 
 const unknown = (value: string): Label => ({ label: value, tone: 'neutral' });
 
-export const NEED_TYPE_LABELS: Record<NeedType, string> = {
-  BUY: 'Cần mua',
-  FIND_PARTNER: 'Tìm đối tác',
-  FIND_SUPPLIER: 'Tìm nhà cung cấp',
-  DISTRIBUTION: 'Phân phối',
-  SERVICE: 'Dịch vụ',
-  OTHER: 'Khác',
-};
+export const NEED_TYPE_LABELS: Record<NeedType, string> = { BUY: 'Muốn mua', SELL: 'Muốn bán' };
 
 export const NEED_VISIBILITY_LABELS: Record<NeedVisibility, string> = {
   PRIVATE: 'Riêng tư (chỉ doanh nghiệp)',
@@ -51,45 +39,6 @@ const NEED_STATUS: Record<NeedStatus, Label> = {
   EXPIRED: { label: 'Hết hạn', tone: 'danger' },
 };
 export const needStatus = (value: string) => NEED_STATUS[value as NeedStatus] ?? unknown(value);
-
-export const SOURCE_TYPE_LABELS: Record<OpportunitySourceType, string> = {
-  EXTERNAL_BUYER: 'Người mua bên ngoài',
-  TRADE_FAIR: 'Hội chợ thương mại',
-  PARTNER_ORG: 'Tổ chức đối tác',
-  OTHER: 'Khác',
-};
-
-export const OPPORTUNITY_VISIBILITY_LABELS: Record<OpportunityVisibility, string> = {
-  INVITED_ONLY: 'Chỉ doanh nghiệp được mời',
-  MEMBERS_ONLY: 'Hội viên của hiệp hội',
-};
-
-const OPPORTUNITY_STATUS: Record<OpportunityStatus, Label> = {
-  DRAFT: { label: 'Bản nháp', tone: 'neutral' },
-  OPEN: { label: 'Đang mở', tone: 'success' },
-  CLOSED: { label: 'Đã đóng', tone: 'info' },
-  CANCELLED: { label: 'Đã hủy', tone: 'danger' },
-  EXPIRED: { label: 'Hết hạn', tone: 'warning' },
-};
-export const opportunityStatus = (value: string) =>
-  OPPORTUNITY_STATUS[value as OpportunityStatus] ?? unknown(value);
-
-export const REQUIREMENT_TYPE_LABELS: Record<RequirementType, string> = {
-  INDUSTRY: 'Ngành nghề',
-  CAPABILITY: 'Năng lực',
-  MARKET: 'Thị trường',
-  CERTIFICATION: 'Chứng nhận',
-  OTHER: 'Khác',
-};
-
-const INVITATION_STATUS: Record<InvitationStatus, Label> = {
-  PENDING: { label: 'Chờ phản hồi', tone: 'info' },
-  ACCEPTED: { label: 'Đã nhận lời', tone: 'success' },
-  DECLINED: { label: 'Đã từ chối', tone: 'neutral' },
-  CANCELLED: { label: 'Đã hủy', tone: 'danger' },
-};
-export const invitationStatus = (value: string) =>
-  INVITATION_STATUS[value as InvitationStatus] ?? unknown(value);
 
 const INTRODUCTION_STATUS: Record<IntroductionStatus, Label> = {
   PROPOSED: { label: 'Đề xuất', tone: 'neutral' },
@@ -112,8 +61,7 @@ export const connectionStatus = (value: string) =>
   CONNECTION_STATUS[value as ConnectionStatus] ?? unknown(value);
 
 export const CONNECTION_SOURCE_LABELS: Record<ConnectionSourceType, string> = {
-  BUSINESS_NEED: 'Từ nhu cầu kinh doanh',
-  TRADE_OPPORTUNITY: 'Từ cơ hội giao thương',
+  BUSINESS_NEED: 'Từ bài đăng B2B',
   INTRODUCTION: 'Từ lời giới thiệu',
   EVENT: 'Từ sự kiện',
   DIRECT: 'Kết nối trực tiếp',
@@ -184,7 +132,7 @@ const CODE_MESSAGES: Record<string, string> = {
     'Doanh nghiệp chưa ở trạng thái hoạt động trên mạng lưới giao thương.',
   B2B_PERMISSION_REQUIRED: 'Tài khoản chưa được cấp quyền quản lý giao thương của hiệp hội.',
   ASSOCIATION_TENANT_ACTOR_REQUIRED: 'Thao tác chỉ dành cho quản trị/nhân sự của chính hiệp hội.',
-  NEED_VERSION_CONFLICT: 'Nhu cầu vừa được cập nhật ở nơi khác. Dữ liệu mới nhất đã được tải lại.',
+  NEED_VERSION_CONFLICT: 'Bài đăng vừa được cập nhật ở nơi khác. Dữ liệu mới nhất đã được tải lại.',
   CONNECTION_VERSION_CONFLICT: 'Kết nối vừa thay đổi. Dữ liệu mới nhất đã được tải lại.',
   MEETING_VERSION_CONFLICT: 'Lịch hẹn vừa thay đổi. Dữ liệu mới nhất đã được tải lại.',
   CONNECTION_STATE_CONFLICT: 'Trạng thái kết nối không cho phép thao tác này.',
@@ -206,11 +154,25 @@ const CODE_MESSAGES: Record<string, string> = {
     'Chọn ít nhất một hiệp hội mà doanh nghiệp đang là hội viên cho phạm vi hiển thị này.',
   INVALID_NEED_VALIDITY_WINDOW:
     'Thời hạn hiệu lực không hợp lệ (ngày kết thúc phải sau ngày bắt đầu).',
-  NEED_VALIDITY_ELAPSED: 'Nhu cầu đã quá thời hạn hiệu lực.',
-  OPPORTUNITY_TERMINAL_STATE: 'Cơ hội đã kết thúc, không thể thay đổi.',
-  INVALID_OPPORTUNITY_TRANSITION: 'Trạng thái cơ hội không cho phép thao tác này.',
-  INVITED_COMPANY_REQUIRED: 'Chọn doanh nghiệp cần mời.',
-  AI_B2B_MATCHING_CONTRACT_REQUIRED: 'Gợi ý bằng AI chưa khả dụng.',
+  NEED_VALIDITY_ELAPSED: 'Bài đăng đã quá thời hạn hiệu lực.',
+  AI_MATCHING_NOT_CONFIGURED: 'Gợi ý đối tác bằng AI chưa được cấu hình trên hệ thống.',
+  AI_MATCHING_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
+  AI_MATCHING_TIMEOUT: 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.',
+  AI_MATCHING_INVALID_RESPONSE: 'Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại.',
+  PRIVATE_NEED_AI_MATCHING_DENIED: 'Bài đăng riêng tư không dùng được gợi ý đối tác.',
+  MATCHING_NEED_NOT_EFFECTIVE: 'Chỉ gợi ý cho bài đăng đang hiển thị và còn hiệu lực.',
+  MATCHING_NEED_TENANT_SCOPE_REQUIRED:
+    'Bài đăng chưa được hiển thị trong hiệp hội này hoặc doanh nghiệp không còn là hội viên.',
+  MEMBERSHIP_BENEFIT_LIMIT_REACHED:
+    'Đã hết hạn mức của gói hội viên. Liên hệ hiệp hội để nâng cấp hoặc gia hạn.',
+  MEMBERSHIP_BENEFIT_NOT_INCLUDED: 'Gói hội viên chưa bao gồm quyền lợi này.',
+  MEMBERSHIP_NOT_ACTIVE: 'Kỳ hội viên chưa có hiệu lực. Vui lòng mua hoặc gia hạn gói.',
+  MEMBERSHIP_BENEFIT_UNAVAILABLE: 'Chưa kiểm tra được hạn mức. Vui lòng thử lại sau.',
+  MEMBERSHIP_BENEFIT_TENANT_REQUIRED: 'Chọn hiệp hội để áp dụng hạn mức.',
+  B2B_PACKAGE_DISABLED: 'Gói dịch vụ của hiệp hội chưa bật giao thương B2B.',
+  RECOMMENDATION_REFRESH_FAILED: 'Chưa cập nhật được gợi ý. Hệ thống sẽ tự thử lại.',
+  RECOMMENDED_COMPANY_NOT_FOUND: 'Không tìm thấy doanh nghiệp được gợi ý.',
+  INVALID_RECOMMENDED_COMPANY: 'Doanh nghiệp được chọn không hợp lệ.',
   CONNECTION_PAIR_ALREADY_PENDING: 'Đã có một yêu cầu kết nối đang chờ giữa hai doanh nghiệp.',
   INVALID_CONNECTION_TRANSITION: 'Trạng thái kết nối không cho phép thao tác này.',
   SAME_TENANT_MEMBERSHIP_REQUIRED:
@@ -223,11 +185,9 @@ const CODE_MESSAGES: Record<string, string> = {
   EVENT_CONTEXT_PROOF_REQUIRED: 'Không xác minh được bối cảnh sự kiện chung của hai doanh nghiệp.',
   ELIGIBLE_INTRODUCER_REQUIRED: 'Doanh nghiệp cần là hội viên đang hoạt động để giới thiệu.',
   MEMBER_REFERRAL_DISABLED: 'Hiệp hội chưa bật tính năng giới thiệu giữa hội viên.',
-  DUPLICATE_SAVED_OPPORTUNITY: 'Mục này đã có trong danh sách đã lưu.',
-  DUPLICATE_OPPORTUNITY_INVITATION: 'Doanh nghiệp này đã được mời vào cơ hội.',
-  OPPORTUNITY_NOT_AVAILABLE: 'Cơ hội không còn mở để phản hồi.',
-  NEED_TERMINAL_STATE: 'Nhu cầu đã đóng hoặc hết hạn, không thể thay đổi.',
-  INVALID_NEED_TRANSITION: 'Trạng thái nhu cầu không cho phép thao tác này.',
+  DUPLICATE_SAVED_POST: 'Mục này đã có trong danh sách đã lưu.',
+  NEED_TERMINAL_STATE: 'Bài đăng đã đóng hoặc hết hạn, không thể thay đổi.',
+  INVALID_NEED_TRANSITION: 'Trạng thái bài đăng không cho phép thao tác này.',
   MEETING_CONNECTED_CONNECTION_REQUIRED: 'Chỉ đặt lịch hẹn khi hai doanh nghiệp đang kết nối.',
   MEETING_CREATOR_REQUIRED: 'Chỉ người tạo lịch hẹn mới thực hiện được thao tác này.',
   MEETING_OWN_RESPONSE_REQUIRED: 'Bạn không nằm trong danh sách được mời của lịch hẹn này.',
@@ -243,6 +203,11 @@ const CODE_MESSAGES: Record<string, string> = {
 };
 
 /** B2B ProblemDetails carry a stable `code`; fall back to status-based copy. */
+/** Message for a code stored by the Backend (e.g. the last failed recommendation refresh). */
+export function b2bCodeMessage(code: string): string {
+  return CODE_MESSAGES[code] ?? 'Chưa cập nhật được gợi ý. Hệ thống sẽ tự thử lại.';
+}
+
 export function b2bErrorMessage(
   error: unknown,
   copy: Partial<
@@ -270,8 +235,6 @@ export function b2bErrorMessage(
       return getErrorMessage(appError);
   }
 }
-
-export const shortId = (id: string | null | undefined) => (id ? `…${id.slice(-8)}` : '—');
 
 /** Stable ProblemDetails `code` of a failed B2B call, when the Backend supplied one. */
 export const errorCode = (error: unknown) => normalizeError(error).code;

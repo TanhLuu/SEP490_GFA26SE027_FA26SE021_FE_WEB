@@ -2,7 +2,6 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { createRedirectState, readRedirectTarget, useAuth } from '@/core/auth';
 import { staffCanOpen } from '@/features/tenant/model/staffAccess';
 import type { SystemRole } from '@/core/permissions';
-import { accountPaths } from '@/features/account';
 import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { Button, PageLoader, StatusPanel } from '@/shared/ui';
@@ -41,7 +40,7 @@ export function GuestOnly() {
 
 /**
  * Role area gate, evaluated only against the IAM-resolved access context (never the URL).
- * - unresolved context: Backend cannot tell yet, so this is not a denial; fall back to `/account`.
+ * - no scoped grant: return to the IAM-identified onboarding flow, or `/account` if unknown.
  * - resolved to another role: show the 403 state with a way back to the account's own area.
  * Must be nested inside RequireAuth.
  */
@@ -49,7 +48,8 @@ export function RequireSystemRole({ role }: { role: SystemRole }) {
   const { accessContext } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  if (accessContext.status === 'unresolved') return <Navigate to={accountPaths.home} replace />;
+  if (accessContext.status !== 'resolved')
+    return <Navigate to={resolveLandingPath(accessContext)} replace />;
   const staffAllowed =
     role === 'ASSOCIATION_ADMIN' &&
     accessContext.role === 'CUSTOM' &&

@@ -10,7 +10,7 @@ const tenant = '22222222-2222-4222-8222-222222222222';
 const tenantB = '44444444-4444-4444-8444-444444444444';
 const company = '11111111-1111-4111-8111-111111111111';
 const id = '33333333-3333-4333-8333-333333333333';
-const tierId = '55555555-5555-4555-8555-555555555555';
+const packageId = '55555555-5555-4555-8555-555555555555';
 const option1 = '66666666-6666-4666-8666-666666666661';
 const option2 = '66666666-6666-4666-8666-666666666662';
 const ce = (path: string, tenantId = tenant) => `/community-event/api/tenants/${tenantId}${path}`;
@@ -96,18 +96,14 @@ function setupAdmin(permissions = ALL_ADMIN) {
       status: 200,
       body: tenantAuthority(permissions),
     }),
-    [`GET /company-membership/api/association/tenants/${tenant}/membership-tiers`]: () => ({
+    [`GET /company-membership/api/association/tenants/${tenant}/membership-packages`]: () => ({
       status: 200,
       body: {
-        items: [{ tierId, code: 'GOLD', name: 'Hạng Vàng', status: 'ACTIVE' }],
+        items: [{ packageId, code: 'GOLD', name: 'Hạng Vàng', status: 'ACTIVE' }],
         page: 1,
         pageSize: 100,
         total: 1,
       },
-    }),
-    [`GET /company-membership/api/association/tenants/${tenant}/units`]: () => ({
-      status: 200,
-      body: { items: [], page: 1, pageSize: 100, total: 0 },
     }),
   });
 }
@@ -119,12 +115,12 @@ function setupOwner() {
       status: 200,
       body: {
         items: [
-          { membershipId: id, tenantId: tenant, companyId: company, tierId, status: 'ACTIVE' },
+          { membershipId: id, tenantId: tenant, companyId: company, packageId, status: 'ACTIVE' },
           {
             membershipId: option1,
             tenantId: tenantB,
             companyId: company,
-            tierId,
+            packageId,
             status: 'EXPIRED',
           },
         ],
@@ -158,20 +154,15 @@ function open(path: string, context: typeof admin | typeof owner) {
 describe('Association Community management', () => {
   beforeEach(() => setupAdmin());
 
-  it('offers only the sections the live IAM permissions allow and gates management routes', async () => {
+  it('has no community overview page and gates management actions by live IAM permissions', async () => {
     setupAdmin(['COMMUNITY_CONTENT_READ', 'COMMUNITY_EVENT_READ']);
-    const { user } = open('/association/community', admin);
-    expect(await screen.findByText('Tin tức & bài viết')).toBeInTheDocument();
-    expect(screen.getByText('Sự kiện', { selector: 'span' })).toBeInTheDocument();
-    expect(
-      screen.queryByText('Phiên biểu quyết doanh nghiệp được tham gia.'),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/Thiết kế bảng hỏi/)).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Cộng đồng' }).length).toBeGreaterThan(0);
-
-    await user.click(screen.getByText('Tin tức & bài viết'));
+    open('/association/community/content', admin);
     await screen.findByRole('heading', { name: 'Tin tức & bài viết' });
     expect(screen.queryByRole('link', { name: 'Viết bài mới' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Tin tức' }).length).toBeGreaterThan(0);
+    expect(
+      screen.queryAllByRole('link', { name: 'Tổng quan' }).map((link) => link.getAttribute('href')),
+    ).not.toContain('/association/community');
   });
 
   it('shows a 403 explanation instead of a management form the account cannot use', async () => {
@@ -181,7 +172,7 @@ describe('Association Community management', () => {
     expect(screen.queryByLabelText(/Tên khảo sát/)).not.toBeInTheDocument();
   });
 
-  it('requires a targeted audience and sends only IDs chosen from the tier lookup', async () => {
+  it('requires a targeted audience and sends only IDs chosen from the package lookup', async () => {
     server.on(`GET ${ce('/content/categories')}`, () => ({ status: 200, body: page([]) }));
     let body: Record<string, unknown> | undefined;
     server.on(`POST ${ce('/articles')}`, (request) => {
@@ -200,7 +191,7 @@ describe('Association Community management', () => {
         status: 'DRAFT',
         visibility: 'TARGETED',
         audiences: [
-          { articleAudienceId: option1, audienceType: 'MEMBERSHIP_TIER', audienceId: tierId },
+          { articleAudienceId: option1, audienceType: 'MEMBERSHIP_PACKAGE', audienceId: packageId },
         ],
         media: [],
         authorAccountId: id,
@@ -218,11 +209,13 @@ describe('Association Community management', () => {
     expect(await screen.findByText(/Chọn ít nhất một đối tượng nhận/)).toBeInTheDocument();
     expect(server.callsTo(`POST ${ce('/articles')}`)).toHaveLength(0);
 
-    await user.selectOptions(await screen.findByLabelText('Hạng hội viên'), 'Hạng Vàng (GOLD)');
+    await user.selectOptions(await screen.findByLabelText('Gói hội viên'), 'Hạng Vàng (GOLD)');
     await user.click(screen.getByRole('button', { name: 'Thêm' }));
     await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
-    await screen.findByText('Hạng hội viên: Hạng Vàng (GOLD)');
-    expect(body?.audiences).toEqual([{ audienceType: 'MEMBERSHIP_TIER', audienceId: tierId }]);
+    await screen.findByText('Gói hội viên: Hạng Vàng (GOLD)');
+    expect(body?.audiences).toEqual([
+      { audienceType: 'MEMBERSHIP_PACKAGE', audienceId: packageId },
+    ]);
     expect(body?.visibility).toBe('TARGETED');
   });
 
@@ -396,7 +389,7 @@ describe('Business Owner participation', () => {
             isRequired: true,
             sortOrder: 0,
             options: [
-              { optionId: tierId, optionText: 'Xuất khẩu', sortOrder: 0 },
+              { optionId: packageId, optionText: 'Xuất khẩu', sortOrder: 0 },
               { optionId: company, optionText: 'Chuyển đổi số', sortOrder: 1 },
             ],
           },
@@ -437,7 +430,7 @@ describe('Business Owner participation', () => {
     expect(await screen.findByText('Đã gửi câu trả lời')).toBeInTheDocument();
     expect(server.callsTo(`POST ${ce(`/surveys/${id}/responses`)}`)[0]?.body).toEqual({
       answers: [
-        { questionId: option1, optionIds: [tierId] },
+        { questionId: option1, optionIds: [packageId] },
         { questionId: option2, numberValue: 4 },
       ],
     });
@@ -546,7 +539,7 @@ describe('Business Owner participation', () => {
   });
 
   it('does not render Association Community administration for a Business Owner', async () => {
-    open('/association/community', owner);
+    open('/association/community/content', owner);
     expect(await screen.findByText('Bạn không có quyền truy cập trang này.')).toBeInTheDocument();
   });
 });

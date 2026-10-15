@@ -1,3 +1,4 @@
+import { NamedRecordFacts as RecordFacts } from '@/features/directory/components/DisplayNames';
 import { useState } from 'react';
 import { useParams, Link } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -5,13 +6,7 @@ import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
 import { Button, Alert } from '@/shared/ui';
 import { RecordForm, type Field } from '@/shared/ui/RecordForm';
-import {
-  RecordPanel,
-  RecordFacts,
-  ResourceFeedback,
-  ConfirmAction,
-  PageControls,
-} from '@/shared/ui/RecordView';
+import { RecordPanel, ResourceFeedback, ConfirmAction, PageControls } from '@/shared/ui/RecordView';
 import { COMPANY_API, profileFields, companySections } from '../model/companyContracts';
 
 export function CompanyPage() {
@@ -117,7 +112,7 @@ export function CompanyPage() {
                       fields={{
                         status: 'Trạng thái',
                         ...(section === 'industries'
-                          ? { name: 'Tên ngành', code: 'Mã ngành', industryId: 'Tham chiếu ngành' }
+                          ? { name: 'Tên ngành', code: 'Mã ngành' }
                           : {}),
                         ...Object.fromEntries(spec.fields.map((f) => [f.key, f.label])),
                       }}
@@ -131,7 +126,7 @@ export function CompanyPage() {
                         Sửa
                       </Button>
                       <ConfirmAction
-                        title={`${spec.archive ? 'Lưu trữ' : 'Xóa'} ${text(r, 'name') || text(r, 'value') || text(r, spec.id)}`}
+                        title={`${spec.archive ? 'Lưu trữ' : 'Xóa'} ${text(r, 'name') || text(r, 'fullNameSnapshot') || text(r, 'value') || spec.title.toLowerCase()}`}
                         disabled={!resource.writable || r.status === 'ARCHIVED'}
                         onConfirm={() =>
                           void resource.mutate(
@@ -181,7 +176,7 @@ function IndustryCatalog() {
         <RecordFacts
           key={text(r, 'industryId')}
           value={r}
-          fields={{ industryId: 'Mã tham chiếu', code: 'Mã ngành', name: 'Tên ngành' }}
+          fields={{ code: 'Mã ngành', name: 'Tên ngành' }}
         />
       ))}
       <PageControls

@@ -24,6 +24,21 @@ export function registerAuthBridge(bridge: AuthBridge | null): void {
   authBridge = bridge;
 }
 
+/**
+ * Current access token for non-HTTP transports (realtime hubs). Refreshes once when the in-memory
+ * token has expired; resolves null when there is no session.
+ */
+export async function currentAccessToken(): Promise<string | null> {
+  const bridge = authBridge;
+  if (!bridge) return null;
+  return bridge.getAccessToken() ?? (await bridge.refreshAccessToken());
+}
+
+/** Gateway origin used to build absolute URLs (empty string means same origin). */
+export function gatewayUrl(path: string): string {
+  return `${appConfig.apiGatewayUrl}${path}`;
+}
+
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 export interface ApiRequestOptions {

@@ -43,7 +43,9 @@ export function AssociationSection() {
                     <span className="flex h-9 w-9 items-center justify-center border border-[#1A56DB] bg-[#1A56DB] text-[#FFFFFF] shadow-xs">
                       <Icon name={feat.icon} className="h-4 w-4" />
                     </span>
-                    <span className="font-mono text-xs font-semibold text-[#1A56DB]">0{idx + 1}</span>
+                    <span className="font-mono text-xs font-semibold text-[#1A56DB]">
+                      0{idx + 1}
+                    </span>
                   </div>
 
                   <h4 className="mt-6 font-serif text-lg font-normal text-[#0F1D30] sm:text-xl">
@@ -71,4 +73,3 @@ export function AssociationSection() {
     </section>
   );
 }
-

@@ -49,12 +49,7 @@ function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId
         ) : (
           <>
             <TermSummary term={term.data} />
-            <DetailList
-              items={[
-                { label: 'Mã kỳ đăng ký', value: term.data.subscriptionId },
-                { label: 'Lý do hủy', value: term.data.cancellationReason },
-              ]}
-            />
+            <DetailList items={[{ label: 'Lý do hủy', value: term.data.cancellationReason }]} />
             {term.data.billingInvoiceId &&
             accessContext.status === 'resolved' &&
             accessContext.role === 'ASSOCIATION_ADMIN' ? (
@@ -62,7 +57,7 @@ function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId
                 className="text-primary underline"
                 to={`/association/billing/subscription-invoices/${term.data.billingInvoiceId}`}
               >
-                Xem hóa đơn, biên nhận và hoàn tiền
+                Xem hóa đơn, biên nhận
               </Link>
             ) : null}
             {term.data.status === 'PENDING_PAYMENT' &&

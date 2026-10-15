@@ -104,7 +104,7 @@ export function ArticleListPage() {
       <PageHeader
         title="Tin tức & bài viết"
         description="Bài viết nháp chỉ hiển thị trong khu vực quản trị. Sau khi xuất bản, hội viên đọc được theo phạm vi hiển thị."
-        breadcrumbs={[{ label: 'Cộng đồng', to: communityAdminPaths.home }, { label: 'Tin tức' }]}
+        breadcrumbs={[{ label: 'Cộng đồng' }, { label: 'Tin tức' }]}
         actions={
           <>
             <Link className={buttonClassName('outline')} to={communityAdminPaths.categories}>
@@ -293,7 +293,7 @@ export function ArticleDetailPage() {
                 title={data.title}
                 meta={<StatusBadge {...articleStatus(data.status)} />}
                 breadcrumbs={[
-                  { label: 'Cộng đồng', to: communityAdminPaths.home },
+                  { label: 'Cộng đồng' },
                   { label: 'Tin tức', to: communityAdminPaths.content },
                   { label: data.title },
                 ]}
@@ -468,7 +468,7 @@ export function ArticleEditorPage() {
         title={articleId ? 'Chỉnh sửa bài viết' : 'Viết bài mới'}
         description="Bài viết được lưu ở trạng thái nháp. Xuất bản là một bước riêng, cần xác nhận."
         breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
+          { label: 'Cộng đồng' },
           { label: 'Tin tức', to: communityAdminPaths.content },
           { label: articleId ? 'Chỉnh sửa' : 'Bài mới' },
         ]}
@@ -597,10 +597,10 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
                 <span className="font-medium">{VISIBILITY_LABELS[value]}</span>
                 <span className="block text-caption text-fg-secondary">
                   {value === 'PUBLIC'
-                    ? 'Mọi tài khoản đã đăng nhập trên nền tảng.'
+                    ? 'Mọi người, kể cả khách xem trang giới thiệu của hiệp hội. Chỉ bài công khai mới hiện trên trang giới thiệu.'
                     : value === 'MEMBERS_ONLY'
                       ? 'Doanh nghiệp có tư cách hội viên đang hoạt động.'
-                      : 'Chỉ hạng hội viên, đơn vị hoặc doanh nghiệp được chọn.'}
+                      : 'Chỉ gói hội viên hoặc doanh nghiệp được chọn.'}
                 </span>
               </span>
             </label>
@@ -610,7 +610,7 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
           <AudiencePicker
             tenantId={tenantId}
             legend="Đối tượng nhận"
-            types={['MEMBERSHIP_TIER', 'ORGANIZATION_UNIT', 'COMPANY']}
+            types={['MEMBERSHIP_PACKAGE', 'COMPANY']}
             value={draft.audiences}
             catalog={catalog.data}
             error={errors.audiences}
@@ -756,7 +756,7 @@ export function CategoriesPage() {
       <PageHeader
         title="Danh mục tin tức"
         breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
+          { label: 'Cộng đồng' },
           { label: 'Tin tức', to: communityAdminPaths.content },
           { label: 'Danh mục' },
         ]}

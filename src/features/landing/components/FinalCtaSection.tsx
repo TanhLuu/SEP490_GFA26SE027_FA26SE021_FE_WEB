@@ -33,7 +33,8 @@ export function FinalCtaSection() {
             Cùng BizConnect xây dựng cộng đồng doanh nghiệp kết nối và phát triển
           </h2>
           <p className="mt-5 font-sans text-sm font-light leading-[1.8] text-[#3E526A] sm:text-base">
-            Nền tảng giúp Hiệp hội quản lý hiệu quả và đồng hành cùng doanh nghiệp trên hành trình mở rộng hợp tác kinh doanh.
+            Nền tảng giúp Hiệp hội quản lý hiệu quả và đồng hành cùng doanh nghiệp trên hành trình
+            mở rộng hợp tác kinh doanh.
           </p>
         </div>
 
@@ -49,7 +50,8 @@ export function FinalCtaSection() {
                 Bạn đại diện cho một Hiệp hội?
               </h3>
               <p className="mt-4 font-sans text-sm font-light leading-[1.8] text-[#3E526A]">
-                Xây dựng cộng đồng hội viên gắn kết, tổ chức hoạt động chuyên nghiệp và thúc đẩy xúc tiến thương mại hiệu quả hơn.
+                Xây dựng cộng đồng hội viên gắn kết, tổ chức hoạt động chuyên nghiệp và thúc đẩy xúc
+                tiến thương mại hiệu quả hơn.
               </p>
             </div>
 
@@ -82,7 +84,8 @@ export function FinalCtaSection() {
                 Bạn là Doanh nghiệp?
               </h3>
               <p className="mt-4 font-sans text-sm font-light leading-[1.8] text-[#3E526A]">
-                Tìm kiếm đối tác phù hợp, chia sẻ nhu cầu và nắm bắt các cơ hội kinh doanh mới trong cộng đồng doanh nghiệp.
+                Tìm kiếm đối tác phù hợp, chia sẻ nhu cầu và nắm bắt các cơ hội kinh doanh mới trong
+                cộng đồng doanh nghiệp.
               </p>
             </div>
 

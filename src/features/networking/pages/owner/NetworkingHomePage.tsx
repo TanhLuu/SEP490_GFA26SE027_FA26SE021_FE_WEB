@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { PageHeader, Panel } from '@/shared/ui';
+import { PageHeader, Panel, StatusBadge } from '@/shared/ui';
 import { b2bOwnerApi } from '../../api/b2bApi';
-import { ContractGap } from '../../components/NetworkingUi';
 import { useOwnerScope } from '../../model/ownerScope';
+import { useNewRecommendationCount } from '../../model/recommendations';
 import { networkingPaths } from '../../networkingPaths';
 
 const SECTIONS = [
@@ -15,29 +15,24 @@ const SECTIONS = [
   },
   {
     to: networkingPaths.needs,
-    title: 'Nhu cầu kinh doanh',
-    text: 'Nhu cầu mua, tìm đối tác, nhà cung cấp của hội viên khác.',
+    title: 'Bài đăng B2B',
+    text: 'Khám phá bài đăng muốn mua, muốn bán của doanh nghiệp khác.',
   },
   {
     to: networkingPaths.myNeeds,
-    title: 'Nhu cầu của tôi',
-    text: 'Đăng, công bố, tạm dừng hoặc đóng nhu cầu.',
+    title: 'Bài đăng của tôi',
+    text: 'Đăng, công bố, tạm dừng hoặc đóng bài đăng.',
   },
   {
-    to: networkingPaths.opportunities,
-    title: 'Cơ hội giao thương',
-    text: 'Cơ hội hiệp hội công bố cho hội viên.',
+    to: networkingPaths.recommendations,
+    title: 'Gợi ý đối tác (AI)',
+    text: 'Doanh nghiệp hội viên phù hợp với các bài đăng đang công bố.',
   },
-  {
-    to: networkingPaths.invitations,
-    title: 'Lời mời tham gia',
-    text: 'Hiệp hội mời riêng doanh nghiệp của bạn.',
-  },
-  { to: networkingPaths.saved, title: 'Đã lưu', text: 'Nhu cầu và cơ hội bạn quan tâm.' },
+  { to: networkingPaths.saved, title: 'Đã lưu', text: 'Bài đăng bạn quan tâm.' },
   {
     to: networkingPaths.introductions,
     title: 'Giới thiệu',
-    text: 'Lời giới thiệu từ hiệp hội hoặc hội viên.',
+    text: 'Lời giới thiệu giữa các doanh nghiệp.',
   },
   {
     to: networkingPaths.connections,
@@ -59,12 +54,13 @@ const SECTIONS = [
 
 /** `/business/networking`: B2B hub of the IAM-resolved Company. */
 export function NetworkingHomePage() {
-  const { companyId, tenantName } = useOwnerScope();
+  const { companyId, tenantId, tenantName } = useOwnerScope();
   const loader = useCallback(
     (signal: AbortSignal) => b2bOwnerApi.unreadCount(companyId, signal),
     [companyId],
   );
   const unread = useAsyncResource(loader);
+  const fresh = useNewRecommendationCount(companyId, tenantId);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -81,6 +77,16 @@ export function NetworkingHomePage() {
           </Link>
         </Panel>
       ) : null}
+      {fresh > 0 ? (
+        <Panel>
+          <Link
+            className="text-body font-semibold text-primary underline"
+            to={networkingPaths.recommendations}
+          >
+            Có {fresh} đối tác mới được gợi ý cho bài đăng của bạn
+          </Link>
+        </Panel>
+      ) : null}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map((section) => (
           <li key={section.to}>
@@ -88,16 +94,17 @@ export function NetworkingHomePage() {
               to={section.to}
               className="flex h-full flex-col gap-1 rounded-md border border-border bg-surface p-4 hover:border-primary"
             >
-              <span className="text-body-lg font-semibold text-fg">{section.title}</span>
+              <span className="flex items-center gap-2 text-body-lg font-semibold text-fg">
+                {section.title}
+                {section.to === networkingPaths.recommendations && fresh > 0 ? (
+                  <StatusBadge label={`${fresh} mới`} tone="info" />
+                ) : null}
+              </span>
               <span className="text-body text-fg-secondary">{section.text}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <ContractGap title="Gợi ý đối tác bằng AI chưa khả dụng">
-        Hệ thống chưa công bố hợp đồng gợi ý đối tác bằng AI (AI_B2B_MATCHING_CONTRACT_REQUIRED),
-        nên mục này chưa hiển thị gợi ý.
-      </ContractGap>
     </div>
   );
 }

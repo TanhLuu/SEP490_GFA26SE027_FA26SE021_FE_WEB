@@ -36,8 +36,7 @@ export const visibilityLabel = (value: string) =>
 
 export const AUDIENCE_LABELS: Record<ArticleAudienceType | SurveyAudienceType, string> = {
   ALL_MEMBERS: 'Tất cả hội viên',
-  MEMBERSHIP_TIER: 'Hạng hội viên',
-  ORGANIZATION_UNIT: 'Đơn vị',
+  MEMBERSHIP_PACKAGE: 'Gói hội viên',
   COMPANY: 'Doanh nghiệp',
   ACCOUNT: 'Tài khoản',
 };

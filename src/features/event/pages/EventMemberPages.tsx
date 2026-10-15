@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { useAuth } from '@/core/auth';
 import { normalizeError } from '@/core/errors';
 import { useQrDataUrl } from '@/features/auth/hooks/useQrDataUrl';
 import { communityMemberPaths } from '@/features/community/communityPaths';
@@ -19,6 +20,7 @@ import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, PageHeader, Panel, StatusBadge } from '@/shared/ui';
 import { checkInApi, eventApi } from '../api/eventApi';
 import { EventScheduleList } from '../components/EventScheduleList';
+import { EventFeePayment } from '../components/EventFee';
 import { EventSummaryPanel } from '../components/EventSummaryPanel';
 import type { EventDto, EventRegistrationDto, TokenReceipt } from '../model/contracts';
 import {
@@ -261,6 +263,8 @@ function ActiveRegistration({
   onStale: () => void;
 }) {
   const status = registrationStatus(registration.status);
+  const { account } = useAuth();
+  const { companyId } = useBusinessCommunity();
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -270,10 +274,24 @@ function ActiveRegistration({
         </span>
       </div>
       {registration.status === 'PENDING_PAYMENT' ? (
-        <Alert tone="warning" title="Chờ thanh toán">
-          Chỗ của doanh nghiệp đang được giữ. Đăng ký chỉ được xác nhận sau khi hệ thống thanh toán
-          ghi nhận khoản phí; trạng thái sẽ tự cập nhật.
-        </Alert>
+        <>
+          <Alert tone="warning" title="Chờ thanh toán">
+            Chỗ của doanh nghiệp đang được giữ. Đăng ký chỉ được xác nhận sau khi hệ thống thanh
+            toán ghi nhận khoản phí; trạng thái sẽ tự cập nhật.
+          </Alert>
+          {registration.billingInvoiceId && account ? (
+            <EventFeePayment
+              accountId={account.id}
+              companyId={companyId}
+              invoiceId={registration.billingInvoiceId}
+              onPaid={onStale}
+            />
+          ) : (
+            <p className="text-caption text-fg-muted">
+              Hệ thống đang tạo hóa đơn phí tham dự. Tải lại trang sau ít phút để thanh toán.
+            </p>
+          )}
+        </>
       ) : null}
       {registration.status === 'WAITLISTED' ? (
         <Alert tone="info">Sự kiện đã đủ chỗ. Doanh nghiệp đang trong danh sách chờ.</Alert>

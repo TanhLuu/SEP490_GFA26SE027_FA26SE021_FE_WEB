@@ -15,8 +15,10 @@ GET providers/models return complete arrays; no invented pagination. PUT is crea
 
 | Method | Path | Body / response |
 | --- | --- | --- |
-| GET | /providers | AiProviderResponse[] |
-| PUT | /providers/{code} | displayName, providerKind (LOCAL/REMOTE), adapterType (OPENAI_COMPATIBLE), baseUrl, secretReference (nullable env://NAME), isEnabled |
+| GET | /adapters | AiAdapterResponse[] {code, displayName, defaultBaseUrl, requiresApiKey, supportsStructuredOutput, supportsModelList} |
+| POST | /entitlements/sync?tenantId= | {sent, failed}; pushes current AI entitlements now (one tenant, or all when omitted) |
+| GET | /providers | AiProviderResponse[] (credentialConfigured, credentialUpdatedAt; never the key) |
+| PUT | /providers/{code} | displayName, providerKind (LOCAL/REMOTE), adapterType (code from /adapters), baseUrl, apiKey (write-only; null keeps the stored key), clearApiKey, isEnabled |
 | GET | /models | AiModelResponse[] |
 | PUT | /models/{code} | providerCode, displayName, providerModelName, modelKind (CHAT/EMBEDDING), contextWindow?, maxOutputTokens?, isEnabled |
 | GET | /statistics | models[] {providerCode, modelCode, displayName, requests, succeeded, failed, inputTokens, outputTokens, totalTokens}, accountedTokensAllTime |
@@ -32,8 +34,9 @@ Existing historical provider/model identity conflicts return 409. Per-Tenant con
 transport/configuration failure maps to safe 503 (not a browser-session 401). Other 404/409 and safe
 AI codes are preserved. Browser responses exclude unexpected downstream properties.
 
-No actual credential/key/token is returned. Provider secretReference is only an environment-variable
-reference; provision the actual secret externally. REMOTE requires HTTPS; AI's existing destination
+No actual credential/key/token is returned; providers report only `credentialConfigured`. The API key
+is write-only, sealed by the AI Service and effective on the next call without a restart. Codes:
+`AI_ADMIN_API_KEY_REQUIRED` (400), `AI_CREDENTIAL_ENCRYPTION_UNAVAILABLE` (503). REMOTE requires HTTPS; AI's existing destination
 validation remains authoritative. Platform-to-AI uses existing AiEntitlement BaseUrl/AllowedAuthority:
 HTTPS in Production, explicit Development loopback HTTP only; no redirects, cookies or automatic retry.
 
@@ -65,7 +68,7 @@ and the dedicated authenticated Platform-to-AI boundary.
 
 Only Super Admin may call POST /providers/{code}/test (empty body) and
 POST /models/{code}/test ({providerCode}). Response: success, code, providerCode,
-modelCode (nullable), modelAvailable (nullable), checkedAt. The AI service probes
+modelCode (nullable), modelAvailable (nullable), modelKindSupported (nullable), checkedAt. The AI service probes
 GET /v1/models with stored provider credentials, bounded timeout and response size,
 no redirects and no completion. This is not a generation-quality or embedding test.
 
@@ -97,3 +100,27 @@ No cascade deletion, usage/history removal, schema change or migration. Missing 
 The Web lists providers at /admin/ai/providers; /admin/ai/models redirects there.
 Opening a provider navigates to /admin/ai/providers/:providerCode, showing provider details
 and only its models. Model creation, edits, tests and deletion use that provider code.
+
+
+## Shared provider model for Chat and Embedding
+
+The same providerModelName may have one CHAT configuration and one EMBEDDING configuration
+under the same provider. Use a distinct generated code for each configuration; the model
+binary at the provider is not duplicated. Each configuration keeps its own limits, history
+and package references. Execution selects the matching kind and its correct protocol endpoint.
+The same provider/name/kind remains unique (409 AI_ADMIN_MODEL_KIND_ALREADY_CONFIGURED).
+An existing configuration with execution history cannot be repurposed by changing name/kind.
+
+AI migration e41a2c7b9506 changes only the ai_models unique constraint from
+(provider_id, provider_model_name) to (provider_id, provider_model_name, model_kind).
+It adds/removes no tables, columns or rows.
+
+For LOCAL OpenAI-compatible providers rooted at / or /v1, AI additionally attempts the
+read-only Ollama POST /api/show metadata endpoint. completion declares CHAT support;
+embedding declares EMBEDDING support. Explicitly incompatible kinds fail save with
+400 AI_ADMIN_MODEL_KIND_UNSUPPORTED or return AI_CONNECTION_MODEL_KIND_UNSUPPORTED on a test.
+No inference is performed. Metadata resolves Ollama aliases such as name:latest.
+modelKindSupported is true/false only when capabilities are known; null means unverified.
+Unknown/unavailable metadata does not prevent manual configuration, nor imply dual support.
+Adapter support for embeddings remains mandatory. No additional SA endpoints or Mobile
+administration screens are introduced.

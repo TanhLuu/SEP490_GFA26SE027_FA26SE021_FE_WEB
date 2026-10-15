@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useBusinessCommunity } from '@/features/community/model/scopeContext';
 import { b2bOwnerApi } from '../api/b2bApi';
 import type { CompanyView } from './contracts';
-import { b2bErrorMessage, shortId } from './b2bModel';
+import { b2bErrorMessage } from './b2bModel';
 
 /**
  * The BUSINESS_OWNER B2B scope: the IAM-resolved Company (company-access) and the association the
@@ -38,7 +38,7 @@ export function clearCompanyNames() {
 
 /**
  * Company display name from the B2B directory profile the Backend shows this owner. Companies whose
- * profile is not visible here (private, other association) keep a neutral short reference.
+ * profile is not visible here (private, other association) show an unavailable-name label.
  */
 export function useCompanyName(tenantId: string, companyId: string, own?: string): string {
   const [loaded, setLoaded] = useState<{ key: string; name: string | null } | null>(null);
@@ -57,5 +57,5 @@ export function useCompanyName(tenantId: string, companyId: string, own?: string
   }, [tenantId, companyId, isOwn]);
   if (isOwn) return 'Doanh nghiệp của bạn';
   const name = loaded?.key === key ? loaded.name : null;
-  return name ?? `Doanh nghiệp ${shortId(companyId)}`;
+  return name ?? 'Chưa có tên doanh nghiệp';
 }

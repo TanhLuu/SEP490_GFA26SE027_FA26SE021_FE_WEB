@@ -1,12 +1,8 @@
 import type { StatusTone } from '@/shared/ui';
 import type {
-  AssociationRegistrationStatus,
   BillingPeriod,
-  CatalogStatus,
-  InformationRequestStatus,
   SubscriptionOperation,
   SupportRequestStatus,
-  TenantSettingValueType,
   TenantStatus,
   TenantSubscriptionStatus,
 } from './contracts';
@@ -22,23 +18,6 @@ function lookup<T extends string>(table: Record<T, StatusMeta>, value: string): 
     }
   );
 }
-
-const REGISTRATION: Record<AssociationRegistrationStatus, StatusMeta> = {
-  DRAFT: { label: 'Bản nháp', tone: 'neutral' },
-  SUBMITTED: { label: 'Đã nộp', tone: 'info' },
-  UNDER_REVIEW: { label: 'Đang xét duyệt', tone: 'info' },
-  NEED_MORE_INFO: { label: 'Cần bổ sung', tone: 'warning' },
-  APPROVED: { label: 'Đã duyệt', tone: 'success' },
-  REJECTED: { label: 'Bị từ chối', tone: 'danger' },
-  WITHDRAWN: { label: 'Đã rút', tone: 'neutral' },
-};
-
-const INFORMATION_REQUEST: Record<InformationRequestStatus, StatusMeta> = {
-  OPEN: { label: 'Chờ phản hồi', tone: 'warning' },
-  RESPONDED: { label: 'Đã phản hồi', tone: 'success' },
-  CLOSED: { label: 'Đã đóng', tone: 'neutral' },
-  CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
-};
 
 const TENANT: Record<TenantStatus, StatusMeta> = {
   PENDING: { label: 'Chờ kích hoạt', tone: 'warning' },
@@ -65,26 +44,16 @@ const SUPPORT: Record<SupportRequestStatus, StatusMeta> = {
   CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
 };
 
-const CATALOG: Record<CatalogStatus, StatusMeta> = {
-  ACTIVE: { label: 'Đang dùng', tone: 'success' },
-  INACTIVE: { label: 'Ngừng dùng', tone: 'neutral' },
-};
-
-export const registrationStatus = (value: string) => lookup(REGISTRATION, value);
-export const informationRequestStatus = (value: string) => lookup(INFORMATION_REQUEST, value);
 export const tenantStatus = (value: string) => lookup(TENANT, value);
 export const subscriptionStatus = (value: string) => lookup(SUBSCRIPTION, value);
 export const supportStatus = (value: string) => lookup(SUPPORT, value);
-export const catalogStatus = (value: string) => lookup(CATALOG, value);
 
 export const TENANT_STATUSES = Object.keys(TENANT) as TenantStatus[];
 
 const BILLING_PERIOD: Record<BillingPeriod, string> = {
   MONTHLY: 'Theo tháng',
-  QUARTERLY: 'Theo quý',
   YEARLY: 'Theo năm',
 };
-export const BILLING_PERIODS = Object.keys(BILLING_PERIOD) as BillingPeriod[];
 export function billingPeriodLabel(value: string): string {
   return (BILLING_PERIOD as Record<string, string | undefined>)[value] ?? value;
 }
@@ -96,17 +65,6 @@ const OPERATION: Record<SubscriptionOperation, string> = {
 };
 export function subscriptionOperationLabel(value: string): string {
   return (OPERATION as Record<string, string | undefined>)[value] ?? value;
-}
-
-const VALUE_TYPE: Record<TenantSettingValueType, string> = {
-  STRING: 'Văn bản',
-  BOOLEAN: 'Bật/tắt',
-  NUMBER: 'Số',
-  JSON: 'JSON',
-};
-export const SETTING_VALUE_TYPES = Object.keys(VALUE_TYPE) as TenantSettingValueType[];
-export function settingValueTypeLabel(value: string): string {
-  return (VALUE_TYPE as Record<string, string | undefined>)[value] ?? value;
 }
 
 /** `source` of an effective feature/quota: plan baseline or a SUPER_ADMIN override. */

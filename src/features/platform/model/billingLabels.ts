@@ -10,7 +10,6 @@ const INVOICE: Record<InvoiceStatus, Meta> = {
   PAID: { label: 'Đã thanh toán', tone: 'success' },
   OVERDUE: { label: 'Quá hạn', tone: 'danger' },
   VOID: { label: 'Đã hủy', tone: 'neutral' },
-  REFUNDED: { label: 'Đã hoàn tiền', tone: 'neutral' },
 };
 
 const INTENT: Record<PaymentIntentStatus, Meta> = {

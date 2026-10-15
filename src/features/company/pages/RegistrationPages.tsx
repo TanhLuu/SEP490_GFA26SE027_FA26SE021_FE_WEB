@@ -92,8 +92,8 @@ export function RegistrationStartPage() {
       <MyRegistrationsPanel />
       <RecordPanel title="Hồ sơ mới">
         <Alert>
-          Đăng ký dành cho tài khoản đã xác minh email. Duyệt doanh nghiệp và cấp quyền chủ doanh
-          nghiệp là các bước riêng.
+          Tài khoản doanh nghiệp cần xác minh email và gửi hồ sơ để Super Admin xét duyệt. Quyền
+          hoạt động của doanh nghiệp có hiệu lực sau khi được duyệt.
         </Alert>
         <ResourceFeedback
           loading={false}

@@ -170,11 +170,13 @@ describe('Unified association package configuration', () => {
     await user.type(within(dialog).getByLabelText('Token đầu ra mỗi yêu cầu'), '256');
     await user.type(within(dialog).getByLabelText('Token mỗi ngày (UTC)'), '1000');
     await user.type(within(dialog).getByLabelText('Token mỗi tháng (UTC)'), '10000');
-    const choices = await within(dialog).findByLabelText('Chọn model CHAT');
+    const choices = await within(dialog).findByLabelText('Chọn model hội thoại hoặc embedding');
     await waitFor(() =>
-      expect(within(choices).getByRole('option', { name: 'Local · First' })).toBeInTheDocument(),
+      expect(
+        within(choices).getByRole('option', { name: 'Local · First · Hội thoại' }),
+      ).toBeInTheDocument(),
     );
-    expect(within(choices).queryByRole('option', { name: /Embedding/ })).not.toBeInTheDocument();
+    expect(within(choices).getByRole('option', { name: /Embedding/ })).toBeInTheDocument();
     await user.selectOptions(choices, 'model1');
     await user.click(within(dialog).getByRole('button', { name: 'Thêm model vào gói' }));
     await user.selectOptions(choices, 'model2');

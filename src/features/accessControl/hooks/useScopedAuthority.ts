@@ -1,6 +1,11 @@
 import { useCallback } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { liveAuthority, provenAuthority, type GovernanceRole, type Scope } from '../api/governanceApi';
+import {
+  liveAuthority,
+  provenAuthority,
+  type GovernanceRole,
+  type Scope,
+} from '../api/governanceApi';
 export function useScopedAuthority(scope: Scope, requiredRole: GovernanceRole = 'SUPER_ADMIN') {
   // useAsyncResource reloads when the loader identity changes, so the loader is keyed by the scope.
   const { type, id } = scope;
@@ -9,7 +14,8 @@ export function useScopedAuthority(scope: Scope, requiredRole: GovernanceRole = 
     [type, id],
   );
   const resource = useAsyncResource(loader);
-  const verified = resource.status === 'success' && provenAuthority(resource.data, scope, requiredRole);
+  const verified =
+    resource.status === 'success' && provenAuthority(resource.data, scope, requiredRole);
   return {
     ...resource,
     verified,

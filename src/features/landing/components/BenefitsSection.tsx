@@ -39,9 +39,7 @@ export function BenefitsSection() {
                 <span className="font-mono text-xs font-semibold text-[#1A56DB]">
                   0{idx + 1} // GIÁ TRỊ
                 </span>
-                <h4 className="mt-3 font-serif text-xl font-normal text-[#0F1D30]">
-                  {item.title}
-                </h4>
+                <h4 className="mt-3 font-serif text-xl font-normal text-[#0F1D30]">{item.title}</h4>
                 <p className="mt-3 font-sans text-sm font-light leading-[1.75] text-[#3E526A]">
                   {item.desc}
                 </p>
@@ -53,4 +51,3 @@ export function BenefitsSection() {
     </section>
   );
 }
-

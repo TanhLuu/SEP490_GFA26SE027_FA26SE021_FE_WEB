@@ -33,17 +33,3 @@ export function RouteErrorPage() {
     </div>
   );
 }
-
-/**
- * Minimal home of an application area whose features are delivered in later capabilities.
- * Deliberately data-free: no metrics, names or fake records.
- */
-export function AreaHomePlaceholder({ title }: { title: string }) {
-  return (
-    <StatusPanel
-      icon="layout"
-      title={title}
-      description="Các chức năng của khu vực này sẽ được bổ sung trong các bản cập nhật tiếp theo."
-    />
-  );
-}

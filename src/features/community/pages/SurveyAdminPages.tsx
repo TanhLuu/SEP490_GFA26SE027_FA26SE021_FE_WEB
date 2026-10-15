@@ -75,7 +75,7 @@ export function SurveyListPage() {
       <PageHeader
         title="Khảo sát"
         description="Khảo sát nháp có thể chỉnh sửa. Khi đã mở, bảng hỏi được cố định để kết quả nhất quán."
-        breadcrumbs={[{ label: 'Cộng đồng', to: communityAdminPaths.home }, { label: 'Khảo sát' }]}
+        breadcrumbs={[{ label: 'Cộng đồng' }, { label: 'Khảo sát' }]}
         actions={
           canManage ? (
             <Link className={buttonClassName('primary')} to={communityAdminPaths.newSurvey}>
@@ -236,7 +236,7 @@ export function SurveyDetailPage() {
                 meta={<StatusBadge {...surveyStatus(data.status)} />}
                 description={data.description ?? undefined}
                 breadcrumbs={[
-                  { label: 'Cộng đồng', to: communityAdminPaths.home },
+                  { label: 'Cộng đồng' },
                   { label: 'Khảo sát', to: communityAdminPaths.surveys },
                   { label: data.title },
                 ]}
@@ -534,7 +534,7 @@ export function SurveyEditorPage() {
         title={surveyId ? 'Chỉnh sửa khảo sát' : 'Tạo khảo sát'}
         description="Khảo sát được lưu nháp; mở khảo sát là bước riêng trên trang chi tiết."
         breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
+          { label: 'Cộng đồng' },
           { label: 'Khảo sát', to: communityAdminPaths.surveys },
           { label: surveyId ? 'Chỉnh sửa' : 'Khảo sát mới' },
         ]}
@@ -652,7 +652,7 @@ function SurveyForm({ tenantId, survey }: { tenantId: string; survey: SurveyDto 
         <AudiencePicker
           tenantId={tenantId}
           legend="Ai được trả lời"
-          types={['ALL_MEMBERS', 'MEMBERSHIP_TIER', 'ORGANIZATION_UNIT', 'COMPANY']}
+          types={['ALL_MEMBERS', 'MEMBERSHIP_PACKAGE', 'COMPANY']}
           value={draft.audiences}
           catalog={catalog.data}
           resolveLabel={(choice) =>

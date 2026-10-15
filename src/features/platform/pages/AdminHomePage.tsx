@@ -101,10 +101,10 @@ export function AdminHomePage() {
           description="Cấu hình email và mẫu email của nền tảng."
         />
         <Shortcut
-          to="/admin/finance/reconciliation"
+          to="/admin/finance/invoices"
           icon="payments"
           title="Tài chính"
-          description="Đối soát giao dịch và khôi phục sự kiện thanh toán."
+          description="Hóa đơn, các lần thanh toán gói nền tảng và kênh thanh toán."
         />
       </div>
     </div>

@@ -72,7 +72,7 @@ export function FinancialRecordDetails({
   id,
   scope,
 }: {
-  kind: 'receipts' | 'refunds';
+  kind: 'receipts';
   id: string;
   scope: Record<string, string>;
 }) {
@@ -84,7 +84,7 @@ export function FinancialRecordDetails({
   return (
     <div className="space-y-3">
       <Button variant="outline" onClick={() => setOpen(!open)}>
-        {open ? 'Đóng chi tiết' : kind === 'receipts' ? 'Xem biên nhận' : 'Xem chi tiết hoàn tiền'}
+        {open ? 'Đóng chi tiết' : 'Xem biên nhận'}
       </Button>
       {open ? (
         <>
@@ -95,25 +95,12 @@ export function FinancialRecordDetails({
           {resource.data && !resource.error ? (
             <RecordFacts
               value={resource.data}
-              fields={
-                kind === 'receipts'
-                  ? {
-                      receiptNumber: 'Số biên nhận',
-                      invoiceId: 'Mã hóa đơn',
-                      paymentTransactionId: 'Mã giao dịch',
-                      issuedAt: 'Ngày phát hành',
-                    }
-                  : {
-                      refundId: 'Mã hoàn tiền',
-                      invoiceId: 'Mã hóa đơn',
-                      originalTransactionId: 'Giao dịch gốc',
-                      amount: 'Số tiền',
-                      reason: 'Lý do',
-                      status: 'Trạng thái',
-                      requestedAt: 'Ngày yêu cầu',
-                      completedAt: 'Hoàn tất',
-                    }
-              }
+              fields={{
+                receiptNumber: 'Số biên nhận',
+                invoiceId: 'Mã hóa đơn',
+                paymentTransactionId: 'Mã giao dịch',
+                issuedAt: 'Ngày phát hành',
+              }}
             />
           ) : null}
         </>

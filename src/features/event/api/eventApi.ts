@@ -17,6 +17,7 @@ import type {
   RegistrationCheckInDto,
   RegistrationStatus,
   TokenReceipt,
+  VenueCodeDto,
 } from '../model/contracts';
 
 export interface EventQuotaUsage {
@@ -122,6 +123,9 @@ export const checkInApi = {
       undefined,
       signal,
     ),
+  /** Staff display: the current rotating venue QR (COMMUNITY_EVENT_CHECKIN); re-read every window. */
+  venueCode: (tenantId: string, eventId: string, signal?: AbortSignal) =>
+    read<VenueCodeDto>(tenantId, `/events/${id(eventId)}/check-in/venue-code`, signal),
   /** Staff check-in from a scanned/pasted attendee QR secret (COMMUNITY_EVENT_CHECKIN). */
   qr: (tenantId: string, eventId: string, token: string, signal?: AbortSignal) =>
     write<CheckInReceipt>(

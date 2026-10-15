@@ -1,4 +1,4 @@
-﻿import type { RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 function list(
   path: string,
   kind = 'memberships',
@@ -61,26 +61,13 @@ export const membershipOwnerRoutes: RouteObject[] = [
   list('offers', 'memberships', false, false, true),
 ];
 export const membershipAssociationRoutes: RouteObject[] = [
-  ...['membership-tiers', 'membership-requirements', 'membership-tags', 'unit-types', 'units'].map(
-    (kind) => ({
-      path: kind,
-      lazy: async () => {
-        const { CatalogPage } = await import('./pages/CatalogPage');
-        return { Component: () => <CatalogPage kind={kind} /> };
-      },
-    }),
-  ),
-  {
-    path: 'membership-tiers/:tierId/benefits',
+  ...['membership-packages'].map((kind) => ({
+    path: kind,
     lazy: async () => {
       const { CatalogPage } = await import('./pages/CatalogPage');
-      return { Component: () => <CatalogPage kind="benefits" /> };
+      return { Component: () => <CatalogPage kind={kind} /> };
     },
-  },
-  {
-    path: 'units/:unitId/memberships',
-    lazy: async () => ({ Component: (await import('./pages/MemberDetailPage')).UnitMembersPage }),
-  },
+  })),
   list('membership-applications', 'membership-applications', true),
   application('membership-applications/:id', true),
   list('membership-invitations', 'membership-invitations', true),

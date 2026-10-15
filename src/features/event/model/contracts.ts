@@ -122,6 +122,13 @@ export interface CheckInReceipt {
   duplicate: boolean;
 }
 
+/** Rotating event venue QR shown by staff; participants scan it to check in their own registration. */
+export interface VenueCodeDto {
+  code: string;
+  expiresAt: string;
+  refreshAfterSeconds: number;
+}
+
 export interface AttendanceDto {
   attendanceId: string;
   eventId: string;

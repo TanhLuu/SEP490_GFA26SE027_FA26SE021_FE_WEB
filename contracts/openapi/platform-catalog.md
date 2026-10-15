@@ -38,7 +38,7 @@ Standalone `/admin/platform/features` and `/admin/platform/quotas` redirect to p
 
 ## Effective dates and existing terms
 
-Price is for the entire selected calendar MONTHLY/QUARTERLY/YEARLY cycle. Editing loads the current
+Price is for the entire selected calendar MONTHLY/YEARLY cycle. Editing loads the current
 period, price, selected features and limits. The established billing period is fixed: the edit control is disabled and both unified save and legacy version publishing reject a different period with 400. Create a separate package for another period.
 EffectiveFrom defaults to save time when omitted. EffectiveTo is the end of the sale/selection
 window, not the association's paid expiry. A successor must start after the latest configuration's

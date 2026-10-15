@@ -1,7 +1,7 @@
 import { isAppError } from '@/core/errors';
 import { hasSystemRole, SYSTEM_ROLE_SCOPE, SYSTEM_ROLES } from '@/core/permissions';
 import type { IamSessionApi } from './iamSessionApi';
-import type { AccessContext, EffectivePermissionsDto } from './types';
+import type { AccessContext, AccountProfileDto, EffectivePermissionsDto } from './types';
 
 export const UNRESOLVED_ACCESS: AccessContext = Object.freeze({ status: 'unresolved' });
 
@@ -34,6 +34,17 @@ export function accessContextFromEffectivePermissions(dto: EffectivePermissionsD
     };
   }
   return UNRESOLVED_ACCESS;
+}
+
+/** Identity selects onboarding only. It cannot supply a scope, permissions, or operational access. */
+export function accessContextWithOnboarding(
+  context: AccessContext,
+  profile: Pick<AccountProfileDto, 'onboardingRole'>,
+): AccessContext {
+  if (context.status !== 'unresolved') return context;
+  if (profile.onboardingRole === 'ASSOCIATION_ADMIN' || profile.onboardingRole === 'BUSINESS_OWNER')
+    return { status: 'onboarding', role: profile.onboardingRole };
+  return context;
 }
 
 /** A TENANT/COMPANY scope reference owned by another service; only a hint for IAM to evaluate. */

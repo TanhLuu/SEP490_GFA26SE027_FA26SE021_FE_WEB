@@ -31,10 +31,10 @@ export function SolutionsSection() {
             Một nền tảng – Hai đối tượng – Nhiều cơ hội hợp tác
           </p>
           <p className="mt-5 font-sans text-sm font-light leading-[1.8] text-[#3E526A] sm:text-base">
-            BizConnect kết nối hoạt động quản lý Hiệp hội với nhu cầu phát triển kinh doanh của doanh nghiệp.
-            Thay vì chỉ là một công cụ quản lý hội viên, BizConnect hướng đến xây dựng một môi trường nơi Hiệp hội
-            chủ động thúc đẩy kết nối, còn doanh nghiệp có thể tìm kiếm cơ hội kinh doanh, gặp gỡ đối tác và phát triển
-            quan hệ hợp tác lâu dài.
+            BizConnect kết nối hoạt động quản lý Hiệp hội với nhu cầu phát triển kinh doanh của
+            doanh nghiệp. Thay vì chỉ là một công cụ quản lý hội viên, BizConnect hướng đến xây dựng
+            một môi trường nơi Hiệp hội chủ động thúc đẩy kết nối, còn doanh nghiệp có thể tìm kiếm
+            cơ hội kinh doanh, gặp gỡ đối tác và phát triển quan hệ hợp tác lâu dài.
           </p>
         </div>
 
@@ -48,9 +48,7 @@ export function SolutionsSection() {
               <span className="flex h-10 w-10 items-center justify-center border border-[#1A56DB] bg-[#1A56DB] text-[#FFFFFF] shadow-xs">
                 <Icon name={val.icon} className="h-5 w-5" />
               </span>
-              <h3 className="mt-6 font-serif text-2xl font-normal text-[#0F1D30]">
-                {val.title}
-              </h3>
+              <h3 className="mt-6 font-serif text-2xl font-normal text-[#0F1D30]">{val.title}</h3>
               <p className="mt-3 font-sans text-sm font-light leading-[1.8] text-[#3E526A]">
                 {val.desc}
               </p>
@@ -61,4 +59,3 @@ export function SolutionsSection() {
     </section>
   );
 }
-

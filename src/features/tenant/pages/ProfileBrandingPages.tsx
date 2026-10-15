@@ -12,6 +12,7 @@ import {
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, LoadingBlock, PageHeader, Panel, TextAreaField, TextField } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { LandingSettingsPanel } from '../components/LandingSettingsPanel';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { WORKSPACE_ERRORS } from '../model/tenantScope';
 
@@ -154,7 +155,7 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
             error={errors.contactEmail}
           />
           <TextField
-            label="Số điện thoại"
+            label="Số điện thoại hiệp hội"
             name="contactPhone"
             type="tel"
             maxLength={30}
@@ -189,21 +190,6 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
         </div>
       </fieldset>
     </form>
-  );
-}
-
-/** `/association/profile`. */
-export function TenantProfilePage() {
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <PageHeader
-        title="Hồ sơ hiệp hội"
-        description="Thông tin giới thiệu và liên hệ của hiệp hội."
-      />
-      <Panel>
-        <WithTenant>{(tenantId) => <ProfileForm tenantId={tenantId} />}</WithTenant>
-      </Panel>
-    </div>
   );
 }
 
@@ -366,17 +352,27 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
   );
 }
 
-/** `/association/branding`. */
-export function TenantBrandingPage() {
+/** `/association/profile`: everything the association shows publicly — profile, branding and its landing page. */
+export function TenantProfilePage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <PageHeader
-        title="Nhận diện thương hiệu"
-        description="Màu chủ đạo và màu phụ của hiệp hội."
+        title="Hồ sơ & trang giới thiệu"
+        description="Thông tin liên hệ, nhận diện thương hiệu và nội dung trang giới thiệu công khai của hiệp hội."
       />
-      <Panel>
-        <WithTenant>{(tenantId) => <BrandingForm tenantId={tenantId} />}</WithTenant>
-      </Panel>
+      <WithTenant>
+        {(tenantId) => (
+          <>
+            <Panel title="Thông tin hiệp hội">
+              <ProfileForm tenantId={tenantId} />
+            </Panel>
+            <Panel title="Nhận diện thương hiệu">
+              <BrandingForm tenantId={tenantId} />
+            </Panel>
+            <LandingSettingsPanel tenantId={tenantId} />
+          </>
+        )}
+      </WithTenant>
     </div>
   );
 }

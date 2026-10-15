@@ -1,24 +1,16 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
-import { buttonClassName, PageHeader, Panel, SelectField, StatusPanel } from '@/shared/ui';
+import { buttonClassName, PageHeader, Panel, StatusPanel } from '@/shared/ui';
 import { AuditView } from '../components/AuditView';
-import { PeriodControls, ReportExportPanel } from '../components/InsightsUi';
+import { ReportExportPanel } from '../components/InsightsUi';
+import { ReportFilterBar } from '../components/ReportFilterBar';
 import { INSIGHTS_PERMISSIONS, type InsightsScope, type ReportCode } from '../model/contracts';
-import { REPORT_LABELS } from '../model/insightsModel';
 import { adminInsightsPaths } from '../insightsPaths';
 import { usePeriod } from '../model/usePeriod';
 import { AdminReportDashboard } from '../components/AdminReportDashboard';
 
 const ADMIN_SCOPE: InsightsScope = { type: 'admin' };
-
-/** PLATFORM uses source platform totals; other families aggregate synchronized tenant snapshots. */
-const ADMIN_REPORTS: readonly ReportCode[] = [
-  'PLATFORM',
-  'MEMBERSHIP',
-  'EVENT_AND_COMMUNICATION',
-  'TRADE_PROMOTION',
-];
 
 function usePermissions() {
   const authority = usePlatformAuthority();
@@ -52,29 +44,25 @@ export function AdminInsightsPage() {
         description="Tổng quan hiệp hội và hoạt động trên BizConnect."
         breadcrumbs={[{ label: 'Thống kê nền tảng' }]}
         actions={
-          allows(INSIGHTS_PERMISSIONS.audit) ? (
-            <Link className={buttonClassName('outline')} to={adminInsightsPaths.audit}>
-              Nhật ký hoạt động
+          <>
+            <Link className={buttonClassName('outline')} to={adminInsightsPaths.engagement}>
+              Cấu hình điểm hoạt động
             </Link>
-          ) : undefined
+            {allows(INSIGHTS_PERMISSIONS.audit) ? (
+              <Link className={buttonClassName('outline')} to={adminInsightsPaths.audit}>
+                Nhật ký hoạt động
+              </Link>
+            ) : null}
+          </>
         }
       />
-      <Panel title="Xem báo cáo">
-        <div className="flex flex-col gap-4">
-          <div className="max-w-sm">
-            <SelectField
-              label="Nội dung báo cáo"
-              value={code}
-              options={ADMIN_REPORTS.map((value) => ({
-                value,
-                label: value === 'PLATFORM' ? 'Tổng quan nền tảng' : REPORT_LABELS[value],
-              }))}
-              onChange={(event) => setCode(event.target.value as ReportCode)}
-            />
-          </div>
-          <PeriodControls from={range.from} to={range.to} onApply={apply} compact />
-        </div>
-      </Panel>
+      <ReportFilterBar
+        selectedCode={code}
+        onSelectCode={setCode}
+        from={range.from}
+        to={range.to}
+        onApplyPeriod={apply}
+      />
       {allows(readPermission) ? (
         <AdminReportDashboard
           key={reportKey}
@@ -125,6 +113,11 @@ export function AdminAuditPage() {
           { label: 'Thống kê nền tảng', to: adminInsightsPaths.home },
           { label: 'Nhật ký hoạt động' },
         ]}
+        actions={
+          <Link className={buttonClassName('outline')} to={adminInsightsPaths.home}>
+            Thống kê nền tảng
+          </Link>
+        }
       />
       {allows(INSIGHTS_PERMISSIONS.audit) ? (
         <AuditView scope={ADMIN_SCOPE} canExport={allows(INSIGHTS_PERMISSIONS.export)} />

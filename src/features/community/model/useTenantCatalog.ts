@@ -1,13 +1,11 @@
 import { useCallback } from 'react';
 import { normalizeError, type AppError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { loadAllPages, lookupApi, type TierOption, type UnitOption } from '../api/lookupApi';
+import { loadAllPages, lookupApi, type PackageOption } from '../api/lookupApi';
 
 export interface TenantCatalog {
-  tiers: TierOption[];
-  units: UnitOption[];
-  tiersError: AppError | null;
-  unitsError: AppError | null;
+  packages: PackageOption[];
+  packagesError: AppError | null;
 }
 
 async function settle<T>(work: Promise<T[]>): Promise<[T[], AppError | null]> {
@@ -19,19 +17,18 @@ async function settle<T>(work: Promise<T[]>): Promise<[T[], AppError | null]> {
 }
 
 /**
- * Membership tiers and organization units of the tenant, used to show names instead of IDs in
- * audience and eligibility selectors. Each catalog fails independently (for example a staff role
- * without membership read access) so the rest of the form keeps working.
+ * Membership packages of the tenant, used to show names instead of IDs in audience and eligibility
+ * selectors. A failure (for example a staff role without membership read access) stays local so the
+ * rest of the form keeps working.
  */
 export function useTenantCatalog(tenantId: string) {
   const loader = useCallback(
     async (signal: AbortSignal): Promise<TenantCatalog> => {
-      const [[tiers, tiersError], [units, unitsError]] = await Promise.all([
-        settle(loadAllPages((page) => lookupApi.tiers(tenantId, page, signal))),
-        settle(loadAllPages((page) => lookupApi.units(tenantId, page, signal))),
-      ]);
+      const [packages, packagesError] = await settle(
+        loadAllPages((page) => lookupApi.packages(tenantId, page, signal)),
+      );
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-      return { tiers, units, tiersError, unitsError };
+      return { packages, packagesError };
     },
     [tenantId],
   );
@@ -49,14 +46,12 @@ export function referenceLabel(
   const key = id.toLowerCase();
   const remembered = known.get(key);
   if (remembered) return remembered;
-  if (type === 'MEMBERSHIP_TIER') {
-    const tier = catalog?.tiers.find((item) => item.tierId.toLowerCase() === key);
-    if (tier) return `${tier.name} (${tier.code})`;
+  if (type === 'MEMBERSHIP_PACKAGE') {
+    const membershipPackage = catalog?.packages.find(
+      (item) => item.packageId.toLowerCase() === key,
+    );
+    if (membershipPackage) return `${membershipPackage.name} (${membershipPackage.code})`;
   }
-  if (type === 'ORGANIZATION_UNIT') {
-    const unit = catalog?.units.find((item) => item.organizationUnitId.toLowerCase() === key);
-    if (unit) return unit.name;
-  }
-  // No by-ID display lookup exists for this reference; show a short, non-editable reference.
-  return `Mã …${id.slice(-8)}`;
+  // A missing/inaccessible reference remains unnamed; never present its UUID as a label.
+  return 'Chưa có tên đối tượng';
 }

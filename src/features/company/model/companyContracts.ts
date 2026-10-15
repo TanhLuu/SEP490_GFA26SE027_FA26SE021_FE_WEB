@@ -19,12 +19,6 @@ export const registrationFields: Field[] = [
   { key: 'legalName', label: 'Tên pháp lý', required: true, max: 255 },
   ...profileFields,
 ];
-export const documentFields: Field[] = [
-  { key: 'documentType', label: 'Loại tài liệu', required: true, max: 80 },
-  { key: 'fileName', label: 'Tên tệp', required: true, max: 255 },
-  { key: 'objectKey', label: 'Tham chiếu đối tượng đã lưu', required: true, max: 500 },
-  { key: 'checksumSha256', label: 'SHA-256', required: true, kind: 'checksum' },
-];
 const name: Field = { key: 'name', label: 'Tên', required: true, max: 200 };
 const description: Field = { key: 'description', label: 'Mô tả', kind: 'multiline', max: 4000 };
 const visible: Field = { key: 'visibilityLevel', label: 'Hiển thị', options: visibility };

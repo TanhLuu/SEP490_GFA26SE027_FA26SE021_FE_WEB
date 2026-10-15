@@ -1,6 +1,5 @@
 import { apiRequest, b2bPath } from '@/core/api';
 import type {
-  AssociationIntroductionInput,
   B2BPage,
   BusinessCardQrView,
   BusinessCardView,
@@ -17,7 +16,6 @@ import type {
   CreateMeetingInput,
   IntroductionView,
   InteractionView,
-  InvitationView,
   IssuedBusinessCardView,
   MeetingDetailView,
   MeetingHistoryView,
@@ -28,10 +26,12 @@ import type {
   OutcomeType,
   OutcomeView,
   ReceiptView,
-  SavedObjectType,
-  SavedOpportunityView,
-  TradeOpportunityInput,
-  TradeOpportunityView,
+  NeedRecommendationsSummary,
+  NewRecommendationsCountView,
+  RecommendationsView,
+  StoredRecommendationsView,
+  SavedPostView,
+  RecommendedPostView,
   UnreadCountView,
 } from '../model/contracts';
 
@@ -72,6 +72,14 @@ const put = <T>(path: `/api/${string}`, body: unknown, signal?: AbortSignal) =>
     replayOnUnauthorized: false,
   });
 
+const remove = <T>(path: `/api/${string}`, signal?: AbortSignal) =>
+  apiRequest<T>(b2bPath(path), {
+    method: 'DELETE',
+    authenticated: true,
+    signal,
+    replayOnUnauthorized: false,
+  });
+
 const company = (companyId: string) => `/api/companies/${e(companyId)}/b2b` as const;
 const tenant = (tenantId: string) => `/api/tenants/${e(tenantId)}/b2b` as const;
 
@@ -97,15 +105,11 @@ export const b2bOwnerApi = {
   ) => get<B2BPage<BusinessNeedView>>(`${tenant(tenantId)}/needs`, signal, { ...query }),
   discoverNeed: (tenantId: string, needId: string, signal?: AbortSignal) =>
     get<BusinessNeedView>(`${tenant(tenantId)}/needs/${e(needId)}`, signal),
-  opportunities: (
-    tenantId: string,
-    query: PageQuery & { keyword?: string; sourceType?: string },
-    signal?: AbortSignal,
-  ) =>
-    get<B2BPage<TradeOpportunityView>>(`${tenant(tenantId)}/opportunities`, signal, { ...query }),
-  opportunity: (tenantId: string, id: string, signal?: AbortSignal) =>
-    get<TradeOpportunityView>(`${tenant(tenantId)}/opportunities/${e(id)}`, signal),
-
+  recommendedPosts: (companyId: string, tenantId: string, query: PageQuery, signal?: AbortSignal) =>
+    get<B2BPage<RecommendedPostView>>(`${company(companyId)}/recommended-posts`, signal, {
+      tenantId,
+      ...query,
+    }),
   // Own business needs
   myNeeds: (
     companyId: string,
@@ -122,6 +126,74 @@ export const b2bOwnerApi = {
     input: BusinessNeedInput & { expectedVersion: number },
     signal?: AbortSignal,
   ) => put<BusinessNeedView>(`${company(companyId)}/needs/${e(needId)}`, input, signal),
+  /** Recomputes AI partner suggestions now (the Backend also stores them). */
+  recommendForNeed: (companyId: string, needId: string, tenantId: string, signal?: AbortSignal) =>
+    post<RecommendationsView>(
+      `${company(companyId)}/needs/${e(needId)}/recommendations`,
+      { tenantId },
+      signal,
+    ),
+  /** Stored suggestions for a need in one of its association scopes (no AI call). */
+  needRecommendations: (
+    companyId: string,
+    needId: string,
+    tenantId: string,
+    signal?: AbortSignal,
+  ) =>
+    get<StoredRecommendationsView>(
+      `${company(companyId)}/needs/${e(needId)}/recommendations`,
+      signal,
+      { tenantId },
+    ),
+  /** "AI suggestions" overview: the company's active needs in the association with top partners. */
+  recommendationOverview: (
+    companyId: string,
+    tenantId: string,
+    query: PageQuery & { perNeed?: number },
+    signal?: AbortSignal,
+  ) =>
+    get<B2BPage<NeedRecommendationsSummary>>(`${company(companyId)}/recommendations`, signal, {
+      tenantId,
+      ...query,
+    }),
+  /** In-app notification badge: suggested partners the owner has not seen yet. */
+  newRecommendationCount: (companyId: string, tenantId: string, signal?: AbortSignal) =>
+    get<NewRecommendationsCountView>(`${company(companyId)}/recommendations/new-count`, signal, {
+      tenantId,
+    }),
+  markRecommendationsSeen: (
+    companyId: string,
+    needId: string,
+    tenantId: string,
+    companyIds: string[],
+    signal?: AbortSignal,
+  ) =>
+    post<undefined>(
+      `${company(companyId)}/needs/${e(needId)}/recommendations/seen`,
+      { tenantId, companyIds },
+      signal,
+    ),
+  dismissRecommendation: (
+    companyId: string,
+    needId: string,
+    partnerId: string,
+    signal?: AbortSignal,
+  ) =>
+    put<undefined>(
+      `${company(companyId)}/needs/${e(needId)}/recommendations/${e(partnerId)}/dismissal`,
+      {},
+      signal,
+    ),
+  restoreRecommendation: (
+    companyId: string,
+    needId: string,
+    partnerId: string,
+    signal?: AbortSignal,
+  ) =>
+    remove<undefined>(
+      `${company(companyId)}/needs/${e(needId)}/recommendations/${e(partnerId)}/dismissal`,
+      signal,
+    ),
   transitionNeed: (
     companyId: string,
     needId: string,
@@ -135,34 +207,14 @@ export const b2bOwnerApi = {
       signal,
     ),
 
-  // Opportunity invitations and saved items
-  invitations: (companyId: string, query: PageQuery, signal?: AbortSignal) =>
-    get<B2BPage<InvitationView>>(`${company(companyId)}/opportunity-invitations`, signal, {
+  saved: (companyId: string, query: PageQuery, signal?: AbortSignal) =>
+    get<B2BPage<SavedPostView>>(`${company(companyId)}/saved-posts`, signal, {
       ...query,
     }),
-  respondInvitation: (
-    companyId: string,
-    invitationId: string,
-    accept: boolean,
-    signal?: AbortSignal,
-  ) =>
-    post<InvitationView>(
-      `${company(companyId)}/opportunity-invitations/${e(invitationId)}/${accept ? 'accept' : 'decline'}`,
-      undefined,
-      signal,
-    ),
-  saved: (companyId: string, query: PageQuery & { objectType?: string }, signal?: AbortSignal) =>
-    get<B2BPage<SavedOpportunityView>>(`${company(companyId)}/saved-opportunities`, signal, {
-      ...query,
-    }),
-  save: (companyId: string, objectType: SavedObjectType, objectId: string, signal?: AbortSignal) =>
-    post<SavedOpportunityView>(
-      `${company(companyId)}/saved-opportunities`,
-      { objectType, objectId },
-      signal,
-    ),
+  save: (companyId: string, businessNeedId: string, signal?: AbortSignal) =>
+    post<SavedPostView>(`${company(companyId)}/saved-posts`, { businessNeedId }, signal),
   unsave: (companyId: string, savedId: string, signal?: AbortSignal) =>
-    apiRequest<unknown>(b2bPath(`${company(companyId)}/saved-opportunities/${e(savedId)}`), {
+    apiRequest<unknown>(b2bPath(`${company(companyId)}/saved-posts/${e(savedId)}`), {
       method: 'DELETE',
       authenticated: true,
       signal,
@@ -370,66 +422,3 @@ export const b2bOwnerApi = {
 };
 
 /** ASSOCIATION_ADMIN / CUSTOM staff with B2B_* tenant permissions (live IAM). */
-export const b2bAssociationApi = {
-  sentInvitations: (
-    tenantId: string,
-    query: PageQuery & { opportunityId?: string; status?: string },
-    signal?: AbortSignal,
-  ) =>
-    get<B2BPage<InvitationView>>(`${tenant(tenantId)}/opportunities/invitations`, signal, {
-      ...query,
-    }),
-  sentIntroductions: (
-    tenantId: string,
-    query: PageQuery & { status?: string },
-    signal?: AbortSignal,
-  ) => get<B2BPage<IntroductionView>>(`${tenant(tenantId)}/introductions`, signal, { ...query }),
-  managedOpportunities: (
-    tenantId: string,
-    query: PageQuery & {
-      status?: string;
-      sourceType?: string;
-      visibility?: string;
-      keyword?: string;
-    },
-    signal?: AbortSignal,
-  ) =>
-    get<B2BPage<TradeOpportunityView>>(`${tenant(tenantId)}/opportunities/management`, signal, {
-      ...query,
-    }),
-  managedOpportunity: (tenantId: string, id: string, signal?: AbortSignal) =>
-    get<TradeOpportunityView>(`${tenant(tenantId)}/opportunities/management/${e(id)}`, signal),
-  createOpportunity: (tenantId: string, input: TradeOpportunityInput, signal?: AbortSignal) =>
-    post<TradeOpportunityView>(`${tenant(tenantId)}/opportunities`, input, signal),
-  updateOpportunity: (
-    tenantId: string,
-    id: string,
-    input: TradeOpportunityInput,
-    signal?: AbortSignal,
-  ) => put<TradeOpportunityView>(`${tenant(tenantId)}/opportunities/${e(id)}`, input, signal),
-  transitionOpportunity: (
-    tenantId: string,
-    id: string,
-    command: 'open' | 'close' | 'cancel',
-    signal?: AbortSignal,
-  ) =>
-    post<TradeOpportunityView>(
-      `${tenant(tenantId)}/opportunities/${e(id)}/${command}`,
-      undefined,
-      signal,
-    ),
-  invite: (tenantId: string, id: string, companyId: string, signal?: AbortSignal) =>
-    post<InvitationView>(
-      `${tenant(tenantId)}/opportunities/${e(id)}/invitations`,
-      { companyId },
-      signal,
-    ),
-  cancelInvitation: (tenantId: string, id: string, invitationId: string, signal?: AbortSignal) =>
-    post<InvitationView>(
-      `${tenant(tenantId)}/opportunities/${e(id)}/invitations/${e(invitationId)}/cancel`,
-      undefined,
-      signal,
-    ),
-  introduce: (tenantId: string, input: AssociationIntroductionInput, signal?: AbortSignal) =>
-    post<IntroductionView>(`${tenant(tenantId)}/introductions`, input, signal),
-};

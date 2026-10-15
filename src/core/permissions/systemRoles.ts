@@ -4,7 +4,7 @@ export const SYSTEM_ROLES = ['SUPER_ADMIN', 'ASSOCIATION_ADMIN', 'BUSINESS_OWNER
 export type SystemRole = (typeof SYSTEM_ROLES)[number];
 
 /** IAM `ScopeType` enum. */
-export type ScopeType = 'PLATFORM' | 'TENANT' | 'UNIT' | 'COMPANY';
+export type ScopeType = 'PLATFORM' | 'TENANT' | 'COMPANY';
 
 /** The only scope each SYSTEM role can be assigned at (IAM `ScopeRules.SystemCompatible`). */
 export const SYSTEM_ROLE_SCOPE: Readonly<Record<SystemRole, ScopeType>> = {

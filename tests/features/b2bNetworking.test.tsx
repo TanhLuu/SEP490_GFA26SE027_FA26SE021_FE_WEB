@@ -63,11 +63,18 @@ let server: ReturnType<typeof installIamServer>;
 function setupOwner() {
   server = installIamServer({
     ...signedInHandlers(),
+    [`GET ${b2bCompany('/recommended-posts')}`]: () => ({ status: 200, body: page([]) }),
     [`GET /company-membership/api/companies/${company}/memberships`]: () => ({
       status: 200,
       body: {
         items: [
-          { membershipId: id, tenantId: tenant, companyId: company, tierId: id, status: 'ACTIVE' },
+          {
+            membershipId: id,
+            tenantId: tenant,
+            companyId: company,
+            packageId: id,
+            status: 'ACTIVE',
+          },
         ],
         page: 1,
         pageSize: 100,
@@ -121,6 +128,65 @@ describe('Business Owner B2B', () => {
   beforeEach(() => {
     clearCompanyNames();
     setupOwner();
+  });
+
+  it.each(['BUY', 'SELL'])('keeps the %s draft after a failed save', async (direction) => {
+    server.on(`POST ${b2bCompany('/needs')}`, () => problem(422, 'INVALID_NEED_VALIDITY_WINDOW'));
+    const { user } = open('/business/networking/my-needs/new', owner);
+    await user.type(await screen.findByLabelText(/^Tiêu đề/), 'Bài đăng của doanh nghiệp');
+    await user.type(screen.getByLabelText(/^Mô tả/), 'Giải pháp ERP cho nhà máy');
+    await user.selectOptions(screen.getByLabelText('Loại bài đăng'), direction);
+    await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+    await waitFor(() => expect(server.callsTo(`POST ${b2bCompany('/needs')}`)).toHaveLength(1));
+    expect(screen.getByLabelText(/^Tiêu đề/)).toHaveValue('Bài đăng của doanh nghiệp');
+    expect(screen.getByLabelText('Loại bài đăng')).toHaveValue(direction);
+    expect(server.callsTo(`POST ${b2bCompany('/needs')}`)[0]?.body).toMatchObject({
+      needType: direction,
+    });
+  });
+
+  it('shows a matched post to the suggested business and links to its connection flow', async () => {
+    server.on(`GET ${b2bCompany('/recommended-posts')}`, () => ({
+      status: 200,
+      body: page([
+        {
+          businessNeedId: id,
+          companyId: partner,
+          companyName: 'Công ty Đối Tác',
+          title: 'Cung cấp ERP nhà máy',
+          description: 'Quản lý tồn kho',
+          needType: 'SELL',
+          recommendedAt: future(-1),
+        },
+      ]),
+    }));
+    server.on(`GET ${b2bCompany('/recommendations')}`, () => ({ status: 200, body: page([]) }));
+    open('/business/networking/recommendations', owner);
+    expect(await screen.findByRole('link', { name: 'Cung cấp ERP nhà máy' })).toHaveAttribute(
+      'href',
+      `/business/networking/needs/${id}`,
+    );
+    expect(screen.getByText('Công ty Đối Tác · Muốn bán')).toBeInTheDocument();
+    expect(server.callsTo(`POST ${b2bCompany('/connections')}`)).toHaveLength(0);
+  });
+
+  it('loads and removes saved business posts using the canonical post contract', async () => {
+    let saved = [
+      { savedPostId: id, businessNeedId: connectionId, savedAt: future(-1), title: 'Cung cấp ERP' },
+    ];
+    server.on(`GET ${b2bCompany('/saved-posts')}`, () => ({ status: 200, body: page(saved) }));
+    server.on(`DELETE ${b2bCompany(`/saved-posts/${id}`)}`, () => {
+      saved = [];
+      return { status: 204 };
+    });
+    const { user } = open('/business/networking/saved', owner);
+    expect(await screen.findByRole('link', { name: 'Cung cấp ERP' })).toHaveAttribute(
+      'href',
+      `/business/networking/needs/${connectionId}`,
+    );
+    await user.click(screen.getByRole('button', { name: 'Bỏ lưu' }));
+    expect(await screen.findByText('Chưa lưu bài đăng nào')).toBeInTheDocument();
+    expect(server.callsTo(`DELETE ${b2bCompany(`/saved-posts/${id}`)}`)).toHaveLength(1);
   });
 
   it('requests a DIRECT connection in the association chosen from the Company memberships', async () => {
@@ -277,6 +343,7 @@ describe('Business Owner B2B', () => {
           fromStatus: 'PENDING',
           toStatus: 'CONNECTED',
           changedByAccountId: partnerAccount,
+          changedByAccountName: 'Trần Văn Bình',
           reason: null,
           occurredAt: future(-2),
         },
@@ -291,7 +358,8 @@ describe('Business Owner B2B', () => {
     }));
     const { user } = open(`/business/networking/connections/${connectionId}`, owner);
     await user.click(await screen.findByRole('tab', { name: 'Lịch hẹn' }));
-    expect(await screen.findByLabelText(/Đại diện …88888888/)).toBeChecked();
+    expect(await screen.findByLabelText(/Trần Văn Bình/)).toBeChecked();
+    expect(screen.queryByText(/…88888888/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Tiêu đề/), 'Gặp trao đổi báo giá');
     await user.type(screen.getByLabelText('Đường dẫn họp'), 'https://meet.example.com/abc');
     const toLocal = (iso: string) => {
@@ -350,7 +418,7 @@ describe('Business Owner B2B', () => {
         createdByAccountId: me,
         title: 'Tìm nhà cung cấp thép',
         description: 'Cần thép tấm',
-        needType: 'FIND_SUPPLIER',
+        needType: 'BUY',
         visibility: 'ASSOCIATION_SCOPED',
         status: 'DRAFT',
         validFrom: null,
@@ -364,7 +432,7 @@ describe('Business Owner B2B', () => {
     const { user } = open('/business/networking/my-needs/new', owner);
     await user.type(await screen.findByLabelText(/^Tiêu đề/), 'Tìm nhà cung cấp thép');
     await user.type(screen.getByLabelText(/^Mô tả/), 'Cần thép tấm');
-    await user.selectOptions(screen.getByLabelText('Loại nhu cầu'), 'FIND_SUPPLIER');
+    await user.selectOptions(screen.getByLabelText('Loại bài đăng'), 'BUY');
     await user.click(screen.getByLabelText(/Hiệp hội Doanh nghiệp A/));
     await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
     expect(await screen.findByText('Chọn ít nhất một hiệp hội.')).toBeInTheDocument();
@@ -373,7 +441,7 @@ describe('Business Owner B2B', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
     expect(await screen.findByRole('button', { name: 'Công bố' })).toBeInTheDocument();
     expect(server.callsTo(`POST ${b2bCompany('/needs')}`)[0]?.body).toMatchObject({
-      needType: 'FIND_SUPPLIER',
+      needType: 'BUY',
       visibility: 'ASSOCIATION_SCOPED',
       associationScopeTenantIds: [tenant],
     });
@@ -419,162 +487,201 @@ describe('Business Owner B2B', () => {
   });
 });
 
-describe('Association B2B management', () => {
-  beforeEach(() => clearCompanyNames());
-
-  it('gates opportunity management on the live B2B_OPPORTUNITY_MANAGE permission', async () => {
-    setupAdmin(['COMMUNITY_CONTENT_READ']);
-    open('/association/trade/opportunities', admin);
-    expect(await screen.findByText('Bạn chưa được cấp quyền cho mục này.')).toBeInTheDocument();
-    expect(server.requests.some((request) => request.path.startsWith('/b2b-networking'))).toBe(
-      false,
-    );
-  });
-
-  it('creates an opportunity with criteria and opens it with confirmation', async () => {
-    setupAdmin(['B2B_OPPORTUNITY_MANAGE']);
-    const view = (status: string) => ({
-      tradeOpportunityId: id,
-      tenantId: tenant,
-      createdByAccountId: me,
-      title: 'Người mua Nhật Bản',
-      description: 'Tìm nhà cung cấp gỗ',
-      sourceType: 'EXTERNAL_BUYER',
-      externalPartyName: null,
-      visibility: 'MEMBERS_ONLY',
-      status,
-      validUntil: null,
-      createdAt: future(0),
-      updatedAt: future(0),
-      requirements: [
-        {
-          requirementId: id,
-          requirementType: 'CERTIFICATION',
-          requirementText: 'FSC',
-          isMandatory: true,
-        },
-      ],
-    });
-    server.on(`POST ${b2bTenant('/opportunities')}`, () => ({ status: 201, body: view('DRAFT') }));
-    server.on(`GET ${b2bTenant(`/opportunities/management/${id}`)}`, () => ({
-      status: 200,
-      body: view('DRAFT'),
-    }));
-    server.on(`POST ${b2bTenant(`/opportunities/${id}/open`)}`, () => ({
-      status: 200,
-      body: view('OPEN'),
-    }));
-    const { user } = open('/association/trade/opportunities/new', admin);
-    await user.type(await screen.findByLabelText(/^Tiêu đề/), 'Người mua Nhật Bản');
-    await user.type(screen.getByLabelText(/^Mô tả/), 'Tìm nhà cung cấp gỗ');
-    await user.click(screen.getByRole('button', { name: 'Thêm tiêu chí' }));
-    await user.selectOptions(screen.getByLabelText('Loại tiêu chí'), 'CERTIFICATION');
-    await user.type(screen.getByLabelText('Nội dung'), 'FSC');
-    await user.click(screen.getByLabelText('Bắt buộc'));
-    await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
-    await user.click(await screen.findByRole('button', { name: 'Mở cơ hội' }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Mở cơ hội' }),
-    );
-    expect(await screen.findByText('Đang mở')).toBeInTheDocument();
-    expect(server.callsTo(`POST ${b2bTenant('/opportunities')}`)[0]?.body).toMatchObject({
-      sourceType: 'EXTERNAL_BUYER',
-      visibility: 'MEMBERS_ONLY',
-      requirements: [
-        { requirementType: 'CERTIFICATION', requirementText: 'FSC', isMandatory: true },
-      ],
-    });
-    // Association screens never touch company-to-company private messaging.
-    expect(privateCalls()).toHaveLength(0);
-  });
-
-  it('invites a company found through the existing Company & Membership lookup', async () => {
-    setupAdmin(['B2B_OPPORTUNITY_MANAGE']);
-    server.on(`GET ${b2bTenant(`/opportunities/management/${id}`)}`, () => ({
-      status: 200,
-      body: {
-        tradeOpportunityId: id,
-        tenantId: tenant,
-        createdByAccountId: me,
-        title: 'Hội chợ Đà Nẵng',
-        description: 'Gian hàng chung',
-        sourceType: 'TRADE_FAIR',
-        externalPartyName: null,
-        visibility: 'INVITED_ONLY',
-        status: 'OPEN',
-        validUntil: null,
-        createdAt: future(0),
-        updatedAt: future(0),
-        requirements: [],
-      },
-    }));
-    server.on(`GET /company-membership/api/association/tenants/${tenant}/company-lookup`, () => ({
-      status: 200,
-      body: {
-        items: [{ companyId: partner, displayName: 'Công ty Đối Tác' }],
-        page: 1,
-        pageSize: 20,
-        total: 1,
-      },
-    }));
-    let sent: unknown[] = [];
-    server.on(`GET ${b2bTenant('/opportunities/invitations')}`, () => ({
-      status: 200,
-      body: page(sent),
-    }));
-    server.on(`POST ${b2bTenant(`/opportunities/${id}/invitations`)}`, () => {
-      const invitation = {
-        opportunityInvitationId: connectionId,
-        tradeOpportunityId: id,
-        companyId: partner,
-        invitedByAccountId: me,
-        status: 'PENDING',
-        invitedAt: future(0),
-        respondedAt: null,
-      };
-      sent = [invitation];
-      return { status: 201, body: invitation };
-    });
-    const { user } = open(`/association/trade/opportunities/${id}`, admin);
-    const search = await screen.findByRole('textbox', { name: /doanh nghiệp/i });
-    await user.type(search, 'Đối');
-    await user.click(screen.getByRole('button', { name: 'Tìm' }));
-    await user.click(await screen.findByRole('button', { name: /Công ty Đối Tác/ }));
-    expect(await screen.findByText('Chờ phản hồi')).toBeInTheDocument();
-    expect(
-      server.callsTo(`POST ${b2bTenant(`/opportunities/${id}/invitations`)}`)[0]?.body,
-    ).toEqual({
-      companyId: partner,
-    });
-  });
+describe('Retired association B2B management', () => {
+  it.each(['/association/trade/opportunities', '/association/trade/introductions'])(
+    'does not expose the retired route %s even with former permissions',
+    async (route) => {
+      setupAdmin(['B2B_OPPORTUNITY_MANAGE', 'B2B_INTRODUCTION_MANAGE']);
+      open(route, admin);
+      expect(
+        await screen.findByRole('heading', { name: 'Không tìm thấy trang' }),
+      ).toBeInTheDocument();
+      expect(server.requests.filter((request) => request.path.includes('/b2b/'))).toHaveLength(0);
+    },
+  );
 });
 
-describe('Persisted Association sent records', () => {
-  it('retrieves prior introductions again after remount without a create command', async () => {
-    setupAdmin(['B2B_INTRODUCTION_MANAGE']);
-    server.on(`GET ${b2bTenant('/introductions')}`, () => ({
+describe('AI partner recommendations', () => {
+  beforeEach(() => clearCompanyNames());
+
+  const items = (isNew = false) => [
+    {
+      ...partnerProfile,
+      description: 'Nhà cung cấp linh kiện',
+      rank: 1,
+      lexicalScore: 0.9,
+      firstRecommendedAt: future(-1),
+      isNew,
+    },
+    {
+      companyId: connectionId,
+      displayName: 'Công ty Vận Tải',
+      description: 'Kho bãi',
+      industries: [],
+      capabilities: [],
+      rank: 2,
+      lexicalScore: 0.3,
+      firstRecommendedAt: future(-1),
+      isNew,
+    },
+  ];
+
+  const stored = (subjectType: 'NEED', overrides: Record<string, unknown> = {}, isNew = false) => ({
+    tenantId: tenant,
+    subjectType,
+    subjectId: id,
+    rankingMethod: 'DETERMINISTIC_LEXICAL',
+    explanationStatus: 'DEFERRED',
+    status: 'READY',
+    generatedAt: future(-1),
+    refreshing: false,
+    lastErrorCode: null,
+    items: items(isNew),
+    ...overrides,
+  });
+
+  const need = (status: string, visibility = 'ASSOCIATION_SCOPED') => ({
+    businessNeedId: id,
+    companyId: company,
+    createdByAccountId: me,
+    title: 'Tìm nhà cung cấp linh kiện',
+    description: 'Linh kiện cơ khí chính xác',
+    needType: 'BUY',
+    visibility,
+    status,
+    validFrom: null,
+    validUntil: null,
+    createdAt: future(-1),
+    updatedAt: future(-1),
+    version: 2,
+    associationScopeTenantIds: [tenant],
+  });
+
+  const recommendations = `/needs/${id}/recommendations`;
+
+  it('shows the stored suggestions of an active need, marks new ones seen and refreshes on demand', async () => {
+    setupOwner();
+    let view = stored('NEED', {}, true);
+    server.on(`GET ${b2bCompany(`/needs/${id}`)}`, () => ({ status: 200, body: need('ACTIVE') }));
+    server.on(`GET ${b2bCompany(recommendations)}`, () => ({ status: 200, body: view }));
+    server.on(`POST ${b2bCompany(`${recommendations}/seen`)}`, () => ({ status: 204 }));
+    server.on(`POST ${b2bCompany(recommendations)}`, () => ({
+      status: 200,
+      body: { ...view, items: view.items },
+    }));
+    const { user } = open(`/business/networking/my-needs/${id}`, owner);
+    const list = await screen.findByRole('list', { name: 'Doanh nghiệp được gợi ý' });
+    expect(within(list).getByRole('link', { name: 'Công ty Đối Tác' })).toHaveAttribute(
+      'href',
+      `/business/networking/companies/${partner}`,
+    );
+    expect(within(list).getByText('Điểm gợi ý: 100%')).toBeInTheDocument();
+    expect(within(list).getByText('Điểm gợi ý: 33%')).toBeInTheDocument();
+    expect(within(list).getAllByText('Mới')).toHaveLength(2);
+    await waitFor(() =>
+      expect(server.callsTo(`POST ${b2bCompany(`${recommendations}/seen`)}`)).toHaveLength(1),
+    );
+    expect(server.callsTo(`POST ${b2bCompany(`${recommendations}/seen`)}`)[0]?.body).toEqual({
+      tenantId: tenant,
+      companyIds: view.items.map((item) => item.companyId),
+    });
+    expect(server.callsTo(`POST ${b2bCompany(recommendations)}`)).toHaveLength(0);
+
+    view = stored('NEED', { items: items().slice(0, 1) });
+    await user.click(screen.getByRole('button', { name: 'Làm mới gợi ý' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Công ty Vận Tải' })).not.toBeInTheDocument(),
+    );
+    expect(server.callsTo(`POST ${b2bCompany(recommendations)}`)[0]?.body).toEqual({
+      tenantId: tenant,
+    });
+  });
+
+  it('hides a suggested partner and can undo it', async () => {
+    setupOwner();
+    server.on(`GET ${b2bCompany(`/needs/${id}`)}`, () => ({ status: 200, body: need('ACTIVE') }));
+    server.on(`GET ${b2bCompany(recommendations)}`, () => ({ status: 200, body: stored('NEED') }));
+    const dismissal = `${recommendations}/${connectionId}/dismissal`;
+    server.on(`PUT ${b2bCompany(dismissal)}`, () => ({ status: 204 }));
+    server.on(`DELETE ${b2bCompany(dismissal)}`, () => ({ status: 204 }));
+    const { user } = open(`/business/networking/my-needs/${id}`, owner);
+    await user.click(await screen.findByRole('button', { name: 'Ẩn Công ty Vận Tải' }));
+    expect(
+      await screen.findByText('Đã ẩn Công ty Vận Tải khỏi gợi ý của bài đăng này.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Công ty Vận Tải' })).not.toBeInTheDocument();
+    expect(server.callsTo(`PUT ${b2bCompany(dismissal)}`)).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Hoàn tác' }));
+    expect(await screen.findByRole('link', { name: 'Công ty Vận Tải' })).toBeInTheDocument();
+    expect(server.callsTo(`DELETE ${b2bCompany(dismissal)}`)).toHaveLength(1);
+  });
+
+  it('explains unavailable, pending and failed-refresh states', async () => {
+    setupOwner();
+    let current = need('DRAFT');
+    let view: Record<string, unknown> = stored('NEED', {
+      status: 'PENDING',
+      generatedAt: null,
+      refreshing: true,
+      items: [],
+    });
+    server.on(`GET ${b2bCompany(`/needs/${id}`)}`, () => ({ status: 200, body: current }));
+    server.on(`GET ${b2bCompany(recommendations)}`, () => ({ status: 200, body: view }));
+    const first = open(`/business/networking/my-needs/${id}`, owner);
+    expect(await screen.findByText('Công bố bài đăng để nhận gợi ý đối tác.')).toBeInTheDocument();
+    expect(server.callsTo(`GET ${b2bCompany(recommendations)}`)).toHaveLength(0);
+    first.unmount();
+
+    current = need('ACTIVE');
+    const second = open(`/business/networking/my-needs/${id}`, owner);
+    expect(
+      await screen.findByText(/Hệ thống đang chuẩn bị gợi ý đối tác cho nội dung này/),
+    ).toBeInTheDocument();
+    second.unmount();
+
+    view = stored('NEED', { refreshing: true, lastErrorCode: 'AI_MATCHING_UNAVAILABLE' });
+    open(`/business/networking/my-needs/${id}`, owner);
+    expect(
+      await screen.findByText(
+        'Không kết nối được dịch vụ AI. Vui lòng thử lại sau. Đang hiển thị gợi ý gần nhất.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Công ty Đối Tác' })).toBeInTheDocument();
+  });
+
+  it('announces new suggestions on the B2B home and lists them per need', async () => {
+    setupOwner();
+    server.on(`GET ${b2bCompany('/messages/unread-count')}`, () => ({
+      status: 200,
+      body: { count: 0 },
+    }));
+    server.on(`GET ${b2bCompany('/recommendations/new-count')}`, () => ({
+      status: 200,
+      body: { tenantId: tenant, newCount: 2, needCount: 1 },
+    }));
+    server.on(`GET ${b2bCompany('/recommendations')}`, () => ({
       status: 200,
       body: page([
         {
-          introductionId: id,
-          introducerType: 'ASSOCIATION',
-          introducerId: tenant,
-          fromCompanyId: company,
-          toCompanyId: partner,
-          businessNeedId: null,
-          tradeOpportunityId: null,
-          message: 'Persisted introduction note',
-          status: 'SENT',
-          createdAt: future(-1),
+          businessNeedId: id,
+          title: 'Tìm nhà cung cấp linh kiện',
+          needType: 'BUY',
+          newCount: 2,
+          recommendations: stored('NEED', {}, true),
         },
       ]),
     }));
-    const first = open('/association/trade/introductions', admin);
-    expect(await screen.findByText('Persisted introduction note')).toBeInTheDocument();
-    first.unmount();
-    open('/association/trade/introductions', admin);
-    expect(await screen.findByText('Persisted introduction note')).toBeInTheDocument();
-    expect(server.callsTo(`GET ${b2bTenant('/introductions')}`)).toHaveLength(2);
-    expect(server.callsTo(`POST ${b2bTenant('/introductions')}`)).toHaveLength(0);
+    const { user } = open('/business/networking', owner);
+    await user.click(
+      await screen.findByRole('link', { name: 'Có 2 đối tác mới được gợi ý cho bài đăng của bạn' }),
+    );
+    const list = await screen.findByRole('list', { name: 'Gợi ý cho Tìm nhà cung cấp linh kiện' });
+    expect(within(list).getByRole('link', { name: 'Công ty Đối Tác' })).toBeInTheDocument();
+    expect(screen.getByText('2 đối tác mới')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Xem tất cả gợi ý' })).toHaveAttribute(
+      'href',
+      `/business/networking/my-needs/${id}`,
+    );
+    expect(server.callsTo(`GET ${b2bCompany('/recommendations')}`)).toHaveLength(1);
   });
 });

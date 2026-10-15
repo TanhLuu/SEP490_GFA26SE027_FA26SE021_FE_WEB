@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeError } from '@/core/errors';
+import { usePlatformPaymentChannel } from '@/features/payment/model/usePlatformPaymentChannel';
+import { PlatformPaymentChannelInfo } from '@/features/payment/components/PlatformPaymentChannelInfo';
 import {
   billingApi,
   invoiceStatus,
@@ -37,6 +39,7 @@ export function TermPayment({
   /** Called after Billing reports the invoice PAID so the subscription view reloads. */
   onSettled: () => void;
 }) {
+  const channel = usePlatformPaymentChannel();
   const scope: BillingScope = { iamScopeType: 'TENANT', iamScopeId: tenantId };
   const key = `term:${subscriptionId}`;
   const loader = useCallback(
@@ -241,12 +244,23 @@ export function TermPayment({
         className="text-primary underline"
         to={`/association/billing/subscription-invoices/${invoice.invoiceId}`}
       >
-        Giao dịch, biên nhận và hoàn tiền
+        Giao dịch, biên nhận
       </Link>
+      {isPayable(status?.invoice.status ?? invoice.status) ? (
+        <PlatformPaymentChannelInfo resource={channel} />
+      ) : null}
       <div className="flex flex-wrap gap-3">
         {isPayable(status?.invoice.status ?? invoice.status) ? (
-          <Button loading={pay.pending} onClick={() => void start()}>
-            {attempt ? 'Tiếp tục thanh toán' : 'Thanh toán qua MoMo'}
+          <Button
+            disabled={!attempt && (channel.status !== 'success' || !channel.data?.available)}
+            loading={pay.pending}
+            onClick={() => void start()}
+          >
+            {attempt
+              ? 'Tiếp tục thanh toán'
+              : channel.data?.available
+                ? `Thanh toán qua ${channel.data.displayName || channel.data.providerCode}`
+                : 'Thanh toán gói'}
           </Button>
         ) : null}
         {attempt ? (

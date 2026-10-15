@@ -26,12 +26,7 @@ export const ARTICLE_VISIBILITIES = ['PUBLIC', 'MEMBERS_ONLY', 'TARGETED'] as co
 export type ArticleVisibility = (typeof ARTICLE_VISIBILITIES)[number];
 
 /** Article `TARGETED` audience kinds (`ArticleAudience.Create`). */
-export const ARTICLE_AUDIENCE_TYPES = [
-  'MEMBERSHIP_TIER',
-  'ORGANIZATION_UNIT',
-  'COMPANY',
-  'ACCOUNT',
-] as const;
+export const ARTICLE_AUDIENCE_TYPES = ['MEMBERSHIP_PACKAGE', 'COMPANY', 'ACCOUNT'] as const;
 export type ArticleAudienceType = (typeof ARTICLE_AUDIENCE_TYPES)[number];
 
 export const MEDIA_TYPES = ['IMAGE', 'FILE', 'VIDEO_LINK'] as const;
@@ -150,12 +145,7 @@ export const SURVEY_QUESTION_TYPES = [
 export type SurveyQuestionType = (typeof SURVEY_QUESTION_TYPES)[number];
 
 /** Survey audiences (`SurveyAudience.Create`): ALL_MEMBERS carries no ID and must be alone. */
-export const SURVEY_AUDIENCE_TYPES = [
-  'ALL_MEMBERS',
-  'MEMBERSHIP_TIER',
-  'ORGANIZATION_UNIT',
-  'COMPANY',
-] as const;
+export const SURVEY_AUDIENCE_TYPES = ['ALL_MEMBERS', 'MEMBERSHIP_PACKAGE', 'COMPANY'] as const;
 export type SurveyAudienceType = (typeof SURVEY_AUDIENCE_TYPES)[number];
 
 export interface SurveyAudienceInput {
@@ -306,10 +296,9 @@ export interface VotingWriteRequest {
   options: VotingOptionInput[];
 }
 
-/** Eligibility criteria snapshotted when the session opens; empty lists mean no tier/unit filter. */
+/** Eligibility criteria snapshotted when the session opens; an empty list means no package filter. */
 export interface VotingEligibilityRequest {
-  membershipTierIds: string[];
-  organizationUnitIds: string[];
+  membershipPackageIds: string[];
 }
 
 export interface VotingOptionDto {

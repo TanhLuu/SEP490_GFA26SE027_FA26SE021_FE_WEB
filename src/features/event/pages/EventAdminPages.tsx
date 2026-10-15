@@ -1,3 +1,4 @@
+import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { communityAdminPaths } from '@/features/community/communityPaths';
@@ -29,8 +30,10 @@ import {
 } from '@/shared/ui';
 import { checkInApi, eventApi } from '../api/eventApi';
 import { EventForm } from '../components/EventForm';
+import { EventFeePanel } from '../components/EventFee';
 import { EventScheduleList } from '../components/EventScheduleList';
 import { EventSummaryPanel } from '../components/EventSummaryPanel';
+import { VenueQrPanel } from '../components/VenueQrPanel';
 import {
   REGISTRATION_STATUSES,
   type EventDto,
@@ -58,8 +61,6 @@ const EVENT_ERRORS: CommunityErrorCopy = {
   unavailable:
     'Không thể hoàn tất vì dịch vụ liên quan (ví dụ cấu hình phí sự kiện) đang gián đoạn. Trạng thái sự kiện chưa thay đổi.',
 };
-
-const shortRef = (id: string) => `…${id.slice(-8)}`;
 
 /** `/association/community/events`. */
 export function EventListPage() {
@@ -92,7 +93,7 @@ export function EventListPage() {
       <PageHeader
         title="Sự kiện"
         description="Sự kiện mới luôn ở trạng thái nháp. Công bố, mở và đóng đăng ký là các bước riêng."
-        breadcrumbs={[{ label: 'Cộng đồng', to: communityAdminPaths.home }, { label: 'Sự kiện' }]}
+        breadcrumbs={[{ label: 'Cộng đồng' }, { label: 'Sự kiện' }]}
         actions={createActions}
       />
       <Panel title="Danh sách sự kiện" flush>
@@ -211,7 +212,7 @@ export function EventDetailPage() {
                 title={data.title}
                 meta={<StatusBadge {...eventStatus(data.status)} />}
                 breadcrumbs={[
-                  { label: 'Cộng đồng', to: communityAdminPaths.home },
+                  { label: 'Cộng đồng' },
                   { label: 'Sự kiện', to: communityAdminPaths.events },
                   { label: data.title },
                 ]}
@@ -248,6 +249,9 @@ export function EventDetailPage() {
                 onDone={(_, result) => event.setData(() => result as EventDto)}
               />
               <EventSummaryPanel event={data} />
+              {data.paymentRequired ? (
+                <EventFeePanel tenantId={tenantId} eventId={data.eventId} canManage={canManage} />
+              ) : null}
               <Panel title="Chương trình">
                 <EventScheduleList schedule={data.schedule} />
               </Panel>
@@ -276,7 +280,7 @@ export function EventEditorPage() {
         title={eventId ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện'}
         description="Sự kiện được lưu ở trạng thái nháp. Công bố là bước riêng trên trang chi tiết."
         breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
+          { label: 'Cộng đồng' },
           { label: 'Sự kiện', to: communityAdminPaths.events },
           { label: eventId ? 'Chỉnh sửa' : 'Sự kiện mới' },
         ]}
@@ -336,7 +340,7 @@ export function EventAttendeesPage() {
               description={data.title}
               meta={<StatusBadge {...eventStatus(data.status)} />}
               breadcrumbs={[
-                { label: 'Cộng đồng', to: communityAdminPaths.home },
+                { label: 'Cộng đồng' },
                 { label: 'Sự kiện', to: communityAdminPaths.events },
                 { label: data.title, to: communityAdminPaths.event(data.eventId) },
                 { label: 'Đăng ký & điểm danh' },
@@ -347,6 +351,7 @@ export function EventAttendeesPage() {
               doanh nghiệp, tài khoản). Tên doanh nghiệp/người tham dự chưa có trong hợp đồng dữ
               liệu này.
             </Alert>
+            {canCheckIn ? <VenueQrPanel tenantId={tenantId} eventId={data.eventId} /> : null}
             {canCheckIn ? <QrCheckInPanel tenantId={tenantId} eventId={data.eventId} /> : null}
             {canReadAttendance ? (
               <CheckInRegistrations
@@ -419,14 +424,12 @@ function RegistrationList({ tenantId, eventId }: { tenantId: string; eventId: st
                 columns={[
                   {
                     header: 'Đăng ký',
-                    cell: (row) => (
-                      <span className="font-mono">{shortRef(row.registrationId)}</span>
-                    ),
+                    cell: () => <span>Đăng ký tham dự</span>,
                   },
                   {
                     header: 'Doanh nghiệp',
                     hideOnMobile: true,
-                    cell: (row) => <span className="font-mono">{shortRef(row.companyId)}</span>,
+                    cell: (row) => <EntityName kind="company" id={row.companyId} />,
                   },
                   {
                     header: 'Trạng thái',
@@ -533,14 +536,12 @@ function CheckInRegistrations({
                 columns={[
                   {
                     header: 'Đăng ký',
-                    cell: (row) => (
-                      <span className="font-mono">{shortRef(row.registrationId)}</span>
-                    ),
+                    cell: () => <span>Đăng ký tham dự</span>,
                   },
                   {
                     header: 'Doanh nghiệp',
                     hideOnMobile: true,
-                    cell: (row) => <span className="font-mono">{shortRef(row.companyId)}</span>,
+                    cell: (row) => <EntityName kind="company" id={row.companyId} />,
                   },
                   {
                     header: 'Trạng thái',
@@ -571,7 +572,7 @@ function CheckInRegistrations({
                               key: 'manual',
                               label: 'Điểm danh thủ công',
                               confirm: {
-                                title: `Điểm danh đăng ký ${shortRef(row.registrationId)}?`,
+                                title: 'Điểm danh đăng ký này?',
                                 description:
                                   'Chỉ thực hiện khi đã xác minh người tham dự tại sự kiện.',
                                 confirmLabel: 'Điểm danh',

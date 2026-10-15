@@ -13,8 +13,13 @@ export interface CreateTenantModalProps {
   onSuccess?: (created: { tenantId: string; emailAccepted: boolean }) => void;
 }
 
-export function CreateTenantModal({ open, onClose, onSuccess }: CreateTenantModalProps) {
-  const [clientRequestId, setClientRequestId] = useState(() => crypto.randomUUID());
+export function CreateTenantModal({ open, ...props }: CreateTenantModalProps) {
+  return open ? <CreateTenantForm {...props} /> : null;
+}
+
+function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, 'open'>) {
+  // Each opening owns its state; failed retries retain the same request ID.
+  const [clientRequestId] = useState(() => crypto.randomUUID());
   const [created, setCreated] = useState<{ tenantId: string; emailAccepted: boolean } | null>(null);
   const [error, setError] = useState('');
   const titleId = useId();
@@ -26,15 +31,6 @@ export function CreateTenantModal({ open, onClose, onSuccess }: CreateTenantModa
   );
 
   useEffect(() => {
-    if (open) {
-      setClientRequestId(crypto.randomUUID());
-      setCreated(null);
-      setError('');
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape' && !pending) {
@@ -46,9 +42,7 @@ export function CreateTenantModal({ open, onClose, onSuccess }: CreateTenantModa
       document.removeEventListener('keydown', handleKeyDown);
       if (previous?.isConnected) previous.focus();
     };
-  }, [open, pending, onClose]);
-
-  if (!open) return null;
+  }, [pending, onClose]);
 
   return createPortal(
     <div
@@ -73,7 +67,8 @@ export function CreateTenantModal({ open, onClose, onSuccess }: CreateTenantModa
               Tạo hiệp hội
             </h2>
             <p className="mt-1 text-caption text-fg-secondary">
-              Tạo hiệp hội chờ đăng ký gói và gửi mật khẩu tạm cho quản trị hiệp hội. Không chọn gói thay hiệp hội.
+              Tạo hiệp hội chờ đăng ký gói và gửi mật khẩu tạm cho quản trị hiệp hội. Không chọn gói
+              thay hiệp hội.
             </p>
           </div>
           <button
@@ -126,10 +121,21 @@ export function CreateTenantModal({ open, onClose, onSuccess }: CreateTenantModa
               fields={[
                 { key: 'legalName', label: 'Tên hiệp hội', required: true, max: 255 },
                 { key: 'shortName', label: 'Tên viết tắt', max: 100 },
-                { key: 'contactEmail', label: 'Email liên hệ', kind: 'email', required: true, max: 320 },
+                {
+                  key: 'contactEmail',
+                  label: 'Email liên hệ',
+                  kind: 'email',
+                  required: true,
+                  max: 320,
+                },
                 { key: 'contactPhone', label: 'Số điện thoại', max: 30 },
                 { key: 'addressText', label: 'Địa chỉ' },
-                { key: 'administratorName', label: 'Tên quản trị hiệp hội', required: true, max: 150 },
+                {
+                  key: 'administratorName',
+                  label: 'Tên quản trị hiệp hội',
+                  required: true,
+                  max: 150,
+                },
                 {
                   key: 'administratorEmail',
                   label: 'Email tài khoản quản trị mới',
@@ -168,4 +174,3 @@ export function CreateTenantModal({ open, onClose, onSuccess }: CreateTenantModa
     document.body,
   );
 }
-

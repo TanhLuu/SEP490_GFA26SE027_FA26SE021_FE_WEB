@@ -25,6 +25,8 @@ export interface AccountProfileDto {
   emailVerifiedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Account identity before scoped authorization; never grants permissions. */
+  onboardingRole?: 'ASSOCIATION_ADMIN' | 'BUSINESS_OWNER' | null;
 }
 
 /** IAM `EffectivePermissions` response DTO (`GET /api/accounts/me/permissions`). */
@@ -45,11 +47,12 @@ export interface AuthAccount {
   status: AccountStatus;
   emailVerifiedAt: string | null;
   createdAt: string;
+  onboardingRole?: 'ASSOCIATION_ADMIN' | 'BUSINESS_OWNER' | null;
 }
 
 /** Pending login MFA step. Held in memory only; never written to storage or the URL. */
 export interface MfaChallenge {
-  kind: 'verify' | 'enroll';
+  kind: 'verify' | 'enroll' | 'password-change';
   challengeToken: string;
   expiresAt: string;
   availableMethods: string[];
@@ -74,7 +77,8 @@ export interface AuthSnapshot {
 
 /**
  * Which product application the signed-in account may enter. `resolved` only when IAM reported the
- * SYSTEM role or CUSTOM tenant assignment for a concrete scope; otherwise unresolved.
+ * SYSTEM role or CUSTOM tenant assignment for a concrete scope. `onboarding` identifies the
+ * pre-activation flow without a scope or permissions. Unknown identities stay unresolved.
  * CUSTOM is a presentation discriminator, not an additional SYSTEM role.
  */
 export type AccessContext =
@@ -86,4 +90,5 @@ export type AccessContext =
       scopeId: string;
       permissions: readonly string[];
     }
+  | { status: 'onboarding'; role: 'ASSOCIATION_ADMIN' | 'BUSINESS_OWNER' }
   | { status: 'unresolved' };

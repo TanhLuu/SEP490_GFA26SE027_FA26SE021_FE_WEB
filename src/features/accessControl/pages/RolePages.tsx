@@ -1,20 +1,10 @@
+import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAuth } from '@/core/auth';
-import { SYSTEM_ROLE_SCOPE, type ScopeType, type SystemRole } from '@/core/permissions/systemRoles';
+import { SYSTEM_ROLE_SCOPE, type SystemRole } from '@/core/permissions/systemRoles';
 import { useScopedAuthority } from '@/features/accessControl/hooks/useScopedAuthority';
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import {
-  Alert,
-  Button,
-  EmptyBlock,
-  ErrorBlock,
-  Icon,
-  LoadingBlock,
-  PageHeader,
-  SelectField,
-  TextField,
-} from '@/shared/ui';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { Alert, Button } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
   DataForm,
@@ -26,7 +16,8 @@ import {
   ConfirmOperation,
   type FormField,
 } from '@/shared/ui/ManagementControls';
-import { ScopeAuthorityStatus } from '../components/ScopeSelector';
+import { ScopeAuthorityStatus } from '../components/ScopeAuthorityStatus';
+import { CreateRoleDialog } from '../components/CreateRoleDialog';
 import {
   customDelegable,
   iam,
@@ -129,41 +120,21 @@ function RolesTable({
     <>
       <ResourceStatus {...resource} errorMessage={governanceError} />
       {canCreate ? (
-        <Button disabled={!resource.writable} onClick={() => setCreating(!creating)}>
-          {creating ? 'Đóng biểu mẫu' : 'Tạo CUSTOM role'}
-        </Button>
+        <div>
+          <Button disabled={!resource.writable} onClick={() => setCreating(true)}>
+            Tạo vai trò
+          </Button>
+        </div>
       ) : (
         <Alert>Vai trò SYSTEM chỉ xem; CUSTOM role chỉ thuộc TENANT.</Alert>
       )}
-      {creating && canCreate ? (
-        <Panel title="Vai trò mới của TENANT">
-          <DataForm
-            fields={[
-              {
-                key: 'code',
-                label: 'Mã vai trò',
-                required: true,
-                max: 100,
-                validate: (v) =>
-                  !/^[A-Z0-9_]+$/.test(v) ||
-                  ['SUPER_ADMIN', 'ASSOCIATION_ADMIN', 'BUSINESS_OWNER'].includes(v)
-                    ? 'Dùng chữ hoa, số hoặc gạch dưới; không dùng mã SYSTEM.'
-                    : undefined,
-              },
-              ...roleFields,
-            ]}
-            busy={!resource.writable}
-            label="Tạo vai trò"
-            onSave={async (v) => {
-              const result = await resource.mutate(iam('roles'), {
-                method: 'POST',
-                body: { ...v, ownerScopeType: 'TENANT', ownerScopeId: scope.id },
-              });
-              if (result.status === 'success') setCreating(false);
-              return result.status === 'success';
-            }}
-          />
-        </Panel>
+      {canCreate ? (
+        <CreateRoleDialog
+          open={creating}
+          scope={scope}
+          onClose={() => setCreating(false)}
+          onCreated={resource.reload}
+        />
       ) : null}
       {resource.data ? (
         <>
@@ -261,14 +232,11 @@ function RoleDetail({
             <Facts
               values={{
                 Mã: r.code,
-                'Role ID': r.roleId,
                 Loại: r.roleType,
                 'Owner scope': r.ownerScopeType,
                 'Phạm vi áp dụng':
-                  r.roleType === 'SYSTEM'
-                    ? SYSTEM_ROLE_SCOPE[r.code as SystemRole]
-                    : 'TENANT / UNIT',
-                'Owner ID': r.ownerScopeId,
+                  r.roleType === 'SYSTEM' ? SYSTEM_ROLE_SCOPE[r.code as SystemRole] : 'TENANT',
+                'Hiệp hội': <EntityName kind="tenant" id={r.ownerScopeId} />,
                 'Trạng thái': r.status,
                 Version: r.version,
                 'Mô tả': r.description,
@@ -355,8 +323,7 @@ function RoleEditor({
         <Panel title="Thay thế quyền của CUSTOM role">
           <ResourceStatus {...catalog} />
           <p className="text-body text-fg-secondary">
-            Chọn tối đa 100 quyền đang hoạt động, phù hợp TENANT và được phép ủy quyền. Backend còn
-            kiểm tra các UNIT đã được gán.
+            Chọn tối đa 100 quyền đang hoạt động, phù hợp TENANT và được phép ủy quyền.
           </p>
           {invalid ? (
             <Alert tone="warning">
@@ -410,301 +377,7 @@ function RoleEditor({
     </div>
   );
 }
-export function PermissionCatalogPage() {
-  const area = useRoleArea();
-  if (!area) {
-    return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-        <PageHeader
-          title="Danh mục quyền hệ thống"
-          description="Tra cứu danh mục quyền hạn, phân bổ phạm vi áp dụng và tính tương thích với vai trò tùy biến."
-        />
-        <Alert>Chưa xác nhận quyền đọc danh mục.</Alert>
-      </div>
-    );
-  }
-
-  return <PermissionCatalogView scope={area.scope} actor={area.actor} />;
-}
-
-function PermissionCatalogView({ scope, actor }: { scope: Scope; actor: GovernanceRole }) {
-  const authority = useScopedAuthority(scope, actor);
-  const loader = useCallback(
-    (signal: AbortSignal) => permissionsFor(scope, signal),
-    [scope.type, scope.id],
-  );
-  const catalog = useAsyncResource(loader);
-
-  const [search, setSearch] = useState('');
-  const [scopeTypeFilter, setScopeTypeFilter] = useState('ALL');
-  const [serviceFilter, setServiceFilter] = useState('ALL');
-  const [customFilter, setCustomFilter] = useState('ALL');
-
-  const allPermissions = catalog.data ?? [];
-  const uniqueServices = useMemo(() => {
-    const set = new Set<string>();
-    allPermissions.forEach((p) => {
-      if (p.serviceName) set.add(p.serviceName);
-    });
-    return Array.from(set).sort();
-  }, [allPermissions]);
-
-  const filteredPermissions = useMemo(() => {
-    return allPermissions.filter((p) => {
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        const matchCode = p.code.toLowerCase().includes(q);
-        const matchName = p.name.toLowerCase().includes(q);
-        const matchDesc = p.description?.toLowerCase().includes(q) ?? false;
-        if (!matchCode && !matchName && !matchDesc) return false;
-      }
-
-      if (scopeTypeFilter !== 'ALL') {
-        if (!p.allowedScopes.includes(scopeTypeFilter as ScopeType)) return false;
-      }
-
-      if (serviceFilter !== 'ALL') {
-        if (p.serviceName !== serviceFilter) return false;
-      }
-
-      if (customFilter === 'YES') {
-        const isEligible =
-          p.isCustomAssignable &&
-          !['iam.roles.manage', 'iam.role_permissions.manage'].includes(p.code);
-        if (!isEligible) return false;
-      } else if (customFilter === 'NO') {
-        const isEligible =
-          p.isCustomAssignable &&
-          !['iam.roles.manage', 'iam.role_permissions.manage'].includes(p.code);
-        if (isEligible) return false;
-      }
-
-      return true;
-    });
-  }, [allPermissions, search, scopeTypeFilter, serviceFilter, customFilter]);
-
-  const hasActiveFilters =
-    search.trim() !== '' ||
-    scopeTypeFilter !== 'ALL' ||
-    serviceFilter !== 'ALL' ||
-    customFilter !== 'ALL';
-
-  const handleResetFilters = () => {
-    setSearch('');
-    setScopeTypeFilter('ALL');
-    setServiceFilter('ALL');
-    setCustomFilter('ALL');
-  };
-
-  const handleReload = () => {
-    authority.reload();
-    catalog.reload();
-  };
-
-  const isBusy = authority.status === 'loading' || catalog.status === 'loading';
-
-  return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <PageHeader
-        title="Danh mục quyền hệ thống"
-        description="Tra cứu danh mục quyền hạn, phân bổ phạm vi áp dụng và tính tương thích với vai trò tùy biến."
-        actions={
-          <Button
-            variant="outline"
-            onClick={handleReload}
-            loading={isBusy}
-            disabled={isBusy}
-          >
-            <span className="flex items-center gap-1.5">
-              <Icon name="refresh" className="h-4 w-4" />
-              <span>Tải lại</span>
-            </span>
-          </Button>
-        }
-      />
-
-      {authority.status === 'error' ? (
-        <ErrorBlock error={authority.error} onRetry={handleReload} />
-      ) : authority.status === 'success' && !authority.verified ? (
-        <Alert tone="danger">IAM không xác nhận quyền quản trị tại phạm vi này.</Alert>
-      ) : authority.status === 'success' && !authority.allows('iam.permissions.read') ? (
-        <Alert tone="danger">Bạn không có quyền đọc danh mục quyền tại phạm vi này.</Alert>
-      ) : catalog.status === 'error' && !catalog.data ? (
-        <ErrorBlock error={catalog.error} onRetry={catalog.reload} />
-      ) : isBusy && !catalog.data ? (
-        <LoadingBlock label="Đang tải danh mục quyền…" />
-      ) : (
-        <>
-          {/* Bộ lọc & Tìm kiếm */}
-          <Panel title="Bộ lọc tra cứu">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <TextField
-                  label="Tìm kiếm quyền"
-                  placeholder="Nhập tên, mã code hoặc mô tả…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <SelectField
-                  label="Loại phạm vi"
-                  name="scopeTypeFilter"
-                  value={scopeTypeFilter}
-                  onChange={(e) => setScopeTypeFilter(e.target.value)}
-                  options={[
-                    { value: 'ALL', label: 'Tất cả phạm vi' },
-                    { value: 'PLATFORM', label: 'PLATFORM (Nền tảng)' },
-                    { value: 'TENANT', label: 'TENANT (Hiệp hội)' },
-                    { value: 'COMPANY', label: 'COMPANY (Doanh nghiệp)' },
-                    { value: 'UNIT', label: 'UNIT (Chi hội / Ban)' },
-                  ]}
-                />
-              </div>
-
-              <div>
-                <SelectField
-                  label="Dịch vụ (Service)"
-                  name="serviceFilter"
-                  value={serviceFilter}
-                  onChange={(e) => setServiceFilter(e.target.value)}
-                  options={[
-                    { value: 'ALL', label: 'Tất cả dịch vụ' },
-                    ...uniqueServices.map((s) => ({ value: s, label: s })),
-                  ]}
-                />
-              </div>
-
-              <div>
-                <SelectField
-                  label="Ủy quyền CUSTOM"
-                  name="customFilter"
-                  value={customFilter}
-                  onChange={(e) => setCustomFilter(e.target.value)}
-                  options={[
-                    { value: 'ALL', label: 'Tất cả quyền' },
-                    { value: 'YES', label: 'Cho phép gán CUSTOM' },
-                    { value: 'NO', label: 'Không cho gán CUSTOM' },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-caption text-fg-secondary">
-              <span>
-                Hiển thị <strong>{filteredPermissions.length}</strong> / {allPermissions.length} quyền
-              </span>
-              {hasActiveFilters ? (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="font-medium text-primary hover:underline"
-                >
-                  Đặt lại bộ lọc
-                </button>
-              ) : null}
-            </div>
-          </Panel>
-
-          {/* Bảng danh sách quyền */}
-          <Panel title="Danh sách quyền">
-            {filteredPermissions.length === 0 ? (
-              <EmptyBlock
-                icon="shield"
-                title="Không tìm thấy quyền phù hợp"
-                description={
-                  hasActiveFilters
-                    ? 'Không có quyền nào khớp với từ khóa hoặc tiêu chí lọc hiện tại.'
-                    : 'Chưa có quyền nào trong hệ thống.'
-                }
-                action={
-                  hasActiveFilters ? (
-                    <Button variant="outline" onClick={handleResetFilters}>
-                      Đặt lại bộ lọc
-                    </Button>
-                  ) : undefined
-                }
-              />
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-body">
-                  <thead>
-                    <tr className="border-b border-border bg-subtle/50 text-caption font-semibold text-fg-muted uppercase tracking-wider">
-                      <th className="py-3.5 px-4">Quyền & Mã hệ thống</th>
-                      <th className="py-3.5 px-4">Dịch vụ</th>
-                      <th className="py-3.5 px-4">Phạm vi áp dụng</th>
-                      <th className="py-3.5 px-4 text-center">Cho CUSTOM</th>
-                      <th className="py-3.5 px-4 text-center">Trạng thái</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {filteredPermissions.map((p) => {
-                      const isEligibleCustom =
-                        p.isCustomAssignable &&
-                        !['iam.roles.manage', 'iam.role_permissions.manage'].includes(p.code);
-                      return (
-                        <tr key={p.code} className="hover:bg-subtle/40 transition-colors">
-                          <td className="py-3.5 px-4 align-top">
-                            <div className="font-semibold text-fg">{p.name}</div>
-                            <code className="mt-1 inline-block rounded bg-subtle px-1.5 py-0.5 font-mono text-caption text-primary">
-                              {p.code}
-                            </code>
-                            {p.description ? (
-                              <p className="mt-1 max-w-lg text-caption text-fg-secondary">
-                                {p.description}
-                              </p>
-                            ) : null}
-                          </td>
-                          <td className="py-3.5 px-4 align-top">
-                            <span className="inline-flex rounded-pill bg-subtle px-2.5 py-0.5 text-caption font-medium text-fg">
-                              {p.serviceName}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 align-top">
-                            <div className="flex flex-wrap gap-1">
-                              {p.allowedScopes.map((sc) => (
-                                <span
-                                  key={sc}
-                                  className="inline-flex items-center rounded border border-border/80 bg-surface px-2 py-0.5 text-[11px] font-mono font-medium text-fg-secondary"
-                                >
-                                  {sc}
-                                </span>
-                              ))}
-                            </div>
-                          </td>
-                          <td className="py-3.5 px-4 align-top text-center">
-                            {isEligibleCustom ? (
-                              <span className="inline-flex items-center gap-1 rounded-pill border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-caption font-medium text-emerald-700">
-                                <Icon name="check" className="h-3 w-3" />
-                                <span>Có</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex rounded-pill bg-subtle px-2.5 py-0.5 text-caption font-medium text-fg-muted">
-                                Không
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 align-top text-center">
-                            <span className="inline-flex rounded-pill border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-caption font-medium text-emerald-700">
-                              {p.status}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Panel>
-        </>
-      )}
-    </div>
-  );
-}
-
-export function PermissionTable({ permissions }: { permissions: Permission[] }) {
+function PermissionTable({ permissions }: { permissions: Permission[] }) {
   return (
     <Panel title="Danh sách quyền">
       <div className="overflow-x-auto">

@@ -17,7 +17,7 @@ import {
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { AiAdminNav } from '../components/AiAdminNav';
+import type { AppError } from '@/core/errors';
 import { aiApi, aiError, type AiStatistics } from '../model/contracts';
 
 /* -------------------------------------------------------------------------- */
@@ -29,8 +29,8 @@ function ModelStatistics({ data }: { data: AiStatistics }) {
 
   return (
     <Panel
-      title="Thống kê chi tiết theo Mô hình (Toàn bộ lịch sử)"
-      description="Token theo model được ghi nhận ở kết quả cuối của mỗi lượt xử lý. Số yêu cầu tính theo lần thực thi, không tính số lần retry provider."
+      title="Sử dụng theo mô hình"
+      description="Số yêu cầu tính theo lượt xử lý. Token ghi nhận theo kết quả cuối của mỗi lượt."
       flush
     >
       {models.length === 0 ? (
@@ -47,12 +47,12 @@ function ModelStatistics({ data }: { data: AiStatistics }) {
             <thead>
               <tr className="border-b border-border bg-subtle/50 text-caption font-semibold text-fg-muted uppercase tracking-wider">
                 <th className="py-3.5 px-4">Mô hình AI</th>
-                <th className="py-3.5 px-4 text-center">Tổng Yêu cầu</th>
+                <th className="py-3.5 px-4 text-center">Số yêu cầu</th>
                 <th className="py-3.5 px-4 text-center">Thành công</th>
                 <th className="py-3.5 px-4 text-center">Thất bại</th>
-                <th className="py-3.5 px-4 text-right">Token Đầu vào (Prompt)</th>
-                <th className="py-3.5 px-4 text-right">Token Đầu ra (Completion)</th>
-                <th className="py-3.5 px-4 text-right">Tổng Token Ghi nhận</th>
+                <th className="py-3.5 px-4 text-right">Token đầu vào</th>
+                <th className="py-3.5 px-4 text-right">Token đầu ra</th>
+                <th className="py-3.5 px-4 text-right">Tổng token ghi nhận</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -69,7 +69,9 @@ function ModelStatistics({ data }: { data: AiStatistics }) {
                       <div className="mt-1 flex items-center gap-1.5 font-mono text-caption text-fg-muted">
                         <span className="rounded bg-subtle px-1.5 py-0.5">{r.providerCode}</span>
                         <span>/</span>
-                        <span className="rounded bg-subtle px-1.5 py-0.5 text-primary">{r.modelCode}</span>
+                        <span className="rounded bg-subtle px-1.5 py-0.5 text-primary">
+                          {r.modelCode}
+                        </span>
                       </div>
                     </td>
                     <td className="py-3.5 px-4 align-top text-center font-mono font-medium">
@@ -117,11 +119,12 @@ function ModelStatistics({ data }: { data: AiStatistics }) {
 
 export function AiStatisticsPage() {
   const [page, setPage] = useState(1);
-  const [tenantSearch, setTenantSearch] = useState('');
+  const [status, setStatus] = useState('');
 
   const loader = useCallback(
-    (signal: AbortSignal) => platformApi.adminTenants({ page, pageSize: 20 }, signal),
-    [page],
+    (signal: AbortSignal) =>
+      platformApi.adminTenants({ page, pageSize: 20, status: status || undefined }, signal),
+    [page, status],
   );
   const tenants = useAsyncResource(loader);
   const statistics = useAsyncResource(aiApi.statistics);
@@ -142,22 +145,12 @@ export function AiStatisticsPage() {
   }, [totalRequests, totalSucceeded]);
 
   const tenantItems = tenants.data?.items ?? [];
-  const filteredTenants = useMemo(() => {
-    if (!tenantSearch.trim()) return tenantItems;
-    const q = tenantSearch.trim().toLowerCase();
-    return tenantItems.filter(
-      (t) =>
-        t.legalName.toLowerCase().includes(q) ||
-        t.tenantCode.toLowerCase().includes(q) ||
-        t.tenantId.toLowerCase().includes(q),
-    );
-  }, [tenantItems, tenantSearch]);
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader
-        title="Thống kê Mô hình & Token AI"
-        description="Theo dõi toàn diện lượng token tiêu thụ, số lượt yêu cầu và tình hình sử dụng AI theo từng hiệp hội."
+        title="Thống kê sử dụng AI"
+        description="Theo dõi số yêu cầu, mô hình và token đã sử dụng."
         actions={
           <Button
             variant="outline"
@@ -175,11 +168,9 @@ export function AiStatisticsPage() {
         }
       />
 
-      <AiAdminNav />
-
       <Alert tone="info">
-        <strong>Lưu ý:</strong> Danh mục mô hình và hạn mức token được gán thông qua các Gói dịch vụ (Subscription Plans).
-        Trang này hiển thị dữ liệu tiêu thụ thực tế để giám sát và phân bổ ngân sách.
+        <strong>Lưu ý:</strong> Mô hình và hạn mức token của hiệp hội được cấp theo gói dịch vụ.
+        Trang này chỉ hiển thị số liệu sử dụng.
       </Alert>
 
       <ResourceStatus {...statistics} errorMessage={aiError} />
@@ -189,7 +180,7 @@ export function AiStatisticsPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
             <div className="flex items-center justify-between text-fg-muted">
-              <span className="text-caption font-medium">Tổng Token Đã Hạch Toán</span>
+              <span className="text-caption font-medium">Token đã tính vào hạn mức</span>
               <Icon name="compass" className="h-4 w-4 text-primary" />
             </div>
             <div className="mt-2 text-2xl font-bold font-mono text-fg">
@@ -200,37 +191,35 @@ export function AiStatisticsPage() {
 
           <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
             <div className="flex items-center justify-between text-fg-muted">
-              <span className="text-caption font-medium">Tổng Lượt Yêu Cầu</span>
+              <span className="text-caption font-medium">Tổng số yêu cầu</span>
               <Icon name="ai" className="h-4 w-4 text-blue-600" />
             </div>
             <div className="mt-2 text-2xl font-bold font-mono text-fg">
               {formatMoney(totalRequests) ?? '0'}
             </div>
-            <div className="mt-1 text-caption text-fg-muted">Tính theo execution gọi AI</div>
+            <div className="mt-1 text-caption text-fg-muted">Tính theo lượt xử lý AI</div>
           </div>
 
           <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
             <div className="flex items-center justify-between text-fg-muted">
-              <span className="text-caption font-medium">Tỷ Lệ Thành Công</span>
+              <span className="text-caption font-medium">Tỷ lệ thành công</span>
               <Icon name="check" className="h-4 w-4 text-emerald-600" />
             </div>
             <div className="mt-2 text-2xl font-bold font-mono text-emerald-600">
-              {overallSuccessRate}%
+              {totalRequests > 0 ? `${overallSuccessRate}%` : '—'}
             </div>
             <div className="mt-1 text-caption text-fg-muted">
-              {formatMoney(totalSucceeded)} lượt hoàn thành tốt
+              {formatMoney(totalSucceeded)} lượt thành công
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
             <div className="flex items-center justify-between text-fg-muted">
-              <span className="text-caption font-medium">Mô Hình Đang Sử Dụng</span>
+              <span className="text-caption font-medium">Mô hình có lịch sử sử dụng</span>
               <Icon name="platform" className="h-4 w-4 text-purple-600" />
             </div>
-            <div className="mt-2 text-2xl font-bold font-mono text-fg">
-              {stats.models.length}
-            </div>
-            <div className="mt-1 text-caption text-fg-muted">Model có dữ liệu tiêu thụ</div>
+            <div className="mt-2 text-2xl font-bold font-mono text-fg">{stats.models.length}</div>
+            <div className="mt-1 text-caption text-fg-muted">Mô hình đã có yêu cầu xử lý</div>
           </div>
         </div>
       ) : null}
@@ -242,30 +231,40 @@ export function AiStatisticsPage() {
       <ResourceStatus {...tenants} errorMessage={aiError} />
 
       <Panel
-        title="Quản lý Token theo Hiệp hội"
-        description="Tra cứu chi tiết chính sách model và hạn mức token chu kỳ ngày/tháng của từng tổ chức."
+        title="Sử dụng AI theo hiệp hội"
+        description="Xem mô hình theo gói và hạn mức token của từng hiệp hội."
         flush
         actions={
-          <div className="w-64">
-            <input
-              type="text"
-              name="searchTenant"
-              placeholder="Tìm theo tên hiệp hội, mã…"
-              value={tenantSearch}
-              onChange={(e) => setTenantSearch(e.target.value)}
-              className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-focus"
-            />
-          </div>
+          <label className="flex flex-col gap-1 text-caption font-medium text-fg-secondary">
+            Trạng thái hiệp hội
+            <select
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+              className="min-h-10 rounded-md border border-border bg-surface px-3 text-body text-fg"
+            >
+              <option value="">Tất cả trạng thái</option>
+              {['PENDING', 'PROVISIONING', 'ACTIVE', 'CLOSING', 'CLOSED'].map((value) => (
+                <option key={value} value={value}>
+                  {tenantStatus(value).label}
+                </option>
+              ))}
+            </select>
+          </label>
         }
       >
         {tenants.status === 'loading' && !tenants.data ? (
           <LoadingBlock label="Đang tải danh sách hiệp hội..." />
-        ) : filteredTenants.length === 0 ? (
+        ) : tenantItems.length === 0 ? (
           <div className="p-6">
             <EmptyBlock
               icon="association"
-              title={tenantSearch ? 'Không tìm thấy hiệp hội phù hợp' : 'Chưa có hiệp hội nào'}
-              description={tenantSearch ? 'Thử tìm với tên hoặc mã khác.' : 'Chưa có dữ liệu hiệp hội.'}
+              title={status ? 'Không có hiệp hội ở trạng thái này' : 'Chưa có hiệp hội nào'}
+              description={
+                status ? 'Chọn trạng thái khác để xem hiệp hội.' : 'Chưa có dữ liệu hiệp hội.'
+              }
             />
           </div>
         ) : (
@@ -274,14 +273,14 @@ export function AiStatisticsPage() {
               <table className="w-full text-left text-body">
                 <thead>
                   <tr className="border-b border-border bg-subtle/50 text-caption font-semibold text-fg-muted uppercase tracking-wider">
-                    <th className="py-3.5 px-4">Tên Hiệp hội</th>
-                    <th className="py-3.5 px-4">Mã tổ chức</th>
+                    <th className="py-3.5 px-4">Tên hiệp hội</th>
+                    <th className="py-3.5 px-4">Mã hiệp hội</th>
                     <th className="py-3.5 px-4 text-center">Trạng thái</th>
                     <th className="py-3.5 px-4 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {filteredTenants.map((t) => (
+                  {tenantItems.map((t) => (
                     <tr key={t.tenantId} className="hover:bg-subtle/40 transition-colors">
                       <td className="py-3.5 px-4 align-middle">
                         <div className="font-semibold text-fg">{t.legalName}</div>
@@ -345,6 +344,24 @@ export function AiTenantStatisticsPage() {
 
   const resource = useAsyncResource(loader);
   const data = resource.data;
+  const [sync, setSync] = useState<
+    { state: 'idle' } | { state: 'busy' } | { state: 'done' } | { state: 'failed'; message: string }
+  >({ state: 'idle' });
+
+  async function syncNow() {
+    setSync({ state: 'busy' });
+    try {
+      const result = await aiApi.syncEntitlements(tenantId);
+      setSync(
+        result.failed
+          ? { state: 'failed', message: 'Chưa đồng bộ được quyền dùng AI. Vui lòng thử lại.' }
+          : { state: 'done' },
+      );
+      resource.reload();
+    } catch (error) {
+      setSync({ state: 'failed', message: aiError(error as AppError) });
+    }
+  }
 
   const tenantName = data?.tenantInfo?.legalName ?? `Hiệp hội ${tenantId.slice(0, 8)}…`;
 
@@ -356,7 +373,7 @@ export function AiTenantStatisticsPage() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-secondary hover:text-primary transition-colors"
         >
           <Icon name="arrowLeft" className="h-4 w-4" />
-          <span>Quay lại Thống kê AI</span>
+          <span>Quay lại thống kê AI</span>
         </Link>
       </div>
 
@@ -364,36 +381,51 @@ export function AiTenantStatisticsPage() {
         title={`Thống kê AI: ${tenantName}`}
         description={`Chi tiết chính sách cấp phát model từ gói dịch vụ, hạn mức chu kỳ và lưu lượng sử dụng token của hiệp hội (Mã: ${data?.tenantInfo?.tenantCode ?? tenantId}).`}
         actions={
-          <Button
-            variant="outline"
-            disabled={resource.status === 'loading'}
-            onClick={resource.reload}
-          >
-            <span className="flex items-center gap-1.5">
-              <Icon name="refresh" className="h-4 w-4" />
-              <span>Tải lại</span>
-            </span>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={sync.state === 'busy'} onClick={() => void syncNow()}>
+              {sync.state === 'busy' ? 'Đang đồng bộ…' : 'Đồng bộ quyền dùng AI'}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={resource.status === 'loading'}
+              onClick={resource.reload}
+            >
+              <span className="flex items-center gap-1.5">
+                <Icon name="refresh" className="h-4 w-4" />
+                <span>Tải lại</span>
+              </span>
+            </Button>
+          </div>
         }
       />
+
+      {sync.state === 'done' ? (
+        <Alert tone="success">
+          Đã đồng bộ quyền dùng AI theo gói hiện tại. Hệ thống cũng tự đồng bộ định kỳ.
+        </Alert>
+      ) : sync.state === 'failed' ? (
+        <Alert tone="danger">{sync.message}</Alert>
+      ) : null}
 
       <ResourceStatus {...resource} errorMessage={aiError} />
 
       {data ? (
         <>
           {/* Policy Information Panel */}
-          <Panel title="Chính sách Mô hình được cấp từ Gói dịch vụ">
+          <Panel title="Mô hình theo gói dịch vụ">
             <div className="space-y-4">
               <div>
-                <span className="text-caption text-fg-muted font-medium">Danh sách Model được phép sử dụng:</span>
+                <span className="text-caption text-fg-muted font-medium">
+                  Mô hình được sử dụng:
+                </span>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {data.policy.aiModels == null ? (
                     <Alert tone="warning">
-                      Chưa có chính sách model được đồng bộ từ gói dịch vụ. Hiệp hội này chưa thể thực thi các tính năng AI.
+                      Chưa đồng bộ mô hình từ gói dịch vụ. Hiệp hội chưa thể sử dụng AI.
                     </Alert>
                   ) : data.policy.aiModels.length === 0 ? (
                     <span className="text-body text-fg-secondary italic">
-                      Gói dịch vụ hiện tại không cấp quyền sử dụng Model AI nào.
+                      Gói hiện tại không cấp mô hình AI.
                     </span>
                   ) : (
                     data.policy.aiModels.map((m) => (
@@ -413,15 +445,17 @@ export function AiTenantStatisticsPage() {
 
               <div className="grid gap-4 pt-2 border-t border-border sm:grid-cols-2 text-caption">
                 <div>
-                  <span className="text-fg-muted">Mã phiên bản gói (Plan Version): </span>
+                  <span className="text-fg-muted">Mã phiên bản gói: </span>
                   <code className="font-mono text-fg font-medium">
                     {data.policy.sourcePlanVersionId ?? 'Không có'}
                   </code>
                 </div>
                 <div>
-                  <span className="text-fg-muted">Hết hạn chính sách: </span>
+                  <span className="text-fg-muted">Hiệu lực gói đến: </span>
                   <span className="text-fg font-medium">
-                    {data.policy.effectiveUntil ? formatDateTime(data.policy.effectiveUntil) : 'Vô thời hạn / Theo gói'}
+                    {data.policy.effectiveUntil
+                      ? formatDateTime(data.policy.effectiveUntil)
+                      : 'Vô thời hạn / Theo gói'}
                   </span>
                 </div>
               </div>
@@ -430,7 +464,8 @@ export function AiTenantStatisticsPage() {
 
           {!data.usage.policyConfigured ? (
             <Alert tone="warning">
-              Chưa có hạn mức token từ gói dịch vụ được đồng bộ; đây không phải quyền sử dụng không giới hạn.
+              Chưa có hạn mức token từ gói dịch vụ được đồng bộ; đây không phải quyền sử dụng không
+              giới hạn.
             </Alert>
           ) : null}
 
@@ -449,7 +484,7 @@ export function AiTenantStatisticsPage() {
               return (
                 <Panel
                   key={kind}
-                  title={isDaily ? 'Hạn mức Token Ngày (UTC)' : 'Hạn mức Token Tháng (UTC)'}
+                  title={isDaily ? 'Token trong ngày (UTC)' : 'Token trong tháng (UTC)'}
                   description={`Chu kỳ: ${formatDateTime(p.periodStart) ?? '—'} đến ${formatDateTime(p.periodEnd) ?? '—'}`}
                 >
                   <div className="space-y-4">

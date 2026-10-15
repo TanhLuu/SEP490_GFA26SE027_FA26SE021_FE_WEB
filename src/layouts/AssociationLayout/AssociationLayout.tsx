@@ -1,4 +1,6 @@
 import { useAuth } from '@/core/auth';
+import { usePortalTenant } from '@/core/tenantSite';
+import { Alert } from '@/shared/ui';
 import { staffCanOpen } from '@/features/tenant/model/staffAccess';
 import { tenantPaths, useTenantId } from '@/features/tenant';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
@@ -15,13 +17,10 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Hiệp hội',
     icon: 'association',
     items: [
-      { to: tenantPaths.profile, label: 'Hồ sơ' },
-      { to: tenantPaths.branding, label: 'Nhận diện' },
-      { to: tenantPaths.settings, label: 'Cấu hình' },
+      { to: tenantPaths.profile, label: 'Hồ sơ & trang giới thiệu' },
+      { to: tenantPaths.settings, label: 'Tính năng' },
+      { to: '/association/access/staff', label: 'Nhân sự' },
       { to: '/association/access/roles', label: 'Vai trò nhân sự' },
-      { to: '/association/access/permissions', label: 'Danh mục quyền' },
-      { to: '/association/access/invitations', label: 'Mời nhân sự' },
-      { to: '/association/access/assignments', label: 'Gán quyền nhân sự' },
       { to: tenantPaths.usage, label: 'Hạn mức' },
     ],
   },
@@ -39,19 +38,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   {
     label: 'Tổ chức',
     icon: 'platform',
-    items: [
-      { to: '/association/membership-tiers', label: 'Hạng & quyền lợi' },
-      { to: '/association/membership-requirements', label: 'Yêu cầu hồ sơ' },
-      { to: '/association/membership-tags', label: 'Nhãn hội viên' },
-      { to: '/association/unit-types', label: 'Loại đơn vị' },
-      { to: '/association/units', label: 'Đơn vị' },
-    ],
+    items: [{ to: '/association/membership-packages', label: 'Gói hội viên' }],
   },
   {
     label: 'Cộng đồng',
     icon: 'events',
     items: [
-      { to: '/association/community', label: 'Tổng quan', end: true },
       { to: '/association/community/content', label: 'Tin tức' },
       { to: '/association/community/surveys', label: 'Khảo sát' },
       { to: '/association/community/voting', label: 'Biểu quyết' },
@@ -59,19 +51,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     ],
   },
   {
-    label: 'Xúc tiến thương mại',
-    icon: 'network',
-    items: [
-      { to: '/association/trade/opportunities', label: 'Cơ hội giao thương' },
-      { to: '/association/trade/introductions', label: 'Giới thiệu doanh nghiệp' },
-    ],
-  },
-  {
     label: 'Báo cáo',
     icon: 'compass',
     items: [
+      { to: '/association/ai-documents', label: 'Tài liệu trợ lý AI' },
       { to: '/association/insights', label: 'Tổng quan', end: true },
-      { to: '/association/insights/engagement', label: 'Mức độ gắn kết' },
+      { to: '/association/insights/engagement', label: 'Điểm hoạt động' },
       { to: '/association/insights/audit', label: 'Nhật ký kiểm toán' },
     ],
   },
@@ -80,8 +65,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'payments',
     items: [
       { to: tenantPaths.subscription, label: 'Gói nền tảng' },
-      { to: '/association/billing', label: 'Hóa đơn hội phí', end: true },
-      { to: '/association/billing/fee-rules', label: 'Biểu phí' },
+      { to: '/association/billing', label: 'Hóa đơn & thanh toán', end: true },
       { to: '/association/billing/receiving', label: 'Tài khoản nhận tiền' },
     ],
   },
@@ -102,9 +86,18 @@ export function AssociationLayout() {
           items: group.items.filter((item) => staffCanOpen(item.to, accessContext.permissions)),
         })).filter((group) => group.items.length > 0)
       : NAVIGATION;
+  // Opened through another association's portal: say so, never switch the signed-in scope.
+  const portal = usePortalTenant();
+  const notice =
+    portal && tenantId && portal.tenantId.toLowerCase() !== tenantId.toLowerCase() ? (
+      <Alert tone="warning">
+        Bạn đang mở cổng của {portal.displayName}, nhưng tài khoản này quản trị một hiệp hội khác.
+        Dữ liệu bên dưới là của hiệp hội của bạn.
+      </Alert>
+    ) : null;
   return (
     <TenantColorScope tenantId={tenantId}>
-      <ApplicationShell areaLabel="Hiệp hội" navigation={navigation} />
+      <ApplicationShell areaLabel="Hiệp hội" navigation={navigation} notice={notice} />
     </TenantColorScope>
   );
 }

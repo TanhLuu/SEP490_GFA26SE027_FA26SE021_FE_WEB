@@ -32,6 +32,12 @@ export default defineConfig(({ command, mode }) => {
     },
     server: devProxyTarget
       ? {
+          // Association portals (`<subdomain>.<base>`) from VITE_TENANT_BASE_DOMAINS; `*.localhost` is allowed by default.
+          allowedHosts: (env.VITE_TENANT_BASE_DOMAINS ?? '')
+            .split(',')
+            .map((domain) => domain.trim().toLowerCase().replace(/^\.+/, ''))
+            .filter(Boolean)
+            .map((domain) => `.${domain}`),
           // Public Gateway families used by the Web client (gateway/ocelot.json upstream prefixes).
           // There is no browser AI family; `/internal/**` paths are blocked by the Gateway.
           proxy: Object.fromEntries(
@@ -46,7 +52,8 @@ export default defineConfig(({ command, mode }) => {
               '/notification',
             ].map((prefix) => [
               prefix,
-              { target: devProxyTarget, changeOrigin: true, secure: false },
+              // `ws` forwards the realtime hub WebSocket upgrades (`/<family>/hubs/**`).
+              { target: devProxyTarget, changeOrigin: true, secure: false, ws: true },
             ]),
           ),
         }
@@ -55,10 +62,12 @@ export default defineConfig(({ command, mode }) => {
       globals: true,
       environment: 'jsdom',
       setupFiles: ['./tests/setup/setupTests.ts'],
+      // Multi-step user flows chain several async queries; leave room above asyncUtilTimeout.
+      testTimeout: 20000,
       include: ['tests/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
       css: false,
       restoreMocks: true,
-      env: { VITE_API_GATEWAY_URL: '' },
+      env: { VITE_API_GATEWAY_URL: '', VITE_REALTIME_ENABLED: 'false' },
     },
   };
 });

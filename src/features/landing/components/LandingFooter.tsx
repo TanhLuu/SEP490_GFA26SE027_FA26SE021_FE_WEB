@@ -19,7 +19,10 @@ export function LandingFooter() {
   };
 
   return (
-    <footer id={LANDING_SECTIONS.contact} className="relative z-10 border-t border-[#E2E7ED] bg-[#FFFFFF] text-[#0F1D30]">
+    <footer
+      id={LANDING_SECTIONS.contact}
+      className="relative z-10 border-t border-[#E2E7ED] bg-[#FFFFFF] text-[#0F1D30]"
+    >
       <div className="mx-auto w-full max-w-7xl px-6 py-16 sm:px-8 md:py-20 lg:px-12">
         <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-5">
           {/* Cột 1 & 2: Brand intro */}
@@ -112,12 +115,18 @@ export function LandingFooter() {
                 </a>
               </li>
               <li>
-                <a href="mailto:support@bizconnect.vn" className="transition-colors hover:text-[#1A56DB]">
+                <a
+                  href="mailto:support@bizconnect.vn"
+                  className="transition-colors hover:text-[#1A56DB]"
+                >
                   Hỗ trợ Hiệp hội
                 </a>
               </li>
               <li>
-                <a href="mailto:support@bizconnect.vn" className="transition-colors hover:text-[#1A56DB]">
+                <a
+                  href="mailto:support@bizconnect.vn"
+                  className="transition-colors hover:text-[#1A56DB]"
+                >
                   Hỗ trợ Doanh nghiệp
                 </a>
               </li>
@@ -164,9 +173,13 @@ export function LandingFooter() {
             © 2026 BizConnect. Tất cả các quyền được bảo lưu.
           </p>
           <div className="flex items-center gap-6 font-sans text-xs font-light text-[#647890]">
-            <span className="hover:text-[#1A56DB] cursor-pointer transition-colors">Chính sách bảo mật</span>
+            <span className="hover:text-[#1A56DB] cursor-pointer transition-colors">
+              Chính sách bảo mật
+            </span>
             <span className="h-3 w-px bg-[#E2E7ED]" />
-            <span className="hover:text-[#1A56DB] cursor-pointer transition-colors">Điều khoản dịch vụ</span>
+            <span className="hover:text-[#1A56DB] cursor-pointer transition-colors">
+              Điều khoản dịch vụ
+            </span>
           </div>
         </div>
       </div>

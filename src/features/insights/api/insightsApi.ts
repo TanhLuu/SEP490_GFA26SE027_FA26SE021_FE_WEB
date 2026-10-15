@@ -3,7 +3,12 @@ import type {
   AnalyzeResult,
   AuditEvent,
   AuditFilter,
+  EngagementNarrativeJob,
+  EngagementPolicy,
+  EngagementPolicyInput,
   EngagementRiskProjection,
+  SignalDefinition,
+  SignalDefinitionInput,
   ExportInput,
   ExportStatus,
   InsightsScope,
@@ -39,6 +44,16 @@ const post = <T>(path: `/api/${string}`, body?: unknown, signal?: AbortSignal) =
     replayOnUnauthorized: false,
   });
 
+/** Versioned configuration writes carry expectedVersion; a stale version is rejected, never replayed. */
+const send = <T>(method: 'PUT', path: `/api/${string}`, body: unknown, signal?: AbortSignal) =>
+  apiRequest<T>(insightsPath(path), {
+    method,
+    authenticated: true,
+    body,
+    signal,
+    replayOnUnauthorized: false,
+  });
+
 /** Audit query names as published (Start, End, Category, …); null filters are omitted. */
 function auditQuery(filter: AuditFilter) {
   return {
@@ -51,6 +66,7 @@ function auditQuery(filter: AuditFilter) {
     ActorId: filter.actorId,
     Result: filter.result,
     CorrelationId: filter.correlationId,
+    Search: filter.search,
     Page: filter.page,
     Size: filter.size,
   };
@@ -61,6 +77,22 @@ const exportSegment = (kind: ExportKind) =>
   kind === 'report' ? 'report-exports' : 'audit-exports';
 
 export const insightsApi = {
+  queueNarrative: (
+    tenant: string,
+    company: string,
+    clientRequestId: string,
+    signal?: AbortSignal,
+  ) =>
+    post<EngagementNarrativeJob>(
+      `/api/insights/tenants/${e(tenant)}/engagement/${e(company)}/ai-analysis`,
+      { clientRequestId },
+      signal,
+    ),
+  narrativeJob: (tenant: string, jobId: string, signal?: AbortSignal) =>
+    get<EngagementNarrativeJob>(
+      `/api/insights/tenants/${e(tenant)}/engagement/ai-analysis/jobs/${e(jobId)}`,
+      signal,
+    ),
   report: (scope: InsightsScope, code: ReportCode, period: PeriodFilter, signal?: AbortSignal) =>
     get<ReportResult>(`${base(scope)}/reports/${e(code)}`, signal, {
       Start: period.start,
@@ -89,6 +121,33 @@ export const insightsApi = {
       `/api/insights/tenants/${e(tenantId)}/engagement/${e(companyId)}/analyze`,
       undefined,
       signal,
+    ),
+  /** Signal catalog: readable by SA and by association readers of engagement; edited by SA only. */
+  signals: (scope: InsightsScope, signal?: AbortSignal) =>
+    get<SignalDefinition[]>(`${base(scope)}/engagement-signals`, signal),
+  saveSignal: (code: string, input: SignalDefinitionInput, signal?: AbortSignal) =>
+    send<SignalDefinition>(
+      'PUT',
+      `/api/admin/insights/engagement-signals/${e(code)}`,
+      input,
+      signal,
+    ),
+  /** Tenant: its override, or the platform default with `inherited: true`. Admin: the platform default. */
+  policy: (scope: InsightsScope, signal?: AbortSignal) =>
+    get<EngagementPolicy>(`${base(scope)}/engagement-policy`, signal),
+  savePolicy: (scope: InsightsScope, input: EngagementPolicyInput, signal?: AbortSignal) =>
+    send<EngagementPolicy>('PUT', `${base(scope)}/engagement-policy`, input, signal),
+  /** Drops the association override so the platform default applies again. */
+  resetPolicy: (tenantId: string, expectedVersion: number, signal?: AbortSignal) =>
+    apiRequest<EngagementPolicy>(
+      insightsPath(`/api/insights/tenants/${e(tenantId)}/engagement-policy`),
+      {
+        method: 'DELETE',
+        authenticated: true,
+        query: { expectedVersion },
+        signal,
+        replayOnUnauthorized: false,
+      },
     ),
   queueReportExport: (scope: InsightsScope, input: ExportInput, signal?: AbortSignal) =>
     post<ExportStatus>(`${base(scope)}/report-exports`, input, signal),

@@ -1,6 +1,4 @@
 import type { RouteObject } from 'react-router';
-import { RequireCommunityPermission } from '@/features/community/components/CommunityScopes';
-import { B2B_PERMISSIONS } from './model/b2bPermissions';
 
 const page = (path: string, load: () => Promise<() => React.ReactElement>): RouteObject => ({
   path,
@@ -20,6 +18,11 @@ const meetings = () => import('./pages/owner/MeetingPages');
  */
 export const networkingOwnerRoutes: RouteObject[] = [
   page(
+    'ai-assistant',
+    async () =>
+      (await import('@/features/aiAssistant/pages/AiAssistantPage')).BusinessAiAssistantPage,
+  ),
+  page(
     'networking',
     async () => (await import('./pages/owner/NetworkingHomePage')).NetworkingHomePage,
   ),
@@ -27,16 +30,14 @@ export const networkingOwnerRoutes: RouteObject[] = [
   page('networking/companies/:companyId', async () => (await discovery()).CompanyProfilePage),
   page('networking/needs', async () => (await discovery()).NeedDiscoveryPage),
   page('networking/needs/:needId', async () => (await discovery()).NeedDetailPage),
-  page('networking/opportunities', async () => (await discovery()).OpportunityDiscoveryPage),
-  page(
-    'networking/opportunities/:opportunityId',
-    async () => (await discovery()).OpportunityDetailPage,
-  ),
   page('networking/my-needs', async () => (await needs()).MyNeedsPage),
+  page(
+    'networking/recommendations',
+    async () => (await import('./pages/owner/RecommendationsPage')).RecommendationsOverviewPage,
+  ),
   page('networking/my-needs/new', async () => (await needs()).NeedEditorPage),
   page('networking/my-needs/:needId', async () => (await needs()).MyNeedDetailPage),
   page('networking/my-needs/:needId/edit', async () => (await needs()).NeedEditorPage),
-  page('networking/invitations', async () => (await activity()).InvitationsPage),
   page('networking/saved', async () => (await activity()).SavedItemsPage),
   page('networking/introductions', async () => (await activity()).IntroductionsPage),
   page('networking/history', async () => (await activity()).InteractionHistoryPage),
@@ -50,56 +51,5 @@ export const networkingOwnerRoutes: RouteObject[] = [
   page(
     'networking/cards',
     async () => (await import('./pages/owner/BusinessCardsPage')).BusinessCardsPage,
-  ),
-];
-
-const trade = () => import('./pages/association/TradeAdminPages');
-
-function gated(
-  path: string,
-  permission: string,
-  load: () => Promise<() => React.ReactElement>,
-): RouteObject {
-  return {
-    path,
-    lazy: async () => {
-      const Page = await load();
-      return {
-        Component: () => (
-          <RequireCommunityPermission permission={permission}>
-            <Page />
-          </RequireCommunityPermission>
-        ),
-      };
-    },
-  };
-}
-
-/** Children of `/association` inside CommunityAuthorityScope (live IAM TENANT permissions). */
-export const networkingAssociationRoutes: RouteObject[] = [
-  gated(
-    'trade/opportunities',
-    B2B_PERMISSIONS.opportunity,
-    async () => (await trade()).OpportunityManagementPage,
-  ),
-  gated(
-    'trade/opportunities/new',
-    B2B_PERMISSIONS.opportunity,
-    async () => (await trade()).OpportunityEditorPage,
-  ),
-  gated(
-    'trade/opportunities/:opportunityId',
-    B2B_PERMISSIONS.opportunity,
-    async () => (await trade()).OpportunityAdminDetailPage,
-  ),
-  gated(
-    'trade/opportunities/:opportunityId/edit',
-    B2B_PERMISSIONS.opportunity,
-    async () => (await trade()).OpportunityEditorPage,
-  ),
-  gated(
-    'trade/introductions',
-    B2B_PERMISSIONS.introduction,
-    async () => (await trade()).AssociationIntroductionPage,
   ),
 ];

@@ -1,21 +1,20 @@
+import {
+  NamedRecordFacts as RecordFacts,
+  EntityName,
+} from '@/features/directory/components/DisplayNames';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiRequest } from '@/core/api';
 import { useAuth } from '@/core/auth';
+import { usePortalTenant } from '@/core/tenantSite';
 import { normalizeError } from '@/core/errors';
 import { useWorkflowResource as useResource } from '@/features/membership/model/useWorkflowResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { row, rows, text, type Row } from '@/shared/types/records';
 import { Alert, Button } from '@/shared/ui';
-import { RecordForm } from '@/shared/ui/RecordForm';
-import {
-  RecordPanel,
-  RecordFacts,
-  ResourceFeedback,
-  PageControls,
-  ConfirmAction,
-} from '@/shared/ui/RecordView';
+import { NamedRecordForm as RecordForm } from '@/features/directory/components/NamedRecordForm';
+import { RecordPanel, ResourceFeedback, PageControls, ConfirmAction } from '@/shared/ui/RecordView';
 import { EntitySearchPicker, type PickerOption } from '../components/EntitySearchPicker';
 import {
   ASSOCIATION_DIRECTORY_API,
@@ -55,7 +54,7 @@ export function MembershipListPage({
         {invitations
           ? 'Lời mời hội viên'
           : kind === 'membership-applications'
-            ? 'Hồ sơ hội viên'
+            ? 'Yêu cầu gia nhập'
             : payments
               ? 'Thanh toán phí hội viên'
               : offers
@@ -87,11 +86,9 @@ export function MembershipListPage({
             }}
           >
             <option value="">Tất cả</option>
-            {['DRAFT', 'SUBMITTED', 'NEED_MORE_INFO', 'APPROVED', 'REJECTED', 'WITHDRAWN'].map(
-              (s) => (
-                <option key={s}>{s}</option>
-              ),
-            )}
+            {['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'WITHDRAWN'].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
           </select>
         </label>
       ) : null}
@@ -120,7 +117,7 @@ export function MembershipListPage({
               <RecordForm
                 key={invitee.id}
                 fields={[
-                  { key: 'proposedTierId', label: 'Mã hạng đề xuất', kind: 'reference' },
+                  { key: 'proposedPackageId', label: 'Mã gói đề xuất', kind: 'reference' },
                   { key: 'expiresAt', label: 'Hết hạn (ISO 8601)', kind: 'instant' },
                 ]}
                 busy={!resource.writable}
@@ -140,7 +137,13 @@ export function MembershipListPage({
       ) : null}
       {resource.data
         ? rows(resource.data.items).map((item) => {
-            const r = invitations ? row(item.invitation) : item;
+            const r = invitations
+              ? {
+                  ...row(item.invitation),
+                  companyName: item.companyName,
+                  proposedPackageName: item.proposedPackageName,
+                }
+              : item;
             const id = text(
               r,
               invitations
@@ -154,9 +157,22 @@ export function MembershipListPage({
               <RecordPanel
                 key={id}
                 title={
-                  invitations
-                    ? `Lời mời ${id}`
-                    : `${kind === 'membership-applications' ? 'Hồ sơ' : payments ? 'Thanh toán phí hội viên' : offers ? 'Ưu đãi theo hội viên' : 'Hội viên'} ${id}`
+                  invitations ? (
+                    <>
+                      Lời mời ·{' '}
+                      <EntityName
+                        kind={association ? 'company' : 'tenant'}
+                        id={text(r, association ? 'companyId' : 'tenantId')}
+                        name={association ? text(r, 'companyName') : undefined}
+                      />
+                    </>
+                  ) : (
+                    <EntityName
+                      kind={association ? 'company' : 'tenant'}
+                      id={text(r, association ? 'companyId' : 'tenantId')}
+                      name={association ? text(r, 'companyName') : undefined}
+                    />
+                  )
                 }
               >
                 <RecordFacts
@@ -165,8 +181,8 @@ export function MembershipListPage({
                     tenantId: 'Hiệp hội',
                     companyId: 'Doanh nghiệp',
                     status: 'Trạng thái',
-                    tierId: 'Hạng',
-                    proposedTierId: 'Hạng đề xuất',
+                    packageId: 'Gói hội viên',
+                    proposedPackageId: 'Gói đề xuất',
                     expiresAt: 'Hết hạn',
                     startsAt: 'Bắt đầu',
                     endsAt: 'Kết thúc',
@@ -183,7 +199,7 @@ export function MembershipListPage({
                   <div className="mt-4 flex gap-3">
                     {association ? (
                       <ConfirmAction
-                        title={`Hủy lời mời ${id}`}
+                        title="Hủy lời mời"
                         disabled={!resource.writable}
                         onConfirm={() => void resource.mutate(`${base}/${id}/cancel`, {})}
                       />
@@ -203,10 +219,10 @@ export function MembershipListPage({
                             }
                           }}
                         >
-                          Chấp nhận và hoàn thiện hồ sơ nháp
+                          Chấp nhận lời mời và gửi yêu cầu gia nhập
                         </Button>
                         <ConfirmAction
-                          title={`Từ chối lời mời ${id}`}
+                          title="Từ chối lời mời"
                           disabled={!resource.writable}
                           onConfirm={() => void resource.mutate(`${base}/${id}/decline`, {})}
                         />
@@ -237,9 +253,9 @@ export function ApplicationLookupPage() {
   const navigate = useNavigate();
   return (
     <div className="w-full max-w-3xl">
-      <RecordPanel title="Theo dõi hồ sơ hội viên">
+      <RecordPanel title="Theo dõi yêu cầu gia nhập">
         <RecordForm
-          fields={[{ key: 'id', label: 'Mã hồ sơ đã nhận', kind: 'reference', required: true }]}
+          fields={[{ key: 'id', label: 'Mã yêu cầu đã nhận', kind: 'reference', required: true }]}
           label="Mở hồ sơ"
           onSave={(f) => {
             void navigate(`/business/membership-applications/${f.id}`);
@@ -270,15 +286,28 @@ export function ApplicationCreatePage() {
       signal,
     }),
   );
-  const create = useSubmitAction((signal: AbortSignal, tierId: unknown) =>
+  const create = useSubmitAction((signal: AbortSignal) =>
     apiRequest<Row>(`${ownerPath(companyId ?? '')}/membership-applications`, {
       method: 'POST',
-      body: { tenantId: tenant, requestedTierId: tierId },
+      body: { tenantId: tenant },
       authenticated: true,
       replayOnUnauthorized: false,
       signal,
     }),
   );
+  // Opened from an association portal: preselect that association once (the user can still pick another).
+  const portal = usePortalTenant();
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!portal || prefilled.current || tenant || !companyId) return;
+    prefilled.current = true;
+    void lookup.run(portal.tenantId).then((result) => {
+      if (result.status === 'success') {
+        setTenant(portal.tenantId);
+        setOptions(result.value);
+      } else if (result.status === 'error') setError(normalizeError(result.error));
+    });
+  }, [portal, tenant, companyId, lookup]);
   return (
     <div className="w-full max-w-4xl space-y-6">
       <h1 className="text-h1 font-bold">Đăng ký hội viên</h1>
@@ -323,46 +352,29 @@ export function ApplicationCreatePage() {
         <TenantColorScope tenantId={tenant}>
           <div className="space-y-6">
             <Alert>
-              Phí sẽ được hệ thống xác định khi xét duyệt. Các lựa chọn này không xác nhận miễn phí
-              hay trạng thái hoạt động của hiệp hội.
+              Gửi yêu cầu gia nhập bằng hồ sơ doanh nghiệp đã được Super Admin duyệt. Sau khi hiệp
+              hội chấp nhận, bạn chọn gói hội viên và thanh toán.
             </Alert>
-            {rows(options.tiers).map((r) => (
-              <RecordPanel key={text(r, 'tierId')} title={text(r, 'name')}>
-                <RecordFacts value={r} fields={{ description: 'Mô tả' }} />
-                {rows(options.benefits)
-                  .filter((b) => b.tierId === r.tierId)
-                  .map((b) => (
-                    <RecordFacts
-                      key={text(b, 'benefitId')}
-                      value={b}
-                      fields={{ benefitName: 'Quyền lợi', description: 'Mô tả' }}
-                    />
-                  ))}
-              </RecordPanel>
-            ))}
-            {rows(options.requirements).map((r) => (
-              <RecordPanel key={text(r, 'membershipRequirementId')} title={text(r, 'name')}>
+            {rows(options.packages).map((r) => (
+              <RecordPanel key={text(r, 'packageId')} title={text(r, 'name')}>
                 <RecordFacts
                   value={r}
-                  fields={{ requirementType: 'Loại', isRequired: 'Bắt buộc', description: 'Mô tả' }}
+                  fields={{
+                    description: 'Mô tả',
+                    price: 'Giá mỗi kỳ',
+                    billingCycle: 'Chu kỳ',
+                    benefits: 'Quyền lợi',
+                  }}
                 />
               </RecordPanel>
             ))}
-            <RecordPanel title="Tạo hồ sơ nháp">
+            <RecordPanel title="Tạo yêu cầu gia nhập">
               <RecordForm
-                fields={[
-                  {
-                    key: 'requestedTierId',
-                    label: 'Hạng mong muốn',
-                    options: Object.fromEntries(
-                      rows(options.tiers).map((t) => [text(t, 'tierId'), text(t, 'name')]),
-                    ),
-                  },
-                ]}
+                fields={[]}
                 busy={create.pending || uncertain}
-                label="Tạo hồ sơ"
-                onSave={async (f) => {
-                  const result = await create.run(f.requestedTierId);
+                label="Tạo yêu cầu"
+                onSave={async () => {
+                  const result = await create.run();
                   if (result.status === 'success')
                     void navigate(
                       `/business/membership-applications/${text(row(result.value.application), 'applicationId')}`,

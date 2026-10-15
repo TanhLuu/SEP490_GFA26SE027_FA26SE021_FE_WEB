@@ -25,6 +25,7 @@ import {
   TextField,
 } from '@/shared/ui';
 import { b2bOwnerApi } from '../../api/b2bApi';
+import { RecommendationsPanel } from '../../components/RecommendationsPanel';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
 import {
   NEED_STATUSES,
@@ -63,15 +64,15 @@ export function MyNeedsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Nhu cầu của doanh nghiệp"
-        description="Đăng nhu cầu mua, tìm đối tác, nhà cung cấp… và chọn phạm vi hiển thị."
+        title="Bài đăng của doanh nghiệp"
+        description="Đăng bài mua, tìm đối tác, nhà cung cấp… và chọn phạm vi hiển thị."
         breadcrumbs={[
           { label: 'Giao thương', to: networkingPaths.home },
-          { label: 'Nhu cầu của tôi' },
+          { label: 'Bài đăng của tôi' },
         ]}
         actions={
           <Link className={buttonClassName('primary')} to={networkingPaths.newNeed}>
-            Đăng nhu cầu
+            Đăng bài
           </Link>
         }
       />
@@ -91,7 +92,7 @@ export function MyNeedsPage() {
               page={data}
               loading={needs.status === 'loading'}
               onPage={(page) => setQuery((current) => ({ ...current, page }))}
-              empty={{ icon: 'network', title: 'Chưa có nhu cầu nào' }}
+              empty={{ icon: 'network', title: 'Chưa có bài đăng nào' }}
             >
               {(items) => (
                 <ul className="divide-y divide-border">
@@ -145,11 +146,11 @@ function needActions(companyId: string, need: BusinessNeedView): LifecycleAction
   if (need.status === 'DRAFT' || need.status === 'ACTIVE' || need.status === 'PAUSED') {
     actions.push({
       key: 'close',
-      label: 'Đóng nhu cầu',
+      label: 'Đóng bài đăng',
       variant: 'danger',
       confirm: {
-        title: 'Đóng nhu cầu?',
-        description: 'Nhu cầu đã đóng không thể mở lại hoặc chỉnh sửa.',
+        title: 'Đóng bài đăng?',
+        description: 'Bài đăng đã đóng không thể mở lại hoặc chỉnh sửa.',
         confirmLabel: 'Đóng',
         danger: true,
       },
@@ -184,7 +185,7 @@ export function MyNeedDetailPage() {
               meta={<StatusBadge {...needStatus(data.status)} />}
               breadcrumbs={[
                 { label: 'Giao thương', to: networkingPaths.home },
-                { label: 'Nhu cầu của tôi', to: networkingPaths.myNeeds },
+                { label: 'Bài đăng của tôi', to: networkingPaths.myNeeds },
                 { label: data.title },
               ]}
               actions={
@@ -202,7 +203,7 @@ export function MyNeedDetailPage() {
               <DetailList
                 items={[
                   {
-                    label: 'Loại nhu cầu',
+                    label: 'Loại bài đăng',
                     value: NEED_TYPE_LABELS[data.needType] ?? data.needType,
                   },
                   {
@@ -236,13 +237,89 @@ export function MyNeedDetailPage() {
                 onDone={(_, result) => need.setData(() => result as BusinessNeedView)}
               />
               {data.status === 'CLOSED' || data.status === 'EXPIRED' ? (
-                <p className="text-body text-fg-secondary">Nhu cầu đã kết thúc.</p>
+                <p className="text-body text-fg-secondary">Bài đăng đã kết thúc.</p>
               ) : null}
             </Panel>
+            <NeedRecommendations companyId={companyId} need={data} scopeName={scopeName} />
           </>
         )}
       </ResourceView>
     </div>
+  );
+}
+
+/** AI partner suggestions for one of the need's association scopes. */
+function NeedRecommendations({
+  companyId,
+  need,
+  scopeName,
+}: {
+  companyId: string;
+  need: BusinessNeedView;
+  scopeName: (tenantId: string) => string;
+}) {
+  const scopes = need.associationScopeTenantIds;
+  const [tenantId, setTenantId] = useState(scopes[0] ?? '');
+  const needId = need.businessNeedId;
+  const load = useCallback(
+    (signal: AbortSignal) => b2bOwnerApi.needRecommendations(companyId, needId, tenantId, signal),
+    [companyId, needId, tenantId],
+  );
+  const refresh = useCallback(
+    (signal: AbortSignal) => b2bOwnerApi.recommendForNeed(companyId, needId, tenantId, signal),
+    [companyId, needId, tenantId],
+  );
+  const dismiss = useCallback(
+    (partnerId: string) => b2bOwnerApi.dismissRecommendation(companyId, needId, partnerId),
+    [companyId, needId],
+  );
+  const restore = useCallback(
+    (partnerId: string) => b2bOwnerApi.restoreRecommendation(companyId, needId, partnerId),
+    [companyId, needId],
+  );
+  const seen = useCallback(
+    (companyIds: string[]) =>
+      b2bOwnerApi.markRecommendationsSeen(companyId, needId, tenantId, companyIds),
+    [companyId, needId, tenantId],
+  );
+  const unavailableReason =
+    need.visibility === 'PRIVATE'
+      ? 'Bài đăng riêng tư không dùng được gợi ý đối tác. Đổi phạm vi hiển thị để nhận gợi ý.'
+      : need.status !== 'ACTIVE'
+        ? 'Công bố bài đăng để nhận gợi ý đối tác.'
+        : !tenantId
+          ? 'Chọn hiệp hội áp dụng cho bài đăng để nhận gợi ý đối tác.'
+          : null;
+  return (
+    <RecommendationsPanel
+      key={tenantId}
+      realtimeCompanyId={companyId}
+      explanation={{
+        tenantId,
+        path: (id) =>
+          `/api/companies/${encodeURIComponent(companyId)}/b2b/needs/${encodeURIComponent(needId)}/recommendations/${encodeURIComponent(id)}/explanation`,
+      }}
+      title="Gợi ý đối tác bằng AI"
+      description="Doanh nghiệp hội viên có hồ sơ phù hợp với bài đăng này, tự cập nhật khi bài đăng hoặc hội viên thay đổi."
+      unavailableReason={unavailableReason}
+      load={load}
+      refresh={refresh}
+      onDismiss={dismiss}
+      onRestore={restore}
+      onSeen={seen}
+      companyHref={networkingPaths.company}
+    >
+      {scopes.length > 1 ? (
+        <div className="max-w-sm">
+          <SelectField
+            label="Tìm trong hiệp hội"
+            value={tenantId}
+            options={scopes.map((value) => ({ value, label: scopeName(value) }))}
+            onChange={(event) => setTenantId(event.target.value)}
+          />
+        </div>
+      ) : null}
+    </RecommendationsPanel>
   );
 }
 
@@ -259,7 +336,7 @@ interface NeedDraft {
 const toDraft = (need: BusinessNeedView | null, defaultTenant: string): NeedDraft => ({
   title: need?.title ?? '',
   description: need?.description ?? '',
-  needType: need?.needType ?? 'FIND_PARTNER',
+  needType: need?.needType ?? 'BUY',
   visibility: need?.visibility ?? 'ASSOCIATION_SCOPED',
   validFrom: toLocalInput(need?.validFrom),
   validUntil: toLocalInput(need?.validUntil),
@@ -279,11 +356,11 @@ export function NeedEditorPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        title={needId ? 'Chỉnh sửa nhu cầu' : 'Đăng nhu cầu mới'}
-        description="Nhu cầu mới được lưu ở dạng bản nháp; công bố để doanh nghiệp khác nhìn thấy."
+        title={needId ? 'Chỉnh sửa bài đăng' : 'Đăng bài mới'}
+        description="Bài đăng mới được lưu ở dạng bản nháp; công bố để doanh nghiệp khác nhìn thấy."
         breadcrumbs={[
           { label: 'Giao thương', to: networkingPaths.home },
-          { label: 'Nhu cầu của tôi', to: networkingPaths.myNeeds },
+          { label: 'Bài đăng của tôi', to: networkingPaths.myNeeds },
           { label: needId ? 'Chỉnh sửa' : 'Đăng mới' },
         ]}
       />
@@ -317,7 +394,7 @@ function NeedForm({ need, onReload }: { need: BusinessNeedView | null; onReload:
     const next: Record<string, string> = {};
     if (!draft.title.trim()) next.title = 'Nhập tiêu đề.';
     else if (draft.title.trim().length > 250) next.title = 'Tiêu đề tối đa 250 ký tự.';
-    if (!draft.description.trim()) next.description = 'Nhập mô tả nhu cầu.';
+    if (!draft.description.trim()) next.description = 'Nhập mô tả bài đăng.';
     const validFrom = fromLocalInput(draft.validFrom);
     const validUntil = fromLocalInput(draft.validUntil);
     if (validFrom && validUntil && Date.parse(validFrom) >= Date.parse(validUntil))
@@ -380,7 +457,7 @@ function NeedForm({ need, onReload }: { need: BusinessNeedView | null; onReload:
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
-            label="Loại nhu cầu"
+            label="Loại bài đăng"
             value={draft.needType}
             options={NEED_TYPES.map((value) => ({ value, label: NEED_TYPE_LABELS[value] }))}
             onChange={(event) => setDraft({ ...draft, needType: event.target.value as NeedType })}
@@ -434,8 +511,8 @@ function NeedForm({ need, onReload }: { need: BusinessNeedView | null; onReload:
         ) : (
           <p className="text-caption text-fg-secondary">
             {draft.visibility === 'PRIVATE'
-              ? 'Nhu cầu riêng tư không xuất hiện trong tìm kiếm của doanh nghiệp khác.'
-              : 'Nhu cầu công khai hiển thị với doanh nghiệp hội viên trong các hiệp hội mà bạn tham gia.'}
+              ? 'Bài đăng riêng tư không xuất hiện trong tìm kiếm của doanh nghiệp khác.'
+              : 'Bài đăng công khai hiển thị với doanh nghiệp hội viên trong các hiệp hội mà bạn tham gia.'}
           </p>
         )}
         {failure ? <Alert tone="danger">{failure}</Alert> : null}

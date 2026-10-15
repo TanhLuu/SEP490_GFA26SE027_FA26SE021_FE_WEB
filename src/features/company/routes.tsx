@@ -24,6 +24,18 @@ export const companyPublicRoutes: RouteObject[] = [
 ];
 export const companyAdminRoutes: RouteObject[] = [
   {
+    path: 'companies',
+    lazy: async () => ({
+      Component: (await import('./pages/AdminCompaniesPage')).AdminCompaniesPage,
+    }),
+  },
+  {
+    path: 'companies/:companyId',
+    lazy: async () => ({
+      Component: (await import('./pages/AdminCompaniesPage')).AdminCompanyDetailPage,
+    }),
+  },
+  {
     path: 'company-registrations',
     lazy: async () => ({
       Component: (await import('./pages/RegistrationPages')).RegistrationQueuePage,

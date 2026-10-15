@@ -2,19 +2,30 @@ import { useResource } from '@/shared/hooks/useResource';
 export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>>) {
   const resource = useResource<T>(...args);
   const messages: Record<string, string> = {
+    PACKAGE_CYCLE_IMMUTABLE: 'Chu kỳ của gói đã được cố định. Hãy tạo gói mới nếu cần chu kỳ khác.',
+    PACKAGE_OFFER_NOT_AVAILABLE:
+      'Gói đã ngừng bán hoặc có phiên bản mới. Tải lại danh sách trước khi chọn.',
+    PENDING_PACKAGE_PURCHASE_EXISTS:
+      'Đã có yêu cầu mua gói chờ thanh toán. Hoàn tất yêu cầu đó trước.',
+    EXISTING_MEMBERSHIP_INVOICE_REQUIRES_PAYMENT:
+      'Hội viên còn hóa đơn cũ chưa thanh toán. Hoàn tất hóa đơn hiện có trước.',
+    PACKAGE_BENEFIT_NOT_OFFERED:
+      'Có quyền lợi đã ngừng bán nên không thể thêm hoặc đổi hạn mức. Tải lại trang rồi lưu lại.',
+    INVALID_PACKAGE_PRICE: 'Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.',
+    INVALID_PACKAGE_CYCLE: 'Chọn chu kỳ theo tháng hoặc theo năm.',
+    PAID_MEMBERSHIP_TERM_REQUIRED: 'Kỳ đã thanh toán đã hết hạn. Hãy mua gói để hoạt động trở lại.',
+
     MEMBERSHIP_QUOTA_EXCEEDED:
       'Đã đạt hạn mức hội viên của gói, kể cả chỗ giữ cho hồ sơ chờ thanh toán.',
     PLATFORM_QUOTA_UNAVAILABLE: 'Chưa xác minh được hạn mức từ Platform. Vui lòng thử lại sau.',
     PLATFORM_OPERATIONAL_ACCESS_DENIED: 'Hiệp hội hoặc gói dịch vụ chưa hoạt động.',
-    FINANCIAL_RECALCULATION_CONTRACT_DEFERRED:
-      'Đổi hạng có phí chưa khả dụng. Hệ thống chưa hỗ trợ tính lại phí hoặc phân bổ theo thời gian.',
-    REQUIRED_INFORMATION_MISSING: 'Vui lòng trả lời các yêu cầu bắt buộc.',
-    REQUIRED_DOCUMENT_MISSING: 'Cần tải tệp tài liệu gắn với yêu cầu bắt buộc.',
+    PACKAGE_CHANGE_REQUIRES_TERM_END: 'Chỉ đổi sang gói khác khi kỳ hội viên hiện tại đã kết thúc.',
+    BUSINESS_REGISTRATION_NOT_APPROVED:
+      'Doanh nghiệp cần được Super Admin duyệt hồ sơ trước khi gia nhập hiệp hội.',
     BUSINESS_REGISTRATION_CERTIFICATE_REQUIRED: 'Cần giấy chứng nhận đăng ký doanh nghiệp.',
     MEMBERSHIP_FEE_CONFIGURATION_REQUIRED:
       'Hiệp hội chưa có cấu hình phí hiệu lực. Hồ sơ chưa được duyệt.',
     DOCUMENT_BINARY_MISSING: 'Tệp tài liệu không còn khả dụng. Vui lòng tải lại.',
-    OPEN_INFORMATION_REQUESTS: 'Phản hồi mọi yêu cầu bổ sung trước khi gửi lại.',
     INVOICE_NOT_PAYABLE: 'Khoản phí hiện chưa đủ điều kiện thanh toán.',
     ACTIVE_CHARGE_PERIOD_OVERLAP:
       'Khoảng phí đang hoạt động trùng với cấu hình khác. Kiểm tra lại thời gian.',

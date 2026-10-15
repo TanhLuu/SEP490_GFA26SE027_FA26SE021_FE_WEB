@@ -13,6 +13,7 @@ export function registration(
   overrides: Partial<AssociationRegistration> = {},
 ): AssociationRegistration {
   return {
+    activation: null,
     associationRegistrationId: REGISTRATION_ID,
     submittedByAccountId: '3d2b1c0a-0000-4000-8000-000000000002',
     legalName: 'Hiệp hội Thử nghiệm',
@@ -33,17 +34,13 @@ export function registration(
       effectiveFrom: '2026-01-01T00:00:00Z',
       effectiveTo: null,
     },
-    status: 'DRAFT',
+    status: 'PENDING_CREATION',
     approvedTenantId: null,
-    submittedAt: null,
-    reviewedAt: null,
-    reviewedByAccountId: null,
-    rejectionReason: null,
+    establishedAt: null,
+    establishedByAccountId: null,
     createdAt: '2026-10-01T08:00:00Z',
     updatedAt: '2026-10-01T08:00:00Z',
     version: 1,
-    documents: [],
-    informationRequests: [],
     history: [],
     ...overrides,
   };

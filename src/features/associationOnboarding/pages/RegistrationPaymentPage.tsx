@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { normalizeError } from '@/core/errors';
+import { usePlatformPaymentChannel } from '@/features/payment/model/usePlatformPaymentChannel';
+import { PlatformPaymentChannelInfo } from '@/features/payment/components/PlatformPaymentChannelInfo';
 import {
   invoiceStatus,
   isFailedIntent,
@@ -44,6 +46,7 @@ function openProviderPage(url: string) {
 }
 
 function InitialPayment({ registration }: { registration: AssociationRegistration }) {
+  const channel = usePlatformPaymentChannel();
   const registrationId = registration.associationRegistrationId;
   const key = attemptKey(registrationId);
   const loader = useCallback(
@@ -155,8 +158,8 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
           error={invoice.error}
           message={platformErrorMessage(invoice.error, {
             unavailable:
-              'Hóa đơn kỳ đầu chưa sẵn sàng hoặc dịch vụ thanh toán tạm thời không khả dụng. Hóa đơn được tạo tự động sau khi hồ sơ được duyệt; vui lòng thử lại sau ít phút.',
-            conflict: 'Hồ sơ chưa ở trạng thái được duyệt nên chưa có hóa đơn kỳ đầu.',
+              'Hóa đơn kỳ đầu chưa sẵn sàng hoặc dịch vụ thanh toán tạm thời không khả dụng. Hóa đơn được tạo tự động sau khi quản trị hiệp hội chọn gói; vui lòng thử lại sau ít phút.',
+            conflict: 'Chưa có gói đăng ký kỳ đầu để tạo hóa đơn.',
           })}
           onRetry={invoice.reload}
         />
@@ -238,25 +241,34 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
             {formatDateTime(launch.intent.createdAt)}
           </p>
         ) : null}
+        {payable ? <PlatformPaymentChannelInfo resource={channel} /> : null}
         {payable ? (
           <div className="flex flex-wrap gap-3">
-            <Button loading={pay.pending} onClick={() => void startPayment()}>
-              {attempt ? 'Tiếp tục thanh toán' : 'Thanh toán qua MoMo'}
+            <Button
+              disabled={!attempt && (channel.status !== 'success' || !channel.data?.available)}
+              loading={pay.pending}
+              onClick={() => void startPayment()}
+            >
+              {attempt
+                ? 'Tiếp tục thanh toán'
+                : channel.data?.available
+                  ? `Thanh toán qua ${channel.data.displayName || channel.data.providerCode}`
+                  : 'Thanh toán gói'}
             </Button>
           </div>
         ) : null}
         {payable ? (
           <p className="text-caption text-fg-muted">
-            Bạn sẽ được chuyển tới trang thanh toán của MoMo. Số tiền do hệ thống thanh toán xác
-            định.
+            Bạn sẽ được chuyển tới trang thanh toán của kênh nền tảng đang sử dụng. Số tiền do hệ
+            thống xác định.
           </p>
         ) : null}
       </Panel>
       {paid && registration.approvedTenantId ? (
         <Panel title="Khởi tạo hiệp hội">
           <p className="text-body text-fg-secondary">
-            Thanh toán kỳ đầu đã được xác nhận. Hệ thống đang khởi tạo hiệp hội và cấp quyền Quản
-            trị hiệp hội cho tài khoản của bạn.
+            Thanh toán kỳ đầu đã được xác nhận. Kiểm tra quyền truy cập sau khi hệ thống cấp quyền
+            Quản trị hiệp hội cho tài khoản của bạn.
           </p>
           <ActivationCheck tenantId={registration.approvedTenantId} />
         </Panel>
@@ -267,7 +279,7 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
 
 /**
  * `/association-registration/:registrationId/payment`: initial Platform subscription payment of an
- * APPROVED registration. Also the page to come back to after the provider redirect.
+ * association established by Super Admin. Also the page to come back to after the provider redirect.
  */
 export function RegistrationPaymentPage() {
   const { registrationId = '' } = useParams();
@@ -282,12 +294,12 @@ export function RegistrationPaymentPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         title="Thanh toán kỳ đầu"
-        description="Thanh toán kỳ đầu của gói dịch vụ để BizConnect khởi tạo hiệp hội của bạn."
+        description="Thanh toán gói dịch vụ để kích hoạt hiệp hội và các quyền lợi đã chọn."
         breadcrumbs={[
           { label: 'Hiệp hội được cấp', to: onboardingPaths.registrations },
           data
             ? { label: data.legalName, to: onboardingPaths.registration(registrationId) }
-            : { label: 'Hồ sơ' },
+            : { label: 'Hiệp hội' },
           { label: 'Thanh toán' },
         ]}
       />
@@ -296,7 +308,7 @@ export function RegistrationPaymentPage() {
           <ErrorBlock
             error={registration.error}
             message={platformErrorMessage(registration.error, {
-              notFound: 'Không tìm thấy hồ sơ.',
+              notFound: 'Không tìm thấy hiệp hội được cấp.',
             })}
             onRetry={registration.reload}
           />
@@ -305,7 +317,7 @@ export function RegistrationPaymentPage() {
         <Panel flush>
           <LoadingBlock />
         </Panel>
-      ) : data.status !== 'APPROVED' ? (
+      ) : data.status !== 'ESTABLISHED' || !data.requestedPlanVersion ? (
         <Alert
           tone="warning"
           title="Chưa thể thanh toán"
@@ -314,11 +326,11 @@ export function RegistrationPaymentPage() {
               to={onboardingPaths.registration(registrationId)}
               className={buttonClassName('outline')}
             >
-              Xem hồ sơ
+              Xem hiệp hội
             </Link>
           }
         >
-          Thanh toán kỳ đầu chỉ mở sau khi hồ sơ được Quản trị nền tảng duyệt.
+          Thanh toán kỳ đầu chỉ mở sau khi Super Admin tạo hiệp hội và bạn chọn gói.
         </Alert>
       ) : (
         <InitialPayment registration={data} />

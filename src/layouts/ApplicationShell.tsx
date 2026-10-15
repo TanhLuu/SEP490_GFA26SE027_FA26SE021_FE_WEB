@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
+import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
 import { useAuth, useAuthSession } from '@/core/auth';
 import { accountPaths } from '@/features/account';
+import { areaRootOf, NotificationBell, useUnreadNotifications } from '@/features/notification';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { BrandMark, Button, Icon, type IconName } from '@/shared/ui';
 
@@ -24,6 +26,8 @@ export interface ApplicationShellProps {
   areaLabel: string;
   /** Grouped section navigation of the area, composed by the area layout. */
   navigation?: readonly AreaNavGroup[];
+  /** Area-wide message shown above every page of the area (for example an association portal mismatch). */
+  notice?: ReactNode;
 }
 
 function matchLength(item: AreaNavItem, pathname: string): number {
@@ -65,7 +69,7 @@ function SidebarNav({
   return (
     <nav
       aria-label={`Điều hướng ${areaLabel}`}
-      className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
+      className="flex-1 min-h-0 space-y-1 overflow-y-auto px-3 py-4"
     >
       {navigation.map((group) => {
         const isGroupActive = group.items.some((item) => matchLength(item, pathname) >= 0);
@@ -174,7 +178,7 @@ function SidebarNav({
   );
 }
 
-function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarFooter({ onNavigate, areaLabel }: { onNavigate?: () => void; areaLabel: string }) {
   const session = useAuthSession();
   const { account } = useAuth();
   const { pathname } = useLocation();
@@ -189,7 +193,7 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
   const isAccountActive = pathname.startsWith(accountPaths.home);
 
   return (
-    <div className="border-t border-border p-3">
+    <div className="shrink-0 border-t border-border p-3">
       <nav aria-label="Tài khoản" className="space-y-1">
         <Link
           to="/"
@@ -217,7 +221,9 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
             <p className="truncate text-body font-medium leading-tight text-fg">
               {account?.displayName || 'Tài khoản'}
             </p>
-            <p className="text-caption text-fg-muted leading-tight">Cài đặt tài khoản</p>
+            <p className="truncate text-caption font-medium text-primary leading-tight mt-0.5">
+              {areaLabel}
+            </p>
           </div>
         </Link>
         <Button
@@ -238,14 +244,15 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
  * ApplicationShell redesigned as a modern responsive sidebar layout for the role areas
  * (SuperAdmin / Association / Business).
  */
-export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShellProps) {
+export function ApplicationShell({ areaLabel, navigation = [], notice }: ApplicationShellProps) {
   const { pathname } = useLocation();
   const active = activeSelection(navigation, pathname);
-  const { account } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const unread = useUnreadNotifications();
+  const inboxPath = `${areaRootOf(pathname)}/inbox`;
 
   return (
-    <div className="flex min-h-screen bg-page">
+    <div className="fixed inset-0 flex h-full w-full overflow-hidden bg-page">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-primary focus:shadow-overlay"
@@ -256,24 +263,27 @@ export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShel
       {/* Desktop Sidebar (fixed/sticky) */}
       <aside
         aria-label={`Thanh bên ${areaLabel}`}
-        className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-surface"
+        className="hidden lg:flex lg:h-full lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-surface overflow-hidden"
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
+        <div className="flex shrink-0 flex-col gap-2.5 border-b border-border px-5 py-4">
           <Link
             to={APP_ENTRY_PATH}
-            className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             aria-label={`BizConnect — ${areaLabel}`}
           >
             <BrandMark />
           </Link>
-          <span className="rounded-pill bg-primary-subtle px-2.5 py-0.5 text-caption font-semibold text-primary">
-            {areaLabel}
-          </span>
+          <div className="flex items-center">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+              <span className="truncate">{areaLabel}</span>
+            </span>
+          </div>
         </div>
 
         <SidebarNav navigation={navigation} areaLabel={areaLabel} />
 
-        <SidebarFooter />
+        <SidebarFooter areaLabel={areaLabel} />
       </aside>
 
       {/* Mobile Backdrop & Drawer (only mounted when mobileOpen is true to avoid duplicate DOM landmarks) */}
@@ -288,21 +298,24 @@ export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShel
             aria-label={`Menu ${areaLabel}`}
             className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-surface shadow-overlay lg:hidden"
           >
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
-              <div className="flex items-center gap-2">
+            <div className="flex shrink-0 flex-col gap-2.5 border-b border-border px-4 py-4">
+              <div className="flex items-center justify-between">
                 <BrandMark />
-                <span className="rounded-pill bg-primary-subtle px-2 py-0.5 text-caption font-semibold text-primary">
-                  {areaLabel}
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Đóng menu"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-fg-secondary hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  <Icon name="close" className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex items-center">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+                  <span className="truncate">{areaLabel}</span>
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Đóng menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md text-fg-secondary hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              >
-                <Icon name="close" className="h-5 w-5" />
-              </button>
             </div>
 
             <SidebarNav
@@ -311,15 +324,15 @@ export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShel
               onNavigate={() => setMobileOpen(false)}
             />
 
-            <SidebarFooter onNavigate={() => setMobileOpen(false)} />
+            <SidebarFooter areaLabel={areaLabel} onNavigate={() => setMobileOpen(false)} />
           </aside>
         </>
       ) : null}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col h-full min-h-0 overflow-hidden">
         {/* Mobile Top Header */}
-        <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
+        <header className="flex h-16 shrink-0 w-full items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -330,32 +343,18 @@ export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShel
               <Icon name="menu" className="h-5 w-5" />
             </button>
             <Link to={APP_ENTRY_PATH} aria-label={`BizConnect — ${areaLabel}`}>
-              <BrandMark />
+              <BrandMark compact />
             </Link>
-            <span className="rounded-pill bg-primary-subtle px-2 py-0.5 text-caption font-semibold text-primary">
-              {areaLabel}
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+              <span>{areaLabel}</span>
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-fg-secondary hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              aria-label="Về trang chủ"
-            >
-              <Icon name="home" className="h-4 w-4" />
-            </Link>
-            <Link
-              to={accountPaths.home}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-pill bg-primary-subtle text-primary"
-              aria-label="Tài khoản"
-            >
-              <Icon name="user" className="h-4 w-4" />
-            </Link>
-          </div>
+          <NotificationBell to={inboxPath} count={unread} />
         </header>
 
-        {/* Desktop Top Header (Breadcrumb / Status bar) */}
-        <header className="hidden h-14 shrink-0 items-center justify-between border-b border-border bg-surface/95 px-6 backdrop-blur lg:flex">
+        {/* Desktop Top Header (Breadcrumb / Status bar) - FIXED at top, never moves */}
+        <header className="hidden h-14 shrink-0 items-center border-b border-border bg-surface/95 px-6 backdrop-blur lg:flex">
           <div className="flex items-center gap-2 text-body">
             <span className="font-semibold text-fg">{areaLabel}</span>
             {active?.group ? (
@@ -382,39 +381,24 @@ export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShel
               </>
             ) : null}
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-fg-secondary transition-colors hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <Icon name="home" className="h-3.5 w-3.5 text-primary" />
-              <span>Trang chủ</span>
-            </Link>
-            <Link
-              to={accountPaths.home}
-              className={[
-                'inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-                pathname.startsWith(accountPaths.home)
-                  ? 'bg-primary-subtle font-semibold text-primary'
-                  : 'text-fg hover:bg-subtle',
-              ].join(' ')}
-            >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-pill bg-primary-subtle text-primary">
-                <Icon name="user" className="h-3.5 w-3.5" />
-              </span>
-              <span className="max-w-[12rem] truncate">{account?.displayName || 'Tài khoản'}</span>
-            </Link>
+          <div className="ml-auto">
+            <NotificationBell to={inboxPath} count={unread} />
           </div>
         </header>
 
-        {/* Main Content View */}
+        {/* Main Content View - Scrollbar is strictly contained here */}
         <main
           id="main-content"
           tabIndex={-1}
           aria-label={areaLabel}
-          className="flex flex-1 items-start justify-center px-4 py-8 focus:outline-none md:px-6 lg:px-8"
+          className="flex flex-1 min-h-0 items-start justify-center overflow-y-auto px-4 py-8 focus:outline-none md:px-6 lg:px-8"
         >
-          <Outlet />
+          <div className="w-full max-w-7xl">
+            <DisplayNamesProvider>
+              {notice ? <div className="mb-4">{notice}</div> : null}
+              <Outlet />
+            </DisplayNamesProvider>
+          </div>
         </main>
       </div>
     </div>

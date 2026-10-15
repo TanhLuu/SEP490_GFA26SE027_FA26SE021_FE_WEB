@@ -87,10 +87,7 @@ export function VotingListPage() {
       <PageHeader
         title="Biểu quyết"
         description="Danh sách hội viên đủ điều kiện được chốt khi mở phiên. Lá phiếu là phiếu kín: chỉ có số liệu tổng hợp."
-        breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
-          { label: 'Biểu quyết' },
-        ]}
+        breadcrumbs={[{ label: 'Cộng đồng' }, { label: 'Biểu quyết' }]}
         actions={
           canManage ? (
             <Link className={buttonClassName('primary')} to={communityAdminPaths.newVoting}>
@@ -236,7 +233,7 @@ export function VotingDetailPage() {
                 meta={<StatusBadge {...votingStatus(data.status)} />}
                 description={data.description ?? undefined}
                 breadcrumbs={[
-                  { label: 'Cộng đồng', to: communityAdminPaths.home },
+                  { label: 'Cộng đồng' },
                   { label: 'Biểu quyết', to: communityAdminPaths.voting },
                   { label: data.title },
                 ]}
@@ -358,16 +355,10 @@ function OpenSessionDialog({
   catalog: TenantCatalog | null;
   onClose: (updated: VotingDto | null) => void;
 }) {
-  const [tierIds, setTierIds] = useState<string[]>([]);
-  const [unitIds, setUnitIds] = useState<string[]>([]);
+  const [packageIds, setPackageIds] = useState<string[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const action = useSubmitAction((signal) =>
-    votingApi.open(
-      tenantId,
-      session.votingSessionId,
-      { membershipTierIds: tierIds, organizationUnitIds: unitIds },
-      signal,
-    ),
+    votingApi.open(tenantId, session.votingSessionId, { membershipPackageIds: packageIds }, signal),
   );
   const toggle = (list: string[], id: string, checked: boolean) =>
     checked ? [...list, id] : list.filter((item) => item !== id);
@@ -401,49 +392,25 @@ function OpenSessionDialog({
       <div className="flex max-h-[50vh] flex-col gap-4 overflow-y-auto">
         <fieldset className="flex flex-col gap-2">
           <legend className="text-body font-medium text-fg-secondary">
-            Giới hạn theo hạng hội viên
+            Giới hạn theo gói hội viên
           </legend>
-          {catalog?.tiersError ? (
+          {catalog?.packagesError ? (
             <p className="text-caption text-fg-muted">Không tải được danh sách hạng.</p>
-          ) : (catalog?.tiers ?? []).length === 0 ? (
+          ) : (catalog?.packages ?? []).length === 0 ? (
             <p className="text-caption text-fg-muted">Không có hạng đang hoạt động.</p>
           ) : (
-            catalog?.tiers.map((tier) => (
+            catalog?.packages.map((membershipPackage) => (
               <CheckboxField
-                key={tier.tierId}
-                label={`${tier.name} (${tier.code})`}
-                checked={tierIds.includes(tier.tierId)}
-                onChange={(checked) => setTierIds(toggle(tierIds, tier.tierId, checked))}
+                key={membershipPackage.packageId}
+                label={`${membershipPackage.name} (${membershipPackage.code})`}
+                checked={packageIds.includes(membershipPackage.packageId)}
+                onChange={(checked) =>
+                  setPackageIds(toggle(packageIds, membershipPackage.packageId, checked))
+                }
               />
             ))
           )}
         </fieldset>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-body font-medium text-fg-secondary">Giới hạn theo đơn vị</legend>
-          {catalog?.unitsError ? (
-            <p className="text-caption text-fg-muted">Không tải được danh sách đơn vị.</p>
-          ) : (catalog?.units ?? []).filter((unit) => unit.status === 'ACTIVE').length === 0 ? (
-            <p className="text-caption text-fg-muted">Không có đơn vị đang hoạt động.</p>
-          ) : (
-            catalog?.units
-              .filter((unit) => unit.status === 'ACTIVE')
-              .map((unit) => (
-                <CheckboxField
-                  key={unit.organizationUnitId}
-                  label={unit.name}
-                  checked={unitIds.includes(unit.organizationUnitId)}
-                  onChange={(checked) =>
-                    setUnitIds(toggle(unitIds, unit.organizationUnitId, checked))
-                  }
-                />
-              ))
-          )}
-        </fieldset>
-        {tierIds.length > 0 && unitIds.length > 0 ? (
-          <p className="text-caption text-fg-secondary">
-            Khi chọn cả hạng và đơn vị, doanh nghiệp phải thỏa cả hai điều kiện.
-          </p>
-        ) : null}
         <MutationError message={failure} />
       </div>
     </ConfirmDialog>
@@ -546,7 +513,7 @@ export function VotingEditorPage() {
         title={sessionId ? 'Chỉnh sửa phiên biểu quyết' : 'Tạo phiên biểu quyết'}
         description="Phiên được lưu nháp. Danh sách đủ điều kiện được chọn và chốt khi mở phiên."
         breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
+          { label: 'Cộng đồng' },
           { label: 'Biểu quyết', to: communityAdminPaths.voting },
           { label: sessionId ? 'Chỉnh sửa' : 'Phiên mới' },
         ]}

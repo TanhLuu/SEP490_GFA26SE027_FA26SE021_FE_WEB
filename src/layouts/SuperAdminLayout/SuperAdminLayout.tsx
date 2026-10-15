@@ -22,12 +22,18 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   {
     label: 'Gói dịch vụ',
     icon: 'platform',
-    items: [{ to: platformPaths.plans, label: 'Gói' }],
+    items: [
+      { to: platformPaths.plans, label: 'Gói' },
+      { to: '/admin/membership-benefits', label: 'Quyền lợi gói hội viên' },
+    ],
   },
   {
     label: 'Doanh nghiệp',
     icon: 'business',
-    items: [{ to: '/admin/company-registrations', label: 'Hồ sơ doanh nghiệp' }],
+    items: [
+      { to: '/admin/company-registrations', label: 'Hồ sơ doanh nghiệp' },
+      { to: '/admin/companies', label: 'Doanh nghiệp đã duyệt' },
+    ],
   },
   {
     label: 'Tài khoản & quyền',
@@ -35,7 +41,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: '/admin/accounts', label: 'Tài khoản' },
       { to: '/admin/access/roles', label: 'Vai trò' },
-      { to: '/admin/access/permissions', label: 'Danh mục quyền' },
     ],
   },
   {
@@ -50,17 +55,16 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Tài chính',
     icon: 'payments',
     items: [
-      { to: '/admin/finance/invoices', label: 'Hóa đơn và hoàn tiền' },
-      { to: '/admin/finance/reconciliation', label: 'Đối soát' },
-      { to: '/admin/finance/delivery', label: 'Khôi phục sự kiện' },
+      { to: '/admin/finance/invoices', label: 'Hóa đơn & thanh toán' },
+      { to: '/admin/finance/payment-channels', label: 'Kênh thanh toán' },
     ],
   },
   {
     label: 'Quản trị AI',
     icon: 'platform',
     items: [
-      { to: '/admin/ai/providers', label: 'Provider & Model' },
-      { to: '/admin/ai/statistics', label: 'Thống kê model và token' },
+      { to: '/admin/ai/providers', label: 'Nhà cung cấp và mô hình' },
+      { to: '/admin/ai/statistics', label: 'Thống kê sử dụng AI' },
     ],
   },
   {

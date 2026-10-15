@@ -13,7 +13,7 @@ const permission: Permission = {
   description: null,
   serviceName: 'Community',
   isCustomAssignable: true,
-  allowedScopes: ['TENANT', 'UNIT'],
+  allowedScopes: ['TENANT'],
   status: 'ACTIVE',
 };
 const role: Role = {
@@ -66,7 +66,7 @@ async function confirm(user: ReturnType<typeof association>['user'], name: strin
   await user.click(trigger);
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
 }
-it('AA creates a CUSTOM role in the signed-in tenant and follows its association detail link', async () => {
+it('AA creates a role with its permissions in a popup and follows its association detail link', async () => {
   let created = false;
   const { user, server } = association('/association/access/roles', {
     'GET /iam/api/roles': () => ({
@@ -80,11 +80,18 @@ it('AA creates a CUSTOM role in the signed-in tenant and follows its association
     [`GET /iam/api/roles/${id}`]: () => ({ status: 200, body: role }),
     [`GET /iam/api/roles/${id}/permissions`]: () => ({ status: 200, body: [] }),
     'GET /iam/api/permissions': () => ({ status: 200, body: [permission] }),
+    [`PUT /iam/api/roles/${id}/permissions`]: () => ({ status: 200, body: role }),
   });
-  await user.click(await screen.findByRole('button', { name: 'Tạo CUSTOM role' }));
-  await user.type(screen.getByLabelText(/Mã vai trò/), role.code);
-  await user.type(screen.getByLabelText(/Tên vai trò/), role.name);
-  await user.click(screen.getByRole('button', { name: 'Tạo vai trò' }));
+  const open = await screen.findByRole('button', { name: 'Tạo vai trò' });
+  await waitFor(() => expect(open).toBeEnabled());
+  await user.click(open);
+  const dialog = screen.getByRole('dialog');
+  await user.type(within(dialog).getByLabelText(/Tên vai trò/), role.name);
+  expect(within(dialog).getByLabelText(/Mã vai trò/)).toHaveValue('NHAN_SU_SU_KIEN');
+  await user.clear(within(dialog).getByLabelText(/Mã vai trò/));
+  await user.type(within(dialog).getByLabelText(/Mã vai trò/), role.code);
+  await user.click(await within(dialog).findByRole('checkbox', { name: /Đọc sự kiện/ }));
+  await user.click(within(dialog).getByRole('button', { name: 'Tạo vai trò' }));
   expect(await screen.findByRole('link', { name: role.name })).toHaveAttribute(
     'href',
     `/association/access/roles/${id}`,
@@ -95,6 +102,10 @@ it('AA creates a CUSTOM role in the signed-in tenant and follows its association
     description: null,
     ownerScopeType: 'TENANT',
     ownerScopeId: tenant,
+  });
+  expect(server.callsTo(`PUT /iam/api/roles/${id}/permissions`)[0]?.body).toEqual({
+    permissionCodes: [permission.code],
+    version: role.version,
   });
   await user.click(screen.getByRole('link', { name: role.name }));
   expect(await screen.findByText('Sửa CUSTOM role')).toBeInTheDocument();
@@ -179,14 +190,6 @@ it('does not load the tenant role list when live IAM does not confirm AA authori
   ).toBeInTheDocument();
   expect(server.callsTo('GET /iam/api/roles')).toHaveLength(0);
 });
-it('AA reads the permission catalog without choosing a foreign scope', async () => {
-  association('/association/access/permissions', {
-    'GET /iam/api/permissions': () => ({ status: 200, body: [permission] }),
-  });
-  expect(await screen.findByText(permission.name)).toBeInTheDocument();
-  expect(screen.queryByLabelText(/Mã phạm vi/)).not.toBeInTheDocument();
-});
-
 it('CUSTOM staff cannot open role definition management even with a declared IAM role permission', async () => {
   const server = installIamServer(signedInHandlers());
   const storage = createMemoryStore();

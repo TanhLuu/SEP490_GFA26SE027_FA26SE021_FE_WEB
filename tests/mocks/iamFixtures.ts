@@ -28,6 +28,7 @@ export function accountProfile(overrides: Partial<AccountProfileDto> = {}): Acco
     emailVerifiedAt: '2026-10-01T08:00:00Z',
     createdAt: '2026-09-30T08:00:00Z',
     updatedAt: '2026-10-01T08:00:00Z',
+    onboardingRole: null,
     ...overrides,
   };
 }

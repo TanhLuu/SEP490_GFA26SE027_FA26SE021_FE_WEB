@@ -168,33 +168,8 @@ describe('Tenant API screens and staff permissions', () => {
     },
   );
 
-  it('keeps general settings read-only without feature-configure/update permissions', async () => {
-    const { server } = setup(
-      '/association/settings',
-      {
-        [`GET ${P}/settings`]: () => ({
-          status: 200,
-          body: [
-            {
-              tenantSettingId: ID,
-              settingKey: 'notice',
-              settingValue: 'Configured',
-              valueType: 'STRING',
-              updatedAt: '2026-01-01T00:00:00Z',
-            },
-          ],
-        }),
-      },
-      staff('TENANT_SETTING_READ'),
-    );
-    expect(await screen.findByText('Configured')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Sửa' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Lưu cấu hình' })).not.toBeInTheDocument();
-    expect(server.callsTo(`GET ${P}/feature-settings`)).toHaveLength(0);
-  });
-
-  it('loads the feature panel alone for staff permitted to configure features', async () => {
-    const { server } = setup(
+  it('shows only the feature panel on the features page', async () => {
+    setup(
       '/association/settings',
       {
         [`GET ${P}/feature-settings`]: () => ({
@@ -212,7 +187,7 @@ describe('Tenant API screens and staff permissions', () => {
     expect(
       await screen.findByText('Gói hiện tại không khai báo tính năng nào.'),
     ).toBeInTheDocument();
-    expect(server.callsTo(`GET ${P}/settings`)).toHaveLength(0);
+    expect(screen.queryByText('Cấu hình chung')).not.toBeInTheDocument();
   });
 
   it('shows support details but not cancel/create actions to a support reader', async () => {

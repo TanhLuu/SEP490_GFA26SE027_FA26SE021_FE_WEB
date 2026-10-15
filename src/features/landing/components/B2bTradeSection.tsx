@@ -31,9 +31,7 @@ export function B2bTradeSection() {
               <span className="inline-block border border-[#1A56DB]/25 bg-[#EBF2FE] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#1A56DB]">
                 {step.step}
               </span>
-              <h3 className="mt-4 font-serif text-xl font-normal text-[#0F1D30]">
-                {step.title}
-              </h3>
+              <h3 className="mt-4 font-serif text-xl font-normal text-[#0F1D30]">{step.title}</h3>
               <p className="mt-3 font-sans text-sm font-light leading-[1.75] text-[#3E526A]">
                 {step.desc}
               </p>
@@ -44,11 +42,11 @@ export function B2bTradeSection() {
         {/* Thông điệp nổi bật */}
         <div className="mx-auto mt-14 max-w-2xl border border-[#26538A] bg-gradient-to-r from-[#184478] via-[#153B6A] to-[#102F54] p-8 text-center text-white shadow-[0_16px_40px_rgba(26,86,219,0.12)]">
           <p className="font-serif text-lg font-normal italic leading-relaxed sm:text-xl text-[#FFFFFF]">
-            “Mỗi kết nối là một cơ hội. Mỗi cuộc gặp là một bước tiến trong hành trình phát triển doanh nghiệp.”
+            “Mỗi kết nối là một cơ hội. Mỗi cuộc gặp là một bước tiến trong hành trình phát triển
+            doanh nghiệp.”
           </p>
         </div>
       </div>
     </section>
   );
 }
-

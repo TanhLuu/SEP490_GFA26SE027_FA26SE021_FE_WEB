@@ -5,5 +5,4 @@ export const authPaths = {
   verifyEmail: '/verify-email',
   forgotPassword: '/forgot-password',
   resetPassword: '/reset-password',
-  acceptInvitation: '/accept-invitation',
 } as const;

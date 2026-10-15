@@ -79,7 +79,7 @@ function ProfileForm({ account, onSaved, onCancel }: ProfileFormProps) {
         error={fieldErrors.displayName}
       />
       <TextField
-        label="Số điện thoại"
+        label="Số điện thoại cá nhân"
         name="phone"
         type="tel"
         autoComplete="tel"
@@ -141,7 +141,7 @@ export function ProfilePage() {
         <dl className="divide-y divide-border">
           <DetailRow label="Họ và tên" value={account.displayName} />
           <DetailRow label="Email" value={account.email} />
-          <DetailRow label="Số điện thoại" value={account.phone} />
+          <DetailRow label="Số điện thoại cá nhân" value={account.phone} />
           <DetailRow label="Xác thực email" value={formatDateTime(account.emailVerifiedAt)} />
           <DetailRow label="Ngày tạo" value={formatDateTime(account.createdAt)} />
         </dl>

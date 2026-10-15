@@ -4,6 +4,7 @@ import { Button } from '@/shared/ui';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
 import { MfaEnrollmentFlow } from '../components/MfaEnrollmentFlow';
+import { InitialPasswordForm } from '../components/InitialPasswordForm';
 import { MfaVerifyForm } from '../components/MfaVerifyForm';
 
 export function MfaChallengePage() {
@@ -15,19 +16,34 @@ export function MfaChallengePage() {
   if (!pendingChallenge) return <Navigate to={authPaths.login} replace state={location.state} />;
 
   const restart = () => session.cancelChallenge();
+  const changingPassword = pendingChallenge.kind === 'password-change';
   const enrolling = pendingChallenge.kind === 'enroll';
 
   return (
     <AuthCard
-      title={enrolling ? 'Thiết lập xác thực hai lớp' : 'Xác thực hai lớp'}
-      description={enrolling ? undefined : 'Nhập mã từ ứng dụng xác thực để hoàn tất đăng nhập.'}
+      title={
+        changingPassword
+          ? 'Đổi mật khẩu lần đầu'
+          : enrolling
+            ? 'Thiết lập xác thực hai lớp'
+            : 'Xác thực hai lớp'
+      }
+      description={
+        changingPassword
+          ? 'Thay mật khẩu tạm trước khi tiếp tục đăng nhập.'
+          : enrolling
+            ? undefined
+            : 'Nhập mã từ ứng dụng xác thực để hoàn tất đăng nhập.'
+      }
       footer={
         <Button variant="ghost" onClick={restart}>
           Quay lại đăng nhập
         </Button>
       }
     >
-      {enrolling ? (
+      {changingPassword ? (
+        <InitialPasswordForm challenge={pendingChallenge} onRestart={restart} />
+      ) : enrolling ? (
         <MfaEnrollmentFlow challenge={pendingChallenge} onRestart={restart} />
       ) : (
         <MfaVerifyForm challenge={pendingChallenge} onRestart={restart} />

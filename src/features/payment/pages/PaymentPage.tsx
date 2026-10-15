@@ -1,9 +1,10 @@
+import { NamedRecordFacts as RecordFacts } from '@/features/directory/components/DisplayNames';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { Alert, Button } from '@/shared/ui';
 import { row, text } from '@/shared/types/records';
-import { RecordPanel, RecordFacts, PageControls } from '@/shared/ui/RecordView';
+import { RecordPanel, PageControls } from '@/shared/ui/RecordView';
 import { FinancialRecordDetails, ReceiptIssueButton } from '../components/FinancialRecords';
 import { billingScope } from '../model/paymentExperience';
 import { PaymentExperience } from '../model/paymentExperience';
@@ -187,27 +188,6 @@ export function PaymentPage() {
           ))
         )}
         <p className="text-fg-muted">API trả metadata; chưa có tải tệp biên nhận.</p>
-      </RecordPanel>
-      <RecordPanel title="Hoàn tiền">
-        {state.refunds.length === 0 ? (
-          <p>Chưa có hoàn tiền.</p>
-        ) : (
-          state.refunds.map((r) => (
-            <div key={text(r, 'refundId')} className="space-y-3 border-t border-border py-4">
-              <RecordFacts
-                value={r}
-                fields={{
-                  status: 'Trạng thái',
-                  amount: 'Số tiền',
-                  reason: 'Lý do',
-                  completedAt: 'Hoàn tất',
-                }}
-              />
-              <FinancialRecordDetails kind="refunds" id={text(r, 'refundId')} scope={scope} />
-            </div>
-          ))
-        )}
-        <p className="text-fg-muted">Hoàn tiền không tự xác nhận hủy hoặc thu hồi hội viên.</p>
       </RecordPanel>
     </div>
   );

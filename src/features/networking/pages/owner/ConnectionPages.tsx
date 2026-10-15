@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { normalizeError } from '@/core/errors';
+import { HUBS, useHubEvent } from '@/core/realtime';
 import {
   LifecycleActions,
   PagedList,
@@ -51,7 +52,6 @@ import {
   isVersionConflict,
   OUTCOME_RESPONSE_LABELS,
   OUTCOME_TYPE_LABELS,
-  shortId,
 } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 
@@ -99,7 +99,7 @@ export function ConnectionListPage() {
                 icon: 'network',
                 title: 'Chưa có kết nối',
                 description:
-                  'Tìm doanh nghiệp trong danh bạ hoặc phản hồi nhu cầu để bắt đầu kết nối.',
+                  'Tìm doanh nghiệp trong danh bạ hoặc phản hồi bài đăng để bắt đầu kết nối.',
                 action: (
                   <Link className={buttonClassName('outline')} to={networkingPaths.directory}>
                     Mở danh bạ
@@ -334,7 +334,7 @@ export function ConnectionDetailPage() {
                                   className="text-primary underline"
                                   to={networkingPaths.need(context.sourceRefId)}
                                 >
-                                  Xem nhu cầu
+                                  Xem bài đăng
                                 </Link>
                               </>
                             ) : null}
@@ -482,13 +482,29 @@ function MessageThread({ conversation, live }: { conversation: ConversationView;
     b2bOwnerApi.sendMessage(companyId, conversation.conversationId, content, signal),
   );
 
-  // The realtime hub is not routed through the Gateway, so the newest page is re-polled over HTTP.
+  // Realtime: the hub pushes "MessageSent" metadata for this conversation; the page is re-read over
+  // REST so authorization stays on the HTTP API. HTTP polling remains only while the hub is offline.
+  const conversationId = conversation.conversationId;
+  const realtime = useHubEvent(
+    HUBS.b2bMessages,
+    'MessageSent',
+    (payload) => {
+      const event = payload as { conversationId?: string } | null;
+      if (event?.conversationId?.toLowerCase() === conversationId.toLowerCase()) reload();
+    },
+    {
+      join: { method: 'Subscribe', args: [conversationId] },
+      leave: { method: 'Unsubscribe', args: [conversationId] },
+    },
+    conversationId,
+  );
   useEffect(() => {
+    if (realtime) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') reload();
     }, POLL_MS);
     return () => window.clearInterval(timer);
-  }, [reload]);
+  }, [reload, realtime]);
 
   const items = page.data?.items;
   useEffect(() => {
@@ -596,9 +612,11 @@ function MessageThread({ conversation, live }: { conversation: ConversationView;
         </p>
       )}
       <p className="text-caption text-fg-muted">
-        Tin nhắn được cập nhật mỗi {POLL_MS / 1000} giây. Hệ thống chỉ cho biết trạng thái đã
-        nhận/đã đọc của chính bạn; trạng thái đọc của đối tác chưa được cung cấp. Đính kèm tệp chưa
-        khả dụng.
+        {realtime
+          ? 'Tin nhắn mới hiển thị ngay khi đối tác gửi.'
+          : `Đang mất kết nối thời gian thực; tin nhắn được cập nhật mỗi ${POLL_MS / 1000} giây.`}{' '}
+        Hệ thống chỉ cho biết trạng thái đã nhận/đã đọc của chính bạn; trạng thái đọc của đối tác
+        chưa được cung cấp. Đính kèm tệp chưa khả dụng.
       </p>
     </div>
   );
@@ -673,11 +691,13 @@ function CreateMeetingPanel({
   });
   const [invited, setInvited] = useState<string[]>(candidates);
   const [error, setError] = useState<string | null>(null);
+  const { tenantId, tenantName } = useOwnerScope();
   const create = useSubmitAction((signal) =>
     b2bOwnerApi.createMeeting(
       companyId,
       connection.connectionId,
       {
+        tenantId,
         title: draft.title.trim(),
         description: draft.description.trim() || null,
         meetingType: draft.meetingType,
@@ -736,6 +756,7 @@ function CreateMeetingPanel({
           value={draft.title}
           onChange={(event) => setDraft({ ...draft, title: event.target.value })}
         />
+        <p className="text-caption text-fg-muted">Hạn mức lịch hẹn được tính trong {tenantName}.</p>
         <TextAreaField
           label="Nội dung (không bắt buộc)"
           rows={3}
@@ -794,7 +815,12 @@ function CreateMeetingPanel({
             candidates.map((accountId) => (
               <CheckboxField
                 key={accountId}
-                label={`Đại diện ${shortId(accountId)}`}
+                label={
+                  messages.find((message) => message.senderAccountId === accountId)?.senderName ||
+                  history.find((change) => change.changedByAccountId === accountId)
+                    ?.changedByAccountName ||
+                  'Người đại diện chưa có tên'
+                }
                 description="Người đại diện đã phản hồi kết nối hoặc nhắn tin với doanh nghiệp của bạn."
                 checked={invited.includes(accountId)}
                 onChange={(checked) =>

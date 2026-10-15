@@ -15,7 +15,6 @@ export interface PaymentSnapshot {
   payUrl?: string;
   transactions: Row[];
   receipts: Row[];
-  refunds: Row[];
   total: number;
   page: number;
   busy: boolean;
@@ -29,7 +28,6 @@ export class PaymentExperience {
   private state: PaymentSnapshot = {
     transactions: [],
     receipts: [],
-    refunds: [],
     total: 0,
     page: 1,
     busy: false,
@@ -76,7 +74,15 @@ export class PaymentExperience {
     const member = await this.request<Row>(
       `/company-membership/api/companies/${this.companyId}/memberships/${this.membershipId}`,
     );
-    const invoiceId = member.billingInvoiceId as string | null;
+    const purchases = await this.request<Row[]>(
+      `/company-membership/api/companies/${this.companyId}/memberships/${this.membershipId}/package-subscriptions`,
+    );
+    const pending = purchases
+      .map((item) => row(item.subscription))
+      .find((item) => item.status === 'PENDING');
+    const invoiceId = (pending?.billingInvoiceId ?? member.billingInvoiceId) as string | null;
+    member.paymentInvoiceId = invoiceId;
+    member.paymentPending = !!pending?.billingInvoiceId || member.status === 'PENDING_FEE';
     if (!invoiceId) {
       this.update({
         member,
@@ -84,7 +90,6 @@ export class PaymentExperience {
         result: undefined,
         transactions: [],
         receipts: [],
-        refunds: [],
         total: 0,
         page,
       });
@@ -96,12 +101,11 @@ export class PaymentExperience {
           query: this.query(),
         })
       : undefined;
-    const [transactions, receipts, refunds] = await Promise.all([
+    const [transactions, receipts] = await Promise.all([
       this.request<Row>(`${BILLING_API}/invoices/${invoiceId}/transactions`, {
         query: { ...this.query(), pageNumber: page, pageSize: 20 },
       }),
       this.request<Row[]>(`${BILLING_API}/invoices/${invoiceId}/receipts`, { query: this.query() }),
-      this.request<Row[]>(`${BILLING_API}/invoices/${invoiceId}/refunds`, { query: this.query() }),
     ]);
     this.update({
       member,
@@ -109,7 +113,6 @@ export class PaymentExperience {
       result,
       transactions: rows(transactions.items),
       receipts,
-      refunds,
       total: Number(transactions.total),
       page,
     });
@@ -129,8 +132,8 @@ export class PaymentExperience {
   launch = (recover = false) =>
     this.run(async () => {
       const member = this.state.member;
-      if (!member?.billingInvoiceId || member.status !== 'PENDING_FEE') return;
-      const invoiceId = String(member.billingInvoiceId);
+      if (!member?.paymentInvoiceId || !member.paymentPending) return;
+      const invoiceId = String(member.paymentInvoiceId);
       const known = this.read(invoiceId);
       if (known && !recover) {
         this.update({ attempt: known });

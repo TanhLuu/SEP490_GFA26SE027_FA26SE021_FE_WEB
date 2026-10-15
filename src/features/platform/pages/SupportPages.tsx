@@ -36,7 +36,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SCOPE_LABELS: Record<string, string> = {
   TENANT_PROFILE_READ: 'Xem hồ sơ hiệp hội',
-  TENANT_SETTINGS_READ: 'Xem cấu hình hiệp hội',
   TENANT_SUPPORT_DIAGNOSTICS: 'Chẩn đoán hỗ trợ',
 };
 

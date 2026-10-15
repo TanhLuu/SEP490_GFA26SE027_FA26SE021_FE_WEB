@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { apiRequest, registerAuthBridge } from '@/core/api';
 import { createMemoryStore } from '@/core/storage';
@@ -58,10 +58,13 @@ function profile(version = 2): Row {
 function application(status = 'DRAFT', version = 4): Row {
   return {
     application: { applicationId: id, companyId: company, status, version },
-    company: { displayName: 'Acme' },
-    requirements: [],
-    documents: [],
-    informationRequests: [],
+    company: { displayName: 'Acme', status: 'ACTIVE' },
+    approvedBusinessRegistration: {
+      registrationId: id,
+      status: 'APPROVED',
+      reviewedAt: '2026-10-13T00:00:00Z',
+      documents: [],
+    },
   };
 }
 let member: Row;
@@ -69,11 +72,22 @@ let view: Row;
 let server: ReturnType<typeof installIamServer>;
 beforeEach(() => {
   window.localStorage.clear();
-  member = { membershipId: id, status: 'PENDING_FEE', billingInvoiceId: 'invoice', version: 8 };
+  member = {
+    membershipId: id,
+    tenantId: tenant,
+    status: 'PENDING_FEE',
+    billingInvoiceId: 'invoice',
+    version: 8,
+  };
   view = application();
   server = installIamServer({
     ...signedInHandlers(),
     [`GET ${memberPath}`]: () => ({ status: 200, body: member }),
+    [`GET ${memberPath}/package-subscriptions`]: () => ({ status: 200, body: [] }),
+    [`GET ${companyPath}/associations/${tenant}/membership-options`]: () => ({
+      status: 200,
+      body: { packages: [] },
+    }),
     [`GET ${companyPath}`]: () => ({ status: 200, body: profile() }),
     [`GET ${appPath}`]: () => ({ status: 200, body: view }),
     [`GET ${BILLING_API}/invoices/invoice/transactions`]: () => ({
@@ -81,7 +95,6 @@ beforeEach(() => {
       body: { items: [], total: 0, pageNumber: 1 },
     }),
     [`GET ${BILLING_API}/invoices/invoice/receipts`]: () => ({ status: 200, body: [] }),
-    [`GET ${BILLING_API}/invoices/invoice/refunds`]: () => ({ status: 200, body: [] }),
     [`GET ${BILLING_API}/payment-intents/intent`]: () => ({
       status: 200,
       body: { intent: { status: 'PENDING' }, invoice: { status: 'ISSUED', remainingAmount: 1000 } },
@@ -99,6 +112,7 @@ function session(
     | typeof owner
     | typeof admin
     | { status: 'unresolved' }
+    | { status: 'onboarding'; role: 'ASSOCIATION_ADMIN' | 'BUSINESS_OWNER' }
     | { status: 'resolved'; role: 'SUPER_ADMIN'; scopeType: 'PLATFORM'; scopeId: null } = owner,
 ) {
   const storage = createMemoryStore();
@@ -207,16 +221,6 @@ describe('Membership payment authority and recovery', () => {
     await p.reload();
     expect(p.getSnapshot().receipts).toEqual([{ receiptNumber: 'RC-test', objectKey: null }]);
   });
-  it('refund success does not infer membership cancellation', async () => {
-    server.on(`GET ${BILLING_API}/invoices/invoice/refunds`, () => ({
-      status: 200,
-      body: [{ status: 'SUCCEEDED' }],
-    }));
-    const p = payment();
-    await p.reload();
-    expect(p.getSnapshot().refunds[0]?.status).toBe('SUCCEEDED');
-    expect(p.getSnapshot().member?.status).toBe('PENDING_FEE');
-  });
   it('restores known payment attempt on a new page without relaunch', async () => {
     const storage = createMemoryStore();
     storage.set(
@@ -303,33 +307,21 @@ describe('Versioned workflow requests', () => {
   });
 });
 describe('Snapshot and lifecycle rules', () => {
-  it('uses historical requirement snapshot to block missing answers', () => {
-    view.requirements = [
-      { isRequiredSnapshot: true, requirementTypeSnapshot: 'INFORMATION', responseText: ' ' },
-    ];
+  it('requires SA-approved business registration before sending a join request', () => {
+    view.approvedBusinessRegistration = null;
+    expect(canSubmitApplication(view)).toBe(false);
+    view = application();
+    expect(canSubmitApplication(view)).toBe(true);
+    view.company = { status: 'SUSPENDED' };
     expect(canSubmitApplication(view)).toBe(false);
   });
-  it('requires evidence linked to the historical document requirement', () => {
-    view.requirements = [
-      {
-        applicationRequirementId: 'r',
-        isRequiredSnapshot: true,
-        requirementTypeSnapshot: 'DOCUMENT',
-      },
-    ];
-    view.documents = [{ applicationRequirementId: 'other' }];
+  it('joining only submits an approved dossier from DRAFT', () => {
+    view = application('SUBMITTED');
     expect(canSubmitApplication(view)).toBe(false);
-    view.documents = [{ applicationRequirementId: 'r' }];
+    view = application();
     expect(canSubmitApplication(view)).toBe(true);
   });
-  it('requires all information requests responded before resubmit', () => {
-    view = application('NEED_MORE_INFO');
-    view.informationRequests = [{ status: 'OPEN' }];
-    expect(canSubmitApplication(view)).toBe(false);
-    view.informationRequests = [{ status: 'RESPONDED' }];
-    expect(canSubmitApplication(view)).toBe(true);
-  });
-  it('approved registration has no applicant mutation and paid tier change stays deferred', () => {
+  it('approved registration has no applicant mutation and paid package change stays deferred', () => {
     expect(registrationActions('APPROVED', false)).toEqual([]);
     expect(registrationActions('UNDER_REVIEW', true)).toEqual([
       'request-more-info',
@@ -337,7 +329,7 @@ describe('Snapshot and lifecycle rules', () => {
       'reject',
     ]);
     expect(ownerChangeTypes({ status: 'ACTIVE', billingInvoiceId: id })).not.toHaveProperty(
-      'UPGRADE_TIER',
+      'UPGRADE_PACKAGE',
     );
   });
 });
@@ -477,61 +469,55 @@ describe('Company and membership product workflows', () => {
     expect(screen.queryByText('Acme Legal')).not.toBeInTheDocument();
     expect(server.callsTo(`GET ${companyPath}/public-profile`)[0]?.authorization).toBeNull();
   });
-  it('requirement activation passes row version', async () => {
-    const path = `${assoc}/membership-requirements`;
-    server.on(`GET ${path}`, () => ({
-      status: 200,
-      body: {
-        items: [{ membershipRequirementId: id, name: 'License', status: 'INACTIVE', version: 7 }],
-        total: 1,
-      },
-    }));
-    server.on(`POST ${path}/${id}/activate`, () => ({ status: 200, body: {} }));
-    const { user } = session('/association/membership-requirements', admin);
-    await user.click(await screen.findByRole('button', { name: 'Kích hoạt License' }));
-    await user.click(screen.getByRole('button', { name: 'Xác nhận' }));
-    expect(server.callsTo(`POST ${path}/${id}/activate`)[0]?.body).toEqual({ version: 7 });
-  });
-  it('owner answers information request and resubmits updated snapshot', async () => {
-    view = application('NEED_MORE_INFO');
-    view.informationRequests = [
-      { informationRequestId: id, status: 'OPEN', message: 'Evidence please' },
-    ];
-    server.on(`POST ${appPath}/information-requests/${id}/respond`, () => {
-      view = {
-        ...application('NEED_MORE_INFO', 5),
-        informationRequests: [{ informationRequestId: id, status: 'RESPONDED' }],
-      };
-      return { status: 200, body: {} };
-    });
-    server.on(`POST ${appPath}/resubmit`, () => ({ status: 200, body: {} }));
+  it('DRAFT sends the SA dossier without uploading or answering again', async () => {
+    view = application();
+    server.on(`POST ${appPath}/submit`, () => ({ status: 200, body: {} }));
     const { user } = session(`/business/membership-applications/${id}`);
-    await user.type(await screen.findByLabelText(/Phản hồi/), 'Added evidence');
-    await user.click(
-      within(screen.getByLabelText(/Phản hồi/).closest('form') as HTMLFormElement).getByRole(
-        'button',
-        { name: 'Lưu thông tin' },
-      ),
-    );
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Gửi lại hồ sơ' })).toBeEnabled(),
-    );
-    await user.click(screen.getByRole('button', { name: 'Gửi lại hồ sơ' }));
-    expect(server.callsTo(`POST ${appPath}/resubmit`)[0]?.body).toEqual({ version: 5 });
+    await user.click(await screen.findByRole('button', { name: 'Gửi yêu cầu gia nhập' }));
+    expect(server.callsTo(`POST ${appPath}/submit`)[0]?.body).toEqual({ version: 4 });
+    expect(screen.queryByText('Tải tài liệu lên')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Phản hồi bổ sung/)).not.toBeInTheDocument();
   });
-  it('AA paid approval preserves invoice provisioning failure as pending fee', async () => {
+  it('AA sees SA-approved documents and no second review/upload controls', async () => {
+    view = application('SUBMITTED');
+    view.approvedBusinessRegistration = {
+      status: 'APPROVED',
+      documents: [
+        {
+          documentId: id,
+          documentType: 'BUSINESS_REGISTRATION_CERTIFICATE',
+          fileName: 'certificate.pdf',
+        },
+      ],
+    };
+    server.on(`GET ${assoc}/membership-applications/${id}`, () => ({ status: 200, body: view }));
+    session(`/association/membership-applications/${id}`, admin);
+    expect(await screen.findByText('certificate.pdf')).toBeInTheDocument();
+    expect(screen.queryByText('Yêu cầu bổ sung')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tải tài liệu lên')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chấp nhận gia nhập' })).toBeEnabled();
+  });
+  it('AA approval waits for owner package selection without accepting a price or due date', async () => {
     view = application('SUBMITTED');
     server.on(`GET ${assoc}/membership-applications/${id}`, () => ({ status: 200, body: view }));
     server.on(`POST ${assoc}/membership-applications/${id}/approve`, () => ({
       status: 200,
-      body: { membership: { status: 'PENDING_FEE' }, invoiceProvisioningStatus: 'FAILED' },
+      body: {
+        membership: { status: 'PENDING_FEE' },
+        invoiceProvisioningStatus: 'AWAITING_PACKAGE_SELECTION',
+      },
     }));
     const { user } = session(`/association/membership-applications/${id}`, admin);
-    await user.type(await screen.findByLabelText(/Mã hạng duyệt/), tenant);
-    await user.type(screen.getByLabelText(/Hạn thanh toán/), '2027-01-01T00:00:00Z');
-    await user.click(screen.getByRole('button', { name: 'Duyệt hồ sơ' }));
-    expect(await screen.findByText(/Tạo hóa đơn: FAILED/)).toBeInTheDocument();
-    expect(screen.queryByText('ACTIVE')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Chấp nhận gia nhập' }));
+    expect(
+      await screen.findByText(/Doanh nghiệp có thể chọn gói hội viên và thanh toán/),
+    ).toBeInTheDocument();
+    expect(
+      server.callsTo(`POST ${assoc}/membership-applications/${id}/approve`)[0]?.body,
+    ).toMatchObject({ version: 4 });
+    expect(screen.queryByLabelText(/Mã gói duyệt/)).not.toBeInTheDocument();
+    expect(screen.getByText('ACTIVE')).toBeInTheDocument(); // Company is SA-approved; membership is still unpaid.
+    expect(member.status).toBe('PENDING_FEE');
   });
   it('invitation acceptance navigates to draft application rather than active membership', async () => {
     const path = `/company-membership/api/companies/${company}/membership-invitations`;
@@ -542,14 +528,14 @@ describe('Company and membership product workflows', () => {
     server.on(`POST ${path}/${id}/accept`, () => ({ status: 200, body: { application: view } }));
     const { user, router } = session('/business/membership-invitations');
     await user.click(
-      await screen.findByRole('button', { name: 'Chấp nhận và hoàn thiện hồ sơ nháp' }),
+      await screen.findByRole('button', { name: 'Chấp nhận lời mời và gửi yêu cầu gia nhập' }),
     );
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/business/membership-applications/${id}`),
     );
     expect(member.status).toBe('PENDING_FEE');
   });
-  it('owner paid tier change is visibly deferred and contacts remain read only', async () => {
+  it('owner package purchase replaces instant tier changes and contacts remain read only', async () => {
     member = { ...member, status: 'ACTIVE' };
     server.on(`GET ${memberPath}/contacts`, () => ({ status: 200, body: [] }));
     server.on(`GET ${memberPath}/change-requests`, () => ({
@@ -560,8 +546,8 @@ describe('Company and membership product workflows', () => {
     await screen.findByText('ACTIVE');
     expect(screen.queryByRole('button', { name: 'Lưu thông tin' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Yêu cầu thay đổi' }));
-    expect(await screen.findByText(/Đổi hạng có phí chưa khả dụng/)).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Nâng hạng' })).not.toBeInTheDocument();
+    expect(screen.getByText('Gói hội viên')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Đổi gói' })).not.toBeInTheDocument();
   });
   it('owner payment receipt offers metadata and no fake download or activation', async () => {
     server.on(`GET ${BILLING_API}/invoices/invoice/receipts`, () => ({
@@ -628,9 +614,7 @@ describe('Discovery without typed identifiers', () => {
     server.on(`GET ${companyPath}/associations/${tenant}/membership-options`, () => ({
       status: 200,
       body: {
-        tiers: [{ tierId: id, name: 'Hạng Vàng' }],
-        benefits: [],
-        requirements: [],
+        packages: [{ packageId: id, name: 'Gói Vàng' }],
       },
     }));
     server.on(`POST ${companyPath}/membership-applications`, () => ({
@@ -640,17 +624,20 @@ describe('Discovery without typed identifiers', () => {
     const { user } = session('/business/membership-applications/new');
     expect(screen.queryByLabelText(/Mã hiệp hội/)).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: /Hiệp hội Doanh nghiệp A/ }));
-    await user.selectOptions(await screen.findByLabelText(/Hạng mong muốn/), id);
-    await user.click(screen.getByRole('button', { name: 'Tạo hồ sơ' }));
+    expect(screen.queryByLabelText(/Gói dự kiến/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tạo yêu cầu' }));
     await waitFor(() =>
       expect(server.callsTo(`POST ${companyPath}/membership-applications`)).toHaveLength(1),
     );
     expect(server.callsTo(`POST ${companyPath}/membership-applications`)[0]?.body).toMatchObject({
       tenantId: tenant,
-      requestedTierId: id,
     });
   });
   it('association admin invites a company chosen from the ACTIVE company lookup', async () => {
+    server.on(`GET ${assoc}/membership-packages`, () => ({
+      status: 200,
+      body: { items: [], page: 1, pageSize: 100, total: 0 },
+    }));
     server.on(`GET ${assoc}/membership-invitations`, () => ({
       status: 200,
       body: { items: [], page: 1, pageSize: 20, total: 0 },
@@ -667,7 +654,9 @@ describe('Discovery without typed identifiers', () => {
     server.on(`POST ${assoc}/membership-invitations`, () => ({ status: 201, body: {} }));
     const { user } = session('/association/membership-invitations', admin);
     expect(screen.queryByLabelText(/Mã doanh nghiệp/)).not.toBeInTheDocument();
-    await user.type(await screen.findByLabelText(/Tìm doanh nghiệp/), 'Ac');
+    const search = await screen.findByLabelText(/Tìm doanh nghiệp/);
+    await waitFor(() => expect(search).toBeEnabled());
+    await user.type(search, 'Ac');
     await user.click(screen.getByRole('button', { name: 'Tìm' }));
     await user.click(await screen.findByRole('button', { name: /Acme/ }));
     await user.click(await screen.findByRole('button', { name: 'Gửi lời mời' }));
@@ -681,16 +670,22 @@ describe('Discovery without typed identifiers', () => {
 });
 
 describe('Business applicant corrections', () => {
-  it('offers Company onboarding to a signed-in account without granting a business role', async () => {
-    const { session: auth } = session('/account', { status: 'unresolved' });
+  it('offers Company onboarding to a business onboarding account without granting a business role', async () => {
+    const { session: auth } = session('/account', { status: 'onboarding', role: 'BUSINESS_OWNER' });
     expect(
       await screen.findByRole('link', { name: 'Hoàn thiện hồ sơ doanh nghiệp' }),
     ).toHaveAttribute('href', '/business-registration');
-    expect(auth.getSnapshot().accessContext.status).toBe('unresolved');
-    expect(screen.getByRole('link', { name: 'Hiệp hội được cấp' })).toHaveAttribute(
-      'href',
-      '/association-registration',
-    );
+    expect(auth.getSnapshot().accessContext.status).toBe('onboarding');
+    // A business applicant is not steered into association onboarding.
+    expect(screen.queryByRole('link', { name: 'Chọn gói cho hiệp hội' })).not.toBeInTheDocument();
+  });
+
+  it('does not offer onboarding while the access context is unresolved', async () => {
+    session('/account', { status: 'unresolved' });
+    expect(await screen.findByText('Chưa xác định được quyền truy cập')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Hoàn thiện hồ sơ doanh nghiệp' }),
+    ).not.toBeInTheDocument();
   });
 
   it.each(['REJECTED', 'NEED_MORE_INFO'])(
@@ -746,4 +741,104 @@ describe('Business applicant corrections', () => {
       expect(server.callsTo('POST /company-membership/api/business-registrations')).toHaveLength(0);
     },
   );
+});
+
+describe('Membership package purchase contract', () => {
+  const offer = {
+    packageId: 'package',
+    currentVersionId: 'offer-v1',
+    name: 'Gói kết nối',
+    price: 1200000,
+    billingCycle: 'YEARLY',
+    benefits: 'Kết nối hội viên',
+  };
+  function prepare() {
+    server.on(`GET ${memberPath}/contacts`, () => ({ status: 200, body: [] }));
+    server.on(`GET ${memberPath}/change-requests`, () => ({
+      status: 200,
+      body: { items: [], total: 0 },
+    }));
+    server.on(`GET ${companyPath}/associations/${tenant}/membership-options`, () => ({
+      status: 200,
+      body: { packages: [offer] },
+    }));
+  }
+  it('creates a purchase with only immutable version and idempotency key, then offers payment', async () => {
+    prepare();
+    let terms: Row[] = [];
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({ status: 200, body: terms }));
+    server.on(`POST ${memberPath}/package-subscriptions`, (request) => {
+      expect(request.body).toEqual({
+        packageVersionId: offer.currentVersionId,
+        clientRequestId: expect.any(String),
+      });
+      terms = [
+        {
+          subscription: {
+            subscriptionId: 'purchase',
+            status: 'PENDING',
+            billingInvoiceId: 'new-invoice',
+          },
+          packageVersion: { ...offer, version: 1 },
+        },
+      ];
+      return {
+        status: 200,
+        body: { purchase: terms[0], invoiceProvisioningStatus: 'PROVISIONED' },
+      };
+    });
+    const { user } = session(`/business/memberships/${id}`);
+    const button = await screen.findByRole('button', { name: 'Chọn gói và tạo hóa đơn' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    expect(await screen.findByRole('link', { name: 'Thanh toán gói' })).toHaveAttribute(
+      'href',
+      `/business/payments/membership/${id}`,
+    );
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions`)).toHaveLength(1);
+    expect(
+      screen.queryByRole('button', { name: 'Chọn gói và tạo hóa đơn' }),
+    ).not.toBeInTheDocument();
+  });
+  it('keeps a failed invoice purchase and retries that subscription instead of creating another', async () => {
+    prepare();
+    const term = {
+      subscription: {
+        subscriptionId: 'pending-purchase',
+        status: 'PENDING',
+        billingInvoiceId: null as string | null,
+      },
+      packageVersion: { ...offer, version: 1 },
+    };
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({ status: 200, body: [term] }));
+    server.on(
+      `POST ${memberPath}/package-subscriptions/pending-purchase/billing-invoice/retry`,
+      () => {
+        term.subscription.billingInvoiceId = 'retried-invoice';
+        return { status: 200, body: { purchase: term, invoiceProvisioningStatus: 'PROVISIONED' } };
+      },
+    );
+    const { user } = session(`/business/memberships/${id}`);
+    const button = await screen.findByRole('button', { name: 'Thử tạo lại hóa đơn' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await screen.findByRole('link', { name: 'Thanh toán gói' });
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions`)).toHaveLength(0);
+    expect(
+      server.callsTo(
+        `POST ${memberPath}/package-subscriptions/pending-purchase/billing-invoice/retry`,
+      ),
+    ).toHaveLength(1);
+  });
+  it('allows renewing the current package and blocks switching before the paid term ends', async () => {
+    prepare();
+    member = { ...member, status: 'ACTIVE', packageId: 'package', endsAt: '2099-01-01T00:00:00Z' };
+    server.on(`GET ${companyPath}/associations/${tenant}/membership-options`, () => ({
+      status: 200,
+      body: { packages: [offer, { ...offer, packageId: 'other', currentVersionId: 'other-v1' }] },
+    }));
+    session(`/business/memberships/${id}`);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Gia hạn gói' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'Đổi gói sau khi hết kỳ hiện tại' })).toBeDisabled();
+  });
 });

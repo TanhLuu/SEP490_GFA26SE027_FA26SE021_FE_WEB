@@ -1,3 +1,9 @@
+import {
+  NamedRecordFacts as RecordFacts,
+  EntityName,
+} from '@/features/directory/components/DisplayNames';
+import { MembershipPackagePanel } from '../components/MembershipPackagePanel';
+import { MembershipBenefitUsage } from '../components/MembershipBenefitUsage';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -5,14 +11,8 @@ import { useAuth } from '@/core/auth';
 import { useWorkflowResource as useResource } from '@/features/membership/model/useWorkflowResource';
 import { rows, text, version, row, type Row } from '@/shared/types/records';
 import { Alert, Button } from '@/shared/ui';
-import { RecordForm } from '@/shared/ui/RecordForm';
-import {
-  RecordPanel,
-  RecordFacts,
-  ResourceFeedback,
-  ConfirmAction,
-  PageControls,
-} from '@/shared/ui/RecordView';
+import { NamedRecordForm as RecordForm } from '@/features/directory/components/NamedRecordForm';
+import { RecordPanel, ResourceFeedback, ConfirmAction, PageControls } from '@/shared/ui/RecordView';
 import {
   associationPath,
   ownerPath,
@@ -33,22 +33,16 @@ export function MemberDetailPage({ association = false }: { association?: boolea
   const [section, setSection] = useState(() => {
     const requested = searchParams.get('section');
     return requested &&
-      [
-        'contacts',
-        'change-requests',
-        'offers',
-        ...(association ? ['tags', 'history'] : []),
-      ].includes(requested)
+      ['contacts', 'change-requests', 'offers', ...(association ? ['history'] : [])].includes(
+        requested,
+      )
       ? requested
       : 'contacts';
   });
   const [page, setPage] = useState(1);
   const [type, setType] = useState('');
-  const [invoiceResult, setInvoiceResult] = useState<Row>();
   const child = useResource<Row | Row[]>(`${base}/${section}`, {
-    ...(section === 'contacts' || section === 'history' || section === 'tags'
-      ? {}
-      : { page, pageSize: 20 }),
+    ...(section === 'contacts' || section === 'history' ? {} : { page, pageSize: 20 }),
   });
   const items = child.data
     ? Array.isArray(child.data)
@@ -70,14 +64,29 @@ export function MemberDetailPage({ association = false }: { association?: boolea
         <ResourceFeedback {...member} />
         {m ? (
           <>
-            <RecordPanel title={`Hội viên ${id}`}>
+            {m.status === 'ACTIVE' ? (
+              <MembershipBenefitUsage
+                tenantId={text(m, 'tenantId')}
+                companyId={text(m, 'companyId')}
+                association={association}
+              />
+            ) : null}
+            <RecordPanel
+              title={
+                <EntityName
+                  kind={association ? 'company' : 'tenant'}
+                  id={text(m, association ? 'companyId' : 'tenantId')}
+                  name={association ? text(m, 'companyName') : undefined}
+                />
+              }
+            >
               <RecordFacts
                 value={m}
                 fields={{
                   status: 'Trạng thái',
                   tenantId: 'Hiệp hội',
                   companyId: 'Doanh nghiệp',
-                  tierId: 'Hạng',
+                  packageId: 'Gói hội viên',
                   startsAt: 'Bắt đầu',
                   endsAt: 'Kết thúc',
                   activatedAt: 'Kích hoạt',
@@ -86,8 +95,8 @@ export function MemberDetailPage({ association = false }: { association?: boolea
               />
               {m.status === 'PENDING_FEE' ? (
                 <Alert>
-                  Đang chờ phí. Hóa đơn chưa có không đồng nghĩa miễn phí; liên hệ hiệp hội nếu cần
-                  hỗ trợ.
+                  Hồ sơ đã được duyệt. Doanh nghiệp cần chọn gói hội viên và thanh toán để bắt đầu
+                  sử dụng.
                 </Alert>
               ) : null}
               {m.billingInvoiceId ? (
@@ -121,59 +130,45 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                     onSave={async (f) => {
                       const action = String(f.action);
                       delete f.action;
-                      if (window.confirm(`${action} hội viên ${id}?`))
+                      if (
+                        window.confirm(
+                          `${action === 'suspend' ? 'Tạm ngưng' : action === 'expire' ? 'Kết thúc' : 'Hủy'} hội viên này?`,
+                        )
+                      )
                         await member.mutate(`${base}/${action}`, { ...f, version: version(m) });
                     }}
                   />
                 </details>
               ) : null}
-              {association && m.status === 'PENDING_FEE' && !m.billingInvoiceId ? (
-                <Button
-                  disabled={!member.writable}
-                  onClick={async () => {
-                    const result = await member.mutate(`${base}/billing-invoice/retry`, {
-                      version: version(m),
-                    });
-                    if (result.status === 'success') setInvoiceResult(row(result.value));
-                  }}
-                >
-                  Thử tạo lại hóa đơn
-                </Button>
-              ) : null}
-              {invoiceResult ? (
-                <Alert>
-                  Tạo hóa đơn: {text(invoiceResult, 'invoiceProvisioningStatus')}. Trạng thái hội
-                  viên: {text(row(invoiceResult.membership), 'status')}. Chưa có hóa đơn không xác
-                  nhận miễn phí.
-                </Alert>
-              ) : null}
             </RecordPanel>
+            {!association && scopeId ? (
+              <MembershipPackagePanel
+                companyId={scopeId}
+                membership={m}
+                onChanged={member.reload}
+              />
+            ) : null}
             <nav className="flex flex-wrap gap-3">
-              {[
-                'contacts',
-                'change-requests',
-                'offers',
-                ...(association ? ['tags', 'history'] : []),
-              ].map((s) => (
-                <Button
-                  variant={s === section ? 'primary' : 'outline'}
-                  key={s}
-                  onClick={() => {
-                    setSection(s);
-                    setPage(1);
-                  }}
-                >
-                  {s === 'contacts'
-                    ? 'Liên hệ'
-                    : s === 'change-requests'
-                      ? 'Yêu cầu thay đổi'
-                      : s === 'offers'
-                        ? 'Ưu đãi'
-                        : s === 'tags'
-                          ? 'Nhãn'
+              {['contacts', 'change-requests', 'offers', ...(association ? ['history'] : [])].map(
+                (s) => (
+                  <Button
+                    variant={s === section ? 'primary' : 'outline'}
+                    key={s}
+                    onClick={() => {
+                      setSection(s);
+                      setPage(1);
+                    }}
+                  >
+                    {s === 'contacts'
+                      ? 'Liên hệ'
+                      : s === 'change-requests'
+                        ? 'Yêu cầu thay đổi'
+                        : s === 'offers'
+                          ? 'Ưu đãi'
                           : 'Lịch sử'}
-                </Button>
-              ))}
+                  </Button>
+                ),
+              )}
             </nav>
             <ResourceFeedback {...child} />
             <RecordPanel
@@ -184,9 +179,7 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                     ? 'Yêu cầu thay đổi'
                     : section === 'offers'
                       ? 'Ưu đãi'
-                      : section === 'tags'
-                        ? 'Nhãn'
-                        : 'Lịch sử'
+                      : 'Lịch sử'
               }
             >
               {items.length === 0 && !child.loading ? <p>Chưa có dữ liệu.</p> : null}
@@ -238,12 +231,6 @@ export function MemberDetailPage({ association = false }: { association?: boolea
               ) : null}
               {section === 'change-requests' ? (
                 <>
-                  {m.billingInvoiceId ? (
-                    <Alert>
-                      Đổi hạng có phí chưa khả dụng. Chưa có tính lại phí hoặc phân bổ theo thời
-                      gian.
-                    </Alert>
-                  ) : null}
                   {items.map((r) => (
                     <div
                       key={text(r, 'changeRequestId')}
@@ -254,7 +241,6 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                         fields={{
                           requestType: 'Loại',
                           reason: 'Lý do',
-                          requestedTierId: 'Hạng mong muốn',
                           status: 'Trạng thái',
                           createdAt: 'Ngày yêu cầu',
                           reviewedAt: 'Ngày duyệt',
@@ -312,25 +298,12 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                       {type ? (
                         <RecordForm
                           key={type}
-                          fields={[
-                            ...(['UPGRADE_TIER', 'DOWNGRADE_TIER'].includes(type)
-                              ? [
-                                  {
-                                    key: 'requestedTierId',
-                                    label: 'Mã hạng mới',
-                                    required: true,
-                                    kind: 'reference' as const,
-                                  },
-                                ]
-                              : []),
-                            reasonField,
-                          ]}
+                          fields={[reasonField]}
                           busy={!writable}
                           onSave={async (f) => {
                             await write(`${base}/change-requests`, {
                               ...f,
                               requestType: type,
-                              requestedTierId: f.requestedTierId ?? null,
                             });
                           }}
                         />
@@ -428,37 +401,6 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                   ) : null}
                 </>
               ) : null}
-              {section === 'tags' ? (
-                <>
-                  {items.map((r) => (
-                    <div key={text(r, 'membershipTagId')}>
-                      <RecordFacts value={r} fields={{ name: 'Nhãn', description: 'Mô tả' }} />
-                      <ConfirmAction
-                        title={`Bỏ nhãn ${text(r, 'name')}`}
-                        disabled={!writable}
-                        onConfirm={() =>
-                          void write(`${base}/tags/${r.membershipTagId}`, {}, 'DELETE')
-                        }
-                      />
-                    </div>
-                  ))}
-                  <RecordForm
-                    fields={[
-                      {
-                        key: 'tagId',
-                        label: 'Mã nhãn từ danh mục',
-                        required: true,
-                        kind: 'reference',
-                      },
-                    ]}
-                    busy={!writable}
-                    label="Gắn nhãn"
-                    onSave={async (f) => {
-                      await write(`${base}/tags/${f.tagId}`, {}, 'PUT');
-                    }}
-                  />
-                </>
-              ) : null}
               {section === 'history'
                 ? items.map((r, i) => (
                     <RecordFacts
@@ -487,91 +429,5 @@ export function MemberDetailPage({ association = false }: { association?: boolea
         ) : null}
       </div>
     </TenantColorScope>
-  );
-}
-
-export function UnitMembersPage() {
-  const { unitId = '' } = useParams();
-  const { accessContext } = useAuth();
-  const tenantId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
-  const [page, setPage] = useState(1);
-  const base = `${associationPath(tenantId ?? '')}/units/${unitId}/memberships`;
-  const resource = useResource<Row>(base, { page, pageSize: 20 });
-  return (
-    <div className="w-full max-w-4xl space-y-6">
-      <h1 className="text-h1 font-bold">Hội viên trong đơn vị</h1>
-      <Alert>Liên kết đơn vị không cấp quyền IAM tại UNIT.</Alert>
-      <ResourceFeedback {...resource} />
-      {resource.data
-        ? rows(resource.data.items).map((r, i) => (
-            <RecordFacts
-              key={i}
-              value={{ ...row(r.participation), effectivelyActive: r.effectivelyActive }}
-              fields={{
-                membershipId: 'Hội viên',
-                effectivelyActive: 'Có hiệu lực',
-                status: 'Trạng thái',
-                joinedAt: 'Ngày tham gia',
-                leftAt: 'Ngày rời',
-              }}
-            />
-          ))
-        : null}
-      <UnitLinkForm base={base} resource={resource} />
-      {resource.data ? (
-        <PageControls page={page} total={Number(resource.data.total)} onPage={setPage} />
-      ) : null}
-    </div>
-  );
-}
-
-function UnitLinkForm({
-  base,
-  resource,
-}: {
-  base: string;
-  resource: ReturnType<typeof useResource<Row>>;
-}) {
-  const { accessContext } = useAuth();
-  const tenantId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
-  const [id, setId] = useState('');
-  const membership = useResource<Row>(
-    id ? `${associationPath(tenantId ?? '')}/memberships/${id}` : null,
-  );
-  return (
-    <RecordPanel title="Tham gia / rời đơn vị">
-      <RecordForm
-        fields={[{ key: 'membershipId', label: 'Mã hội viên', required: true, kind: 'reference' }]}
-        onSave={(f) => setId(String(f.membershipId))}
-        label="Kiểm tra hội viên"
-      />
-      <ResourceFeedback {...membership} />
-      {membership.data ? (
-        <>
-          <RecordFacts
-            value={membership.data}
-            fields={{ membershipId: 'Hội viên', status: 'Trạng thái' }}
-          />
-          <RecordForm
-            fields={[
-              {
-                key: 'action',
-                label: 'Liên kết',
-                required: true,
-                options: { join: 'Tham gia', leave: 'Rời đơn vị' },
-              },
-            ]}
-            busy={!resource.writable || !membership.writable}
-            onSave={async (f) => {
-              if (window.confirm(`${f.action} hội viên ${id} với đơn vị?`))
-                await resource.mutate(`${base}/${id}/${f.action}`, {
-                  version: version(membership.data ?? {}),
-                });
-              membership.reload();
-            }}
-          />
-        </>
-      ) : null}
-    </RecordPanel>
   );
 }

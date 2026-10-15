@@ -1,8 +1,7 @@
 /** CUSTOM navigation for existing permission-aware sections; downstream authority is final. */
 const SECTIONS: readonly [string, readonly string[]][] = [
-  ['/association/profile', ['TENANT_PROFILE_READ']],
-  ['/association/branding', ['TENANT_BRANDING_READ']],
-  ['/association/settings', ['TENANT_SETTING_READ', 'TENANT_FEATURE_CONFIGURE']],
+  ['/association/profile', ['TENANT_PROFILE_READ', 'TENANT_BRANDING_READ']],
+  ['/association/settings', ['TENANT_FEATURE_CONFIGURE']],
   ['/association/subscription', ['TENANT_SUBSCRIPTION_READ']],
   ['/association/usage', ['TENANT_QUOTA_READ', 'TENANT_USAGE_READ']],
   ['/association/support', ['TENANT_SUPPORT_READ']],
@@ -10,17 +9,6 @@ const SECTIONS: readonly [string, readonly string[]][] = [
   ['/association/community/surveys', ['COMMUNITY_SURVEY_READ']],
   ['/association/community/voting', ['COMMUNITY_VOTING_READ']],
   ['/association/community/events', ['COMMUNITY_EVENT_READ']],
-  [
-    '/association/community',
-    [
-      'COMMUNITY_CONTENT_READ',
-      'COMMUNITY_SURVEY_READ',
-      'COMMUNITY_VOTING_READ',
-      'COMMUNITY_EVENT_READ',
-    ],
-  ],
-  ['/association/trade/opportunities', ['B2B_OPPORTUNITY_MANAGE']],
-  ['/association/trade/introductions', ['B2B_INTRODUCTION_MANAGE']],
   ['/association/insights/engagement', ['INSIGHTS_REPORT_READ']],
   ['/association/insights/audit', ['INSIGHTS_AUDIT_READ']],
   [

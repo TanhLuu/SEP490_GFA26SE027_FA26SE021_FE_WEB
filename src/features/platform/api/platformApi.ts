@@ -28,8 +28,6 @@ import type {
   TenantDetail,
   TenantLifecycleResult,
   TenantProfile,
-  TenantSetting,
-  TenantSettingValueType,
   TenantSummary,
   TenantUsage,
 } from '../model/contracts';
@@ -120,7 +118,7 @@ export const platformApi = {
     });
   },
   /**
-   * Initial Platform subscription invoice of the caller's own APPROVED registration. Platform picks
+   * Initial Platform subscription invoice of the caller's own ESTABLISHED administrator allocation. Platform picks
    * the tenant, term and invoice server-side; Billing errors surface as 503.
    */
   initialInvoice(registrationId: string, signal?: AbortSignal) {
@@ -291,21 +289,6 @@ export const platformApi = {
       signal,
     });
   },
-  tenantSettings(tenantId: string, signal?: AbortSignal) {
-    return call<TenantSetting[]>(`/api/tenants/${id(tenantId)}/settings`, { signal });
-  },
-  upsertTenantSetting(
-    tenantId: string,
-    key: string,
-    body: { value: string; valueType: TenantSettingValueType },
-    signal?: AbortSignal,
-  ) {
-    return call<TenantSetting>(`/api/tenants/${id(tenantId)}/settings/${id(key)}`, {
-      method: 'PUT',
-      body,
-      signal,
-    });
-  },
   entitlements(tenantId: string, signal?: AbortSignal) {
     return call<EffectiveEntitlements>(`/api/tenants/${id(tenantId)}/entitlements`, { signal });
   },
@@ -419,9 +402,11 @@ export const platformApi = {
     );
   },
   associationColors(tenantId: string, signal?: AbortSignal) {
-    return call<{ tenantId: string; primaryColor: string | null; secondaryColor: string | null }>(
-      `/api/associations/${id(tenantId)}/colors`,
-      { signal },
-    );
+    return call<{
+      tenantId: string;
+      primaryColor: string | null;
+      secondaryColor: string | null;
+      displayName?: string | null;
+    }>(`/api/associations/${id(tenantId)}/colors`, { signal });
   },
 };

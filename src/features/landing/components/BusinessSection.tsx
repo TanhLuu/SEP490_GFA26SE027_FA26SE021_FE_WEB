@@ -42,9 +42,7 @@ export function BusinessSection() {
                   <span className="font-mono text-xs font-semibold text-[#1A56DB]">0{idx + 1}</span>
                 </div>
 
-                <h4 className="mt-5 font-serif text-lg font-normal text-[#0F1D30]">
-                  {feat.title}
-                </h4>
+                <h4 className="mt-5 font-serif text-lg font-normal text-[#0F1D30]">{feat.title}</h4>
 
                 <p className="mt-2.5 font-sans text-xs sm:text-sm font-light leading-[1.75] text-[#3E526A]">
                   {feat.desc}
@@ -66,4 +64,3 @@ export function BusinessSection() {
     </section>
   );
 }
-

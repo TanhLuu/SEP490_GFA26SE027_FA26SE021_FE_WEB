@@ -79,10 +79,14 @@ export function HeroSection() {
 
             {/* Description exactly as provided by user */}
             <p className="mt-8 max-w-xl font-sans text-base font-light leading-[1.8] text-[#3E526A] sm:text-lg">
-              <strong className="font-medium text-[#0F1D30]">BizConnect</strong> giúp các Hiệp hội quản lý hội viên, tổ chức hoạt động và thúc đẩy hợp tác kinh doanh trên một nền tảng thống nhất.
+              <strong className="font-medium text-[#0F1D30]">BizConnect</strong> giúp các Hiệp hội
+              quản lý hội viên, tổ chức hoạt động và thúc đẩy hợp tác kinh doanh trên một nền tảng
+              thống nhất.
             </p>
             <p className="mt-3 max-w-xl font-sans text-base font-light leading-[1.8] text-[#3E526A]">
-              Đối với doanh nghiệp, BizConnect mở ra cơ hội gia nhập cộng đồng doanh nghiệp, tìm kiếm đối tác, chia sẻ nhu cầu kinh doanh và xây dựng những mối quan hệ hợp tác có giá trị.
+              Đối với doanh nghiệp, BizConnect mở ra cơ hội gia nhập cộng đồng doanh nghiệp, tìm
+              kiếm đối tác, chia sẻ nhu cầu kinh doanh và xây dựng những mối quan hệ hợp tác có giá
+              trị.
             </p>
 
             {/* Actions: Primary CTA with secondary exploration buttons */}

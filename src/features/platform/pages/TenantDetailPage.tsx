@@ -20,6 +20,7 @@ import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { billingApi } from '../api/billingApi';
 import { platformApi } from '../api/platformApi';
 import { ActionFeedbackAlert } from '../components/ActionFeedbackAlert';
+import { TenantSitePanel } from '../components/TenantSitePanel';
 import type { BillingInvoice } from '../model/billingContracts';
 import { invoiceStatus } from '../model/billingLabels';
 import type { Subscription, TenantStatus } from '../model/contracts';
@@ -319,8 +320,8 @@ export function TenantDetailPage() {
       <ActionFeedbackAlert feedback={action.feedback} />
       {data.status === 'PENDING' ? (
         <Alert tone="info">
-          Hiệp hội đang chờ người đăng ký thanh toán kỳ đầu. Trạng thái chỉ chuyển khi hệ thống
-          thanh toán xác nhận giao dịch.
+          Hiệp hội đã được tạo. Quản trị hiệp hội cần chọn gói và thanh toán kỳ đầu để hệ thống hoàn
+          tất kích hoạt.
         </Alert>
       ) : null}
       {data.status === 'PROVISIONING' ? (
@@ -343,6 +344,7 @@ export function TenantDetailPage() {
               ]}
             />
           </Panel>
+          <TenantSitePanel tenantId={tenantId} />
           <SubscriptionsPanel tenantId={tenantId} />
           <PlatformInvoicesPanel tenantId={tenantId} />
         </div>

@@ -35,16 +35,72 @@ export interface CompanyView {
   capabilities: CapabilityView[];
 }
 
+// ── AI partner recommendations ───────────────────────────────────────────────────────────
+
+/** One eligible member company ranked by the AI Service (keyword relevance, no LLM). */
+export interface CompanyRecommendationView {
+  companyId: string;
+  displayName: string;
+  description: string;
+  industries: IndustryView[];
+  capabilities: CapabilityView[];
+  rank: number;
+  lexicalScore: number;
+  scoreKind?: 'LEXICAL_FTS' | 'EMBEDDING_COSINE';
+}
+
+export interface RecommendationsView {
+  tenantId: string;
+  subjectType: 'NEED';
+  subjectId: string;
+  rankingMethod: string;
+  explanationStatus: string;
+  items: CompanyRecommendationView[];
+}
+
+/** A partner from the stored list, re-checked against current eligibility when read. */
+export interface StoredCompanyRecommendationView extends CompanyRecommendationView {
+  /** When this partner was first suggested for the need. */
+  firstRecommendedAt: string | null;
+  /** Suggested for the need and not yet seen by the owner. */
+  isNew: boolean;
+}
+
+/**
+ * Stored suggestions kept current by the Backend in the background. READY once generated,
+ * PENDING before the first list; `refreshing` while a newer list is computed; `lastErrorCode`
+ * explains a failed refresh (the previous list is still shown).
+ */
+export interface StoredRecommendationsView {
+  tenantId: string;
+  subjectType: 'NEED';
+  subjectId: string;
+  rankingMethod: string;
+  explanationStatus: string;
+  status: 'READY' | 'PENDING';
+  generatedAt: string | null;
+  refreshing: boolean;
+  lastErrorCode: string | null;
+  items: StoredCompanyRecommendationView[];
+}
+
+export interface NeedRecommendationsSummary {
+  businessNeedId: string;
+  title: string;
+  needType: string;
+  newCount: number;
+  recommendations: StoredRecommendationsView;
+}
+
+export interface NewRecommendationsCountView {
+  tenantId: string;
+  newCount: number;
+  needCount: number;
+}
+
 // ── Business needs ───────────────────────────────────────────────────────────────────────
 
-export const NEED_TYPES = [
-  'BUY',
-  'FIND_PARTNER',
-  'FIND_SUPPLIER',
-  'DISTRIBUTION',
-  'SERVICE',
-  'OTHER',
-] as const;
+export const NEED_TYPES = ['BUY', 'SELL'] as const;
 export type NeedType = (typeof NEED_TYPES)[number];
 
 export const NEED_VISIBILITIES = [
@@ -86,121 +142,38 @@ export interface BusinessNeedView {
   associationScopeTenantIds: string[];
 }
 
-// ── Trade opportunities ──────────────────────────────────────────────────────────────────
-
-export const OPPORTUNITY_SOURCE_TYPES = [
-  'EXTERNAL_BUYER',
-  'TRADE_FAIR',
-  'PARTNER_ORG',
-  'OTHER',
-] as const;
-export type OpportunitySourceType = (typeof OPPORTUNITY_SOURCE_TYPES)[number];
-
-export const OPPORTUNITY_VISIBILITIES = ['INVITED_ONLY', 'MEMBERS_ONLY'] as const;
-export type OpportunityVisibility = (typeof OPPORTUNITY_VISIBILITIES)[number];
-
-export const OPPORTUNITY_STATUSES = ['DRAFT', 'OPEN', 'CLOSED', 'CANCELLED', 'EXPIRED'] as const;
-export type OpportunityStatus = (typeof OPPORTUNITY_STATUSES)[number];
-
-export const REQUIREMENT_TYPES = [
-  'INDUSTRY',
-  'CAPABILITY',
-  'MARKET',
-  'CERTIFICATION',
-  'OTHER',
-] as const;
-export type RequirementType = (typeof REQUIREMENT_TYPES)[number];
-
-export interface RequirementInput {
-  requirementType: RequirementType;
-  requirementText: string;
-  isMandatory: boolean;
-}
-
-export interface TradeOpportunityInput {
-  title: string;
-  description: string;
-  sourceType: OpportunitySourceType;
-  visibility: OpportunityVisibility;
-  externalPartyName?: string | null;
-  validUntil?: string | null;
-  requirements?: RequirementInput[];
-}
-
-export interface RequirementView {
-  requirementId: string;
-  requirementType: RequirementType;
-  requirementText: string;
-  isMandatory: boolean;
-}
-
-export interface TradeOpportunityView {
-  tradeOpportunityId: string;
-  tenantId: string;
-  createdByAccountId: string;
-  title: string;
-  description: string;
-  sourceType: OpportunitySourceType;
-  externalPartyName: string | null;
-  visibility: OpportunityVisibility;
-  status: OpportunityStatus;
-  validUntil: string | null;
-  createdAt: string;
-  updatedAt: string;
-  requirements: RequirementView[];
-}
-
-export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
-
-export interface InvitationView {
-  opportunityInvitationId: string;
-  tradeOpportunityId: string;
-  companyId: string;
-  invitedByAccountId: string;
-  status: InvitationStatus;
-  invitedAt: string;
-  respondedAt: string | null;
-}
-
-export const SAVED_OBJECT_TYPES = ['BUSINESS_NEED', 'TRADE_OPPORTUNITY'] as const;
-export type SavedObjectType = (typeof SAVED_OBJECT_TYPES)[number];
-
-export interface SavedOpportunityView {
-  savedOpportunityId: string;
-  objectType: SavedObjectType;
-  objectId: string;
+export interface SavedPostView {
+  savedPostId: string;
+  businessNeedId: string;
   savedAt: string;
   title: string;
 }
 
 // ── Introductions and connections ────────────────────────────────────────────────────────
 
-export type IntroducerType = 'ASSOCIATION' | 'BUSINESS' | 'SYSTEM_SUGGESTION';
+export type IntroducerType = 'BUSINESS';
 export type IntroductionStatus = 'PROPOSED' | 'SENT' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
 
 export interface IntroductionView {
+  fromCompanyName?: string | null;
+  toCompanyName?: string | null;
   introductionId: string;
   introducerType: IntroducerType;
   introducerId: string | null;
   fromCompanyId: string;
   toCompanyId: string;
   businessNeedId: string | null;
-  tradeOpportunityId: string | null;
   message: string | null;
   status: IntroductionStatus;
   createdAt: string;
 }
 
-export interface AssociationIntroductionInput {
+export interface BusinessIntroductionInput {
+  tenantId: string;
   fromCompanyId: string;
   toCompanyId: string;
   businessNeedId?: string | null;
-  tradeOpportunityId?: string | null;
   message?: string | null;
-}
-
-export interface BusinessIntroductionInput extends AssociationIntroductionInput {
-  tenantId: string;
 }
 
 export const CONNECTION_STATUSES = [
@@ -214,7 +187,6 @@ export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
 
 export const CONNECTION_SOURCE_TYPES = [
   'BUSINESS_NEED',
-  'TRADE_OPPORTUNITY',
   'INTRODUCTION',
   'EVENT',
   'DIRECT',
@@ -256,6 +228,7 @@ export interface ConnectionDetailView {
 }
 
 export interface ConnectionHistoryView {
+  changedByAccountName?: string | null;
   connectionHistoryId: string;
   connectionId: string;
   fromStatus: ConnectionStatus | null;
@@ -292,6 +265,7 @@ export interface ReceiptView {
 }
 
 export interface MessageView {
+  senderName?: string | null;
   messageId: string;
   conversationId: string;
   senderAccountId: string;
@@ -329,6 +303,7 @@ export interface ParticipantIdentity {
 }
 
 export interface CreateMeetingInput {
+  tenantId?: string;
   title: string;
   description?: string | null;
   meetingType: MeetingType;
@@ -356,6 +331,8 @@ export interface MeetingView {
 }
 
 export interface MeetingParticipantView {
+  accountName?: string | null;
+  companyName?: string | null;
   meetingParticipantId: string;
   meetingId: string;
   companyId: string;
@@ -459,4 +436,15 @@ export interface InteractionView {
   tenantId: string | null;
   sourceType: string | null;
   sourceRefId: string | null;
+}
+
+/** Visible post for which this Company was selected by matching. */
+export interface RecommendedPostView {
+  businessNeedId: string;
+  companyId: string;
+  companyName: string;
+  title: string;
+  description: string;
+  needType: NeedType;
+  recommendedAt: string | null;
 }

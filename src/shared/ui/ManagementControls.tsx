@@ -1,11 +1,11 @@
-import { useId, useState, type ReactNode } from 'react';
+import { isValidElement, useId, useState, type ReactNode } from 'react';
 import { Alert, Button, ConfirmDialog, TextField } from '@/shared/ui';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import { isGuid, isInstant } from '@/shared/types/serverRecords';
 import type { ButtonVariant } from './buttonStyles';
 import { hasControlCharacters } from '@/shared/validation/controlCharacters';
 
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+export function Panel({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-lg border border-border bg-surface p-5 space-y-4">
       <h2 className="text-title font-semibold">{title}</h2>
@@ -27,15 +27,17 @@ export function Facts({ values }: { values: Record<string, unknown> }) {
         <div key={label}>
           <dt className="text-caption text-fg-muted">{label}</dt>
           <dd className="break-words text-body">
-            {value == null
-              ? '—'
-              : typeof value === 'boolean'
-                ? value
-                  ? 'Có'
-                  : 'Không'
-                : Array.isArray(value)
-                  ? value.join(', ') || '—'
-                  : String(value)}
+            {isValidElement(value)
+              ? value
+              : value == null
+                ? '—'
+                : typeof value === 'boolean'
+                  ? value
+                    ? 'Có'
+                    : 'Không'
+                  : Array.isArray(value)
+                    ? value.join(', ') || '—'
+                    : String(value)}
           </dd>
         </div>
       ))}
@@ -143,6 +145,7 @@ export function DataForm({
   validate,
   preservePasswordsOnFailure = false,
   onDirtyChange,
+  onValuesChange,
 }: {
   fields: FormField[];
   initial?: Record<string, unknown>;
@@ -152,6 +155,7 @@ export function DataForm({
   validate?: (values: Record<string, string | number | null>) => string | undefined;
   preservePasswordsOnFailure?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
+  onValuesChange?: (values: Record<string, string>) => void;
 }) {
   const id = useId();
   const [submitting, setSubmitting] = useState(false);
@@ -242,7 +246,9 @@ export function DataForm({
             error: errors[f.key],
             onChange: (e: { target: { value: string } }) => {
               const value = e.target.value;
-              setValues((v) => ({ ...v, [f.key]: value }));
+              const next = { ...values, [f.key]: value };
+              setValues(next);
+              onValuesChange?.(next);
               onDirtyChange?.(true);
             },
           };

@@ -85,6 +85,12 @@
 }
 
 @layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
@@ -92,7 +98,6 @@
 
   body {
     @apply bg-page font-sans text-body text-fg antialiased;
-    min-height: 100vh;
   }
 
   :focus-visible {

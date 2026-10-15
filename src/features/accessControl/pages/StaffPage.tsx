@@ -1,0 +1,362 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { apiRequest } from '@/core/api';
+import { useAuth } from '@/core/auth';
+import { normalizeError } from '@/core/errors';
+import { useManagedResource } from '@/shared/hooks/useManagedResource';
+import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
+import type { ServerPage } from '@/shared/types/serverRecords';
+import {
+  Alert,
+  Button,
+  EmptyBlock,
+  FormDialog,
+  PageHeader,
+  SelectField,
+  StatusBadge,
+  TextField,
+  type StatusTone,
+} from '@/shared/ui';
+import { ConfirmOperation, Pagination, ResourceStatus } from '@/shared/ui/ManagementControls';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { useScopedAuthority } from '../hooks/useScopedAuthority';
+import {
+  iam,
+  listRoles,
+  readIam,
+  scopeQuery,
+  type Assignment,
+  type Role,
+  type Scope,
+} from '../api/governanceApi';
+import { governanceError } from '../model/governanceErrors';
+
+interface StaffAccountResult {
+  accountId: string;
+  assignmentId: string;
+  emailSent: boolean;
+}
+const STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
+  REVOKED: { label: 'Đã thu hồi', tone: 'neutral' },
+  EXPIRED: { label: 'Hết hạn', tone: 'warning' },
+};
+const STATUS_FILTERS = [
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: '', label: 'Tất cả' },
+  { value: 'REVOKED', label: 'Đã thu hồi' },
+];
+
+/** `/association/access/staff`: Association Staff accounts and their CUSTOM roles. */
+export function StaffPage() {
+  const { accessContext } = useAuth();
+  if (
+    accessContext.status !== 'resolved' ||
+    accessContext.role !== 'ASSOCIATION_ADMIN' ||
+    accessContext.scopeType !== 'TENANT' ||
+    !accessContext.scopeId
+  )
+    return <Alert>Chỉ quản trị hiệp hội được quản lý nhân sự của hiệp hội mình.</Alert>;
+  return (
+    <Staff key={accessContext.scopeId} scope={{ type: 'TENANT', id: accessContext.scopeId }} />
+  );
+}
+
+function Staff({ scope }: { scope: Scope }) {
+  const authority = useScopedAuthority(scope, 'ASSOCIATION_ADMIN');
+  const canRead = authority.allows('iam.role_assignments.read');
+  const canManage = authority.allows('iam.role_assignments.manage');
+  const [status, setStatus] = useState('ACTIVE');
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(20);
+  const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'warning'; text: string }>();
+  const roles = useManagedResource((signal) => listRoles(scope, 1, 100, signal));
+  const staff = useManagedResource((signal) =>
+    readIam<ServerPage<Assignment>>('role-assignments', signal, {
+      ...scopeQuery(scope),
+      ...(status ? { status } : {}),
+      page,
+      pageSize: size,
+    }),
+  );
+  const customRoles = (roles.data?.items ?? []).filter((role) => role.roleType === 'CUSTOM');
+  const reissue = useSubmitAction((signal, accountId: string) =>
+    apiRequest<StaffAccountResult>(iam(`staff-accounts/${accountId}/temporary-password`), {
+      method: 'POST',
+      body: { targetScopeType: scope.type, targetScopeId: scope.id },
+      authenticated: true,
+      signal,
+    }),
+  );
+
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PageHeader
+        title="Nhân sự hiệp hội"
+        description="Tạo tài khoản cho nhân sự với vai trò phù hợp. Hệ thống gửi mật khẩu tạm qua email và yêu cầu đổi mật khẩu ở lần đăng nhập đầu tiên."
+        actions={
+          canManage ? (
+            <Button disabled={!roles.data} onClick={() => setAdding(true)}>
+              Thêm nhân sự
+            </Button>
+          ) : undefined
+        }
+      />
+      {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+      {canManage && roles.data && customRoles.length === 0 ? (
+        <Alert>
+          Hiệp hội chưa có vai trò nhân sự nào.{' '}
+          <Link to="/association/access/roles" className="text-primary underline">
+            Tạo vai trò
+          </Link>{' '}
+          trước khi thêm nhân sự.
+        </Alert>
+      ) : null}
+      {!canRead ? (
+        authority.status === 'success' ? (
+          <Alert>Tài khoản chưa được cấp quyền xem nhân sự của hiệp hội.</Alert>
+        ) : null
+      ) : (
+        <section className="flex flex-col gap-4">
+          <div className="sm:max-w-xs">
+            <SelectField
+              label="Trạng thái"
+              options={STATUS_FILTERS}
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <ResourceStatus {...staff} errorMessage={governanceError} />
+          {staff.data && staff.data.items.length === 0 ? (
+            <EmptyBlock icon="members" title="Chưa có nhân sự nào." />
+          ) : null}
+          <ul className="grid gap-3">
+            {staff.data?.items.map((a) => {
+              const custom = customRoles.some((role) => role.roleId === a.roleId);
+              const state = STATUS[a.status] ?? { label: a.status, tone: 'neutral' as StatusTone };
+              return (
+                <li
+                  key={a.assignmentId}
+                  className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-fg">
+                      {a.accountName || 'Nhân sự chưa có tên'}
+                    </p>
+                    <p className="text-body text-fg-secondary">
+                      {custom ? a.roleName || 'Vai trò nhân sự' : 'Quản trị hiệp hội'}
+                      {a.effectiveFrom ? ` · Từ ${formatDateTime(a.effectiveFrom) ?? ''}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <StatusBadge label={state.label} tone={state.tone} />
+                    {canManage && custom && a.status === 'ACTIVE' ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          loading={reissue.pending}
+                          disabled={reissue.pending}
+                          onClick={() =>
+                            void reissue.run(a.accountId).then((outcome) =>
+                              setNotice(
+                                outcome.status === 'success'
+                                  ? outcome.value.emailSent
+                                    ? {
+                                        tone: 'success',
+                                        text: `Đã gửi mật khẩu tạm mới cho ${a.accountName ?? 'nhân sự'}.`,
+                                      }
+                                    : {
+                                        tone: 'warning',
+                                        text: 'Đã tạo mật khẩu tạm mới nhưng chưa gửi được email. Thử lại sau.',
+                                      }
+                                  : outcome.status === 'error'
+                                    ? {
+                                        tone: 'warning',
+                                        text: governanceError(normalizeError(outcome.error)),
+                                      }
+                                    : undefined,
+                              ),
+                            )
+                          }
+                        >
+                          Gửi lại mật khẩu tạm
+                        </Button>
+                        <ConfirmOperation
+                          title="Thu hồi quyền"
+                          description={`${a.accountName ?? 'Nhân sự'} sẽ mất quyền truy cập hiệp hội ngay lập tức.`}
+                          reason
+                          disabled={!staff.writable}
+                          busy={staff.busy}
+                          onConfirm={async (reason) =>
+                            (
+                              await staff.mutate(iam(`role-assignments/${a.assignmentId}/revoke`), {
+                                method: 'POST',
+                                body: { version: a.version, reason },
+                              })
+                            ).status === 'success'
+                          }
+                        />
+                      </>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {staff.data ? (
+            <Pagination
+              page={page}
+              size={size}
+              total={staff.data.total}
+              onPage={setPage}
+              onSize={(n) => {
+                setSize(n);
+                setPage(1);
+              }}
+            />
+          ) : null}
+        </section>
+      )}
+      {canManage ? (
+        <AddStaffDialog
+          open={adding}
+          scope={scope}
+          roles={customRoles.filter((role) => role.status === 'ACTIVE')}
+          onClose={() => setAdding(false)}
+          onCreated={(result, name) => {
+            setNotice(
+              result.emailSent
+                ? {
+                    tone: 'success',
+                    text: `Đã tạo tài khoản cho ${name} và gửi mật khẩu tạm qua email.`,
+                  }
+                : {
+                    tone: 'warning',
+                    text: `Đã tạo tài khoản cho ${name} nhưng chưa gửi được email. Dùng “Gửi lại mật khẩu tạm”.`,
+                  },
+            );
+            staff.reload();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function AddStaffDialog({
+  open,
+  scope,
+  roles,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  scope: Scope;
+  roles: Role[];
+  onClose: () => void;
+  onCreated: (result: StaffAccountResult, name: string) => void;
+}) {
+  const action = useSubmitAction((signal, body: Record<string, unknown>) =>
+    apiRequest<StaffAccountResult>(iam('staff-accounts'), {
+      method: 'POST',
+      body,
+      authenticated: true,
+      signal,
+    }),
+  );
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [roleId, setRoleId] = useState('');
+  const [error, setError] = useState<string>();
+  function close() {
+    setName('');
+    setEmail('');
+    setPhone('');
+    setRoleId('');
+    setError(undefined);
+    onClose();
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!name.trim() || !email.trim() || !roleId)
+      return setError('Nhập họ tên, email và chọn vai trò.');
+    const outcome = await action.run({
+      displayName: name.trim(),
+      email: email.trim(),
+      phone: phone.trim() || null,
+      roleId,
+      targetScopeType: scope.type,
+      targetScopeId: scope.id,
+    });
+    if (outcome.status === 'success') {
+      onCreated(outcome.value, name.trim());
+      close();
+    } else if (outcome.status === 'error') setError(governanceError(normalizeError(outcome.error)));
+  }
+  return (
+    <FormDialog
+      open={open}
+      title="Thêm nhân sự"
+      description="Hệ thống tạo tài khoản, gửi mật khẩu tạm tới email và bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên."
+      busy={action.pending}
+      onClose={close}
+    >
+      <form
+        className="flex flex-col gap-4"
+        aria-label="Thêm nhân sự"
+        onSubmit={(event) => void submit(event)}
+      >
+        {error ? <Alert tone="danger">{error}</Alert> : null}
+        <TextField
+          label="Họ tên"
+          required
+          maxLength={150}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label="Email"
+            type="email"
+            required
+            maxLength={320}
+            hint="Mật khẩu tạm được gửi tới email này."
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <TextField
+            label="Số điện thoại"
+            maxLength={30}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </div>
+        <SelectField
+          label="Vai trò"
+          required
+          placeholder="Chọn vai trò"
+          options={roles.map((role) => ({ value: role.roleId, label: role.name }))}
+          value={roleId}
+          onChange={(e) => setRoleId(e.target.value)}
+        />
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="ghost" disabled={action.pending} onClick={close}>
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            loading={action.pending}
+            disabled={action.pending || roles.length === 0}
+          >
+            Tạo tài khoản
+          </Button>
+        </div>
+      </form>
+    </FormDialog>
+  );
+}

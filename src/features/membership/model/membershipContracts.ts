@@ -1,5 +1,5 @@
 import type { Field } from '@/shared/ui/RecordForm';
-import { rows, text, type Row } from '@/shared/types/records';
+import { row, text, type Row } from '@/shared/types/records';
 export const MEMBERSHIP_API = '/company-membership/api';
 export function associationPath(tenantId: string) {
   return `${MEMBERSHIP_API}/association/tenants/${tenantId}`;
@@ -20,61 +20,25 @@ export const catalogs: Record<
   string,
   { title: string; id: string; fields: Field[]; versioned?: boolean; actions: string[] }
 > = {
-  'membership-tiers': {
-    title: 'Hạng hội viên',
-    id: 'tierId',
-    fields: [code, name, description],
-    actions: ['activate', 'deactivate'],
-  },
-  'membership-requirements': {
-    title: 'Yêu cầu hội viên',
-    id: 'membershipRequirementId',
-    versioned: true,
+  'membership-packages': {
+    title: 'Gói hội viên',
+    id: 'packageId',
     fields: [
       code,
-      { ...name, max: 200 },
+      name,
       description,
+      { key: 'price', label: 'Giá mỗi kỳ', required: true, kind: 'number', minValue: 1 },
       {
-        key: 'requirementType',
-        label: 'Loại yêu cầu',
+        key: 'billingCycle',
+        label: 'Chu kỳ',
         required: true,
-        options: { INFORMATION: 'Thông tin', DOCUMENT: 'Tài liệu' },
+        options: { MONTHLY: 'Theo tháng', YEARLY: 'Theo năm' },
       },
-      { key: 'isRequired', label: 'Bắt buộc', kind: 'toggle' },
-      { key: 'sortOrder', label: 'Thứ tự', kind: 'number', required: true },
+      { key: 'benefits', label: 'Quyền lợi trong gói', kind: 'multiline', max: 16000 },
     ],
     actions: ['activate', 'deactivate'],
-  },
-  'membership-tags': {
-    title: 'Nhãn hội viên',
-    id: 'membershipTagId',
-    versioned: true,
-    fields: [{ ...name, max: 100 }, description],
-    actions: ['activate', 'deactivate'],
-  },
-  'unit-types': {
-    title: 'Loại đơn vị',
-    id: 'unitTypeId',
-    fields: [code, name, description],
-    actions: ['activate', 'deactivate'],
-  },
-  units: {
-    title: 'Đơn vị hiệp hội',
-    id: 'organizationUnitId',
-    fields: [
-      { key: 'unitTypeId', label: 'Mã loại đơn vị', required: true, kind: 'reference' },
-      { key: 'parentUnitId', label: 'Mã đơn vị cha', kind: 'reference' },
-      { ...name, max: 200 },
-      description,
-    ],
-    actions: ['activate', 'deactivate', 'archive'],
   },
 };
-export const benefitFields: Field[] = [
-  { key: 'benefitName', label: 'Quyền lợi', required: true, max: 200 },
-  description,
-  { key: 'sortOrder', label: 'Thứ tự', required: true, kind: 'number' },
-];
 export const contactFields: Field[] = [
   { key: 'accountId', label: 'Mã tài khoản tham chiếu (tùy chọn)', kind: 'reference' },
   { key: 'fullName', label: 'Họ tên', required: true, max: 150 },
@@ -97,34 +61,22 @@ export const reasonField: Field = {
   kind: 'multiline',
 };
 export function applicationComplete(view: Row): boolean {
-  return rows(view.requirements)
-    .filter((r) => r.isRequiredSnapshot === true)
-    .every((r) =>
-      r.requirementTypeSnapshot === 'INFORMATION'
-        ? !!text(r, 'responseText').trim()
-        : rows(view.documents).some(
-            (d) => d.applicationRequirementId === r.applicationRequirementId,
-          ),
-    );
+  return (
+    row(view.approvedBusinessRegistration ?? {}).status === 'APPROVED' &&
+    row(view.company ?? {}).status === 'ACTIVE'
+  );
 }
 export function canSubmitApplication(view: Row): boolean {
-  const application = view.application as Row;
-  return (
-    ['DRAFT', 'NEED_MORE_INFO'].includes(text(application, 'status')) &&
-    applicationComplete(view) &&
-    (application.status !== 'NEED_MORE_INFO' ||
-      rows(view.informationRequests).every((r) => r.status !== 'OPEN'))
-  );
+  return text(row(view.application), 'status') === 'DRAFT' && applicationComplete(view);
 }
 export function ownerChangeTypes(member: Row): Record<string, string> {
   return {
-    ...(member.status === 'ACTIVE' && !member.billingInvoiceId
-      ? { UPGRADE_TIER: 'Nâng hạng', DOWNGRADE_TIER: 'Hạ hạng' }
-      : {}),
     ...(['ACTIVE', 'SUSPENDED', 'EXPIRED'].includes(text(member, 'status'))
       ? { LEAVE_ASSOCIATION: 'Rời hiệp hội' }
       : {}),
-    ...(['SUSPENDED', 'EXPIRED'].includes(text(member, 'status'))
+    ...(member.status === 'SUSPENDED' &&
+    !!member.endsAt &&
+    Date.parse(String(member.endsAt)) > Date.now()
       ? { REACTIVATE: 'Khôi phục' }
       : {}),
   };
