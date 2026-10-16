@@ -10,13 +10,13 @@ export function AuditPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const scope = useMemo<InsightsScope>(() => ({ type: 'tenant', tenantId }), [tenantId]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
-        title="Nhật ký kiểm toán"
-        description="Sự kiện bảo mật, nghiệp vụ và quản trị của hiệp hội. Nhật ký không chứa nội dung trao đổi riêng giữa doanh nghiệp."
+        title="Lịch sử hoạt động"
+        description="Xem ai đã thực hiện thao tác gì, vào lúc nào và kết quả trong hiệp hội."
         breadcrumbs={[
           { label: 'Báo cáo', to: insightsPaths.dashboard },
-          { label: 'Nhật ký kiểm toán' },
+          { label: 'Lịch sử hoạt động' },
         ]}
       />
       <AuditView scope={scope} canExport={allows(INSIGHTS_PERMISSIONS.export)} />

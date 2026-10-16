@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
-import { invoiceStatus } from '@/features/platform/model/billingLabels';
+import { invoiceStatus, invoiceStatusOptions } from '@/features/platform/model/billingLabels';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
 import {
@@ -17,21 +17,12 @@ import {
   StatusBadge,
   type Column,
 } from '@/shared/ui';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { BILLING_API } from '@/features/payment/model/paymentExperience';
 
 const PAGE_SIZE = 20;
 
-const STATUS_FILTERS = [
-  { value: '', label: 'Tất cả trạng thái' },
-  { value: 'ISSUED', label: 'Chờ thanh toán' },
-  { value: 'PAID', label: 'Đã thanh toán' },
-  { value: 'PARTIALLY_PAID', label: 'Thanh toán một phần' },
-  { value: 'OVERDUE', label: 'Quá hạn' },
-  { value: 'DRAFT', label: 'Nháp' },
-  { value: 'VOID', label: 'Đã hủy' },
-];
+const STATUS_FILTERS = [{ value: '', label: 'Tất cả trạng thái' }, ...invoiceStatusOptions];
 
 export function FinanceInvoicesPage() {
   const [page, setPage] = useState(1);
@@ -91,21 +82,6 @@ export function FinanceInvoicesPage() {
         </span>
       ),
       align: 'right',
-      hideOnMobile: true,
-    },
-    {
-      header: 'Hạn thanh toán',
-      cell: (r) => {
-        const dueAt = text(r, 'dueAt');
-        const isOverdue =
-          text(r, 'status') === 'OVERDUE' ||
-          (dueAt && Date.parse(dueAt) < Date.now() && text(r, 'status') !== 'PAID');
-        return (
-          <span className={isOverdue ? 'text-red-600 font-medium' : 'text-fg-secondary'}>
-            {formatDateTime(dueAt) || '—'}
-          </span>
-        );
-      },
       hideOnMobile: true,
     },
     {

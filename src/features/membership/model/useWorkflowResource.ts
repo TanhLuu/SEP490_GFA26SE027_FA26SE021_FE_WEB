@@ -2,6 +2,10 @@ import { useResource } from '@/shared/hooks/useResource';
 export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>>) {
   const resource = useResource<T>(...args);
   const messages: Record<string, string> = {
+    MEMBERSHIP_PAYMENT_IN_PROGRESS:
+      'Còn khoản mua gói đang xử lý. Hoàn tất hoặc hủy thanh toán rồi tải lại trước khi thay đổi hội viên.',
+    INVALID_MEMBERSHIP_TRANSITION:
+      'Trạng thái hội viên đã thay đổi hoặc thao tác không còn phù hợp. Hãy tải lại.',
     PACKAGE_CYCLE_IMMUTABLE: 'Chu kỳ của gói đã được cố định. Hãy tạo gói mới nếu cần chu kỳ khác.',
     PACKAGE_OFFER_NOT_AVAILABLE:
       'Gói đã ngừng bán hoặc có phiên bản mới. Tải lại danh sách trước khi chọn.',
@@ -13,7 +17,8 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
       'Có quyền lợi đã ngừng bán nên không thể thêm hoặc đổi hạn mức. Tải lại trang rồi lưu lại.',
     INVALID_PACKAGE_PRICE: 'Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.',
     INVALID_PACKAGE_CYCLE: 'Chọn chu kỳ theo tháng hoặc theo năm.',
-    PAID_MEMBERSHIP_TERM_REQUIRED: 'Kỳ đã thanh toán đã hết hạn. Hãy mua gói để hoạt động trở lại.',
+    PAID_MEMBERSHIP_TERM_REQUIRED:
+      'Chưa xác minh được kỳ gói đã thanh toán còn hiệu lực. Kiểm tra lại thanh toán trước khi khôi phục.',
 
     MEMBERSHIP_QUOTA_EXCEEDED:
       'Đã đạt hạn mức hội viên của gói, kể cả chỗ giữ cho hồ sơ chờ thanh toán.',
@@ -30,7 +35,6 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
     ACTIVE_CHARGE_PERIOD_OVERLAP:
       'Khoảng phí đang hoạt động trùng với cấu hình khác. Kiểm tra lại thời gian.',
     HISTORICAL_PRICE_IMMUTABLE: 'Giá đã có hiệu lực không thể sửa. Tạo quy tắc cho kỳ tiếp theo.',
-    PENDING_CHANGE_REQUEST_EXISTS: 'Đã có yêu cầu thay đổi đang chờ xử lý.',
   };
   return { ...resource, message: resource.error?.code ? messages[resource.error.code] : undefined };
 }

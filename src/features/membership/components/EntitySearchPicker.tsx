@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/Button';
 import { PageControls, ResourceFeedback } from '@/shared/ui/RecordView';
 import { TextField } from '@/shared/ui/TextField';
 
-export interface PickerOption {
+interface PickerOption {
   id: string;
   title: string;
   subtitle?: string;

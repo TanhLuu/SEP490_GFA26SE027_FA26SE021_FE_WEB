@@ -8,7 +8,6 @@ import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useScopedAuthority } from '../hooks/useScopedAuthority';
 import { customDelegable, iam, permissionsFor, type Role, type Scope } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
-import { SYSTEM_CODES, suggestRoleCode } from '../model/roleCode';
 
 /** Creates a CUSTOM role of the tenant and, in the same step, its permission set. */
 export function CreateRoleDialog({
@@ -84,8 +83,6 @@ function RoleForm({
   const authority = useScopedAuthority(scope, 'ASSOCIATION_ADMIN');
   const catalog = useManagedResource((signal) => permissionsFor(scope, signal));
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [codeEdited, setCodeEdited] = useState(false);
   const [description, setDescription] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState<string>();
@@ -93,18 +90,14 @@ function RoleForm({
   const eligible = (catalog.data ?? []).filter(
     (p) => customDelegable(p, 'TENANT') && authority.data?.permissions.includes(p.code),
   );
-  const effectiveCode = codeEdited ? code : suggestRoleCode(name);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) return setError('Nhập tên vai trò.');
-    if (!/^[A-Z0-9_]+$/.test(effectiveCode) || SYSTEM_CODES.includes(effectiveCode))
-      return setError('Mã vai trò chỉ gồm chữ hoa, số, gạch dưới và không trùng vai trò hệ thống.');
     if (selected.length > 100) return setError('Chọn tối đa 100 quyền.');
     setError(
       await onSubmit(
         {
-          code: effectiveCode,
           name: name.trim(),
           description: description.trim() || null,
           ownerScopeType: 'TENANT',
@@ -122,26 +115,14 @@ function RoleForm({
       onSubmit={(event) => void submit(event)}
     >
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          label="Tên vai trò"
-          required
-          maxLength={150}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <TextField
-          label="Mã vai trò"
-          required
-          maxLength={100}
-          hint="Tự sinh từ tên; có thể sửa. Không đổi được sau khi tạo."
-          value={effectiveCode}
-          onChange={(event) => {
-            setCodeEdited(true);
-            setCode(event.target.value.toUpperCase());
-          }}
-        />
-      </div>
+      <TextField
+        label="Tên vai trò"
+        required
+        maxLength={150}
+        placeholder="Ví dụ: Nhân sự sự kiện"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
       <TextAreaField
         label="Mô tả"
         maxLength={2000}

@@ -92,13 +92,6 @@ export function FinanceInvoiceDetailPage() {
                 <span className="font-semibold text-fg">
                   <EntityName kind="tenant" id={text(i, 'payerId')} />
                 </span>
-                <span className="text-xs text-fg-muted block font-mono">{text(i, 'payerId')}</span>
-              </div>
-              <div>
-                <span className="text-xs text-fg-muted block">Hạn thanh toán:</span>
-                <span className="font-semibold text-fg">
-                  {formatDateTime(text(i, 'dueAt')) || 'Không có thời hạn'}
-                </span>
               </div>
               <div>
                 <span className="text-xs text-fg-muted block">Loại khoản thu:</span>

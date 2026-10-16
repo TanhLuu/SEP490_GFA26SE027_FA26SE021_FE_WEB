@@ -77,31 +77,54 @@ export function EngagementPage() {
   const policy = saved ?? config.data?.policy ?? null;
   const names = new Map((config.data?.signals ?? []).map((s) => [s.code, s]));
   const { range, period, apply } = usePeriod();
+  const [showPeriod, setShowPeriod] = useState(false);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="Điểm hoạt động hội viên"
-        description={
-          policy
-            ? `Hoạt động trong 30 ngày gần nhất: cao từ ${policy.lowThreshold}, trung bình từ ${policy.mediumThreshold} đến dưới ${policy.lowThreshold}. Điểm chỉ để tham khảo, không phải dự đoán rời hiệp hội.`
-            : 'Điểm hoạt động trong 30 ngày gần nhất. Tình trạng gia hạn gói được theo dõi riêng, không trừ điểm.'
+        description="Theo dõi mức tham gia của từng hội viên trong 30 ngày gần nhất."
+        actions={
+          <Button variant="outline" disabled={risks.status === 'loading'} onClick={risks.reload}>
+            Tải lại danh sách
+          </Button>
         }
         breadcrumbs={[
           { label: 'Báo cáo', to: insightsPaths.dashboard },
           { label: 'Điểm hoạt động' },
         ]}
       />
-      <Panel flush>
-        <div className="max-w-xs p-5 pb-0">
-          <SelectField
-            label="Mức hoạt động"
-            value={query.riskLevel ?? ''}
-            placeholder="Tất cả"
-            options={RISK_LEVELS.map((value) => ({ value, label: riskLabel(value).label }))}
-            onChange={(event) =>
-              setQuery({ riskLevel: (event.target.value || null) as RiskLevel | null, page: 1 })
-            }
-          />
+      <details className="rounded-md border border-border bg-surface p-4 text-body">
+        <summary className="cursor-pointer font-medium text-primary">
+          Cách đọc điểm hoạt động
+        </summary>
+        <p className="mt-3 text-fg-secondary">
+          {policy
+            ? `Hoạt động trong 30 ngày gần nhất: cao từ ${policy.lowThreshold}, trung bình từ ${policy.mediumThreshold} đến dưới ${policy.lowThreshold}. Điểm chỉ để tham khảo, không phải dự đoán rời hiệp hội.`
+            : 'Điểm hoạt động trong 30 ngày gần nhất. Tình trạng gia hạn gói được theo dõi riêng, không trừ điểm.'}
+        </p>
+        <p className="mt-2 text-fg-secondary">
+          Chọn một hội viên để xem tiêu chí và yêu cầu AI giải thích. Tình trạng gói được theo dõi
+          riêng, không trừ điểm.
+        </p>
+      </details>
+      <Panel flush title="Danh sách hội viên">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border p-5">
+          <div className="w-full sm:max-w-xs">
+            <SelectField
+              label="Mức hoạt động"
+              value={query.riskLevel ?? ''}
+              placeholder="Tất cả"
+              options={RISK_LEVELS.map((value) => ({ value, label: riskLabel(value).label }))}
+              onChange={(event) =>
+                setQuery({ riskLevel: (event.target.value || null) as RiskLevel | null, page: 1 })
+              }
+            />
+          </div>
+          <p className="text-caption text-fg-secondary">
+            {risks.data
+              ? `${risks.data.totalCount.toLocaleString('vi-VN')} hội viên khớp bộ lọc`
+              : 'Đang tải kết quả…'}
+          </p>
         </div>
         <ResourceView resource={risks} describe={describe}>
           {(data) => (
@@ -116,7 +139,7 @@ export function EngagementPage() {
               }}
             >
               {(items) => (
-                <ul className="divide-y divide-border">
+                <ul className="divide-y divide-border" aria-label="Danh sách điểm hoạt động">
                   {items.map((item) => (
                     <RiskRow
                       key={item.engagementRiskProjectionId}
@@ -131,26 +154,44 @@ export function EngagementPage() {
           )}
         </ResourceView>
       </Panel>
-      <ResourceView resource={config} describe={describe}>
-        {(data) => (
-          <EngagementPolicyPanel
-            key={`${data.policy.version}:${data.policy.inherited}`}
-            scope={{ type: 'tenant', tenantId }}
-            policy={saved ?? data.policy}
-            signals={data.signals}
-            onSaved={setSaved}
-          />
-        )}
-      </ResourceView>
-      <Panel
-        title="Điểm hoạt động theo kỳ"
-        description="Kết quả tính gần nhất của từng doanh nghiệp có thời điểm tính trong kỳ; không cộng dồn, không có kỳ trước."
-      >
-        <div className="flex flex-col gap-4">
-          <PeriodControls from={range.from} to={range.to} onApply={apply} />
-          <ReportBlock tenantId={tenantId} code="ENGAGEMENT" period={period} />
+      <details className="rounded-xl border border-border bg-surface p-5">
+        <summary className="cursor-pointer text-body font-semibold text-primary">
+          Cài đặt cách tính điểm
+        </summary>
+        <div className="mt-4">
+          <ResourceView resource={config} describe={describe}>
+            {(data) => (
+              <EngagementPolicyPanel
+                key={`${data.policy.version}:${data.policy.inherited}`}
+                scope={{ type: 'tenant', tenantId }}
+                policy={saved ?? data.policy}
+                signals={data.signals}
+                onSaved={setSaved}
+              />
+            )}
+          </ResourceView>
         </div>
-      </Panel>
+      </details>
+      <div className="rounded-xl border border-border bg-surface p-5">
+        <Button
+          variant="ghost"
+          aria-expanded={showPeriod}
+          onClick={() => setShowPeriod(!showPeriod)}
+        >
+          Xem báo cáo điểm theo kỳ
+        </Button>
+        {showPeriod ? (
+          <Panel
+            title="Điểm hoạt động theo kỳ"
+            description="Xem lần tính gần nhất trong kỳ; điểm không cộng dồn."
+          >
+            <div className="flex flex-col gap-4">
+              <PeriodControls from={range.from} to={range.to} onApply={apply} />
+              <ReportBlock tenantId={tenantId} code="ENGAGEMENT" period={period} />
+            </div>
+          </Panel>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -216,18 +257,29 @@ function RiskRow({
     }
   }
   return (
-    <li className="flex flex-col gap-2 px-5 py-4">
+    <li className="flex flex-col gap-4 px-5 py-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-body-lg font-semibold text-fg">
             <EntityName kind="membership" id={item.membershipId} />
           </p>
-          <p className="text-body font-semibold text-fg" aria-label="Điểm hoạt động 30 ngày">
+          <p className="mt-2 text-title font-bold text-fg" aria-label="Điểm hoạt động 30 ngày">
             Điểm hoạt động 30 ngày:{' '}
             {scorable && item.score !== null
               ? `${item.score.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}/100`
               : '—'}
           </p>
+          {scorable && item.score !== null ? (
+            <meter
+              className="mt-2 h-2 w-full max-w-xs accent-primary"
+              aria-label="Thang điểm hoạt động"
+              min={0}
+              max={100}
+              value={item.score}
+            >
+              {item.score}/100
+            </meter>
+          ) : null}
           <p className="text-caption text-fg-secondary">
             Tính lúc <When value={item.sourceCalculatedAt} />
             {item.membershipId ? (
@@ -249,49 +301,58 @@ function RiskRow({
           Tính lại
         </Button>
       </div>
-      {contributions.length > 0 ? (
-        <ul className="flex flex-wrap gap-2" aria-label="Chi tiết tiêu chí hoạt động">
-          {contributions.map((c) => (
-            <li
-              key={c.code}
-              className="rounded-pill bg-subtle px-3 py-1 text-caption text-fg-secondary"
-            >
-              {signals.get(c.code)?.name ?? 'Tiêu chí hoạt động'}:{' '}
-              {c.available
-                ? `${c.value.toLocaleString('vi-VN')} (+${c.points.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} điểm)`
-                : 'Không áp dụng trong kỳ'}
-            </li>
-          ))}
-        </ul>
-      ) : item.explanationSummary ? (
-        <p className="whitespace-pre-line text-body text-fg-secondary">{item.explanationSummary}</p>
-      ) : null}
-      <p className="text-caption text-fg-secondary">
-        {scorable
-          ? `Điểm được quy đổi theo ${item.availablePoints.toLocaleString('vi-VN')} điểm tối đa của các tiêu chí áp dụng.`
-          : 'Chưa đủ dữ liệu hoạt động để đánh giá. Đăng nhập đơn thuần chưa đủ để xếp mức hoạt động.'}
-        {item.highRiskNotifiedAt ? ' · Đã thông báo cho quản trị hiệp hội' : ''}
-      </p>
-      <div className="flex flex-wrap items-center gap-2 text-body" aria-label="Tình trạng gói">
-        <span>Tình trạng gói:</span>
-        <StatusBadge {...RENEWAL[item.renewalStatus]} />
-        {item.membershipEndsAt ? (
-          <span className="text-caption text-fg-secondary">
-            Hết hạn <When value={item.membershipEndsAt} />
-          </span>
-        ) : null}
-        {item.renewed ? (
-          <span className="text-caption text-fg-secondary">Đã mua kỳ tiếp theo</span>
-        ) : null}
-        <span className="text-caption text-fg-secondary">Không ảnh hưởng điểm hoạt động.</span>
-      </div>
-      <EngagementNarrative
-        key={`${tenantId}:${item.companyId}`}
-        tenantId={tenantId}
-        companyId={item.companyId}
-        scorable={scorable}
-        sourceVersion={`${item.sourceCalculatedAt}:${item.policyVersion ?? ''}`}
-      />
+      <details className="rounded-md border border-border bg-page p-4">
+        <summary className="cursor-pointer text-body font-medium text-primary">
+          Chi tiết hoạt động và giải thích AI
+        </summary>
+        <div className="mt-4 flex flex-col gap-4">
+          {contributions.length > 0 ? (
+            <ul className="grid gap-2 sm:grid-cols-2" aria-label="Chi tiết tiêu chí hoạt động">
+              {contributions.map((c) => (
+                <li
+                  key={c.code}
+                  className="rounded-md border border-border bg-surface p-3 text-body text-fg-secondary"
+                >
+                  {signals.get(c.code)?.name ?? 'Tiêu chí hoạt động'}:{' '}
+                  {c.available
+                    ? `${c.value.toLocaleString('vi-VN')} (+${c.points.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} điểm)`
+                    : 'Không áp dụng trong kỳ'}
+                </li>
+              ))}
+            </ul>
+          ) : item.explanationSummary ? (
+            <p className="whitespace-pre-line text-body text-fg-secondary">
+              {item.explanationSummary}
+            </p>
+          ) : null}
+          <p className="text-caption text-fg-secondary">
+            {scorable
+              ? `Điểm được quy đổi theo ${item.availablePoints.toLocaleString('vi-VN')} điểm tối đa của các tiêu chí áp dụng.`
+              : 'Chưa đủ dữ liệu hoạt động để đánh giá. Đăng nhập đơn thuần chưa đủ để xếp mức hoạt động.'}
+            {item.highRiskNotifiedAt ? ' · Đã thông báo cho quản trị hiệp hội' : ''}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 text-body" aria-label="Tình trạng gói">
+            <span>Tình trạng gói:</span>
+            <StatusBadge {...RENEWAL[item.renewalStatus]} />
+            {item.membershipEndsAt ? (
+              <span className="text-caption text-fg-secondary">
+                Hết hạn <When value={item.membershipEndsAt} />
+              </span>
+            ) : null}
+            {item.renewed ? (
+              <span className="text-caption text-fg-secondary">Đã mua kỳ tiếp theo</span>
+            ) : null}
+            <span className="text-caption text-fg-secondary">Không ảnh hưởng điểm hoạt động.</span>
+          </div>
+          <EngagementNarrative
+            key={`${tenantId}:${item.companyId}`}
+            tenantId={tenantId}
+            companyId={item.companyId}
+            scorable={scorable}
+            sourceVersion={`${item.sourceCalculatedAt}:${item.policyVersion ?? ''}`}
+          />
+        </div>
+      </details>
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
     </li>
   );
@@ -336,7 +397,7 @@ function NarrativeRequest({
 }) {
   const analysis = useEngagementNarrative(accountId, tenantId, companyId, sourceVersion);
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col items-start gap-2 border-t border-border pt-4">
       {!analysis.result ? (
         <Button
           variant="outline"
@@ -357,7 +418,15 @@ function NarrativeRequest({
         </p>
       ) : null}
       {analysis.result ? (
-        <p className="whitespace-pre-wrap text-body">{analysis.result.rationaleText}</p>
+        <>
+          <p className="whitespace-pre-wrap text-body">{analysis.result.rationaleText}</p>
+          {analysis.result.source === 'RULES' ? (
+            <p className="text-caption text-fg-muted">
+              AI chưa đưa ra được lời giải thích hợp lệ nên hệ thống hiển thị phần tổng hợp từ số
+              liệu chấm điểm.
+            </p>
+          ) : null}
+        </>
       ) : null}
       {analysis.error ? <Alert tone="danger">{analysis.error}</Alert> : null}
     </div>

@@ -7,7 +7,6 @@ import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { PolicyEditor } from '../components/PolicyEditor';
 import {
   KNOWLEDGE_API as api,
-  type KnowledgeCategory,
   type KnowledgeDocument,
   type KnowledgeLimits,
 } from '../model/knowledgeContracts';
@@ -50,10 +49,6 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
   const path = api + '/association/knowledge-documents';
   const query = { tenantId: tenant };
   const resource = useResource<KnowledgeDocument[]>(tenant ? path : null, query);
-  const categories = useResource<KnowledgeCategory[]>(
-    tenant ? api + '/association/knowledge-document-categories' : null,
-    query,
-  );
   const limits = useResource<KnowledgeLimits>(tenant ? path + '/limits' : null, query);
   const [editing, setEditing] = useState<KnowledgeDocument | null | undefined>();
   const inUse = (resource.data ?? []).filter(
@@ -84,7 +79,6 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
         {...resource}
         message={resource.error ? UPLOAD_ERRORS[resource.error.code ?? ''] : undefined}
       />
-      <ResourceFeedback {...categories} />
       <ResourceFeedback {...limits} />
       {limits.data ? (
         <p>
@@ -95,22 +89,11 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
         </p>
       ) : null}
       <Button
-        disabled={
-          !resource.writable ||
-          !categories.writable ||
-          !limits.writable ||
-          full ||
-          !categories.data?.some((x) => x.status === 'ACTIVE')
-        }
+        disabled={!resource.writable || !limits.writable || full}
         onClick={() => setEditing(null)}
       >
         Tải tài liệu lên
       </Button>
-      {categories.data && !categories.data.some((x) => x.status === 'ACTIVE') ? (
-        <Alert tone="warning">
-          Chưa có loại tài liệu khả dụng trong cấu hình hệ thống. Vui lòng liên hệ bộ phận vận hành.
-        </Alert>
-      ) : null}
       {full ? (
         <p className="text-sm text-fg-muted">
           Đã đạt số tài liệu tối đa. Dùng “Thay thế” để cập nhật tài liệu hiện có.
@@ -120,9 +103,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
       {resource.data?.map((item) => (
         <RecordPanel key={item.documentId} title={item.title}>
           <p>
-            {categories.data?.find((x) => x.code === item.category)?.name ??
-              'Loại tài liệu không còn sử dụng'}{' '}
-            · {statuses[item.status] ?? item.status} · Phiên bản {item.sourceVersion}
+            {statuses[item.status] ?? item.status} · Phiên bản {item.sourceVersion}
           </p>
           <p>
             {item.characterCount.toLocaleString('vi-VN')} ký tự
@@ -174,7 +155,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
           ) : null}
         </RecordPanel>
       ))}
-      {editing !== undefined && categories.data && limits.data ? (
+      {editing !== undefined && limits.data ? (
         <UploadForm
           key={editing?.documentId ?? 'new'}
           item={
@@ -187,7 +168,6 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
                 }
               : null
           }
-          categories={categories.data}
           limits={limits.data}
           busy={resource.busy || resource.loading}
           blocked={!resource.writable}
@@ -215,7 +195,6 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
 }
 function UploadForm({
   item,
-  categories,
   limits,
   busy,
   blocked,
@@ -224,7 +203,6 @@ function UploadForm({
   onCancel,
 }: {
   item: KnowledgeDocument | null;
-  categories: KnowledgeCategory[];
   limits: KnowledgeLimits;
   busy: boolean;
   blocked: boolean;
@@ -233,14 +211,13 @@ function UploadForm({
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState(item?.title ?? '');
-  const [category, setCategory] = useState(item?.category ?? '');
   const [file, setFile] = useState<File>();
   const [error, setError] = useState('');
   async function submit() {
     if (busy || blocked) return;
     setError('');
-    if (!title.trim() || !categories.some((x) => x.code === category && x.status === 'ACTIVE')) {
-      setError('Nhập tên và chọn loại tài liệu đang sử dụng.');
+    if (!title.trim()) {
+      setError('Nhập tên tài liệu.');
       return;
     }
     if (!file || file.size <= 0 || file.size > limits.maxFileBytes) {
@@ -254,7 +231,6 @@ function UploadForm({
     }
     const body = new FormData();
     body.set('title', title.trim());
-    body.set('category', category);
     body.set('file', file);
     if (item) body.set('version', String(item.version));
     await onUpload(body);
@@ -287,25 +263,6 @@ function UploadForm({
           value={title}
           onChange={(event) => setTitle(event.target.value)}
         />
-      </label>
-      <label className="block">
-        Loại tài liệu
-        <select
-          className="min-h-10 w-full border border-border-strong bg-surface px-3 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          required
-          value={category}
-          disabled={busy}
-          onChange={(event) => setCategory(event.target.value)}
-        >
-          <option value="">Chọn loại tài liệu</option>
-          {categories
-            .filter((x) => x.status === 'ACTIVE' || x.code === category)
-            .map((x) => (
-              <option key={x.code} value={x.code} disabled={x.status !== 'ACTIVE'}>
-                {x.name}
-              </option>
-            ))}
-        </select>
       </label>
       <label className="block">
         File tài liệu

@@ -91,11 +91,8 @@ export interface PageQuery {
 /** BUSINESS_OWNER participant surface. `companyId` is the IAM-resolved Company of the session. */
 export const b2bOwnerApi = {
   // Directory and discovery (tenant = one of the Company's own memberships)
-  companies: (
-    tenantId: string,
-    query: PageQuery & { keyword?: string; capabilityKeyword?: string },
-    signal?: AbortSignal,
-  ) => get<B2BPage<CompanyView>>(`${tenant(tenantId)}/companies`, signal, { ...query }),
+  companies: (tenantId: string, query: PageQuery & { keyword?: string }, signal?: AbortSignal) =>
+    get<B2BPage<CompanyView>>(`${tenant(tenantId)}/companies`, signal, { ...query }),
   company: (tenantId: string, companyId: string, signal?: AbortSignal) =>
     get<CompanyView>(`${tenant(tenantId)}/companies/${e(companyId)}`, signal),
   discoverNeeds: (
@@ -411,8 +408,8 @@ export const b2bOwnerApi = {
       signal,
     ),
   /** QR token goes in the body, never the URL. */
-  resolveCard: (qrToken: string, tenantId: string | null, signal?: AbortSignal) =>
-    post<BusinessCardQrView>('/api/b2b/business-cards/resolve', { qrToken, tenantId }, signal),
+  resolveCard: (qrToken: string, signal?: AbortSignal) =>
+    post<BusinessCardQrView>('/api/b2b/business-cards/resolve', { qrToken }, signal),
   connectFromCard: (
     companyId: string,
     input: { qrToken: string; tenantId: string; reason?: string | null },

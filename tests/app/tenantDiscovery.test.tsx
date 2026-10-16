@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { persistedSession, renderApp } from '@tests/helpers/renderApp';
 import { installIamServer, signedInHandlers } from '@tests/mocks/iamServer';
@@ -40,6 +40,15 @@ describe('Live self-only tenant discovery', () => {
       role: 'ASSOCIATION_ADMIN',
       scopeId: tenant,
     });
+    const shortcuts = within(screen.getByRole('region', { name: 'Công việc thường dùng' }));
+    expect(shortcuts.getByRole('link', { name: /Quản lý hội viên/ })).toHaveAttribute(
+      'href',
+      '/association/memberships',
+    );
+    expect(shortcuts.getByRole('link', { name: /Báo cáo hoạt động/ })).toHaveAttribute(
+      'href',
+      '/association/insights',
+    );
     first.unmount();
     const reload = renderApp('/association', { storage });
     expect(await screen.findByRole('heading', { name: 'Không gian hiệp hội' })).toBeInTheDocument();
@@ -56,6 +65,10 @@ describe('Live self-only tenant discovery', () => {
     expect(screen.getByRole('link', { name: 'Cộng đồng' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Biểu quyết' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Hội viên' })).not.toBeInTheDocument();
+    const shortcuts = within(screen.getByRole('region', { name: 'Công việc thường dùng' }));
+    expect(shortcuts.getByRole('link', { name: /Sự kiện/ })).toBeInTheDocument();
+    expect(shortcuts.queryByRole('link', { name: /Quản lý hội viên/ })).not.toBeInTheDocument();
+    expect(shortcuts.queryByRole('link', { name: /Báo cáo hoạt động/ })).not.toBeInTheDocument();
     expect(app.session.getSnapshot().accessContext).toMatchObject({
       role: 'CUSTOM',
       scopeId: tenant,

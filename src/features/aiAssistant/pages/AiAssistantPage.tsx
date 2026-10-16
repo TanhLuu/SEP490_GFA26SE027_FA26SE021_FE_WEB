@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { apiRequest } from '@/core/api';
+import { apiRequest, apiStream } from '@/core/api';
 import { Alert, Button, PageHeader, Panel } from '@/shared/ui';
 import { useBusinessCommunity } from '@/features/community/model/scopeContext';
 
@@ -37,6 +37,8 @@ function Assistant({ tenant, company }: { tenant: string; company: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  // Question being answered and the text received so far; the validated answer replaces it.
+  const [pending, setPending] = useState<{ question: string; text: string } | null>(null);
   const [error, setError] = useState('');
   const attempt = useRef<{ text: string; id: string } | null>(null);
   const active = useRef(true);
@@ -66,11 +68,15 @@ function Assistant({ tenant, company }: { tenant: string; company: string }) {
         id = created.conversationId;
         setConversation(id);
       }
-      const answer = await apiRequest<Answer>(`${base}/${encodeURIComponent(id)}/messages`, {
+      setPending({ question: text, text: '' });
+      const answer = await apiStream<Answer>(`${base}/${encodeURIComponent(id)}/messages/stream`, {
         method: 'POST',
         body: { message: text, clientRequestId: requestId },
         authenticated: true,
         replayOnUnauthorized: false,
+        onDelta: (piece) => {
+          if (active.current) setPending((old) => (old ? { ...old, text: old.text + piece } : old));
+        },
       });
       if (!active.current) return;
       if (answer.status === 'FAILED' || answer.status === 'CANCELLED') {
@@ -112,7 +118,10 @@ function Assistant({ tenant, company }: { tenant: string; company: string }) {
             : 'Chưa thể trả lời. Kiểm tra quyền AI, hạn mức của gói và dữ liệu hiệp hội rồi thử lại. Nội dung đã nhập được giữ nguyên.',
         );
     } finally {
-      if (active.current) setBusy(false);
+      if (active.current) {
+        setPending(null);
+        setBusy(false);
+      }
     }
   }
   async function reset() {
@@ -160,7 +169,7 @@ function Assistant({ tenant, company }: { tenant: string; company: string }) {
       {error ? <Alert tone="warning">{error}</Alert> : null}
       <Panel title="Trao đổi với trợ lý">
         <div role="log" aria-live="polite" className="space-y-4">
-          {messages.length ? (
+          {messages.length || pending ? (
             messages.map((item, i) => (
               <div key={i}>
                 <strong>{item.role}</strong>
@@ -184,6 +193,20 @@ function Assistant({ tenant, company }: { tenant: string; company: string }) {
           ) : (
             <p>Nhập câu hỏi về hiệp hội hoặc doanh nghiệp hội viên.</p>
           )}
+          {pending ? (
+            <>
+              <div>
+                <strong>Bạn</strong>
+                <p className="whitespace-pre-wrap break-words">{pending.question}</p>
+              </div>
+              <div aria-busy="true">
+                <strong>Trợ lý AI</strong>
+                <p className="whitespace-pre-wrap break-words text-fg-muted">
+                  {pending.text || 'Đang soạn câu trả lời…'}
+                </p>
+              </div>
+            </>
+          ) : null}
         </div>
         <form
           className="mt-4 space-y-3"

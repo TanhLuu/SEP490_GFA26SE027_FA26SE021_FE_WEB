@@ -1,0 +1,365 @@
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAuth } from '@/core/auth';
+import type { AppError } from '@/core/errors';
+import { useResource } from '@/shared/hooks/useResource';
+import {
+  Alert,
+  Button,
+  buttonClassName,
+  DataTable,
+  EmptyBlock,
+  PageHeader,
+  SelectField,
+  StatusBadge,
+  TextField,
+  type Column,
+  type StatusTone,
+} from '@/shared/ui';
+import { PageControls } from '@/shared/ui/RecordView';
+import { formatDate } from '@/shared/utils/formatMoney';
+import { associationPath } from '../model/membershipContracts';
+import { InvitationsPanel } from './InvitationsPage';
+
+type Tab = 'members' | 'applications' | 'invitations';
+const TABS: readonly { key: Tab; label: string }[] = [
+  { key: 'members', label: 'Hội viên' },
+  { key: 'applications', label: 'Hồ sơ gia nhập' },
+  { key: 'invitations', label: 'Lời mời' },
+];
+const isTab = (value: string | null): value is Tab => TABS.some((t) => t.key === value);
+
+interface Page<T> {
+  items: T[];
+  total: number;
+}
+interface MemberRow {
+  membershipId: string;
+  companyId: string;
+  companyName: string | null;
+  packageName: string | null;
+  status: string;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+interface ApplicationRow {
+  applicationId: string;
+  companyId: string;
+  companyName: string | null;
+  invitationId: string | null;
+  status: string;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+}
+
+const MEMBER_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  PENDING_FEE: { label: 'Chờ đóng phí', tone: 'warning' },
+  ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
+  SUSPENDED: { label: 'Tạm ngưng', tone: 'danger' },
+  EXPIRED: { label: 'Hết hạn', tone: 'neutral' },
+  CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
+};
+const APPLICATION_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  SUBMITTED: { label: 'Chờ duyệt', tone: 'warning' },
+  APPROVED: { label: 'Đã duyệt', tone: 'success' },
+  REJECTED: { label: 'Từ chối', tone: 'danger' },
+  WITHDRAWN: { label: 'Đã rút', tone: 'neutral' },
+  DRAFT: { label: 'Bản nháp', tone: 'neutral' },
+};
+const badge = (map: Record<string, { label: string; tone: StatusTone }>, status: string) => {
+  const s = map[status] ?? { label: status, tone: 'neutral' as StatusTone };
+  return <StatusBadge label={s.label} tone={s.tone} />;
+};
+const filters = (map: Record<string, { label: string }>, keys: string[]) => [
+  { value: '', label: 'Tất cả' },
+  ...keys.map((value) => ({ value, label: map[value]?.label ?? value })),
+];
+const failure = (error: AppError | undefined) =>
+  error ? <Alert tone="danger">{error.message}</Alert> : null;
+
+/**
+ * `/association/memberships`: one place for the membership lifecycle of the association: invitations, join
+ * applications awaiting review and members. Each stage keeps its own table; detail pages stay separate.
+ */
+export function AssociationMembersPage() {
+  const { accessContext } = useAuth();
+  const tenantId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('tab');
+  const tab: Tab = isTab(requested) ? requested : 'members';
+  const [inviting, setInviting] = useState(false);
+  const base = tenantId ? associationPath(tenantId) : null;
+  // Counts on the tabs show what still needs attention.
+  const members = useResource<Page<unknown>>(base && `${base}/memberships`, {
+    page: 1,
+    pageSize: 1,
+  });
+  const waiting = useResource<Page<unknown>>(base && `${base}/membership-applications`, {
+    status: 'SUBMITTED',
+    page: 1,
+    pageSize: 1,
+  });
+  const open = useResource<Page<unknown>>(base && `${base}/membership-invitations`, {
+    status: 'PENDING',
+    page: 1,
+    pageSize: 1,
+  });
+  const counts: Record<Tab, number | undefined> = {
+    members: members.data?.total,
+    applications: waiting.data?.total,
+    invitations: open.data?.total,
+  };
+  const select = (key: Tab) => setParams(key === 'members' ? {} : { tab: key }, { replace: true });
+
+  if (!tenantId) return <Alert>Chỉ quản trị hiệp hội xem được hội viên của hiệp hội.</Alert>;
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <PageHeader
+        title="Hội viên"
+        description="Theo dõi doanh nghiệp từ lúc được mời, nộp hồ sơ gia nhập đến khi trở thành hội viên."
+        actions={
+          <Button
+            onClick={() => {
+              select('invitations');
+              setInviting(true);
+            }}
+          >
+            Mời doanh nghiệp
+          </Button>
+        }
+      />
+      <div role="tablist" aria-label="Hội viên" className="flex flex-wrap gap-2">
+        {TABS.map(({ key, label }) => (
+          <button
+            key={key}
+            role="tab"
+            type="button"
+            aria-selected={tab === key}
+            className={buttonClassName(tab === key ? 'primary' : 'ghost')}
+            onClick={() => select(key)}
+          >
+            {label}
+            {counts[key] ? ` (${counts[key]})` : ''}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" aria-label={TABS.find((t) => t.key === tab)?.label}>
+        {tab === 'members' ? <MembersTab tenantId={tenantId} /> : null}
+        {tab === 'applications' ? <ApplicationsTab tenantId={tenantId} /> : null}
+        {tab === 'invitations' ? (
+          <InvitationsPanel
+            association
+            inviting={inviting}
+            onInvitingChange={(value) => {
+              setInviting(value);
+              if (!value) open.reload();
+            }}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function MembersTab({ tenantId }: { tenantId: string }) {
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const list = useResource<Page<MemberRow>>(`${associationPath(tenantId)}/memberships`, {
+    status: status || null,
+    page,
+    pageSize: 20,
+  });
+  const items = list.data?.items ?? [];
+  const columns: Column<MemberRow>[] = [
+    {
+      header: 'Doanh nghiệp',
+      cell: (m) => (
+        <Link
+          className="font-medium text-primary hover:underline"
+          to={`/association/memberships/${m.membershipId}`}
+        >
+          {m.companyName ?? 'Doanh nghiệp'}
+        </Link>
+      ),
+    },
+    {
+      header: 'Gói',
+      hideOnMobile: true,
+      cell: (m) => m.packageName ?? <span className="text-fg-muted">Chưa chọn</span>,
+    },
+    {
+      header: 'Kỳ hội viên',
+      hideOnMobile: true,
+      cell: (m) =>
+        m.startsAt && m.endsAt
+          ? `${formatDate(m.startsAt) ?? ''} – ${formatDate(m.endsAt) ?? ''}`
+          : '—',
+    },
+    { header: 'Trạng thái', cell: (m) => badge(MEMBER_STATUS, m.status) },
+    {
+      header: 'Thao tác',
+      align: 'right',
+      cell: (m) => (
+        <Link
+          className={buttonClassName('ghost')}
+          to={`/association/memberships/${m.membershipId}`}
+        >
+          Chi tiết
+        </Link>
+      ),
+    },
+  ];
+  return (
+    <div className="flex flex-col gap-4">
+      {failure(list.error)}
+      <div className="w-full sm:max-w-xs">
+        <SelectField
+          label="Trạng thái"
+          options={filters(MEMBER_STATUS, Object.keys(MEMBER_STATUS))}
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+        />
+      </div>
+      {list.data && items.length === 0 ? (
+        <EmptyBlock
+          icon="members"
+          title={status ? 'Không có hội viên ở trạng thái này.' : 'Chưa có hội viên nào.'}
+        />
+      ) : null}
+      {items.length > 0 ? (
+        <div className="rounded-xl border border-border bg-surface shadow-card">
+          <DataTable
+            caption="Hội viên"
+            columns={columns}
+            rows={items}
+            rowKey={(m) => m.membershipId}
+          />
+        </div>
+      ) : null}
+      {list.data && list.data.total > 20 ? (
+        <PageControls
+          page={page}
+          total={list.data.total}
+          onPage={setPage}
+          disabled={list.loading}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ApplicationsTab({ tenantId }: { tenantId: string }) {
+  const [status, setStatus] = useState('SUBMITTED');
+  const [draft, setDraft] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const list = useResource<Page<ApplicationRow>>(
+    `${associationPath(tenantId)}/membership-applications`,
+    {
+      status: status || null,
+      search: search || null,
+      page,
+      pageSize: 20,
+    },
+  );
+  const items = list.data?.items ?? [];
+  const columns: Column<ApplicationRow>[] = [
+    {
+      header: 'Doanh nghiệp',
+      cell: (a) => <span className="font-medium">{a.companyName ?? 'Doanh nghiệp'}</span>,
+    },
+    {
+      header: 'Nguồn',
+      hideOnMobile: true,
+      cell: (a) => (a.invitationId ? 'Từ lời mời' : 'Tự đăng ký'),
+    },
+    { header: 'Ngày nộp', hideOnMobile: true, cell: (a) => formatDate(a.submittedAt) ?? '—' },
+    { header: 'Trạng thái', cell: (a) => badge(APPLICATION_STATUS, a.status) },
+    {
+      header: 'Thao tác',
+      align: 'right',
+      cell: (a) => (
+        <Link
+          className={buttonClassName(a.status === 'SUBMITTED' ? 'primary' : 'ghost')}
+          to={`/association/membership-applications/${a.applicationId}`}
+        >
+          {a.status === 'SUBMITTED' ? 'Xem và duyệt' : 'Chi tiết'}
+        </Link>
+      ),
+    },
+  ];
+  return (
+    <div className="flex flex-col gap-4">
+      {failure(list.error)}
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-full sm:max-w-xs">
+          <SelectField
+            label="Trạng thái"
+            options={filters(APPLICATION_STATUS, [
+              'SUBMITTED',
+              'APPROVED',
+              'REJECTED',
+              'WITHDRAWN',
+            ])}
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+        <form
+          className="flex flex-1 flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearch(draft.trim());
+            setPage(1);
+          }}
+        >
+          <div className="min-w-[14rem] flex-1">
+            <TextField
+              label="Tìm doanh nghiệp"
+              maxLength={200}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+          </div>
+          <Button type="submit" variant="outline">
+            Tìm
+          </Button>
+        </form>
+      </div>
+      {list.data && items.length === 0 ? (
+        <EmptyBlock
+          icon="members"
+          title={
+            status === 'SUBMITTED' && !search
+              ? 'Không có hồ sơ chờ duyệt.'
+              : 'Không có hồ sơ phù hợp.'
+          }
+        />
+      ) : null}
+      {items.length > 0 ? (
+        <div className="rounded-xl border border-border bg-surface shadow-card">
+          <DataTable
+            caption="Hồ sơ gia nhập"
+            columns={columns}
+            rows={items}
+            rowKey={(a) => a.applicationId}
+          />
+        </div>
+      ) : null}
+      {list.data && list.data.total > 20 ? (
+        <PageControls
+          page={page}
+          total={list.data.total}
+          onPage={setPage}
+          disabled={list.loading}
+        />
+      ) : null}
+    </div>
+  );
+}

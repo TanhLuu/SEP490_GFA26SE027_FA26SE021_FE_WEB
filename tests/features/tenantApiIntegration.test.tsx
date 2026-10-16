@@ -41,7 +41,6 @@ function term(overrides: Partial<Subscription> = {}): Subscription {
     status: 'ACTIVE',
     startsAt: '2020-01-01T00:00:00Z',
     endsAt: '2099-01-01T00:00:00Z',
-    autoRenew: false,
     billingInvoiceId: ID,
     createdAt: '2020-01-01T00:00:00Z',
     updatedAt: '2020-01-01T00:00:00Z',
@@ -97,7 +96,7 @@ describe('Tenant API screens and staff permissions', () => {
       displayName: 'Association Alpha',
       shortName: null,
       description: null,
-      websiteUrl: null,
+      subdomain: 'alpha',
       contactEmail: 'aa@example.test',
       contactPhone: null,
       addressText: null,
@@ -109,6 +108,9 @@ describe('Tenant API screens and staff permissions', () => {
       staff('TENANT_PROFILE_READ'),
     );
     expect(await screen.findByDisplayValue('Association Alpha')).toBeDisabled();
+    expect(screen.getByText('Trang giới thiệu trên BizConnect')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^alpha\./ })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Website/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lưu hồ sơ' })).not.toBeInTheDocument();
     expect(app.server.callsTo(`PUT ${P}/profile`)).toHaveLength(0);
     app.unmount();
@@ -118,7 +120,11 @@ describe('Tenant API screens and staff permissions', () => {
         [`GET ${P}/profile`]: () => ({ status: 200, body: profile }),
         [`PUT ${P}/profile`]: (request) => ({
           status: 200,
-          body: { ...(request.body as object), updatedAt: profile.updatedAt },
+          body: {
+            ...(request.body as object),
+            updatedAt: profile.updatedAt,
+            subdomain: profile.subdomain,
+          },
         }),
       },
       staff('TENANT_PROFILE_READ', 'TENANT_PROFILE_UPDATE'),
@@ -130,6 +136,7 @@ describe('Tenant API screens and staff permissions', () => {
     expect(writer.server.callsTo(`PUT ${P}/profile`)[0]?.body).toMatchObject({
       displayName: 'Association Beta',
     });
+    expect(writer.server.callsTo(`PUT ${P}/profile`)[0]?.body).not.toHaveProperty('subdomain');
   });
 
   it('denies a direct tenant screen URL before any service call without its read permission', async () => {
@@ -253,7 +260,9 @@ describe('Subscription recovery across history pages', () => {
     expect(screen.getByRole('button', { name: 'Gia hạn' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Đổi gói' })).toBeDisabled();
     expect(pages.some((q) => new URLSearchParams(q).get('page') === '2')).toBe(true);
-    expect(server.callsTo('GET /billing-payment/api/billing/invoices')).toHaveLength(1);
+    await waitFor(() =>
+      expect(server.callsTo('GET /billing-payment/api/billing/invoices')).toHaveLength(1),
+    );
   });
 
   it('keeps change-plan disabled after expiry while renewing the most recently completed plan', async () => {
@@ -321,9 +330,6 @@ it('submits usage quota/time filters as UTC query values, validates order and cl
               unit: 'members',
               limitValue: 100,
               source: 'PLAN',
-              overrideId: null,
-              effectiveFrom: null,
-              effectiveTo: null,
             },
           ],
         },

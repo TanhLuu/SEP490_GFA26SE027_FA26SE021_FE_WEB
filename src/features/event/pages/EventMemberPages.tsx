@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { normalizeError } from '@/core/errors';
@@ -168,6 +168,16 @@ function RegistrationPanel({
     [tenantId, event.eventId],
   );
   const registration = useAsyncResource<EventRegistrationDto | null>(loader);
+  const registrationStatusCode = registration.data?.status;
+  const reloadRegistration = registration.reload;
+  useEffect(() => {
+    if (registrationStatusCode !== 'PENDING_PAYMENT' && registrationStatusCode !== 'WAITLISTED')
+      return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') reloadRegistration();
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [registrationStatusCode, reloadRegistration]);
   const [now] = useState(() => Date.now());
   const [failure, setFailure] = useState<string | null>(null);
   const register = useSubmitAction((signal) => eventApi.register(tenantId, event.eventId, signal));
@@ -201,8 +211,8 @@ function RegistrationPanel({
               <div className="flex flex-col gap-3">
                 {mine?.status === 'CANCELLED' ? (
                   <p className="text-body text-fg-secondary">
-                    Đăng ký trước đó đã hủy lúc <When value={mine.cancelledAt} />. Mỗi tài khoản chỉ
-                    đăng ký một lần cho mỗi sự kiện.
+                    Đăng ký trước đó đã hủy lúc <When value={mine.cancelledAt} />. Bạn có thể đăng
+                    ký lại nếu sự kiện còn nhận đăng ký.
                   </p>
                 ) : (
                   <p className="text-body text-fg-secondary">
@@ -215,7 +225,7 @@ function RegistrationPanel({
                     hệ thống thanh toán xác nhận.
                   </Alert>
                 ) : null}
-                {open && !mine ? (
+                {open ? (
                   <div>
                     <Button loading={register.pending} onClick={() => void submitRegistration()}>
                       Đăng ký tham gia
@@ -278,6 +288,12 @@ function ActiveRegistration({
           <Alert tone="warning" title="Chờ thanh toán">
             Chỗ của doanh nghiệp đang được giữ. Đăng ký chỉ được xác nhận sau khi hệ thống thanh
             toán ghi nhận khoản phí; trạng thái sẽ tự cập nhật.
+            {registration.holdExpiresAt ? (
+              <>
+                {' '}
+                Giữ chỗ đến <When value={registration.holdExpiresAt} />.
+              </>
+            ) : null}
           </Alert>
           {registration.billingInvoiceId && account ? (
             <EventFeePayment
@@ -303,6 +319,11 @@ function ActiveRegistration({
       ['PUBLISHED', 'OPEN', 'CLOSED'].includes(event.status) ? (
         <CheckInSection tenantId={tenantId} event={event} />
       ) : null}
+      {event.paymentRequired && registration.status === 'CONFIRMED' ? (
+        <Alert tone="info">
+          Đăng ký đã thanh toán. Nếu cần hủy, vui lòng liên hệ hiệp hội để được hỗ trợ.
+        </Alert>
+      ) : null}
       {canCancelRegistration(event, registration, now) ? (
         <LifecycleActions
           actions={[
@@ -314,7 +335,7 @@ function ActiveRegistration({
                 title: 'Hủy đăng ký sự kiện?',
                 description:
                   registration.status === 'PENDING_PAYMENT'
-                    ? 'Chỗ đang giữ sẽ được trả lại. Khoản phí (nếu đã phát sinh) được xử lý theo quy định thanh toán của hiệp hội.'
+                    ? 'Chỉ hủy khi chưa nhận tiền và liên kết thanh toán đã đóng. Nếu đã chuyển tiền, vui lòng liên hệ hiệp hội để được hỗ trợ.'
                     : 'Doanh nghiệp sẽ không còn trong danh sách tham dự.',
                 confirmLabel: 'Hủy đăng ký',
                 danger: true,

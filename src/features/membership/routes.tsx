@@ -1,28 +1,10 @@
 import type { RouteObject } from 'react-router';
-function list(
-  path: string,
-  kind = 'memberships',
-  association = false,
-  payments = false,
-  offers = false,
-): RouteObject {
-  return {
-    path,
-    lazy: async () => {
-      const { MembershipListPage } = await import('./pages/MembershipLists');
-      return {
-        Component: () => (
-          <MembershipListPage
-            kind={kind}
-            association={association}
-            payments={payments}
-            offers={offers}
-          />
-        ),
-      };
-    },
-  };
-}
+import { Navigate } from 'react-router';
+/** The old list pages are tabs of the members page now; saved links open the right tab. */
+const toTab = (path: string, tab?: string, area = 'association'): RouteObject => ({
+  path,
+  element: <Navigate to={`/${area}/memberships${tab ? `?tab=${tab}` : ''}`} replace />,
+});
 function detail(path: string, association = false): RouteObject {
   return {
     path,
@@ -42,15 +24,15 @@ function application(path: string, association = false): RouteObject {
   };
 }
 export const membershipOwnerRoutes: RouteObject[] = [
-  list('memberships'),
-  detail('memberships/:id'),
-  list('membership-invitations', 'membership-invitations'),
   {
-    path: 'membership-applications',
+    path: 'memberships',
     lazy: async () => ({
-      Component: (await import('./pages/MembershipLists')).ApplicationLookupPage,
+      Component: (await import('./pages/BusinessMembershipsPage')).BusinessMembershipsPage,
     }),
   },
+  detail('memberships/:id'),
+  toTab('membership-invitations', 'invitations', 'business'),
+  toTab('membership-applications', 'applications', 'business'),
   {
     path: 'membership-applications/new',
     lazy: async () => ({
@@ -58,32 +40,26 @@ export const membershipOwnerRoutes: RouteObject[] = [
     }),
   },
   application('membership-applications/:id'),
-  list('offers', 'memberships', false, false, true),
 ];
 export const membershipAssociationRoutes: RouteObject[] = [
-  ...['membership-packages'].map((kind) => ({
-    path: kind,
-    lazy: async () => {
-      const { CatalogPage } = await import('./pages/CatalogPage');
-      return { Component: () => <CatalogPage kind={kind} /> };
-    },
-  })),
-  list('membership-applications', 'membership-applications', true),
-  application('membership-applications/:id', true),
-  list('membership-invitations', 'membership-invitations', true),
-  list('memberships', 'memberships', true),
-  detail('memberships/:id', true),
   {
-    path: 'membership-changes',
+    path: 'membership-packages',
     lazy: async () => ({
-      Component: (await import('./pages/ScopedMemberLookup')).ScopedMemberLookup,
+      Component: (await import('./pages/MembershipPackagesPage')).MembershipPackagesPage,
     }),
   },
   {
-    path: 'member-offers',
-    lazy: async () => {
-      const { ScopedMemberLookup } = await import('./pages/ScopedMemberLookup');
-      return { Component: () => <ScopedMemberLookup offers /> };
-    },
+    path: 'memberships',
+    lazy: async () => ({
+      Component: (await import('./pages/AssociationMembersPage')).AssociationMembersPage,
+    }),
+  },
+  detail('memberships/:id', true),
+  application('membership-applications/:id', true),
+  toTab('membership-applications', 'applications'),
+  toTab('membership-invitations', 'invitations'),
+  {
+    path: 'membership-promotions',
+    element: <Navigate to="/association/membership-packages?tab=promotions" replace />,
   },
 ];

@@ -28,16 +28,35 @@ export const NOTIFICATION_CREATED = 'NotificationCreated';
  */
 export function notificationTarget(
   areaRoot: string,
-  notification: Pick<InAppNotification, 'objectType' | 'objectId'>,
+  notification: Pick<InAppNotification, 'objectType' | 'objectId'> &
+    Partial<Pick<InAppNotification, 'tenantId'>>,
 ): string | null {
   const { objectType, objectId } = notification;
-  if (areaRoot !== '/business' || !objectId) return null;
+  if (!objectId) return null;
   const id = encodeURIComponent(objectId);
+  if (objectType === 'SUPPORT_REQUEST') {
+    if (areaRoot === '/admin') return `/admin/support-requests/${id}`;
+    if (areaRoot === '/association') return `/association/support/${id}`;
+    if (areaRoot === '/business') return `/business/support/${id}`;
+    return null;
+  }
+  if (areaRoot === '/association' && objectType === 'TENANT') return '/association';
+  if (areaRoot === '/association' && objectType === 'MEMBERSHIP')
+    return `/association/memberships/${id}`;
+  if (areaRoot !== '/business') return null;
   switch (objectType) {
+    case 'COMPANY':
+      return '/business/company';
     case 'MEMBERSHIP':
       return `/business/memberships/${id}`;
     case 'MEMBERSHIP_APPLICATION':
       return `/business/membership-applications/${id}`;
+    case 'ARTICLE':
+      return `/business/community/news/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
+    case 'SURVEY':
+      return `/business/community/surveys/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
+    case 'VOTING_SESSION':
+      return `/business/community/voting/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
     case 'EVENT':
       return `/business/community/events/${id}`;
     default:

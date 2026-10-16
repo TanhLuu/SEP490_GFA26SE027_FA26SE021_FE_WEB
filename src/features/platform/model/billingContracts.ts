@@ -2,7 +2,7 @@
 // (`/api/association-registrations/{id}/initial-billing/*`) and the public Billing user APIs used for
 // Platform subscription renewal payment. Billing owns money; these are read-only views.
 
-export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'VOID';
+export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'VOID';
 
 export type PaymentIntentStatus =
   'CREATED' | 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'EXPIRED';

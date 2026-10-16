@@ -1,4 +1,5 @@
 import { apiRequest } from '@/core/api';
+import type { PackagePromotionOffer } from '@/features/membership/model/promotionContracts';
 
 /** A benefit a package includes; `limit` null = unlimited. Names and units are catalog data. */
 export interface PublicBenefitLimit {
@@ -14,14 +15,13 @@ export interface PublicPackage {
   description: string | null;
   price: number | null;
   billingCycle: string | null;
-  benefits: string;
   limits: PublicBenefitLimit[];
+  promotion?: PackagePromotionOffer | null;
 }
 
 export interface PublicMember {
   companyId: string;
   displayName: string;
-  websiteUrl: string | null;
 }
 
 export interface PublicMembershipLanding {
@@ -49,6 +49,7 @@ export interface PublicArticle {
   title: string;
   summary: string | null;
   publishedAt: string;
+  coverObjectKey?: string | null;
 }
 
 export interface PublicCommunityLanding {

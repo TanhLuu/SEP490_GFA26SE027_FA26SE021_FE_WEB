@@ -15,17 +15,42 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { LandingSettingsPanel } from '../components/LandingSettingsPanel';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { WORKSPACE_ERRORS } from '../model/tenantScope';
+import { portalUrls } from '@/core/tenantSite';
 
 const optional = (value: string) => (value.trim() ? value.trim() : null);
 
+/** The association's page on BizConnect (`<subdomain>.<base domain>`); Super Admin assigns the subdomain. */
+function PortalAddress({ subdomain }: { subdomain: string | null }) {
+  const url = subdomain ? portalUrls(subdomain)[0] : undefined;
+  return (
+    <div className="rounded-lg border border-border bg-subtle/30 p-4">
+      <p className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
+        Trang giới thiệu trên BizConnect
+      </p>
+      {subdomain ? (
+        url ? (
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-primary underline break-all"
+          >
+            {url.replace(/^https?:\/\//, '')}
+          </a>
+        ) : (
+          <p className="font-medium text-fg">{subdomain}</p>
+        )
+      ) : (
+        <p className="text-body text-fg-secondary">
+          Hiệp hội chưa được cấp địa chỉ riêng. Super Admin cấp địa chỉ này cho hiệp hội.
+        </p>
+      )}
+    </div>
+  );
+}
+
 type ProfileValues = Record<
-  | 'displayName'
-  | 'shortName'
-  | 'description'
-  | 'websiteUrl'
-  | 'contactEmail'
-  | 'contactPhone'
-  | 'addressText',
+  'displayName' | 'shortName' | 'description' | 'contactEmail' | 'contactPhone' | 'addressText',
   string
 >;
 
@@ -34,7 +59,6 @@ function toValues(profile: TenantProfile): ProfileValues {
     displayName: profile.displayName,
     shortName: profile.shortName ?? '',
     description: profile.description ?? '',
-    websiteUrl: profile.websiteUrl ?? '',
     contactEmail: profile.contactEmail ?? '',
     contactPhone: profile.contactPhone ?? '',
     addressText: profile.addressText ?? '',
@@ -49,7 +73,6 @@ function validateProfile(values: ProfileValues) {
         ? 'Tên hiển thị tối đa 255 ký tự.'
         : undefined,
     shortName: values.shortName.trim().length > 100 ? 'Tên viết tắt tối đa 100 ký tự.' : undefined,
-    websiteUrl: values.websiteUrl.trim().length > 500 ? 'Website tối đa 500 ký tự.' : undefined,
     contactEmail:
       values.contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.contactEmail.trim())
         ? 'Email không hợp lệ.'
@@ -95,7 +118,6 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
             displayName: current.displayName.trim(),
             shortName: optional(current.shortName),
             description: optional(current.description),
-            websiteUrl: optional(current.websiteUrl),
             contactEmail: optional(current.contactEmail),
             contactPhone: optional(current.contactPhone),
             addressText: optional(current.addressText),
@@ -117,6 +139,7 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
       <ActionFeedbackAlert feedback={action.feedback} />
+      <PortalAddress subdomain={profile.data.subdomain} />
       <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-5">
         <div className="grid gap-4 md:grid-cols-2">
           <TextField
@@ -135,15 +158,6 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
             value={current.shortName}
             onChange={(event) => set('shortName', event.target.value)}
             error={errors.shortName}
-          />
-          <TextField
-            label="Website"
-            name="websiteUrl"
-            type="url"
-            maxLength={500}
-            value={current.websiteUrl}
-            onChange={(event) => set('websiteUrl', event.target.value)}
-            error={errors.websiteUrl}
           />
           <TextField
             label="Email liên hệ"

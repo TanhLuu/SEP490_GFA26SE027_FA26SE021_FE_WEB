@@ -268,12 +268,9 @@ function StoredRecommendations({
                 {item.description ? (
                   <p className="line-clamp-2 text-body text-fg-secondary">{item.description}</p>
                 ) : null}
-                {item.industries.length + item.capabilities.length > 0 ? (
+                {item.industries.length > 0 ? (
                   <p className="text-caption text-fg-muted">
-                    {[
-                      ...item.industries.map((x) => x.industryName),
-                      ...item.capabilities.map((x) => x.name),
-                    ].join(' · ')}
+                    {[...item.industries.map((x) => x.industryName)].join(' · ')}
                   </p>
                 ) : null}
               </li>

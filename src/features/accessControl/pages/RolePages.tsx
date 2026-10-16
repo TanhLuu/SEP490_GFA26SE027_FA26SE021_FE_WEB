@@ -1,10 +1,9 @@
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAuth } from '@/core/auth';
-import { SYSTEM_ROLE_SCOPE, type SystemRole } from '@/core/permissions/systemRoles';
 import { useScopedAuthority } from '@/features/accessControl/hooks/useScopedAuthority';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Alert, Button } from '@/shared/ui';
+import { Alert, Button, StatusBadge as Badge, type StatusTone } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
   DataForm,
@@ -12,7 +11,6 @@ import {
   Pagination,
   Panel,
   ResourceStatus,
-  StatusBadge,
   ConfirmOperation,
   type FormField,
 } from '@/shared/ui/ManagementControls';
@@ -31,6 +29,14 @@ import {
 } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
 
+const ROLE_STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  ACTIVE: { label: 'Đang sử dụng', tone: 'success' },
+  INACTIVE: { label: 'Ngừng sử dụng', tone: 'neutral' },
+};
+const roleStatus = (status: string) => {
+  const s = ROLE_STATUS[status] ?? { label: status, tone: 'neutral' as StatusTone };
+  return <Badge label={s.label} tone={s.tone} />;
+};
 const roleFields: FormField[] = [
   { key: 'name', label: 'Tên vai trò', required: true, max: 150 },
   { key: 'description', label: 'Mô tả', kind: 'multiline', max: 2000 },
@@ -61,7 +67,14 @@ export function RoleListPage() {
   const area = useRoleArea();
   return (
     <div className="space-y-5">
-      <h1 className="text-h1 font-bold">Vai trò và quyền</h1>
+      <h1 className="text-h1 font-bold">
+        {area?.actor === 'SUPER_ADMIN' ? 'Vai trò hệ thống' : 'Vai trò nhân sự'}
+      </h1>
+      {area?.actor === 'ASSOCIATION_ADMIN' ? (
+        <p className="text-body text-fg-secondary">
+          Mỗi vai trò là một nhóm quyền. Khi thêm nhân sự, bạn chọn vai trò phù hợp cho họ.
+        </p>
+      ) : null}
       {area ? (
         <RoleList key={`${area.scope.type}.${area.scope.id}`} {...area} />
       ) : (
@@ -76,7 +89,7 @@ function RoleList({ scope, actor, base }: { scope: Scope; actor: GovernanceRole;
   const [size, setSize] = useState(20);
   return (
     <div className="space-y-5">
-      <ScopeAuthorityStatus authority={authority} />
+      {!authority.allows('iam.roles.read') ? <ScopeAuthorityStatus authority={authority} /> : null}
       {authority.allows('iam.roles.read') ? (
         <RolesTable
           key={`${page}.${size}`}
@@ -90,6 +103,7 @@ function RoleList({ scope, actor, base }: { scope: Scope; actor: GovernanceRole;
             setPage(1);
           }}
           canCreate={scope.type === 'TENANT' && authority.allows('iam.roles.manage')}
+          onReload={authority.reload}
         />
       ) : (
         <Alert>Danh sách cần quyền đọc vai trò trong phạm vi đã chọn.</Alert>
@@ -105,6 +119,7 @@ function RolesTable({
   onPage,
   onSize,
   canCreate,
+  onReload,
 }: {
   scope: Scope;
   page: number;
@@ -113,12 +128,13 @@ function RolesTable({
   onSize: (n: number) => void;
   canCreate: boolean;
   base: string;
+  onReload: () => void;
 }) {
   const resource = useManagedResource((signal) => listRoles(scope, page, size, signal));
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <ResourceStatus {...resource} errorMessage={governanceError} />
+      <ResourceStatus {...resource} reload={onReload} errorMessage={governanceError} />
       {canCreate ? (
         <div>
           <Button disabled={!resource.writable} onClick={() => setCreating(true)}>
@@ -126,7 +142,7 @@ function RolesTable({
           </Button>
         </div>
       ) : (
-        <Alert>Vai trò SYSTEM chỉ xem; CUSTOM role chỉ thuộc TENANT.</Alert>
+        <Alert>Vai trò hệ thống do BizConnect quản lý và chỉ để xem.</Alert>
       )}
       {canCreate ? (
         <CreateRoleDialog
@@ -142,7 +158,7 @@ function RolesTable({
             <table className="w-full text-left text-body">
               <thead className="bg-subtle">
                 <tr>
-                  {['Tên', 'Mã', 'Loại', 'Owner', 'Trạng thái', 'Version'].map((h) => (
+                  {['Tên vai trò', 'Mô tả', 'Trạng thái'].map((h) => (
                     <th className="p-3" key={h}>
                       {h}
                     </th>
@@ -157,20 +173,13 @@ function RolesTable({
                         {r.name}
                       </Link>
                     </td>
-                    <td className="p-3">{r.code}</td>
-                    <td className="p-3">{r.roleType}</td>
-                    <td className="p-3">{r.ownerScopeType}</td>
-                    <td className="p-3">
-                      <StatusBadge value={r.status} />
-                    </td>
-                    <td className="p-3">{r.version}</td>
+                    <td className="p-3 text-fg-secondary">{r.description ?? '—'}</td>
+                    <td className="p-3">{roleStatus(r.status)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {!resource.data.items.length ? (
-              <p className="p-4">Chưa có vai trò tại phạm vi này.</p>
-            ) : null}
+            {!resource.data.items.length ? <p className="p-4">Chưa có vai trò nào.</p> : null}
           </div>
           <Pagination
             page={page}
@@ -221,24 +230,21 @@ function RoleDetail({
       <Link to={`${area.base}/roles`} className="text-primary underline">
         Vai trò
       </Link>
-      <h1 className="text-h1 font-bold">Chi tiết vai trò</h1>
+      <h1 className="text-h1 font-bold">{r?.name ?? 'Chi tiết vai trò'}</h1>
       <ResourceStatus {...resource} errorMessage={governanceError} />
       {candidate && !belongsToArea ? (
         <Alert tone="danger">Vai trò không thuộc khu vực quản trị hiện tại.</Alert>
       ) : null}
       {r ? (
         <>
-          <Panel title={r.name}>
+          <Panel title="Thông tin vai trò">
             <Facts
               values={{
-                Mã: r.code,
-                Loại: r.roleType,
-                'Owner scope': r.ownerScopeType,
-                'Phạm vi áp dụng':
-                  r.roleType === 'SYSTEM' ? SYSTEM_ROLE_SCOPE[r.code as SystemRole] : 'TENANT',
-                'Hiệp hội': <EntityName kind="tenant" id={r.ownerScopeId} />,
-                'Trạng thái': r.status,
-                Version: r.version,
+                Loại: r.roleType === 'SYSTEM' ? 'Vai trò hệ thống' : 'Vai trò của hiệp hội',
+                ...(r.ownerScopeId
+                  ? { 'Hiệp hội': <EntityName kind="tenant" id={r.ownerScopeId} /> }
+                  : {}),
+                'Trạng thái': roleStatus(r.status),
                 'Mô tả': r.description,
               }}
             />
@@ -253,9 +259,7 @@ function RoleDetail({
               resource={resource}
             />
           ) : (
-            <Alert>
-              Vai trò SYSTEM bất biến. Provisioning chịu trách nhiệm về các vai trò này.
-            </Alert>
+            <Alert>Vai trò hệ thống do BizConnect quản lý nên không sửa được.</Alert>
           )}
         </>
       ) : null}
@@ -288,7 +292,7 @@ function RoleEditor({
       <ScopeAuthorityStatus authority={authority} />
       {authority.allows('iam.roles.manage') ? (
         <>
-          <Panel title="Sửa CUSTOM role">
+          <Panel title="Sửa thông tin vai trò">
             <DataForm
               fields={roleFields}
               initial={{ name: r.name, description: r.description }}
@@ -304,8 +308,12 @@ function RoleEditor({
             />
           </Panel>
           <ConfirmOperation
-            title={r.status === 'ACTIVE' ? 'Ngừng CUSTOM role' : 'Kích hoạt CUSTOM role'}
-            description={r.name}
+            title={r.status === 'ACTIVE' ? 'Ngừng sử dụng vai trò' : 'Sử dụng lại vai trò'}
+            description={
+              r.status === 'ACTIVE'
+                ? `Không gán được ${r.name} cho nhân sự mới cho tới khi sử dụng lại.`
+                : r.name
+            }
             busy={resource.busy}
             disabled={!resource.writable}
             onConfirm={async () =>
@@ -320,10 +328,10 @@ function RoleEditor({
         </>
       ) : null}
       {authority.allows('iam.role_permissions.manage') ? (
-        <Panel title="Thay thế quyền của CUSTOM role">
+        <Panel title="Chọn quyền cho vai trò">
           <ResourceStatus {...catalog} />
           <p className="text-body text-fg-secondary">
-            Chọn tối đa 100 quyền đang hoạt động, phù hợp TENANT và được phép ủy quyền.
+            Nhân sự giữ vai trò này được làm những việc đã chọn (tối đa 100 quyền).
           </p>
           {invalid ? (
             <Alert tone="warning">
@@ -353,14 +361,16 @@ function RoleEditor({
                   />
                   <span>
                     {p.name}
-                    <small className="block text-fg-muted">{p.code}</small>
+                    {p.description ? (
+                      <small className="block text-fg-muted">{p.description}</small>
+                    ) : null}
                   </span>
                 </label>
               ))}
           </div>
           <ConfirmOperation
             title="Lưu bộ quyền"
-            description={`${selected.length} quyền sẽ thay thế bộ quyền hiện có của ${r.name}.`}
+            description={`${r.name} sẽ có ${selected.length} quyền đã chọn.`}
             busy={resource.busy}
             disabled={!resource.writable || catalog.status !== 'success' || invalid}
             onConfirm={async () =>
@@ -379,45 +389,21 @@ function RoleEditor({
 }
 function PermissionTable({ permissions }: { permissions: Permission[] }) {
   return (
-    <Panel title="Danh sách quyền">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-body">
-          <thead>
-            <tr className="border-b border-border bg-subtle/50 text-caption font-semibold text-fg-muted uppercase tracking-wider">
-              <th className="py-3 px-4">Quyền</th>
-              <th className="py-3 px-4">Service</th>
-              <th className="py-3 px-4">Phạm vi</th>
-              <th className="py-3 px-4 text-center">Cho CUSTOM</th>
-              <th className="py-3 px-4 text-center">Trạng thái</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {permissions.map((p) => (
-              <tr key={p.code} className="hover:bg-subtle/40 transition-colors">
-                <td className="py-3 px-4">
-                  <div className="font-semibold text-fg">{p.name}</div>
-                  <code className="text-caption font-mono text-fg-muted">{p.code}</code>
-                  {p.description ? (
-                    <span className="block text-caption text-fg-secondary">{p.description}</span>
-                  ) : null}
-                </td>
-                <td className="py-3 px-4">{p.serviceName}</td>
-                <td className="py-3 px-4">{p.allowedScopes.join(', ')}</td>
-                <td className="py-3 px-4 text-center">
-                  {p.isCustomAssignable &&
-                  !['iam.roles.manage', 'iam.role_permissions.manage'].includes(p.code)
-                    ? 'Có'
-                    : 'Không'}
-                </td>
-                <td className="py-3 px-4 text-center">{p.status}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!permissions.length ? (
-          <p className="p-4 text-caption text-fg-muted">Chưa có quyền được trả về.</p>
-        ) : null}
-      </div>
+    <Panel title={`Quyền hiện có (${permissions.length})`}>
+      {permissions.length ? (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {permissions.map((p) => (
+            <li key={p.code} className="rounded-md border border-border p-3">
+              <p className="font-medium text-fg">{p.name}</p>
+              {p.description ? (
+                <p className="text-caption text-fg-secondary">{p.description}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-body text-fg-secondary">Vai trò này chưa được cấp quyền nào.</p>
+      )}
     </Panel>
   );
 }

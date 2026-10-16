@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useSyncExternalStore } from 'react';
+﻿import { useMutationsBlocked } from '@/core/permissions/mutationAvailabilityState';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { apiRequest, type HttpMethod } from '@/core/api/httpClient';
 import { normalizeError } from '@/core/errors';
 type Query = Record<string, string | number | null | undefined>;
@@ -78,6 +79,7 @@ export class RemoteResource<T> {
   };
 }
 export function useResource<T>(path: string | null, query: Query = {}, authenticated = true) {
+  const blocked = useMutationsBlocked();
   const key = JSON.stringify(query);
   const resource = useMemo(
     () => new RemoteResource<T>(path, JSON.parse(key) as Query, authenticated),
@@ -88,5 +90,10 @@ export function useResource<T>(path: string | null, query: Query = {}, authentic
     resource.reload();
     return resource.cancel;
   }, [resource]);
-  return { ...state, reload: resource.reload, mutate: resource.mutate };
+  return {
+    ...state,
+    writable: state.writable && !blocked,
+    reload: resource.reload,
+    mutate: blocked ? async () => ({ status: 'skipped' as const }) : resource.mutate,
+  };
 }

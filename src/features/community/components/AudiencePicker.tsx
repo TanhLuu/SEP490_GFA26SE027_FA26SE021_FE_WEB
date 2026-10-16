@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { CompanySearch } from './CompanySearch';
 import { Alert, Button, SelectField } from '@/shared/ui';
 import { AUDIENCE_LABELS } from '../model/labels';
 import type { TenantCatalog } from '../model/useTenantCatalog';
 
-export type AudienceKind = 'ALL_MEMBERS' | 'MEMBERSHIP_PACKAGE' | 'COMPANY' | 'ACCOUNT';
+export type AudienceKind = 'ALL_MEMBERS' | 'MEMBERSHIP_PACKAGE';
 
 /** One selected audience; `audienceId` always comes from a lookup response, never free text. */
 export interface AudienceChoice {
@@ -14,7 +13,6 @@ export interface AudienceChoice {
 }
 
 interface AudiencePickerProps {
-  tenantId: string;
   legend: string;
   types: readonly AudienceKind[];
   value: readonly AudienceChoice[];
@@ -31,7 +29,6 @@ const same = (a: AudienceChoice, b: Pick<AudienceChoice, 'audienceType' | 'audie
   (a.audienceId ?? '').toLowerCase() === (b.audienceId ?? '').toLowerCase();
 
 export function AudiencePicker({
-  tenantId,
   legend,
   types,
   value,
@@ -135,19 +132,6 @@ export function AudiencePicker({
               disabled={disabled}
               onPending={setPending}
               onAdd={(id, label) => add({ audienceType: kind, audienceId: id, label })}
-            />
-          ) : null}
-          {kind === 'COMPANY' ? (
-            <CompanySearch
-              tenantId={tenantId}
-              disabled={disabled}
-              onSelect={(company) =>
-                add({
-                  audienceType: 'COMPANY',
-                  audienceId: company.companyId,
-                  label: company.displayName,
-                })
-              }
             />
           ) : null}
         </div>

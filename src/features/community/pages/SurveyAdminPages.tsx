@@ -202,7 +202,7 @@ export function SurveyDetailPage() {
               run: command('open'),
             });
           }
-          if (canManage && data.status === 'OPEN') {
+          if (canManage && (data.status === 'OPEN' || data.status === 'SCHEDULED')) {
             actions.push({
               key: 'close',
               label: 'Đóng khảo sát',
@@ -214,7 +214,10 @@ export function SurveyDetailPage() {
               run: command('close'),
             });
           }
-          if (canManage && (data.status === 'DRAFT' || data.status === 'OPEN')) {
+          if (
+            canManage &&
+            (data.status === 'DRAFT' || data.status === 'OPEN' || data.status === 'SCHEDULED')
+          ) {
             actions.push({
               key: 'cancel',
               label: 'Hủy khảo sát',
@@ -262,7 +265,7 @@ export function SurveyDetailPage() {
                     {
                       label: 'Câu trả lời',
                       value: data.anonymousResponse
-                        ? 'Ẩn danh — không lưu tài khoản hay doanh nghiệp trả lời'
+                        ? 'Ẩn danh — không gắn doanh nghiệp với nội dung trả lời'
                         : 'Ghi nhận theo doanh nghiệp',
                     },
                     { label: 'Mở lúc', value: <When value={data.opensAt} /> },
@@ -341,7 +344,7 @@ function SurveyResultsPanel({ tenantId, survey }: { tenantId: string; survey: Su
   return (
     <Panel
       title="Kết quả tổng hợp"
-      description="Chỉ số liệu tổng hợp; không hiển thị danh tính người trả lời."
+      description="Xem kết quả và góp ý; không hiển thị danh tính người trả lời."
       actions={
         <Button variant="outline" loading={results.status === 'loading'} onClick={results.reload}>
           Làm mới
@@ -349,7 +352,22 @@ function SurveyResultsPanel({ tenantId, survey }: { tenantId: string; survey: Su
       }
     >
       <ResourceView resource={results} errorCopy={SURVEY_ERRORS}>
-        {(data) => <SurveyResultsView results={data} />}
+        {(data) => (
+          <>
+            <SurveyResultsView results={data} />
+            {data.questions
+              .filter((q) => q.questionType === 'TEXT')
+              .map((q) => (
+                <SurveyTextAnswers
+                  key={q.questionId}
+                  tenantId={tenantId}
+                  surveyId={survey.surveyId}
+                  questionId={q.questionId}
+                  title={q.questionText}
+                />
+              ))}
+          </>
+        )}
       </ResourceView>
     </Panel>
   );
@@ -363,7 +381,29 @@ export function SurveyResultsView({ results }: { results: SurveyResults }) {
     <div className="flex flex-col gap-5">
       <p className="text-body text-fg">
         Tổng số phản hồi: <strong>{results.totalResponses}</strong>
+        {results.participatingCompanies != null ? (
+          <>
+            {' '}
+            · <strong>{results.participatingCompanies}</strong> doanh nghiệp đã tham gia
+          </>
+        ) : null}
       </p>
+      {results.eligibleCompanies != null ? (
+        <p className="text-caption text-fg-secondary">
+          Hiện có {results.eligibleCompanies} doanh nghiệp đủ điều kiện;{' '}
+          {results.eligibleParticipatingCompanies == null
+            ? 'chưa đủ dữ liệu để xác định số đã tham gia'
+            : `${results.eligibleParticipatingCompanies} đã tham gia`}
+          {results.participationRate != null
+            ? ` (${results.participationRate.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%)`
+            : ''}
+          . Số liệu đối tượng tính theo tư cách hội viên và gói hiện tại.
+        </p>
+      ) : (
+        <p className="text-caption text-fg-secondary">
+          Chưa tải được số doanh nghiệp đủ điều kiện. Kết quả phản hồi vẫn được giữ nguyên.
+        </p>
+      )}
       {results.questions.map((question, index) => (
         <section key={question.questionId} className="flex flex-col gap-2">
           <h3 className="text-body font-semibold text-fg">
@@ -402,6 +442,54 @@ export function SurveyResultsView({ results }: { results: SurveyResults }) {
         </section>
       ))}
     </div>
+  );
+}
+
+function SurveyTextAnswers({
+  tenantId,
+  surveyId,
+  questionId,
+  title,
+}: {
+  tenantId: string;
+  surveyId: string;
+  questionId: string;
+  title: string;
+}) {
+  const [page, setPage] = useState(1);
+  const loader = useCallback(
+    (signal: AbortSignal) =>
+      surveyApi.textAnswers(tenantId, surveyId, questionId, { page, pageSize: 20 }, signal),
+    [tenantId, surveyId, questionId, page],
+  );
+  const answers = useAsyncResource(loader);
+  return (
+    <section className="mt-5 flex flex-col gap-3">
+      <h3 className="text-body font-semibold">Góp ý: {title}</h3>
+      <ResourceView resource={answers} errorCopy={SURVEY_ERRORS}>
+        {(data) => (
+          <PagedList
+            page={data}
+            loading={answers.status === 'loading'}
+            onPage={setPage}
+            empty={{
+              title: 'Chưa có góp ý',
+              description: 'Câu trả lời sẽ xuất hiện khi hội viên tham gia.',
+            }}
+          >
+            {(items) => (
+              <ul className="divide-y divide-border">
+                {items.map((item, index) => (
+                  <li key={index} className="whitespace-pre-wrap py-3 text-body">
+                    {item.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PagedList>
+        )}
+      </ResourceView>
+    </section>
   );
 }
 
@@ -650,9 +738,8 @@ function SurveyForm({ tenantId, survey }: { tenantId: string; survey: SurveyDto 
 
       <Panel title="Đối tượng khảo sát">
         <AudiencePicker
-          tenantId={tenantId}
           legend="Ai được trả lời"
-          types={['ALL_MEMBERS', 'MEMBERSHIP_PACKAGE', 'COMPANY']}
+          types={['ALL_MEMBERS', 'MEMBERSHIP_PACKAGE']}
           value={draft.audiences}
           catalog={catalog.data}
           resolveLabel={(choice) =>

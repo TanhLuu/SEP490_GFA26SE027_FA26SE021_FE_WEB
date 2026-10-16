@@ -1,3 +1,4 @@
+import { AssociationAvailabilityNotice } from '@/features/tenant/components/AssociationAvailabilityNotice';
 import {
   NamedRecordFacts as RecordFacts,
   EntityName,
@@ -12,230 +13,62 @@ import { normalizeError } from '@/core/errors';
 import { useWorkflowResource as useResource } from '@/features/membership/model/useWorkflowResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button } from '@/shared/ui';
+import { Alert } from '@/shared/ui';
 import { NamedRecordForm as RecordForm } from '@/features/directory/components/NamedRecordForm';
-import { RecordPanel, ResourceFeedback, PageControls, ConfirmAction } from '@/shared/ui/RecordView';
-import { EntitySearchPicker, type PickerOption } from '../components/EntitySearchPicker';
-import {
-  ASSOCIATION_DIRECTORY_API,
-  associationPath,
-  companyLookupPath,
-  ownerPath,
-} from '../model/membershipContracts';
+import { RecordPanel, ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
+import { EntitySearchPicker } from '../components/EntitySearchPicker';
+import { ASSOCIATION_DIRECTORY_API, ownerPath } from '../model/membershipContracts';
 
-export function MembershipListPage({
-  kind = 'memberships',
-  association = false,
-  payments = false,
-  offers = false,
-}: {
-  kind?: string;
-  association?: boolean;
-  payments?: boolean;
-  offers?: boolean;
-}) {
-  const { accessContext } = useAuth();
-  const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
-  const navigate = useNavigate();
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState('');
-  const [inviteRequestId, setInviteRequestId] = useState(() => crypto.randomUUID());
-  const [invitee, setInvitee] = useState<PickerOption | null>(null);
-  const base = `${association ? associationPath(scopeId ?? '') : ownerPath(scopeId ?? '')}/${kind}`;
-  const resource = useResource<Row>(scopeId ? base : null, {
-    page,
-    pageSize: 20,
-    ...(association && kind === 'membership-applications' ? { status: status || null } : {}),
-  });
-  const invitations = kind === 'membership-invitations';
+/** `/business/payments`: membership-fee payments start from the business's own memberships. */
+export function MembershipListPage({ payments = false }: { payments?: boolean }) {
   return (
     <div className="w-full max-w-5xl space-y-6">
-      <h1 className="text-h1 font-bold">
-        {invitations
-          ? 'Lời mời hội viên'
-          : kind === 'membership-applications'
-            ? 'Yêu cầu gia nhập'
-            : payments
-              ? 'Thanh toán phí hội viên'
-              : offers
-                ? 'Ưu đãi theo hội viên'
-                : 'Hội viên'}
-      </h1>
+      <h1 className="text-h1 font-bold">{payments ? 'Thanh toán phí hội viên' : 'Hội viên'}</h1>
+      <OwnMemberships payments={payments} />
+    </div>
+  );
+}
+
+/** The business's own association memberships (members tab and payments entry). */
+export function OwnMemberships({ payments = false }: { payments?: boolean }) {
+  const { accessContext } = useAuth();
+  const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
+  const [page, setPage] = useState(1);
+  const resource = useResource<Row>(scopeId ? `${ownerPath(scopeId)}/memberships` : null, {
+    page,
+    pageSize: 20,
+  });
+  return (
+    <div className="space-y-6">
       <ResourceFeedback {...resource} />
-      {!association ? (
-        <nav className="flex flex-wrap gap-3">
-          <Link className="text-primary underline" to="/business/membership-applications/new">
-            Đăng ký hội viên
-          </Link>
-          <Link className="text-primary underline" to="/business/membership-applications">
-            Theo dõi hồ sơ
-          </Link>
-          <Link className="text-primary underline" to="/business/membership-invitations">
-            Lời mời
-          </Link>
-        </nav>
-      ) : null}
-      {association && kind === 'membership-applications' ? (
-        <label>
-          Trạng thái{' '}
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">Tất cả</option>
-            {['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'WITHDRAWN'].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      {invitations && association ? (
-        <RecordPanel title="Mời doanh nghiệp">
-          <EntitySearchPicker
-            label="Tìm doanh nghiệp (tên hoặc email chủ doanh nghiệp)"
-            path={companyLookupPath(scopeId ?? '')}
-            minLength={2}
-            disabled={!resource.writable}
-            pageSize={10}
-            hint="Nhập ít nhất 2 ký tự. Chỉ doanh nghiệp đang hoạt động mới được mời."
-            emptyMessage="Không tìm thấy doanh nghiệp đang hoạt động phù hợp."
-            toOption={(r) => ({ id: text(r, 'companyId'), title: text(r, 'displayName') })}
-            selectedId={invitee?.id}
-            onSelect={(value) => {
-              setInvitee(value);
-              setInviteRequestId(crypto.randomUUID());
-            }}
-          />
-          {invitee ? (
-            <>
-              <p className="mt-4 text-body">
-                Doanh nghiệp được mời: <strong>{invitee.title}</strong>
-              </p>
-              <RecordForm
-                key={invitee.id}
-                fields={[
-                  { key: 'proposedPackageId', label: 'Mã gói đề xuất', kind: 'reference' },
-                  { key: 'expiresAt', label: 'Hết hạn (ISO 8601)', kind: 'instant' },
-                ]}
-                busy={!resource.writable}
-                label="Gửi lời mời"
-                onSave={async (f) => {
-                  const result = await resource.mutate(base, {
-                    ...f,
-                    companyId: invitee.id,
-                    clientRequestId: inviteRequestId,
-                  });
-                  if (result.status === 'success') setInvitee(null);
-                }}
-              />
-            </>
-          ) : null}
-        </RecordPanel>
-      ) : null}
       {resource.data
-        ? rows(resource.data.items).map((item) => {
-            const r = invitations
-              ? {
-                  ...row(item.invitation),
-                  companyName: item.companyName,
-                  proposedPackageName: item.proposedPackageName,
-                }
-              : item;
-            const id = text(
-              r,
-              invitations
-                ? 'invitationId'
-                : kind === 'membership-applications'
-                  ? 'applicationId'
-                  : 'membershipId',
-            );
-            const status = invitations ? text(item, 'effectiveStatus') : text(r, 'status');
+        ? rows(resource.data.items).map((r) => {
+            const id = text(r, 'membershipId');
             return (
-              <RecordPanel
-                key={id}
-                title={
-                  invitations ? (
-                    <>
-                      Lời mời ·{' '}
-                      <EntityName
-                        kind={association ? 'company' : 'tenant'}
-                        id={text(r, association ? 'companyId' : 'tenantId')}
-                        name={association ? text(r, 'companyName') : undefined}
-                      />
-                    </>
-                  ) : (
-                    <EntityName
-                      kind={association ? 'company' : 'tenant'}
-                      id={text(r, association ? 'companyId' : 'tenantId')}
-                      name={association ? text(r, 'companyName') : undefined}
-                    />
-                  )
-                }
-              >
+              <RecordPanel key={id} title={<EntityName kind="tenant" id={text(r, 'tenantId')} />}>
+                <AssociationAvailabilityNotice tenantId={text(r, 'tenantId')} />
                 <RecordFacts
-                  value={{ ...r, status }}
+                  value={r}
                   fields={{
                     tenantId: 'Hiệp hội',
-                    companyId: 'Doanh nghiệp',
                     status: 'Trạng thái',
                     packageId: 'Gói hội viên',
-                    proposedPackageId: 'Gói đề xuất',
-                    expiresAt: 'Hết hạn',
                     startsAt: 'Bắt đầu',
                     endsAt: 'Kết thúc',
                   }}
                 />
-                {!invitations ? (
-                  <Link
-                    className="text-primary underline"
-                    to={`/${association ? 'association' : 'business'}/${payments ? 'payments/membership' : kind}/${id}${offers ? '?section=offers' : ''}`}
-                  >
-                    Chi tiết
-                  </Link>
-                ) : status === 'PENDING' ? (
-                  <div className="mt-4 flex gap-3">
-                    {association ? (
-                      <ConfirmAction
-                        title="Hủy lời mời"
-                        disabled={!resource.writable}
-                        onConfirm={() => void resource.mutate(`${base}/${id}/cancel`, {})}
-                      />
-                    ) : (
-                      <>
-                        <Button
-                          disabled={!resource.writable}
-                          onClick={async () => {
-                            const result = await resource.mutate(`${base}/${id}/accept`, {});
-                            if (result.status === 'success') {
-                              const application = row(
-                                row(row(result.value).application).application,
-                              );
-                              void navigate(
-                                `/business/membership-applications/${application.applicationId}`,
-                              );
-                            }
-                          }}
-                        >
-                          Chấp nhận lời mời và gửi yêu cầu gia nhập
-                        </Button>
-                        <ConfirmAction
-                          title="Từ chối lời mời"
-                          disabled={!resource.writable}
-                          onConfirm={() => void resource.mutate(`${base}/${id}/decline`, {})}
-                        />
-                      </>
-                    )}
-                  </div>
-                ) : null}
+                <Link
+                  className="text-primary underline"
+                  to={`/business/${payments ? 'payments/membership' : 'memberships'}/${id}`}
+                >
+                  Chi tiết
+                </Link>
               </RecordPanel>
             );
           })
         : null}
       {resource.data && rows(resource.data.items).length === 0 ? (
-        <Alert>Chưa có dữ liệu khớp bộ lọc.</Alert>
+        <Alert>Chưa có hội viên.</Alert>
       ) : null}
       {resource.data ? (
         <PageControls
@@ -245,29 +78,6 @@ export function MembershipListPage({
           disabled={resource.loading || resource.busy}
         />
       ) : null}
-    </div>
-  );
-}
-
-export function ApplicationLookupPage() {
-  const navigate = useNavigate();
-  return (
-    <div className="w-full max-w-3xl">
-      <RecordPanel title="Theo dõi yêu cầu gia nhập">
-        <RecordForm
-          fields={[{ key: 'id', label: 'Mã yêu cầu đã nhận', kind: 'reference', required: true }]}
-          label="Mở hồ sơ"
-          onSave={(f) => {
-            void navigate(`/business/membership-applications/${f.id}`);
-          }}
-        />
-        <Link
-          className="mt-4 block text-primary underline"
-          to="/business/membership-applications/new"
-        >
-          Đăng ký hội viên mới
-        </Link>
-      </RecordPanel>
     </div>
   );
 }
@@ -363,7 +173,6 @@ export function ApplicationCreatePage() {
                     description: 'Mô tả',
                     price: 'Giá mỗi kỳ',
                     billingCycle: 'Chu kỳ',
-                    benefits: 'Quyền lợi',
                   }}
                 />
               </RecordPanel>

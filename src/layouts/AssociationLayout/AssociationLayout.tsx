@@ -1,3 +1,6 @@
+import { Link, useLocation } from 'react-router';
+import { MutationAvailabilityProvider } from '@/core/permissions/MutationAvailability';
+import { useAssociationAvailability } from '@/features/tenant/model/useAssociationAvailability';
 import { useAuth } from '@/core/auth';
 import { usePortalTenant } from '@/core/tenantSite';
 import { Alert } from '@/shared/ui';
@@ -27,17 +30,11 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   {
     label: 'Hội viên',
     icon: 'members',
-    items: [
-      { to: '/association/membership-applications', label: 'Hồ sơ gia nhập' },
-      { to: '/association/memberships', label: 'Hội viên' },
-      { to: '/association/membership-invitations', label: 'Lời mời' },
-      { to: '/association/membership-changes', label: 'Yêu cầu thay đổi' },
-      { to: '/association/member-offers', label: 'Ưu đãi hội viên' },
-    ],
+    items: [{ to: '/association/memberships', label: 'Hội viên' }],
   },
   {
-    label: 'Tổ chức',
-    icon: 'platform',
+    label: 'Gói hội viên',
+    icon: 'sparkles',
     items: [{ to: '/association/membership-packages', label: 'Gói hội viên' }],
   },
   {
@@ -55,9 +52,9 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'compass',
     items: [
       { to: '/association/ai-documents', label: 'Tài liệu trợ lý AI' },
-      { to: '/association/insights', label: 'Tổng quan', end: true },
+      { to: '/association/insights', label: 'Tổng quan báo cáo', end: true },
       { to: '/association/insights/engagement', label: 'Điểm hoạt động' },
-      { to: '/association/insights/audit', label: 'Nhật ký kiểm toán' },
+      { to: '/association/insights/audit', label: 'Lịch sử hoạt động' },
     ],
   },
   {
@@ -79,6 +76,13 @@ const NAVIGATION: readonly AreaNavGroup[] = [
 export function AssociationLayout() {
   const { accessContext } = useAuth();
   const tenantId = useTenantId();
+  const availability = useAssociationAvailability(tenantId);
+  const location = useLocation();
+  const suspended = availability.data?.status === 'SUSPENDED';
+  const supportOrAccount =
+    location.pathname.startsWith('/association/support') ||
+    location.pathname === '/account' ||
+    location.pathname.startsWith('/account/');
   const navigation =
     accessContext.status === 'resolved' && accessContext.role === 'CUSTOM'
       ? NAVIGATION.map((group) => ({
@@ -96,8 +100,29 @@ export function AssociationLayout() {
       </Alert>
     ) : null;
   return (
-    <TenantColorScope tenantId={tenantId}>
-      <ApplicationShell areaLabel="Hiệp hội" navigation={navigation} notice={notice} />
-    </TenantColorScope>
+    <MutationAvailabilityProvider blocked={suspended && !supportOrAccount}>
+      <TenantColorScope tenantId={tenantId}>
+        <ApplicationShell
+          areaLabel="Hiệp hội"
+          navigation={navigation}
+          notice={
+            <>
+              {notice}
+              {suspended ? (
+                <Alert tone="warning">
+                  Hiệp hội đang tạm đình chỉ
+                  {availability.data?.reason ? `: ${availability.data.reason}` : ''}. Bạn vẫn xem
+                  được thông tin, hóa đơn và{' '}
+                  <Link className="underline" to="/association/support">
+                    gửi hỗ trợ
+                  </Link>
+                  .
+                </Alert>
+              ) : null}
+            </>
+          }
+        />
+      </TenantColorScope>
+    </MutationAvailabilityProvider>
   );
 }

@@ -112,82 +112,6 @@ it('requires all keys on first save or merchant change', async () => {
   expect(mock.request.mock.calls.some(([, o]) => o?.method === 'PUT')).toBe(false);
 });
 
-it('tests the saved SA merchant without sending keys and shows an honest partial result', async () => {
-  const app = setup(true);
-  await screen.findByRole('button', { name: 'Chỉnh sửa tài khoản' });
-  mock.request.mockImplementation(async (_p, o) =>
-    o?.method === 'POST'
-      ? { connected: true, credentialsVerified: false, checkedAt: '2026-10-13T15:00:00Z' }
-      : { merchantId: 'merchant-a', credentialConfigured: true, version },
-  );
-  await app.user.click(screen.getByRole('button', { name: 'Kiểm tra kết nối PayOS' }));
-  expect(await screen.findByText(/Nhà cung cấp đã phản hồi/)).toBeVisible();
-  const call = mock.request.mock.calls.find(([, o]) => o?.method === 'POST');
-  expect(call).toBeDefined();
-  expect(call?.[0]).toBe(`/billing-payment/api/admin/billing/payment-channels/${id}/merchant/test`);
-  expect(call?.[1]).toMatchObject({
-    authenticated: true,
-    replayOnUnauthorized: false,
-    query: { iamScopeType: 'PLATFORM' },
-    body: { expectedVersion: version },
-  });
-  expect(Object.keys(call?.[1].body)).toEqual(['expectedVersion']);
-  expect(mock.request.mock.calls.some(([, o]) => o?.method === 'PUT')).toBe(false);
-});
-it('AA tests only its tenant and handles authentication failure without altering configuration', async () => {
-  const app = setup(true, tenant);
-  await screen.findByRole('button', { name: 'Chỉnh sửa tài khoản' });
-  mock.request.mockImplementation(async (_p, o) => {
-    if (o?.method === 'POST')
-      throw new AppError({
-        category: 'validation',
-        status: 422,
-        code: 'MERCHANT_TEST_AUTHENTICATION_FAILED',
-      });
-    return { merchantId: 'merchant-a', credentialConfigured: true, version };
-  });
-  await app.user.click(screen.getByRole('button', { name: 'Kiểm tra kết nối PayOS' }));
-  expect(await screen.findByText(/Nhà cung cấp từ chối xác thực/)).toBeVisible();
-  const call = mock.request.mock.calls.find(([, o]) => o?.method === 'POST');
-  expect(call?.[0]).toBe(`/billing-payment/api/billing/payment-channels/${id}/merchant/test`);
-  expect(call?.[1].query).toEqual({ tenantId: tenant, iamScopeType: 'TENANT', iamScopeId: tenant });
-  expect(screen.getByRole('button', { name: 'Chỉnh sửa tài khoản' })).toBeEnabled();
-});
-it('requires save before testing and keeps draft keys untouched', async () => {
-  const app = setup(true);
-  await app.user.click(await screen.findByRole('button', { name: 'Chỉnh sửa tài khoản' }));
-  await app.user.type(screen.getByLabelText(/^API Key/), 'draft-key');
-  expect(screen.getByRole('button', { name: 'Kiểm tra kết nối PayOS' })).toBeDisabled();
-  expect(screen.getByText(/Lưu hoặc hủy thay đổi/)).toBeVisible();
-  expect(screen.getByLabelText(/^API Key/)).toHaveValue('draft-key');
-  expect(mock.request.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(false);
-  await app.user.click(screen.getByRole('button', { name: 'Hủy bỏ' }));
-  expect(screen.getByRole('button', { name: 'Kiểm tra kết nối PayOS' })).toBeEnabled();
-});
-it('disables test until keys have been saved', async () => {
-  setup();
-  await screen.findByRole('button', { name: 'Thiết lập tài khoản' });
-  expect(screen.getByRole('button', { name: 'Kiểm tra kết nối PayOS' })).toBeDisabled();
-});
-it('blocks repeat clicks while the provider test is pending', async () => {
-  const app = setup(true);
-  await screen.findByRole('button', { name: 'Chỉnh sửa tài khoản' });
-  let complete: ((value: unknown) => void) | undefined;
-  mock.request.mockImplementation(async (_p, o) =>
-    o?.method === 'POST'
-      ? new Promise((resolve) => {
-          complete = resolve;
-        })
-      : { merchantId: 'merchant-a', credentialConfigured: true, version },
-  );
-  await app.user.click(screen.getByRole('button', { name: 'Kiểm tra kết nối PayOS' }));
-  expect(screen.getByRole('button', { name: 'Đang kiểm tra kết nối…' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Chỉnh sửa tài khoản' })).toBeDisabled();
-  expect(mock.request.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(1);
-  complete?.({ connected: true, credentialsVerified: true, checkedAt: '2026-10-13T15:00:00Z' });
-  expect(await screen.findByText(/Kết nối và khóa đã được xác minh/)).toBeVisible();
-});
-
 it('shows the webhook registration result returned after saving', async () => {
   const app = setup();
   const saved = '55555555-5555-4555-8555-555555555555';
@@ -207,27 +131,6 @@ it('shows the webhook registration result returned after saving', async () => {
   await app.user.type(screen.getByLabelText(/^Checksum Key/), 'fixture-checksum');
   await app.user.click(screen.getByRole('button', { name: 'Lưu cấu hình tài khoản' }));
   expect(await screen.findByText(/PayOS từ chối đăng ký webhook/)).toBeVisible();
-});
-it('stays silent when no webhook is configured and reports a successful registration', async () => {
-  const app = setup(true);
-  await screen.findByRole('button', { name: 'Chỉnh sửa tài khoản' });
-  let webhookStatus = 'NOT_CONFIGURED';
-  mock.request.mockImplementation(async (_p, o) =>
-    o?.method === 'POST'
-      ? {
-          connected: true,
-          credentialsVerified: true,
-          checkedAt: '2026-10-14T09:00:00Z',
-          webhookStatus,
-        }
-      : { merchantId: 'merchant-a', credentialConfigured: true, version },
-  );
-  await app.user.click(screen.getByRole('button', { name: 'Kiểm tra kết nối PayOS' }));
-  expect(await screen.findByText(/Kết nối và khóa đã được xác minh/)).toBeVisible();
-  expect(screen.queryByText(/webhook/i)).not.toBeInTheDocument();
-  webhookStatus = 'REGISTERED';
-  await app.user.click(screen.getByRole('button', { name: 'Kiểm tra kết nối PayOS' }));
-  expect(await screen.findByText(/Đã đăng ký webhook với PayOS/)).toBeVisible();
 });
 it('never shows a webhook URL or copy control', async () => {
   setup(true);

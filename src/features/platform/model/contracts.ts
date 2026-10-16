@@ -6,11 +6,13 @@
 export type AssociationRegistrationStatus = 'PENDING_CREATION' | 'ESTABLISHED';
 export type BillingPeriod = 'MONTHLY' | 'YEARLY';
 export type CatalogStatus = 'ACTIVE' | 'INACTIVE';
-export type TenantStatus = 'PENDING' | 'PROVISIONING' | 'ACTIVE' | 'CLOSING' | 'CLOSED';
+export type TenantStatus =
+  'PENDING' | 'PROVISIONING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSING' | 'CLOSED';
 export type TenantSubscriptionStatus =
   'PENDING_PAYMENT' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELLED' | 'EXPIRED';
 export type SubscriptionOperation = 'INITIAL' | 'RENEW' | 'CHANGE_PLAN';
-export type SupportRequestStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'CANCELLED';
+export type SupportRequestStatus =
+  'OPEN' | 'IN_PROGRESS' | 'WAITING_FOR_AA' | 'RESOLVED' | 'CLOSED' | 'CANCELLED';
 
 export interface PagedResponse<T> {
   items: T[];
@@ -232,7 +234,6 @@ export interface TenantSubscriptionSummary {
   status: TenantSubscriptionStatus;
   startsAt: string;
   endsAt: string;
-  autoRenew: boolean;
   billingInvoiceId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -243,11 +244,12 @@ export interface TenantProfile {
   displayName: string;
   shortName: string | null;
   description: string | null;
-  websiteUrl: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
   addressText: string | null;
   updatedAt: string;
+  /** Portal address on BizConnect, assigned by Super Admin; read-only for the association. */
+  subdomain: string | null;
 }
 
 export interface TenantBranding {
@@ -264,6 +266,7 @@ export interface TenantStatusHistory {
   toStatus: TenantStatus;
   changedByAccountId: string | null;
   changedAt: string;
+  reason?: string | null;
 }
 
 export interface TenantSummary {
@@ -322,7 +325,6 @@ export interface Subscription {
   status: TenantSubscriptionStatus;
   startsAt: string;
   endsAt: string;
-  autoRenew: boolean;
   billingInvoiceId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -357,9 +359,6 @@ export interface EffectiveFeature {
   tenantEnabled: boolean;
   operationalEnabled: boolean;
   source: string;
-  overrideId: string | null;
-  effectiveFrom: string | null;
-  effectiveTo: string | null;
 }
 
 export interface EffectiveEntitlements {
@@ -376,9 +375,6 @@ export interface EffectiveQuota {
   unit: string;
   limitValue: number;
   source: string;
-  overrideId: string | null;
-  effectiveFrom: string | null;
-  effectiveTo: string | null;
 }
 
 export interface EffectiveQuotas {
@@ -421,7 +417,9 @@ export interface SupportAccessGrant {
 
 export interface SupportRequest {
   supportRequestId: string;
-  tenantId: string;
+  /** Null for a business owner's request to the platform. */
+  tenantId: string | null;
+  requesterCompanyId?: string | null;
   requesterAccountId: string;
   category: string;
   subject: string;
@@ -430,11 +428,18 @@ export interface SupportRequest {
   createdAt: string;
   resolvedAt: string | null;
   accessGrants: SupportAccessGrant[];
+  version: number;
+  resolutionText: string | null;
+  autoCloseAt: string | null;
+  reminderSentAt: string | null;
+  closedAt: string | null;
+  closureReason: 'AA_CONFIRMED' | 'BUSINESS_CONFIRMED' | 'NO_RESPONSE' | null;
 }
 
 export interface SupportRequestListItem {
   supportRequestId: string;
-  tenantId: string;
+  tenantId: string | null;
+  requesterCompanyId?: string | null;
   category: string;
   subject: string;
   status: SupportRequestStatus;
@@ -443,4 +448,3 @@ export interface SupportRequestListItem {
 }
 
 /** Scope codes accepted by `POST …/access-grants` (SupportAccessScopes). */
-export const SUPPORT_ACCESS_SCOPES = ['TENANT_PROFILE_READ', 'TENANT_SUPPORT_DIAGNOSTICS'] as const;

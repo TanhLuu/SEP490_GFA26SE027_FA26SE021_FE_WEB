@@ -1,4 +1,7 @@
+import { RegistrationTimeline } from '../components/RegistrationTimeline';
+import { registrationStatusLabels, registrationDate } from '../model/registrationPresentation';
 import { useState } from 'react';
+import { DocumentViewButton } from '../components/DocumentPreview';
 import { DocumentUpload, DocumentDownload } from '../components/DocumentFiles';
 import { Link, useNavigate, useParams } from 'react-router';
 import { apiRequest } from '@/core/api';
@@ -49,6 +52,13 @@ function MyRegistrationsPanel() {
                 submittedAt: 'Ngày gửi',
                 createdAt: 'Ngày tạo',
               }}
+              renderValue={(key) =>
+                key === 'status'
+                  ? (registrationStatusLabels[text(r, key)] ?? 'Chưa xác định')
+                  : key.endsWith('At')
+                    ? registrationDate(r[key])
+                    : text(r, key)
+              }
             />
             <Link
               className="text-primary underline"
@@ -137,7 +147,6 @@ export function RegistrationQueuePage() {
   });
   return (
     <div className="w-full max-w-5xl space-y-4">
-      <h1 className="text-h1 font-bold">Xét duyệt doanh nghiệp</h1>
       <label>
         Trạng thái{' '}
         <select
@@ -151,7 +160,9 @@ export function RegistrationQueuePage() {
           <option value="">Tất cả</option>
           {['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'NEED_MORE_INFO', 'APPROVED', 'REJECTED'].map(
             (s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {registrationStatusLabels[s]}
+              </option>
             ),
           )}
         </select>
@@ -166,12 +177,20 @@ export function RegistrationQueuePage() {
             {rows(resource.data.items).map((r) => (
               <RecordPanel
                 key={text(r, 'registrationId')}
-                title={`Hồ sơ ${text(r, 'registrationId')}`}
+                title={text(r, 'displayName') || text(r, 'legalName') || 'Hồ sơ doanh nghiệp'}
               >
-                <RecordFacts value={r} fields={{ status: 'Trạng thái', submittedAt: 'Ngày gửi' }} />
+                <RecordFacts
+                  value={r}
+                  fields={{ status: 'Trạng thái', submittedAt: 'Ngày gửi' }}
+                  renderValue={(key) =>
+                    key === 'status'
+                      ? (registrationStatusLabels[text(r, key)] ?? 'Chưa xác định')
+                      : registrationDate(r[key])
+                  }
+                />
                 <Link
                   className="text-primary underline"
-                  to={`/admin/company-registrations/${r.registrationId}`}
+                  to={`/admin/companies/registrations/${r.registrationId}`}
                 >
                   Xem hồ sơ
                 </Link>
@@ -190,8 +209,19 @@ export function RegistrationQueuePage() {
   );
 }
 
-export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
-  const { id = '' } = useParams();
+export function RegistrationDetailPage({
+  admin = false,
+  registrationId,
+  embedded = false,
+  onChanged,
+}: {
+  admin?: boolean;
+  registrationId?: string;
+  embedded?: boolean;
+  onChanged?: () => void;
+}) {
+  const params = useParams();
+  const id = registrationId ?? params.id ?? '';
   const base = `${COMPANY_API}/${admin ? 'admin/' : ''}business-registrations/${id}`;
   const resource = useResource<Row>(base);
   const history = useResource<Row[]>(`${base}/history`);
@@ -209,17 +239,21 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
     });
     if (result.status === 'success') {
       setSuccess(
-        action === 'approve'
-          ? 'Doanh nghiệp đã được duyệt — quyền chủ doanh nghiệp đang chờ IAM xác nhận.'
-          : 'Thao tác đã được ghi nhận.',
+        action === 'approve' ? 'Đã duyệt hồ sơ doanh nghiệp.' : 'Thao tác đã được ghi nhận.',
       );
+      onChanged?.();
       history.reload();
       evidence.reload();
     }
   }
   return (
     <div className="w-full max-w-4xl space-y-6">
-      <h1 className="text-h1 font-bold">Hồ sơ đăng ký doanh nghiệp</h1>
+      {admin && !embedded ? (
+        <Link className="text-primary underline" to="/admin/companies?tab=registrations">
+          Về hồ sơ đăng ký
+        </Link>
+      ) : null}
+      {!embedded ? <h1 className="text-h1 font-bold">Hồ sơ đăng ký doanh nghiệp</h1> : null}
       <ResourceFeedback
         {...resource}
         message={
@@ -231,11 +265,13 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
       {success ? <Alert tone="success">{success}</Alert> : null}
       {reg && company ? (
         <>
-          <RecordPanel title={text(company, 'displayName')}>
-            <RecordFacts
-              value={company}
-              fields={Object.fromEntries(registrationFields.map((f) => [f.key, f.label]))}
-            />
+          <RecordPanel title={embedded ? 'Hồ sơ đăng ký' : text(company, 'displayName')}>
+            {!embedded ? (
+              <RecordFacts
+                value={company}
+                fields={Object.fromEntries(registrationFields.map((f) => [f.key, f.label]))}
+              />
+            ) : null}
             <RecordFacts
               value={reg}
               fields={{
@@ -244,20 +280,18 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
                 submittedAt: 'Ngày gửi',
                 reviewedAt: 'Ngày xét duyệt',
               }}
+              renderValue={(key) =>
+                key === 'status'
+                  ? (registrationStatusLabels[text(reg, key)] ?? text(reg, key))
+                  : key.endsWith('At')
+                    ? registrationDate(reg[key])
+                    : text(reg, key)
+              }
             />
             {!admin && ['NEED_MORE_INFO', 'REJECTED'].includes(text(reg, 'status')) ? (
               <Alert tone="warning" title="Hồ sơ cần bổ sung để xét duyệt lại">
                 Xem lý do xét duyệt và lịch sử bên dưới. Sửa thông tin hoặc bổ sung tài liệu, sau đó
                 chọn Gửi lại trên chính hồ sơ này. Không cần tạo Company hoặc hồ sơ mới.
-              </Alert>
-            ) : null}
-            {reg.status === 'APPROVED' ? (
-              <Alert>
-                Doanh nghiệp đã được duyệt — quyền chủ doanh nghiệp đang chờ. Chỉ quyền IAM xác nhận
-                mới mở khu vực doanh nghiệp.
-                <Link className="block text-primary underline" to="/company-access">
-                  Kiểm tra quyền doanh nghiệp
-                </Link>
               </Alert>
             ) : null}
             {!admin && ['DRAFT', 'NEED_MORE_INFO', 'REJECTED'].includes(text(reg, 'status')) ? (
@@ -321,18 +355,7 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
           </RecordPanel>
           <RecordPanel title="Lịch sử">
             <ResourceFeedback {...history} />
-            {history.data?.map((r, i) => (
-              <RecordFacts
-                key={i}
-                value={r}
-                fields={{
-                  fromStatus: 'Từ',
-                  toStatus: 'Đến',
-                  reason: 'Lý do',
-                  changedAt: 'Thời điểm',
-                }}
-              />
-            ))}
+            <RegistrationTimeline registration={reg} history={history.data ?? []} />
           </RecordPanel>
           <RecordPanel title="Tài liệu minh chứng">
             <ResourceFeedback {...evidence} />
@@ -343,10 +366,17 @@ export function RegistrationDetailPage({ admin = false }: { admin?: boolean }) {
                   value={r}
                   fields={{ fileName: 'Tên tệp', documentType: 'Loại', contentType: 'Định dạng' }}
                 />
-                <DocumentDownload
-                  path={`${base}/documents/${text(r, 'documentId')}/download`}
-                  fileName={text(r, 'fileName')}
-                />
+                {admin ? (
+                  <DocumentViewButton
+                    path={`${base}/documents/${text(r, 'documentId')}/view`}
+                    name={text(r, 'fileName')}
+                  />
+                ) : (
+                  <DocumentDownload
+                    path={`${base}/documents/${text(r, 'documentId')}/download`}
+                    fileName={text(r, 'fileName')}
+                  />
+                )}
               </div>
             ))}
             {!admin && ['DRAFT', 'NEED_MORE_INFO', 'REJECTED'].includes(text(reg, 'status')) ? (

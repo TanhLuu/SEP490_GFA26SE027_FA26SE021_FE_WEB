@@ -32,7 +32,7 @@ function read(store: KeyValueStore, key: string): PaymentAttempt | null {
  * attempt (across a lost response, a reload or the provider round trip) guarantees a retry returns
  * the existing intent instead of creating a second payment.
  */
-export function createPaymentAttempts(store: KeyValueStore = tabSessionStore) {
+function createPaymentAttempts(store: KeyValueStore = tabSessionStore) {
   return {
     current(key: string): PaymentAttempt | null {
       return read(store, key);

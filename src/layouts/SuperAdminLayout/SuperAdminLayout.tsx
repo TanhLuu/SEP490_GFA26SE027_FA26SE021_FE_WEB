@@ -30,10 +30,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   {
     label: 'Doanh nghiệp',
     icon: 'business',
-    items: [
-      { to: '/admin/company-registrations', label: 'Hồ sơ doanh nghiệp' },
-      { to: '/admin/companies', label: 'Doanh nghiệp đã duyệt' },
-    ],
+    items: [{ to: '/admin/companies', label: 'Doanh nghiệp' }],
+  },
+  {
+    label: 'Danh mục hệ thống',
+    icon: 'platform',
+    items: [{ to: '/admin/industries', label: 'Ngành nghề' }],
   },
   {
     label: 'Tài khoản & quyền',
@@ -47,6 +49,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Thông báo',
     icon: 'mail',
     items: [
+      { to: '/admin/notifications/firebase', label: 'Cấu hình Firebase' },
       { to: '/admin/notifications/email', label: 'Cấu hình email' },
       { to: '/admin/notifications/templates', label: 'Mẫu email' },
     ],

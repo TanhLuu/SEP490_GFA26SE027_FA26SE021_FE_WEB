@@ -172,52 +172,54 @@ describe('Association Community management', () => {
     expect(screen.queryByLabelText(/Tên khảo sát/)).not.toBeInTheDocument();
   });
 
-  it('requires a targeted audience and sends only IDs chosen from the package lookup', async () => {
-    server.on(`GET ${ce('/content/categories')}`, () => ({ status: 200, body: page([]) }));
-    let body: Record<string, unknown> | undefined;
-    server.on(`POST ${ce('/articles')}`, (request) => {
-      body = request.body as Record<string, unknown>;
-      return { status: 201, body: { ...(request.body as object), articleId: id, status: 'DRAFT' } };
-    });
-    server.on(`GET ${ce(`/articles/${id}`)}`, () => ({
-      status: 200,
-      body: {
+  it.each(['PUBLIC', 'MEMBERS_ONLY'] as const)(
+    'saves news with only the %s scope and no target lookup',
+    async (visibility) => {
+      server.on(`GET ${ce('/content/categories')}`, () => ({ status: 200, body: page([]) }));
+      let body: Record<string, unknown> | undefined;
+      const article = {
         articleId: id,
         tenantId: tenant,
         category: null,
-        title: 'Tin hạng Vàng',
+        title: 'Tin hiệp hội',
         summary: null,
         body: 'Nội dung',
         status: 'DRAFT',
-        visibility: 'TARGETED',
-        audiences: [
-          { articleAudienceId: option1, audienceType: 'MEMBERSHIP_PACKAGE', audienceId: packageId },
-        ],
+        visibility,
         media: [],
         authorAccountId: id,
         publishedAt: null,
         createdAt: future(-1),
         updatedAt: future(-1),
         version: 1,
-      },
-    }));
-    const { user } = open('/association/community/content/new', admin);
-    await user.type(await screen.findByLabelText(/^Tiêu đề/), 'Tin hạng Vàng');
-    await user.type(screen.getByRole('textbox', { name: /^Nội dung/ }), 'Nội dung');
-    await user.click(screen.getByRole('radio', { name: /Nhóm mục tiêu/ }));
-    await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
-    expect(await screen.findByText(/Chọn ít nhất một đối tượng nhận/)).toBeInTheDocument();
-    expect(server.callsTo(`POST ${ce('/articles')}`)).toHaveLength(0);
-
-    await user.selectOptions(await screen.findByLabelText('Gói hội viên'), 'Hạng Vàng (GOLD)');
-    await user.click(screen.getByRole('button', { name: 'Thêm' }));
-    await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
-    await screen.findByText('Gói hội viên: Hạng Vàng (GOLD)');
-    expect(body?.audiences).toEqual([
-      { audienceType: 'MEMBERSHIP_PACKAGE', audienceId: packageId },
-    ]);
-    expect(body?.visibility).toBe('TARGETED');
-  });
+      };
+      server.on(`POST ${ce('/articles')}`, (request) => {
+        body = request.body as Record<string, unknown>;
+        return { status: 201, body: article };
+      });
+      server.on(`GET ${ce(`/articles/${id}`)}`, () => ({ status: 200, body: article }));
+      const { user } = open('/association/community/content/new', admin);
+      await user.type(await screen.findByLabelText(/^Tiêu đề/), article.title);
+      await user.type(screen.getByRole('textbox', { name: /^Nội dung/ }), article.body);
+      expect(screen.getAllByRole('radio')).toHaveLength(2);
+      expect(screen.queryByRole('radio', { name: /Nhóm mục tiêu/ })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Loại đối tượng')).not.toBeInTheDocument();
+      await user.click(
+        screen.getByRole('radio', {
+          name: visibility === 'PUBLIC' ? /^Công khai/ : /^Trong hiệp hội/,
+        }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+      await screen.findByRole('heading', { level: 1, name: article.title });
+      expect(body?.visibility).toBe(visibility);
+      expect(body).not.toHaveProperty('audiences');
+      expect(
+        server.callsTo(
+          `GET /company-membership/api/association/tenants/${tenant}/membership-packages`,
+        ),
+      ).toHaveLength(0);
+    },
+  );
 
   it('shows Voting as unavailable when Platform has not enabled it (403)', async () => {
     server.on(`GET ${ce('/voting-sessions')}`, () => problem(403, 'FORBIDDEN'));
@@ -321,6 +323,73 @@ describe('AI event planning', () => {
     expect(confirm[0]?.body).toMatchObject({
       event: { title: 'Hội thảo xuất khẩu', visibility: 'MEMBERS_ONLY' },
     });
+  });
+
+  it('opens voting for all active members without a membership-package filter', async () => {
+    const session = {
+      votingSessionId: id,
+      tenantId: tenant,
+      title: 'Biểu quyết mới',
+      status: 'DRAFT',
+      description: null,
+      opensAt: future(-1),
+      closesAt: future(1),
+      resultVisibility: 'INTERNAL_ONLY',
+      decisionRule: 'NONE',
+      thresholdPercent: null,
+      minimumTurnoutPercent: 50,
+      eligibilitySnapshottedAt: null,
+      closedAt: null,
+      publishedAt: null,
+      createdByAccountId: id,
+      createdAt: future(-1),
+      options: [
+        { votingOptionId: option1, optionText: 'Có', sortOrder: 0 },
+        { votingOptionId: option2, optionText: 'Không', sortOrder: 1 },
+      ],
+    };
+    server.on(`GET ${ce(`/voting-sessions/${id}`)}`, () => ({ status: 200, body: session }));
+    server.on(`POST ${ce(`/voting-sessions/${id}/open`)}`, () => ({
+      status: 200,
+      body: { ...session, status: 'OPEN' },
+    }));
+    server.on(`GET ${ce(`/voting-sessions/${id}/results`)}`, () => ({
+      status: 200,
+      body: {
+        votingSessionId: id,
+        totalEligible: 3,
+        totalVotesCast: 1,
+        turnoutPercentage: 100 / 3,
+        options: [],
+        decision: null,
+        minimumTurnoutPercent: 50,
+        requiredVotes: 2,
+        quorumReached: false,
+        recognized: false,
+      },
+    }));
+    server.on(`GET ${ce(`/voting-sessions/${id}/participants`)}`, () => ({
+      status: 200,
+      body: page([
+        { membershipId: packageId, companyName: 'Doanh nghiệp An Bình', hasVoted: true },
+      ]),
+    }));
+    const { user } = open(`/association/community/voting/${id}`, admin);
+    await user.click(await screen.findByRole('button', { name: 'Mở phiên…' }));
+    expect(screen.queryByText('Giới hạn theo gói hội viên')).not.toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Mở phiên và chốt danh sách',
+      }),
+    );
+    expect(await screen.findByText('Doanh nghiệp An Bình')).toBeVisible();
+    expect(
+      await screen.findByText(/Chưa đủ tỷ lệ tham gia; kết quả không được công nhận/),
+    ).toBeVisible();
+    expect(server.callsTo(`POST ${ce(`/voting-sessions/${id}/open`)}`)[0]?.body).toEqual({});
+    const participant = screen.getByText('Doanh nghiệp An Bình').closest('li');
+    if (!participant) throw new Error('Participation row missing');
+    expect(within(participant).getByText('Đã bỏ phiếu')).toBeVisible();
   });
 
   it('explains an AI outage, keeps the request and offers retry', async () => {
@@ -568,4 +637,103 @@ it('applies the selected association colors to Business community and removes th
   expect(document.documentElement.style.length).toBe(0);
   await app.router.navigate('/business/memberships');
   await waitFor(() => expect(scope()).toBeNull());
+});
+
+describe('Survey audience and results hardening', () => {
+  beforeEach(() => setupAdmin());
+
+  it('offers only all members or membership packages', async () => {
+    const { user } = open('/association/community/surveys/new', admin);
+    const selector = await screen.findByLabelText('Loại đối tượng');
+    expect(
+      within(selector)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Tất cả hội viên', 'Gói hội viên']);
+    await user.selectOptions(selector, 'MEMBERSHIP_PACKAGE');
+    expect(screen.queryByLabelText(/Tìm doanh nghiệp/)).not.toBeInTheDocument();
+  });
+
+  it('shows participation rate and paged text feedback without respondent identifiers', async () => {
+    server.on(`GET ${ce(`/surveys/${id}`)}`, () => ({
+      status: 200,
+      body: {
+        surveyId: id,
+        tenantId: tenant,
+        title: 'Đánh giá dịch vụ',
+        description: null,
+        status: 'CLOSED',
+        anonymousResponse: true,
+        opensAt: future(-5),
+        closesAt: future(-1),
+        createdAt: future(-6),
+        audiences: [{ audienceType: 'ALL_MEMBERS', audienceId: null }],
+        questions: [
+          {
+            questionId: option1,
+            questionText: 'Góp ý của hội viên',
+            questionType: 'TEXT',
+            isRequired: true,
+            sortOrder: 0,
+            options: [],
+          },
+        ],
+      },
+    }));
+    server.on(`GET ${ce(`/surveys/${id}/results`)}`, () => ({
+      status: 200,
+      body: {
+        surveyId: id,
+        totalResponses: 2,
+        participatingCompanies: 2,
+        eligibleCompanies: 3,
+        eligibleParticipatingCompanies: 2,
+        participationRate: 66.67,
+        questions: [
+          {
+            questionId: option1,
+            questionText: 'Góp ý của hội viên',
+            questionType: 'TEXT',
+            answeredCount: 2,
+            numericCount: 0,
+            average: null,
+            options: [],
+          },
+        ],
+      },
+    }));
+    server.on(`GET ${ce(`/surveys/${id}/questions/${option1}/text-answers`)}`, () => ({
+      status: 200,
+      body: page([{ text: 'Cần thêm hội thảo thực tế' }]),
+    }));
+    open(`/association/community/surveys/${id}`, admin);
+    expect(await screen.findByText('Cần thêm hội thảo thực tế')).toBeInTheDocument();
+    expect(screen.getByText(/66,7%/)).toBeInTheDocument();
+    expect(screen.queryByText(company)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mở khảo sát' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Survey participation survives page reload', () => {
+  beforeEach(() => setupOwner());
+  it('shows the stored participation instead of another response form', async () => {
+    server.on(`GET ${ce(`/surveys/${id}/participation`)}`, () => ({
+      status: 200,
+      body: {
+        surveyId: id,
+        title: 'Khảo sát',
+        description: null,
+        anonymousResponse: true,
+        opensAt: null,
+        closesAt: future(1),
+        alreadySubmitted: true,
+        questions: [],
+      },
+    }));
+    open(`/business/community/surveys/${id}`, owner);
+    expect(await screen.findByRole('heading', { name: 'Đã gửi câu trả lời' })).toBeInTheDocument();
+    expect(screen.getByText(/Doanh nghiệp đã tham gia khảo sát này/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gửi câu trả lời' })).not.toBeInTheDocument();
+    expect(server.callsTo(`POST ${ce(`/surveys/${id}/responses`)}`)).toHaveLength(0);
+  });
 });

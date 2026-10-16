@@ -22,12 +22,8 @@ export interface PageQuery {
 export const ARTICLE_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
 
-export const ARTICLE_VISIBILITIES = ['PUBLIC', 'MEMBERS_ONLY', 'TARGETED'] as const;
+export const ARTICLE_VISIBILITIES = ['PUBLIC', 'MEMBERS_ONLY'] as const;
 export type ArticleVisibility = (typeof ARTICLE_VISIBILITIES)[number];
-
-/** Article `TARGETED` audience kinds (`ArticleAudience.Create`). */
-export const ARTICLE_AUDIENCE_TYPES = ['MEMBERSHIP_PACKAGE', 'COMPANY', 'ACCOUNT'] as const;
-export type ArticleAudienceType = (typeof ARTICLE_AUDIENCE_TYPES)[number];
 
 export const MEDIA_TYPES = ['IMAGE', 'FILE', 'VIDEO_LINK'] as const;
 export type MediaType = (typeof MEDIA_TYPES)[number];
@@ -46,11 +42,6 @@ export interface CategoryResponse {
   createdAt: string;
 }
 
-export interface AudienceTarget {
-  audienceType: ArticleAudienceType;
-  audienceId: string;
-}
-
 export interface MediaMetadata {
   mediaType: MediaType;
   fileName?: string | null;
@@ -60,24 +51,19 @@ export interface MediaMetadata {
 }
 
 export interface ArticleWriteRequest {
+  bodyFormat?: 'TEXT' | 'MARKDOWN';
+  coverObjectKey?: string | null;
   title: string;
   body: string;
   visibility: ArticleVisibility;
   categoryId?: string | null;
   summary?: string | null;
-  audiences?: AudienceTarget[];
   media?: MediaMetadata[];
 }
 
 export interface ArticleUpdateRequest {
   version: number;
   content: ArticleWriteRequest;
-}
-
-export interface AudienceResponse {
-  articleAudienceId: string;
-  audienceType: ArticleAudienceType;
-  audienceId: string;
 }
 
 export interface MediaResponse {
@@ -90,6 +76,8 @@ export interface MediaResponse {
 }
 
 export interface ArticleResponse {
+  bodyFormat?: 'TEXT' | 'MARKDOWN';
+  coverObjectKey?: string | null;
   articleId: string;
   tenantId: string;
   category: CategoryResponse | null;
@@ -98,7 +86,6 @@ export interface ArticleResponse {
   body: string;
   status: ArticleStatus;
   visibility: ArticleVisibility;
-  audiences: AudienceResponse[];
   media: MediaResponse[];
   authorAccountId: string;
   publishedAt: string | null;
@@ -123,6 +110,7 @@ export interface ArticleSummary {
 
 /** `ContentQuery` (management list and consumer feed; the feed accepts PUBLISHED only). */
 export interface ContentQuery extends PageQuery {
+  search?: string;
   status?: ArticleStatus;
   visibility?: ArticleVisibility;
   categoryId?: string;
@@ -132,7 +120,7 @@ export interface ContentQuery extends PageQuery {
 
 // ── Surveys ──────────────────────────────────────────────────────────────────────────────
 
-export const SURVEY_STATUSES = ['DRAFT', 'OPEN', 'CLOSED', 'CANCELLED'] as const;
+export const SURVEY_STATUSES = ['DRAFT', 'SCHEDULED', 'OPEN', 'CLOSED', 'CANCELLED'] as const;
 export type SurveyStatus = (typeof SURVEY_STATUSES)[number];
 
 export const SURVEY_QUESTION_TYPES = [
@@ -145,7 +133,7 @@ export const SURVEY_QUESTION_TYPES = [
 export type SurveyQuestionType = (typeof SURVEY_QUESTION_TYPES)[number];
 
 /** Survey audiences (`SurveyAudience.Create`): ALL_MEMBERS carries no ID and must be alone. */
-export const SURVEY_AUDIENCE_TYPES = ['ALL_MEMBERS', 'MEMBERSHIP_PACKAGE', 'COMPANY'] as const;
+export const SURVEY_AUDIENCE_TYPES = ['ALL_MEMBERS', 'MEMBERSHIP_PACKAGE'] as const;
 export type SurveyAudienceType = (typeof SURVEY_AUDIENCE_TYPES)[number];
 
 export interface SurveyAudienceInput {
@@ -207,6 +195,7 @@ export interface SurveyDto {
 }
 
 export interface SurveySummary {
+  alreadySubmitted?: boolean;
   surveyId: string;
   tenantId: string;
   title: string;
@@ -219,6 +208,7 @@ export interface SurveySummary {
 
 /** Participant view of an OPEN survey (`GET surveys/{id}/participation`). */
 export interface SurveyParticipationDto {
+  alreadySubmitted?: boolean;
   surveyId: string;
   title: string;
   description: string | null;
@@ -236,8 +226,9 @@ export interface SurveyAnswerInput {
 }
 
 export interface SurveySubmissionReceipt {
-  responseId: string;
-  submittedAt: string;
+  alreadySubmitted?: boolean;
+  responseId: string | null;
+  submittedAt: string | null;
 }
 
 export interface SurveyOptionResult {
@@ -257,7 +248,15 @@ export interface SurveyQuestionResult {
   options: SurveyOptionResult[];
 }
 
+export interface SurveyTextAnswer {
+  text: string;
+}
+
 export interface SurveyResults {
+  participatingCompanies?: number | null;
+  eligibleCompanies?: number | null;
+  eligibleParticipatingCompanies?: number | null;
+  participationRate?: number | null;
   surveyId: string;
   totalResponses: number;
   questions: SurveyQuestionResult[];
@@ -293,12 +292,16 @@ export interface VotingWriteRequest {
   decisionRule: DecisionRule;
   /** Only for SUPERMAJORITY_PERCENT: > 0, ≤ 100, at most two decimals. Otherwise null. */
   thresholdPercent?: number | null;
+  minimumTurnoutPercent?: number | null;
   options: VotingOptionInput[];
 }
 
-/** Eligibility criteria snapshotted when the session opens; an empty list means no package filter. */
-export interface VotingEligibilityRequest {
-  membershipPackageIds: string[];
+/** All active, unexpired members are snapshotted by the service. */
+export type VotingEligibilityRequest = Record<string, never>;
+export interface VotingParticipant {
+  membershipId: string;
+  companyName: string;
+  hasVoted: boolean;
 }
 
 export interface VotingOptionDto {
@@ -318,6 +321,7 @@ export interface VotingDto {
   resultVisibility: ResultVisibility;
   decisionRule: DecisionRule;
   thresholdPercent: number | null;
+  minimumTurnoutPercent?: number | null;
   eligibilitySnapshottedAt: string | null;
   closedAt: string | null;
   publishedAt: string | null;
@@ -369,6 +373,10 @@ export interface VotingResults {
   totalEligible: number;
   totalVotesCast: number;
   turnoutPercentage: number;
+  minimumTurnoutPercent?: number | null;
+  requiredVotes?: number;
+  quorumReached?: boolean;
+  recognized?: boolean;
   options: VotingOptionResult[];
   decision: VotingDecision | null;
 }

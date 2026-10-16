@@ -11,7 +11,6 @@ export interface TenantSite {
   primaryColor: string | null;
   secondaryColor: string | null;
   description?: string | null;
-  websiteUrl?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
   addressText?: string | null;
@@ -59,6 +58,22 @@ export function portalUrls(
 ): string[] {
   const { protocol, port } = window.location;
   return baseDomains.map((base) => `${protocol}//${subdomain}.${base}${port ? `:${port}` : ''}`);
+}
+
+/** Home of the signed-in association; keep the current configured base domain when possible. */
+export function tenantHomeHref(
+  subdomain: string | null | undefined,
+  baseDomains: readonly string[] = appConfig.tenantBaseDomains,
+  location: Pick<Location, 'hostname' | 'protocol' | 'port' | 'origin'> = window.location,
+): string {
+  const hostname = location.hostname.toLowerCase().replace(/\.$/, '');
+  const base =
+    baseDomains.find((domain) => hostname === domain || subdomainOf(hostname, [domain])) ??
+    baseDomains[0];
+  if (!base) return '/';
+  const host = subdomain && DNS_LABEL.test(subdomain) ? `${subdomain}.${base}` : base;
+  const href = `${location.protocol}//${host}${location.port ? `:${location.port}` : ''}/`;
+  return new URL(href).origin === location.origin ? '/' : href;
 }
 
 export function fetchTenantSite(subdomain: string, signal?: AbortSignal): Promise<TenantSite> {

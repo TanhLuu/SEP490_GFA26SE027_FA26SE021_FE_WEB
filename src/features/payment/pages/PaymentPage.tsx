@@ -2,6 +2,7 @@ import { NamedRecordFacts as RecordFacts } from '@/features/directory/components
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
+import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
 import { Alert, Button } from '@/shared/ui';
 import { row, text } from '@/shared/types/records';
 import { RecordPanel, PageControls } from '@/shared/ui/RecordView';
@@ -24,6 +25,8 @@ export function PaymentPage() {
     accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '',
   );
   const state = useSyncExternalStore(experience.subscribe, experience.getSnapshot);
+  // No new payment while the platform has suspended the company; checking an earlier one stays possible.
+  const { suspended } = useCompanyStanding();
   useEffect(() => {
     void experience.reload();
     const reload = () => {
@@ -53,7 +56,21 @@ export function PaymentPage() {
         backend.
       </Alert>
       {state.error ? (
-        <Alert tone="danger">{state.error.message} Tải lại trạng thái trước khi tiếp tục.</Alert>
+        <Alert tone="danger">
+          {state.error.code === 'PAYER_ON_HOLD'
+            ? 'Doanh nghiệp đang bị quản trị nền tảng đình chỉ nên chưa thể bắt đầu thanh toán mới.'
+            : state.error.code === 'TENANT_ON_HOLD'
+              ? 'Hiệp hội đang tạm đình chỉ nên chưa thể bắt đầu thanh toán mới.'
+              : state.error.code === 'PAYMENT_ACTIVITY_UNAVAILABLE'
+                ? 'Chưa kiểm tra được trạng thái hoạt động. Vui lòng thử lại sau.'
+                : `${state.error.message} Tải lại trạng thái trước khi tiếp tục.`}
+        </Alert>
+      ) : null}
+      {suspended ? (
+        <Alert tone="warning">
+          Doanh nghiệp đang bị đình chỉ nên chưa thể bắt đầu thanh toán mới. Khoản đã thanh toán
+          trước đó vẫn được ghi nhận và gói sẽ được kích hoạt khi doanh nghiệp được khôi phục.
+        </Alert>
       ) : null}
       {state.busy ? <p role="status">Đang kiểm tra…</p> : null}
       <Button disabled={state.busy} onClick={() => void experience.reload(state.page)}>
@@ -78,7 +95,8 @@ export function PaymentPage() {
           ) : null}
           {state.member.status === 'PENDING_FEE' &&
           state.member.billingInvoiceId &&
-          !state.attempt ? (
+          !state.attempt &&
+          !suspended ? (
             <Button disabled={state.busy || !!state.error} onClick={() => void experience.launch()}>
               Bắt đầu thanh toán
             </Button>
@@ -96,7 +114,10 @@ export function PaymentPage() {
               <Alert>
                 Chưa nhận được kết quả. Khôi phục dùng cùng mã yêu cầu để tránh tạo giao dịch mới.
               </Alert>
-              <Button disabled={state.busy} onClick={() => void experience.launch(true)}>
+              <Button
+                disabled={state.busy || suspended}
+                onClick={() => void experience.launch(true)}
+              >
                 Khôi phục cùng yêu cầu
               </Button>
             </>
@@ -105,7 +126,7 @@ export function PaymentPage() {
               Kiểm tra với nhà cung cấp
             </Button>
           )}
-          {payUrl ? (
+          {payUrl && !suspended ? (
             <a className="my-4 block text-primary underline" href={payUrl} rel="noreferrer">
               Mở trang thanh toán của nhà cung cấp
             </a>

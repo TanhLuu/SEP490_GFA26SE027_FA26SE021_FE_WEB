@@ -8,7 +8,7 @@ vi.mock('@/core/api', () => ({
 }));
 
 import { parseBaseDomains } from '@/app/config/env';
-import { subdomainOf, TenantSiteProvider, useTenantSite } from '@/core/tenantSite';
+import { subdomainOf, tenantHomeHref, TenantSiteProvider, useTenantSite } from '@/core/tenantSite';
 
 afterEach(() => mock.request.mockReset());
 
@@ -18,6 +18,32 @@ function Probe() {
 }
 
 describe('association portals', () => {
+  it('returns the signed-in association home on the current configured base, scheme and port', () => {
+    const local = new URL('http://localhost:5173/association');
+    expect(tenantHomeHref('hoabinh', ['localhost'], local)).toBe('http://hoabinh.localhost:5173/');
+    expect(tenantHomeHref('hoabinh', ['localhost'], new URL('http://hoabinh.localhost:5173'))).toBe(
+      '/',
+    );
+    expect(tenantHomeHref('hoabinh', ['localhost'], new URL('http://other.localhost:5173'))).toBe(
+      'http://hoabinh.localhost:5173/',
+    );
+    expect(
+      tenantHomeHref(
+        'hoabinh',
+        ['localhost', 'bizconnect.vn'],
+        new URL('https://other.bizconnect.vn'),
+      ),
+    ).toBe('https://hoabinh.bizconnect.vn/');
+  });
+
+  it('uses the general home for a missing or invalid portal label and respects disabled portals', () => {
+    const location = new URL('https://other.bizconnect.vn/association');
+    for (const label of [null, undefined, '', '//evil.example', 'bad.label']) {
+      expect(tenantHomeHref(label, ['bizconnect.vn'], location)).toBe('https://bizconnect.vn/');
+    }
+    expect(tenantHomeHref('hoabinh', [], location)).toBe('/');
+  });
+
   it('parses configured base domains', () => {
     expect(parseBaseDomains(' Localhost, .bizconnect.vn. ,, ')).toEqual([
       'localhost',

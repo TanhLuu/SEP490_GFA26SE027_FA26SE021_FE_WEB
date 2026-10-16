@@ -13,20 +13,11 @@ export interface Citation {
   excerpt: string;
   score: number;
   sourceVersion: string;
-  category?: string | null;
-}
-export interface KnowledgeCategory {
-  code: string;
-  name: string;
-  status: string;
-  displayOrder: number;
-  version: number;
 }
 export interface KnowledgeDocument {
   documentId: string;
   tenantId: string;
   title: string;
-  category: string;
   originalFileName: string;
   status: string;
   characterCount: number;

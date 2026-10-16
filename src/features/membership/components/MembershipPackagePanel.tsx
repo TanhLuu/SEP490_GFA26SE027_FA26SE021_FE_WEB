@@ -6,6 +6,7 @@ import { row, rows, text, type Row } from '@/shared/types/records';
 import { Alert, Button } from '@/shared/ui';
 import { RecordPanel, RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
 import { PackageBenefitPreview } from './MembershipBenefitUsage';
+import { PackagePromotionNote, PurchaseDiscountNote } from './PackagePromotionNote';
 import { benefitApi, type BenefitDefinition, type BenefitLimit } from '../model/benefitContracts';
 
 export function MembershipPackagePanel({
@@ -74,12 +75,15 @@ export function MembershipPackagePanel({
                   description: 'Mô tả',
                   price: 'Giá mỗi kỳ',
                   billingCycle: 'Chu kỳ',
-                  benefits: 'Quyền lợi',
                 }}
               />
               <PackageBenefitPreview
                 limits={(offer.benefitLimits ?? []) as BenefitLimit[]}
                 definitions={definitions.data ?? []}
+              />
+              <PackagePromotionNote
+                pkg={offer}
+                renewal={membership.packageId === offer.packageId && Boolean(membership.endsAt)}
               />
               <Button
                 disabled={
@@ -109,8 +113,9 @@ export function MembershipPackagePanel({
             </h3>
             <RecordFacts
               value={offer}
-              fields={{ price: 'Giá đã chọn', billingCycle: 'Chu kỳ', benefits: 'Quyền lợi' }}
+              fields={{ description: 'Mô tả', price: 'Giá đã chọn', billingCycle: 'Chu kỳ' }}
             />
+            <PurchaseDiscountNote term={term} price={Number(offer.price)} />
             <RecordFacts
               value={term}
               fields={{

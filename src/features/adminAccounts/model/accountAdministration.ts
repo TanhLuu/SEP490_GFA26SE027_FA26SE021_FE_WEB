@@ -13,6 +13,10 @@ export interface AdminAccount {
   lastSuccessfulLoginAt: string | null;
   mfaEnabled: boolean;
   activeSessionCount: number;
+  /** Reason given by the administrator who last changed the status; null for self-service changes. */
+  statusReason?: string | null;
+  statusChangedAt?: string | null;
+  statusChangedByName?: string | null;
 }
 export interface AdminAccountDetail {
   account: AdminAccount;
@@ -21,6 +25,8 @@ export interface AdminAccountDetail {
   lastFailedLoginAt: string | null;
   lastMfaFailureAt: string | null;
   effectiveSystemRoles: string[];
+  /** Associations this account administers alone; locking it leaves them without an administrator. */
+  soleAdministratorOfTenants?: string[];
 }
 export type AccountAction = 'suspend' | 'reactivate' | 'deactivate';
 export function accountActions(account: AdminAccount, actorId: string): AccountAction[] {

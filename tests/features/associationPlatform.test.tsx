@@ -509,7 +509,6 @@ describe('Expired subscription recovery', () => {
       startsAt: '2025-01-01T00:00:00Z',
       endsAt: '2025-02-01T00:00:00Z',
       operation: 'INITIAL',
-      autoRenew: false,
       billingInvoiceId: null,
       cancelAtPeriodEnd: false,
       cancellationReason: null,
@@ -932,4 +931,57 @@ describe('Consistent pending administrator sidebar', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/association-registration'));
     expect(await screen.findByText('Chưa có gói đang mở đăng ký')).toBeInTheDocument();
   });
+});
+
+describe('temporary association suspension', () => {
+  it.each(['ACTIVE', 'SUSPENDED'] as const)(
+    'requires a reason and current version for %s',
+    async (initial) => {
+      let status = initial;
+      const action = initial === 'ACTIVE' ? 'suspend' : 'restore';
+      const label = initial === 'ACTIVE' ? 'Tạm đình chỉ hiệp hội' : 'Khôi phục hoạt động';
+      const { user, server } = start(
+        `/admin/tenants/${TENANT_ID}`,
+        {
+          [`GET ${P}/api/admin/tenants/${TENANT_ID}`]: () => ({
+            status: 200,
+            body: tenantDetail({ status }),
+          }),
+          [`GET ${P}/api/admin/tenants/${TENANT_ID}/subscriptions`]: () => ({
+            status: 200,
+            body: { items: [], page: 1, totalPages: 0 },
+          }),
+          ['GET /billing-payment/api/billing/invoices']: () => ({
+            status: 200,
+            body: { items: [], pageNumber: 1, total: 0 },
+          }),
+          [`POST ${P}/api/admin/tenants/${TENANT_ID}/${action}`]: () => {
+            status = initial === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+            return { status: 200, body: { tenantId: TENANT_ID, status } };
+          },
+        },
+        SUPER_ADMIN,
+      );
+      await user.click(await screen.findByRole('button', { name: label }));
+      const dialog = await screen.findByRole('dialog');
+      const confirm = within(dialog).getByRole('button', { name: label });
+      expect(confirm).toBeDisabled();
+      await user.type(within(dialog).getByRole('textbox'), 'Đã kiểm tra và ghi nhận lý do');
+      await user.click(confirm);
+      await waitFor(() =>
+        expect(server.callsTo(`POST ${P}/api/admin/tenants/${TENANT_ID}/${action}`)).toHaveLength(
+          1,
+        ),
+      );
+      expect(server.callsTo(`POST ${P}/api/admin/tenants/${TENANT_ID}/${action}`)[0]?.body).toEqual(
+        {
+          version: tenantDetail().version,
+          reason: 'Đã kiểm tra và ghi nhận lý do',
+        },
+      );
+      expect(server.callsTo(`POST ${P}/api/admin/tenants/${TENANT_ID}/start-closing`)).toHaveLength(
+        0,
+      );
+    },
+  );
 });

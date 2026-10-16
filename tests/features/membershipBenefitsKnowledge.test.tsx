@@ -32,7 +32,7 @@ const definition = {
 beforeEach(() => {
   mock.request.mockReset();
 });
-it('loads categories and upload limits from API and retains form after upload failure', async () => {
+it('uploads with only a title and a file, loads limits from API and retains the form after failure', async () => {
   const user = userEvent.setup();
   let fail = true;
   mock.request.mockImplementation(
@@ -43,8 +43,6 @@ it('loads categories and upload limits from API and retains form after upload fa
       }
       if (path.endsWith('/limits'))
         return { maxFileBytes: 4096, maxDocumentsPerTenant: 3, allowedFileTypes: ['.txt'] };
-      if (path.endsWith('/knowledge-document-categories'))
-        return [{ code: 'CUSTOM', name: 'Loại tài liệu từ API', status: 'ACTIVE', version: 0 }];
       if (path.endsWith('/ai-policy'))
         return {
           disclaimer: 'Thông báo từ DB',
@@ -58,7 +56,7 @@ it('loads categories and upload limits from API and retains form after upload fa
   render(<KnowledgeDocumentsPage />);
   await user.click(await screen.findByRole('button', { name: 'Tải tài liệu lên' }));
   await user.type(screen.getByLabelText('Tên tài liệu'), 'Quy chế hiệp hội');
-  await user.selectOptions(screen.getByLabelText('Loại tài liệu'), 'CUSTOM');
+  expect(screen.queryByLabelText('Loại tài liệu')).not.toBeInTheDocument();
   await user.upload(
     screen.getByLabelText('File tài liệu'),
     new File(['evidence'], 'guide.txt', { type: 'text/plain' }),
@@ -73,7 +71,7 @@ it('loads categories and upload limits from API and retains form after upload fa
   expect(screen.getByLabelText('Tên tài liệu')).toHaveValue('Quy chế hiệp hội');
   const call = mock.request.mock.calls.find(([, options]) => options?.method === 'POST');
   expect(call?.[1].body).toBeInstanceOf(FormData);
-  expect(call?.[1].body.get('category')).toBe('CUSTOM');
+  expect([...(call?.[1].body as FormData).keys()].sort()).toEqual(['file', 'title']);
   expect(call?.[1].query).toEqual({ tenantId: 'tenant' });
   fail = false;
 });
@@ -92,7 +90,6 @@ it('shows the API page budget and offers only replacement once the document limi
           documentId: 'document',
           tenantId: 'tenant',
           title: 'Quy chế',
-          category: 'CUSTOM',
           originalFileName: 'quy-che.docx',
           status: 'ACTIVE',
           characterCount: 12000,

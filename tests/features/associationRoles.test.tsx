@@ -87,9 +87,8 @@ it('AA creates a role with its permissions in a popup and follows its associatio
   await user.click(open);
   const dialog = screen.getByRole('dialog');
   await user.type(within(dialog).getByLabelText(/Tên vai trò/), role.name);
-  expect(within(dialog).getByLabelText(/Mã vai trò/)).toHaveValue('NHAN_SU_SU_KIEN');
-  await user.clear(within(dialog).getByLabelText(/Mã vai trò/));
-  await user.type(within(dialog).getByLabelText(/Mã vai trò/), role.code);
+  // IAM derives the role code from the name; the administrator never types it.
+  expect(within(dialog).queryByLabelText(/Mã vai trò/)).not.toBeInTheDocument();
   await user.click(await within(dialog).findByRole('checkbox', { name: /Đọc sự kiện/ }));
   await user.click(within(dialog).getByRole('button', { name: 'Tạo vai trò' }));
   expect(await screen.findByRole('link', { name: role.name })).toHaveAttribute(
@@ -97,7 +96,6 @@ it('AA creates a role with its permissions in a popup and follows its associatio
     `/association/access/roles/${id}`,
   );
   expect(server.callsTo('POST /iam/api/roles')[0]?.body).toEqual({
-    code: role.code,
     name: role.name,
     description: null,
     ownerScopeType: 'TENANT',
@@ -107,8 +105,20 @@ it('AA creates a role with its permissions in a popup and follows its associatio
     permissionCodes: [permission.code],
     version: role.version,
   });
+  const reloads = screen.getAllByRole('button', { name: /^Tải lại/ });
+  expect(reloads).toHaveLength(1);
+  const roleReads = server.callsTo('GET /iam/api/roles').length;
+  const authorityReads = server.callsTo('GET /iam/api/accounts/me/permissions').length;
+  await user.click(screen.getByRole('button', { name: /^Tải lại/ }));
+  await waitFor(() =>
+    expect(server.callsTo('GET /iam/api/roles').length).toBeGreaterThan(roleReads),
+  );
+  expect(server.callsTo('GET /iam/api/accounts/me/permissions').length).toBeGreaterThan(
+    authorityReads,
+  );
+  expect(screen.getAllByRole('button', { name: /^Tải lại/ })).toHaveLength(1);
   await user.click(screen.getByRole('link', { name: role.name }));
-  expect(await screen.findByText('Sửa CUSTOM role')).toBeInTheDocument();
+  expect(await screen.findByText('Sửa thông tin vai trò')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Vai trò' })).toHaveAttribute(
     'href',
     '/association/access/roles',
@@ -144,10 +154,10 @@ it('AA edits metadata, status and permissions through the existing versioned IAM
   await user.type(name, 'Nhân sự mới');
   await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
   await waitFor(() => expect(screen.getByLabelText(/Tên vai trò/)).toHaveValue('Nhân sự mới'));
-  await confirm(user, 'Ngừng CUSTOM role');
-  await screen.findByRole('button', { name: 'Kích hoạt CUSTOM role' });
-  await confirm(user, 'Kích hoạt CUSTOM role');
-  await screen.findByRole('button', { name: 'Ngừng CUSTOM role' });
+  await confirm(user, 'Ngừng sử dụng vai trò');
+  await screen.findByRole('button', { name: 'Sử dụng lại vai trò' });
+  await confirm(user, 'Sử dụng lại vai trò');
+  await screen.findByRole('button', { name: 'Ngừng sử dụng vai trò' });
   await user.click(screen.getByRole('checkbox', { name: /Đọc sự kiện/ }));
   await confirm(user, 'Lưu bộ quyền');
   await waitFor(() =>
@@ -173,7 +183,7 @@ it('does not expose an editor for another tenant even if a detail response is re
   expect(
     await screen.findByText('Vai trò không thuộc khu vực quản trị hiện tại.'),
   ).toBeInTheDocument();
-  expect(screen.queryByText('Sửa CUSTOM role')).not.toBeInTheDocument();
+  expect(screen.queryByText('Sửa thông tin vai trò')).not.toBeInTheDocument();
   expect(
     server.requests.filter((r) => r.method !== 'GET' && r.path.includes('/roles')),
   ).toHaveLength(0);

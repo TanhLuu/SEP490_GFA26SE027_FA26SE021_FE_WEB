@@ -208,9 +208,10 @@ export function EventForm<T>({
       setFailure(communityErrorMessage(outcome.error, errorCopy));
   }
 
-  const visibilityOptions = (['MEMBERS_ONLY', 'PUBLIC'] as EventVisibility[])
-    .concat(draft.visibility === 'TARGETED' ? ['TARGETED'] : [])
-    .map((value) => ({ value, label: EVENT_VISIBILITY_LABELS[value] }));
+  const visibilityOptions = (['MEMBERS_ONLY', 'PUBLIC'] as EventVisibility[]).map((value) => ({
+    value,
+    label: EVENT_VISIBILITY_LABELS[value],
+  }));
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
@@ -235,20 +236,18 @@ export function EventForm<T>({
             value={draft.visibility}
             options={visibilityOptions}
             hint={
-              draft.visibility === 'TARGETED'
-                ? 'Sự kiện nhóm mục tiêu chưa thể công bố vì hệ thống chưa hỗ trợ chọn đối tượng cho sự kiện.'
-                : draft.visibility === 'PUBLIC'
-                  ? 'Sự kiện công khai hiện trên trang giới thiệu của hiệp hội.'
-                  : `Chỉ hội viên thấy. Chọn “${EVENT_VISIBILITY_LABELS.PUBLIC}” để hiện trên trang giới thiệu của hiệp hội.`
+              draft.visibility === 'PUBLIC'
+                ? 'Sự kiện công khai hiện trên trang giới thiệu của hiệp hội.'
+                : `Chỉ hội viên thấy. Chọn “${EVENT_VISIBILITY_LABELS.PUBLIC}” để hiện trên trang giới thiệu của hiệp hội.`
             }
             onChange={(event) => set('visibility', event.target.value as EventVisibility)}
           />
           <TextField
-            label="Sức chứa"
+            label="Sức chứa (người)"
             inputMode="numeric"
             value={draft.capacity}
             error={errors.capacity}
-            hint="Để trống nếu không giới hạn. Khi đủ chỗ, đăng ký mới vào danh sách chờ."
+            hint="Mỗi tài khoản đăng ký một người, một chỗ. Để trống nếu không giới hạn; đủ chỗ sẽ vào danh sách chờ theo thứ tự đăng ký."
             onChange={(event) => set('capacity', event.target.value)}
           />
         </div>

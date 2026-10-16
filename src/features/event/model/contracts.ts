@@ -14,7 +14,7 @@ export const EVENT_STATUSES = [
 ] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
-export const EVENT_VISIBILITIES = ['MEMBERS_ONLY', 'PUBLIC', 'TARGETED'] as const;
+export const EVENT_VISIBILITIES = ['MEMBERS_ONLY', 'PUBLIC'] as const;
 export type EventVisibility = (typeof EVENT_VISIBILITIES)[number];
 
 /** `Event.Transition` operations, exposed as `POST events/{id}/{command}` with `{ version }`. */
@@ -98,12 +98,15 @@ export interface EventSummary {
 export interface EventRegistrationDto {
   registrationId: string;
   eventId: string;
+  companyName?: string | null;
+  accountName?: string | null;
   accountId: string;
   companyId: string;
   membershipId: string | null;
   status: RegistrationStatus;
   registeredAt: string;
   cancelledAt: string | null;
+  holdExpiresAt?: string | null;
   billingInvoiceId: string | null;
   version: number;
 }
@@ -140,6 +143,8 @@ export interface AttendanceDto {
 
 export interface RegistrationCheckInDto {
   registrationId: string;
+  companyName?: string | null;
+  accountName?: string | null;
   accountId: string;
   companyId: string;
   registrationStatus: RegistrationStatus;

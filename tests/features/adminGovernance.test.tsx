@@ -99,7 +99,7 @@ describe('Critical admin governance workflows', () => {
     ).toBeInTheDocument();
     expect(server.callsTo('GET /iam/api/admin/accounts')).toHaveLength(0);
   });
-  it('sends exact account version without a reason, reloads a 409, and never retries the mutation', async () => {
+  it('sends the reason with the exact account version, reloads a 409, and never retries the mutation', async () => {
     let reads = 0;
     const { user, server } = admin(`/admin/accounts/${id}`, {
       [`GET /iam/api/admin/accounts/${id}`]: () => ({
@@ -116,10 +116,12 @@ describe('Critical admin governance workflows', () => {
     expect(screen.getByRole('button', { name: 'Vô hiệu hóa' })).toHaveClass('bg-danger');
     expect(screen.queryByRole('button', { name: /Tạm ngưng target@/ })).not.toBeInTheDocument();
     await user.click(suspend);
-    expect(screen.queryByLabelText(/Lý do/)).not.toBeInTheDocument();
+    expect(confirmationButton('Tạm ngưng')).toBeDisabled();
+    await user.type(screen.getByLabelText(/Lý do/), 'Lộ mật khẩu');
     await user.click(confirmationButton('Tạm ngưng'));
     await waitFor(() => expect(reads).toBeGreaterThan(1));
     expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/suspend`)[0]?.body).toEqual({
+      reason: 'Lộ mật khẩu',
       version: 7,
     });
     expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/suspend`)).toHaveLength(1);
@@ -135,7 +137,12 @@ describe('Critical admin governance workflows', () => {
           status: 200,
           body: {
             ...detail,
-            account: { ...detail.account, status: restored ? 'ACTIVE' : 'DEACTIVATED' },
+            account: {
+              ...detail.account,
+              status: restored ? 'ACTIVE' : 'DEACTIVATED',
+              statusReason: restored ? 'Đã xác minh chủ tài khoản' : null,
+              statusChangedByName: restored ? 'Quản trị viên' : null,
+            },
           },
         };
       },
@@ -146,15 +153,18 @@ describe('Critical admin governance workflows', () => {
     });
     await user.click(await screen.findByRole('button', { name: 'Kích hoạt lại' }));
     expect(screen.getByText(/Thao tác áp dụng cho target@example.com/)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Lý do/)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Lý do/), 'Đã xác minh chủ tài khoản');
     await user.click(confirmationButton('Kích hoạt lại'));
     expect(await screen.findByRole('button', { name: 'Tạm ngưng' })).toBeInTheDocument();
+    expect(screen.getByText('Đã xác minh chủ tài khoản')).toBeInTheDocument();
+    expect(screen.getByText('Quản trị viên')).toBeInTheDocument();
     expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/reactivate`)).toHaveLength(1);
     expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/reactivate`)[0]?.body).toEqual({
+      reason: 'Đã xác minh chủ tài khoản',
       version: 7,
     });
   });
-  it('deactivates an account with version only and no reason input', async () => {
+  it('deactivates an account with a required reason', async () => {
     let deactivated = false;
     const { user, server } = admin(`/admin/accounts/${id}`, {
       [`GET /iam/api/admin/accounts/${id}`]: () => {
@@ -173,11 +183,12 @@ describe('Critical admin governance workflows', () => {
       },
     });
     await user.click(await screen.findByRole('button', { name: 'Vô hiệu hóa' }));
-    expect(screen.queryByLabelText(/Lý do/)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Lý do/), 'Ngừng sử dụng');
     await user.click(confirmationButton('Vô hiệu hóa'));
     expect(await screen.findByRole('button', { name: 'Kích hoạt lại' })).toBeInTheDocument();
     expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/deactivate`)).toHaveLength(1);
     expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/deactivate`)[0]?.body).toEqual({
+      reason: 'Ngừng sử dụng',
       version: 7,
     });
   });
@@ -199,7 +210,9 @@ describe('Critical admin governance workflows', () => {
       }),
       [`GET /iam/api/roles/${id}/permissions`]: () => ({ status: 200, body: [] }),
     });
-    expect(await screen.findByText(/Vai trò SYSTEM bất biến/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Vai trò hệ thống do BizConnect quản lý nên không sửa được/),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lưu bộ quyền' })).not.toBeInTheDocument();
     expect(
       server.requests.filter((r) => r.method !== 'GET' && r.path.includes('/roles')),
@@ -340,4 +353,66 @@ it('SA browses only the three immutable SYSTEM definitions in PLATFORM without s
   expect(screen.queryByRole('button', { name: 'Tạo CUSTOM role' })).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/Tenant ID/)).not.toBeInTheDocument();
   expect(server.callsTo('GET /iam/api/roles')).toHaveLength(1);
+});
+
+describe('Sole association administrator', () => {
+  it.each([true, false])(
+    'handles handover delivery honestly (email accepted: %s)',
+    async (emailAccepted) => {
+      let handed = false;
+      const { user, server } = admin(`/admin/accounts/${id}`, {
+        [`GET /iam/api/admin/accounts/${id}`]: () => {
+          const detail = account(handed ? 8 : 7);
+          return {
+            status: 200,
+            body: {
+              ...detail,
+              effectiveSystemRoles: ['ASSOCIATION_ADMIN'],
+              soleAdministratorOfTenants: [other],
+              account: {
+                ...detail.account,
+                email: handed ? 'new-admin@example.com' : 'target@example.com',
+              },
+            },
+          };
+        },
+        [`POST /iam/api/admin/accounts/${id}/handover`]: () => {
+          handed = true;
+          return { status: 200, body: { account: account(8).account, emailAccepted } };
+        },
+      });
+      expect(await screen.findByText(/Đây là quản trị viên duy nhất của/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Tạm ngưng' }));
+      expect(
+        screen.getByText(/Cảnh báo: đây là quản trị viên duy nhất của hiệp hội/),
+      ).toBeInTheDocument();
+      await user.click(screen.getAllByRole('button', { name: 'Hủy' }).at(-1) as HTMLElement);
+      await user.click(screen.getByRole('button', { name: 'Bàn giao cho người khác' }));
+      const handover = confirmationButton('Bàn giao');
+      expect(handover).toBeDisabled();
+      await user.type(screen.getByLabelText(/Email người nhận/), 'target@example.com');
+      await user.type(screen.getByLabelText(/Tên người nhận/), 'Người quản trị mới');
+      await user.type(screen.getByLabelText(/Lý do/), 'Người quản trị cũ đã nghỉ việc');
+      // Handing over to the same address changes nothing and is refused.
+      expect(confirmationButton('Bàn giao')).toBeDisabled();
+      await user.clear(screen.getByLabelText(/Email người nhận/));
+      await user.type(screen.getByLabelText(/Email người nhận/), 'new-admin@example.com');
+      await user.click(confirmationButton('Bàn giao'));
+      expect(await screen.findByText('new-admin@example.com')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          emailAccepted ? /Người nhận cần xác minh email mới/ : /chưa gửi được mật khẩu tạm/,
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByText('Đã bàn giao tài khoản. Mật khẩu tạm đã được gửi tới email mới.'),
+      ).not.toBeInTheDocument();
+      expect(server.callsTo(`POST /iam/api/admin/accounts/${id}/handover`)[0]?.body).toEqual({
+        email: 'new-admin@example.com',
+        displayName: 'Người quản trị mới',
+        reason: 'Người quản trị cũ đã nghỉ việc',
+        version: 7,
+      });
+    },
+  );
 });

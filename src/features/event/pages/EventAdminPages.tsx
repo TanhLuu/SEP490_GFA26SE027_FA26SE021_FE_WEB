@@ -1,4 +1,3 @@
-import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { communityAdminPaths } from '@/features/community/communityPaths';
@@ -163,7 +162,8 @@ const COMMAND_COPY: Record<string, { description: string; danger?: boolean }> = 
   close: { description: 'Không nhận thêm đăng ký mới.' },
   complete: { description: 'Đánh dấu sự kiện đã kết thúc.' },
   cancel: {
-    description: 'Sự kiện bị hủy không thể khôi phục. Đăng ký hiện có vẫn được lưu để đối soát.',
+    description:
+      'Chỉ hủy khi chưa thu tiền. Hệ thống đóng liên kết thanh toán và hủy các đăng ký; lịch sử vẫn được lưu. Nếu đã thu tiền, hãy xử lý qua yêu cầu hỗ trợ.',
     danger: true,
   },
 };
@@ -237,12 +237,7 @@ export function EventDetailPage() {
                   </>
                 }
               />
-              {data.visibility === 'TARGETED' && data.status === 'DRAFT' ? (
-                <Alert tone="warning">
-                  Sự kiện “Nhóm mục tiêu” chưa thể công bố vì hệ thống chưa hỗ trợ chọn đối tượng
-                  cho sự kiện. Đổi sang “Chỉ hội viên” hoặc “Công khai” để công bố.
-                </Alert>
-              ) : null}
+
               <LifecycleActions
                 actions={actions}
                 errorCopy={EVENT_ERRORS}
@@ -347,9 +342,8 @@ export function EventAttendeesPage() {
               ]}
             />
             <Alert tone="info">
-              Danh sách chỉ hiển thị thông tin hệ thống sự kiện cung cấp (mã tham chiếu đăng ký,
-              doanh nghiệp, tài khoản). Tên doanh nghiệp/người tham dự chưa có trong hợp đồng dữ
-              liệu này.
+              Mỗi người đăng ký chiếm một chỗ. Chờ thanh toán cũng giữ chỗ; danh sách chờ chưa chiếm
+              chỗ. Người trong danh sách chờ được đôn theo thứ tự khi có chỗ trống.
             </Alert>
             {canCheckIn ? <VenueQrPanel tenantId={tenantId} eventId={data.eventId} /> : null}
             {canCheckIn ? <QrCheckInPanel tenantId={tenantId} eventId={data.eventId} /> : null}
@@ -423,13 +417,13 @@ function RegistrationList({ tenantId, eventId }: { tenantId: string; eventId: st
                 rowKey={(row) => row.registrationId}
                 columns={[
                   {
-                    header: 'Đăng ký',
-                    cell: () => <span>Đăng ký tham dự</span>,
+                    header: 'Người tham dự',
+                    cell: (row) => row.accountName ?? 'Chưa có tên người đăng ký',
                   },
                   {
                     header: 'Doanh nghiệp',
                     hideOnMobile: true,
-                    cell: (row) => <EntityName kind="company" id={row.companyId} />,
+                    cell: (row) => row.companyName ?? 'Không còn trong danh bạ',
                   },
                   {
                     header: 'Trạng thái',
@@ -535,13 +529,13 @@ function CheckInRegistrations({
                 rowKey={(row) => row.registrationId}
                 columns={[
                   {
-                    header: 'Đăng ký',
-                    cell: () => <span>Đăng ký tham dự</span>,
+                    header: 'Người tham dự',
+                    cell: (row) => row.accountName ?? 'Chưa có tên người đăng ký',
                   },
                   {
                     header: 'Doanh nghiệp',
                     hideOnMobile: true,
-                    cell: (row) => <EntityName kind="company" id={row.companyId} />,
+                    cell: (row) => row.companyName ?? 'Không còn trong danh bạ',
                   },
                   {
                     header: 'Trạng thái',

@@ -49,7 +49,7 @@ export const readIam = <T>(
   signal?: AbortSignal,
   query?: Record<string, string | number | undefined | null>,
 ) => apiRequest<T>(iam(path), { authenticated: true, signal, query });
-export const scopeQuery = (scope: Scope) => ({ scopeType: scope.type, scopeId: scope.id });
+const scopeQuery = (scope: Scope) => ({ scopeType: scope.type, scopeId: scope.id });
 export const liveAuthority = (scope: Scope, signal?: AbortSignal) =>
   readIam<EffectivePermissionsDto>('accounts/me/permissions', signal, scopeQuery(scope));
 export const permissionsFor = (scope: Scope, signal?: AbortSignal) =>

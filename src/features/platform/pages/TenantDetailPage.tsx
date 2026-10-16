@@ -1,3 +1,4 @@
+import { ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -290,6 +291,7 @@ export function TenantDetailPage() {
         </span>
       ),
       meta: formatDateTime(item.changedAt),
+      description: item.reason ?? undefined,
     }));
   const lifecycleCopy = pending && pending !== 'provision' ? LIFECYCLE[pending] : null;
 
@@ -302,6 +304,40 @@ export function TenantDetailPage() {
         breadcrumbs={[{ label: 'Hiệp hội', to: platformPaths.tenants }, { label: data.legalName }]}
         actions={
           <>
+            {data.status === 'ACTIVE' || data.status === 'SUSPENDED' ? (
+              <ConfirmOperation
+                title={data.status === 'ACTIVE' ? 'Tạm đình chỉ hiệp hội' : 'Khôi phục hoạt động'}
+                variant={data.status === 'ACTIVE' ? 'danger' : 'primary'}
+                reason
+                disabled={action.pending}
+                busy={action.pending}
+                description={
+                  data.status === 'ACTIVE'
+                    ? 'Tạm dừng nghiệp vụ của hiệp hội. Giữ quyền AA để xem lý do và gửi hỗ trợ; giữ dữ liệu, hóa đơn và thời hạn gói.'
+                    : 'Khôi phục hiệp hội. Nghiệp vụ chỉ sử dụng được khi gói nền tảng còn hiệu lực; không tự mở khóa tài khoản.'
+                }
+                onConfirm={async (reason) =>
+                  Boolean(
+                    await action.execute(
+                      (signal) =>
+                        platformApi.tenantSuspension(
+                          tenantId,
+                          data.status === 'ACTIVE' ? 'suspend' : 'restore',
+                          data.version,
+                          reason,
+                          signal,
+                        ),
+                      {
+                        success:
+                          data.status === 'ACTIVE'
+                            ? 'Đã tạm đình chỉ hiệp hội.'
+                            : 'Đã khôi phục hoạt động hiệp hội.',
+                      },
+                    ),
+                  )
+                }
+              />
+            ) : null}
             {data.status === 'PROVISIONING' ? (
               <Button onClick={() => open('provision')}>Hoàn tất khởi tạo</Button>
             ) : null}

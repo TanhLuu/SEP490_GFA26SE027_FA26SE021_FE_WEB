@@ -46,7 +46,7 @@ export function AvailableVotingPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Biểu quyết"
-        description="Phiên biểu quyết đang mở mà doanh nghiệp của bạn có quyền tham gia. Mỗi doanh nghiệp bỏ một phiếu kín."
+        description="Các phiên doanh nghiệp được tham gia, gồm phiên đang mở và lịch sử. Mỗi doanh nghiệp một phiếu kín."
         breadcrumbs={[
           { label: 'Cộng đồng', to: communityMemberPaths.home },
           { label: 'Biểu quyết' },
@@ -68,9 +68,9 @@ export function AvailableVotingPage() {
                 onPage={setPage}
                 empty={{
                   icon: 'shield',
-                  title: 'Không có phiên biểu quyết đang mở',
+                  title: 'Chưa có phiên biểu quyết',
                   description:
-                    'Phiên chỉ hiển thị khi đang mở và doanh nghiệp thuộc danh sách đủ điều kiện.',
+                    'Phiên hiển thị khi doanh nghiệp thuộc danh sách đủ điều kiện đã chốt.',
                 }}
               >
                 {(items) => (
@@ -82,6 +82,7 @@ export function AvailableVotingPage() {
                       >
                         <div className="min-w-0">
                           <p className="text-body-lg font-semibold text-fg">{session.title}</p>
+                          <StatusBadge {...votingStatus(session.status)} />
                           <p className="text-caption text-fg-secondary">
                             Đóng lúc <When value={session.closesAt} />
                           </p>
@@ -90,7 +91,9 @@ export function AvailableVotingPage() {
                           className={buttonClassName('primary')}
                           to={communityMemberPaths.votingSession(session.votingSessionId)}
                         >
-                          Xem và bỏ phiếu
+                          {session.status === 'OPEN' && Date.parse(session.closesAt) > Date.now()
+                            ? 'Xem và bỏ phiếu'
+                            : 'Xem phiên'}
                         </Link>
                       </li>
                     ))}

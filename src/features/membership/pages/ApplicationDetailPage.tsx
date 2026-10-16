@@ -1,3 +1,4 @@
+import { DocumentViewButton } from '@/features/company/components/DocumentPreview';
 import { NamedRecordFacts as RecordFacts } from '@/features/directory/components/DisplayNames';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
@@ -61,14 +62,21 @@ export function ApplicationDetailPage({ association = false }: { association?: b
             </RecordPanel>
             <RecordPanel title="Doanh nghiệp">
               <RecordFacts
-                value={company}
+                value={{
+                  ...company,
+                  email: text(company, 'email') || 'Không có',
+                  phone: text(company, 'phone') || 'Không có',
+                  address: text(company, 'address') || 'Không có',
+                }}
                 fields={{
                   legalName: 'Tên pháp lý',
                   displayName: 'Tên hiển thị',
                   taxId: 'Mã số thuế',
+                  email: 'Email doanh nghiệp',
+                  phone: 'Số điện thoại doanh nghiệp',
+                  address: 'Địa chỉ',
                   status: 'Trạng thái',
                   foundedDate: 'Ngày thành lập',
-                  websiteUrl: 'Website',
                   description: 'Giới thiệu',
                 }}
               />
@@ -90,10 +98,17 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                         value={document}
                         fields={{ fileName: 'Tên tệp', documentType: 'Loại tài liệu' }}
                       />
-                      <DocumentDownload
-                        path={`${base}/approved-business-documents/${text(document, 'documentId')}/download`}
-                        fileName={text(document, 'fileName')}
-                      />
+                      {association ? (
+                        <DocumentViewButton
+                          path={`${base}/approved-business-documents/${text(document, 'documentId')}/view`}
+                          name={text(document, 'fileName')}
+                        />
+                      ) : (
+                        <DocumentDownload
+                          path={`${base}/approved-business-documents/${text(document, 'documentId')}/download`}
+                          fileName={text(document, 'fileName')}
+                        />
+                      )}
                     </div>
                   ))}
                   {rows(approved.documents).length === 0 ? (

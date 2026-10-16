@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useCommunityAuthority } from '@/features/community/model/scopeContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -23,6 +23,8 @@ import { INSIGHTS_PERMISSIONS, type InsightsScope, type ReportCode } from '../mo
 import { insightsErrorMessage, REPORT_LABELS } from '../model/insightsModel';
 import { insightsPaths } from '../insightsPaths';
 import { usePeriod } from '../model/usePeriod';
+import { ReportPeriodPicker } from '../components/ReportPeriodPicker';
+import { TenantReportSummary } from '../components/TenantReportSummary';
 
 const TENANT_REPORTS: readonly ReportCode[] = [
   'MEMBERSHIP',
@@ -97,10 +99,10 @@ export function InsightsDashboardPage() {
     : [];
   if (allows(INSIGHTS_PERMISSIONS.financial)) families.push('PAYMENT');
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
-        title="Báo cáo & phân tích"
-        description="Số liệu do hệ thống ghi nhận cho hiệp hội; kỳ trước là khoảng thời gian liền trước có cùng độ dài."
+        title="Tổng quan báo cáo"
+        description="Theo dõi hội viên, sự kiện, kết nối và thanh toán của hiệp hội."
         breadcrumbs={[{ label: 'Báo cáo' }]}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -111,14 +113,14 @@ export function InsightsDashboardPage() {
             ) : null}
             {allows(INSIGHTS_PERMISSIONS.audit) ? (
               <Link className={buttonClassName('outline')} to={insightsPaths.audit}>
-                Nhật ký kiểm toán
+                Lịch sử hoạt động
               </Link>
             ) : null}
           </div>
         }
       />
       <Panel>
-        <PeriodControls from={range.from} to={range.to} onApply={apply} />
+        <ReportPeriodPicker from={range.from} to={range.to} onApply={apply} />
       </Panel>
       {families.length === 0 ? (
         <StatusPanel
@@ -129,17 +131,13 @@ export function InsightsDashboardPage() {
         />
       ) : (
         families.map((code) => (
-          <Panel
+          <TenantReportSummary
             key={code}
-            title={REPORT_LABELS[code]}
-            actions={
-              <Link className="text-primary underline" to={insightsPaths.report(code)}>
-                Chi tiết & xuất
-              </Link>
-            }
-          >
-            <ReportBlock tenantId={tenantId} code={code} period={period} compact />
-          </Panel>
+            tenantId={tenantId}
+            code={code}
+            period={period}
+            range={range}
+          />
         ))
       )}
     </div>
@@ -150,7 +148,11 @@ export function InsightsDashboardPage() {
 export function InsightsReportPage() {
   const { code = '' } = useParams();
   const { tenantId, allows } = useCommunityAuthority();
-  const { range, period, apply } = usePeriod();
+  const [params] = useSearchParams();
+  const { range, period, apply } = usePeriod(30, {
+    from: params.get('from') ?? '',
+    to: params.get('to') ?? '',
+  });
   const reportCode = TENANT_REPORTS.find((item) => item === code);
   if (!reportCode) {
     return <StatusPanel icon="compass" eyebrow="404" title="Không có loại báo cáo này." />;

@@ -53,6 +53,14 @@ export const contentApi = {
       { version },
       signal,
     ),
+  restoreArticle: (tenantId: string, articleId: string, version: number, signal?: AbortSignal) =>
+    write<ArticleResponse>(
+      tenantId,
+      `/articles/${id(articleId)}/restore`,
+      'POST',
+      { version },
+      signal,
+    ),
   archiveArticle: (tenantId: string, articleId: string, version: number, signal?: AbortSignal) =>
     write<ArticleResponse>(
       tenantId,

@@ -1,243 +1,148 @@
-import { NamedRecordFacts as RecordFacts } from '@/features/directory/components/DisplayNames';
 import { useState } from 'react';
-import { useParams, Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
-import { Button, Alert } from '@/shared/ui';
-import { RecordForm, type Field } from '@/shared/ui/RecordForm';
-import { RecordPanel, ResourceFeedback, ConfirmAction, PageControls } from '@/shared/ui/RecordView';
-import { COMPANY_API, profileFields, companySections } from '../model/companyContracts';
+import { Alert, Button, FormDialog } from '@/shared/ui';
+import { RecordForm } from '@/shared/ui/RecordForm';
+import { RecordFacts, RecordPanel, ResourceFeedback, ConfirmAction } from '@/shared/ui/RecordView';
+import { IndustryAssignmentForm } from '../components/IndustryAssignmentForm';
+import { COMPANY_API, profileFields } from '../model/companyContracts';
 
 export function CompanyPage() {
-  const { section = '' } = useParams();
-  const { accessContext } = useAuth();
+  const { account, accessContext } = useAuth();
   const companyId =
     accessContext.status === 'resolved' && accessContext.scopeType === 'COMPANY'
       ? accessContext.scopeId
       : null;
   const base = `${COMPANY_API}/companies/${companyId}`;
   const resource = useResource<Row>(companyId ? base : null);
-  const [editing, setEditing] = useState<Row | null | undefined>();
+  const [editing, setEditing] = useState(false);
+  const [addingIndustry, setAddingIndustry] = useState(false);
   const company = resource.data ? row(resource.data.company) : null;
-  const spec = companySections[section];
-  const extra: Field[] =
-    section === 'industries'
-      ? [{ key: 'industryId', label: 'Mã ngành từ danh mục', required: true, kind: 'reference' }]
-      : section === 'visibility-policies'
-        ? [
-            {
-              key: 'resourceType',
-              label: 'Nhóm thông tin',
-              required: true,
-              options: {
-                PROFILE: 'Hồ sơ',
-                CONTACT: 'Liên hệ',
-                PRODUCT_SERVICE: 'Sản phẩm / dịch vụ',
-                CAPABILITY: 'Năng lực',
-              },
-            },
-          ]
-        : [];
-  async function save(f: Row) {
-    if (!company) return;
-    let id = editing && spec ? text(editing, spec.id) : null;
-    if (!editing && extra.length && spec) {
-      id = String(f[spec.id]);
-      f = Object.fromEntries(Object.entries(f).filter(([key]) => key !== spec.id));
-    }
-    const path = section ? `${base}/${section}${id ? `/${id}` : ''}` : base;
-    const result = await resource.mutate(
-      path,
-      { ...f, version: version(company) },
-      !section || id ? 'PUT' : 'POST',
-    );
-    if (result.status === 'success') setEditing(undefined);
-  }
+  // A suspended company can still be read; every change is refused by Company, so none is offered.
+  const writable = resource.writable && text(company ?? {}, 'status') !== 'SUSPENDED';
   return (
     <div className="w-full max-w-5xl space-y-6">
-      <h1 className="text-h1 font-bold">Doanh nghiệp</h1>
-      <nav className="flex flex-wrap gap-3">
-        <Link to="/business/company">Hồ sơ</Link>
-        {Object.entries(companySections).map(([key, s]) => (
-          <Link
-            className="text-primary underline"
-            key={key}
-            to={`/business/company/${key}`}
-            onClick={() => setEditing(undefined)}
-          >
-            {s.title}
-          </Link>
-        ))}
-      </nav>
+      <h1 className="text-h1 font-bold">Thông tin doanh nghiệp</h1>
       <ResourceFeedback {...resource} />
-      {!companyId ? <Alert>Quyền chủ doanh nghiệp tại COMPANY chưa được xác nhận.</Alert> : null}
+      {!companyId ? <Alert>Quyền chủ doanh nghiệp chưa được xác nhận.</Alert> : null}
       {company ? (
         <>
-          <RecordPanel title={spec?.title ?? text(company, 'displayName')}>
-            {!spec ? (
-              <>
-                <RecordFacts
-                  value={company}
-                  fields={{
-                    legalName: 'Tên pháp lý',
-                    taxId: 'Mã số thuế',
-                    ...Object.fromEntries(profileFields.map((f) => [f.key, f.label])),
-                  }}
-                />
-                <p className="my-3 text-fg-muted">
-                  Tên pháp lý và mã số thuế được giữ theo hồ sơ đã xác minh. Logo dùng tham chiếu đã
-                  lưu.
-                </p>
-                <Button disabled={!resource.writable} onClick={() => setEditing(company)}>
-                  Sửa hồ sơ
-                </Button>
-                <Link className="ml-4 text-primary underline" to={`/public/companies/${companyId}`}>
-                  Xem hồ sơ công khai
-                </Link>
-              </>
-            ) : (
-              <>
-                <Button disabled={!resource.writable} onClick={() => setEditing(null)}>
-                  Thêm {spec.title.toLowerCase()}
-                </Button>
-                {section === 'industries' ? <IndustryCatalog /> : null}
-                {rows((resource.data ?? {})[spec.key]).length === 0 ? (
-                  <p className="py-4">Chưa có thông tin.</p>
-                ) : null}
-                {rows((resource.data ?? {})[spec.key]).map((r) => (
-                  <div className="my-4 border-t border-border pt-4" key={text(r, spec.id)}>
-                    <RecordFacts
-                      value={r}
-                      fields={{
-                        status: 'Trạng thái',
-                        ...(section === 'industries'
-                          ? { name: 'Tên ngành', code: 'Mã ngành' }
-                          : {}),
-                        ...Object.fromEntries(spec.fields.map((f) => [f.key, f.label])),
-                      }}
-                    />
-                    <div className="mt-3 flex gap-3">
-                      <Button
-                        disabled={!resource.writable || r.status === 'ARCHIVED'}
-                        variant="outline"
-                        onClick={() => setEditing(r)}
-                      >
-                        Sửa
-                      </Button>
-                      <ConfirmAction
-                        title={`${spec.archive ? 'Lưu trữ' : 'Xóa'} ${text(r, 'name') || text(r, 'fullNameSnapshot') || text(r, 'value') || spec.title.toLowerCase()}`}
-                        disabled={!resource.writable || r.status === 'ARCHIVED'}
-                        onConfirm={() =>
-                          void resource.mutate(
-                            `${base}/${section}/${text(r, spec.id)}${spec.archive ? '/archive' : ''}`,
-                            { version: version(company) },
-                            spec.archive ? 'POST' : 'DELETE',
-                          )
-                        }
-                      />
-                    </div>
-                  </div>
-                ))}
-              </>
-            )}
+          <RecordPanel title={text(company, 'displayName')}>
+            <RecordFacts
+              value={{
+                ...company,
+                representativeName: account?.displayName || 'Không có',
+                email: company.email || 'Không có',
+                phone: company.phone || 'Không có',
+                address: company.address || 'Không có',
+              }}
+              fields={{
+                legalName: 'Tên pháp lý',
+                taxId: 'Mã số thuế',
+                representativeName: 'Tên người đại diện',
+                email: 'Email doanh nghiệp',
+                phone: 'Số điện thoại doanh nghiệp',
+                address: 'Địa chỉ doanh nghiệp',
+                foundedDate: 'Ngày thành lập',
+                description: 'Giới thiệu',
+              }}
+            />
+            <Button className="mt-4" disabled={!writable} onClick={() => setEditing(true)}>
+              Sửa thông tin
+            </Button>
+            <Link className="ml-4 text-primary underline" to={`/public/companies/${companyId}`}>
+              Xem giới thiệu doanh nghiệp
+            </Link>
           </RecordPanel>
-          {editing !== undefined ? (
-            <RecordPanel title="Cập nhật thông tin">
-              {section === 'representatives' ? (
-                <Alert>Đại diện là metadata hồ sơ, không cấp quyền IAM.</Alert>
-              ) : null}
-              <RecordForm
-                key={`${section}-${editing ? text(editing, spec?.id ?? 'companyId') : 'new'}-${version(company)}`}
-                fields={spec ? [...(editing ? [] : extra), ...spec.fields] : profileFields}
-                initial={editing ?? {}}
-                busy={!resource.writable}
-                onSave={save}
-              />
-              <Button variant="ghost" onClick={() => setEditing(undefined)}>
-                Đóng
-              </Button>
-            </RecordPanel>
-          ) : null}
+          <RecordPanel title="Ngành nghề">
+            {rows(resource.data?.industries).length === 0 ? <p>Không có.</p> : null}
+            {rows(resource.data?.industries).map((industry) => (
+              <div
+                className="my-3 flex items-center justify-between gap-3"
+                key={text(industry, 'industryId')}
+              >
+                <span>{text(industry, 'name')}</span>
+                <ConfirmAction
+                  title={`Bỏ ngành ${text(industry, 'name')}`}
+                  disabled={!writable}
+                  onConfirm={() =>
+                    void resource.mutate(
+                      `${base}/industries/${text(industry, 'industryId')}`,
+                      { version: version(company) },
+                      'DELETE',
+                    )
+                  }
+                />
+              </div>
+            ))}
+            <Button variant="outline" disabled={!writable} onClick={() => setAddingIndustry(true)}>
+              Thêm ngành nghề
+            </Button>
+          </RecordPanel>
+          <FormDialog
+            open={editing}
+            title="Sửa thông tin doanh nghiệp"
+            onClose={() => setEditing(false)}
+          >
+            <RecordForm
+              fields={profileFields}
+              initial={company}
+              busy={!resource.writable}
+              onSave={async (fields) => {
+                const result = await resource.mutate(
+                  base,
+                  { ...fields, version: version(company) },
+                  'PUT',
+                );
+                if (result.status === 'success') setEditing(false);
+              }}
+            />
+          </FormDialog>
+          <FormDialog
+            open={addingIndustry}
+            title="Thêm ngành nghề"
+            onClose={() => setAddingIndustry(false)}
+          >
+            <IndustryAssignmentForm
+              busy={!resource.writable}
+              onSave={async (input) => {
+                const result = await resource.mutate(
+                  `${base}/industries/${text(input, 'industryId')}`,
+                  { version: version(company) },
+                  'PUT',
+                );
+                if (result.status === 'success') setAddingIndustry(false);
+              }}
+            />
+          </FormDialog>
         </>
       ) : null}
     </div>
   );
 }
 
-function IndustryCatalog() {
-  const [page, setPage] = useState(1);
-  const resource = useResource<Row[]>(`${COMPANY_API}/industries`, { page, pageSize: 20 });
-  return (
-    <details className="my-4">
-      <summary>Danh mục ngành nghề</summary>
-      <ResourceFeedback {...resource} />
-      {resource.data?.map((r) => (
-        <RecordFacts
-          key={text(r, 'industryId')}
-          value={r}
-          fields={{ code: 'Mã ngành', name: 'Tên ngành' }}
-        />
-      ))}
-      <PageControls
-        page={page}
-        total={resource.data?.length === 20 ? (page + 1) * 20 : page * 20}
-        onPage={setPage}
-      />
-    </details>
-  );
-}
-
 export function PublicCompanyPage() {
   const { id = '' } = useParams();
   const resource = useResource<Row>(`${COMPANY_API}/companies/${id}/public-profile`, {}, false);
+  const company = row(resource.data?.company ?? {});
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 p-4">
       <ResourceFeedback {...resource} />
       {resource.data ? (
-        <>
-          <RecordPanel title={text(row(resource.data.company), 'displayName')}>
-            <RecordFacts
-              value={row(resource.data.company)}
-              fields={{
-                foundedDate: 'Ngày thành lập',
-                websiteUrl: 'Website',
-                description: 'Giới thiệu',
-                companySize: 'Quy mô',
-              }}
-            />
-          </RecordPanel>
-          {['contacts', 'industries', 'productsServices', 'capabilities', 'markets'].map((key) => (
-            <RecordPanel
-              key={key}
-              title={
-                key === 'contacts'
-                  ? 'Liên hệ'
-                  : key === 'industries'
-                    ? 'Ngành nghề'
-                    : key === 'productsServices'
-                      ? 'Sản phẩm / dịch vụ'
-                      : key === 'capabilities'
-                        ? 'Năng lực'
-                        : 'Thị trường'
-              }
-            >
-              {rows((resource.data ?? {})[key]).map((r, i) => (
-                <RecordFacts
-                  key={i}
-                  value={r}
-                  fields={{
-                    name: 'Tên',
-                    label: 'Nhãn',
-                    value: 'Thông tin',
-                    description: 'Mô tả',
-                    marketName: 'Thị trường',
-                  }}
-                />
-              ))}
-            </RecordPanel>
-          ))}
-        </>
+        <RecordPanel title={text(company, 'displayName')}>
+          <RecordFacts
+            value={company}
+            fields={{ foundedDate: 'Ngày thành lập', description: 'Giới thiệu' }}
+          />
+          <p className="mt-4">
+            Ngành nghề:{' '}
+            {rows(resource.data.industries)
+              .map((x) => text(x, 'name'))
+              .join(', ') || 'Không có'}
+          </p>
+        </RecordPanel>
       ) : null}
     </div>
   );

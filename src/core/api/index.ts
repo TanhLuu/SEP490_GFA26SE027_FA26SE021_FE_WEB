@@ -1,10 +1,12 @@
 export {
   apiDownload,
   apiRequest,
+  apiStream,
   currentAccessToken,
   gatewayUrl,
   registerAuthBridge,
   type ApiRequestOptions,
+  type ApiStreamOptions,
   type AuthBridge,
   type DownloadedFile,
   type HttpMethod,

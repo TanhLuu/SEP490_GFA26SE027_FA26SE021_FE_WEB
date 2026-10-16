@@ -1,0 +1,233 @@
+import { useState, useRef } from 'react';
+import { apiRequest } from '@/core/api';
+import { Alert, Button, TextField } from '@/shared/ui';
+import { Panel, ResourceStatus } from '@/shared/ui/ManagementControls';
+import { useManagedResource } from '@/shared/hooks/useManagedResource';
+import {
+  FCM_CONFIGURATION,
+  fcmError,
+  fcmResultMessage,
+  importFirebaseAccount,
+  type FcmConfiguration,
+  type FcmConnectionResult,
+  type ImportedFirebaseAccount,
+} from '../model/fcmContracts';
+
+export function FcmConfigurationPage() {
+  const resource = useManagedResource((signal) =>
+    apiRequest<FcmConfiguration>(FCM_CONFIGURATION, { authenticated: true, signal }),
+  );
+  const [test, setTest] = useState<FcmConnectionResult>();
+  const configuration = resource.data;
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-h1 font-bold">Cấu hình Firebase</h1>
+        <p className="mt-1 text-body text-fg-secondary">
+          Gửi thông báo đến ứng dụng Android của doanh nghiệp.
+        </p>
+      </div>
+      <ResourceStatus {...resource} errorMessage={fcmError} />
+      {test ? (
+        <Alert tone={test.connectionVerified ? 'success' : 'danger'}>
+          {test.connectionVerified
+            ? 'Google đã xác nhận kết nối và quyền gửi FCM. Chưa gửi thông báo thật đến thiết bị.'
+            : fcmResultMessage(test.code)}
+        </Alert>
+      ) : null}
+      {configuration ? (
+        <FirebaseForm
+          key={`${configuration.source}:${configuration.version ?? 'new'}`}
+          configuration={configuration}
+          busy={resource.busy}
+          writable={resource.writable}
+          onChange={() => setTest(undefined)}
+          onSave={async (account, enabled) => {
+            setTest(undefined);
+            return (
+              (
+                await resource.mutate(
+                  FCM_CONFIGURATION,
+                  {
+                    method: 'PUT',
+                    body: {
+                      version: configuration.version,
+                      projectId: account?.projectId ?? configuration.projectId,
+                      clientEmail: account?.clientEmail ?? configuration.clientEmail,
+                      privateKey: account?.privateKey ?? null,
+                      enabled,
+                    },
+                  },
+                  'Đã lưu cấu hình Firebase.',
+                )
+              ).status === 'success'
+            );
+          }}
+          onTest={async () => {
+            setTest(undefined);
+            const result = await resource.mutate(
+              `${FCM_CONFIGURATION}/test`,
+              { method: 'POST', body: { version: configuration.version } },
+              '',
+            );
+            if (result.status === 'success') setTest(result.value as FcmConnectionResult);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function FirebaseForm({
+  configuration,
+  busy,
+  writable,
+  onSave,
+  onTest,
+  onChange,
+}: {
+  configuration: FcmConfiguration;
+  busy: boolean;
+  writable: boolean;
+  onSave: (account: ImportedFirebaseAccount | undefined, enabled: boolean) => Promise<boolean>;
+  onTest: () => Promise<void>;
+  onChange: () => void;
+}) {
+  const [account, setAccount] = useState<ImportedFirebaseAccount>();
+  const [enabled, setEnabled] = useState(configuration.enabled);
+  const [importError, setImportError] = useState<string>();
+  const [reading, setReading] = useState(false);
+  const importRevision = useRef(0);
+  const dirty = Boolean(account) || enabled !== configuration.enabled;
+  return (
+    <Panel title="Thông tin Firebase">
+      <p className="text-body">
+        Trạng thái đã lưu: <strong>{configuration.enabled ? 'Đang bật' : 'Đang tắt'}</strong>
+      </p>
+      {configuration.source === 'SERVER' && configuration.configured ? (
+        <Alert>Cấu hình đang lấy từ máy chủ. Lưu tại đây để quản lý trên Web.</Alert>
+      ) : null}
+      <div>
+        <label className="block text-body font-medium" htmlFor="firebase-json">
+          Nhập file JSON tài khoản dịch vụ
+        </label>
+        <input
+          id="firebase-json"
+          type="file"
+          accept=".json,application/json"
+          disabled={busy || !writable}
+          className="mt-2 block w-full text-body file:mr-4 file:cursor-pointer file:border-0 file:bg-primary file:px-4 file:py-2 file:font-medium file:text-fg-on-action hover:file:bg-primary-hover disabled:file:cursor-not-allowed disabled:file:opacity-60"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            const revision = ++importRevision.current;
+            setReading(true);
+            setImportError(undefined);
+            setAccount(undefined);
+            onChange();
+            try {
+              const imported = await importFirebaseAccount(file);
+              if (revision === importRevision.current) setAccount(imported);
+            } catch (error) {
+              if (revision === importRevision.current)
+                setImportError(
+                  error instanceof Error ? error.message : 'Không đọc được file JSON.',
+                );
+            } finally {
+              if (revision === importRevision.current) setReading(false);
+            }
+          }}
+        />
+        <p className="mt-2 text-caption text-fg-muted">
+          Firebase → Project settings → Service accounts → Generate new private key. Tối đa 64 KB.
+        </p>
+      </div>
+      {reading ? <p role="status">Đang đọc file…</p> : null}
+      {importError ? <Alert tone="danger">{importError}</Alert> : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField
+          label="Project ID"
+          readOnly
+          value={account?.projectId ?? configuration.projectId ?? ''}
+        />
+        <TextField
+          label="Email tài khoản dịch vụ"
+          readOnly
+          value={account?.clientEmail ?? configuration.clientEmail ?? ''}
+        />
+        <TextField
+          label="Khóa riêng"
+          readOnly
+          value={
+            account
+              ? 'Đã đọc từ file JSON'
+              : configuration.credentialConfigured
+                ? 'Đã cấu hình'
+                : 'Chưa có'
+          }
+        />
+      </div>
+      <p className="text-caption text-fg-muted">
+        Khóa riêng được mã hóa trên Backend và không hiển thị lại trên Web. Chọn JSON mới để thay
+        khóa.
+      </p>
+      <fieldset disabled={busy || !writable} className="space-y-2">
+        <legend className="text-body font-medium">Gửi thông báo Android</legend>
+        <div className="flex gap-6">
+          {[
+            { value: true, label: 'Bật' },
+            { value: false, label: 'Tắt' },
+          ].map((option) => (
+            <label key={option.label} className="flex items-center gap-2 text-body">
+              <input
+                type="radio"
+                name="firebase-enabled"
+                aria-label={`${option.label} gửi thông báo Android`}
+                checked={enabled === option.value}
+                onChange={() => {
+                  setEnabled(option.value);
+                  onChange();
+                }}
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+        <p className="text-caption text-fg-muted">Chọn Bật hoặc Tắt, rồi bấm Lưu cấu hình.</p>
+      </fieldset>
+      {account && configuration.projectId && account.projectId !== configuration.projectId ? (
+        <Alert>
+          Bạn đang đổi Firebase project. Ứng dụng Android phải có google-services.json cùng project,
+          build lại và bật nhận thông báo lại.
+        </Alert>
+      ) : null}
+      <div className="flex flex-wrap gap-3">
+        <Button
+          loading={busy}
+          disabled={
+            !writable ||
+            reading ||
+            !!importError ||
+            (!account && !configuration.credentialConfigured)
+          }
+          onClick={async () => {
+            if (await onSave(account, enabled)) setAccount(undefined);
+          }}
+        >
+          Lưu cấu hình
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!writable || busy || reading || dirty || !configuration.configured}
+          onClick={() => void onTest()}
+        >
+          Kiểm tra kết nối
+        </Button>
+      </div>
+      {dirty ? (
+        <p className="text-caption text-fg-muted">Lưu thay đổi trước khi kiểm tra kết nối.</p>
+      ) : null}
+    </Panel>
+  );
+}

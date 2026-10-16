@@ -16,7 +16,6 @@ const policyPath = '/company-membership/api/association/ai-policy';
 let document: {
   documentId: string;
   title: string;
-  category: string;
   status: string;
   sourceVersion: number;
   version: number;
@@ -37,7 +36,6 @@ beforeEach(() => {
   document = {
     documentId: 'document',
     title: 'Quy chế hiệp hội',
-    category: 'GUIDE',
     status: 'ACTIVE',
     sourceVersion: 2,
     version: 8,
@@ -85,8 +83,6 @@ beforeEach(() => {
           maxPages: 15,
           allowedFileTypes: ['.txt', '.docx'],
         };
-      if (url.endsWith('/knowledge-document-categories'))
-        return [{ code: 'GUIDE', name: 'Hướng dẫn', status: 'ACTIVE' }];
       if (url === path) return [document];
       return {};
     },
@@ -99,7 +95,6 @@ it('opens replacement immediately in a focused dialog with the existing document
   const dialog = screen.getByRole('dialog', { name: 'Thay tài liệu' });
   expect(within(dialog).getByLabelText('Tên tài liệu')).toHaveValue('Quy chế hiệp hội');
   expect(within(dialog).getByLabelText('Tên tài liệu')).toHaveFocus();
-  expect(within(dialog).getByLabelText('Loại tài liệu')).toHaveValue('GUIDE');
   await user.click(within(dialog).getByRole('button', { name: 'Hủy' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { apiRequest, apiDownload, registerAuthBridge } from '@/core/api';
+import { apiRequest, apiDownload, apiStream, registerAuthBridge } from '@/core/api';
 import { createAuthSession } from '@/core/auth';
 import { createMemoryStore } from '@/core/storage';
 import { persistedSession } from '@tests/helpers/renderApp';
@@ -94,5 +94,65 @@ describe('Private document transport', () => {
     expect(downloaded.fileName).toBe('legal.pdf');
     expect(await downloaded.blob.text()).toBe('%PDF-1.7 evidence');
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Streamed answers', () => {
+  function events(...chunks: string[]) {
+    const bytes = new TextEncoder();
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          for (const chunk of chunks) controller.enqueue(bytes.encode(chunk));
+          controller.close();
+        },
+      }),
+      { headers: { 'Content-Type': 'text/event-stream' } },
+    );
+  }
+  function bridge() {
+    registerAuthBridge({
+      getAccessToken: () => 'stream-token',
+      refreshAccessToken: async () => null,
+      onAuthenticationLost: () => undefined,
+    });
+  }
+
+  it('relays deltas split across network chunks and resolves with the final answer', async () => {
+    bridge();
+    const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get('Accept')).toContain('text/event-stream');
+      return events(
+        'event: delta\ndata: {"text":"Phí "}\n\nevent: del',
+        'ta\ndata: {"text":"hội viên"}\n\n',
+        'event: done\ndata: {"status":"SUCCEEDED","content":"Phí hội viên [1]"}\n\n',
+      );
+    });
+    vi.stubGlobal('fetch', fetch);
+    const pieces: string[] = [];
+    const answer = await apiStream('/company-membership/api/x/stream', {
+      method: 'POST',
+      body: {},
+      authenticated: true,
+      onDelta: (text) => pieces.push(text),
+    });
+    expect(pieces).toEqual(['Phí ', 'hội viên']);
+    expect(answer).toEqual({ status: 'SUCCEEDED', content: 'Phí hội viên [1]' });
+  });
+
+  it('rejects on an error event or a stream that ends without an answer', async () => {
+    bridge();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          events('event: delta\ndata: {"text":"x"}\n\nevent: error\ndata: {"code":"AI_X"}\n\n'),
+        )
+        .mockResolvedValueOnce(events('event: delta\ndata: {"text":"x"}\n\n')),
+    );
+    const options = { method: 'POST' as const, authenticated: true, onDelta: () => undefined };
+    await expect(apiStream('/a', options)).rejects.toMatchObject({ code: 'AI_X' });
+    await expect(apiStream('/a', options)).rejects.toMatchObject({ category: 'unexpected' });
   });
 });

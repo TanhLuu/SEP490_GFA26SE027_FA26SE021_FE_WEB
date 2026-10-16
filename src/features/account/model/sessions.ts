@@ -1,7 +1,7 @@
 import type { DeviceDto, SessionDto } from './types';
 
 /** IAM returns ended sessions too; only sessions that can still be used are listed. */
-export function isSessionActive(session: SessionDto, now = Date.now()): boolean {
+function isSessionActive(session: SessionDto, now = Date.now()): boolean {
   return (
     session.revokedAt === null &&
     Date.parse(session.idleExpiresAt) > now &&

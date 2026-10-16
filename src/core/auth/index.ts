@@ -1,8 +1,5 @@
 export {
-  accessContextFromCompanyAccess,
-  accessContextFromEffectivePermissions,
   createIamAccessContextResolver,
-  UNRESOLVED_ACCESS,
   type AccessContextResolver,
   type ScopeCandidate,
   type ScopeCandidateSource,

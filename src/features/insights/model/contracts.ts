@@ -209,6 +209,8 @@ export interface EngagementNarrativeResult {
   engagementLevel: string;
   rationaleText: string;
   duplicate: boolean;
+  /** RULES: the AI could not answer acceptably, so the scoring summary is shown instead. */
+  source?: 'AI' | 'RULES';
 }
 
 /** Durable explanation job; status reads are scoped to the requesting account and tenant. */

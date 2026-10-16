@@ -15,6 +15,8 @@ import type { ServerPage } from '@/shared/types/serverRecords';
 import { iam, readIam } from '@/features/accessControl/api/governanceApi';
 import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
 import { governanceError } from '@/features/accessControl/model/governanceErrors';
+import { EntityName } from '@/features/directory/components/DisplayNames';
+import { AccountHandover } from '../components/AccountHandover';
 import {
   accountActions,
   accountActionLabels,
@@ -180,6 +182,7 @@ export function AccountDetailPage() {
   return <AccountDetail key={accountId} id={accountId} />;
 }
 function AccountDetail({ id }: { id: string }) {
+  const [handoverNotice, setHandoverNotice] = useState('');
   const { account: actor } = useAuth();
   const session = useAuthSession();
   const authority = usePlatformAuthority();
@@ -195,6 +198,7 @@ function AccountDetail({ id }: { id: string }) {
         Tài khoản
       </Link>
       <h1 className="text-h1 font-bold">Chi tiết tài khoản</h1>
+      {handoverNotice ? <Alert>{handoverNotice}</Alert> : null}
       <ResourceStatus {...resource} errorMessage={governanceError} />
       {a ? (
         <>
@@ -205,6 +209,9 @@ function AccountDetail({ id }: { id: string }) {
                 Email: a.email,
                 'Điện thoại': a.phone,
                 'Trạng thái': a.status,
+                'Lý do trạng thái': a.statusReason,
+                'Người đổi trạng thái': a.statusChangedByName,
+                'Đổi trạng thái lúc': a.statusReason ? a.statusChangedAt : null,
                 'Đã xác minh email': a.emailVerified,
                 Nguồn: a.creationSource,
                 Version: a.version,
@@ -221,9 +228,23 @@ function AccountDetail({ id }: { id: string }) {
               }}
             />
           </Panel>
+          {resource.data?.soleAdministratorOfTenants?.length ? (
+            <Alert tone="warning">
+              Đây là quản trị viên duy nhất của{' '}
+              {resource.data.soleAdministratorOfTenants.map((tenant, index) => (
+                <span key={tenant}>
+                  {index > 0 ? ', ' : ''}
+                  <EntityName kind="tenant" id={tenant} />
+                </span>
+              ))}
+              . Nếu khóa hoặc vô hiệu hóa, hiệp hội sẽ không còn ai quản trị (hiệp hội không tự bị
+              khóa). Khi người quản trị cũ không thể tiếp tục, hãy dùng “Bàn giao cho người khác”.
+            </Alert>
+          ) : null}
           <Alert>
             Backend bảo vệ quản trị viên cuối cùng. Mọi thay đổi trạng thái kết thúc các phiên của
-            tài khoản đích.
+            tài khoản đích. Khóa hoặc mở khóa tài khoản không thay đổi trạng thái doanh nghiệp hay
+            hiệp hội mà tài khoản đại diện.
           </Alert>
           <div className="flex flex-wrap gap-3">
             {authority.permissions.includes('iam.accounts.manage')
@@ -238,20 +259,53 @@ function AccountDetail({ id }: { id: string }) {
                           ? 'danger'
                           : 'primary'
                     }
+                    reason
                     busy={resource.busy}
                     disabled={!resource.writable}
-                    description={`Thao tác áp dụng cho ${a.email}. Kiểm tra trạng thái và tài khoản trước khi tiếp tục.`}
-                    onConfirm={async () =>
+                    description={`Thao tác áp dụng cho ${a.email}. Lý do được lưu cùng người thực hiện và thời điểm.${
+                      action !== 'reactivate' && resource.data?.soleAdministratorOfTenants?.length
+                        ? ' Cảnh báo: đây là quản trị viên duy nhất của hiệp hội.'
+                        : ''
+                    }`}
+                    onConfirm={async (reason) =>
                       (
                         await resource.mutate(iam(`admin/accounts/${id}/${action}`), {
                           method: 'POST',
-                          body: { version: a.version },
+                          body: { reason, version: a.version },
                         })
                       ).status === 'success'
                     }
                   />
                 ))
               : null}
+            {authority.permissions.includes('iam.accounts.manage') &&
+            actor?.id !== id &&
+            a.status !== 'DEACTIVATED' &&
+            !resource.data?.effectiveSystemRoles.includes('SUPER_ADMIN') ? (
+              <AccountHandover
+                email={a.email}
+                pendingVerification={a.status === 'PENDING_VERIFICATION'}
+                busy={resource.busy}
+                disabled={!resource.writable}
+                onConfirm={async (input) => {
+                  const result = await resource.mutate(
+                    iam(`admin/accounts/${id}/handover`),
+                    { method: 'POST', body: { ...input, version: a.version } },
+                    '',
+                  );
+                  if (result.status !== 'success') return false;
+                  const accepted =
+                    (result.value as { emailAccepted?: boolean } | undefined)?.emailAccepted ===
+                    true;
+                  setHandoverNotice(
+                    accepted
+                      ? 'Đã bàn giao tài khoản. Người nhận cần xác minh email mới và đổi mật khẩu tạm trước khi sử dụng.'
+                      : 'Đã cập nhật người nhận, nhưng chưa gửi được mật khẩu tạm. Kiểm tra cấu hình email rồi thực hiện bàn giao lại. Tài khoản chưa được xác minh email.',
+                  );
+                  return true;
+                }}
+              />
+            ) : null}
             {authority.permissions.includes('iam.sessions.force_revoke') &&
             a.activeSessionCount > 0 ? (
               <ConfirmOperation

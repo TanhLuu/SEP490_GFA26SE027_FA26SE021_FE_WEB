@@ -1,5 +1,5 @@
-import { useCallback, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
@@ -80,7 +80,7 @@ export function AvailableSurveysPage() {
                         className={buttonClassName('primary')}
                         to={communityMemberPaths.survey(survey.surveyId)}
                       >
-                        Trả lời
+                        {survey.alreadySubmitted ? 'Đã tham gia' : 'Trả lời'}
                       </Link>
                     </li>
                   ))}
@@ -97,16 +97,33 @@ export function AvailableSurveysPage() {
 /** `/business/community/surveys/:surveyId`. */
 export function SurveyResponsePage() {
   const { surveyId = '' } = useParams();
-  const { current } = useBusinessCommunity();
+  const [params] = useSearchParams();
+  const { current, associations, select } = useBusinessCommunity();
+  const requestedTenant = params.get('tenantId');
+  const tenantId = requestedTenant || current.tenantId;
+  useEffect(() => {
+    if (
+      requestedTenant &&
+      requestedTenant !== current.tenantId &&
+      associations.some((a) => a.tenantId === requestedTenant)
+    )
+      select(requestedTenant);
+  }, [requestedTenant, current.tenantId, associations, select]);
   const loader = useCallback(
-    (signal: AbortSignal) => surveyApi.participation(current.tenantId, surveyId, signal),
-    [current.tenantId, surveyId],
+    (signal: AbortSignal) => surveyApi.participation(tenantId, surveyId, signal),
+    [tenantId, surveyId],
   );
   const survey = useAsyncResource(loader);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <ResourceView resource={survey} errorCopy={PARTICIPANT_ERRORS}>
-        {(data) => <SurveyResponseForm tenantId={current.tenantId} survey={data} />}
+        {(data) => (
+          <SurveyResponseForm
+            key={`${tenantId}:${data.surveyId}`}
+            tenantId={tenantId}
+            survey={data}
+          />
+        )}
       </ResourceView>
       <Link className="text-primary underline" to={communityMemberPaths.surveys}>
         Về danh sách khảo sát
@@ -147,6 +164,8 @@ function validateAnswers(questions: SurveyQuestionDto[], answers: Record<string,
     }
     if (question.questionType === 'NUMBER' && !DECIMAL.test(draft.number.trim()))
       errors[question.questionId] = 'Nhập một số (tối đa 4 chữ số thập phân).';
+    if (question.questionType === 'RATING' && !/^[1-5]$/.test(draft.number))
+      errors[question.questionId] = 'Chọn điểm từ 1 đến 5.';
     if (question.questionType === 'TEXT' && draft.text.length > 10_000)
       errors[question.questionId] = 'Câu trả lời tối đa 10.000 ký tự.';
   }
@@ -207,14 +226,20 @@ function SurveyResponseForm({
       setFailure(communityErrorMessage(outcome.error, PARTICIPANT_ERRORS));
   }
 
-  if (receipt) {
+  if (receipt || survey.alreadySubmitted) {
     return (
       <StatusPanel
         icon="check"
         title="Đã gửi câu trả lời"
         description={
           <>
-            Hệ thống đã ghi nhận lúc <When value={receipt.submittedAt} />.{' '}
+            {receipt?.submittedAt ? (
+              <>
+                Hệ thống đã ghi nhận lúc <When value={receipt.submittedAt} />.{' '}
+              </>
+            ) : (
+              'Doanh nghiệp đã tham gia khảo sát này. '
+            )}
             {survey.anonymousResponse
               ? 'Khảo sát ẩn danh: câu trả lời không được lưu kèm tài khoản hay doanh nghiệp.'
               : 'Câu trả lời được ghi nhận theo doanh nghiệp của bạn.'}

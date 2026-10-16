@@ -18,37 +18,56 @@ import {
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { tenantPaths } from '../tenantPaths';
+import { staffCanOpen } from '../model/staffAccess';
 
-const SECTIONS: { to: string; icon: IconName; title: string; description: string }[] = [
+const WORK: { to: string; icon: IconName; title: string; description: string }[] = [
+  {
+    to: '/association/memberships',
+    icon: 'members',
+    title: 'Quản lý hội viên',
+    description: 'Xem hội viên và xử lý yêu cầu gia nhập.',
+  },
+  {
+    to: '/association/community/events',
+    icon: 'events',
+    title: 'Sự kiện',
+    description: 'Tạo sự kiện, xem đăng ký và điểm danh.',
+  },
+  {
+    to: '/association/community/content',
+    icon: 'mail',
+    title: 'Tin tức',
+    description: 'Soạn bài viết và đăng thông báo.',
+  },
+  {
+    to: '/association/insights',
+    icon: 'compass',
+    title: 'Báo cáo hoạt động',
+    description: 'Xem số liệu và mức tham gia của hội viên.',
+  },
+];
+
+const SETTINGS: { to: string; title: string }[] = [
+  { to: '/association/membership-packages', title: 'Gói hội viên' },
   {
     to: tenantPaths.profile,
-    icon: 'association',
     title: 'Hồ sơ & trang giới thiệu',
-    description: 'Thông tin liên hệ, nhận diện và trang giới thiệu công khai.',
   },
   {
     to: tenantPaths.settings,
-    icon: 'shield',
     title: 'Tính năng',
-    description: 'Bật/tắt tính năng trong phạm vi gói nền tảng.',
   },
   {
     to: tenantPaths.subscription,
-    icon: 'payments',
-    title: 'Gói & thanh toán',
-    description: 'Kỳ đăng ký, gia hạn, đổi gói.',
+    title: 'Gói nền tảng',
   },
   {
     to: tenantPaths.usage,
-    icon: 'compass',
     title: 'Hạn mức',
-    description: 'Giới hạn và mức sử dụng đã ghi nhận.',
   },
   {
     to: tenantPaths.support,
-    icon: 'help',
     title: 'Hỗ trợ',
-    description: 'Gửi yêu cầu tới Quản trị nền tảng.',
   },
 ];
 
@@ -92,7 +111,12 @@ function Overview({ tenantId }: { tenantId: string }) {
         }
       >
         {noCurrent ? (
-          <Alert tone="warning">Hiệp hội không có kỳ đăng ký đang hiệu lực.</Alert>
+          <Alert tone="warning">
+            Hiệp hội không có kỳ đăng ký đang hiệu lực.{' '}
+            <Link to={tenantPaths.subscription} className="font-medium underline">
+              Xem gói và đăng ký
+            </Link>
+          </Alert>
         ) : current.status === 'error' && !current.data ? (
           <WorkspaceError error={current.error} onRetry={current.reload} />
         ) : !current.data ? (
@@ -122,34 +146,56 @@ function Overview({ tenantId }: { tenantId: string }) {
 export function WorkspaceHomePage() {
   const { accessContext } = useAuth();
   const staff = accessContext.status === 'resolved' && accessContext.role === 'CUSTOM';
+  const canOpen = (path: string) =>
+    accessContext.status === 'resolved' &&
+    (accessContext.role === 'ASSOCIATION_ADMIN' ||
+      (accessContext.role === 'CUSTOM' && staffCanOpen(path, accessContext.permissions)));
+  const work = WORK.filter((item) => canOpen(item.to));
+  const settings = SETTINGS.filter((item) => canOpen(item.to));
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="Không gian hiệp hội"
-        description="Quản lý hồ sơ, cấu hình và gói dịch vụ của hiệp hội."
+        description="Theo dõi hiệp hội và chọn công việc cần xử lý."
       />
       {staff ? (
         <Alert>Các chức năng được cấp quyền nằm trong menu hiệp hội.</Alert>
       ) : (
         <WithTenant>{(tenantId) => <Overview tenantId={tenantId} />}</WithTenant>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {(staff ? [] : SECTIONS).map((section) => (
-          <Link
-            key={section.to}
-            to={section.to}
-            className="flex items-start gap-3 rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          >
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary">
-              <Icon name={section.icon} className="h-5 w-5" />
-            </span>
-            <span>
-              <span className="block text-title text-fg">{section.title}</span>
-              <span className="block text-body text-fg-secondary">{section.description}</span>
-            </span>
-          </Link>
-        ))}
-      </div>
+      {work.length > 0 ? (
+        <section aria-label="Công việc thường dùng" className="space-y-3">
+          <h2 className="text-title text-fg">Công việc thường dùng</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {work.map((section) => (
+              <Link
+                key={section.to}
+                to={section.to}
+                className="flex items-start gap-3 rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary">
+                  <Icon name={section.icon} className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block text-title text-fg">{section.title}</span>
+                  <span className="block text-body text-fg-secondary">{section.description}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {settings.length > 0 ? (
+        <Panel title="Quản lý hiệp hội">
+          <div className="flex flex-wrap gap-3">
+            {settings.map((item) => (
+              <Link key={item.to} to={item.to} className={buttonClassName('outline')}>
+                {item.title}
+              </Link>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
     </div>
   );
 }

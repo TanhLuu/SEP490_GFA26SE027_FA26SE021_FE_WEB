@@ -1,5 +1,6 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { normalizeError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
@@ -19,7 +20,13 @@ import { contentApi } from '../api/contentApi';
 import { loadAllPages } from '../api/lookupApi';
 import { communityAdminPaths } from '../communityPaths';
 import { ArticleBody } from '../components/ArticleBody';
-import { AudiencePicker, type AudienceChoice } from '../components/AudiencePicker';
+import { ArticleUnsavedGuard } from '../components/ArticleUnsavedGuard';
+import { ArticleFilters } from '../components/ArticleFilters';
+import { ArticleRichEditor } from '../components/ArticleRichEditor';
+import type { UploadedArticleFile } from '../components/ArticleUploads';
+import { ArticleAttachments } from '../components/ArticleAttachments';
+import { removeArticleImage, type ArticleMediaDraft } from '../model/articleMedia';
+import { ArticleManagement } from '../components/ArticleManagement';
 import {
   LifecycleActions,
   MutationError,
@@ -33,30 +40,23 @@ import {
   ARTICLE_STATUSES,
   ARTICLE_VISIBILITIES,
   type ArticleResponse,
+  type ContentQuery,
   type ArticleStatus,
   type ArticleSummary,
   type ArticleVisibility,
   type ArticleWriteRequest,
   type CategoryResponse,
-  type MediaMetadata,
 } from '../model/contracts';
-import {
-  articleStatus,
-  AUDIENCE_LABELS,
-  VISIBILITY_LABELS,
-  visibilityLabel,
-} from '../model/labels';
+import { articleStatus, VISIBILITY_LABELS, visibilityLabel } from '../model/labels';
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
 import { useCommunityAuthority } from '../model/scopeContext';
-import { referenceLabel, useTenantCatalog } from '../model/useTenantCatalog';
 
 const PAGE_SIZE = 20;
 
 const ARTICLE_ERRORS: CommunityErrorCopy = {
   conflict:
     'Bài viết đã được người khác cập nhật hoặc không còn ở trạng thái cho phép thao tác này. Hãy tải lại để xem phiên bản mới nhất.',
-  validation:
-    'Bài viết chưa hợp lệ: kiểm tra tiêu đề, nội dung, danh mục đang hoạt động và đối tượng nhận (bắt buộc khi chọn “Nhóm mục tiêu”).',
+  validation: 'Bài viết chưa hợp lệ: kiểm tra tiêu đề, nội dung, danh mục đang hoạt động.',
   forbidden: 'Bạn không có quyền quản lý tin tức của hiệp hội.',
 };
 
@@ -78,7 +78,7 @@ export function ArticleListPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<ArticleStatus | ''>('');
   const [visibility, setVisibility] = useState<ArticleVisibility | ''>('');
-  const [categoryId, setCategoryId] = useState('');
+  const [filters, setFilters] = useState<Omit<ContentQuery, 'page' | 'pageSize'>>({});
   const categories = useCategories(tenantId);
   const loader = useCallback(
     (signal: AbortSignal) =>
@@ -87,17 +87,17 @@ export function ArticleListPage() {
         {
           page,
           pageSize: PAGE_SIZE,
+          ...filters,
           status: status || undefined,
           visibility: visibility || undefined,
-          categoryId: categoryId || undefined,
         },
         signal,
       ),
-    [tenantId, page, status, visibility, categoryId],
+    [tenantId, page, status, visibility, filters],
   );
   const articles = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.contentManage);
-  const filtered = !!(status || visibility || categoryId);
+  const filtered = !!(status || visibility || Object.values(filters).some(Boolean));
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -118,6 +118,15 @@ export function ArticleListPage() {
           </>
         }
       />
+      <Panel title="Tìm bài viết">
+        <ArticleFilters
+          categories={categories.data ?? []}
+          onApply={(query) => {
+            setFilters(query);
+            setPage(1);
+          }}
+        />
+      </Panel>
       <Panel
         title="Danh sách bài viết"
         flush
@@ -150,21 +159,6 @@ export function ArticleListPage() {
                 onChange={(event) => {
                   setPage(1);
                   setVisibility(event.target.value as ArticleVisibility | '');
-                }}
-              />
-            </div>
-            <div className="w-52">
-              <SelectField
-                label="Danh mục"
-                placeholder="Tất cả"
-                value={categoryId}
-                options={(categories.data ?? []).map((category) => ({
-                  value: category.categoryId,
-                  label: category.status === 'ACTIVE' ? category.name : `${category.name} (ngừng)`,
-                }))}
-                onChange={(event) => {
-                  setPage(1);
-                  setCategoryId(event.target.value);
                 }}
               />
             </div>
@@ -249,7 +243,6 @@ export function ArticleDetailPage() {
     [tenantId, articleId],
   );
   const article = useAsyncResource(loader);
-  const catalog = useTenantCatalog(tenantId);
   const canManage = allows(COMMUNITY_PERMISSIONS.contentManage);
 
   return (
@@ -264,7 +257,7 @@ export function ArticleDetailPage() {
               variant: 'primary',
               confirm: {
                 title: `Xuất bản “${data.title}”?`,
-                description: `Bài viết sẽ hiển thị cho: ${visibilityLabel(data.visibility)}. Sau khi xuất bản không thể chỉnh sửa nội dung.`,
+                description: `Bài viết sẽ hiển thị cho: ${visibilityLabel(data.visibility)}. Có thể chỉnh sửa sau khi xuất bản; hệ thống lưu lịch sử thay đổi.`,
                 confirmLabel: 'Xuất bản',
               },
               run: (signal) =>
@@ -279,7 +272,7 @@ export function ArticleDetailPage() {
               confirm: {
                 title: `Lưu trữ “${data.title}”?`,
                 description:
-                  'Bài viết sẽ không còn hiển thị với hội viên. Thao tác không thể hoàn tác.',
+                  'Bài viết sẽ không còn hiển thị với hội viên. Có thể khôi phục bài viết khi cần.',
                 confirmLabel: 'Lưu trữ',
                 danger: true,
               },
@@ -298,7 +291,7 @@ export function ArticleDetailPage() {
                   { label: data.title },
                 ]}
                 actions={
-                  canManage && data.status === 'DRAFT' ? (
+                  canManage && data.status !== 'ARCHIVED' ? (
                     <Link
                       className={buttonClassName('outline')}
                       to={communityAdminPaths.editArticle(data.articleId)}
@@ -320,35 +313,11 @@ export function ArticleDetailPage() {
                     { label: 'Danh mục', value: data.category?.name },
                     { label: 'Xuất bản lúc', value: <When value={data.publishedAt} /> },
                     { label: 'Cập nhật lúc', value: <When value={data.updatedAt} /> },
-                    ...(data.visibility === 'TARGETED'
-                      ? [
-                          {
-                            label: 'Đối tượng nhận',
-                            wide: true,
-                            value: (
-                              <ul className="flex flex-wrap gap-2">
-                                {data.audiences.map((audience) => (
-                                  <li
-                                    key={audience.articleAudienceId}
-                                    className="rounded-pill border border-border px-3 py-0.5"
-                                  >
-                                    {AUDIENCE_LABELS[audience.audienceType]}:{' '}
-                                    {referenceLabel(
-                                      audience.audienceType,
-                                      audience.audienceId,
-                                      catalog.data,
-                                    )}
-                                  </li>
-                                ))}
-                              </ul>
-                            ),
-                          },
-                        ]
-                      : []),
                   ]}
                 />
               </Panel>
-              <ArticleBody article={data} />
+              <ArticleManagement article={data} canManage={canManage} onChanged={article.reload} />
+              <ArticleBody article={data} mode="management" />
             </>
           );
         }}
@@ -357,38 +326,28 @@ export function ArticleDetailPage() {
   );
 }
 
-interface MediaDraft {
-  key: string;
-  mediaType: MediaMetadata['mediaType'];
-  fileName: string;
-  externalUrl: string;
-  objectKey: string | null;
-}
-
 interface ArticleDraft {
+  bodyFormat: 'TEXT' | 'MARKDOWN';
+  coverObjectKey: string | null;
   title: string;
   summary: string;
   body: string;
   categoryId: string;
   visibility: ArticleVisibility;
-  audiences: AudienceChoice[];
-  media: MediaDraft[];
+  media: ArticleMediaDraft[];
 }
 
-type DraftErrors = Partial<Record<'title' | 'body' | 'summary' | 'audiences' | 'media', string>>;
+type DraftErrors = Partial<Record<'title' | 'body' | 'summary' | 'media', string>>;
 
 function draftFrom(article: ArticleResponse | null): ArticleDraft {
   return {
+    bodyFormat: article?.bodyFormat ?? (article ? 'TEXT' : 'MARKDOWN'),
+    coverObjectKey: article?.coverObjectKey ?? null,
     title: article?.title ?? '',
     summary: article?.summary ?? '',
     body: article?.body ?? '',
     categoryId: article?.category?.categoryId ?? '',
     visibility: article?.visibility ?? 'MEMBERS_ONLY',
-    audiences: (article?.audiences ?? []).map((audience) => ({
-      audienceType: audience.audienceType,
-      audienceId: audience.audienceId,
-      label: '',
-    })),
     media: (article?.media ?? []).map((media) => ({
       key: media.articleMediaId,
       mediaType: media.mediaType,
@@ -404,9 +363,9 @@ function validateDraft(draft: ArticleDraft): DraftErrors {
   if (!draft.title.trim()) errors.title = 'Nhập tiêu đề.';
   else if (draft.title.length > 300) errors.title = 'Tiêu đề tối đa 300 ký tự.';
   if (!draft.body.trim()) errors.body = 'Nhập nội dung bài viết.';
+  else if (draft.body.length > 1_000_000) errors.body = 'Nội dung tối đa 1.000.000 ký tự.';
+  if (draft.media.length > 50) errors.media = 'Mỗi bài tối đa 50 ảnh, tệp và liên kết.';
   if (draft.summary.length > 10_000) errors.summary = 'Tóm tắt tối đa 10.000 ký tự.';
-  if (draft.visibility === 'TARGETED' && draft.audiences.length === 0)
-    errors.audiences = 'Chọn ít nhất một đối tượng nhận cho bài viết nhóm mục tiêu.';
   const badLink = draft.media.find((media) => {
     if (media.mediaType !== 'VIDEO_LINK') return false;
     try {
@@ -421,19 +380,13 @@ function validateDraft(draft: ArticleDraft): DraftErrors {
 
 function requestFrom(draft: ArticleDraft): ArticleWriteRequest {
   return {
+    bodyFormat: draft.bodyFormat,
+    coverObjectKey: draft.coverObjectKey,
     title: draft.title.trim(),
     body: draft.body,
     summary: draft.summary.trim() || null,
     categoryId: draft.categoryId || null,
     visibility: draft.visibility,
-    audiences:
-      draft.visibility === 'TARGETED'
-        ? draft.audiences.flatMap((audience) =>
-            audience.audienceId && audience.audienceType !== 'ALL_MEMBERS'
-              ? [{ audienceType: audience.audienceType, audienceId: audience.audienceId }]
-              : [],
-          )
-        : [],
     media: draft.media.map((media, index) =>
       media.mediaType === 'VIDEO_LINK'
         ? {
@@ -452,7 +405,7 @@ function requestFrom(draft: ArticleDraft): ArticleWriteRequest {
   };
 }
 
-/** `/association/community/content/new` and `/:articleId/edit` (DRAFT only). */
+/** New drafts and edits to DRAFT/PUBLISHED articles. Archived articles must be restored first. */
 export function ArticleEditorPage() {
   const { articleId } = useParams();
   const { tenantId } = useCommunityAuthority();
@@ -466,7 +419,7 @@ export function ArticleEditorPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <PageHeader
         title={articleId ? 'Chỉnh sửa bài viết' : 'Viết bài mới'}
-        description="Bài viết được lưu ở trạng thái nháp. Xuất bản là một bước riêng, cần xác nhận."
+        description="Bài mới được lưu nháp trước khi xuất bản. Sửa bài đã đăng sẽ lưu lịch sử và không gửi lại thông báo."
         breadcrumbs={[
           { label: 'Cộng đồng' },
           { label: 'Tin tức', to: communityAdminPaths.content },
@@ -476,9 +429,9 @@ export function ArticleEditorPage() {
       {articleId ? (
         <ResourceView resource={article} errorCopy={ARTICLE_ERRORS}>
           {(data) =>
-            data && data.status !== 'DRAFT' ? (
+            data && data.status === 'ARCHIVED' ? (
               <Alert tone="warning" title="Bài viết không còn là bản nháp">
-                Chỉ bài viết nháp mới được chỉnh sửa.{' '}
+                Khôi phục bài viết đã lưu trữ trước khi chỉnh sửa.{' '}
                 <Link
                   className="text-primary underline"
                   to={communityAdminPaths.article(data.articleId)}
@@ -500,35 +453,110 @@ export function ArticleEditorPage() {
 
 function ArticleForm({ tenantId, article }: { tenantId: string; article: ArticleResponse | null }) {
   const navigate = useNavigate();
+  const [preview, setPreview] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const saved = useRef(false);
   const [draft, setDraft] = useState<ArticleDraft>(() => draftFrom(article));
   const [errors, setErrors] = useState<DraftErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
+  const [uncertainSave, setUncertainSave] = useState(false);
   const categories = useCategories(tenantId);
-  const catalog = useTenantCatalog(tenantId);
-  const save = useSubmitAction((signal, request: ArticleWriteRequest) =>
-    article
-      ? contentApi.updateArticle(
-          tenantId,
-          article.articleId,
-          { version: article.version, content: request },
-          signal,
-        )
-      : contentApi.createArticle(tenantId, request, signal),
-  );
+  const save = useSubmitAction(async (signal, request: ArticleWriteRequest) => {
+    try {
+      return article
+        ? await contentApi.updateArticle(
+            tenantId,
+            article.articleId,
+            { version: article.version, content: request },
+            signal,
+          )
+        : await contentApi.createArticle(tenantId, request, signal);
+    } catch (cause) {
+      const error = normalizeError(cause);
+      if (article && (error.category === 'network' || error.category === 'server')) {
+        try {
+          const latest = await contentApi.article(tenantId, article.articleId, signal);
+          if (
+            latest.version > article.version &&
+            JSON.stringify(requestFrom(draftFrom(latest))) === JSON.stringify(request)
+          )
+            return latest;
+        } catch {
+          /* Keep the original failure when the verification request also fails. */
+        }
+      }
+      throw cause;
+    }
+  });
   const set = <K extends keyof ArticleDraft>(key: K, value: ArticleDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
+  const uploaded = (file: UploadedArticleFile) =>
+    setDraft((current) => ({
+      ...current,
+      media: [
+        ...current.media,
+        {
+          key: crypto.randomUUID(),
+          mediaType: file.mediaType,
+          fileName: file.fileName,
+          externalUrl: '',
+          objectKey: file.fileId,
+        },
+      ],
+    }));
+  const changeMedia = (media: ArticleMediaDraft[]) =>
+    setDraft((current) => {
+      const remaining = new Set(media.flatMap((item) => (item.objectKey ? [item.objectKey] : [])));
+      const removedImages = current.media.filter(
+        (item) => item.mediaType === 'IMAGE' && item.objectKey && !remaining.has(item.objectKey),
+      );
+      return {
+        ...current,
+        media,
+        body:
+          current.bodyFormat === 'MARKDOWN'
+            ? removedImages.reduce(
+                (body, item) => removeArticleImage(body, item.objectKey ?? ''),
+                current.body,
+              )
+            : current.body,
+        coverObjectKey: media.some(
+          (item) => item.mediaType === 'IMAGE' && item.objectKey === current.coverObjectKey,
+        )
+          ? current.coverObjectKey
+          : null,
+      };
+    });
+  const fileRoot = `/community-event/api/tenants/${encodeURIComponent(tenantId)}/articles`;
+  const editorImages = draft.media.flatMap((item) =>
+    item.mediaType === 'IMAGE' && item.objectKey
+      ? [
+          {
+            fileId: item.objectKey,
+            fileName: item.fileName || 'Ảnh bài viết',
+            previewPath: article?.media.some((original) => original.objectKey === item.objectKey)
+              ? `${fileRoot}/${encodeURIComponent(article.articleId)}/files/${encodeURIComponent(item.objectKey)}`
+              : `${fileRoot}/uploads/${encodeURIComponent(item.objectKey)}`,
+          },
+        ]
+      : [],
+  );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploading || save.pending || uncertainSave) return;
     const found = validateDraft(draft);
     setErrors(found);
     setFailure(null);
     if (Object.keys(found).length > 0) return;
     const outcome = await save.run(requestFrom(draft));
     if (outcome.status === 'success') {
+      saved.current = true;
       void navigate(communityAdminPaths.article(outcome.value.articleId));
     } else if (outcome.status === 'error') {
-      setFailure(communityErrorMessage(outcome.error, ARTICLE_ERRORS));
+      const error = normalizeError(outcome.error);
+      if (error.category === 'network' || error.category === 'server') setUncertainSave(true);
+      else setFailure(communityErrorMessage(outcome.error, ARTICLE_ERRORS));
     }
   }
 
@@ -538,6 +566,10 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
+      <ArticleUnsavedGuard
+        saved={saved}
+        dirty={JSON.stringify(draft) !== JSON.stringify(draftFrom(article))}
+      />
       <Panel title="Bài viết">
         <TextField
           label="Tiêu đề"
@@ -555,13 +587,19 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
           hint="Hiển thị trong danh sách tin tức."
           onChange={(event) => set('summary', event.target.value)}
         />
-        <TextAreaField
-          label="Nội dung"
-          required
-          rows={12}
+        <ArticleRichEditor
           value={draft.body}
           error={errors.body}
-          onChange={(event) => set('body', event.target.value)}
+          onChange={(body) => set('body', body)}
+          onFormat={() => set('bodyFormat', 'MARKDOWN')}
+          imageLibrary={{
+            tenantId,
+            images: editorImages,
+            disabled: uploading || save.pending,
+            canUpload: draft.media.length < 50,
+            onUploaded: uploaded,
+            onBusy: setUploading,
+          }}
         />
         <SelectField
           label="Danh mục"
@@ -598,37 +636,76 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
                 <span className="block text-caption text-fg-secondary">
                   {value === 'PUBLIC'
                     ? 'Mọi người, kể cả khách xem trang giới thiệu của hiệp hội. Chỉ bài công khai mới hiện trên trang giới thiệu.'
-                    : value === 'MEMBERS_ONLY'
-                      ? 'Doanh nghiệp có tư cách hội viên đang hoạt động.'
-                      : 'Chỉ gói hội viên hoặc doanh nghiệp được chọn.'}
+                    : 'Chỉ hội viên đang hoạt động của hiệp hội; không hiển thị trên trang công khai.'}
                 </span>
               </span>
             </label>
           ))}
         </fieldset>
-        {draft.visibility === 'TARGETED' ? (
-          <AudiencePicker
-            tenantId={tenantId}
-            legend="Đối tượng nhận"
-            types={['MEMBERSHIP_PACKAGE', 'COMPANY']}
-            value={draft.audiences}
-            catalog={catalog.data}
-            error={errors.audiences}
-            resolveLabel={(choice) =>
-              referenceLabel(choice.audienceType, choice.audienceId, catalog.data)
-            }
-            onChange={(next) => set('audiences', next)}
-          />
-        ) : null}
       </Panel>
 
-      <MediaEditor
+      <ArticleAttachments
+        tenantId={tenantId}
         media={draft.media}
+        coverObjectKey={draft.coverObjectKey}
+        body={draft.bodyFormat === 'MARKDOWN' ? draft.body : ''}
+        disabled={uploading || save.pending}
         error={errors.media}
-        onChange={(next) => set('media', next)}
+        onBusy={setUploading}
+        onUploaded={uploaded}
+        onChange={changeMedia}
+        onCoverChange={(key) => set('coverObjectKey', key)}
       />
-
+      <Button variant="outline" onClick={() => setPreview(!preview)}>
+        {preview ? 'Ẩn xem trước' : 'Xem trước'}
+      </Button>
+      {preview ? (
+        <ArticleBody
+          mode="draft"
+          originalFileKeys={(article?.media ?? []).flatMap((m) =>
+            m.objectKey ? [m.objectKey] : [],
+          )}
+          article={{
+            ...requestFrom(draft),
+            articleId: article?.articleId ?? '',
+            tenantId,
+            category: null,
+            status: 'DRAFT',
+            media: draft.media.map((m, i) => ({
+              articleMediaId: m.key,
+              mediaType: m.mediaType,
+              fileName: m.fileName,
+              objectKey: m.objectKey,
+              externalUrl: m.externalUrl,
+              sortOrder: i,
+            })),
+            authorAccountId: '',
+            createdAt: '',
+            updatedAt: '',
+            publishedAt: null,
+            version: article?.version ?? 0,
+            summary: draft.summary,
+          }}
+        />
+      ) : null}
       <MutationError message={failure} />
+      {uncertainSave ? (
+        <Alert tone="warning" title="Chưa xác nhận kết quả lưu">
+          Hệ thống có thể đã lưu bài nhưng phản hồi bị gián đoạn. Nội dung bạn nhập vẫn được giữ tại
+          đây; chưa gửi lại để tránh tạo trùng hoặc ghi đè.{' '}
+          <Link
+            className="text-primary underline"
+            target="_blank"
+            rel="noopener noreferrer"
+            to={
+              article ? communityAdminPaths.article(article.articleId) : communityAdminPaths.content
+            }
+          >
+            Kiểm tra bài đã lưu trong tab mới
+          </Link>
+          .
+        </Alert>
+      ) : null}
       <div className="flex flex-wrap justify-end gap-3">
         <Button
           variant="outline"
@@ -643,99 +720,11 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
         >
           Hủy
         </Button>
-        <Button type="submit" loading={save.pending}>
-          Lưu bản nháp
+        <Button type="submit" loading={save.pending} disabled={uploading || uncertainSave}>
+          {article?.status === 'PUBLISHED' ? 'Lưu thay đổi' : 'Lưu bản nháp'}
         </Button>
       </div>
     </form>
-  );
-}
-
-let mediaSequence = 0;
-
-/**
- * HTTPS video links can be attached here. Image/file attachments reference object-storage keys and
- * there is no upload contract for Community media yet, so existing ones are kept but not created.
- */
-function MediaEditor({
-  media,
-  error,
-  onChange,
-}: {
-  media: MediaDraft[];
-  error?: string;
-  onChange: (next: MediaDraft[]) => void;
-}) {
-  const update = (key: string, patch: Partial<MediaDraft>) =>
-    onChange(media.map((item) => (item.key === key ? { ...item, ...patch } : item)));
-  return (
-    <Panel
-      title="Liên kết video"
-      description="Chỉ chấp nhận địa chỉ HTTPS. Tệp và hình ảnh đã đính kèm trước đó được giữ nguyên."
-      actions={
-        <Button
-          variant="outline"
-          disabled={media.length >= 50}
-          onClick={() =>
-            onChange([
-              ...media,
-              {
-                key: `new-${(mediaSequence += 1)}`,
-                mediaType: 'VIDEO_LINK',
-                fileName: '',
-                externalUrl: '',
-                objectKey: null,
-              },
-            ])
-          }
-        >
-          Thêm liên kết video
-        </Button>
-      }
-    >
-      {media.length === 0 ? (
-        <p className="text-body text-fg-muted">Chưa có tệp hoặc liên kết đính kèm.</p>
-      ) : (
-        <ul className="flex flex-col gap-4">
-          {media.map((item, index) => (
-            <li key={item.key} className="flex flex-col gap-3 rounded-md border border-border p-4">
-              {item.mediaType === 'VIDEO_LINK' ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <TextField
-                    label={`Tiêu đề video ${index + 1}`}
-                    maxLength={255}
-                    value={item.fileName}
-                    onChange={(event) => update(item.key, { fileName: event.target.value })}
-                  />
-                  <TextField
-                    label={`Địa chỉ video ${index + 1}`}
-                    type="url"
-                    required
-                    maxLength={1000}
-                    value={item.externalUrl}
-                    placeholder="https://"
-                    onChange={(event) => update(item.key, { externalUrl: event.target.value })}
-                  />
-                </div>
-              ) : (
-                <p className="text-body text-fg">
-                  {item.mediaType === 'IMAGE' ? 'Hình ảnh' : 'Tệp'}: {item.fileName || 'không tên'}
-                </p>
-              )}
-              <div>
-                <Button
-                  variant="ghost"
-                  onClick={() => onChange(media.filter((other) => other.key !== item.key))}
-                >
-                  Gỡ đính kèm
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {error ? <p className="text-caption text-danger">{error}</p> : null}
-    </Panel>
   );
 }
 

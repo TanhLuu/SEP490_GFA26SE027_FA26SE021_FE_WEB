@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
 import { useAuth, useAuthSession } from '@/core/auth';
 import { accountPaths } from '@/features/account';
+import { useTenantHomeHref } from '@/features/tenant';
 import { areaRootOf, NotificationBell, useUnreadNotifications } from '@/features/notification';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { BrandMark, Button, Icon, type IconName } from '@/shared/ui';
@@ -179,6 +180,7 @@ function SidebarNav({
 }
 
 function SidebarFooter({ onNavigate, areaLabel }: { onNavigate?: () => void; areaLabel: string }) {
+  const homeHref = useTenantHomeHref();
   const session = useAuthSession();
   const { account } = useAuth();
   const { pathname } = useLocation();
@@ -196,7 +198,7 @@ function SidebarFooter({ onNavigate, areaLabel }: { onNavigate?: () => void; are
     <div className="shrink-0 border-t border-border p-3">
       <nav aria-label="Tài khoản" className="space-y-1">
         <Link
-          to="/"
+          to={homeHref}
           onClick={onNavigate}
           className="flex items-center gap-3 rounded-md px-3 py-2 text-body font-medium text-fg-secondary transition-colors hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >

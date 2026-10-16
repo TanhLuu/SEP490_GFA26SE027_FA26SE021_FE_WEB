@@ -39,7 +39,7 @@ const partnerProfile = {
   displayName: 'Công ty Đối Tác',
   description: 'Nhà cung cấp linh kiện',
   logoObjectKey: null,
-  industries: [{ industryId: id, industryName: 'Cơ khí', isPrimary: true }],
+  industries: [{ industryId: id, industryName: 'Cơ khí' }],
   capabilities: [],
 };
 
@@ -518,7 +518,6 @@ describe('AI partner recommendations', () => {
       displayName: 'Công ty Vận Tải',
       description: 'Kho bãi',
       industries: [],
-      capabilities: [],
       rank: 2,
       lexicalScore: 0.3,
       firstRecommendedAt: future(-1),

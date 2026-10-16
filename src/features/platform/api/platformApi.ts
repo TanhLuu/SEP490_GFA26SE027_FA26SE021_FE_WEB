@@ -212,6 +212,19 @@ export const platformApi = {
       { method: 'POST', signal },
     );
   },
+  tenantSuspension(
+    tenantId: string,
+    action: 'suspend' | 'restore',
+    version: number,
+    reason: string,
+    signal?: AbortSignal,
+  ) {
+    return call<TenantLifecycleResult>(`/api/admin/tenants/${id(tenantId)}/${action}`, {
+      method: 'POST',
+      body: { version, reason },
+      signal,
+    });
+  },
   tenantLifecycle(
     tenantId: string,
     action: 'reactivate' | 'start-closing' | 'close',
@@ -232,11 +245,7 @@ export const platformApi = {
   adminSupportRequest(requestId: string, signal?: AbortSignal) {
     return call<SupportRequest>(`/api/admin/support-requests/${id(requestId)}`, { signal });
   },
-  supportTransition(
-    requestId: string,
-    action: 'start' | 'resolve' | 'close',
-    signal?: AbortSignal,
-  ) {
+  supportTransition(requestId: string, action: 'start', signal?: AbortSignal) {
     return call<SupportRequest>(`/api/admin/support-requests/${id(requestId)}/${action}`, {
       method: 'POST',
       signal,
@@ -266,7 +275,7 @@ export const platformApi = {
   },
   updateTenantProfile(
     tenantId: string,
-    body: Omit<TenantProfile, 'updatedAt'>,
+    body: Omit<TenantProfile, 'updatedAt' | 'subdomain'>,
     signal?: AbortSignal,
   ) {
     return call<TenantProfile>(`/api/tenants/${id(tenantId)}/profile`, {
@@ -401,12 +410,43 @@ export const platformApi = {
       { method: 'POST', signal },
     );
   },
+  // ---- BUSINESS_OWNER: the company's own support channel to the platform ----
+  companySupportRequests(companyId: string, query: PageQuery, signal?: AbortSignal) {
+    return call<PagedResponse<SupportRequestListItem>>(
+      `/api/companies/${id(companyId)}/support-requests`,
+      { query: { ...query }, signal },
+    );
+  },
+  companySupportRequest(companyId: string, requestId: string, signal?: AbortSignal) {
+    return call<SupportRequest>(
+      `/api/companies/${id(companyId)}/support-requests/${id(requestId)}`,
+      { signal },
+    );
+  },
+  createCompanySupportRequest(
+    companyId: string,
+    body: { category: string; subject: string; description: string },
+    signal?: AbortSignal,
+  ) {
+    return call<SupportRequest>(`/api/companies/${id(companyId)}/support-requests`, {
+      method: 'POST',
+      body,
+      signal,
+    });
+  },
+  cancelCompanySupportRequest(companyId: string, requestId: string, signal?: AbortSignal) {
+    return call<SupportRequest>(
+      `/api/companies/${id(companyId)}/support-requests/${id(requestId)}/cancel`,
+      { method: 'POST', signal },
+    );
+  },
   associationColors(tenantId: string, signal?: AbortSignal) {
     return call<{
       tenantId: string;
       primaryColor: string | null;
       secondaryColor: string | null;
       displayName?: string | null;
+      subdomain?: string | null;
     }>(`/api/associations/${id(tenantId)}/colors`, { signal });
   },
 };

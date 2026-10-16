@@ -8,6 +8,7 @@ import type {
   SurveyStatus,
   SurveySubmissionReceipt,
   SurveySummary,
+  SurveyTextAnswer,
   SurveyWriteRequest,
 } from '../model/contracts';
 import { communityRead as read, communityWrite as write, segment as id } from './communityHttp';
@@ -27,6 +28,20 @@ export const surveyApi = {
     write<SurveyDto>(tenantId, `/surveys/${id(surveyId)}/${command}`, 'POST', undefined, signal),
   results: (tenantId: string, surveyId: string, signal?: AbortSignal) =>
     read<SurveyResults>(tenantId, `/surveys/${id(surveyId)}/results`, signal),
+
+  textAnswers: (
+    tenantId: string,
+    surveyId: string,
+    questionId: string,
+    query: PageQuery,
+    signal?: AbortSignal,
+  ) =>
+    read<CommunityPage<SurveyTextAnswer>>(
+      tenantId,
+      `/surveys/${id(surveyId)}/questions/${id(questionId)}/text-answers`,
+      signal,
+      query,
+    ),
 
   available: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
     read<CommunityPage<SurveySummary>>(tenantId, '/surveys/available', signal, query),

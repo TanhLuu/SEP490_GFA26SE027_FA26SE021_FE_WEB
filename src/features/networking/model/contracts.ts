@@ -17,13 +17,6 @@ export interface B2BPage<T> {
 export interface IndustryView {
   industryId: string;
   industryName: string;
-  isPrimary: boolean;
-}
-
-export interface CapabilityView {
-  capabilityId: string;
-  name: string;
-  description: string;
 }
 
 export interface CompanyView {
@@ -32,7 +25,6 @@ export interface CompanyView {
   description: string | null;
   logoObjectKey: string | null;
   industries: IndustryView[];
-  capabilities: CapabilityView[];
 }
 
 // ── AI partner recommendations ───────────────────────────────────────────────────────────
@@ -43,7 +35,6 @@ export interface CompanyRecommendationView {
   displayName: string;
   description: string;
   industries: IndustryView[];
-  capabilities: CapabilityView[];
   rank: number;
   lexicalScore: number;
   scoreKind?: 'LEXICAL_FTS' | 'EMBEDDING_COSINE';

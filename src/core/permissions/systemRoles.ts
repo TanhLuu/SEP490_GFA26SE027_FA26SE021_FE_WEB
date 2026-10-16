@@ -26,8 +26,3 @@ export interface EffectiveRole {
 export function hasSystemRole(roles: readonly EffectiveRole[], role: SystemRole): boolean {
   return roles.some((entry) => entry.type === 'SYSTEM' && entry.code === role);
 }
-
-/** Effective-permission check for UX gating. Backend authorization stays authoritative. */
-export function hasPermission(permissions: readonly string[], code: string): boolean {
-  return permissions.includes(code);
-}

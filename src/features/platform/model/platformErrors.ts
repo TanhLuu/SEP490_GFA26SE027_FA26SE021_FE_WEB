@@ -15,7 +15,7 @@ export interface PlatformErrorContext {
   unavailable?: string;
 }
 
-export const DEFAULT_CONFLICT =
+const DEFAULT_CONFLICT =
   'Thao tác không thực hiện được ở trạng thái hiện tại hoặc dữ liệu vừa thay đổi. Dữ liệu mới nhất đã được tải lại, vui lòng kiểm tra trước khi thao tác tiếp.';
 
 export function platformErrorMessage(error: unknown, context: PlatformErrorContext = {}): string {

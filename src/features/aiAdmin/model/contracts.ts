@@ -160,13 +160,13 @@ export function aiError(error: AppError) {
   };
   return (error.code ? messages[error.code] : undefined) ?? getErrorMessage(error);
 }
-export const enabledField: FormField = {
+const enabledField: FormField = {
   key: 'isEnabled',
   label: 'Trạng thái vận hành',
   required: true,
   options: { true: 'Bật', false: 'Tắt' },
 };
-export const outputField: FormField = {
+const outputField: FormField = {
   key: 'maxOutputTokens',
   label: 'Token đầu ra tối đa mỗi yêu cầu',
   kind: 'number',

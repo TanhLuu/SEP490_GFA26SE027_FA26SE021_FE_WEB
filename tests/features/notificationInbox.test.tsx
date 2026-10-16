@@ -44,6 +44,9 @@ it('links only Business Owner objects to their pages', () => {
     '/business/community/events/e',
   );
   expect(notificationTarget('/association', { objectType: 'EVENT', objectId: 'e' })).toBeNull();
+  expect(notificationTarget('/association', { objectType: 'MEMBERSHIP', objectId: 'm' })).toBe(
+    '/association/memberships/m',
+  );
   expect(notificationTarget('/business', { objectType: 'OTHER', objectId: 'x' })).toBeNull();
 });
 
@@ -103,4 +106,17 @@ it('announces the unread count on the header bell', () => {
   const bell = screen.getByRole('link', { name: 'Thông báo, 120 chưa đọc' });
   expect(bell).toHaveAttribute('href', '/business/inbox');
   expect(bell).toHaveTextContent('99+');
+});
+
+it('survey notification keeps the association scope in its link', () => {
+  expect(
+    notificationTarget('/business', {
+      objectType: 'SURVEY',
+      objectId: 'survey-1',
+      tenantId: 'tenant-2',
+    }),
+  ).toBe('/business/community/surveys/survey-1?tenantId=tenant-2');
+  expect(
+    notificationTarget('/association', { objectType: 'SURVEY', objectId: 'survey-1' }),
+  ).toBeNull();
 });

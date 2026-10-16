@@ -67,7 +67,6 @@ const technicalIds = new Set([
   'subscriptionId',
   'billingInvoiceId',
   'invoiceId',
-  'representativeId',
   'contactId',
   'benefitId',
 ]);

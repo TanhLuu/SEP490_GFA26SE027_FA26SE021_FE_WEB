@@ -99,8 +99,8 @@ export function useEngagementNarrative(
         accept(next);
         if (next.status === 'QUEUED' || next.status === 'RUNNING') {
           const delay = Number.isFinite(next.retryAfterSeconds)
-            ? Math.min(30, Math.max(2, next.retryAfterSeconds)) * 1000
-            : 2000;
+            ? Math.min(30, Math.max(1, next.retryAfterSeconds)) * 1000
+            : 1000;
           timer = setTimeout(() => void poll(), delay);
         }
       } catch (cause) {

@@ -7,13 +7,14 @@ import type {
   VotingParticipationDto,
   VotingResults,
   VotingSummary,
+  VotingParticipant,
   VotingWriteRequest,
 } from '../model/contracts';
 import { communityRead as read, communityWrite as write, segment as id } from './communityHttp';
 
 /**
- * Voting is gated by the Platform VOTING capability: when it is off the service answers 403 for
- * every management and participant call. The caller identity never selects a Membership — the
+ * Voting mutations require Platform VOTING. Historical reads remain available to authorized members.
+ * The caller identity never selects a Membership — the
  * service resolves the representing Membership from the authenticated Company.
  */
 export const votingApi = {
@@ -65,6 +66,18 @@ export const votingApi = {
   results: (tenantId: string, sessionId: string, signal?: AbortSignal) =>
     read<VotingResults>(tenantId, `/voting-sessions/${id(sessionId)}/results`, signal),
 
+  participants: (
+    tenantId: string,
+    sessionId: string,
+    query: PageQuery & { hasVoted?: boolean },
+    signal?: AbortSignal,
+  ) =>
+    read<CommunityPage<VotingParticipant>>(
+      tenantId,
+      `/voting-sessions/${id(sessionId)}/participants`,
+      signal,
+      query,
+    ),
   available: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
     read<CommunityPage<VotingSummary>>(tenantId, '/voting-sessions/available', signal, query),
   participation: (tenantId: string, sessionId: string, signal?: AbortSignal) =>

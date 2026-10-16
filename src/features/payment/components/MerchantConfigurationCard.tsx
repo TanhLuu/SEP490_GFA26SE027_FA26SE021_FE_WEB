@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { apiRequest, billingPath } from '@/core/api';
 import { paymentConfigurationError } from '../model/paymentConfigurationError';
-import { Alert, Button } from '@/shared/ui';
-import { normalizeError } from '@/core/errors';
+import { normalizeError, type AppError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
-  DataForm,
-  Facts,
+  Alert,
+  Button,
+  ConfirmDialog,
+  FormDialog,
+  LoadingBlock,
   Panel,
-  ResourceStatus,
-  type FormField,
-} from '@/shared/ui/ManagementControls';
+  StatusBadge,
+} from '@/shared/ui';
+import { DataForm, Facts, type FormField } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 
 interface MerchantConfiguration {
@@ -20,12 +22,14 @@ interface MerchantConfiguration {
   tenantPaymentConfigurationId: string | null;
   updatedAt: string | null;
   webhookStatus?: WebhookStatus | null;
+  tenantConfiguration?: ReceivingConfiguration | null;
+  receivingConfiguration?: ReceivingConfiguration | null;
 }
-interface MerchantConnectionTest {
-  connected: boolean;
-  credentialsVerified: boolean;
-  checkedAt: string;
-  webhookStatus?: WebhookStatus;
+interface ReceivingConfiguration {
+  tenantPaymentConfigurationId: string;
+  merchantId: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  isDefault: boolean;
 }
 type WebhookStatus = 'REGISTERED' | 'NOT_CONFIGURED' | 'URL_INVALID' | 'REJECTED' | 'UNAVAILABLE';
 // NOT_CONFIGURED shows nothing: without a configured webhook URL, Billing simply does not register one.
@@ -44,22 +48,24 @@ const WEBHOOK_FEEDBACK: Partial<
   REJECTED: {
     tone: 'danger',
     message:
-      'PayOS từ chối đăng ký webhook. Kiểm tra Client ID, API Key và URL webhook có truy cập được từ internet, rồi bấm Kiểm tra kết nối để thử lại.',
+      'PayOS từ chối đăng ký webhook. Kiểm tra Client ID, API Key và URL webhook có truy cập được từ internet, rồi lưu lại tài khoản để đăng ký lại.',
   },
   UNAVAILABLE: {
     tone: 'warning',
-    message: 'Chưa liên lạc được PayOS để đăng ký webhook. Bấm Kiểm tra kết nối để thử lại.',
+    message: 'Chưa liên lạc được PayOS để đăng ký webhook. Lưu lại tài khoản để đăng ký lại.',
   },
 };
 export interface MerchantChannel {
   paymentChannelId: string;
   providerCode: string;
   displayName: string;
+  status?: 'ACTIVE' | 'INACTIVE';
 }
 export function MerchantConfigurationCard(props: {
   channel: MerchantChannel;
   tenantId?: string;
-  onSaved?: () => void;
+  onReload?: () => void;
+  channelAction?: ReactNode;
 }) {
   if (props.channel.providerCode !== 'PAYOS') return null;
   return <PayOsMerchantConfigurationCard {...props} />;
@@ -67,11 +73,13 @@ export function MerchantConfigurationCard(props: {
 function PayOsMerchantConfigurationCard({
   channel,
   tenantId,
-  onSaved,
+  onReload,
+  channelAction,
 }: {
   channel: MerchantChannel;
   tenantId?: string;
-  onSaved?: () => void;
+  onReload?: () => void;
+  channelAction?: ReactNode;
 }) {
   const query = tenantId
     ? { tenantId, iamScopeType: 'TENANT', iamScopeId: tenantId }
@@ -83,46 +91,63 @@ function PayOsMerchantConfigurationCard({
     apiRequest<MerchantConfiguration>(path, { authenticated: true, query, signal }),
   );
   const [draft, setDraft] = useState<MerchantConfiguration>();
-  const [testFeedback, setTestFeedback] = useState<{
-    version: string | null;
-    tone: 'success' | 'warning' | 'danger';
-    message: string;
-  }>();
-  // Billing registers the webhook after each save and each connection test; shown for that saved version only.
-  const [webhook, setWebhook] = useState<{ version: string | null; status: WebhookStatus }>();
-  const connectionTest = useSubmitAction((signal, expectedVersion: string | null) =>
-    apiRequest<MerchantConnectionTest>(`${path}/test`, {
-      method: 'POST',
-      authenticated: true,
-      replayOnUnauthorized: false,
-      signal,
-      query,
-      body: { expectedVersion },
-    }),
+  const [receivingError, setReceivingError] = useState<AppError>();
+  const [receivingNotice, setReceivingNotice] = useState('');
+  const [receivingDialog, setReceivingDialog] = useState<'enable' | 'disable'>();
+  const receivingAction = useSubmitAction(
+    async (signal, configuration: ReceivingConfiguration, enable: boolean) => {
+      const base = billingPath(
+        `/api/billing/tenant-payment-configurations/${encodeURIComponent(configuration.tenantPaymentConfigurationId)}`,
+      );
+      const post = (operation: string) =>
+        apiRequest(base + '/' + operation, {
+          authenticated: true,
+          method: 'POST',
+          query,
+          body: {},
+          signal,
+          replayOnUnauthorized: false,
+        });
+      if (!enable) return post('deactivate');
+      if (configuration.status !== 'ACTIVE') await post('activate');
+      return post('default');
+    },
   );
-  async function testConnection() {
-    const version = resource.data?.version;
-    if (!resource.data?.credentialConfigured || !version || draft) return;
-    setTestFeedback(undefined);
-    const result = await connectionTest.run(version);
-    if (result.status === 'success') {
-      const verified = result.value.connected && result.value.credentialsVerified;
-      setTestFeedback({
-        version,
-        tone: verified ? 'success' : 'warning',
-        message: verified
-          ? 'Kết nối và khóa đã được xác minh.'
-          : 'Nhà cung cấp đã phản hồi. Chưa xác minh đầy đủ khóa và luồng thanh toán; cần thử một giao dịch để xác nhận.',
-      });
-      if (result.value.webhookStatus) setWebhook({ version, status: result.value.webhookStatus });
-    } else if (result.status === 'error') {
-      setTestFeedback({
-        version,
-        tone: 'danger',
-        message: paymentConfigurationError(normalizeError(result.error)),
-      });
-    }
+  async function setReceiving(configuration: ReceivingConfiguration, enable: boolean) {
+    if (!resource.writable || receivingAction.pending) return false;
+    setReceivingError(undefined);
+    setReceivingNotice('');
+    const result = await receivingAction.run(configuration, enable);
+    if (result.status === 'error') setReceivingError(normalizeError(result.error));
+    if (result.status === 'success')
+      setReceivingNotice(
+        enable ? 'Đã bật nhận thanh toán vào tài khoản đã chọn.' : 'Đã ngừng nhận thanh toán mới.',
+      );
+    // Always re-read, including when activation succeeded but choosing the default failed.
+    // Never infer that receiving is enabled from only the first operation's response.
+    if (result.status !== 'skipped') resource.reload();
+    return result.status === 'success';
   }
+  const saved = resource.data?.tenantConfiguration;
+  const receiving = resource.data?.receivingConfiguration;
+  const selected =
+    saved && receiving?.tenantPaymentConfigurationId === saved.tenantPaymentConfigurationId;
+  const writable = resource.writable && !receivingAction.pending;
+  const stateLabel = tenantId
+    ? resource.error
+      ? 'Chưa xác định'
+      : !resource.data
+        ? 'Đang tải'
+        : receiving
+          ? 'Đang nhận thanh toán'
+          : resource.data.credentialConfigured
+            ? 'Chưa bật nhận thanh toán'
+            : 'Chưa cấu hình'
+    : channel.status === 'ACTIVE'
+      ? 'Đang hoạt động'
+      : 'Tạm dừng';
+  // Billing registers the webhook after each save; shown for that saved version only.
+  const [webhook, setWebhook] = useState<{ version: string | null; status: WebhookStatus }>();
   const webhookNotice =
     webhook && webhook.version === resource.data?.version
       ? WEBHOOK_FEEDBACK[webhook.status]
@@ -147,44 +172,139 @@ function PayOsMerchantConfigurationCard({
     })),
   ];
   return (
-    <Panel title="Tài khoản nhận tiền">
-      <ResourceStatus {...resource} errorMessage={paymentConfigurationError} />
+    <Panel
+      title={channel.displayName || 'PayOS (VietQR)'}
+      description={
+        tenantId
+          ? 'Tài khoản nhận tiền của hiệp hội.'
+          : 'Nhận phí gói nền tảng từ hiệp hội qua VietQR.'
+      }
+      actions={
+        <>
+          <StatusBadge
+            label={stateLabel}
+            tone={
+              !resource.error && (tenantId ? !!receiving : channel.status === 'ACTIVE')
+                ? 'success'
+                : 'neutral'
+            }
+          />
+          <Button
+            variant="outline"
+            disabled={resource.busy || receivingAction.pending}
+            onClick={() => {
+              setReceivingError(undefined);
+              setReceivingNotice('');
+              resource.reload();
+              onReload?.();
+            }}
+          >
+            Tải lại
+          </Button>
+          {channelAction}
+        </>
+      }
+    >
+      {resource.status === 'loading' && !resource.data ? <LoadingBlock rows={2} /> : null}
+      {resource.error ? (
+        <Alert tone="danger">{paymentConfigurationError(resource.error)}</Alert>
+      ) : null}
+      {resource.notice ? <Alert tone="success">{resource.notice}</Alert> : null}
+      {receivingError && !receivingDialog ? (
+        <Alert tone="danger">{paymentConfigurationError(receivingError)}</Alert>
+      ) : null}
+      {receivingNotice ? <Alert tone="success">{receivingNotice}</Alert> : null}
       {resource.data ? (
         <>
           <Facts
             values={{
-              'Client ID': resource.data.merchantId,
-              'Đã lưu khóa kết nối': resource.data.credentialConfigured,
+              'Client ID': resource.data.merchantId || 'Chưa cấu hình',
+              'Khóa kết nối': resource.data.credentialConfigured
+                ? 'Đã lưu bảo mật'
+                : 'Chưa thiết lập',
             }}
           />
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            {!draft ? (
+          {tenantId && receiving && !selected ? (
+            <Alert tone="warning">
+              Đang nhận tiền vào Client ID {receiving.merchantId}.{' '}
+              {resource.data.credentialConfigured
+                ? 'Tài khoản đã lưu ở trên chưa được chọn để nhận thanh toán mới.'
+                : 'Thiết lập tài khoản ở trên để thay đổi tài khoản nhận tiền.'}
+            </Alert>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="primary"
+              disabled={!writable}
+              onClick={() => setDraft(resource.data ?? undefined)}
+            >
+              {resource.data.credentialConfigured ? 'Chỉnh sửa tài khoản' : 'Thiết lập tài khoản'}
+            </Button>
+            {tenantId && saved && resource.data.credentialConfigured && !selected ? (
               <Button
-                variant="primary"
-                disabled={!resource.writable || connectionTest.pending}
+                variant="outline"
+                disabled={!writable}
                 onClick={() => {
-                  setTestFeedback(undefined);
-                  setDraft(resource.data ?? undefined);
+                  setReceivingError(undefined);
+                  setReceivingDialog('enable');
                 }}
               >
-                {resource.data.credentialConfigured ? 'Chỉnh sửa tài khoản' : 'Thiết lập tài khoản'}
+                {receiving ? 'Chuyển sang tài khoản này' : 'Bật nhận thanh toán'}
               </Button>
             ) : null}
-            <Button
-              variant="outline"
-              disabled={
-                !resource.writable ||
-                !resource.data.credentialConfigured ||
-                !!draft ||
-                connectionTest.pending
-              }
-              onClick={() => void testConnection()}
-            >
-              {connectionTest.pending ? 'Đang kiểm tra kết nối…' : 'Kiểm tra kết nối PayOS'}
-            </Button>
+            {tenantId && receiving ? (
+              <Button
+                variant="outline"
+                disabled={!writable}
+                onClick={() => {
+                  setReceivingError(undefined);
+                  setReceivingDialog('disable');
+                }}
+              >
+                Ngừng nhận thanh toán
+              </Button>
+            ) : null}
           </div>
+          <ConfirmDialog
+            open={!!receivingDialog}
+            title={receivingDialog === 'disable' ? 'Ngừng nhận thanh toán' : 'Bật nhận thanh toán'}
+            description={
+              receivingDialog === 'disable'
+                ? 'Ngừng tạo thanh toán mới vào tài khoản đang nhận tiền? Các giao dịch đã tạo vẫn được ghi nhận.'
+                : 'Dùng tài khoản PayOS đã lưu để nhận phí gói hội viên và sự kiện mới? Các giao dịch đã tạo giữ nguyên tài khoản cũ.'
+            }
+            confirmLabel={
+              receivingDialog === 'disable' ? 'Ngừng nhận thanh toán' : 'Bật nhận thanh toán'
+            }
+            confirmDisabled={!writable || !(receivingDialog === 'disable' ? receiving : saved)}
+            busy={receivingAction.pending}
+            onCancel={() => setReceivingDialog(undefined)}
+            onConfirm={() => {
+              const configuration = receivingDialog === 'disable' ? receiving : saved;
+              if (configuration)
+                void setReceiving(configuration, receivingDialog === 'enable').then((ok) => {
+                  if (ok) setReceivingDialog(undefined);
+                });
+            }}
+          >
+            {receivingError ? (
+              <Alert tone="danger">{paymentConfigurationError(receivingError)}</Alert>
+            ) : null}
+          </ConfirmDialog>
           {draft ? (
-            <div className="space-y-4 pt-3 border-t border-border">
+            <FormDialog
+              open
+              title={
+                draft.credentialConfigured
+                  ? 'Chỉnh sửa tài khoản PayOS'
+                  : 'Thiết lập tài khoản PayOS'
+              }
+              busy={resource.busy}
+              onClose={() => setDraft(undefined)}
+            >
+              {resource.mutationError ? (
+                <Alert tone="danger">{paymentConfigurationError(resource.mutationError)}</Alert>
+              ) : null}
               <DataForm
                 fields={fields}
                 initial={{ merchantId: draft.merchantId ?? '' }}
@@ -206,7 +326,6 @@ function PayOsMerchantConfigurationCard({
                     'Đã lưu tài khoản nhận tiền.',
                   );
                   if (result.status === 'success') {
-                    setTestFeedback(undefined);
                     const saved = result.value as MerchantConfiguration | undefined;
                     setWebhook(
                       saved?.webhookStatus
@@ -214,7 +333,7 @@ function PayOsMerchantConfigurationCard({
                         : undefined,
                     );
                     setDraft(undefined);
-                    onSaved?.();
+                    onReload?.();
                     return true;
                   }
                   return false;
@@ -223,18 +342,12 @@ function PayOsMerchantConfigurationCard({
               <Button variant="ghost" disabled={resource.busy} onClick={() => setDraft(undefined)}>
                 Hủy bỏ
               </Button>
-              <p className="text-xs text-fg-muted">
-                Lưu hoặc hủy thay đổi trước khi kiểm tra cấu hình đã lưu.
-              </p>
-            </div>
-          ) : null}
-          {testFeedback && testFeedback.version === resource.data.version ? (
-            <Alert tone={testFeedback.tone}>{testFeedback.message}</Alert>
+            </FormDialog>
           ) : null}
           {webhookNotice ? <Alert tone={webhookNotice.tone}>{webhookNotice.message}</Alert> : null}
           <Alert>
-            Kiểm tra kết nối dùng tài khoản đã lưu, không tạo giao dịch và không thu tiền. Khóa kết
-            nối được mã hóa và không hiển thị lại. Lưu tài khoản không tự bật nhận thanh toán.
+            Khóa kết nối được mã hóa và không hiển thị lại. Lưu tài khoản không tự bật nhận thanh
+            toán.
           </Alert>
         </>
       ) : null}

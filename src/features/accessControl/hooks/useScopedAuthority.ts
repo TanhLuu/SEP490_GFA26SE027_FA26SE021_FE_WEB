@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { useMutationsBlocked } from '@/core/permissions/mutationAvailabilityState';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   liveAuthority,
@@ -9,6 +10,7 @@ import {
 export function useScopedAuthority(scope: Scope, requiredRole: GovernanceRole = 'SUPER_ADMIN') {
   // useAsyncResource reloads when the loader identity changes, so the loader is keyed by the scope.
   const { type, id } = scope;
+  const blocked = useMutationsBlocked();
   const loader = useCallback(
     (signal: AbortSignal) => liveAuthority({ type, id }, signal),
     [type, id],
@@ -19,6 +21,9 @@ export function useScopedAuthority(scope: Scope, requiredRole: GovernanceRole = 
   return {
     ...resource,
     verified,
-    allows: (permission: string) => verified && !!resource.data?.permissions.includes(permission),
+    allows: (permission: string) =>
+      verified &&
+      (!blocked || permission.endsWith('.read')) &&
+      !!resource.data?.permissions.includes(permission),
   };
 }

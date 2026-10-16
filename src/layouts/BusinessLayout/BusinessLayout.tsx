@@ -1,3 +1,6 @@
+import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
+import { Link } from 'react-router';
+import { Alert } from '@/shared/ui';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 
 /** BUSINESS_OWNER area navigation (presentation only; services authorize every request). */
@@ -10,25 +13,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   {
     label: 'Doanh nghiệp',
     icon: 'business',
-    items: [
-      { to: '/business/company', label: 'Hồ sơ', end: true },
-      { to: '/business/company/contacts', label: 'Liên hệ' },
-      { to: '/business/company/representatives', label: 'Người đại diện' },
-      { to: '/business/company/products-services', label: 'Sản phẩm / dịch vụ' },
-      { to: '/business/company/capabilities', label: 'Năng lực' },
-      { to: '/business/company/markets', label: 'Thị trường' },
-      { to: '/business/company/industries', label: 'Ngành nghề' },
-      { to: '/business/company/visibility-policies', label: 'Hiển thị' },
-    ],
+    items: [{ to: '/business/company', label: 'Doanh nghiệp' }],
   },
   {
     label: 'Hội viên',
     icon: 'members',
-    items: [
-      { to: '/business/memberships', label: 'Hội viên' },
-      { to: '/business/membership-applications', label: 'Hồ sơ gia nhập' },
-      { to: '/business/membership-invitations', label: 'Lời mời' },
-    ],
+    items: [{ to: '/business/memberships', label: 'Hội viên' }],
   },
   {
     label: 'Cộng đồng',
@@ -54,15 +44,28 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/business/networking/cards', label: 'Danh thiếp' },
     ],
   },
-  { label: 'Ưu đãi', icon: 'sparkles', items: [{ to: '/business/offers', label: 'Ưu đãi' }] },
   {
     label: 'Thanh toán',
     icon: 'payments',
     items: [{ to: '/business/payments', label: 'Thanh toán' }],
   },
+  { label: 'Hỗ trợ', icon: 'help', items: [{ to: '/business/support', label: 'Hỗ trợ' }] },
 ];
 
 /** BUSINESS_OWNER application area (`/business/*`). */
 export function BusinessLayout() {
-  return <ApplicationShell areaLabel="Doanh nghiệp" navigation={NAVIGATION} />;
+  const standing = useCompanyStanding();
+  const notice = standing.suspended ? (
+    <Alert tone="danger">
+      Doanh nghiệp đang bị quản trị nền tảng đình chỉ
+      {standing.reason ? ` với lý do: ${standing.reason}` : ''}. Bạn vẫn xem được hồ sơ, hội viên và
+      hóa đơn, nhưng chưa thể đăng bài, kết nối, tham gia sự kiện, dùng trợ lý AI, mua hoặc gia hạn
+      gói.{' '}
+      <Link className="font-semibold underline" to="/business/support">
+        Gửi yêu cầu hỗ trợ tới quản trị nền tảng
+      </Link>
+      .
+    </Alert>
+  ) : null;
+  return <ApplicationShell areaLabel="Doanh nghiệp" navigation={NAVIGATION} notice={notice} />;
 }

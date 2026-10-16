@@ -1,10 +1,12 @@
 import { useCallback, type ReactNode } from 'react';
+import { tenantHomeHref } from '@/core/tenantSite';
 import { platformApi } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { TenantColorContext } from '../model/tenantColorContext';
 import { tenantColorStyle } from '../model/tenantColors';
+import { TenantHomeContext } from '../model/tenantHome';
 
-/** Cosmetic identity only. Tenant permissions and Membership still come from the owner services. */
+/** Public identity and portal navigation only; services still own permissions and Membership. */
 export function TenantColorScope({
   tenantId,
   children,
@@ -22,9 +24,11 @@ export function TenantColorScope({
     resource.status === 'success' && resource.data?.tenantId === tenantId ? resource.data : null;
   return (
     <TenantColorContext.Provider value={resource.reload}>
-      <div style={tenantColorStyle(colors)} data-tenant-colors={tenantId ?? undefined}>
-        {children}
-      </div>
+      <TenantHomeContext.Provider value={tenantId ? tenantHomeHref(colors?.subdomain) : '/'}>
+        <div style={tenantColorStyle(colors)} data-tenant-colors={tenantId ?? undefined}>
+          {children}
+        </div>
+      </TenantHomeContext.Provider>
     </TenantColorContext.Provider>
   );
 }

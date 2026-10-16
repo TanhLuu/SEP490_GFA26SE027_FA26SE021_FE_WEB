@@ -147,6 +147,55 @@ describe('Association Insights', () => {
     expect(server.callsTo(`GET ${tenantPath('/reports/PAYMENT')}`)).toHaveLength(0);
   });
 
+  it('keeps the selected dashboard period when opening a detailed report', async () => {
+    for (const code of ['MEMBERSHIP', 'EVENT_AND_COMMUNICATION', 'TRADE_PROMOTION']) {
+      server.on(`GET ${tenantPath(`/reports/${code}`)}`, () => ({
+        status: 200,
+        body: report(code, [row('MEMBERSHIP_ACTIVE', 42)]),
+      }));
+    }
+    const { user, router } = open('/association/insights', admin);
+    const membershipPanel = await screen.findByRole('region', { name: 'Hội viên' });
+    await within(membershipPanel).findByText('42');
+    await user.click(screen.getByRole('button', { name: '7 ngày gần đây' }));
+    await waitFor(() =>
+      expect(server.callsTo(`GET ${tenantPath('/reports/MEMBERSHIP')}`)).toHaveLength(2),
+    );
+    const selected = queryCalls(tenantPath('/reports/MEMBERSHIP')).at(-1)?.searchParams;
+    const start = selected?.get('start') ?? selected?.get('Start') ?? '';
+    const end = selected?.get('end') ?? selected?.get('End') ?? '';
+    expect(Date.parse(end) - Date.parse(start)).toBe(7 * 86_400_000);
+    await user.click(within(membershipPanel).getByRole('link', { name: 'Xem báo cáo' }));
+    await screen.findByRole('heading', { level: 1, name: 'Hội viên' });
+    expect(router.state.location.pathname).toBe('/association/insights/reports/MEMBERSHIP');
+    await waitFor(() =>
+      expect(server.callsTo(`GET ${tenantPath('/reports/MEMBERSHIP')}`)).toHaveLength(3),
+    );
+    const detail = queryCalls(tenantPath('/reports/MEMBERSHIP')).at(-1)?.searchParams;
+    expect(detail?.get('start') ?? detail?.get('Start')).toBe(start);
+    expect(detail?.get('end') ?? detail?.get('End')).toBe(end);
+  });
+
+  it('does not invent a dashboard total from dimensional data', async () => {
+    server.on(`GET ${tenantPath('/reports/MEMBERSHIP')}`, () => ({
+      status: 200,
+      body: report('MEMBERSHIP', [
+        row('MEMBERSHIP_ACTIVE', 13, {
+          dimensionType: 'MEMBERSHIP_PACKAGE',
+          dimensionId: membership,
+          dimensionLabel: 'Gói cơ bản',
+        }),
+      ]),
+    }));
+    open('/association/insights', admin);
+    const panel = await screen.findByRole('region', { name: 'Hội viên' });
+    expect(
+      await within(panel).findByText('Có số liệu theo nhóm. Mở báo cáo để xem chi tiết.'),
+    ).toBeInTheDocument();
+    expect(within(panel).queryByText('13')).not.toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'Xem báo cáo' })).toBeInTheDocument();
+  });
+
   it('shows Backend risk levels and analyzes only a listed company, then reloads the list', async () => {
     const projection = {
       engagementRiskProjectionId: correlation,
@@ -177,6 +226,12 @@ describe('Association Insights', () => {
     }));
     const { user } = open('/association/insights/engagement', admin);
     expect(await screen.findByLabelText('Điểm hoạt động 30 ngày')).toHaveTextContent('35/100');
+    const detail = screen.getByText('Chi tiết hoạt động và giải thích AI').closest('details');
+    expect(detail).not.toHaveAttribute('open');
+    expect(screen.getByLabelText('Thang điểm hoạt động')).toHaveAttribute('value', '35');
+    expect(server.callsTo(`GET ${tenantPath('/reports/ENGAGEMENT')}`)).toHaveLength(0);
+    await user.click(screen.getByText('Chi tiết hoạt động và giải thích AI'));
+    expect(detail).toHaveAttribute('open');
     expect(screen.getByText('Hoạt động thấp', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText('Ít tham gia sự kiện trong 30 ngày.')).toBeInTheDocument();
     expect(screen.getByLabelText('Tình trạng gói')).toHaveTextContent('Còn hiệu lực');
@@ -187,6 +242,10 @@ describe('Association Insights', () => {
     ).toBeUndefined();
     await waitFor(() =>
       expect(server.callsTo(`GET ${tenantPath('/engagement')}`).length).toBeGreaterThan(1),
+    );
+    await user.click(screen.getByRole('button', { name: 'Xem báo cáo điểm theo kỳ' }));
+    await waitFor(() =>
+      expect(server.callsTo(`GET ${tenantPath('/reports/ENGAGEMENT')}`)).toHaveLength(1),
     );
   });
 
@@ -613,10 +672,13 @@ describe('Association Insights', () => {
     expect(screen.queryByRole('textbox', { name: /Mã/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Bộ lọc nâng cao')).not.toBeInTheDocument();
     expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(1);
-    // Category and result chips apply immediately on the server.
-    await user.click(screen.getByRole('button', { name: 'Bảo mật' }));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Lịch sử hoạt động' }),
+    ).toBeInTheDocument();
+    // Category and result selections apply immediately on the server.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Nhóm hoạt động' }), 'SECURITY');
     await waitFor(() => expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(2));
-    await user.click(screen.getByRole('button', { name: 'Thất bại' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Kết quả' }), 'FAILURE');
     await waitFor(() => expect(server.callsTo(`GET ${tenantPath('/audit')}`)).toHaveLength(3));
     // Custom dates are only applied when confirmed.
     await user.click(screen.getByRole('button', { name: /Tùy chỉnh ngày/ }));

@@ -24,12 +24,12 @@ import {
   iam,
   listRoles,
   readIam,
-  scopeQuery,
   type Assignment,
   type Role,
   type Scope,
 } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
+import { StaffDetailDialog, type ReinstateTarget } from '../components/StaffDetailDialog';
 
 interface StaffAccountResult {
   accountId: string;
@@ -42,8 +42,8 @@ const STATUS: Record<string, { label: string; tone: StatusTone }> = {
   EXPIRED: { label: 'Hết hạn', tone: 'warning' },
 };
 const STATUS_FILTERS = [
-  { value: 'ACTIVE', label: 'Đang hoạt động' },
   { value: '', label: 'Tất cả' },
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
   { value: 'REVOKED', label: 'Đã thu hồi' },
 ];
 
@@ -66,15 +66,19 @@ function Staff({ scope }: { scope: Scope }) {
   const authority = useScopedAuthority(scope, 'ASSOCIATION_ADMIN');
   const canRead = authority.allows('iam.role_assignments.read');
   const canManage = authority.allows('iam.role_assignments.manage');
-  const [status, setStatus] = useState('ACTIVE');
+  const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   const [adding, setAdding] = useState(false);
+  const [viewing, setViewing] = useState<string>();
+  const [reinstating, setReinstating] = useState<ReinstateTarget>();
   const [notice, setNotice] = useState<{ tone: 'success' | 'warning'; text: string }>();
   const roles = useManagedResource((signal) => listRoles(scope, 1, 100, signal));
+  // One row per person (their newest role here), current Staff first; revoked Staff stay listed.
   const staff = useManagedResource((signal) =>
-    readIam<ServerPage<Assignment>>('role-assignments', signal, {
-      ...scopeQuery(scope),
+    readIam<ServerPage<Assignment>>('staff-accounts', signal, {
+      targetScopeType: scope.type,
+      targetScopeId: scope.id,
       ...(status ? { status } : {}),
       page,
       pageSize: size,
@@ -138,22 +142,39 @@ function Staff({ scope }: { scope: Scope }) {
             {staff.data?.items.map((a) => {
               const custom = customRoles.some((role) => role.roleId === a.roleId);
               const state = STATUS[a.status] ?? { label: a.status, tone: 'neutral' as StatusTone };
+              const active = a.status === 'ACTIVE';
               return (
                 <li
                   key={a.assignmentId}
-                  className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:justify-between"
+                  className={[
+                    'flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between',
+                    active ? 'bg-surface shadow-card' : 'bg-subtle/40',
+                  ].join(' ')}
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold text-fg">
+                    <button
+                      type="button"
+                      className="text-left font-semibold text-fg hover:text-primary hover:underline"
+                      onClick={() => setViewing(a.accountId)}
+                    >
                       {a.accountName || 'Nhân sự chưa có tên'}
-                    </p>
+                    </button>
                     <p className="text-body text-fg-secondary">
                       {custom ? a.roleName || 'Vai trò nhân sự' : 'Quản trị hiệp hội'}
-                      {a.effectiveFrom ? ` · Từ ${formatDateTime(a.effectiveFrom) ?? ''}` : ''}
+                      {active
+                        ? a.effectiveFrom
+                          ? ` · Từ ${formatDateTime(a.effectiveFrom) ?? ''}`
+                          : ''
+                        : a.revokedAt
+                          ? ` · Thu hồi ${formatDateTime(a.revokedAt) ?? ''}`
+                          : ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <StatusBadge label={state.label} tone={state.tone} />
+                    <Button variant="ghost" onClick={() => setViewing(a.accountId)}>
+                      Chi tiết
+                    </Button>
                     {canManage && custom && a.status === 'ACTIVE' ? (
                       <>
                         <Button
@@ -191,16 +212,34 @@ function Staff({ scope }: { scope: Scope }) {
                           reason
                           disabled={!staff.writable}
                           busy={staff.busy}
-                          onConfirm={async (reason) =>
-                            (
-                              await staff.mutate(iam(`role-assignments/${a.assignmentId}/revoke`), {
-                                method: 'POST',
-                                body: { version: a.version, reason },
-                              })
-                            ).status === 'success'
-                          }
+                          onConfirm={async (reason) => {
+                            const outcome = await staff.mutate(
+                              iam(`role-assignments/${a.assignmentId}/revoke`),
+                              { method: 'POST', body: { version: a.version, reason } },
+                            );
+                            if (outcome.status !== 'success') return false;
+                            setNotice({
+                              tone: 'success',
+                              text: `Đã thu hồi quyền của ${a.accountName ?? 'nhân sự'}. Người này vẫn ở trong danh sách với trạng thái “Đã thu hồi” và có thể được cấp lại quyền.`,
+                            });
+                            return true;
+                          }}
                         />
                       </>
+                    ) : null}
+                    {canManage && custom && !active ? (
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          setReinstating({
+                            accountId: a.accountId,
+                            name: a.accountName ?? 'nhân sự',
+                            roleId: a.roleId,
+                          })
+                        }
+                      >
+                        Cấp lại quyền
+                      </Button>
                     ) : null}
                   </div>
                 </li>
@@ -221,6 +260,31 @@ function Staff({ scope }: { scope: Scope }) {
           ) : null}
         </section>
       )}
+      <StaffDetailDialog
+        accountId={viewing}
+        scope={scope}
+        onClose={() => setViewing(undefined)}
+        onReinstate={
+          canManage
+            ? (target) => {
+                setViewing(undefined);
+                setReinstating(target);
+              }
+            : undefined
+        }
+      />
+      {canManage ? (
+        <ReinstateDialog
+          target={reinstating}
+          scope={scope}
+          roles={customRoles.filter((role) => role.status === 'ACTIVE')}
+          onClose={() => setReinstating(undefined)}
+          onDone={(name) => {
+            setNotice({ tone: 'success', text: `Đã cấp lại quyền cho ${name}.` });
+            staff.reload();
+          }}
+        />
+      ) : null}
       {canManage ? (
         <AddStaffDialog
           open={adding}
@@ -244,6 +308,110 @@ function Staff({ scope }: { scope: Scope }) {
         />
       ) : null}
     </div>
+  );
+}
+
+/** Gives a revoked Staff member a role again; IAM only accepts people who were Staff of this association. */
+function ReinstateDialog({
+  target,
+  scope,
+  roles,
+  onClose,
+  onDone,
+}: {
+  target: ReinstateTarget | undefined;
+  scope: Scope;
+  roles: Role[];
+  onClose: () => void;
+  onDone: (name: string) => void;
+}) {
+  const action = useSubmitAction((signal, roleId: string) =>
+    apiRequest(iam(`staff-accounts/${target?.accountId ?? ''}/reinstate`), {
+      method: 'POST',
+      body: { roleId, targetScopeType: scope.type, targetScopeId: scope.id },
+      authenticated: true,
+      signal,
+    }),
+  );
+  return (
+    <FormDialog
+      open={Boolean(target)}
+      title="Cấp lại quyền"
+      description={
+        target
+          ? `${target.name} sẽ vào lại được khu vực hiệp hội với vai trò được chọn, dùng mật khẩu hiện có.`
+          : undefined
+      }
+      busy={action.pending}
+      onClose={onClose}
+    >
+      {target ? (
+        <ReinstateForm
+          key={target.accountId}
+          initialRoleId={roles.some((r) => r.roleId === target.roleId) ? (target.roleId ?? '') : ''}
+          roles={roles}
+          pending={action.pending}
+          onCancel={onClose}
+          onSubmit={async (roleId) => {
+            const outcome = await action.run(roleId);
+            if (outcome.status === 'success') {
+              onDone(target.name);
+              onClose();
+              return undefined;
+            }
+            return outcome.status === 'error'
+              ? governanceError(normalizeError(outcome.error))
+              : undefined;
+          }}
+        />
+      ) : null}
+    </FormDialog>
+  );
+}
+
+function ReinstateForm({
+  initialRoleId,
+  roles,
+  pending,
+  onCancel,
+  onSubmit,
+}: {
+  initialRoleId: string;
+  roles: Role[];
+  pending: boolean;
+  onCancel: () => void;
+  onSubmit: (roleId: string) => Promise<string | undefined>;
+}) {
+  const [roleId, setRoleId] = useState(initialRoleId);
+  const [error, setError] = useState<string>();
+  return (
+    <form
+      className="flex flex-col gap-4"
+      aria-label="Cấp lại quyền"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!roleId) return setError('Chọn vai trò.');
+        void onSubmit(roleId).then(setError);
+      }}
+    >
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <SelectField
+        label="Vai trò"
+        required
+        placeholder="Chọn vai trò"
+        options={roles.map((role) => ({ value: role.roleId, label: role.name }))}
+        value={roleId}
+        onChange={(e) => setRoleId(e.target.value)}
+      />
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button variant="ghost" disabled={pending} onClick={onCancel}>
+          Hủy
+        </Button>
+        <Button type="submit" loading={pending} disabled={pending || roles.length === 0}>
+          Cấp lại quyền
+        </Button>
+      </div>
+    </form>
   );
 }
 

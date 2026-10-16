@@ -117,8 +117,12 @@ The unfinished Tenant data-export APIs have been removed (POST/GET
 They no longer block Tenant closing. Insights report exports remain separate and unchanged.
 
 GET `/api/associations/{tenantId}/colors` through `/platform-tenant` requires an
-authenticated IAM account. It exposes only `tenantId`, nullable `primaryColor`, nullable
-`secondaryColor` for ACTIVE associations. Unknown/non-ACTIVE IDs return 404; anonymous
+authenticated IAM account. It exposes only public identity: `tenantId`, nullable `displayName`,
+nullable `subdomain`, nullable `primaryColor`, nullable `secondaryColor` for ACTIVE associations.
+The Association shell uses the IAM-confirmed tenant's `subdomain` for its home link; staff need no
+private profile permission. It preserves the current configured portal base domain, scheme and port.
+An absent/unavailable subdomain falls back to the general home.
+Unknown/non-ACTIVE IDs return 404; anonymous
 requests return 401. This is public visual identity, not workspace authorization.
 GET/PUT Tenant branding keep their existing tenant permissions and paid operational gate.
 PUT rejects non-empty colors outside #RRGGBB with 400. Blank colors clear customization.

@@ -1,9 +1,9 @@
 export { TenantSiteProvider } from './TenantSiteProvider';
 export { usePortalTenant, useTenantSite } from './useTenantSite';
 export {
-  fetchTenantSite,
   portalUrls,
   subdomainOf,
+  tenantHomeHref,
   type TenantLanding,
   type TenantSite,
   type TenantSiteState,

@@ -21,8 +21,8 @@ Public routes below require an IAM end-user bearer. Gateway prefix `/company-mem
 | POST | /api/business-registrations/{id}/documents/upload | Verified applicant owning editable registration |
 | GET | /api/business-registrations/{id}/documents/{documentId}/download | Owning applicant |
 | GET | /api/admin/business-registrations/{id}/documents/{documentId}/download | SUPER_ADMIN |
-| GET | /api/membership-applications/{id}/documents/{documentId}/download | Exact Company owner |
-| GET | /api/association/tenants/{tenantId}/membership-applications/{id}/documents/{documentId}/download | ASSOCIATION_ADMIN at exact Tenant |
+| GET | /api/membership-applications/{id}/approved-business-documents/{documentId}/download | Exact Company owner |
+| GET | /api/association/tenants/{tenantId}/membership-applications/{id}/approved-business-documents/{documentId}/view | ASSOCIATION_ADMIN at exact Tenant |
 
 Uploads are multipart: `version` integer, `documentType` (1..80), `file`. Server derives fileName/contentType/objectKey/SHA256. PDF/PNG/JPEG only, nonempty and <=10 MB, MIME/magic checked. Download is attachment with no-store/nosniff/CSP sandbox. Metadata JSON routes also require actual scoped storage evidence; arbitrary object paths do not work. No unauthenticated static document URLs.
 

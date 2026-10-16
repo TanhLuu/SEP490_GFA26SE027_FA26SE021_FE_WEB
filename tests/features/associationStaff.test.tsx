@@ -74,7 +74,7 @@ function staffPage(
 it('AA adds a staff member with a role; IAM emails the temporary password', async () => {
   let created = false;
   const { user, server } = staffPage({
-    'GET /iam/api/role-assignments': () => ({
+    'GET /iam/api/staff-accounts': () => ({
       status: 200,
       body: { items: created ? [assignment] : [], total: created ? 1 : 0, page: 1, pageSize: 20 },
     }),
@@ -112,7 +112,7 @@ it('AA adds a staff member with a role; IAM emails the temporary password', asyn
 
 it('shows the IAM reason when the email already has an account and keeps the form', async () => {
   const { user } = staffPage({
-    'GET /iam/api/role-assignments': () => ({
+    'GET /iam/api/staff-accounts': () => ({
       status: 200,
       body: { items: [], total: 0, page: 1, pageSize: 20 },
     }),
@@ -137,7 +137,7 @@ it('shows the IAM reason when the email already has an account and keeps the for
 
 it('reissues a temporary password for staff who have not set their own yet', async () => {
   const { user, server } = staffPage({
-    'GET /iam/api/role-assignments': () => ({
+    'GET /iam/api/staff-accounts': () => ({
       status: 200,
       body: { items: [assignment], total: 1, page: 1, pageSize: 20 },
     }),
@@ -154,4 +154,90 @@ it('reissues a temporary password for staff who have not set their own yet', asy
     targetScopeType: 'TENANT',
     targetScopeId: tenant,
   });
+});
+
+it('opens a Staff member to show account, sign-in state, permissions and role history', async () => {
+  const { user, server } = staffPage({
+    'GET /iam/api/staff-accounts': () => ({
+      status: 200,
+      body: { items: [assignment], total: 1, page: 1, pageSize: 20 },
+    }),
+    [`GET /iam/api/staff-accounts/${accountId}`]: () => ({
+      status: 200,
+      body: {
+        accountId,
+        displayName: 'Nguyễn An',
+        email: 'an@example.test',
+        phone: '0900000000',
+        accountStatus: 'ACTIVE',
+        createdAt: '2026-10-01T00:00:00Z',
+        createdByName: 'Quản trị Hòa Bình',
+        awaitingFirstPassword: true,
+        lastSignInAt: null,
+        assignments: [assignment],
+        permissions: [
+          {
+            code: 'COMMUNITY_EVENT_MANAGE',
+            name: 'Quản lý sự kiện',
+            description: 'Tạo, sửa, công bố và hủy sự kiện.',
+            serviceName: 'CommunityEvent',
+            isCustomAssignable: true,
+            allowedScopes: ['TENANT'],
+            status: 'ACTIVE',
+          },
+        ],
+      },
+    }),
+  });
+  await user.click(await screen.findByRole('button', { name: 'Chi tiết' }));
+  const dialog = screen.getByRole('dialog');
+  expect(await within(dialog).findByText('an@example.test')).toBeInTheDocument();
+  expect(within(dialog).getByText('Đang dùng mật khẩu tạm, chưa đổi')).toBeInTheDocument();
+  expect(within(dialog).getByText('Chưa đăng nhập')).toBeInTheDocument();
+  expect(within(dialog).getByText('Quản lý sự kiện')).toBeInTheDocument();
+  expect(within(dialog).getByText('Quản trị Hòa Bình')).toBeInTheDocument();
+  expect(within(dialog).getByRole('list', { name: 'Lịch sử vai trò' })).toHaveTextContent(
+    'Nhân sự sự kiện · Đang giữ vai trò',
+  );
+  expect(server.callsTo(`GET /iam/api/staff-accounts/${accountId}`)).toHaveLength(1);
+});
+
+it('keeps revoked Staff listed with a notice and gives them a role again', async () => {
+  let current: Assignment = assignment;
+  const { user, server } = staffPage({
+    'GET /iam/api/staff-accounts': () => ({
+      status: 200,
+      body: { items: [current], total: 1, page: 1, pageSize: 20 },
+    }),
+    [`POST /iam/api/role-assignments/${assignment.assignmentId}/revoke`]: () => {
+      current = { ...assignment, status: 'REVOKED', revokedAt: '2026-10-15T00:00:00Z', version: 1 };
+      return { status: 200, body: current };
+    },
+    [`POST /iam/api/staff-accounts/${accountId}/reinstate`]: () => {
+      current = { ...assignment, assignmentId: '55555555-5555-4555-8555-555555555555' };
+      return { status: 200, body: current };
+    },
+  });
+  const revoke = await screen.findByRole('button', { name: 'Thu hồi quyền' });
+  await waitFor(() => expect(revoke).toBeEnabled());
+  await user.click(revoke);
+  const confirm = screen.getByRole('dialog');
+  await user.type(within(confirm).getByRole('textbox'), 'Nghỉ việc');
+  await user.click(within(confirm).getByRole('button', { name: 'Thu hồi quyền' }));
+  expect(await screen.findByText(/Đã thu hồi quyền của Nguyễn An/)).toBeInTheDocument();
+  expect(screen.getByText('Nguyễn An').closest('li')).toHaveTextContent('Đã thu hồi');
+
+  await user.click(screen.getByRole('button', { name: 'Cấp lại quyền' }));
+  const dialog = screen.getByRole('dialog');
+  expect(within(dialog).getByLabelText(/Vai trò/)).toHaveValue(roleId);
+  await user.click(within(dialog).getByRole('button', { name: 'Cấp lại quyền' }));
+  expect(await screen.findByText('Đã cấp lại quyền cho Nguyễn An.')).toBeInTheDocument();
+  expect(server.callsTo(`POST /iam/api/staff-accounts/${accountId}/reinstate`)[0]?.body).toEqual({
+    roleId,
+    targetScopeType: 'TENANT',
+    targetScopeId: tenant,
+  });
+  await waitFor(() =>
+    expect(screen.getByText('Nguyễn An').closest('li')).toHaveTextContent('Đang hoạt động'),
+  );
 });

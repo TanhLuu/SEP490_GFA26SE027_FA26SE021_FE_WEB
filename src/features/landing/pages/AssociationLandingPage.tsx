@@ -1,4 +1,6 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
+import { PublicArticleDialog } from '@/features/community/components/PublicArticleDialog';
+import { ArticleImage } from '@/features/community/components/ArticleContent';
 import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
 import type { TenantSite } from '@/core/tenantSite';
@@ -6,12 +8,12 @@ import { authPaths } from '@/features/auth';
 import { tenantColorStyle } from '@/features/tenant/model/tenantColors';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { buttonClassName, TEXT_LINK_CLASS } from '@/shared/ui';
+import { Button, buttonClassName, TEXT_LINK_CLASS } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatMoney } from '@/shared/utils/formatMoney';
+import { PublicPackagePrice } from '../components/PublicPackagePrice';
+import { PublicPackageBenefits, PublicPackageDialog } from '../components/PublicPackageDetails';
 import {
   portalApi,
-  type PublicBenefitLimit,
   type PublicCommunityLanding,
   type PublicMembershipLanding,
 } from '../api/portalApi';
@@ -19,15 +21,6 @@ import {
 /** How many items each section asks for; display bounds only, the association chooses the content. */
 const LIMITS = { featured: 12, events: 6, articles: 6 } as const;
 const JOIN_PATH = '/business/membership-applications/new';
-
-const CYCLE: Record<string, string> = { MONTHLY: 'tháng', YEARLY: 'năm' };
-const PERIOD: Record<string, string> = { MONTH: '/tháng', TERM: '/kỳ', NONE: '' };
-
-function limitText(limit: PublicBenefitLimit) {
-  return limit.limit === null
-    ? `${limit.name}: không giới hạn`
-    : `${limit.name}: ${limit.limit.toLocaleString('vi-VN')} ${limit.unit}${PERIOD[limit.resetPeriod] ?? ''}`;
-}
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -50,6 +43,11 @@ function Section({ id, title, children }: { id: string; title: string; children:
  */
 export function AssociationLandingPage({ site }: { site: TenantSite }) {
   const { status } = useAuth();
+  const [articleId, setArticleId] = useState<string | null>(null);
+  const [packageSelection, setPackageSelection] = useState<{
+    tenantId: string;
+    packageId: string;
+  } | null>(null);
   const landing = site.landing;
   const wantsMembership =
     !!landing && (landing.showPackages || landing.showMemberCount || landing.showFeaturedMembers);
@@ -81,6 +79,10 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
   );
   const membership = useAsyncResource(membershipLoader);
   const community = useAsyncResource(communityLoader);
+  const selectedPackage =
+    landing?.showPackages && packageSelection?.tenantId === site.tenantId
+      ? membership.data?.packages.find((pkg) => pkg.packageId === packageSelection.packageId)
+      : undefined;
   const name = site.shortName ? `${site.displayName} (${site.shortName})` : site.displayName;
   const signedIn = status === 'authenticated';
   const contact = [
@@ -91,6 +93,20 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
 
   return (
     <div className="min-h-screen bg-page text-fg" style={tenantColorStyle(site)}>
+      {selectedPackage ? (
+        <PublicPackageDialog
+          pkg={selectedPackage}
+          associationName={site.displayName}
+          onClose={() => setPackageSelection(null)}
+        />
+      ) : null}
+      {articleId ? (
+        <PublicArticleDialog
+          tenantId={site.tenantId}
+          articleId={articleId}
+          onClose={() => setArticleId(null)}
+        />
+      ) : null}
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <p className="text-body-lg font-bold">{site.shortName ?? site.displayName}</p>
@@ -150,16 +166,6 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
               >
                 Trở thành hội viên
               </Link>
-              {site.websiteUrl ? (
-                <a
-                  href={site.websiteUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={buttonClassName('outline')}
-                >
-                  Website hiệp hội
-                </a>
-              ) : null}
             </div>
           </div>
         </section>
@@ -194,30 +200,24 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                     className="flex flex-col gap-3 rounded border border-border bg-surface p-5"
                   >
                     <h3 className="text-h3 font-semibold">{p.name}</h3>
-                    {p.price !== null ? (
-                      <p className="text-h2 font-bold text-primary">
-                        {formatMoney(p.price)} đ
-                        {p.billingCycle ? (
-                          <span className="text-body font-normal text-fg-secondary">
-                            {' '}
-                            / {CYCLE[p.billingCycle] ?? p.billingCycle}
-                          </span>
-                        ) : null}
-                      </p>
+                    <PublicPackagePrice pkg={p} />
+                    {p.description ? (
+                      <p className="line-clamp-3 text-fg-secondary">{p.description}</p>
                     ) : null}
-                    {p.description ? <p className="text-fg-secondary">{p.description}</p> : null}
                     {p.limits.length > 0 ? (
-                      <ul className="list-disc pl-5 text-body">
-                        {p.limits.map((l) => (
-                          <li key={l.name}>{limitText(l)}</li>
-                        ))}
-                      </ul>
+                      <PublicPackageBenefits limits={p.limits} preview />
                     ) : null}
-                    {p.benefits ? (
-                      <p className="whitespace-pre-line text-caption text-fg-secondary">
-                        {p.benefits}
-                      </p>
-                    ) : null}
+                    <div className="mt-auto pt-3">
+                      <Button
+                        variant="outline"
+                        aria-label={`Xem chi tiết gói: ${p.name}`}
+                        onClick={() =>
+                          setPackageSelection({ tenantId: site.tenantId, packageId: p.packageId })
+                        }
+                      >
+                        Xem chi tiết
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -259,19 +259,61 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
 
         {landing?.showNews ? (
           <Section id="news" title="Tin tức">
-            {community.data && community.data.articles.length === 0 ? (
+            {community.status === 'error' ? (
+              <div role="alert" className="space-y-3">
+                <p className="text-fg-secondary">Chưa tải được tin tức. Vui lòng thử lại.</p>
+                <Button variant="outline" onClick={community.reload}>
+                  Thử lại
+                </Button>
+              </div>
+            ) : community.status === 'loading' && !community.data ? (
+              <p role="status" className="text-fg-secondary">
+                Đang tải tin tức…
+              </p>
+            ) : community.data && community.data.articles.length === 0 ? (
               <p className="text-fg-secondary">Chưa có bài viết công khai.</p>
             ) : (
-              <ul className="divide-y divide-border rounded border border-border bg-surface">
+              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {community.data?.articles.map((a) => (
-                  <li key={a.articleId} className="p-5">
-                    <h3 className="text-body-lg font-semibold">{a.title}</h3>
-                    <p className="text-caption text-fg-secondary">
-                      {formatDateTime(a.publishedAt)}
-                    </p>
-                    {a.summary ? (
-                      <p className="mt-1 text-body text-fg-secondary">{a.summary}</p>
+                  <li
+                    key={a.articleId}
+                    className="flex flex-col overflow-hidden rounded-md border border-border bg-surface"
+                  >
+                    {a.coverObjectKey ? (
+                      <ArticleImage
+                        key={a.coverObjectKey}
+                        path={`/community-event/api/public/tenants/${encodeURIComponent(site.tenantId)}/articles/${encodeURIComponent(a.articleId)}/files/${encodeURIComponent(a.coverObjectKey)}`}
+                        alt={`Ảnh bìa: ${a.title}`}
+                        authenticated={false}
+                        className="aspect-video w-full object-cover"
+                      />
                     ) : null}
+                    <div className="flex flex-1 flex-col gap-2 p-5">
+                      <h3 className="text-body-lg font-semibold">
+                        <button
+                          type="button"
+                          className={`${TEXT_LINK_CLASS} text-left`}
+                          onClick={() => setArticleId(a.articleId)}
+                        >
+                          {a.title}
+                        </button>
+                      </h3>
+                      <p className="text-caption text-fg-secondary">
+                        {formatDateTime(a.publishedAt)}
+                      </p>
+                      {a.summary ? (
+                        <p className="line-clamp-3 text-body text-fg-secondary">{a.summary}</p>
+                      ) : null}
+                      <div className="mt-auto pt-3">
+                        <Button
+                          variant="outline"
+                          aria-label={`Đọc bài viết: ${a.title}`}
+                          onClick={() => setArticleId(a.articleId)}
+                        >
+                          Đọc bài viết
+                        </Button>
+                      </div>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -312,18 +354,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {membership.data.featuredMembers.map((m) => (
                 <li key={m.companyId} className="rounded border border-border bg-surface p-4">
-                  {m.websiteUrl ? (
-                    <a
-                      href={m.websiteUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={TEXT_LINK_CLASS}
-                    >
-                      {m.displayName}
-                    </a>
-                  ) : (
-                    <span className="font-semibold">{m.displayName}</span>
-                  )}
+                  <span className="font-semibold">{m.displayName}</span>
                 </li>
               ))}
             </ul>

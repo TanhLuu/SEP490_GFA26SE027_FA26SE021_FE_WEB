@@ -1,6 +1,6 @@
 # Gói hội viên do Hiệp hội bán
 
-Đối chiếu trực tiếp controller, DTO và service Company & Membership ngày 2026-10-13.
+Đối chiếu trực tiếp controller, DTO và service Company & Membership ngày 2026-10-15.
 Mọi đường dẫn dưới đây đi qua Gateway với prefix `/company-membership`.
 
 ## Luồng
@@ -15,11 +15,11 @@ Phê duyệt chỉ gửi `{version,decisionReason?}`; không gửi approvedPacka
 
 - GET collection: query `status?,page=1,pageSize=20`; `{items,page,pageSize,total}`.
 - GET `/{packageId}`: một MembershipPackage.
-- POST collection (201) / PUT `/{packageId}` (200): `{code,name,description?,price,billingCycle,benefits}`.
+- POST collection (201) / PUT `/{packageId}` (200): `{code,name,description?,price,billingCycle,benefitLimits?}`.
 - POST `/{packageId}/activate` và `/deactivate`: không có body nghiệp vụ.
 
-Chu kỳ MONTHLY/YEARLY không đổi sau khi đã cấu hình; sửa giá/tên/mô tả/quyền lợi tạo phiên bản mới. Catalog trả `packageId,tenantId,code,name,description,price,billingCycle,benefits,currentVersion,currentVersionId,status,createdAt,updatedAt`.
-Giá và quyền lợi nằm trong gói, không chỉnh phí ở ChargeRule riêng. Quyền lợi là nội dung gói bán cho hội viên, không tự tạo permission IAM.
+Chu kỳ MONTHLY/YEARLY không đổi sau khi đã cấu hình; sửa giá/tên/mô tả/quyền lợi tạo phiên bản mới. Catalog trả `packageId,tenantId,code,name,description,price,billingCycle,benefitLimits,currentVersion,currentVersionId,status,createdAt,updatedAt`.
+Giá và quyền lợi nằm trong gói, không chỉnh phí ở ChargeRule riêng. Mô tả gói chỉ dùng `description`; đã bỏ trường văn bản `benefits`. Quyền lợi thực tế dùng `benefitLimits` theo danh mục và hạn mức, không tự tạo permission IAM.
 Gói INACTIVE không được mua mới nhưng kỳ đã thanh toán vẫn có hiệu lực đến hết hạn.
 
 ## Mua gói (Web và Mobile BO sở hữu đúng Company)
@@ -32,14 +32,14 @@ Gói INACTIVE không được mua mới nhưng kỳ đã thanh toán vẫn có h
 - Hai POST trả `{purchase:{subscription,packageVersion},invoiceProvisioningStatus}`.
 
 Subscription: `subscriptionId,membershipId,packageVersionId,clientRequestId,billingInvoiceId?,status,dueAt,startsAt?,endsAt?,createdAt`.
-PackageVersion: `packageVersionId,packageId,version,name,description?,benefits,price,billingCycle,createdAt`.
+PackageVersion: `packageVersionId,packageId,version,name,description?,benefitLimits,price,billingCycle,createdAt`.
 PROVISIONED nghĩa là đã có hóa đơn, không có nghĩa đã thanh toán. Lỗi Billing giữ yêu cầu PENDING để thử lại cùng subscription, không tạo yêu cầu mới.
 Một Membership chỉ có một yêu cầu PENDING. Gia hạn tạo hóa đơn riêng; kỳ mới nối tiếp kỳ cũ nếu còn hiệu lực. Chỉ đổi sang gói khác sau khi kỳ cũ kết thúc. Khi kỳ hội viên hết hạn, không giữ quyền ACTIVE vì một kỳ mới chưa thanh toán.
 Payment đọc hóa đơn của subscription PENDING trước hóa đơn của kỳ cũ. Mọi ACTIVE/PAID vẫn do Backend xác nhận.
 
 ## Đã bỏ
 
-Trang/route hạng hội viên, editor quyền lợi riêng, đổi hạng ngay bằng UPGRADE/DOWNGRADE, lựa chọn gói lúc tạo hồ sơ. Lịch sử cũ được giữ; endpoint thay đổi hội viên chỉ còn LEAVE_ASSOCIATION/REACTIVATE hợp lệ và không cho kích hoạt miễn phí kỳ đã hết hạn.
+Trang/route hạng hội viên, editor quyền lợi riêng, đổi hạng ngay bằng UPGRADE/DOWNGRADE, lựa chọn gói lúc tạo hồ sơ. Lịch sử cũ được giữ trong MembershipHistory; thao tác trực tiếp theo membership-lifecycle.md, không qua yêu cầu duyệt trung gian.
 Community audience dùng MEMBERSHIP_PACKAGE; Voting dùng membershipPackageIds; B2B dùng packageId; Insights dimension dùng PACKAGE.
 
 ## Database
@@ -53,16 +53,20 @@ GET yêu cầu gia nhập trả thêm `approvedBusinessRegistration`: `registrat
 
 Hai GET download mới, cùng prefix Gateway `/company-membership`:
 - `/api/membership-applications/{id}/approved-business-documents/{documentId}/download`
-- `/api/association/tenants/{tenantId}/membership-applications/{id}/approved-business-documents/{documentId}/download`
+- `/api/association/tenants/{tenantId}/membership-applications/{id}/approved-business-documents/{documentId}/view`
 
 Backend yêu cầu Company ACTIVE và BusinessRegistration APPROVED khi tạo/gửi/chấp nhận gia nhập.
 MembershipOptions trả `{packages,authoritativeFeeStatus,tenantValidationStatus}`. ApplicationCreateInput chỉ có `{tenantId}`.
 MembershipApplicationView trả `{application,company,approvedBusinessRegistration}`; không còn requestedPackage, requirements, documents hoặc informationRequests.
 Chỉ DRAFT được POST `/api/membership-applications/{id}/submit`; không còn membership resubmit hoặc NEED_MORE_INFO. Migration đưa các yêu cầu NEED_MORE_INFO cũ về DRAFT để gửi lại bằng hồ sơ SA đã duyệt.
-Đã gỡ GET requirements/documents/information-requests và download tài liệu gia nhập cũ. Download approved-business-documents được giữ.
+Đã gỡ GET requirements/documents/information-requests và download tài liệu gia nhập cũ. Business giữ tải hồ sơ của mình; AA dùng xem trực tiếp `/view`, không có thao tác tải xuống.
 Đã gỡ AA POST `/api/association/tenants/{tenantId}/memberships/{id}/billing-invoice/retry`. BO thử lại hóa đơn theo package-subscription như trên.
-ChangeRequestInput/response không còn requestedPackageId; chỉ LEAVE_ASSOCIATION/REACTIVATE được tạo mới. Kiểu yêu cầu đổi gói cũ chỉ đọc lịch sử, không được duyệt để cấp quyền.
+Vòng đời hội viên dùng thao tác rời, tạm ngưng, khôi phục hoặc chấm dứt trực tiếp; xem membership-lifecycle.md.
 Từ chối gia nhập vẫn cần lý do; không đổi kết quả SA duyệt Company. Không sửa hồ sơ SA hoặc requirement chứng nhận đăng ký kinh doanh.
+
+## Vòng đời hội viên (2026-10-16)
+
+Business tự xác nhận rời; AA tạm ngưng/khôi phục/chấm dứt tại chi tiết hội viên. Không còn khu vực hoặc API yêu cầu hội viên. Xem membership-lifecycle.md.
 
 ## Display identities (2026-10-13)
 

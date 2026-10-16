@@ -96,6 +96,86 @@ beforeEach(() => {
   window.sessionStorage.clear();
 });
 describe('Billing API screen completion', () => {
+  it('AA filters with canonical invoice states and never infers debt from a past date', async () => {
+    const app = setup('/association/billing', aa);
+    app.server.on(`GET ${B}/invoices`, () => ({
+      status: 200,
+      body: {
+        items: [
+          {
+            ...invoice,
+            sourceType: 'MEMBERSHIP_FEE',
+            payerId: company,
+            payerType: 'COMPANY',
+            status: 'ISSUED',
+            dueAt: '2020-01-01T00:00:00Z',
+            paidAmount: 0,
+          },
+        ],
+        total: 1,
+      },
+    }));
+    expect(await screen.findByRole('link', { name: 'Xem hóa đơn INV-PLATFORM' })).toBeVisible();
+    const status = screen.getByLabelText('Trạng thái hóa đơn');
+    expect(
+      within(status)
+        .getAllByRole('option')
+        .map((option) => (option as HTMLOptionElement).value),
+    ).toEqual(['', 'ISSUED', 'PAID', 'PARTIALLY_PAID', 'VOID', 'DRAFT']);
+    expect(screen.queryByText('Quá hạn')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hạn trả')).not.toBeInTheDocument();
+    await app.user.selectOptions(status, 'VOID');
+    await waitFor(() =>
+      expect(requestTo(`${B}/invoices`).url.searchParams.get('status')).toBe('VOID'),
+    );
+    expect(requestTo(`${B}/invoices`).url.searchParams.get('payerType')).toBe('COMPANY');
+    expect(requestTo(`${B}/invoices`).url.searchParams.get('iamScopeId')).toBe(tenant);
+  });
+
+  it('AA cannot bypass event registration cancellation from the invoice page', async () => {
+    const app = setup(`/association/billing/invoices/${invoiceId}`, aa);
+    app.server.on(`GET ${B}/invoices/${invoiceId}`, () => ({
+      status: 200,
+      body: {
+        invoice: {
+          ...invoice,
+          sourceType: 'EVENT_FEE',
+          payerType: 'COMPANY',
+          payerId: company,
+          status: 'ISSUED',
+          paidAmount: 0,
+        },
+        lines: [],
+        history: [],
+      },
+    }));
+    expect(await screen.findByText(/Hóa đơn phí sự kiện được hủy cùng đăng ký/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Hủy hóa đơn' })).not.toBeInTheDocument();
+  });
+
+  it('AA cannot issue or cancel an invoice after any money has been confirmed', async () => {
+    const app = setup(`/association/billing/invoices/${invoiceId}`, aa);
+    app.server.on(`GET ${B}/invoices/${invoiceId}`, () => ({
+      status: 200,
+      body: {
+        invoice: {
+          ...invoice,
+          sourceType: 'MEMBERSHIP_FEE',
+          payerType: 'COMPANY',
+          payerId: company,
+          status: 'PARTIALLY_PAID',
+          paidAmount: 25000,
+        },
+        lines: [],
+        history: [],
+      },
+    }));
+    expect(await screen.findByText('Thanh toán một phần')).toBeVisible();
+    expect(screen.getByText(/Quyền lợi chỉ được kích hoạt sau/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Hủy hóa đơn' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Phát hành hóa đơn' })).not.toBeInTheDocument();
+  });
+
   it('opens the SA invoice list with platform source and scope, then its detail', async () => {
     const app = setup('/admin/finance/invoices');
     await app.user.click(await screen.findByRole('link', { name: 'Xem' }));
@@ -184,9 +264,7 @@ describe('Billing API screen completion', () => {
     await waitFor(() =>
       expect(requestTo(`${B}/invoices`).url.searchParams.get('sourceType')).toBe('EVENT_FEE'),
     );
-    await app.user.click(
-      await screen.findByRole('link', { name: 'Chi tiết, các lần thanh toán và biên nhận' }),
-    );
+    await app.user.click(await screen.findByRole('link', { name: 'Xem hóa đơn INV-PLATFORM' }));
     const attempts = await screen.findByRole('region', { name: 'Các lần thanh toán' });
     expect(await within(attempts).findByText(/Mã đơn 2001/)).toBeVisible();
     const detail = requestTo(`${B}/invoices/${invoiceId}/payment-attempts`).url.searchParams;

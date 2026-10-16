@@ -251,7 +251,7 @@ function ResolveCard() {
   const [card, setCard] = useState<BusinessCardQrView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resolve = useSubmitAction((signal, value: string) =>
-    b2bOwnerApi.resolveCard(value, tenantId, signal),
+    b2bOwnerApi.resolveCard(value, signal),
   );
   const connect = useSubmitAction((signal, value: string) =>
     b2bOwnerApi.connectFromCard(

@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AppError } from '@/core/errors';
 const mock = vi.hoisted(() => ({ request: vi.fn(), tenant: 'tenant', company: 'company' }));
-vi.mock('@/core/api', () => ({ apiRequest: mock.request }));
+// Streamed answers resolve like ordinary requests; each test drives deltas through the same mock.
+vi.mock('@/core/api', () => ({ apiRequest: mock.request, apiStream: mock.request }));
 vi.mock('@/core/api/httpClient', () => ({
   apiRequest: async () => ({
     disclaimer: 'Thông báo từ DB',
@@ -34,7 +35,7 @@ it('retains question and request identity on failure; resets conversation only a
   const first = mock.request.mock.calls[1];
   if (!first) throw new Error('Missing message request');
   expect(first[0]).toBe(
-    '/company-membership/api/companies/company/tenants/tenant/ai/conversations/conversation/messages',
+    '/company-membership/api/companies/company/tenants/tenant/ai/conversations/conversation/messages/stream',
   );
   expect(first[1].replayOnUnauthorized).toBe(false);
   await user.click(screen.getByRole('button', { name: 'Gửi câu hỏi' }));
@@ -96,6 +97,27 @@ it('shows server citations and dynamic disclaimer, without synthesizing evidence
   expect(await screen.findByText('Thông báo riêng của hiệp hội')).toBeInTheDocument();
   await user.click(screen.getByText('[1] Điều lệ từ API'));
   expect(screen.getByText('Đoạn trích đã được truy xuất')).toBeInTheDocument();
+});
+
+it('shows the answer while it is written, then replaces it with the validated answer', async () => {
+  const user = userEvent.setup();
+  let finish: (answer: unknown) => void = () => undefined;
+  mock.request
+    .mockResolvedValueOnce({ conversationId: 'conversation' })
+    .mockImplementationOnce((_path: string, options: { onDelta: (text: string) => void }) => {
+      options.onDelta('Phí hội viên ');
+      options.onDelta('là 1.200.000 đ');
+      return new Promise((resolve) => (finish = resolve));
+    });
+  render(<BusinessAiAssistantPage />);
+  await user.type(screen.getByLabelText('Câu hỏi'), 'Phí bao nhiêu?');
+  await user.click(screen.getByRole('button', { name: 'Gửi câu hỏi' }));
+  expect(await screen.findByText('Phí hội viên là 1.200.000 đ')).toBeInTheDocument();
+  expect(within(screen.getByRole('log')).getByText('Phí bao nhiêu?')).toBeInTheDocument();
+  finish({ status: 'SUCCEEDED', content: 'Phí hội viên là 1.200.000 đ [1]', citations: [] });
+  expect(await screen.findByText('Phí hội viên là 1.200.000 đ [1]')).toBeInTheDocument();
+  expect(screen.queryByText('Phí hội viên là 1.200.000 đ')).not.toBeInTheDocument();
+  expect(within(screen.getByRole('log')).getAllByText('Phí bao nhiêu?')).toHaveLength(1);
 });
 
 it('starts a fresh request after definitive quota denial so renewal or month reset can recover', async () => {

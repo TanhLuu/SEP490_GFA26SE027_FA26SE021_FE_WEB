@@ -65,7 +65,7 @@ export type ScopeCandidateSource = () => Promise<readonly ScopeCandidate[]>;
  * assignment (IAM keeps at most one active assignment per account). It counts only when those
  * permissions really carry BUSINESS_OWNER for a concrete COMPANY scope.
  */
-export function accessContextFromCompanyAccess(dto: EffectivePermissionsDto | null): AccessContext {
+function accessContextFromCompanyAccess(dto: EffectivePermissionsDto | null): AccessContext {
   if (!dto || dto.scopeType !== 'COMPANY' || !dto.scopeId) return UNRESOLVED_ACCESS;
   const context = accessContextFromEffectivePermissions(dto);
   return context.status === 'resolved' && context.role === 'BUSINESS_OWNER'

@@ -27,6 +27,7 @@ import {
 import { defaultPeriodDays, insightsErrorMessage, toPeriod } from '../model/insightsModel';
 import { AuditDetailModal } from './AuditDetailModal';
 import { AuditFilterBar, type AuditDraft } from './AuditFilterBar';
+import { TenantAuditFilterBar } from './TenantAuditFilterBar';
 import { ExportRequests } from './InsightsUi';
 
 const CATEGORY_LABELS: Record<AuditCategory, string> = {
@@ -157,6 +158,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
   }
 
   const page = events.data;
+  const FilterBar = scope.type === 'tenant' ? TenantAuditFilterBar : AuditFilterBar;
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -170,7 +172,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
 
   return (
     <div className="flex flex-col gap-6">
-      <AuditFilterBar
+      <FilterBar
         draft={draft}
         onApplyFilter={handleApplyFilter}
         onReset={handleReset}
@@ -191,7 +193,11 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
             disabled={events.status === 'loading'}
             onClick={reloadAudit}
           >
-            {events.status === 'loading' ? 'Đang tải nhật ký…' : 'Tải lại nhật ký'}
+            {events.status === 'loading'
+              ? 'Đang tải…'
+              : scope.type === 'tenant'
+                ? 'Tải lại danh sách'
+                : 'Tải lại nhật ký'}
           </Button>
         }
       >
@@ -228,7 +234,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
         ) : (
           <>
             <DataTable<AuditEvent>
-              caption={scope.type === 'admin' ? 'Nhật ký hoạt động' : 'Nhật ký kiểm toán'}
+              caption={scope.type === 'admin' ? 'Nhật ký hoạt động' : 'Lịch sử hoạt động'}
               rows={page.items}
               rowKey={(row) => row.auditEventId}
               columns={[
@@ -243,7 +249,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                       <p className="text-caption text-fg-secondary">
                         {CATEGORY_LABELS[row.category] ?? row.category} ·{' '}
                         {RESOURCE_LABELS[row.resourceType] ?? row.resourceType}
-                        {row.ipAddress ? ` · IP ${row.ipAddress}` : ''}
+                        {scope.type === 'admin' && row.ipAddress ? ` · IP ${row.ipAddress}` : ''}
                       </p>
                     </div>
                   ),
@@ -291,8 +297,8 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
       </Panel>
       {canExport && filter ? (
         <Panel
-          title="Xuất nhật ký (CSV)"
-          description="Tải nhật ký theo bộ lọc đã áp dụng, gồm cả các trang khác. Mỗi tệp tối đa 5.000 dòng; nếu vượt quá, hãy chọn khoảng ngày ngắn hơn."
+          title={scope.type === 'tenant' ? 'Xuất lịch sử hoạt động (CSV)' : 'Xuất nhật ký (CSV)'}
+          description="Xuất các hoạt động khớp bộ lọc, tối đa 5.000 dòng mỗi tệp."
         >
           <ExportRequests
             scope={scope}

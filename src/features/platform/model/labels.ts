@@ -23,6 +23,7 @@ const TENANT: Record<TenantStatus, StatusMeta> = {
   PENDING: { label: 'Chờ kích hoạt', tone: 'warning' },
   PROVISIONING: { label: 'Đang khởi tạo', tone: 'info' },
   ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
+  SUSPENDED: { label: 'Đang tạm đình chỉ', tone: 'danger' },
   CLOSING: { label: 'Đang đóng', tone: 'warning' },
   CLOSED: { label: 'Đã đóng', tone: 'neutral' },
 };
@@ -39,6 +40,7 @@ const SUBSCRIPTION: Record<TenantSubscriptionStatus, StatusMeta> = {
 const SUPPORT: Record<SupportRequestStatus, StatusMeta> = {
   OPEN: { label: 'Mới', tone: 'info' },
   IN_PROGRESS: { label: 'Đang xử lý', tone: 'warning' },
+  WAITING_FOR_AA: { label: 'Chờ hiệp hội phản hồi', tone: 'warning' },
   RESOLVED: { label: 'Đã giải quyết', tone: 'success' },
   CLOSED: { label: 'Đã đóng', tone: 'neutral' },
   CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
@@ -67,10 +69,9 @@ export function subscriptionOperationLabel(value: string): string {
   return (OPERATION as Record<string, string | undefined>)[value] ?? value;
 }
 
-/** `source` of an effective feature/quota: plan baseline or a SUPER_ADMIN override. */
+/** Entitlements come from the subscription plan or basic platform access. */
 export function entitlementSourceLabel(source: string): string {
   if (source === 'BASIC') return 'Quyền cơ bản';
   if (source === 'PLAN') return 'Theo gói';
-  if (source === 'OVERRIDE') return 'Điều chỉnh riêng';
   return source;
 }

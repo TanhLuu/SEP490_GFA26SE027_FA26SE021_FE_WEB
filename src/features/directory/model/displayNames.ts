@@ -43,7 +43,7 @@ export function providedName(value: Row, key: string): string | undefined {
   };
   return (
     text(value, names[key] ?? '') ||
-    (key === 'accountId' ? text(value, 'fullNameSnapshot') || text(value, 'fullName') : '') ||
+    (key === 'accountId' ? text(value, 'fullName') : '') ||
     undefined
   );
 }

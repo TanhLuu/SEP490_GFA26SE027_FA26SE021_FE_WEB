@@ -149,23 +149,16 @@ export function CapabilityHome({
   admin?: boolean;
 }) {
   const links: Array<[string, string]> = admin
-    ? [['/admin/company-registrations', 'Xét duyệt doanh nghiệp']]
+    ? [['/admin/companies?tab=registrations', 'Xét duyệt doanh nghiệp']]
     : association
       ? [
-          ['/association/membership-applications', 'Hồ sơ hội viên'],
-          ['/association/memberships', 'Hội viên'],
-          ['/association/membership-invitations', 'Lời mời'],
-          ['/association/membership-packages', 'Gói hội viên'],
-          ['/association/membership-changes', 'Yêu cầu thay đổi'],
-          ['/association/member-offers', 'Ưu đãi hội viên'],
+          ['/association/memberships', 'Hội viên, hồ sơ và lời mời'],
+          ['/association/membership-packages', 'Gói hội viên và khuyến mãi'],
           ['/association/billing', 'Phí và thanh toán'],
         ]
       : [
           ['/business/company', 'Doanh nghiệp'],
-          ['/business/memberships', 'Hội viên'],
-          ['/business/membership-applications', 'Hồ sơ'],
-          ['/business/membership-invitations', 'Lời mời'],
-          ['/business/offers', 'Ưu đãi'],
+          ['/business/memberships', 'Hội viên, hồ sơ gia nhập và lời mời'],
           ['/business/payments', 'Thanh toán'],
         ];
   return (

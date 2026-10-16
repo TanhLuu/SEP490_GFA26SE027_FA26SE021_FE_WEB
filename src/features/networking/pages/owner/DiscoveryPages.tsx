@@ -174,30 +174,13 @@ export function CompanyProfilePage() {
                 { label: company.displayName },
               ]}
             />
-            <Panel title="Ngành nghề và năng lực">
+            <Panel title="Ngành nghề">
               <DetailList
                 items={[
                   {
                     label: 'Ngành nghề',
                     wide: true,
-                    value: company.industries
-                      .map((item) => `${item.industryName}${item.isPrimary ? ' (chính)' : ''}`)
-                      .join(', '),
-                  },
-                  {
-                    label: 'Năng lực',
-                    wide: true,
-                    value:
-                      company.capabilities.length > 0 ? (
-                        <ul className="list-disc pl-5">
-                          {company.capabilities.map((item) => (
-                            <li key={item.capabilityId}>
-                              <strong>{item.name}</strong>
-                              {item.description ? ` — ${item.description}` : ''}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null,
+                    value: company.industries.map((item) => item.industryName).join(', '),
                   },
                 ]}
               />

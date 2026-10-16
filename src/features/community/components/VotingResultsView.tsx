@@ -5,9 +5,26 @@ const percent = (value: number) => value.toLocaleString('vi-VN', { maximumFracti
 
 /** Aggregate tallies only. The contract carries no voter identity, so none can be shown. */
 export function VotingResultsView({ results }: { results: VotingResults }) {
-  const qualifying = new Set(results.decision?.qualifyingOptionIds ?? []);
+  const qualifying = new Set(
+    results.recognized === false ? [] : (results.decision?.qualifyingOptionIds ?? []),
+  );
   return (
     <div className="flex flex-col gap-4">
+      {results.minimumTurnoutPercent != null ? (
+        <p role="status" className="text-body font-medium text-fg">
+          Cần ít nhất {results.requiredVotes} / {results.totalEligible} phiếu (
+          {percent(results.minimumTurnoutPercent)}%).{' '}
+          {results.quorumReached === false
+            ? 'Chưa đủ tỷ lệ tham gia; kết quả không được công nhận.'
+            : results.recognized
+              ? 'Đã đủ tỷ lệ tham gia.'
+              : 'Kết quả tạm thời; chờ đóng phiên.'}
+        </p>
+      ) : (
+        <p className="text-caption text-fg-muted">
+          Phiên cũ chưa áp dụng tỷ lệ tham gia tối thiểu.
+        </p>
+      )}
       <dl className="grid gap-3 sm:grid-cols-3">
         <div>
           <dt className="text-caption text-fg-muted">Đủ điều kiện</dt>

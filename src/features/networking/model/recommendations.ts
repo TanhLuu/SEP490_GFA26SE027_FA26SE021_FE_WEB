@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { b2bOwnerApi } from '../api/b2bApi';
 
 /** How often the in-app "new suggestions" badge is refreshed while a page shows it. */
-export const NEW_RECOMMENDATION_POLL_MS = 60_000;
+const NEW_RECOMMENDATION_POLL_MS = 60_000;
 
 /**
  * Number of suggested partners the owner has not seen yet across its needs in the association.

@@ -20,7 +20,7 @@ it('removes the former SA page and never requests global knowledge administratio
   expect(await screen.findByRole('heading', { name: 'Không tìm thấy trang' })).toBeVisible();
   expect(screen.queryByRole('link', { name: 'Tài liệu và thông báo AI' })).not.toBeInTheDocument();
   expect(
-    server.requests.some((request) => /knowledge-document-categories|ai-policy/.test(request.path)),
+    server.requests.some((request) => /knowledge-documents|ai-policy/.test(request.path)),
   ).toBe(false);
 });
 

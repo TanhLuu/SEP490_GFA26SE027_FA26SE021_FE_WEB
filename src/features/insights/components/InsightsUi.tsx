@@ -24,7 +24,7 @@ import {
 } from '../model/insightsModel';
 
 /** Quick ranges only edit the draft; the containing form applies them explicitly. */
-export function DateRangeFields({
+function DateRangeFields({
   from,
   to,
   onChange,
