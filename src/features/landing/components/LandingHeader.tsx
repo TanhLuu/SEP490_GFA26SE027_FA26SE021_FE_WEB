@@ -1,16 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sun, Moon, Menu, X } from 'lucide-react';
+import { Sun, Moon, Menu, X, ChevronDown } from 'lucide-react';
+import { LANDING_NAV } from '../model/landingContent';
 import { useLandingTheme } from '../context/ThemeContext';
 import { LandingActions } from './LandingActions';
 
-const NAV_LINKS = [
-  { href: '#features', label: 'Nền tảng' },
-  { href: '#how', label: 'Cách hoạt động' },
-  { href: '#solutions', label: 'Giải pháp' },
-  { href: '#security', label: 'Bảo mật' },
-];
+const PRIMARY_NAV_LINKS = LANDING_NAV.slice(0, 3);
+const DISCOVERY_NAV_LINKS = LANDING_NAV.slice(3);
 
 /**
  * Section 1: HEADER – Floating Navigation Island
@@ -31,6 +28,8 @@ export function LandingHeader() {
     if (href.startsWith('#')) {
       e.preventDefault();
       setOpen(false);
+      const disclosure = e.currentTarget.closest('details');
+      if (disclosure) disclosure.open = false;
       const id = href.replace('#', '');
       const el = document.getElementById(id);
       if (el) {
@@ -85,22 +84,59 @@ export function LandingHeader() {
         </Link>
 
         {/* Center Desktop Navigation Links */}
-        <ul className="hidden items-center gap-1 md:flex">
-          {NAV_LINKS.map((l) => (
-            <li key={l.href}>
+        <ul className="hidden items-center gap-1 lg:flex">
+          {PRIMARY_NAV_LINKS.map(({ id, label }) => (
+            <li key={id}>
               <a
-                href={l.href}
-                onClick={(e) => handleScroll(e, l.href)}
+                href={`#${id}`}
+                onClick={(e) => handleScroll(e, `#${id}`)}
                 className={`relative rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all duration-200 active:scale-95 ${
                   theme === 'dark'
                     ? 'text-slate-300 hover:text-white hover:bg-white/5'
                     : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/5'
                 }`}
               >
-                {l.label}
+                {label}
               </a>
             </li>
           ))}
+          <li>
+            <details className="group relative">
+              <summary
+                className={`flex cursor-pointer list-none items-center gap-1 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                  theme === 'dark'
+                    ? 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    : 'text-slate-700 hover:bg-slate-900/5 hover:text-slate-950'
+                }`}
+              >
+                Khám phá
+                <ChevronDown
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+                />
+              </summary>
+              <div
+                className={`absolute left-0 top-full z-50 mt-2 min-w-56 rounded-xl border p-2 shadow-xl ${
+                  theme === 'dark' ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
+                }`}
+              >
+                {DISCOVERY_NAV_LINKS.map(({ id, label }) => (
+                  <a
+                    key={id}
+                    href={`#${id}`}
+                    onClick={(e) => handleScroll(e, `#${id}`)}
+                    className={`block rounded-lg px-3 py-2 text-sm transition-colors ${
+                      theme === 'dark'
+                        ? 'text-slate-300 hover:bg-white/5 hover:text-white'
+                        : 'text-slate-700 hover:bg-slate-900/5 hover:text-slate-950'
+                    }`}
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
+            </details>
+          </li>
         </ul>
 
         {/* Right Action Controls: Theme toggle, Login, Start button */}
@@ -142,7 +178,7 @@ export function LandingHeader() {
             onClick={() => setOpen((o) => !o)}
             aria-label="Mở hoặc đóng menu"
             aria-expanded={open}
-            className={`glass grid h-9 w-9 place-items-center rounded-full active:scale-90 md:hidden cursor-pointer transition-all ${
+            className={`glass grid h-9 w-9 place-items-center rounded-full active:scale-90 lg:hidden cursor-pointer transition-all ${
               theme === 'dark'
                 ? 'text-slate-300 hover:text-white hover:bg-white/10 border border-white/10'
                 : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/5 border border-slate-200'
@@ -161,25 +197,25 @@ export function LandingHeader() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className={`glass shadow-2xl backdrop-blur-xl mx-auto mt-2 max-w-6xl rounded-2xl p-4 md:hidden ${
+            className={`glass shadow-2xl backdrop-blur-xl mx-auto mt-2 max-w-6xl rounded-2xl p-4 lg:hidden ${
               theme === 'dark'
                 ? 'bg-slate-900/95 border border-slate-700/60'
                 : 'bg-white/95 border border-slate-200'
             }`}
           >
-            <div className="flex flex-col gap-1">
-              {NAV_LINKS.map((l) => (
+            <div className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
+              {LANDING_NAV.map(({ id, label }) => (
                 <a
-                  key={l.href}
-                  href={l.href}
-                  onClick={(e) => handleScroll(e, l.href)}
+                  key={id}
+                  href={`#${id}`}
+                  onClick={(e) => handleScroll(e, `#${id}`)}
                   className={`block rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
                     theme === 'dark'
                       ? 'text-slate-200 hover:bg-white/10 hover:text-white'
                       : 'text-slate-700 hover:bg-slate-900/5 hover:text-slate-950'
                   }`}
                 >
-                  {l.label}
+                  {label}
                 </a>
               ))}
             </div>

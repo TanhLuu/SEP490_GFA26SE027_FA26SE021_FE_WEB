@@ -20,6 +20,7 @@ const AUTH_CODE_MESSAGES: Record<string, string> = {
   PASSWORD_REQUIRES_LOWERCASE: 'Mật khẩu cần có chữ thường.',
   PASSWORD_REQUIRES_DIGIT: 'Mật khẩu cần có chữ số.',
   PASSWORD_REQUIRES_NON_ALPHANUMERIC: 'Mật khẩu cần có ký tự đặc biệt.',
+  PASSWORD_UNCHANGED: 'Mật khẩu mới phải khác mật khẩu ban đầu.',
   INVALID_ACTION_TOKEN: 'Liên kết hoặc mã không hợp lệ, đã được sử dụng hoặc đã hết hạn.',
   INVITATION_INVALID:
     'Lời mời không hợp lệ, đã hết hạn hoặc đã được thay thế. Vui lòng yêu cầu lời mời mới.',

@@ -1,18 +1,23 @@
 import { motion } from 'framer-motion';
 import { Icon } from '@/shared/ui';
 import { LANDING_SECTIONS, PROBLEMS } from '../model/landingContent';
+import { useLandingTheme } from '../context/ThemeContext';
 
 /**
  * Section 3: VẤN ĐỀ – "Kết nối đúng đối tác vẫn là thách thức"
  */
 export function ProblemSection() {
+  const { theme } = useLandingTheme();
+  const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.problem}-title`;
 
   return (
     <section
       id={LANDING_SECTIONS.problem}
       aria-labelledby={headingId}
-      className="relative z-10 scroll-mt-24 py-28 text-center overflow-hidden"
+      className={`relative z-10 scroll-mt-24 overflow-hidden py-20 text-center transition-colors duration-300 sm:py-24 ${
+        isDark ? 'bg-slate-950' : 'bg-gradient-to-b from-slate-50 to-sky-50/60'
+      }`}
     >
       {/* Background Ambient Glows */}
       <div
@@ -32,9 +37,11 @@ export function ProblemSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-400 backdrop-blur-md shadow-sm shadow-amber-500/10"
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold uppercase tracking-wide ${
+              isDark ? 'border-amber-500/30 text-amber-300' : 'border-amber-300 text-amber-800'
+            }`}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
             Thực trạng & Thách thức
           </motion.div>
 
@@ -45,7 +52,9 @@ export function ProblemSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl leading-tight"
+            className={`mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl ${
+              isDark ? 'text-slate-100' : 'text-slate-900'
+            }`}
           >
             {PROBLEMS.title}
           </motion.h2>
@@ -56,27 +65,45 @@ export function ProblemSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-4 text-base sm:text-lg leading-relaxed text-slate-300/90 font-normal"
+            className={`mx-auto mt-4 max-w-3xl text-base leading-relaxed sm:text-lg ${
+              isDark ? 'text-slate-300' : 'text-slate-700'
+            }`}
           >
             {PROBLEMS.desc}
           </motion.p>
         </div>
 
         {/* Problem Cards Grid */}
-        <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 text-left">
+        <div className="mt-12 grid grid-cols-1 gap-6 text-left md:grid-cols-2 lg:mt-16">
           {/* Đối với Hiệp hội */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: '-50px' }}
             transition={{ duration: 0.6 }}
-            className="glass backdrop-blur-2xl bg-slate-900/80 border border-slate-700/60 hover:border-cyan-500/40 shadow-xl hover:shadow-cyan-500/10 group rounded-3xl p-8 transition-all duration-300 relative overflow-hidden"
+            className={`group relative overflow-hidden rounded-3xl border p-7 transition-colors duration-300 sm:p-8 ${
+              isDark
+                ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
+                : 'border-slate-400 bg-gradient-to-br from-white/90 via-sky-50/90 to-blue-100/80 hover:border-slate-500'
+            }`}
           >
             <div className="flex items-center gap-3.5">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 group-hover:scale-105 transition-transform duration-200">
+              <span
+                className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition-transform duration-200 group-hover:scale-105 ${
+                  isDark
+                    ? 'border-cyan-800 bg-cyan-950/60 text-cyan-300'
+                    : 'border-cyan-300 bg-cyan-100 text-cyan-800'
+                }`}
+              >
                 <Icon name="association" className="h-5 w-5" />
               </span>
-              <h3 className="text-xl font-bold text-white group-hover:text-cyan-300 transition-colors">
+              <h3
+                className={`text-xl font-bold transition-colors ${
+                  isDark
+                    ? 'text-slate-100 group-hover:text-cyan-300'
+                    : 'text-slate-900 group-hover:text-sky-700'
+                }`}
+              >
                 Đối với Hiệp hội
               </h3>
             </div>
@@ -85,13 +112,21 @@ export function ProblemSection() {
               {PROBLEMS.association.map((item) => (
                 <li
                   key={item}
-                  className="flex items-start gap-3.5 text-sm leading-relaxed text-slate-300 group/item"
+                  className={`group/item flex items-start gap-3.5 text-sm leading-relaxed ${
+                    isDark ? 'text-slate-300' : 'text-slate-700'
+                  }`}
                 >
                   <span
-                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400 shadow-sm shadow-cyan-400/80 group-hover/item:scale-125 transition-transform"
+                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-500 transition-transform group-hover/item:scale-125"
                     aria-hidden="true"
                   />
-                  <span className="group-hover/item:text-slate-100 transition-colors">{item}</span>
+                  <span
+                    className={`transition-colors ${
+                      isDark ? 'group-hover/item:text-slate-100' : 'group-hover/item:text-slate-950'
+                    }`}
+                  >
+                    {item}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -103,13 +138,29 @@ export function ProblemSection() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: '-50px' }}
             transition={{ duration: 0.6 }}
-            className="glass backdrop-blur-2xl bg-slate-900/80 border border-slate-700/60 hover:border-violet-500/40 shadow-xl hover:shadow-violet-500/10 group rounded-3xl p-8 transition-all duration-300 relative overflow-hidden"
+            className={`group relative overflow-hidden rounded-3xl border p-7 transition-colors duration-300 sm:p-8 ${
+              isDark
+                ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
+                : 'border-slate-400 bg-gradient-to-br from-white/90 via-violet-50/80 to-blue-100/80 hover:border-slate-500'
+            }`}
           >
             <div className="flex items-center gap-3.5">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/15 border border-violet-500/30 text-violet-400 group-hover:scale-105 transition-transform duration-200">
+              <span
+                className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition-transform duration-200 group-hover:scale-105 ${
+                  isDark
+                    ? 'border-violet-800 bg-violet-950/60 text-violet-300'
+                    : 'border-violet-300 bg-violet-100 text-violet-800'
+                }`}
+              >
                 <Icon name="business" className="h-5 w-5" />
               </span>
-              <h3 className="text-xl font-bold text-white group-hover:text-violet-300 transition-colors">
+              <h3
+                className={`text-xl font-bold transition-colors ${
+                  isDark
+                    ? 'text-slate-100 group-hover:text-violet-300'
+                    : 'text-slate-900 group-hover:text-violet-700'
+                }`}
+              >
                 Đối với Doanh nghiệp
               </h3>
             </div>
@@ -118,13 +169,21 @@ export function ProblemSection() {
               {PROBLEMS.business.map((item) => (
                 <li
                   key={item}
-                  className="flex items-start gap-3.5 text-sm leading-relaxed text-slate-300 group/item"
+                  className={`group/item flex items-start gap-3.5 text-sm leading-relaxed ${
+                    isDark ? 'text-slate-300' : 'text-slate-700'
+                  }`}
                 >
                   <span
-                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400 shadow-sm shadow-violet-400/80 group-hover/item:scale-125 transition-transform"
+                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500 transition-transform group-hover/item:scale-125"
                     aria-hidden="true"
                   />
-                  <span className="group-hover/item:text-slate-100 transition-colors">{item}</span>
+                  <span
+                    className={`transition-colors ${
+                      isDark ? 'group-hover/item:text-slate-100' : 'group-hover/item:text-slate-950'
+                    }`}
+                  >
+                    {item}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -137,10 +196,16 @@ export function ProblemSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.3 }}
-          className="mt-12 text-center"
+          className="mt-10 text-center sm:mt-12"
         >
-          <p className="inline-flex items-center gap-2.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 px-6 py-3 text-sm font-semibold text-cyan-300 backdrop-blur-xl shadow-lg shadow-cyan-500/10 hover:border-cyan-400 hover:shadow-cyan-500/20 transition-all duration-300 cursor-default">
-            <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+          <p
+            className={`inline-flex items-center gap-2.5 rounded-full border px-6 py-3 text-sm font-semibold ${
+              isDark
+                ? 'border-cyan-700 bg-cyan-950/40 text-cyan-300'
+                : 'border-cyan-300 bg-white/70 text-cyan-800'
+            }`}
+          >
+            <span className="h-2 w-2 rounded-full bg-cyan-500" />
             {PROBLEMS.conclusion}
           </p>
         </motion.div>

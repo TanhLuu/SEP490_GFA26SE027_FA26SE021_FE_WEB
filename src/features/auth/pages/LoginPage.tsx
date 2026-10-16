@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { ArrowUpRight } from 'lucide-react';
 import { useAuth, useAuthSession } from '@/core/auth';
 import type { AppError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -25,6 +26,8 @@ const NOTICE_MESSAGES: Record<LoginNotice, string> = {
   registered: 'Đăng ký thành công. Vui lòng xác thực email trước khi đăng nhập.',
   email_verified: 'Email đã được xác thực. Bạn có thể đăng nhập.',
   password_reset: 'Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.',
+  initial_password_changed:
+    'Mật khẩu ban đầu đã được cập nhật. Vui lòng đăng nhập lại bằng mật khẩu mới.',
 };
 
 export function LoginPage() {
@@ -43,7 +46,9 @@ export function LoginPage() {
     const outcome = await authApi.login(credentials, signal);
     if (outcome.kind === 'challenge') {
       session.beginChallenge(outcome.challenge);
-      await navigate(authPaths.mfa, { state: { from: navigationState.from } });
+      await navigate(authPaths.mfa, {
+        state: { from: navigationState.from, email: normalizeEmail(credentials.email) },
+      });
       return;
     }
     // Establishing the session flips auth status; the guest-only guard then restores the target route.
@@ -80,8 +85,8 @@ export function LoginPage() {
 
   return (
     <AuthCard
-      title="Đăng nhập"
-      description="Cổng điều hành và kết nối thương mại BizConnect dành cho lãnh đạo và hội viên."
+      title="Chào mừng trở lại"
+      description="Đăng nhập để tiếp tục kết nối và mở rộng cơ hội kinh doanh."
       footer={
         <>
           Chưa có tài khoản doanh nghiệp?{' '}
@@ -91,7 +96,7 @@ export function LoginPage() {
         </>
       }
     >
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form noValidate onSubmit={handleSubmit} className="auth-form flex flex-col gap-3">
         {notice && !formError ? <Alert tone="info">{notice}</Alert> : null}
         {formError ? (
           <Alert
@@ -114,6 +119,7 @@ export function LoginPage() {
         ) : null}
 
         <TextField
+          className="auth-field"
           label="Email"
           type="email"
           name="email"
@@ -126,6 +132,7 @@ export function LoginPage() {
           error={fieldErrors.email}
         />
         <PasswordField
+          className="auth-field"
           label="Mật khẩu"
           name="password"
           autoComplete="current-password"
@@ -141,6 +148,7 @@ export function LoginPage() {
         </div>
         <Button type="submit" loading={pending} fullWidth className="mt-1">
           {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
+          {!pending ? <ArrowUpRight aria-hidden="true" /> : null}
         </Button>
       </form>
     </AuthCard>

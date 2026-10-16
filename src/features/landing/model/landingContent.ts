@@ -16,12 +16,15 @@ export const LANDING_SECTIONS = {
 } as const;
 
 export const LANDING_NAV = [
-  { id: LANDING_SECTIONS.about, label: 'Trang chủ' },
-  { id: LANDING_SECTIONS.features, label: 'Tính năng' },
-  { id: LANDING_SECTIONS.solutions, label: 'Giải pháp' },
-  { id: LANDING_SECTIONS.association, label: 'Dành cho Hiệp hội' },
-  { id: LANDING_SECTIONS.business, label: 'Dành cho Doanh nghiệp' },
-  { id: LANDING_SECTIONS.howItWorks, label: 'Cách hoạt động' },
+  { id: LANDING_SECTIONS.about, label: 'Giới thiệu' },
+  { id: 'features', label: 'Tính năng' },
+  { id: 'how', label: 'Cách hoạt động' },
+  { id: 'solutions', label: 'Giải pháp' },
+  { id: LANDING_SECTIONS.association, label: 'Hiệp hội' },
+  { id: LANDING_SECTIONS.business, label: 'Doanh nghiệp' },
+  { id: LANDING_SECTIONS.b2b, label: 'Xúc tiến B2B' },
+  { id: 'security', label: 'Giá trị cốt lõi' },
+  { id: 'get-started', label: 'Bắt đầu' },
 ] as const;
 
 export const PROBLEMS = {
@@ -39,7 +42,8 @@ export const PROBLEMS = {
     'Việc kết nối còn phụ thuộc thủ công vào quan hệ truyền thống và sự may rủi.',
     'Khó quản lý nhật ký gặp gỡ B2B và đo lường tỷ lệ chuyển đổi hợp tác kinh doanh.',
   ],
-  conclusion: 'BizConnect được xây dựng để thu hẹp những khoảng cách đó bằng công nghệ AI tiên tiến.',
+  conclusion:
+    'BizConnect được xây dựng để thu hẹp những khoảng cách đó bằng công nghệ AI tiên tiến.',
 };
 
 export const CORE_VALUES = [

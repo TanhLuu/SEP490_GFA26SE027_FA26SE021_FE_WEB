@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { useLandingTheme } from '../context/ThemeContext';
 
 export interface SectionHeadingProps {
   id: string;
@@ -11,6 +12,9 @@ export interface SectionHeadingProps {
  * Standardized Section Heading matching mockup-matchmaker-magic
  */
 export function SectionHeading({ id, eyebrow, title, description }: SectionHeadingProps) {
+  const { theme } = useLandingTheme();
+  const isDark = theme === 'dark';
+
   return (
     <div className="mx-auto max-w-2xl text-center">
       {eyebrow && (
@@ -19,7 +23,9 @@ export function SectionHeading({ id, eyebrow, title, description }: SectionHeadi
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400"
+          className={`text-xs font-semibold uppercase tracking-wide ${
+            isDark ? 'text-sky-300' : 'text-sky-700'
+          }`}
         >
           {eyebrow}
         </motion.p>
@@ -31,7 +37,9 @@ export function SectionHeading({ id, eyebrow, title, description }: SectionHeadi
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6, delay: eyebrow ? 0.1 : 0 }}
-        className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl leading-tight"
+        className={`mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl ${
+          isDark ? 'text-slate-100' : 'text-slate-900'
+        }`}
       >
         {title}
       </motion.h2>
@@ -42,7 +50,9 @@ export function SectionHeading({ id, eyebrow, title, description }: SectionHeadi
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: eyebrow ? 0.2 : 0.1 }}
-          className="mt-5 text-base sm:text-lg text-slate-300/90 leading-relaxed font-normal"
+          className={`mt-4 text-base leading-relaxed sm:text-lg ${
+            isDark ? 'text-slate-300' : 'text-slate-700'
+          }`}
         >
           {description}
         </motion.p>

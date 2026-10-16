@@ -305,7 +305,7 @@ export function HeroSection() {
           {/* Floating Pill Left */}
           <Float
             delay={0.9}
-            className={`backdrop-blur-xl absolute -left-4 top-24 hidden w-64 rounded-2xl p-4 text-left lg:block z-20 ${
+            className={`backdrop-blur-xl absolute -left-4 top-24 hidden w-64 rounded-2xl p-4 text-left lg:-left-4 lg:block xl:-left-20 z-20 ${
               isDark
                 ? 'bg-[#0d1322]/95 border border-slate-700/80 shadow-xl shadow-black/40'
                 : 'bg-white/90 border border-slate-200/90 shadow-xl shadow-slate-200/60'
@@ -330,7 +330,7 @@ export function HeroSection() {
           <Float
             delay={1.2}
             y={14}
-            className={`backdrop-blur-xl absolute -right-6 bottom-10 hidden w-64 rounded-2xl p-4 text-left lg:block z-20 ${
+            className={`backdrop-blur-xl absolute -right-6 bottom-10 hidden w-64 rounded-2xl p-4 text-left lg:-right-6 lg:block xl:-right-20 z-20 ${
               isDark
                 ? 'bg-[#0d1322]/95 border border-slate-700/80 shadow-xl shadow-black/40'
                 : 'bg-white/90 border border-slate-200/90 shadow-xl shadow-slate-200/60'

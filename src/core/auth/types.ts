@@ -49,7 +49,7 @@ export interface AuthAccount {
 
 /** Pending login MFA step. Held in memory only; never written to storage or the URL. */
 export interface MfaChallenge {
-  kind: 'verify' | 'enroll';
+  kind: 'verify' | 'enroll' | 'password-change';
   challengeToken: string;
   expiresAt: string;
   availableMethods: string[];
@@ -69,6 +69,7 @@ export interface AuthSnapshot {
   /** Application context (role + scope) resolved from IAM; never inferred on the client. */
   accessContext: AccessContext;
   pendingChallenge: MfaChallenge | null;
+  recoveryCodes: readonly string[] | null;
   signedOutReason: SignedOutReason | null;
 }
 

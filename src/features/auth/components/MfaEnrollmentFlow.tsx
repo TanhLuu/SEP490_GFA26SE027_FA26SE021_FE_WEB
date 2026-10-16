@@ -10,9 +10,8 @@ import {
   TERMINAL_CHALLENGE_CODES,
   toAuthError,
 } from '../model/authErrorMessages';
-import type { MfaEnrollmentResultDto, MfaSetupResultDto } from '../model/types';
+import type { MfaSetupResultDto } from '../model/types';
 import { validateTotpCode } from '../model/validation';
-import { RecoveryCodesPanel } from './RecoveryCodesPanel';
 
 export interface MfaEnrollmentFlowProps {
   challenge: MfaChallenge;
@@ -21,12 +20,12 @@ export interface MfaEnrollmentFlowProps {
 
 /**
  * Mandatory TOTP enrollment during login (IAM `MFA_ENROLLMENT_REQUIRED`, applied to SUPER_ADMIN and
- * ASSOCIATION_ADMIN). The session is only established after the user confirms the recovery codes.
+ * ASSOCIATION_ADMIN). A successful OTP establishes the session immediately; recovery codes are
+ * shown in an in-memory notice after routing into the authenticated application.
  */
 export function MfaEnrollmentFlow({ challenge, onRestart }: MfaEnrollmentFlowProps) {
   const session = useAuthSession();
   const [setup, setSetup] = useState<MfaSetupResultDto | null>(null);
-  const [enrollment, setEnrollment] = useState<MfaEnrollmentResultDto | null>(null);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | undefined>();
   const [error, setError] = useState<AppError | null>(null);
@@ -35,12 +34,15 @@ export function MfaEnrollmentFlow({ challenge, onRestart }: MfaEnrollmentFlowPro
   const setupAction = useSubmitAction((signal) =>
     authApi.setupMfaEnrollment(challenge.challengeToken, signal),
   );
-  const confirmAction = useSubmitAction((signal, factorId: string, value: string) =>
-    authApi.confirmMfaEnrollment(challenge.challengeToken, factorId, value, signal),
-  );
-  const finishAction = useSubmitAction((_signal, result: MfaEnrollmentResultDto) =>
-    session.establish(result.tokens),
-  );
+  const confirmAction = useSubmitAction(async (signal, factorId: string, value: string) => {
+    const result = await authApi.confirmMfaEnrollment(
+      challenge.challengeToken,
+      factorId,
+      value,
+      signal,
+    );
+    await session.establish(result.tokens, result.recoveryCodes);
+  });
 
   async function startSetup() {
     setError(null);
@@ -57,22 +59,13 @@ export function MfaEnrollmentFlow({ challenge, onRestart }: MfaEnrollmentFlowPro
     if (validation) return;
     setError(null);
     const result = await confirmAction.run(setup.factorId, code);
-    if (result.status === 'success') {
-      setEnrollment(result.value);
-      setSetup(null);
-    }
+    if (result.status === 'success') setSetup(null);
     if (result.status === 'error') {
       const appError = toAuthError(result.error);
       setError(appError);
       setCode('');
       if (appError.code === 'MFA_SETUP_NOT_FOUND') setSetup(null);
     }
-  }
-
-  async function finish() {
-    if (!enrollment) return;
-    const result = await finishAction.run(enrollment);
-    if (result.status === 'error') setError(toAuthError(result.error));
   }
 
   const terminal = error?.code !== undefined && TERMINAL_CHALLENGE_CODES.has(error.code);
@@ -90,19 +83,6 @@ export function MfaEnrollmentFlow({ challenge, onRestart }: MfaEnrollmentFlowPro
       {getAuthErrorMessage(error)}
     </Alert>
   ) : null;
-
-  if (enrollment) {
-    return (
-      <div className="flex flex-col gap-4">
-        {errorAlert}
-        <RecoveryCodesPanel
-          codes={enrollment.recoveryCodes}
-          onContinue={() => void finish()}
-          continuing={finishAction.pending}
-        />
-      </div>
-    );
-  }
 
   if (!setup) {
     return (

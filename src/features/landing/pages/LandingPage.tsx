@@ -4,6 +4,9 @@ import { HeroSection } from '../components/HeroSection';
 import { FeatureGridSection } from '../components/FeatureGridSection';
 import { HowItWorksSection } from '../components/HowItWorksSection';
 import { SolutionsSection } from '../components/SolutionsSection';
+import { AssociationSection } from '../components/AssociationSection';
+import { BusinessSection } from '../components/BusinessSection';
+import { B2bTradeSection } from '../components/B2bTradeSection';
 import { BenefitsSection } from '../components/BenefitsSection';
 import { FinalCtaSection } from '../components/FinalCtaSection';
 import { LandingFooter } from '../components/LandingFooter';
@@ -43,6 +46,13 @@ function LandingPageContent() {
 
         {/* 5. Giải pháp (Hiệp hội & Doanh nghiệp) */}
         <SolutionsSection />
+
+        <BusinessSection />
+        
+        <AssociationSection />
+
+        <B2bTradeSection />
+
 
         {/* 6. Bảo mật & niềm tin */}
         <BenefitsSection />

@@ -48,7 +48,7 @@ export function FeatureGridSection() {
   return (
     <section
       id="features"
-      className={`relative scroll-mt-24 py-28 text-center overflow-hidden transition-colors duration-300 ${
+      className={`relative scroll-mt-24 overflow-hidden py-20 text-center transition-colors duration-300 sm:py-24 ${
         isDark
           ? 'bg-gradient-to-b from-[#080b14] via-[#0c1424] to-[#0a1020]'
           : 'bg-gradient-to-b from-white via-sky-50/30 to-slate-50/60'
@@ -110,7 +110,7 @@ export function FeatureGridSection() {
 
         {/* 6 Cards Grid */}
         <motion.div
-          className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 text-left"
+          className="mt-12 grid gap-6 text-left sm:mt-16 sm:grid-cols-2 lg:grid-cols-3"
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, margin: '-80px' }}
@@ -128,30 +128,35 @@ export function FeatureGridSection() {
                     }
               }
               whileHover={reduce ? {} : { y: -6 }}
-              className={`backdrop-blur-xl group rounded-2xl p-7 transition-all duration-300 relative overflow-hidden flex flex-col justify-start ${
+              className={`group relative flex flex-col justify-start overflow-hidden rounded-3xl border p-7 transition-colors duration-300 ${
                 isDark
-                  ? 'bg-[#0d1322]/90 border border-slate-700/70 hover:border-sky-500/50 shadow-xl shadow-black/20 hover:shadow-2xl hover:shadow-sky-500/10'
-                  : 'bg-white/90 border border-slate-200/90 hover:border-sky-300 shadow-xl shadow-slate-200/60 hover:shadow-2xl hover:shadow-sky-500/10'
+                  ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
+                  : 'border-slate-400 bg-gradient-to-br from-white/90 via-sky-50/80 to-blue-100/70 hover:border-slate-500'
               }`}
             >
-              {/* Subtle top border accent highlight */}
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-sky-400 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-              <span className="relative grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-tr from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/20 transition-transform duration-300 group-hover:scale-110">
+              <span
+                className={`relative grid h-12 w-12 place-items-center rounded-2xl border transition-transform duration-300 group-hover:scale-105 ${
+                  isDark
+                    ? 'border-sky-800 bg-sky-950/60 text-sky-300'
+                    : 'border-sky-300 bg-sky-100 text-sky-800'
+                }`}
+              >
                 <IconComp className="h-5 w-5" />
               </span>
 
               <h3
-                className={`mt-5 text-lg font-bold group-hover:text-sky-500 transition-colors ${
-                  isDark ? 'text-slate-100' : 'text-slate-900'
+                className={`mt-5 text-lg font-bold transition-colors ${
+                  isDark
+                    ? 'text-slate-100 group-hover:text-sky-300'
+                    : 'text-slate-900 group-hover:text-sky-800'
                 }`}
               >
                 {title}
               </h3>
 
               <p
-                className={`mt-2 text-sm leading-relaxed font-medium ${
-                  isDark ? 'text-slate-400' : 'text-slate-600'
+                className={`mt-2 text-sm leading-relaxed ${
+                  isDark ? 'text-slate-300' : 'text-slate-700'
                 }`}
               >
                 {desc}

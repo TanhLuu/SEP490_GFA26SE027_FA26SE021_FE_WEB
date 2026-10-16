@@ -46,7 +46,7 @@ export function SolutionsSection() {
   return (
     <section
       id="solutions"
-      className={`relative scroll-mt-24 py-28 text-center overflow-hidden transition-colors duration-300 ${
+      className={`relative scroll-mt-24 overflow-hidden py-20 text-center transition-colors duration-300 sm:py-24 ${
         isDark ? 'bg-[#080b14]' : 'bg-white'
       }`}
     >
@@ -78,7 +78,7 @@ export function SolutionsSection() {
         <h2 className="sr-only">Năng lực của nền tảng</h2>
 
         {/* 2 Big Cards Grid */}
-        <div className="mt-16 grid gap-8 lg:grid-cols-2 text-left">
+        <div className="mt-12 grid gap-6 text-left sm:mt-16 lg:grid-cols-2 lg:gap-8">
           {SOLUTIONS.map((s, i) => {
             const IconComp = s.icon;
             const isSky = s.accentColor === 'sky';
@@ -90,10 +90,12 @@ export function SolutionsSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-50px' }}
                 transition={{ duration: 0.6, delay: i * 0.15 }}
-                className={`border rounded-3xl p-8 sm:p-10 flex flex-col justify-between transition-all duration-300 group ${
+                className={`group flex flex-col justify-between rounded-3xl border p-7 transition-colors duration-300 sm:p-9 ${
                   isDark
-                    ? 'bg-[#0d1322] border-slate-700/70 shadow-xl shadow-black/20 hover:shadow-2xl hover:border-sky-500/50'
-                    : 'bg-white border-slate-200/90 shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:border-sky-300'
+                    ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
+                    : i === 0
+                      ? 'border-slate-400 bg-gradient-to-br from-white/90 via-sky-50/80 to-blue-100/70 hover:border-slate-500'
+                      : 'border-slate-400 bg-gradient-to-br from-white/90 via-indigo-50/80 to-violet-100/70 hover:border-slate-500'
                 }`}
               >
                 <div>
@@ -101,8 +103,8 @@ export function SolutionsSection() {
                     <span
                       className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold border ${
                         isSky
-                          ? 'bg-sky-50 text-sky-700 border-sky-200'
-                          : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                          ? 'bg-sky-50 text-sky-800 border-sky-300'
+                          : 'bg-indigo-50 text-indigo-800 border-indigo-300'
                       }`}
                     >
                       <IconComp className="h-3.5 w-3.5" />
@@ -113,7 +115,7 @@ export function SolutionsSection() {
                   </div>
 
                   <h3
-                    className={`mt-6 text-2xl font-extrabold tracking-tight leading-snug group-hover:text-sky-500 transition-colors ${
+                    className={`mt-6 text-2xl font-extrabold leading-snug tracking-tight transition-colors ${
                       isDark ? 'text-slate-100' : 'text-slate-900'
                     }`}
                   >
@@ -124,18 +126,18 @@ export function SolutionsSection() {
                     {s.points.map((p) => (
                       <li
                         key={p}
-                        className={`flex items-start gap-3.5 text-sm font-medium leading-relaxed group/item ${
-                          isDark ? 'text-slate-400' : 'text-slate-600'
+                        className={`group/item flex items-start gap-3.5 text-sm leading-relaxed ${
+                          isDark ? 'text-slate-300' : 'text-slate-700'
                         }`}
                       >
-                        <span className="mt-0.5 p-1 rounded-full bg-sky-100 text-sky-600 shrink-0">
+                        <span className="mt-0.5 shrink-0 rounded-full bg-sky-100 p-1 text-sky-700">
                           <Target className="h-3.5 w-3.5" />
                         </span>
                         <span
-                          className={`group-hover/item:text-sky-500 transition-colors ${
+                          className={`transition-colors ${
                             isDark
                               ? 'group-hover/item:text-slate-100'
-                              : 'group-hover/item:text-slate-900'
+                              : 'group-hover/item:text-slate-950'
                           }`}
                         >
                           {p}
@@ -147,7 +149,7 @@ export function SolutionsSection() {
 
                 <div
                   className={`mt-10 pt-6 border-t ${
-                    isDark ? 'border-slate-700' : 'border-slate-100'
+                    isDark ? 'border-slate-700' : 'border-slate-300'
                   }`}
                 >
                   <Button
@@ -156,7 +158,7 @@ export function SolutionsSection() {
                     className={`font-semibold rounded-full px-6 transition-all duration-200 ${
                       isDark
                         ? 'bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700'
-                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200'
+                        : 'bg-white/70 hover:bg-white text-slate-800 border border-slate-300'
                     }`}
                   >
                     <Link to={authPaths.register} className="flex items-center gap-2">
