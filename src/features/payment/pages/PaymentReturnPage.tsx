@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { apiRequest, billingPath } from '@/core/api';
 import { useAuth } from '@/core/auth';
 import { Alert, Button } from '@/shared/ui';
@@ -15,6 +15,14 @@ export function PaymentReturnPage() {
   const { account, accessContext } = useAuth();
   const [search] = useSearchParams();
   const id = search.get('paymentIntentId') ?? '';
+  const registrationId = search.get('registrationId') ?? '';
+  if (account && isGuid(id) && isGuid(registrationId))
+    return (
+      <Navigate
+        replace
+        to={`/association-registration/${registrationId}/payment?paymentIntentId=${encodeURIComponent(id)}`}
+      />
+    );
   if (!account || accessContext.status !== 'resolved' || !accessContext.scopeId || !isGuid(id)) {
     return (
       <div className="space-y-4 p-6">
@@ -68,7 +76,7 @@ function Result({ id, scopeType, scopeId }: { id: string; scopeType: string; sco
           <Alert tone={paid ? 'success' : 'info'}>
             {paid
               ? 'Đã thanh toán.'
-              : resource.data.intent.status === 'FAILED'
+              : ['FAILED', 'CANCELLED', 'EXPIRED'].includes(resource.data.intent.status)
                 ? 'Lần thanh toán này không thành công. Bạn có thể quay lại hóa đơn.'
                 : 'Chưa xác nhận thanh toán đủ. Hãy kiểm tra lại sau ít phút.'}
           </Alert>

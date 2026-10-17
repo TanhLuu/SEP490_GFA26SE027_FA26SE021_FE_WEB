@@ -182,6 +182,184 @@ describe('Direct membership lifecycle', () => {
 });
 
 describe('Membership payment authority and recovery', () => {
+  it('reconciles a missed void event using owner API before offering another package', async () => {
+    let reconciled = false;
+    const storage = createMemoryStore();
+    storage.set(
+      'bizconnect.payment.account.invoice',
+      JSON.stringify({ clientRequestId: id, paymentIntentId: 'intent' }),
+    );
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: id,
+            status: reconciled ? 'VOID' : 'PENDING',
+            billingInvoiceId: 'invoice',
+          },
+        },
+      ],
+    }));
+    server.on(`GET ${BILLING_API}/payment-intents/intent`, () => ({
+      status: 200,
+      body: { intent: { status: 'PENDING' }, invoice: { status: 'VOID', remainingAmount: 2000 } },
+    }));
+    server.on(`POST ${memberPath}/package-subscriptions/${id}/reconcile`, () => {
+      reconciled = true;
+      member = { ...member, billingInvoiceId: null };
+      return { status: 200, body: {} };
+    });
+    const p = payment(storage);
+    await p.reload();
+    expect(p.getSnapshot().purchase?.status).toBe('VOID');
+    expect(p.getSnapshot().member?.paymentPending).toBe(false);
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/reconcile`)).toHaveLength(
+      1,
+    );
+    expect(server.callsTo(`POST ${BILLING_API}/invoices/invoice/payment-intents`)).toHaveLength(0);
+  });
+  it('keeps a pending checkout link after provider verification', async () => {
+    server.on(`POST ${BILLING_API}/invoices/invoice/payment-intents`, () => ({
+      status: 200,
+      body: {
+        intent: { paymentIntentId: 'intent' },
+        payUrl: 'https://pay.payos.vn/web/pending',
+      },
+    }));
+    server.on(`POST ${BILLING_API}/payment-intents/intent/refresh`, () => ({
+      status: 200,
+      body: {},
+    }));
+    const p = payment();
+    await p.reload();
+    await p.launch();
+    await p.refresh();
+    expect(p.getSnapshot().payUrl).toBe('https://pay.payos.vn/web/pending');
+    expect(p.getSnapshot().member?.paymentPending).toBe(true);
+  });
+  it('does not offer continuation for a VOID invoice with an old pending intent', async () => {
+    server.on(`GET ${BILLING_API}/payment-intents/intent`, () => ({
+      status: 200,
+      body: {
+        intent: { status: 'PENDING' },
+        invoice: { status: 'VOID', remainingAmount: 2000 },
+      },
+    }));
+    const storage = createMemoryStore();
+    storage.set(
+      'bizconnect.payment.account.invoice',
+      JSON.stringify({ clientRequestId: id, paymentIntentId: 'intent' }),
+    );
+    const p = payment(storage);
+    await p.reload();
+    expect(p.getSnapshot().member?.paymentPending).toBe(false);
+    expect(p.getSnapshot().payUrl).toBeUndefined();
+  });
+  it('asks confirmation before cancelling an owned pending package purchase', async () => {
+    let cancelled = false;
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: id,
+            status: cancelled ? 'VOID' : 'PENDING',
+            billingInvoiceId: 'invoice',
+          },
+        },
+      ],
+    }));
+    server.on(`POST ${memberPath}/package-subscriptions/${id}/cancel`, () => {
+      cancelled = true;
+      member = { ...member, billingInvoiceId: null };
+      return { status: 200, body: {} };
+    });
+    const { user } = session(`/business/payments/membership/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Hủy yêu cầu mua gói' }));
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/cancel`)).toHaveLength(0);
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Hủy yêu cầu mua gói' }),
+    );
+    expect(
+      await screen.findByRole('link', { name: 'Chọn gói để thanh toán lại' }),
+    ).toBeInTheDocument();
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/cancel`)).toHaveLength(1);
+  });
+  it('recovers the existing checkout after reopening the page and adopts the server request ID', async () => {
+    const storage = createMemoryStore();
+    storage.set(
+      'bizconnect.payment.account.invoice',
+      JSON.stringify({ clientRequestId: id, paymentIntentId: 'intent' }),
+    );
+    server.on(`POST ${BILLING_API}/invoices/invoice/payment-intents`, () => ({
+      status: 200,
+      body: {
+        intent: { paymentIntentId: 'intent', clientRequestId: 'original-server-request' },
+        payUrl: 'https://pay.payos.vn/web/recovered',
+      },
+    }));
+    const p = payment(storage);
+    await p.reload();
+    await p.launch(true);
+    expect(p.getSnapshot().payUrl).toBe('https://pay.payos.vn/web/recovered');
+    expect(p.getSnapshot().attempt?.clientRequestId).toBe('original-server-request');
+    expect(server.callsTo(`POST ${BILLING_API}/invoices/invoice/payment-intents`)).toHaveLength(1);
+  });
+  it.each(['FAILED', 'CANCELLED', 'EXPIRED'])(
+    'allows a fresh attempt only after backend confirms %s without funds',
+    async (status) => {
+      const storage = createMemoryStore();
+      storage.set(
+        'bizconnect.payment.account.invoice',
+        JSON.stringify({ clientRequestId: id, paymentIntentId: 'intent' }),
+      );
+      server.on(`GET ${BILLING_API}/payment-intents/intent`, () => ({
+        status: 200,
+        body: {
+          intent: { status, providerAmountPaid: 0 },
+          invoice: { status: 'ISSUED', remainingAmount: 1000 },
+        },
+      }));
+      const p = payment(storage);
+      await p.reload();
+      expect(p.getSnapshot().attempt).toBeUndefined();
+      expect(storage.get('bizconnect.payment.account.invoice')).toBeNull();
+    },
+  );
+  it('keeps a terminal attempt with provider funds for reconciliation', async () => {
+    const storage = createMemoryStore();
+    storage.set(
+      'bizconnect.payment.account.invoice',
+      JSON.stringify({ clientRequestId: id, paymentIntentId: 'intent' }),
+    );
+    server.on(`GET ${BILLING_API}/payment-intents/intent`, () => ({
+      status: 200,
+      body: {
+        intent: { status: 'CANCELLED', providerAmountPaid: 100 },
+        invoice: { status: 'ISSUED', remainingAmount: 1000 },
+      },
+    }));
+    const p = payment(storage);
+    await p.reload();
+    await p.launch();
+    expect(p.getSnapshot().attempt?.paymentIntentId).toBe('intent');
+    expect(server.callsTo(`POST ${BILLING_API}/invoices/invoice/payment-intents`)).toHaveLength(0);
+  });
+  it('active membership renewal pays and reads the pending purchase invoice', async () => {
+    member = { ...member, status: 'ACTIVE', billingInvoiceId: 'previous-invoice' };
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [{ subscription: { status: 'PENDING', billingInvoiceId: 'invoice' } }],
+    }));
+    session(`/business/payments/membership/${id}`);
+    const launch = await screen.findByRole('button', { name: 'Bắt đầu thanh toán' });
+    expect(launch).toBeEnabled();
+    expect(server.callsTo(`GET ${BILLING_API}/invoices/invoice/transactions`)).toHaveLength(1);
+    expect(
+      server.callsTo(`GET ${BILLING_API}/invoices/previous-invoice/transactions`),
+    ).toHaveLength(0);
+  });
   it('launches only the backend obligation with saved request ID and company IAM selectors', async () => {
     const calls: Array<{ path: string; options: Parameters<PaymentRequest>[1] }> = [];
     const transport: PaymentRequest = async <T,>(
@@ -194,7 +372,10 @@ describe('Membership payment authority and recovery', () => {
     const storage = createMemoryStore();
     server.on(`POST ${BILLING_API}/invoices/invoice/payment-intents`, (r) => {
       const saved = JSON.parse(storage.get('bizconnect.payment.account.invoice') ?? '{}');
-      expect(r.body).toEqual({ clientRequestId: saved.clientRequestId });
+      expect(r.body).toEqual({
+        clientRequestId: saved.clientRequestId,
+        returnOrigin: window.location.origin,
+      });
       expect(r.authorization).toBe('Bearer synthetic');
       return {
         status: 200,

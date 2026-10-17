@@ -85,7 +85,7 @@ export function TermPayment({
           intentId,
         );
         setStatus(value);
-        if (isFailedIntent(value.intent.status)) {
+        if (isFailedIntent(value.intent.status) && !(Number(value.intent.providerAmountPaid) > 0)) {
           paymentAttempts.finish(key);
           setAttempt(null);
           setNotice({
@@ -143,8 +143,15 @@ export function TermPayment({
     const result = await pay.run(invoice.invoiceId, current.clientRequestId);
     if (result.status === 'skipped') return;
     if (result.status === 'success') {
-      paymentAttempts.recordIntent(key, result.value.intent.paymentIntentId);
-      if (isFailedIntent(result.value.intent.status)) {
+      paymentAttempts.recordIntent(
+        key,
+        result.value.intent.paymentIntentId,
+        result.value.intent.clientRequestId,
+      );
+      if (
+        isFailedIntent(result.value.intent.status) &&
+        !(Number(result.value.intent.providerAmountPaid) > 0)
+      ) {
         paymentAttempts.finish(key);
         setAttempt(null);
         setNotice({

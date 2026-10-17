@@ -18,6 +18,8 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
     PACKAGE_BENEFIT_NOT_OFFERED:
       'Có quyền lợi đã ngừng bán nên không thể thêm hoặc đổi hạn mức. Tải lại trang rồi lưu lại.',
     INVALID_PACKAGE_PRICE: 'Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.',
+    PACKAGE_PAYMENT_AMOUNT_UNSUPPORTED:
+      'Số tiền sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng để thanh toán qua PayOS. Liên hệ hiệp hội điều chỉnh gói.',
     INVALID_PACKAGE_CYCLE: 'Chọn chu kỳ theo tháng hoặc theo năm.',
     PAID_MEMBERSHIP_TERM_REQUIRED:
       'Chưa xác minh được kỳ gói đã thanh toán còn hiệu lực. Kiểm tra lại thanh toán trước khi khôi phục.',

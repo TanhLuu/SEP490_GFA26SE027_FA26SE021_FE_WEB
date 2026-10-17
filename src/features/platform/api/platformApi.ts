@@ -31,7 +31,7 @@ import type {
   TenantSummary,
   TenantUsage,
 } from '../model/contracts';
-import type { BillingInvoiceDetail, PaymentLaunch } from '../model/billingContracts';
+import type { BillingInvoiceDetail, PaymentLaunch, PaymentIntent } from '../model/billingContracts';
 
 function call<T>(path: `/api/${string}`, options: Omit<ApiRequestOptions, 'authenticated'> = {}) {
   return apiRequest<T>(platformTenantPath(path), { ...options, authenticated: true });
@@ -127,11 +127,17 @@ export const platformApi = {
       { signal },
     );
   },
-  /** Body is only `{clientRequestId}`; reuse the same ID for the same logical payment attempt. */
+  /** Reuse the same ID for the same logical payment attempt. */
   startInitialPayment(registrationId: string, clientRequestId: string, signal?: AbortSignal) {
     return call<PaymentLaunch>(
       `/api/association-registrations/${id(registrationId)}/initial-billing/payment-intents`,
-      { method: 'POST', body: { clientRequestId }, signal },
+      { method: 'POST', body: { clientRequestId, returnOrigin: window.location.origin }, signal },
+    );
+  },
+  refreshInitialPayment(registrationId: string, intentId: string, signal?: AbortSignal) {
+    return call<PaymentIntent>(
+      `/api/association-registrations/${id(registrationId)}/initial-billing/payment-intents/${id(intentId)}/refresh`,
+      { method: 'POST', signal, replayOnUnauthorized: false },
     );
   },
 

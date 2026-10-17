@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { normalizeError } from '@/core/errors';
 import { usePlatformPaymentChannel } from '@/features/payment/model/usePlatformPaymentChannel';
 import { PlatformPaymentChannelInfo } from '@/features/payment/components/PlatformPaymentChannelInfo';
@@ -49,9 +49,22 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
   const channel = usePlatformPaymentChannel();
   const registrationId = registration.associationRegistrationId;
   const key = attemptKey(registrationId);
+  const [search] = useSearchParams();
+  const callbackIntent = search.get('paymentIntentId');
   const loader = useCallback(
-    (signal: AbortSignal) => platformApi.initialInvoice(registrationId, signal),
-    [registrationId],
+    async (signal: AbortSignal) => {
+      const detail = await platformApi.initialInvoice(registrationId, signal);
+      const intentId = callbackIntent ?? paymentAttempts.current(key)?.paymentIntentId;
+      const lastIntent =
+        intentId && detail.invoice.status !== 'PAID'
+          ? await platformApi.refreshInitialPayment(registrationId, intentId, signal)
+          : null;
+      return {
+        ...(lastIntent ? await platformApi.initialInvoice(registrationId, signal) : detail),
+        lastIntent,
+      };
+    },
+    [registrationId, key, callbackIntent],
   );
   const invoice = useAsyncResource(loader);
   const [storedAttempt, setAttempt] = useState(() => paymentAttempts.current(key));
@@ -67,10 +80,17 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
   const paid = status === 'PAID';
 
   // An authoritative PAID invoice ends the attempt; the provider redirect never does.
-  const attempt = paid ? null : storedAttempt;
+  const lastIntent = invoice.data?.lastIntent;
+  const terminal =
+    !!lastIntent &&
+    isFailedIntent(lastIntent.status) &&
+    !(Number(lastIntent.providerAmountPaid) > 0);
+  const ended =
+    terminal && (!storedAttempt || storedAttempt.paymentIntentId === lastIntent.paymentIntentId);
+  const attempt = paid || ended ? null : storedAttempt;
   useEffect(() => {
-    if (paid) paymentAttempts.finish(key);
-  }, [paid, key]);
+    if (paid || ended) paymentAttempts.finish(key);
+  }, [paid, ended, key]);
 
   // While an attempt is outstanding, re-read the invoice a bounded number of times.
   const reloadInvoice = invoice.reload;
@@ -106,8 +126,8 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
     if (result.status === 'success') {
       const value = result.value;
       setLaunch(value);
-      paymentAttempts.recordIntent(key, value.intent.paymentIntentId);
-      if (isFailedIntent(value.intent.status)) {
+      paymentAttempts.recordIntent(key, value.intent.paymentIntentId, value.intent.clientRequestId);
+      if (isFailedIntent(value.intent.status) && !(Number(value.intent.providerAmountPaid) > 0)) {
         paymentAttempts.finish(key);
         setAttempt(null);
         setNotice({
@@ -131,8 +151,6 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
     }
     const error = normalizeError(result.error);
     if (error.status === 409) {
-      paymentAttempts.finish(key);
-      setAttempt(null);
       setNotice({
         tone: 'warning',
         text: 'Thanh toán kỳ đầu không còn khả dụng (có thể đã được thanh toán hoặc hiệp hội đã chuyển trạng thái). Dữ liệu đã được tải lại.',
@@ -182,6 +200,12 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
   return (
     <>
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+      {ended && lastIntent ? (
+        <Alert tone="warning">
+          Lần thanh toán đã kết thúc ({paymentIntentStatus(lastIntent.status).label.toLowerCase()}).
+          Bạn có thể thanh toán lại.
+        </Alert>
+      ) : null}
       {attempt && !paid ? (
         <Alert tone="info" title="Đang chờ xác nhận thanh toán">
           Kết quả chỉ được ghi nhận khi hệ thống thanh toán xác minh giao dịch với nhà cung cấp —

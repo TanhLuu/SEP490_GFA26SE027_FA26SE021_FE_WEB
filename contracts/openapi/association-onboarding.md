@@ -1,5 +1,13 @@
 # Managed association onboarding
 
+Owned initial billing uses `GET /platform-tenant/api/association-registrations/{id}/initial-billing/invoice`
+and `POST .../initial-billing/payment-intents` with `{clientRequestId, returnOrigin?}`.
+`POST .../initial-billing/payment-intents/{intentId}/refresh` returns Billing's `PaymentIntentView`.
+Platform checks registration ownership and resolves its INITIAL subscription and invoice; Billing
+checks that the intent belongs to that source. No activated tenant grant is required for this narrow
+owned operation. The provider callback includes `registrationId` and `paymentIntentId` as lookup hints,
+never payment evidence. Browser origin is validated by Billing. Invoice PAID remains authoritative.
+
 SA creates an association and its assigned administrator using `POST /platform-tenant/api/admin/tenants`.
 Request: `clientRequestId`, `legalName`, `shortName?`, `contactEmail`, `contactPhone?`,
 `addressText?`, `administratorEmail`, `administratorName`.

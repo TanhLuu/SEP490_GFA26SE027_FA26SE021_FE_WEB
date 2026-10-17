@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { apiRequest } from '@/core/api';
 import { paymentIntentStatus } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
+import { Alert, Button, ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { BILLING_API } from '../model/paymentExperience';
@@ -17,6 +17,8 @@ interface PaymentAttempt {
   createdAt: string;
   updatedAt: string;
   paidAt: string | null;
+  providerStatus?: string | null;
+  providerAmountPaid?: number | null;
 }
 
 const PROVIDER_LABELS: Record<string, string> = { PAYOS: 'PayOS' };
@@ -49,7 +51,18 @@ export function InvoicePaymentAttempts({
   );
   const attempts = useAsyncResource(loader);
   return (
-    <Panel title="Các lần thanh toán">
+    <Panel
+      title="Các lần thanh toán"
+      actions={
+        <Button variant="ghost" disabled={attempts.status === 'loading'} onClick={attempts.reload}>
+          Tải lại giao dịch
+        </Button>
+      }
+    >
+      <p className="text-sm text-fg-muted">
+        Hủy hoặc hết hạn một lần thanh toán không hủy hóa đơn. Hóa đơn vẫn chờ thanh toán nếu chưa
+        thu đủ tiền.
+      </p>
       {attempts.status === 'error' && !attempts.data ? (
         <ErrorBlock error={attempts.error} onRetry={attempts.reload} />
       ) : !attempts.data ? (
@@ -76,6 +89,12 @@ export function InvoicePaymentAttempts({
               <div className="flex items-center gap-3">
                 <span className="font-bold text-fg">{formatMoney(attempt.amount)}</span>
                 <StatusBadge {...paymentIntentStatus(attempt.status)} />
+                {Number(attempt.providerAmountPaid) > 0 && attempt.status !== 'SUCCEEDED' ? (
+                  <Alert tone="warning">
+                    Cần đối soát: nhà cung cấp ghi nhận{' '}
+                    {formatMoney(Number(attempt.providerAmountPaid))}.
+                  </Alert>
+                ) : null}
               </div>
             </li>
           ))}

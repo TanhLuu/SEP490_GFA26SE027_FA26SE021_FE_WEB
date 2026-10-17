@@ -1,4 +1,5 @@
 import { ConfirmOperation } from '@/shared/ui/ManagementControls';
+import { InvoicePaymentAttempts } from '@/features/payment/components/InvoicePaymentAttempts';
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -113,9 +114,12 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
                       {formatDate(row.startsAt)} – {formatDate(row.endsAt)}
                     </p>
                     <p className="text-xs text-fg-secondary mt-0.5">
-                      {subscriptionOperationLabel(row.operation)} · Phiên bản v{row.planVersion.versionNo} ·{' '}
-                      <span className="font-medium text-fg">{formatMoney(row.planVersion.priceAmount)}</span> /{' '}
-                      {billingPeriodLabel(row.planVersion.billingPeriod).toLowerCase()}
+                      {subscriptionOperationLabel(row.operation)} · Phiên bản v
+                      {row.planVersion.versionNo} ·{' '}
+                      <span className="font-medium text-fg">
+                        {formatMoney(row.planVersion.priceAmount)}
+                      </span>{' '}
+                      / {billingPeriodLabel(row.planVersion.billingPeriod).toLowerCase()}
                     </p>
                   </div>
                 ),
@@ -135,7 +139,13 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
                 header: 'Thanh toán',
                 hideOnMobile: true,
                 cell: (row) => (
-                  <span className={row.paymentVerified ? 'text-xs font-semibold text-emerald-600' : 'text-xs text-fg-muted'}>
+                  <span
+                    className={
+                      row.paymentVerified
+                        ? 'text-xs font-semibold text-emerald-600'
+                        : 'text-xs text-fg-muted'
+                    }
+                  >
                     {row.paymentVerified ? '✓ Đã xác nhận' : 'Chưa xác nhận'}
                   </span>
                 ),
@@ -159,6 +169,7 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
 }
 
 function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
+  const [selectedInvoice, setSelectedInvoice] = useState<string | null>(null);
   const loader = useCallback(
     (signal: AbortSignal) =>
       billingApi.subscriptionInvoices({ iamScopeType: 'PLATFORM' }, tenantId, undefined, signal),
@@ -184,52 +195,72 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
       ) : invoices.data.items.length === 0 ? (
         <p className="px-5 py-6 text-sm text-fg-secondary">Chưa có hóa đơn phí nền tảng nào.</p>
       ) : (
-        <DataTable<BillingInvoice>
-          caption="Hóa đơn phí nền tảng"
-          rows={invoices.data.items}
-          rowKey={(row) => row.invoiceId}
-          columns={[
-            {
-              header: 'Số hóa đơn',
-              cell: (row) => (
-                <Link
-                  className="font-semibold text-primary hover:underline"
-                  to={`/admin/finance/invoices/${row.invoiceId}`}
-                >
-                  {row.invoiceNumber}
-                </Link>
-              ),
-            },
-            {
-              header: 'Tổng tiền',
-              align: 'right',
-              cell: (row) => (
-                <span className="font-semibold text-fg">{formatMoney(row.totalAmount)}</span>
-              ),
-            },
-            {
-              header: 'Đã thu',
-              align: 'right',
-              hideOnMobile: true,
-              cell: (row) => (
-                <span className={row.paidAmount > 0 ? 'text-emerald-600 font-medium' : 'text-fg-muted'}>
-                  {formatMoney(row.paidAmount)}
-                </span>
-              ),
-            },
-            {
-              header: 'Hạn thanh toán',
-              hideOnMobile: true,
-              cell: (row) => (
-                <span className="text-sm text-fg-secondary">{formatDate(row.dueAt) ?? '—'}</span>
-              ),
-            },
-            {
-              header: 'Trạng thái',
-              cell: (row) => <StatusBadge {...invoiceStatus(row.status)} />,
-            },
-          ]}
-        />
+        <>
+          <DataTable<BillingInvoice>
+            caption="Hóa đơn phí nền tảng"
+            rows={invoices.data.items}
+            rowKey={(row) => row.invoiceId}
+            columns={[
+              {
+                header: 'Số hóa đơn',
+                cell: (row) => (
+                  <Link
+                    className="font-semibold text-primary hover:underline"
+                    to={`/admin/finance/invoices/${row.invoiceId}`}
+                  >
+                    {row.invoiceNumber}
+                  </Link>
+                ),
+              },
+              {
+                header: 'Tổng tiền',
+                align: 'right',
+                cell: (row) => (
+                  <span className="font-semibold text-fg">{formatMoney(row.totalAmount)}</span>
+                ),
+              },
+              {
+                header: 'Đã thu',
+                align: 'right',
+                hideOnMobile: true,
+                cell: (row) => (
+                  <span
+                    className={
+                      row.paidAmount > 0 ? 'text-emerald-600 font-medium' : 'text-fg-muted'
+                    }
+                  >
+                    {formatMoney(row.paidAmount)}
+                  </span>
+                ),
+              },
+              {
+                header: 'Hạn thanh toán',
+                hideOnMobile: true,
+                cell: (row) => (
+                  <span className="text-sm text-fg-secondary">{formatDate(row.dueAt) ?? '—'}</span>
+                ),
+              },
+              {
+                header: 'Trạng thái',
+                cell: (row) => (
+                  <div className="space-y-2">
+                    <StatusBadge {...invoiceStatus(row.status)} />
+                    <Button variant="ghost" onClick={() => setSelectedInvoice(row.invoiceId)}>
+                      Xem các lần thanh toán
+                    </Button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+          {selectedInvoice ? (
+            <InvoicePaymentAttempts
+              key={selectedInvoice}
+              invoiceId={selectedInvoice}
+              scopeType="PLATFORM"
+            />
+          ) : null}
+        </>
       )}
     </Panel>
   );
@@ -330,7 +361,9 @@ export function TenantDetailPage() {
             </span>
           </div>
         }
-        description={data.profile?.displayName ?? 'Chi tiết thông tin, trang cổng hiệp hội và kỳ đăng ký gói.'}
+        description={
+          data.profile?.displayName ?? 'Chi tiết thông tin, trang cổng hiệp hội và kỳ đăng ký gói.'
+        }
         breadcrumbs={[{ label: 'Hiệp hội', to: platformPaths.tenants }, { label: data.legalName }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
