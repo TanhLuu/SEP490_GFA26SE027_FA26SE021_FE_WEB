@@ -30,6 +30,7 @@ import type {
 } from '../../model/contracts';
 import { b2bErrorMessage, connectionStatus, introductionStatus } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
+import { PostNavigation } from '../../components/PostNavigation';
 
 const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths.home }, { label }];
 
@@ -37,11 +38,11 @@ const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths
 
 /** `/business/networking/saved`: visible business posts saved by this owner. */
 export function SavedItemsPage() {
-  const { companyId } = useOwnerScope();
+  const { companyId, tenantId } = useOwnerScope();
   const [page, setPage] = useState(1);
   const loader = useCallback(
-    (signal: AbortSignal) => b2bOwnerApi.saved(companyId, { page, pageSize: 20 }, signal),
-    [companyId, page],
+    (signal: AbortSignal) => b2bOwnerApi.saved(companyId, { page, pageSize: 20, tenantId }, signal),
+    [companyId, tenantId, page],
   );
   const saved = useAsyncResource(loader);
   const remove = useSubmitAction((signal, id: string) => b2bOwnerApi.unsave(companyId, id, signal));
@@ -55,6 +56,7 @@ export function SavedItemsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Bài đăng đã lưu" breadcrumbs={crumbs('Đã lưu')} />
+      <PostNavigation />
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <Panel flush>
         <ResourceView resource={saved} describe={describeB2B}>

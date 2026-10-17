@@ -94,14 +94,6 @@ export interface NewRecommendationsCountView {
 export const NEED_TYPES = ['BUY', 'SELL'] as const;
 export type NeedType = (typeof NEED_TYPES)[number];
 
-export const NEED_VISIBILITIES = [
-  'PRIVATE',
-  'ASSOCIATION_SCOPED',
-  'CROSS_ASSOCIATION_OPT_IN',
-  'PUBLIC',
-] as const;
-export type NeedVisibility = (typeof NEED_VISIBILITIES)[number];
-
 export const NEED_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED', 'CLOSED', 'EXPIRED'] as const;
 export type NeedStatus = (typeof NEED_STATUSES)[number];
 
@@ -109,10 +101,9 @@ export interface BusinessNeedInput {
   title: string;
   description: string;
   needType: NeedType;
-  visibility: NeedVisibility;
   validFrom?: string | null;
   validUntil?: string | null;
-  /** Required (non-empty) for ASSOCIATION_SCOPED and CROSS_ASSOCIATION_OPT_IN. */
+  /** Required explicit associations; both companies must be eligible members. */
   associationScopeTenantIds?: string[];
 }
 
@@ -123,7 +114,6 @@ export interface BusinessNeedView {
   title: string;
   description: string;
   needType: NeedType;
-  visibility: NeedVisibility;
   status: NeedStatus;
   validFrom: string | null;
   validUntil: string | null;
@@ -173,6 +163,7 @@ export const CONNECTION_STATUSES = [
   'DECLINED',
   'BLOCKED',
   'CLOSED',
+  'CANCELLED',
 ] as const;
 export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
 
@@ -197,11 +188,19 @@ export interface ConnectionView {
   companyAId: string;
   companyBId: string;
   requestedByCompanyId: string;
+  blockedByCompanyId?: string | null;
+  companyAName?: string | null;
+  companyBName?: string | null;
   status: ConnectionStatus;
   requestedAt: string;
   connectedAt: string | null;
   closedAt: string | null;
   version: number;
+}
+export interface ConnectionParticipant {
+  companyId: string;
+  accountId: string;
+  displayName: string;
 }
 
 export interface ConnectionContextView {
@@ -229,7 +228,7 @@ export interface ConnectionHistoryView {
   occurredAt: string;
 }
 
-export type ConnectionCommand = 'accept' | 'decline' | 'close' | 'block';
+export type ConnectionCommand = 'accept' | 'decline' | 'close' | 'block' | 'withdraw' | 'unblock';
 
 // ── Messaging ────────────────────────────────────────────────────────────────────────────
 

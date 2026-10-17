@@ -27,17 +27,17 @@ import {
   Timeline,
 } from '@/shared/ui';
 import { b2bOwnerApi } from '../../api/b2bApi';
-import { CompanyName, ContractGap } from '../../components/NetworkingUi';
+import { CompanyName } from '../../components/NetworkingUi';
 import { describeB2B, useCompanyName, useOwnerScope } from '../../model/ownerScope';
 import {
   CONNECTION_STATUSES,
   OUTCOME_TYPES,
   type ConnectionCommand,
   type ConnectionHistoryView,
+  type ConnectionParticipant,
   type ConnectionView,
   type ConversationView,
   type MeetingType,
-  type MessageView,
   type OutcomeResponse,
   type OutcomeType,
   type OutcomeView,
@@ -46,7 +46,6 @@ import {
   b2bErrorMessage,
   CONNECTION_SOURCE_LABELS,
   connectionStatus,
-  counterpartAccounts,
   counterpartOf,
   errorCode,
   isVersionConflict,
@@ -58,12 +57,12 @@ import { networkingPaths } from '../../networkingPaths';
 /** `/business/networking/connections`. */
 export function ConnectionListPage() {
   const { companyId, tenantId } = useOwnerScope();
-  const [query, setQuery] = useState({ status: '', page: 1 });
+  const [query, setQuery] = useState({ status: '', direction: '', page: 1 });
   const loader = useCallback(
     (signal: AbortSignal) =>
       b2bOwnerApi.connections(
         companyId,
-        { page: query.page, pageSize: 20, status: query.status },
+        { page: query.page, pageSize: 20, status: query.status, direction: query.direction },
         signal,
       ),
     [companyId, query],
@@ -73,9 +72,32 @@ export function ConnectionListPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Kết nối doanh nghiệp"
-        description="Lời mời kết nối gửi đi, nhận về và các doanh nghiệp đã kết nối."
+        description="Lời mời và kết nối của doanh nghiệp trong tất cả hiệp hội. Mở từng kết nối để trao đổi riêng."
         breadcrumbs={[{ label: 'Giao thương', to: networkingPaths.home }, { label: 'Kết nối' }]}
       />
+      <div role="tablist" aria-label="Danh sách kết nối" className="flex flex-wrap gap-2">
+        {(
+          [
+            ['', '', 'Tất cả'],
+            ['PENDING', 'INCOMING', 'Nhận được'],
+            ['PENDING', 'OUTGOING', 'Đã gửi'],
+            ['CONNECTED', '', 'Đã kết nối'],
+          ] as const
+        ).map(([status, direction, label]) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={query.status === status && query.direction === direction}
+            className={buttonClassName(
+              query.status === status && query.direction === direction ? 'primary' : 'ghost',
+            )}
+            onClick={() => setQuery({ status, direction, page: 1 })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <Panel flush>
         <div className="max-w-xs p-5 pb-0">
           <SelectField
@@ -86,7 +108,7 @@ export function ConnectionListPage() {
               value,
               label: connectionStatus(value).label,
             }))}
-            onChange={(event) => setQuery({ status: event.target.value, page: 1 })}
+            onChange={(event) => setQuery({ status: event.target.value, direction: '', page: 1 })}
           />
         </div>
         <ResourceView resource={connections} describe={describeB2B}>
@@ -122,11 +144,22 @@ export function ConnectionListPage() {
                             <CompanyName
                               tenantId={tenantId}
                               companyId={counterpartOf(connection, companyId)}
+                              name={
+                                connection.companyAId === companyId
+                                  ? connection.companyBName
+                                  : connection.companyAName
+                              }
                             />
                           </p>
                           <p className="text-caption text-fg-secondary">
                             {incoming ? 'Lời mời nhận được' : 'Lời mời đã gửi'} ·{' '}
-                            <When value={connection.connectedAt ?? connection.requestedAt} />
+                            <When
+                              value={
+                                connection.status === 'CONNECTED'
+                                  ? connection.connectedAt
+                                  : connection.requestedAt
+                              }
+                            />
                           </p>
                         </div>
                         <StatusBadge {...connectionStatus(connection.status)} />
@@ -153,6 +186,7 @@ function connectionActions(
   companyId: string,
   connection: ConnectionView,
   reason: string,
+  tenantId: string,
 ): LifecycleAction[] {
   const incoming = connection.requestedByCompanyId.toLowerCase() !== companyId.toLowerCase();
   const run = (command: ConnectionCommand) => (signal: AbortSignal) =>
@@ -183,6 +217,47 @@ function connectionActions(
       run: run('decline'),
     });
   }
+  if (connection.status === 'PENDING' && !incoming) {
+    actions.push({
+      key: 'withdraw',
+      label: 'Rút lời mời',
+      run: run('withdraw'),
+      confirm: {
+        title: 'Rút lời mời kết nối?',
+        description: 'Đối tác sẽ không thể chấp nhận lời mời này nữa.',
+        confirmLabel: 'Rút lời mời',
+      },
+    });
+  }
+  if (
+    connection.status === 'BLOCKED' &&
+    connection.blockedByCompanyId?.toLowerCase() === companyId.toLowerCase()
+  ) {
+    actions.push({ key: 'unblock', label: 'Bỏ chặn', run: run('unblock') });
+  }
+  if (['DECLINED', 'CLOSED', 'CANCELLED'].includes(connection.status)) {
+    actions.push({
+      key: 'request-again',
+      label: 'Gửi lại lời mời',
+      run: (signal) =>
+        b2bOwnerApi.requestConnection(
+          companyId,
+          {
+            targetCompanyId: counterpartOf(connection, companyId),
+            tenantId,
+            sourceType: 'DIRECT',
+            reason: reason.trim() || null,
+          },
+          signal,
+        ),
+      confirm: {
+        title: 'Gửi lại lời mời kết nối?',
+        description:
+          'Cần còn quyền giao thương tại hiệp hội đang chọn và đáp ứng thời gian chờ chống làm phiền.',
+        confirmLabel: 'Gửi lời mời',
+      },
+    });
+  }
   if (connection.status === 'CONNECTED') {
     actions.push({
       key: 'close',
@@ -203,7 +278,8 @@ function connectionActions(
       variant: 'danger',
       confirm: {
         title: 'Chặn doanh nghiệp này?',
-        description: 'Kết nối bị chặn không thể mở lại theo quy định hiện tại.',
+        description:
+          'Hai bên không thể tiếp tục nhắn tin hoặc gửi lời mời cho tới khi bên chặn bỏ chặn.',
         confirmLabel: 'Chặn',
         danger: true,
       },
@@ -246,7 +322,7 @@ export function ConnectionDetailPage() {
         {(data) => {
           const { connection } = data;
           const counterpart = counterpartOf(connection, companyId);
-          const actions = connectionActions(companyId, connection, reason);
+          const actions = connectionActions(companyId, connection, reason, tenantId);
           return (
             <>
               <ConnectionHeader connection={connection} counterpart={counterpart} />
@@ -283,11 +359,19 @@ export function ConnectionDetailPage() {
                               tenantId={tenantId}
                               companyId={connection.requestedByCompanyId}
                               own={companyId}
+                              name={
+                                connection.requestedByCompanyId === connection.companyAId
+                                  ? connection.companyAName
+                                  : connection.companyBName
+                              }
                             />
                           ),
                         },
                         { label: 'Gửi lúc', value: <When value={connection.requestedAt} /> },
-                        { label: 'Kết nối lúc', value: <When value={connection.connectedAt} /> },
+                        {
+                          label: 'Lần đầu kết nối',
+                          value: <When value={connection.connectedAt} />,
+                        },
                         { label: 'Kết thúc lúc', value: <When value={connection.closedAt} /> },
                       ]}
                     />
@@ -349,9 +433,7 @@ export function ConnectionDetailPage() {
                 </>
               ) : null}
               {tab === 'messages' ? <ConversationPanel connection={connection} /> : null}
-              {tab === 'meetings' ? (
-                <MeetingTab connection={connection} history={data.history} />
-              ) : null}
+              {tab === 'meetings' ? <MeetingTab connection={connection} /> : null}
               {tab === 'outcomes' ? <OutcomesPanel connection={connection} /> : null}
             </>
           );
@@ -368,8 +450,13 @@ function ConnectionHeader({
   connection: ConnectionView;
   counterpart: string;
 }) {
-  const { tenantId } = useOwnerScope();
-  const name = useCompanyName(tenantId, counterpart);
+  const { tenantId, companyId } = useOwnerScope();
+  const name = useCompanyName(
+    tenantId,
+    counterpart,
+    undefined,
+    connection.companyAId === companyId ? connection.companyBName : connection.companyAName,
+  );
   return (
     <PageHeader
       title={name}
@@ -624,62 +711,40 @@ function MessageThread({ conversation, live }: { conversation: ConversationView;
 
 // ── Meeting proposal ─────────────────────────────────────────────────────────────────────
 
-/**
- * Counterparty representatives already disclosed to this participant (connection history and
- * their messages in the private conversation). There is no representative directory API.
- */
-function MeetingTab({
-  connection,
-  history,
-}: {
-  connection: ConnectionView;
-  history: readonly ConnectionHistoryView[];
-}) {
+/** The Backend discloses only verified representatives of this connected counterpart. */
+function MeetingTab({ connection }: { connection: ConnectionView }) {
   const { companyId } = useOwnerScope();
   const loader = useCallback(
-    async (signal: AbortSignal): Promise<MessageView[]> => {
-      if (connection.status !== 'CONNECTED') return [];
-      try {
-        const conversation = await b2bOwnerApi.conversation(
-          companyId,
-          connection.connectionId,
-          signal,
-        );
-        const page = await b2bOwnerApi.messages(
-          companyId,
-          conversation.conversationId,
-          { page: 1, pageSize: 100 },
-          signal,
-        );
-        return page.items;
-      } catch (error) {
-        if (normalizeError(error).status === 404) return [];
-        throw error;
-      }
-    },
+    (signal: AbortSignal) =>
+      connection.status === 'CONNECTED'
+        ? b2bOwnerApi.connectionParticipants(companyId, connection.connectionId, signal)
+        : Promise.resolve<ConnectionParticipant[]>([]),
     [companyId, connection.connectionId, connection.status],
   );
-  const messages = useAsyncResource(loader);
+  const people = useAsyncResource(loader);
   return (
-    <ResourceView resource={messages} describe={describeB2B}>
-      {(items) => <CreateMeetingPanel connection={connection} history={history} messages={items} />}
+    <ResourceView resource={people} describe={describeB2B}>
+      {(candidates) => (
+        <CreateMeetingPanel
+          key={connection.version}
+          connection={connection}
+          candidates={candidates}
+        />
+      )}
     </ResourceView>
   );
 }
 
 function CreateMeetingPanel({
   connection,
-  history,
-  messages,
+  candidates,
 }: {
   connection: ConnectionView;
-  history: readonly ConnectionHistoryView[];
-  messages: readonly MessageView[];
+  candidates: readonly ConnectionParticipant[];
 }) {
   const { companyId } = useOwnerScope();
   const navigate = useNavigate();
   const counterpart = counterpartOf(connection, companyId);
-  const candidates = counterpartAccounts(connection, companyId, history, messages);
   const [draft, setDraft] = useState({
     title: '',
     description: '',
@@ -689,7 +754,7 @@ function CreateMeetingPanel({
     startsAt: '',
     endsAt: '',
   });
-  const [invited, setInvited] = useState<string[]>(candidates);
+  const [invited, setInvited] = useState<string[]>(candidates.map((item) => item.accountId));
   const [error, setError] = useState<string | null>(null);
   const { tenantId, tenantName } = useOwnerScope();
   const create = useSubmitAction((signal) =>
@@ -806,22 +871,15 @@ function CreateMeetingPanel({
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-body font-semibold text-fg">Mời đại diện đối tác</legend>
           {candidates.length === 0 ? (
-            <ContractGap title="Chưa xác định được người đại diện của đối tác">
-              Hệ thống chưa cung cấp danh bạ người đại diện doanh nghiệp. Người đại diện đối tác chỉ
-              được biết khi họ đã phản hồi kết nối hoặc đã nhắn tin trong cuộc trò chuyện riêng —
-              hãy trao đổi trước rồi quay lại đặt lịch.
-            </ContractGap>
+            <Alert tone="info" title="Chưa xác định được người đại diện của đối tác">
+              Chưa có người đại diện đủ điều kiện của đối tác. Hãy thử tải lại sau.
+            </Alert>
           ) : (
-            candidates.map((accountId) => (
+            candidates.map(({ accountId, displayName }) => (
               <CheckboxField
                 key={accountId}
-                label={
-                  messages.find((message) => message.senderAccountId === accountId)?.senderName ||
-                  history.find((change) => change.changedByAccountId === accountId)
-                    ?.changedByAccountName ||
-                  'Người đại diện chưa có tên'
-                }
-                description="Người đại diện đã phản hồi kết nối hoặc nhắn tin với doanh nghiệp của bạn."
+                label={displayName}
+                description="Người đại diện đã được hệ thống xác thực của đối tác."
                 checked={invited.includes(accountId)}
                 onChange={(checked) =>
                   setInvited((current) =>

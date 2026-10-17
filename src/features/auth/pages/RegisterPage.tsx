@@ -121,7 +121,7 @@ export function RegisterPage() {
   return (
     <AuthCard
       title="Tạo tài khoản"
-      description="Tạo tài khoản doanh nghiệp. Sau khi xác thực email, hoàn thiện hồ sơ Company để Super Admin xét duyệt. Hiệp hội chỉ do Super Admin tạo."
+      description="Tạo tài khoản doanh nghiệp, xác thực email và nộp hồ sơ để quản trị nền tảng xét duyệt. Sau khi được duyệt, bạn tự chọn hiệp hội để xin gia nhập. Đăng ký tài khoản chưa tạo tư cách hội viên."
       footer={
         <>
           Đã có tài khoản?{' '}

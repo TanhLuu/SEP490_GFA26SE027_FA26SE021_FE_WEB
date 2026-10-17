@@ -155,12 +155,7 @@ export function LandingFooter() {
               </li>
               <li>
                 <Link to={authPaths.register} className="transition-colors hover:text-[#1A56DB]">
-                  Đăng ký Hiệp hội
-                </Link>
-              </li>
-              <li>
-                <Link to={authPaths.register} className="transition-colors hover:text-[#1A56DB]">
-                  Đăng ký Doanh nghiệp
+                  Đăng ký doanh nghiệp
                 </Link>
               </li>
             </ul>

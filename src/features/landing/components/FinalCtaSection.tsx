@@ -50,8 +50,8 @@ export function FinalCtaSection() {
                 Bạn đại diện cho một Hiệp hội?
               </h3>
               <p className="mt-4 font-sans text-sm font-light leading-[1.8] text-[#3E526A]">
-                Xây dựng cộng đồng hội viên gắn kết, tổ chức hoạt động chuyên nghiệp và thúc đẩy xúc
-                tiến thương mại hiệu quả hơn.
+                Quản lý hội viên và tổ chức hoạt động trên BizConnect. Hiệp hội và tài khoản quản
+                trị được quản trị nền tảng tạo và cấp quyền.
               </p>
             </div>
 
@@ -61,14 +61,14 @@ export function FinalCtaSection() {
                   to={APP_ENTRY_PATH}
                   className="inline-flex min-h-12 w-full items-center justify-center bg-[#1A56DB] px-8 py-3.5 text-xs font-sans font-medium uppercase tracking-[0.2em] text-[#FFFFFF] transition-colors hover:bg-[#1E40AF] shadow-sm"
                 >
-                  Vào ứng dụng Hiệp hội
+                  Vào ứng dụng
                 </Link>
               ) : (
                 <Link
-                  to={authPaths.register}
+                  to={authPaths.login}
                   className="inline-flex min-h-12 w-full items-center justify-center bg-[#1A56DB] px-8 py-3.5 text-xs font-sans font-medium uppercase tracking-[0.2em] text-[#FFFFFF] transition-colors hover:bg-[#1E40AF] shadow-sm"
                 >
-                  Bắt đầu với Hiệp hội
+                  Đăng nhập quản trị hiệp hội
                 </Link>
               )}
             </div>
@@ -95,14 +95,14 @@ export function FinalCtaSection() {
                   to={APP_ENTRY_PATH}
                   className="inline-flex min-h-12 w-full items-center justify-center border border-[#1A56DB] bg-[#FFFFFF] px-8 py-3.5 text-xs font-sans font-medium uppercase tracking-[0.2em] text-[#1A56DB] transition-colors hover:bg-[#1A56DB] hover:text-[#FFFFFF] shadow-sm"
                 >
-                  Vào ứng dụng Doanh nghiệp
+                  Vào ứng dụng
                 </Link>
               ) : (
                 <Link
                   to={authPaths.register}
                   className="inline-flex min-h-12 w-full items-center justify-center border border-[#1A56DB] bg-[#FFFFFF] px-8 py-3.5 text-xs font-sans font-medium uppercase tracking-[0.2em] text-[#1A56DB] transition-colors hover:bg-[#1A56DB] hover:text-[#FFFFFF] shadow-sm"
                 >
-                  Bắt đầu với Doanh nghiệp
+                  Đăng ký doanh nghiệp
                 </Link>
               )}
             </div>

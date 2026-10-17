@@ -4,13 +4,25 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/core/errors';
 
-const mock = vi.hoisted(() => ({ request: vi.fn(), download: vi.fn() }));
+const mock = vi.hoisted(() => ({
+  request: vi.fn(),
+  download: vi.fn(),
+  signedIn: false,
+  business: false,
+}));
 vi.mock('@/core/api', () => ({
   apiRequest: mock.request,
   apiDownload: mock.download,
   platformTenantPath: (path: string) => '/platform-tenant' + path,
 }));
-vi.mock('@/core/auth', () => ({ useAuth: () => ({ status: 'unauthenticated' }) }));
+vi.mock('@/core/auth', () => ({
+  useAuth: () => ({
+    status: mock.signedIn ? 'authenticated' : 'unauthenticated',
+    accessContext: mock.business
+      ? { status: 'resolved', role: 'BUSINESS_OWNER', scopeType: 'COMPANY' }
+      : { status: 'unresolved' },
+  }),
+}));
 
 import type { TenantSite } from '@/core/tenantSite';
 import { AssociationLandingPage } from '@/features/landing/pages/AssociationLandingPage';
@@ -19,6 +31,8 @@ import type { PackagePromotionOffer } from '@/features/membership/model/promotio
 
 const tenant = '22222222-2222-4222-8222-222222222222';
 beforeEach(() => {
+  mock.signedIn = false;
+  mock.business = false;
   vi.stubGlobal(
     'URL',
     class extends URL {
@@ -109,6 +123,62 @@ const communityData = {
 };
 
 describe('association landing page', () => {
+  it.each([false, true])(
+    'routes authenticated visitors by Business access=%s without choosing an association',
+    async (business) => {
+      mock.signedIn = true;
+      mock.business = business;
+      render(
+        <MemoryRouter>
+          <AssociationLandingPage
+            site={site({
+              showPackages: false,
+              showMemberCount: false,
+              showFeaturedMembers: false,
+              showNews: false,
+              showEvents: false,
+            })}
+          />
+        </MemoryRouter>,
+      );
+      const label = business ? 'Tìm hiệp hội để tham gia' : 'Vào ứng dụng';
+      const links = screen.getAllByRole('link', { name: label });
+      for (const link of links) {
+        expect(link).toHaveAttribute(
+          'href',
+          business ? '/business/membership-applications/new' : '/app',
+        );
+      }
+      expect(screen.queryByRole('link', { name: 'Đăng ký doanh nghiệp' })).not.toBeInTheDocument();
+      await waitFor(() => expect(mock.request).not.toHaveBeenCalled());
+    },
+  );
+
+  it('uses general Business signup without promising automatic association membership', async () => {
+    render(
+      <MemoryRouter>
+        <AssociationLandingPage
+          site={site({
+            showPackages: false,
+            showMemberCount: false,
+            showFeaturedMembers: false,
+            showNews: false,
+            showEvents: false,
+          })}
+        />
+      </MemoryRouter>,
+    );
+    const links = screen.getAllByRole('link', { name: 'Đăng ký doanh nghiệp' });
+    expect(links).toHaveLength(3);
+    for (const link of links) expect(link).toHaveAttribute('href', '/register');
+    expect(
+      screen.queryByRole('link', { name: /Nộp hồ sơ Gia nhập|Đăng ký Gia nhập/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Tài khoản chưa gắn với hiệp hội nào/)).toBeInTheDocument();
+    expect(screen.getByText(/quản trị nền tảng xét duyệt/)).toBeInTheDocument();
+    expect(screen.getByText(/tự chọn hiệp hội trong danh sách/)).toBeInTheDocument();
+    await waitFor(() => expect(mock.request).not.toHaveBeenCalled());
+  });
   it.each([
     {
       label: 'mua mới',

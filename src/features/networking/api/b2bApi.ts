@@ -8,6 +8,7 @@ import type {
   BusinessNeedView,
   CompanyView,
   ConnectionCommand,
+  ConnectionParticipant,
   ConnectionDetailView,
   ConnectionHistoryView,
   ConnectionRequestInput,
@@ -90,8 +91,11 @@ export interface PageQuery {
 /** BUSINESS_OWNER participant surface. `companyId` is the IAM-resolved Company of the session. */
 export const b2bOwnerApi = {
   // Directory and discovery (tenant = one of the Company's own memberships)
-  companies: (tenantId: string, query: PageQuery & { keyword?: string }, signal?: AbortSignal) =>
-    get<B2BPage<CompanyView>>(`${tenant(tenantId)}/companies`, signal, { ...query }),
+  companies: (
+    tenantId: string,
+    query: PageQuery & { keyword?: string; industryId?: string },
+    signal?: AbortSignal,
+  ) => get<B2BPage<CompanyView>>(`${tenant(tenantId)}/companies`, signal, { ...query }),
   company: (tenantId: string, companyId: string, signal?: AbortSignal) =>
     get<CompanyView>(`${tenant(tenantId)}/companies/${e(companyId)}`, signal),
   discoverNeeds: (
@@ -203,7 +207,7 @@ export const b2bOwnerApi = {
       signal,
     ),
 
-  saved: (companyId: string, query: PageQuery, signal?: AbortSignal) =>
+  saved: (companyId: string, query: PageQuery & { tenantId: string }, signal?: AbortSignal) =>
     get<B2BPage<SavedPostView>>(`${company(companyId)}/saved-posts`, signal, {
       ...query,
     }),
@@ -233,8 +237,11 @@ export const b2bOwnerApi = {
     ),
 
   // Connections
-  connections: (companyId: string, query: PageQuery & { status?: string }, signal?: AbortSignal) =>
-    get<B2BPage<ConnectionView>>(`${company(companyId)}/connections`, signal, { ...query }),
+  connections: (
+    companyId: string,
+    query: PageQuery & { status?: string; direction?: string },
+    signal?: AbortSignal,
+  ) => get<B2BPage<ConnectionView>>(`${company(companyId)}/connections`, signal, { ...query }),
   connection: (companyId: string, id: string, signal?: AbortSignal) =>
     get<ConnectionDetailView>(`${company(companyId)}/connections/${e(id)}`, signal, {
       contextPage: 1,
@@ -251,6 +258,11 @@ export const b2bOwnerApi = {
     ),
   requestConnection: (companyId: string, input: ConnectionRequestInput, signal?: AbortSignal) =>
     post<ConnectionView>(`${company(companyId)}/connections`, input, signal),
+  connectionParticipants: (companyId: string, connectionId: string, signal?: AbortSignal) =>
+    get<ConnectionParticipant[]>(
+      `${company(companyId)}/connections/${e(connectionId)}/participants`,
+      signal,
+    ),
   transitionConnection: (
     companyId: string,
     id: string,

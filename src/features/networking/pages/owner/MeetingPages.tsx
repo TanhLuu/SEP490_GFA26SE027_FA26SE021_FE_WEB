@@ -41,6 +41,8 @@ const HISTORY_LABELS: Record<string, string> = {
   CONFIRMED: 'Đã xác nhận',
   CANCELLED: 'Đã hủy',
   COMPLETED: 'Đã diễn ra',
+  DECLINED: 'Đối tác từ chối',
+  EXPIRED: 'Tự hủy do quá giờ chưa xác nhận',
 };
 
 /** `/business/networking/meetings`. */
@@ -130,7 +132,7 @@ function meetingActions(
     (item) => !!accountId && item.accountId.toLowerCase() === accountId.toLowerCase(),
   );
   const active = meeting.status === 'PROPOSED' || meeting.status === 'CONFIRMED';
-  if (active && mine?.responseStatus === 'PENDING') {
+  if (active && Date.parse(meeting.startsAt) > now && mine?.responseStatus === 'PENDING') {
     actions.push({
       key: 'accept',
       label: 'Đồng ý tham gia',

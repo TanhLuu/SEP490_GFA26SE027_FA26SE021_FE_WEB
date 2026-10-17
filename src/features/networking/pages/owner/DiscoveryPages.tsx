@@ -16,13 +16,14 @@ import {
   TextField,
 } from '@/shared/ui';
 import { b2bOwnerApi } from '../../api/b2bApi';
+import { IndustryPicker } from '@/features/company/components/IndustryPicker';
+import { PostNavigation } from '../../components/PostNavigation';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
 import { NEED_TYPES, type ConnectionSourceType, type ConnectionView } from '../../model/contracts';
 import {
   b2bErrorMessage,
   connectionStatus,
   NEED_TYPE_LABELS,
-  NEED_VISIBILITY_LABELS,
   needStatus,
 } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
@@ -70,14 +71,20 @@ function SearchBar({
 export function CompanyDirectoryPage() {
   const { tenantId, tenantName } = useOwnerScope();
   const [query, setQuery] = useState({ keyword: '', page: 1 });
+  const [industry, setIndustry] = useState<{ industryId: string; name: string }>();
   const loader = useCallback(
     (signal: AbortSignal) =>
       b2bOwnerApi.companies(
         tenantId,
-        { page: query.page, pageSize: PAGE_SIZE, keyword: query.keyword },
+        {
+          page: query.page,
+          pageSize: PAGE_SIZE,
+          keyword: query.keyword,
+          industryId: industry?.industryId,
+        },
         signal,
       ),
-    [tenantId, query],
+    [tenantId, query, industry],
   );
   const companies = useAsyncResource(loader);
   return (
@@ -87,10 +94,22 @@ export function CompanyDirectoryPage() {
         description={`Doanh nghiệp hội viên của ${tenantName} có hồ sơ giao thương hiển thị với bạn.`}
         breadcrumbs={crumbs('Danh bạ')}
       />
+      <Link className="self-end text-primary underline" to={networkingPaths.introductions}>
+        Lời giới thiệu doanh nghiệp
+      </Link>
+      <Panel title="Lọc ngành nghề">
+        <IndustryPicker
+          value={industry}
+          onChange={(value) => {
+            setIndustry(value);
+            setQuery((current) => ({ ...current, page: 1 }));
+          }}
+        />
+      </Panel>
       <Panel flush>
         <SearchBar
           value={query.keyword}
-          placeholder="Tên, mô tả, năng lực…"
+          placeholder="Tên hoặc mô tả doanh nghiệp…"
           onSearch={(keyword) => setQuery({ keyword, page: 1 })}
         />
         <ResourceView resource={companies} describe={describeB2B}>
@@ -323,11 +342,12 @@ export function NeedDiscoveryPage() {
         description={`Bài đăng đang hiển thị với doanh nghiệp của bạn trong ${tenantName}.`}
         breadcrumbs={crumbs('Bài đăng')}
         actions={
-          <Link className={buttonClassName('outline')} to={networkingPaths.myNeeds}>
-            Bài đăng của tôi
+          <Link className={buttonClassName('primary')} to={networkingPaths.newNeed}>
+            Đăng bài
           </Link>
         }
       />
+      <PostNavigation />
       <Panel flush>
         <SearchBar
           value={query.keyword}
@@ -425,10 +445,6 @@ export function NeedDetailPage() {
                     {
                       label: 'Loại bài đăng',
                       value: NEED_TYPE_LABELS[data.needType] ?? data.needType,
-                    },
-                    {
-                      label: 'Phạm vi hiển thị',
-                      value: NEED_VISIBILITY_LABELS[data.visibility] ?? data.visibility,
                     },
                     { label: 'Hiệu lực từ', value: <When value={data.validFrom} /> },
                     { label: 'Hiệu lực đến', value: <When value={data.validUntil} /> },

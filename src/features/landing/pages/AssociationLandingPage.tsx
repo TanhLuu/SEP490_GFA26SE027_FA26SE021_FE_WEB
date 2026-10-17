@@ -82,7 +82,7 @@ function Section({
  * Professional, authentic, executive-oriented interface representing business leaders and enterprises.
  */
 export function AssociationLandingPage({ site }: { site: TenantSite }) {
-  const { status } = useAuth();
+  const { status, accessContext } = useAuth();
   const [articleId, setArticleId] = useState<string | null>(null);
   const [packageSelection, setPackageSelection] = useState<{
     tenantId: string;
@@ -131,6 +131,16 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
 
   const name = site.shortName ? `${site.displayName} (${site.shortName})` : site.displayName;
   const signedIn = status === 'authenticated';
+  const canApply =
+    accessContext?.status === 'resolved' &&
+    accessContext.role === 'BUSINESS_OWNER' &&
+    accessContext.scopeType === 'COMPANY';
+  const registrationPath = !signedIn ? authPaths.register : canApply ? JOIN_PATH : APP_ENTRY_PATH;
+  const registrationLabel = !signedIn
+    ? 'Đăng ký doanh nghiệp'
+    : canApply
+      ? 'Tìm hiệp hội để tham gia'
+      : 'Vào ứng dụng';
   const monogram = (site.shortName || site.displayName).trim().slice(0, 3).toUpperCase();
 
   const contact = [
@@ -279,7 +289,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                   to={authPaths.register}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-button text-white hover:bg-slate-800 transition shadow-sm"
                 >
-                  <span>Đăng ký Gia nhập</span>
+                  <span>Đăng ký doanh nghiệp</span>
                 </Link>
               </>
             )}
@@ -320,10 +330,10 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
             {/* Call to actions */}
             <div className="mt-9 flex flex-wrap items-center gap-3.5">
               <Link
-                to={signedIn ? JOIN_PATH : authPaths.register}
+                to={registrationPath}
                 className="inline-flex items-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3 text-body shadow-lg shadow-amber-500/15 transition"
               >
-                <span>Nộp hồ sơ Gia nhập</span>
+                <span>{registrationLabel}</span>
                 <Icon name="arrowRight" className="h-4 w-4" />
               </Link>
               {landing?.showPackages ? (
@@ -476,8 +486,9 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                   Xúc tiến Thương mại & Cung - Cầu
                 </h4>
                 <p className="mt-2 text-body text-slate-600 leading-relaxed">
-                  Tổ chức kết nối giao thương B2B chéo ngành, ngày hội xúc tiến bán lẻ và kết nối chuỗi
-                  cung ứng khu vực; tạo đòn bẩy tiếp cận các nhà mua hàng và đối tác chiến lược.
+                  Tổ chức kết nối giao thương B2B chéo ngành, ngày hội xúc tiến bán lẻ và kết nối
+                  chuỗi cung ứng khu vực; tạo đòn bẩy tiếp cận các nhà mua hàng và đối tác chiến
+                  lược.
                 </p>
               </div>
 
@@ -485,10 +496,13 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-700 font-bold mb-4">
                   03
                 </div>
-                <h4 className="text-body-lg font-bold text-slate-900">Đào tạo & Nâng tầm Quản trị</h4>
+                <h4 className="text-body-lg font-bold text-slate-900">
+                  Đào tạo & Nâng tầm Quản trị
+                </h4>
                 <p className="mt-2 text-body text-slate-600 leading-relaxed">
-                  Cập nhật các chương trình hội thảo chuyên sâu về quản trị điều hành, chuyển đổi số,
-                  tối ưu chi phí thuế - tài chính và sở hữu trí tuệ cho đội ngũ lãnh đạo doanh nghiệp.
+                  Cập nhật các chương trình hội thảo chuyên sâu về quản trị điều hành, chuyển đổi
+                  số, tối ưu chi phí thuế - tài chính và sở hữu trí tuệ cho đội ngũ lãnh đạo doanh
+                  nghiệp.
                 </p>
               </div>
 
@@ -539,7 +553,9 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                       >
                         <div className="space-y-4">
                           <div className="flex items-center justify-between gap-2">
-                            <h3 className="font-serif text-xl font-bold text-slate-900">{p.name}</h3>
+                            <h3 className="font-serif text-xl font-bold text-slate-900">
+                              {p.name}
+                            </h3>
                             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-caption font-semibold text-slate-700">
                               Hội viên chính thức
                             </span>
@@ -569,11 +585,15 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                           <Button
                             variant="primary"
                             className="w-full text-center justify-center font-semibold"
+                            aria-label={`Xem chi tiết gói: ${p.name}`}
                             onClick={() =>
-                              setPackageSelection({ tenantId: site.tenantId, packageId: p.packageId })
+                              setPackageSelection({
+                                tenantId: site.tenantId,
+                                packageId: p.packageId,
+                              })
                             }
                           >
-                            Xem chi tiết & Đăng ký
+                            Xem chi tiết gói
                           </Button>
                         </div>
                       </div>
@@ -779,29 +799,29 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
           id="roadmap"
           kicker="QUY TRÌNH KẾT NẠP"
           title="Quy trình 4 Bước Gia nhập Hiệp hội"
-          subtitle="Minh bạch, thuận tiện và tuân thủ chặt chẽ điều lệ hoạt động của Hiệp hội Doanh nghiệp."
+          subtitle="Đăng ký tài khoản chưa tạo tư cách hội viên. Sau khi hồ sơ doanh nghiệp được duyệt, bạn tự chọn hiệp hội để xin gia nhập."
         >
           <div className="grid gap-5 md:grid-cols-4">
             {[
               {
                 step: '01',
-                title: 'Nộp Hồ sơ Trực tuyến',
-                desc: 'Đăng ký tài khoản trên cổng thông tin, kê khai thông tin doanh nghiệp, mã số thuế và tải lên bản chụp Giấy ĐKKD.',
+                title: 'Đăng ký tài khoản doanh nghiệp',
+                desc: 'Tạo tài khoản doanh nghiệp và xác thực email. Tài khoản chưa gắn với hiệp hội nào.',
               },
               {
                 step: '02',
-                title: 'Thẩm định Tư cách',
-                desc: 'Ban Thư ký đối soát tính pháp lý và tiêu chuẩn hoạt động của doanh nghiệp theo quy chế trong 24 – 48 giờ làm việc.',
+                title: 'Nộp hồ sơ doanh nghiệp',
+                desc: 'Hoàn thiện thông tin và giấy tờ doanh nghiệp để quản trị nền tảng xét duyệt. Nếu được yêu cầu bổ sung, cập nhật và gửi lại hồ sơ.',
               },
               {
                 step: '03',
-                title: 'Quyết định Kết nạp',
-                desc: 'Ban Chấp hành ra quyết định chuẩn y kết nạp; doanh nghiệp lựa chọn gói niên liễm và thực hiện thanh toán trực tuyến.',
+                title: 'Chọn hiệp hội và gửi yêu cầu',
+                desc: 'Sau khi hồ sơ được duyệt, tự chọn hiệp hội trong danh sách và gửi yêu cầu gia nhập. Hiệp hội xem hồ sơ đã duyệt để quyết định tiếp nhận.',
               },
               {
                 step: '04',
-                title: 'Cấp Thẻ & Giao thương',
-                desc: 'Nhận Giấy chứng nhận hội viên điện tử, kích hoạt hồ sơ giao thương B2B và bắt đầu tham gia các kỳ tọa đàm, đại hội.',
+                title: 'Chọn gói và thanh toán',
+                desc: 'Khi hiệp hội chấp nhận, chọn gói hội viên và thanh toán. Tư cách hội viên được kích hoạt khi hệ thống xác nhận thanh toán thành công.',
               },
             ].map((item) => (
               <div
@@ -821,13 +841,13 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
 
           <div className="mt-8 rounded-xl border border-slate-200/80 bg-white p-5 text-center text-body text-slate-600 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="font-medium text-slate-700">
-              Quý doanh nghiệp đã chuẩn bị sẵn Giấy phép kinh doanh và thông tin người đại diện?
+              Tạo tài khoản trước, chọn hiệp hội sau khi hồ sơ doanh nghiệp được duyệt.
             </span>
             <Link
-              to={signedIn ? JOIN_PATH : authPaths.register}
+              to={registrationPath}
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-5 py-2.5 text-button text-white hover:bg-slate-800 transition shrink-0"
             >
-              <span>Bắt đầu nộp hồ sơ</span>
+              <span>{registrationLabel}</span>
               <Icon name="arrowRight" className="h-4 w-4" />
             </Link>
           </div>
@@ -856,7 +876,9 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                     <p className="truncate font-semibold text-slate-900 text-body">
                       {m.displayName}
                     </p>
-                    <p className="text-caption text-emerald-700 font-medium">✓ Đã xác thực pháp lý</p>
+                    <p className="text-caption text-emerald-700 font-medium">
+                      ✓ Đã xác thực pháp lý
+                    </p>
                   </div>
                 </div>
               ))}
@@ -885,9 +907,9 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                 </div>
               </div>
               <p className="text-body text-slate-400 leading-relaxed">
-                Đại diện, bảo vệ quyền lợi hợp pháp của cộng đồng doanh nhân hội viên. Cầu nối tin cậy
-                giữa chính quyền và doanh nghiệp trong các hoạt động xúc tiến giao thương và phát
-                triển kinh tế.
+                Đại diện, bảo vệ quyền lợi hợp pháp của cộng đồng doanh nhân hội viên. Cầu nối tin
+                cậy giữa chính quyền và doanh nghiệp trong các hoạt động xúc tiến giao thương và
+                phát triển kinh tế.
               </p>
             </div>
 
@@ -953,4 +975,3 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
     </div>
   );
 }
-

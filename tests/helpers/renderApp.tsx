@@ -5,6 +5,7 @@ import { AppProviders } from '@/app/providers/AppProviders';
 import { appRoutes } from '@/app/router/routes';
 import { createAuthSession, type AccessContext } from '@/core/auth';
 import { createMemoryStore, type KeyValueStore } from '@/core/storage';
+import { TenantSiteContext, type TenantSiteState } from '@/core/tenantSite/tenantSite';
 
 export const SESSION_STORAGE_KEY = 'bizconnect.iam.session';
 
@@ -24,12 +25,14 @@ export interface RenderAppOptions {
   storage?: KeyValueStore;
   /** Authoritative access context to inject instead of the IAM PLATFORM-scope resolver. */
   accessContext?: AccessContext;
+  /** Optional resolved portal context, independent of the test runner's hostname. */
+  tenantSite?: TenantSiteState;
 }
 
 /** Renders the real route tree and providers with an isolated session and in-memory storage. */
 export function renderApp(initialPath: string, options: RenderAppOptions = {}) {
   const storage = options.storage ?? createMemoryStore();
-  const { accessContext } = options;
+  const { accessContext, tenantSite } = options;
   const session = createAuthSession({
     storage,
     resolveAccessContext: accessContext ? async () => accessContext : undefined,
@@ -38,7 +41,13 @@ export function renderApp(initialPath: string, options: RenderAppOptions = {}) {
   const user = userEvent.setup();
   const view = render(
     <AppProviders session={session}>
-      <RouterProvider router={router} />
+      {tenantSite ? (
+        <TenantSiteContext.Provider value={tenantSite}>
+          <RouterProvider router={router} />
+        </TenantSiteContext.Provider>
+      ) : (
+        <RouterProvider router={router} />
+      )}
     </AppProviders>,
   );
   return { ...view, user, router, session, storage };

@@ -45,6 +45,12 @@ export function notificationTarget(
     return `/association/memberships/${id}`;
   if (areaRoot !== '/business') return null;
   switch (objectType) {
+    case 'B2B_CONNECTION':
+      return `/business/networking/connections/${id}`;
+    case 'B2B_MEETING':
+      return `/business/networking/meetings/${id}`;
+    case 'B2B_INTRODUCTION':
+      return '/business/networking/introductions';
     case 'COMPANY':
       return '/business/company';
     case 'MEMBERSHIP':

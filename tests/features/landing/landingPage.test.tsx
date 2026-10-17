@@ -38,6 +38,23 @@ describe('Public landing page', () => {
     expect(router.state.location.pathname).toBe('/login');
   });
 
+  it('offers Business registration and directs association administrators to login', async () => {
+    installIamServer();
+    renderApp('/');
+    await screen.findByRole('heading', { level: 1, name: /Kết nối doanh nghiệp/ });
+
+    expect(screen.queryByRole('link', { name: /Đăng ký Hiệp hội/i })).not.toBeInTheDocument();
+    const administratorLinks = screen.getAllByRole('link', { name: 'Đăng nhập quản trị hiệp hội' });
+    expect(administratorLinks).toHaveLength(2);
+    for (const link of administratorLinks) expect(link).toHaveAttribute('href', '/login');
+    for (const link of screen.getAllByRole('link', { name: 'Đăng ký doanh nghiệp' })) {
+      expect(link).toHaveAttribute('href', '/register');
+    }
+    expect(
+      within(screen.getByRole('contentinfo')).getAllByRole('link', { name: /Đăng ký/ }),
+    ).toHaveLength(1);
+  });
+
   it('offers signed-in users the existing app entry instead of auth actions', async () => {
     installIamServer(signedInHandlers());
     const storage = createMemoryStore();

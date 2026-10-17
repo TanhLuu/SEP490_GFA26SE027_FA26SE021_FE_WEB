@@ -57,7 +57,7 @@ export function BusinessSection() {
             to={authPaths.register}
             className="inline-flex min-h-12 items-center justify-center bg-[#1A56DB] px-8 py-3.5 text-xs font-sans font-medium uppercase tracking-[0.2em] text-[#FFFFFF] transition-colors hover:bg-[#1E40AF] shadow-sm"
           >
-            Đăng ký Doanh nghiệp
+            Đăng ký doanh nghiệp
           </Link>
         </div>
       </div>

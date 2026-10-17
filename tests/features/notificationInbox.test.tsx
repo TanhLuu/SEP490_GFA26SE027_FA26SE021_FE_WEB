@@ -103,8 +103,8 @@ it('announces the unread count on the header bell', () => {
       <NotificationBell to="/business/inbox" count={120} />
     </MemoryRouter>,
   );
-  const bell = screen.getByRole('link', { name: 'Thông báo, 120 chưa đọc' });
-  expect(bell).toHaveAttribute('href', '/business/inbox');
+  const bell = screen.getByRole('button', { name: 'Thông báo, 120 chưa đọc' });
+  expect(bell).toHaveAttribute('aria-expanded', 'false');
   expect(bell).toHaveTextContent('99+');
 });
 

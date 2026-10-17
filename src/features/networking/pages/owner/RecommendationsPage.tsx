@@ -75,7 +75,6 @@ export function RecommendationsOverviewPage() {
 
 function NeedSummary({ summary }: { summary: NeedRecommendationsSummary }) {
   const list = summary.recommendations;
-  const best = list.items[0]?.lexicalScore ?? 0;
   return (
     <Panel
       title={summary.title}
@@ -121,15 +120,7 @@ function NeedSummary({ summary }: { summary: NeedRecommendationsSummary }) {
                   </Link>
                   {item.isNew ? <StatusBadge label="Mới" tone="info" /> : null}
                 </span>
-                <span className="text-caption text-fg-secondary">
-                  Điểm gợi ý:{' '}
-                  {item.scoreKind === 'EMBEDDING_COSINE'
-                    ? Math.round(item.lexicalScore * 100)
-                    : best > 0
-                      ? Math.round((item.lexicalScore / best) * 100)
-                      : 0}
-                  %
-                </span>
+                <span className="text-caption text-fg-secondary">Thứ hạng: {item.rank}</span>
               </li>
             ))}
           </ol>

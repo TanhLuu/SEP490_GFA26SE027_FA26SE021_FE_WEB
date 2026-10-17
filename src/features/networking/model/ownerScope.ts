@@ -40,12 +40,17 @@ export function clearCompanyNames() {
  * Company display name from the B2B directory profile the Backend shows this owner. Companies whose
  * profile is not visible here (private, other association) show an unavailable-name label.
  */
-export function useCompanyName(tenantId: string, companyId: string, own?: string): string {
+export function useCompanyName(
+  tenantId: string,
+  companyId: string,
+  own?: string,
+  knownName?: string | null,
+): string {
   const [loaded, setLoaded] = useState<{ key: string; name: string | null } | null>(null);
   const isOwn = !!own && own.toLowerCase() === companyId.toLowerCase();
   const key = `${tenantId}|${companyId}`;
   useEffect(() => {
-    if (isOwn) return;
+    if (isOwn || knownName) return;
     let active = true;
     void loadProfile(tenantId, companyId).then((profile) => {
       if (active)
@@ -54,7 +59,8 @@ export function useCompanyName(tenantId: string, companyId: string, own?: string
     return () => {
       active = false;
     };
-  }, [tenantId, companyId, isOwn]);
+  }, [tenantId, companyId, isOwn, knownName]);
+  if (knownName) return knownName;
   if (isOwn) return 'Doanh nghiệp của bạn';
   const name = loaded?.key === key ? loaded.name : null;
   return name ?? 'Chưa có tên doanh nghiệp';

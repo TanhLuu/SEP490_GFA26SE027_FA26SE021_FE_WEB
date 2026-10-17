@@ -1092,6 +1092,78 @@ describe('Business membership hub', () => {
 });
 
 describe('Business association discovery relationships', () => {
+  it.each([false, true])(
+    'requires explicit association selection on a portal=%s',
+    async (portal) => {
+      const other = '44444444-4444-4444-8444-444444444444';
+      server.on('GET /platform-tenant/api/associations', () => ({
+        status: 200,
+        body: {
+          items: [
+            { tenantId: tenant, displayName: 'Hiệp hội Hòa Bình' },
+            { tenantId: other, displayName: 'Hiệp hội khác' },
+          ],
+          totalCount: 2,
+        },
+      }));
+      server.on(`GET ${companyPath}/associations/${other}/membership-options`, () => ({
+        status: 200,
+        body: { packages: [] },
+      }));
+      server.on(`POST ${companyPath}/membership-applications`, () => ({
+        status: 201,
+        body: { application: { applicationId: id } },
+      }));
+      const storage = createMemoryStore();
+      persistedSession(storage);
+      const { user } = renderApp('/business/membership-applications/new', {
+        storage,
+        accessContext: owner,
+        tenantSite: portal
+          ? {
+              status: 'resolved',
+              site: {
+                tenantId: tenant,
+                subdomain: 'hoabinh',
+                displayName: 'Hiệp hội Hòa Bình',
+                shortName: null,
+                primaryColor: null,
+                secondaryColor: null,
+              },
+            }
+          : { status: 'none' },
+      });
+      const choices = await screen.findByRole('list', { name: 'Kết quả: Tìm hiệp hội' });
+      await waitFor(() => {
+        for (const button of within(choices).getAllByRole('button')) {
+          expect(button).toHaveAttribute('aria-pressed', 'false');
+          expect(button).toBeEnabled();
+        }
+      });
+      expect(
+        server.callsTo(`GET ${companyPath}/associations/${tenant}/membership-options`),
+      ).toHaveLength(0);
+      expect(
+        server.callsTo(`GET ${companyPath}/associations/${other}/membership-options`),
+      ).toHaveLength(0);
+      expect(
+        screen.queryByRole('button', { name: 'Tạo bản nháp để xem và gửi' }),
+      ).not.toBeInTheDocument();
+
+      await user.click(within(choices).getByRole('button', { name: 'Hiệp hội khác' }));
+      await user.click(await screen.findByRole('button', { name: 'Tạo bản nháp để xem và gửi' }));
+      await waitFor(() =>
+        expect(server.callsTo(`POST ${companyPath}/membership-applications`)).toHaveLength(1),
+      );
+      expect(server.callsTo(`POST ${companyPath}/membership-applications`)[0]?.body).toEqual({
+        tenantId: other,
+      });
+      expect(
+        server.callsTo(`GET ${companyPath}/associations/${tenant}/membership-options`),
+      ).toHaveLength(0);
+    },
+  );
+
   it('marks existing memberships and open requests without offering duplicate creation', async () => {
     const other = '44444444-4444-4444-8444-444444444444';
     server.on(`GET ${companyPath}/association-relationships`, () => ({

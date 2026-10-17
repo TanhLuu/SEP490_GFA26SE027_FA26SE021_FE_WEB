@@ -4,11 +4,10 @@ import {
   EntityName,
 } from '@/features/directory/components/DisplayNames';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiRequest } from '@/core/api';
 import { useAuth } from '@/core/auth';
-import { usePortalTenant } from '@/core/tenantSite';
 import { normalizeError } from '@/core/errors';
 import { useWorkflowResource as useResource } from '@/features/membership/model/useWorkflowResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -120,19 +119,6 @@ export function ApplicationCreatePage() {
       signal,
     }),
   );
-  // Opened from an association portal: preselect that association once (the user can still pick another).
-  const portal = usePortalTenant();
-  const prefilled = useRef(false);
-  useEffect(() => {
-    if (!portal || prefilled.current || tenant || !companyId) return;
-    prefilled.current = true;
-    void lookup.run(portal.tenantId).then((result) => {
-      if (result.status === 'success') {
-        setTenant(portal.tenantId);
-        setOptions(result.value);
-      } else if (result.status === 'error') setError(normalizeError(result.error));
-    });
-  }, [portal, tenant, companyId, lookup]);
   return (
     <div className="w-full max-w-4xl space-y-6">
       <h1 className="text-h1 font-bold">Tìm hiệp hội để tham gia</h1>

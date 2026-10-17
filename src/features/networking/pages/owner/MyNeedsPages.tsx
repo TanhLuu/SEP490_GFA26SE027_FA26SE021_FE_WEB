@@ -25,27 +25,23 @@ import {
   TextField,
 } from '@/shared/ui';
 import { b2bOwnerApi } from '../../api/b2bApi';
+import { PostNavigation } from '../../components/PostNavigation';
 import { RecommendationsPanel } from '../../components/RecommendationsPanel';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
 import {
   NEED_STATUSES,
   NEED_TYPES,
-  NEED_VISIBILITIES,
   type BusinessNeedInput,
   type BusinessNeedView,
   type NeedType,
-  type NeedVisibility,
 } from '../../model/contracts';
 import {
   b2bErrorMessage,
   isVersionConflict,
   NEED_TYPE_LABELS,
-  NEED_VISIBILITY_LABELS,
   needStatus,
 } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
-
-const SCOPED: readonly NeedVisibility[] = ['ASSOCIATION_SCOPED', 'CROSS_ASSOCIATION_OPT_IN'];
 
 /** `/business/networking/my-needs`: the Company's own needs in every status. */
 export function MyNeedsPage() {
@@ -65,7 +61,7 @@ export function MyNeedsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Bài đăng của doanh nghiệp"
-        description="Đăng bài mua, tìm đối tác, nhà cung cấp… và chọn phạm vi hiển thị."
+        description="Tất cả bài muốn mua, muốn bán của doanh nghiệp. Mỗi bài chỉ hiển thị trong các hiệp hội áp dụng."
         breadcrumbs={[
           { label: 'Giao thương', to: networkingPaths.home },
           { label: 'Bài đăng của tôi' },
@@ -76,6 +72,7 @@ export function MyNeedsPage() {
           </Link>
         }
       />
+      <PostNavigation />
       <Panel flush>
         <div className="max-w-xs p-5 pb-0">
           <SelectField
@@ -104,9 +101,8 @@ export function MyNeedsPage() {
                       <div className="min-w-0 flex-1">
                         <p className="text-body-lg font-semibold text-fg">{need.title}</p>
                         <p className="text-caption text-fg-secondary">
-                          {NEED_TYPE_LABELS[need.needType] ?? need.needType} ·{' '}
-                          {NEED_VISIBILITY_LABELS[need.visibility] ?? need.visibility} · Cập nhật{' '}
-                          <When value={need.updatedAt} />
+                          {NEED_TYPE_LABELS[need.needType] ?? need.needType} · Trong hiệp hội · Cập
+                          nhật <When value={need.updatedAt} />
                         </p>
                       </div>
                       <StatusBadge {...needStatus(need.status)} />
@@ -207,10 +203,6 @@ export function MyNeedDetailPage() {
                     value: NEED_TYPE_LABELS[data.needType] ?? data.needType,
                   },
                   {
-                    label: 'Phạm vi hiển thị',
-                    value: NEED_VISIBILITY_LABELS[data.visibility] ?? data.visibility,
-                  },
-                  {
                     label: 'Hiệp hội áp dụng',
                     wide: true,
                     value: data.associationScopeTenantIds.map(scopeName).join(', '),
@@ -283,13 +275,11 @@ function NeedRecommendations({
     [companyId, needId, tenantId],
   );
   const unavailableReason =
-    need.visibility === 'PRIVATE'
-      ? 'Bài đăng riêng tư không dùng được gợi ý đối tác. Đổi phạm vi hiển thị để nhận gợi ý.'
-      : need.status !== 'ACTIVE'
-        ? 'Công bố bài đăng để nhận gợi ý đối tác.'
-        : !tenantId
-          ? 'Chọn hiệp hội áp dụng cho bài đăng để nhận gợi ý đối tác.'
-          : null;
+    need.status !== 'ACTIVE'
+      ? 'Công bố bài đăng để nhận gợi ý đối tác.'
+      : !tenantId
+        ? 'Chọn hiệp hội áp dụng cho bài đăng để nhận gợi ý đối tác.'
+        : null;
   return (
     <RecommendationsPanel
       key={tenantId}
@@ -327,7 +317,6 @@ interface NeedDraft {
   title: string;
   description: string;
   needType: NeedType;
-  visibility: NeedVisibility;
   validFrom: string;
   validUntil: string;
   scopes: string[];
@@ -337,7 +326,6 @@ const toDraft = (need: BusinessNeedView | null, defaultTenant: string): NeedDraf
   title: need?.title ?? '',
   description: need?.description ?? '',
   needType: need?.needType ?? 'BUY',
-  visibility: need?.visibility ?? 'ASSOCIATION_SCOPED',
   validFrom: toLocalInput(need?.validFrom),
   validUntil: toLocalInput(need?.validUntil),
   scopes: need?.associationScopeTenantIds ?? [defaultTenant],
@@ -399,18 +387,16 @@ function NeedForm({ need, onReload }: { need: BusinessNeedView | null; onReload:
     const validUntil = fromLocalInput(draft.validUntil);
     if (validFrom && validUntil && Date.parse(validFrom) >= Date.parse(validUntil))
       next.validUntil = 'Ngày kết thúc phải sau ngày bắt đầu.';
-    const scoped = SCOPED.includes(draft.visibility);
-    if (scoped && draft.scopes.length === 0) next.scopes = 'Chọn ít nhất một hiệp hội.';
+    if (draft.scopes.length === 0) next.scopes = 'Chọn ít nhất một hiệp hội.';
     setErrors(next);
     if (Object.keys(next).length > 0) return null;
     return {
       title: draft.title.trim(),
       description: draft.description.trim(),
       needType: draft.needType,
-      visibility: draft.visibility,
       validFrom,
       validUntil,
-      associationScopeTenantIds: scoped ? draft.scopes : [],
+      associationScopeTenantIds: draft.scopes,
     };
   }
 
@@ -462,17 +448,6 @@ function NeedForm({ need, onReload }: { need: BusinessNeedView | null; onReload:
             options={NEED_TYPES.map((value) => ({ value, label: NEED_TYPE_LABELS[value] }))}
             onChange={(event) => setDraft({ ...draft, needType: event.target.value as NeedType })}
           />
-          <SelectField
-            label="Phạm vi hiển thị"
-            value={draft.visibility}
-            options={NEED_VISIBILITIES.map((value) => ({
-              value,
-              label: NEED_VISIBILITY_LABELS[value],
-            }))}
-            onChange={(event) =>
-              setDraft({ ...draft, visibility: event.target.value as NeedVisibility })
-            }
-          />
           <TextField
             label="Hiệu lực từ (không bắt buộc)"
             type="datetime-local"
@@ -487,7 +462,7 @@ function NeedForm({ need, onReload }: { need: BusinessNeedView | null; onReload:
             onChange={(event) => setDraft({ ...draft, validUntil: event.target.value })}
           />
         </div>
-        {SCOPED.includes(draft.visibility) ? (
+        {
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-body font-semibold text-fg">Hiệp hội áp dụng</legend>
             {eligible.length === 0 ? (
@@ -508,13 +483,7 @@ function NeedForm({ need, onReload }: { need: BusinessNeedView | null; onReload:
             )}
             {errors.scopes ? <p className="text-caption text-danger">{errors.scopes}</p> : null}
           </fieldset>
-        ) : (
-          <p className="text-caption text-fg-secondary">
-            {draft.visibility === 'PRIVATE'
-              ? 'Bài đăng riêng tư không xuất hiện trong tìm kiếm của doanh nghiệp khác.'
-              : 'Bài đăng công khai hiển thị với doanh nghiệp hội viên trong các hiệp hội mà bạn tham gia.'}
-          </p>
-        )}
+        }
         {failure ? <Alert tone="danger">{failure}</Alert> : null}
         <div className="flex gap-3">
           <Button type="submit" loading={save.pending}>

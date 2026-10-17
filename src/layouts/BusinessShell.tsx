@@ -27,12 +27,11 @@ const NAVIGATION = [
   {
     label: 'Giao thương',
     items: [
-      { to: '/business/networking', label: 'Tổng quan', end: true },
       { to: '/business/networking/needs', label: 'Bài đăng B2B' },
+      { to: '/business/networking/recommendations', label: 'Gợi ý đối tác' },
       { to: '/business/networking/connections', label: 'Kết nối' },
       { to: '/business/networking/companies', label: 'Danh bạ' },
       { to: '/business/networking/meetings', label: 'Lịch hẹn' },
-      { to: '/business/networking/cards', label: 'Danh thiếp' },
       { to: '/business/ai-assistant', label: 'Trợ lý AI' },
     ],
   },

@@ -3,12 +3,9 @@ import type { StatusTone } from '@/shared/ui';
 import type {
   ConnectionStatus,
   ConnectionView,
-  ConnectionHistoryView,
   MeetingStatus,
-  MessageView,
   NeedStatus,
   NeedType,
-  NeedVisibility,
   OutcomeResponse,
   OutcomeType,
   ConnectionSourceType,
@@ -23,13 +20,6 @@ export interface Label {
 const unknown = (value: string): Label => ({ label: value, tone: 'neutral' });
 
 export const NEED_TYPE_LABELS: Record<NeedType, string> = { BUY: 'Muốn mua', SELL: 'Muốn bán' };
-
-export const NEED_VISIBILITY_LABELS: Record<NeedVisibility, string> = {
-  PRIVATE: 'Riêng tư (chỉ doanh nghiệp)',
-  ASSOCIATION_SCOPED: 'Trong hiệp hội đã chọn',
-  CROSS_ASSOCIATION_OPT_IN: 'Liên hiệp hội (tự nguyện mở rộng)',
-  PUBLIC: 'Công khai cho doanh nghiệp trên nền tảng',
-};
 
 const NEED_STATUS: Record<NeedStatus, Label> = {
   DRAFT: { label: 'Bản nháp', tone: 'neutral' },
@@ -51,6 +41,7 @@ export const introductionStatus = (value: string) =>
   INTRODUCTION_STATUS[value as IntroductionStatus] ?? unknown(value);
 
 const CONNECTION_STATUS: Record<ConnectionStatus, Label> = {
+  CANCELLED: { label: 'Đã rút lời mời', tone: 'neutral' },
   PENDING: { label: 'Chờ chấp nhận', tone: 'info' },
   CONNECTED: { label: 'Đã kết nối', tone: 'success' },
   DECLINED: { label: 'Đã từ chối', tone: 'neutral' },
@@ -101,37 +92,16 @@ export function counterpartOf(
     : connection.companyAId;
 }
 
-/**
- * Representative accounts of the counterparty that the Backend has already disclosed to this
- * participant: the account that created the pending request (when they requested) or accepted it
- * (when we requested), and senders of their messages. There is no participant directory API.
- */
-export function counterpartAccounts(
-  connection: ConnectionView,
-  own: string,
-  history: readonly ConnectionHistoryView[],
-  messages: readonly MessageView[],
-): string[] {
-  const theyRequested = connection.requestedByCompanyId.toLowerCase() !== own.toLowerCase();
-  const fromHistory = history
-    .filter((entry) =>
-      theyRequested ? entry.toStatus === 'PENDING' : entry.toStatus === 'CONNECTED',
-    )
-    .map((entry) => entry.changedByAccountId)
-    .filter((id): id is string => !!id);
-  const fromMessages = messages
-    .filter((message) => message.senderCompanyId.toLowerCase() !== own.toLowerCase())
-    .map((message) => message.senderAccountId);
-  return [...new Set([...fromHistory, ...fromMessages].map((id) => id.toLowerCase()))];
-}
-
 const CODE_MESSAGES: Record<string, string> = {
+  CONNECTION_RETRY_COOLDOWN:
+    'Chưa thể gửi lại lời mời trong thời gian chờ chống làm phiền. Vui lòng thử lại sau.',
+  CONNECTION_BLOCKER_REQUIRED: 'Chỉ doanh nghiệp đã chặn mới được bỏ chặn.',
+  CONNECTION_REQUESTER_REQUIRED: 'Chỉ bên gửi mới được rút lời mời đang chờ.',
+  MEETING_RESPONSE_WINDOW_ENDED: 'Lịch hẹn đã tới giờ bắt đầu và không còn nhận phản hồi.',
   ELIGIBLE_TENANT_MEMBERSHIP_REQUIRED:
     'Doanh nghiệp cần là hội viên đang hoạt động của hiệp hội này để dùng mạng lưới giao thương.',
   ACTIVE_COMPANY_PROJECTION_REQUIRED:
     'Doanh nghiệp chưa ở trạng thái hoạt động trên mạng lưới giao thương.',
-  B2B_PERMISSION_REQUIRED: 'Tài khoản chưa được cấp quyền quản lý giao thương của hiệp hội.',
-  ASSOCIATION_TENANT_ACTOR_REQUIRED: 'Thao tác chỉ dành cho quản trị/nhân sự của chính hiệp hội.',
   NEED_VERSION_CONFLICT: 'Bài đăng vừa được cập nhật ở nơi khác. Dữ liệu mới nhất đã được tải lại.',
   CONNECTION_VERSION_CONFLICT: 'Kết nối vừa thay đổi. Dữ liệu mới nhất đã được tải lại.',
   MEETING_VERSION_CONFLICT: 'Lịch hẹn vừa thay đổi. Dữ liệu mới nhất đã được tải lại.',
@@ -139,7 +109,7 @@ const CODE_MESSAGES: Record<string, string> = {
   CONNECTION_RECIPIENT_REQUIRED: 'Chỉ doanh nghiệp nhận lời mời mới có thể chấp nhận hoặc từ chối.',
   CONNECTION_NOT_CONNECTED: 'Hai doanh nghiệp cần ở trạng thái đã kết nối.',
   CONNECTION_REOPEN_POLICY_REQUIRED:
-    'Kết nối này đã kết thúc và không thể mở lại theo quy định hiện tại.',
+    'Chưa thể gửi lại lời mời ở trạng thái này. Nếu đang bị chặn, cần bên chặn bỏ chặn trước.',
   MESSAGING_RELATIONSHIP_NOT_ACTIVE: 'Chỉ trao đổi được khi hai doanh nghiệp đang kết nối.',
   MEETING_BOTH_COMPANIES_REQUIRED: 'Lịch hẹn cần người đại diện của cả hai doanh nghiệp.',
   INVALID_OR_DUPLICATE_MEETING_PARTICIPANT: 'Danh sách người tham gia không hợp lệ hoặc bị trùng.',
@@ -159,7 +129,6 @@ const CODE_MESSAGES: Record<string, string> = {
   AI_MATCHING_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
   AI_MATCHING_TIMEOUT: 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.',
   AI_MATCHING_INVALID_RESPONSE: 'Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại.',
-  PRIVATE_NEED_AI_MATCHING_DENIED: 'Bài đăng riêng tư không dùng được gợi ý đối tác.',
   MATCHING_NEED_NOT_EFFECTIVE: 'Chỉ gợi ý cho bài đăng đang hiển thị và còn hiệu lực.',
   MATCHING_NEED_TENANT_SCOPE_REQUIRED:
     'Bài đăng chưa được hiển thị trong hiệp hội này hoặc doanh nghiệp không còn là hội viên.',

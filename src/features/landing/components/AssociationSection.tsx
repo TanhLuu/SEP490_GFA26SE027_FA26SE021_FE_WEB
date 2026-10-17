@@ -62,11 +62,14 @@ export function AssociationSection() {
         </div>
 
         <div className="mt-12 text-center">
+          <p className="mb-4 text-body text-fg-secondary">
+            Hiệp hội và tài khoản quản trị được quản trị nền tảng tạo và cấp quyền.
+          </p>
           <Link
-            to={authPaths.register}
+            to={authPaths.login}
             className="inline-flex min-h-12 items-center justify-center bg-[#1A56DB] px-8 py-3.5 text-xs font-sans font-medium uppercase tracking-[0.2em] text-[#FFFFFF] transition-colors hover:bg-[#1E40AF] shadow-sm"
           >
-            Đăng ký Hiệp hội
+            Đăng nhập quản trị hiệp hội
           </Link>
         </div>
       </div>

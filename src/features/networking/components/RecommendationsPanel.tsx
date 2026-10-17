@@ -154,7 +154,6 @@ function StoredRecommendations({
   }
 
   const items = data?.items ?? [];
-  const best = items[0]?.lexicalScore ?? 0;
   return (
     <Panel
       title={title}
@@ -237,15 +236,7 @@ function StoredRecommendations({
                     {item.isNew ? <StatusBadge label="Mới" tone="info" /> : null}
                   </p>
                   <span className="flex items-center gap-3">
-                    <span className="text-caption text-fg-secondary">
-                      Điểm gợi ý:{' '}
-                      {item.scoreKind === 'EMBEDDING_COSINE'
-                        ? Math.round(item.lexicalScore * 100)
-                        : best > 0
-                          ? Math.round((item.lexicalScore / best) * 100)
-                          : 0}
-                      %
-                    </span>
+                    <span className="text-caption text-fg-secondary">Thứ hạng: {item.rank}</span>
                     {onDismiss ? (
                       <Button
                         variant="ghost"

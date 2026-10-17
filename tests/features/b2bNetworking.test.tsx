@@ -254,6 +254,76 @@ describe('Business Owner B2B', () => {
     expect(screen.queryByRole('button', { name: 'Chấp nhận kết nối' })).not.toBeInTheDocument();
   });
 
+  it('withdraws the outgoing invitation with optimistic concurrency', async () => {
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
+      status: 200,
+      body: { connection: connection({ requestedByCompanyId: company }), contexts: page([]) },
+    }));
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}/history`)}`, () => ({
+      status: 200,
+      body: page([]),
+    }));
+    server.on(`POST ${b2bCompany(`/connections/${connectionId}/withdraw`)}`, () => ({
+      status: 200,
+      body: connection({ status: 'CANCELLED', requestedByCompanyId: company, version: 5 }),
+    }));
+    const { user } = open(`/business/networking/connections/${connectionId}`, owner);
+    await user.click(await screen.findByRole('button', { name: 'Rút lời mời' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Rút lời mời' }),
+    );
+    await waitFor(() =>
+      expect(
+        server.callsTo(`POST ${b2bCompany(`/connections/${connectionId}/withdraw`)}`)[0]?.body,
+      ).toMatchObject({ expectedVersion: 4 }),
+    );
+    expect(screen.queryByRole('button', { name: 'Chấp nhận kết nối' })).not.toBeInTheDocument();
+  });
+
+  it.each([company, partner])(
+    'offers unblock only to the blocking company (%s)',
+    async (blocker) => {
+      server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
+        status: 200,
+        body: {
+          connection: connection({
+            status: 'BLOCKED',
+            blockedByCompanyId: blocker,
+            companyAName: 'Doanh nghiệp của bạn',
+            companyBName: 'Đối tác ngoài hiệp hội đang chọn',
+          }),
+          contexts: page([]),
+        },
+      }));
+      server.on(`GET ${b2bCompany(`/connections/${connectionId}/history`)}`, () => ({
+        status: 200,
+        body: page([]),
+      }));
+      open(`/business/networking/connections/${connectionId}`, owner);
+      await screen.findByRole('heading', { name: 'Đối tác ngoài hiệp hội đang chọn' });
+      expect(screen.queryByRole('button', { name: 'Bỏ chặn' }) !== null).toBe(blocker === company);
+      expect(screen.queryByRole('button', { name: 'Gửi lại lời mời' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('filters incoming invitations on the server before pagination', async () => {
+    server.on(`GET ${b2bCompany('/connections')}`, () => ({ status: 200, body: page([]) }));
+    const { user } = open('/business/networking/connections', owner);
+    await user.click(await screen.findByRole('tab', { name: 'Nhận được' }));
+    await waitFor(() =>
+      expect(
+        server
+          .callsTo(`GET ${b2bCompany('/connections')}`)
+          .some(
+            (request) =>
+              request.query.get('direction') === 'INCOMING' &&
+              request.query.get('status') === 'PENDING' &&
+              request.query.get('page') === '1',
+          ),
+      ).toBe(true),
+    );
+  });
+
   it('shows the private conversation to participants and marks only the partner messages read', async () => {
     server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
       status: 200,
@@ -356,6 +426,10 @@ describe('Business Owner B2B', () => {
       status: 201,
       body: { meetingId: id },
     }));
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}/participants`)}`, () => ({
+      status: 200,
+      body: [{ companyId: partner, accountId: partnerAccount, displayName: 'Trần Văn Bình' }],
+    }));
     const { user } = open(`/business/networking/connections/${connectionId}`, owner);
     await user.click(await screen.findByRole('tab', { name: 'Lịch hẹn' }));
     expect(await screen.findByLabelText(/Trần Văn Bình/)).toBeChecked();
@@ -380,9 +454,12 @@ describe('Business Owner B2B', () => {
     expect(body.invitedParticipants).toEqual([{ companyId: partner, accountId: partnerAccount }]);
     expect(body.meetingType).toBe('ONLINE');
     expect(body.locationText).toBeNull();
+    expect(
+      server.callsTo(`GET ${b2bCompany(`/connections/${connectionId}/participants`)}`),
+    ).toHaveLength(1);
   });
 
-  it('marks the meeting form as a contract gap when no partner representative is known', async () => {
+  it('disables the meeting form when no eligible partner representative is available', async () => {
     server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
       status: 200,
       body: {
@@ -397,6 +474,10 @@ describe('Business Owner B2B', () => {
     server.on(`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`, () =>
       problem(404, 'CONVERSATION_NOT_FOUND'),
     );
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}/participants`)}`, () => ({
+      status: 200,
+      body: [],
+    }));
     const { user } = open(`/business/networking/connections/${connectionId}`, owner);
     await user.click(await screen.findByRole('tab', { name: 'Lịch hẹn' }));
     expect(
@@ -419,7 +500,6 @@ describe('Business Owner B2B', () => {
         title: 'Tìm nhà cung cấp thép',
         description: 'Cần thép tấm',
         needType: 'BUY',
-        visibility: 'ASSOCIATION_SCOPED',
         status: 'DRAFT',
         validFrom: null,
         validUntil: null,
@@ -442,9 +522,11 @@ describe('Business Owner B2B', () => {
     expect(await screen.findByRole('button', { name: 'Công bố' })).toBeInTheDocument();
     expect(server.callsTo(`POST ${b2bCompany('/needs')}`)[0]?.body).toMatchObject({
       needType: 'BUY',
-      visibility: 'ASSOCIATION_SCOPED',
       associationScopeTenantIds: [tenant],
     });
+    expect(server.callsTo(`POST ${b2bCompany('/needs')}`)[0]?.body).not.toHaveProperty(
+      'visibility',
+    );
   });
 
   it('opens the default card without entering a name and can reopen and rotate the QR', async () => {
@@ -699,8 +781,8 @@ describe('AI partner recommendations', () => {
       'href',
       `/business/networking/companies/${partner}`,
     );
-    expect(within(list).getByText('Điểm gợi ý: 100%')).toBeInTheDocument();
-    expect(within(list).getByText('Điểm gợi ý: 33%')).toBeInTheDocument();
+    expect(within(list).getByText('Thứ hạng: 1')).toBeInTheDocument();
+    expect(within(list).getByText('Thứ hạng: 2')).toBeInTheDocument();
     expect(within(list).getAllByText('Mới')).toHaveLength(2);
     await waitFor(() =>
       expect(server.callsTo(`POST ${b2bCompany(`${recommendations}/seen`)}`)).toHaveLength(1),
@@ -773,7 +855,7 @@ describe('AI partner recommendations', () => {
     expect(screen.getByRole('link', { name: 'Công ty Đối Tác' })).toBeInTheDocument();
   });
 
-  it('announces new suggestions on the B2B home and lists them per need', async () => {
+  it('lists new suggestions per need from the recommendations workspace', async () => {
     setupOwner();
     server.on(`GET ${b2bCompany('/messages/unread-count')}`, () => ({
       status: 200,
@@ -795,10 +877,7 @@ describe('AI partner recommendations', () => {
         },
       ]),
     }));
-    const { user } = open('/business/networking', owner);
-    await user.click(
-      await screen.findByRole('link', { name: 'Có 2 đối tác mới được gợi ý cho bài đăng của bạn' }),
-    );
+    open('/business/networking/recommendations', owner);
     const list = await screen.findByRole('list', { name: 'Gợi ý cho Tìm nhà cung cấp linh kiện' });
     expect(within(list).getByRole('link', { name: 'Công ty Đối Tác' })).toBeInTheDocument();
     expect(screen.getByText('2 đối tác mới')).toBeInTheDocument();

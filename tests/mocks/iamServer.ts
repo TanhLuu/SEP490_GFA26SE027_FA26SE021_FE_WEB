@@ -11,6 +11,7 @@ export interface RecordedRequest {
   path: string;
   body: unknown;
   authorization: string | null;
+  query: URLSearchParams;
 }
 
 type Handler = (request: RecordedRequest) => MockReply | Promise<MockReply>;
@@ -31,6 +32,7 @@ export function installIamServer(initial: Record<string, Handler> = {}) {
       path: url.pathname,
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
       authorization: headers.get('Authorization'),
+      query: url.searchParams,
     };
     requests.push(request);
     const handler = handlers.get(`${request.method} ${request.path}`);
