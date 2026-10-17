@@ -273,7 +273,7 @@ export function ReportFilterBar({
                   setDraftFrom(e.target.value);
                   setError(null);
                 }}
-                className="h-9 rounded-lg border border-border bg-surface px-3 text-xs text-fg shadow-2xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 shadow-xs hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition"
               />
             </div>
 
@@ -289,7 +289,7 @@ export function ReportFilterBar({
                   setDraftTo(e.target.value);
                   setError(null);
                 }}
-                className="h-9 rounded-lg border border-border bg-surface px-3 text-xs text-fg shadow-2xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 shadow-xs hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition"
               />
             </div>
 

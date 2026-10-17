@@ -1,3 +1,4 @@
+import { SurveyCard, ParticipationFilters } from '../components/ParticipationCards';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -32,21 +33,36 @@ const PARTICIPANT_ERRORS: CommunityErrorCopy = {
   validation: 'Câu trả lời chưa hợp lệ. Kiểm tra các câu bắt buộc và định dạng số.',
 };
 
-/** `/business/community/surveys`: OPEN surveys the Company is eligible for (server-filtered). */
+/** Eligible open surveys or the authenticated company's submitted history; server-paged. */
 export function AvailableSurveysPage() {
   const { current } = useBusinessCommunity();
   const [page, setPage] = useState(1);
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'submitted' ? 'submitted' : 'pending';
   const loader = useCallback(
-    (signal: AbortSignal) => surveyApi.available(current.tenantId, { page, pageSize: 20 }, signal),
-    [current.tenantId, page],
+    (signal: AbortSignal) =>
+      surveyApi.available(current.tenantId, { page, pageSize: 12, view }, signal),
+    [current.tenantId, page, view],
   );
   const surveys = useAsyncResource(loader);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Khảo sát"
-        description="Khảo sát đang mở mà doanh nghiệp của bạn được mời tham gia."
+        description="Trả lời khảo sát của hiệp hội và theo dõi những khảo sát doanh nghiệp đã hoàn thành."
         breadcrumbs={[{ label: 'Cộng đồng', to: communityMemberPaths.home }, { label: 'Khảo sát' }]}
+      />
+      <ParticipationFilters
+        label="Lọc khảo sát"
+        value={view}
+        items={[
+          { value: 'pending', label: 'Chưa trả lời' },
+          { value: 'submitted', label: 'Đã trả lời' },
+        ]}
+        onChange={(value) => {
+          setPage(1);
+          setParams({ view: value });
+        }}
       />
       <Panel flush>
         <ResourceView resource={surveys} errorCopy={PARTICIPANT_ERRORS}>
@@ -57,34 +73,22 @@ export function AvailableSurveysPage() {
               onPage={setPage}
               empty={{
                 icon: 'check',
-                title: 'Không có khảo sát đang mở',
+                title:
+                  view === 'submitted'
+                    ? 'Chưa có khảo sát đã trả lời'
+                    : 'Không có khảo sát cần trả lời',
                 description:
-                  'Khi hiệp hội mở khảo sát dành cho doanh nghiệp, khảo sát sẽ xuất hiện tại đây.',
+                  view === 'submitted'
+                    ? 'Những khảo sát doanh nghiệp đã trả lời sẽ được lưu ở đây.'
+                    : 'Khi hiệp hội mở khảo sát dành cho doanh nghiệp, khảo sát sẽ xuất hiện tại đây.',
               }}
             >
               {(items) => (
-                <ul className="divide-y divide-border">
+                <div className="grid gap-4 p-5 md:grid-cols-2">
                   {items.map((survey) => (
-                    <li
-                      key={survey.surveyId}
-                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-body-lg font-semibold text-fg">{survey.title}</p>
-                        <p className="text-caption text-fg-secondary">
-                          {survey.anonymousResponse ? 'Ẩn danh · ' : ''}
-                          Hạn trả lời: <When value={survey.closesAt} />
-                        </p>
-                      </div>
-                      <Link
-                        className={buttonClassName('primary')}
-                        to={communityMemberPaths.survey(survey.surveyId)}
-                      >
-                        {survey.alreadySubmitted ? 'Đã tham gia' : 'Trả lời'}
-                      </Link>
-                    </li>
+                    <SurveyCard key={survey.surveyId} survey={survey} />
                   ))}
-                </ul>
+                </div>
               )}
             </PagedList>
           )}
@@ -204,6 +208,9 @@ function SurveyResponseForm({
   const submitAction = useSubmitAction((signal, payload: SurveyAnswerInput[]) =>
     surveyApi.submit(tenantId, survey.surveyId, payload, signal),
   );
+  const completed = survey.questions.filter((question) =>
+    answered(question, answers[question.questionId] ?? EMPTY),
+  ).length;
   const questions = [...survey.questions].sort((a, b) => a.sortOrder - b.sortOrder);
   const update = (questionId: string, patch: Partial<AnswerDraft>) =>
     setAnswers((current) => ({
@@ -271,6 +278,17 @@ function SurveyResponseForm({
           : 'Câu trả lời được ghi nhận theo doanh nghiệp của bạn.'}{' '}
         Hạn trả lời: <When value={survey.closesAt} />.
       </Alert>
+      <div className="rounded-xl border border-border bg-surface p-4">
+        <p className="mb-2 text-body">
+          Đã trả lời {completed}/{questions.length} câu hỏi
+        </p>
+        <progress
+          className="h-2 w-full accent-primary"
+          aria-label="Tiến độ trả lời khảo sát"
+          value={completed}
+          max={Math.max(1, questions.length)}
+        />
+      </div>
       {questions.map((question, index) => (
         <Panel key={question.questionId}>
           <QuestionField

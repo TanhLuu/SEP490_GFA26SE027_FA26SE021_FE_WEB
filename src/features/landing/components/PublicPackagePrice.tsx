@@ -16,25 +16,29 @@ export function PublicPackagePrice({ pkg }: { pkg: PublicPackage }) {
   const renewalDiscount = valid(promotion?.renewalDiscount);
   const hasPromotion = !!promotion && (newDiscount > 0 || renewalDiscount > 0);
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       {newDiscount > 0 ? (
-        <p className="text-caption text-fg-secondary">
-          Giá gốc: <s>{formatMoney(price)} đ</s>
+        <p className="text-caption text-slate-400">
+          Mức phí niêm yết: <s className="line-through">{formatMoney(price)} đ</s>
         </p>
       ) : null}
-      <p className="text-h2 font-bold text-primary">
-        {formatMoney(price - newDiscount)} đ
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-h2 font-bold tracking-tight text-slate-900">
+          {formatMoney(price - newDiscount)} đ
+        </span>
         {pkg.billingCycle ? (
-          <span className="text-body font-normal text-fg-secondary">
-            {' '}
-            / {CYCLE[pkg.billingCycle] ?? pkg.billingCycle}
+          <span className="text-body font-normal text-slate-500">
+            /{CYCLE[pkg.billingCycle] ?? pkg.billingCycle}
           </span>
         ) : null}
-      </p>
+      </div>
       {hasPromotion ? (
-        <div className="space-y-1 rounded-md border border-success p-3">
-          <p className="text-body font-semibold text-fg">{promotion.name}</p>
-          <p className="text-caption text-fg-secondary">
+        <div className="mt-2 space-y-1 rounded-md border border-amber-200/90 bg-amber-50/70 p-2.5 text-caption">
+          <div className="flex items-center gap-1.5 font-semibold text-amber-900">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-500" />
+            {promotion.name}
+          </div>
+          <p className="text-amber-800">
             {describeDiscount(
               promotion.discountType,
               promotion.discountValue,
@@ -42,20 +46,15 @@ export function PublicPackagePrice({ pkg }: { pkg: PublicPackage }) {
             )}
             {' · '}
             {newDiscount > 0 && renewalDiscount > 0
-              ? 'Áp dụng mua mới và gia hạn'
+              ? 'Áp dụng kết nạp mới & gia hạn niên liễm'
               : newDiscount > 0
-                ? 'Chỉ áp dụng mua mới'
-                : 'Chỉ áp dụng gia hạn'}
+                ? 'Áp dụng cho kỳ đầu kết nạp'
+                : 'Chỉ áp dụng gia hạn niên liễm'}
           </p>
-          {renewalDiscount > 0 && newDiscount === 0 ? (
-            <p className="text-body">
-              Giá gia hạn: <strong>{formatMoney(price - renewalDiscount)} đ</strong>
-            </p>
-          ) : null}
-          <p className="text-caption text-fg-secondary">
-            Kết thúc lúc {formatDateTime(promotion.endsAt)}
+          <p className="text-amber-700/80">
+            Hiệu lực đến {formatDateTime(promotion.endsAt)}
             {promotion.remainingRedemptions !== null
-              ? ` · Còn ${promotion.remainingRedemptions} lượt`
+              ? ` · Còn ${promotion.remainingRedemptions} suất ưu đãi`
               : ''}
           </p>
         </div>
@@ -63,3 +62,4 @@ export function PublicPackagePrice({ pkg }: { pkg: PublicPackage }) {
     </div>
   );
 }
+

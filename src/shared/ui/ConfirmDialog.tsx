@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from './Button';
+import { Icon } from './Icon';
 import type { ButtonVariant } from './buttonStyles';
 
 export interface ConfirmDialogProps {
@@ -15,6 +16,8 @@ export interface ConfirmDialogProps {
   /** While true the dialog cannot be dismissed and the confirm button shows a spinner. */
   busy?: boolean;
   confirmDisabled?: boolean;
+  /** Dialog width size. Defaults to 'md' (or 'lg' when children are provided). */
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -37,6 +40,7 @@ export function ConfirmDialog({
   confirmVariant = 'danger',
   busy = false,
   confirmDisabled = false,
+  size,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -92,6 +96,19 @@ export function ConfirmDialog({
     if (!busy && !confirmDisabled) onConfirm();
   }
 
+  const maxWidthClass =
+    size === 'sm'
+      ? 'max-w-sm'
+      : size === 'md'
+        ? 'max-w-md'
+        : size === 'lg'
+          ? 'max-w-2xl'
+          : size === 'xl'
+            ? 'max-w-4xl'
+            : children
+              ? 'max-w-xl'
+              : 'max-w-md';
+
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-inverse/60 p-4 sm:items-center">
       <div
@@ -100,15 +117,49 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-4 shadow-overlay sm:p-6"
+        className={`max-h-[calc(100dvh-2rem)] w-full ${maxWidthClass} overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xl sm:p-6 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
       >
         <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <h2 id={titleId} className="text-title text-fg">
-            {title}
-          </h2>
+          <div className="flex items-start justify-between gap-4">
+            <h2 id={titleId} className="text-lg font-bold text-slate-900 flex-1">
+              {title}
+            </h2>
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={busy}
+              aria-label="Đóng"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors disabled:cursor-not-allowed -mr-1.5 -mt-1.5 cursor-pointer shrink-0"
+            >
+              <Icon name="close" className="h-5 w-5" />
+            </button>
+          </div>
           {description ? (
-            <div id={descriptionId} className="text-body text-fg-secondary">
-              {description}
+            <div id={descriptionId} className="text-sm text-slate-600 leading-relaxed space-y-2">
+              {(() => {
+                if (typeof description === 'string' && description.length > 80) {
+                  const firstDot = description.indexOf('. ');
+                  if (firstDot > 20) {
+                    const summary = description.slice(0, firstDot + 1);
+                    const rest = description.slice(firstDot + 2);
+                    return (
+                      <>
+                        <p className="text-sm font-medium text-slate-700">{summary}</p>
+                        <details className="group rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-xs text-slate-600 transition-colors">
+                          <summary className="cursor-pointer font-semibold text-slate-500 hover:text-blue-600 flex items-center justify-between select-none">
+                            <span>Xem chi tiết tác động</span>
+                            <span className="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                          </summary>
+                          <p className="mt-2 pt-2 border-t border-slate-200/60 leading-relaxed text-slate-600">
+                            {rest}
+                          </p>
+                        </details>
+                      </>
+                    );
+                  }
+                }
+                return description;
+              })()}
             </div>
           ) : null}
           {children}

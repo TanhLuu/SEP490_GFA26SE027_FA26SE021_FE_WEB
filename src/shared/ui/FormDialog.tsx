@@ -10,6 +10,8 @@ export interface FormDialogProps {
   children: ReactNode;
   /** While true the dialog cannot be dismissed (a request is in flight). */
   busy?: boolean;
+  /** Width size of the modal. Defaults to 'lg' (max-w-2xl). */
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   onClose: () => void;
 }
 
@@ -26,6 +28,7 @@ export function FormDialog({
   description,
   children,
   busy = false,
+  size = 'lg',
   onClose,
 }: FormDialogProps) {
   const titleId = useId();
@@ -68,6 +71,16 @@ export function FormDialog({
   }, [open]);
 
   if (!open) return null;
+
+  const maxWidthClass =
+    size === 'sm'
+      ? 'max-w-sm'
+      : size === 'md'
+        ? 'max-w-md'
+        : size === 'xl'
+          ? 'max-w-4xl'
+          : 'max-w-2xl';
+
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
@@ -80,15 +93,40 @@ export function FormDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-2xl"
+        className={`flex max-h-[calc(100dvh-2rem)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
-          <div>
-            <h2 id={titleId} className="text-h3 font-semibold text-fg">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 px-6 py-4 bg-slate-50/50">
+          <div className="flex-1 min-w-0">
+            <h2 id={titleId} className="text-lg font-bold text-slate-900">
               {title}
             </h2>
             {description ? (
-              <div className="mt-1 text-caption text-fg-secondary">{description}</div>
+              <div className="mt-1 text-xs text-slate-500 leading-relaxed">
+                {(() => {
+                  if (typeof description === 'string' && description.length > 80) {
+                    const firstDot = description.indexOf('. ');
+                    if (firstDot > 20) {
+                      const summary = description.slice(0, firstDot + 1);
+                      const rest = description.slice(firstDot + 2);
+                      return (
+                        <div className="space-y-1.5 mt-1">
+                          <p className="text-xs text-slate-600 font-medium">{summary}</p>
+                          <details className="group rounded-lg border border-slate-200/70 bg-white/80 p-2 text-xs text-slate-500 transition-colors">
+                            <summary className="cursor-pointer font-semibold text-slate-600 hover:text-blue-600 flex items-center justify-between select-none">
+                              <span>Xem hướng dẫn chi tiết</span>
+                              <span className="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                            </summary>
+                            <p className="mt-1.5 pt-1.5 border-t border-slate-100 leading-relaxed text-slate-600">
+                              {rest}
+                            </p>
+                          </details>
+                        </div>
+                      );
+                    }
+                  }
+                  return description;
+                })()}
+              </div>
             ) : null}
           </div>
           <button
@@ -96,12 +134,12 @@ export function FormDialog({
             onClick={onClose}
             disabled={busy}
             aria-label="Đóng"
-            className="rounded-md p-1.5 text-fg-muted hover:bg-subtle hover:text-fg disabled:cursor-not-allowed"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors disabled:cursor-not-allowed cursor-pointer shrink-0"
           >
             <Icon name="close" className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className="overflow-y-auto px-6 py-5 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">{children}</div>
       </div>
     </div>,
     document.body,

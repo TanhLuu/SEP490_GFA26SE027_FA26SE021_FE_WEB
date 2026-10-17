@@ -3,6 +3,7 @@ import { Button, Alert, Spinner } from '@/shared/ui';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import { text, type Row } from '@/shared/types/records';
 import { ConfirmDialog } from './ConfirmDialog';
+import { SmartText } from './ExpandableText';
 
 export function RecordPanel({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
@@ -12,6 +13,7 @@ export function RecordPanel({ title, children }: { title: ReactNode; children: R
     </section>
   );
 }
+
 export function RecordFacts({
   value,
   fields,
@@ -27,9 +29,9 @@ export function RecordFacts({
         .filter(([key]) => text(value, key))
         .map(([key, label]) => (
           <div key={key} className="min-w-0">
-            <dt className="text-caption text-fg-muted">{label}</dt>
-            <dd className="break-words whitespace-pre-wrap text-body text-fg">
-              {renderValue ? renderValue(key) : text(value, key)}
+            <dt className="text-caption text-fg-muted font-medium">{label}</dt>
+            <dd className="break-words whitespace-pre-wrap text-body text-fg mt-0.5">
+              <SmartText value={renderValue ? renderValue(key) : text(value, key)} maxLength={130} />
             </dd>
           </div>
         ))}

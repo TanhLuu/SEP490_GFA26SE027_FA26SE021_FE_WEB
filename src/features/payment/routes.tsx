@@ -3,8 +3,9 @@ export const paymentOwnerRoutes: RouteObject[] = [
   {
     path: 'payments',
     lazy: async () => {
-      const { MembershipListPage } = await import('@/features/membership/pages/MembershipLists');
-      return { Component: () => <MembershipListPage payments /> };
+      const { MembershipPaymentsPage } =
+        await import('@/features/membership/pages/MembershipLists');
+      return { Component: () => <MembershipPaymentsPage /> };
     },
   },
   {

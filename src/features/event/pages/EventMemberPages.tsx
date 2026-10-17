@@ -1,5 +1,10 @@
+import { useCommunityClock } from '@/features/community/model/useCommunityClock';
+import {
+  EventCard,
+  ParticipationFilters,
+} from '@/features/community/components/ParticipationCards';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { normalizeError } from '@/core/errors';
 import { useQrDataUrl } from '@/features/auth/hooks/useQrDataUrl';
@@ -26,7 +31,6 @@ import type { EventDto, EventRegistrationDto, TokenReceipt } from '../model/cont
 import {
   canCancelRegistration,
   CHECK_IN_METHOD_LABELS,
-  EVENT_VISIBILITY_LABELS,
   eventStatus,
   registrationStatus,
   registrationWindowOpen,
@@ -46,9 +50,13 @@ const PARTICIPANT_ERRORS: CommunityErrorCopy = {
 export function AvailableEventsPage() {
   const { current } = useBusinessCommunity();
   const [page, setPage] = useState(1);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('view');
+  const view = requested === 'registered' || requested === 'past' ? requested : 'upcoming';
   const loader = useCallback(
-    (signal: AbortSignal) => eventApi.available(current.tenantId, { page, pageSize: 20 }, signal),
-    [current.tenantId, page],
+    (signal: AbortSignal) =>
+      eventApi.available(current.tenantId, { page, pageSize: 12, view }, signal),
+    [current.tenantId, page, view],
   );
   const events = useAsyncResource(loader);
   return (
@@ -57,6 +65,19 @@ export function AvailableEventsPage() {
         title="Sự kiện"
         description="Sự kiện hiệp hội đã công bố mà doanh nghiệp của bạn có thể tham gia."
         breadcrumbs={[{ label: 'Cộng đồng', to: communityMemberPaths.home }, { label: 'Sự kiện' }]}
+      />
+      <ParticipationFilters
+        label="Lọc sự kiện"
+        value={view}
+        items={[
+          { value: 'upcoming', label: 'Sắp diễn ra' },
+          { value: 'registered', label: 'Đăng ký của tôi' },
+          { value: 'past', label: 'Đã kết thúc / hủy' },
+        ]}
+        onChange={(value) => {
+          setPage(1);
+          setParams({ view: value });
+        }}
       />
       <Panel flush>
         <ResourceView resource={events} errorCopy={PARTICIPANT_ERRORS}>
@@ -73,29 +94,11 @@ export function AvailableEventsPage() {
               }}
             >
               {(items) => (
-                <ul className="divide-y divide-border">
+                <div className="grid gap-4 p-5 md:grid-cols-2">
                   {items.map((item) => (
-                    <li
-                      key={item.eventId}
-                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                    >
-                      <div className="min-w-0">
-                        <Link
-                          to={communityMemberPaths.event(item.eventId)}
-                          className="text-body-lg font-semibold text-fg hover:text-primary hover:underline"
-                        >
-                          {item.title}
-                        </Link>
-                        <p className="text-caption text-fg-secondary">
-                          <When value={item.startsAt} /> ·{' '}
-                          {EVENT_VISIBILITY_LABELS[item.visibility]}
-                          {item.paymentRequired ? ' · Có thu phí' : ''}
-                        </p>
-                      </div>
-                      <StatusBadge {...eventStatus(item.status)} />
-                    </li>
+                    <EventCard key={item.eventId} event={item} />
                   ))}
-                </ul>
+                </div>
               )}
             </PagedList>
           )}
@@ -116,7 +119,7 @@ export function EventParticipationPage() {
   );
   const event = useAsyncResource(eventLoader);
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <ResourceView resource={event} errorCopy={PARTICIPANT_ERRORS}>
         {(data) => (
           <>
@@ -129,11 +132,17 @@ export function EventParticipationPage() {
                 { label: data.title },
               ]}
             />
-            <RegistrationPanel tenantId={tenantId} event={data} onEventStale={event.reload} />
-            <EventSummaryPanel event={data} />
-            <Panel title="Chương trình">
-              <EventScheduleList schedule={data.schedule} />
-            </Panel>
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="space-y-6">
+                <EventSummaryPanel event={data} />
+                <Panel title="Chương trình">
+                  <EventScheduleList schedule={data.schedule} />
+                </Panel>
+              </div>
+              <aside className="lg:sticky lg:top-40">
+                <RegistrationPanel tenantId={tenantId} event={data} onEventStale={event.reload} />
+              </aside>
+            </div>
           </>
         )}
       </ResourceView>
@@ -178,7 +187,7 @@ function RegistrationPanel({
     }, 15000);
     return () => window.clearInterval(timer);
   }, [registrationStatusCode, reloadRegistration]);
-  const [now] = useState(() => Date.now());
+  const now = useCommunityClock();
   const [failure, setFailure] = useState<string | null>(null);
   const register = useSubmitAction((signal) => eventApi.register(tenantId, event.eventId, signal));
 
@@ -402,36 +411,42 @@ function CheckInSection({ tenantId, event }: { tenantId: string; event: EventDto
           ) : (
             <div className="flex flex-col gap-3">
               <p className="text-body text-fg-secondary">
-                Chưa điểm danh. Xuất trình mã QR sự kiện cho ban tổ chức khi đến nơi.
+                Đến sự kiện, mở ứng dụng BizConnect trên điện thoại và chọn “Quét QR tại sự kiện” để
+                quét mã ban tổ chức hiển thị.
               </p>
-              {receipt ? (
-                <div className="flex flex-col items-start gap-2">
-                  {qr ? (
-                    <img
-                      src={qr}
-                      alt="Mã QR điểm danh sự kiện"
-                      width={192}
-                      height={192}
-                      className="rounded-md border border-border"
-                    />
-                  ) : (
-                    <p className="text-body text-fg-secondary">Đang tạo hình mã QR…</p>
-                  )}
-                  <p className="text-caption text-fg-muted">
-                    Mã có hiệu lực đến <When value={receipt.expiresAt} />. Tạo mã mới sẽ vô hiệu hóa
-                    mã cũ.
-                  </p>
+              <details>
+                <summary className="cursor-pointer text-body text-fg-secondary">
+                  Xuất trình QR khi ban tổ chức yêu cầu
+                </summary>
+                {receipt ? (
+                  <div className="flex flex-col items-start gap-2">
+                    {qr ? (
+                      <img
+                        src={qr}
+                        alt="Mã QR điểm danh sự kiện"
+                        width={192}
+                        height={192}
+                        className="rounded-md border border-border"
+                      />
+                    ) : (
+                      <p className="text-body text-fg-secondary">Đang tạo hình mã QR…</p>
+                    )}
+                    <p className="text-caption text-fg-muted">
+                      Mã có hiệu lực đến <When value={receipt.expiresAt} />. Tạo mã mới sẽ vô hiệu
+                      hóa mã cũ.
+                    </p>
+                  </div>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" loading={issue.pending} onClick={() => void showCode()}>
+                    {receipt ? 'Tạo mã mới' : 'Hiển thị mã QR điểm danh'}
+                  </Button>
+                  <Button variant="ghost" onClick={attendance.reload}>
+                    Kiểm tra trạng thái điểm danh
+                  </Button>
                 </div>
-              ) : null}
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" loading={issue.pending} onClick={() => void showCode()}>
-                  {receipt ? 'Tạo mã mới' : 'Hiển thị mã QR điểm danh'}
-                </Button>
-                <Button variant="ghost" onClick={attendance.reload}>
-                  Kiểm tra trạng thái điểm danh
-                </Button>
-              </div>
-              {failure ? <Alert tone="danger">{failure}</Alert> : null}
+                {failure ? <Alert tone="danger">{failure}</Alert> : null}
+              </details>
             </div>
           )
         }

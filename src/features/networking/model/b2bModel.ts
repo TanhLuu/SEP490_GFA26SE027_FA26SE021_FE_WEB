@@ -198,6 +198,8 @@ const CODE_MESSAGES: Record<string, string> = {
   INVALID_MEETING_URL: 'Đường dẫn họp trực tuyến không hợp lệ.',
   OUTCOME_CONNECTION_STATE_NOT_ALLOWED: 'Kết nối hiện không cho phép ghi nhận kết quả.',
   OUTCOME_CONFIRMATION_CONFLICT: 'Doanh nghiệp đã phản hồi kết quả này.',
+  BUSINESS_CARD_PROFILE_UNAVAILABLE:
+    'Chưa tải được thông tin danh thiếp từ tài khoản. Vui lòng thử lại.',
   BUSINESS_CARD_NOT_FOUND: 'Mã danh thiếp không hợp lệ, đã bị thu hồi hoặc đã hết hạn.',
   INVALID_BUSINESS_CARD_EXPIRY: 'Thời hạn danh thiếp phải ở tương lai.',
 };

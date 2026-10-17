@@ -394,11 +394,6 @@ export interface BusinessCardView {
 }
 
 /** Returned once at issuance; the QR token is never readable again afterwards. */
-export interface IssuedBusinessCardView {
-  card: BusinessCardView;
-  qrToken: string;
-}
-
 export interface BusinessCardQrView {
   businessCardId: string;
   companyId: string;
@@ -438,4 +433,10 @@ export interface RecommendedPostView {
   description: string;
   needType: NeedType;
   recommendedAt: string | null;
+}
+
+export interface PersonalBusinessCardView {
+  card: BusinessCardView;
+  companyDisplayName: string;
+  qrToken: string | null;
 }

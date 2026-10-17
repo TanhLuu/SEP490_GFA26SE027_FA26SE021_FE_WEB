@@ -3,7 +3,7 @@ import { useAuth } from '@/core/auth';
 import { useScopedAuthority } from '@/features/accessControl/hooks/useScopedAuthority';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Alert, Button, StatusBadge as Badge, type StatusTone } from '@/shared/ui';
+import { Alert, Button, EmptyBlock, Icon, PageHeader, StatusBadge as Badge, type StatusTone } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
   DataForm,
@@ -41,6 +41,7 @@ const roleFields: FormField[] = [
   { key: 'name', label: 'Tên vai trò', required: true, max: 150 },
   { key: 'description', label: 'Mô tả', kind: 'multiline', max: 2000 },
 ];
+
 /** SYSTEM definitions belong to Super Admin; CUSTOM definitions belong to the current AA tenant. */
 function useRoleArea() {
   const { accessContext } = useAuth();
@@ -63,18 +64,19 @@ function useRoleArea() {
     };
   return null;
 }
+
 export function RoleListPage() {
   const area = useRoleArea();
   return (
-    <div className="space-y-5">
-      <h1 className="text-h1 font-bold">
-        {area?.actor === 'SUPER_ADMIN' ? 'Vai trò hệ thống' : 'Vai trò nhân sự'}
-      </h1>
-      {area?.actor === 'ASSOCIATION_ADMIN' ? (
-        <p className="text-body text-fg-secondary">
-          Mỗi vai trò là một nhóm quyền. Khi thêm nhân sự, bạn chọn vai trò phù hợp cho họ.
-        </p>
-      ) : null}
+    <div className="w-full max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title={area?.actor === 'SUPER_ADMIN' ? 'Vai trò hệ thống' : 'Vai trò nhân sự'}
+        description={
+          area?.actor === 'SUPER_ADMIN'
+            ? 'Danh mục các vai trò cốt lõi toàn nền tảng do BizConnect quản lý, áp dụng cho phân quyền truy cập và chức năng quản trị.'
+            : 'Mỗi vai trò là một nhóm quyền hạn nhất định. Bạn có thể định nghĩa và gán vai trò tương ứng khi phân công nhân sự hiệp hội.'
+        }
+      />
       {area ? (
         <RoleList key={`${area.scope.type}.${area.scope.id}`} {...area} />
       ) : (
@@ -83,12 +85,13 @@ export function RoleListPage() {
     </div>
   );
 }
+
 function RoleList({ scope, actor, base }: { scope: Scope; actor: GovernanceRole; base: string }) {
   const authority = useScopedAuthority(scope, actor);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {!authority.allows('iam.roles.read') ? <ScopeAuthorityStatus authority={authority} /> : null}
       {authority.allows('iam.roles.read') ? (
         <RolesTable
@@ -111,6 +114,7 @@ function RoleList({ scope, actor, base }: { scope: Scope; actor: GovernanceRole;
     </div>
   );
 }
+
 function RolesTable({
   scope,
   base,
@@ -132,17 +136,21 @@ function RolesTable({
 }) {
   const resource = useManagedResource((signal) => listRoles(scope, page, size, signal));
   const [creating, setCreating] = useState(false);
+  const items = resource.data?.items ?? [];
+
   return (
     <>
       <ResourceStatus {...resource} reload={onReload} errorMessage={governanceError} />
       {canCreate ? (
-        <div>
+        <div className="flex justify-end">
           <Button disabled={!resource.writable} onClick={() => setCreating(true)}>
             Tạo vai trò
           </Button>
         </div>
       ) : (
-        <Alert>Vai trò hệ thống do BizConnect quản lý và chỉ để xem.</Alert>
+        <Alert>
+          Các vai trò hệ thống thuộc quyền sở hữu của nền tảng BizConnect, được thiết lập sẵn và không được chỉnh sửa trực tiếp.
+        </Alert>
       )}
       {canCreate ? (
         <CreateRoleDialog
@@ -153,46 +161,82 @@ function RolesTable({
         />
       ) : null}
       {resource.data ? (
-        <>
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-            <table className="w-full text-left text-body">
-              <thead className="bg-subtle">
-                <tr>
-                  {['Tên vai trò', 'Mô tả', 'Trạng thái'].map((h) => (
-                    <th className="p-3" key={h}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {resource.data.items.map((r) => (
-                  <tr className="border-t border-border" key={r.roleId}>
-                    <td className="p-3">
-                      <Link to={`${base}/roles/${r.roleId}`} className="text-primary underline">
-                        {r.name}
-                      </Link>
-                    </td>
-                    <td className="p-3 text-fg-secondary">{r.description ?? '—'}</td>
-                    <td className="p-3">{roleStatus(r.status)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!resource.data.items.length ? <p className="p-4">Chưa có vai trò nào.</p> : null}
+        <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+            <h2 className="text-title font-semibold text-fg">Danh sách vai trò</h2>
+            <span className="text-xs text-fg-muted font-medium">Tổng số: {resource.data.total}</span>
           </div>
-          <Pagination
-            page={page}
-            size={size}
-            total={resource.data.total}
-            onPage={onPage}
-            onSize={onSize}
-          />
-        </>
+
+          {!items.length ? (
+            <div className="p-8">
+              <EmptyBlock
+                icon="shield"
+                title="Chưa có vai trò nào"
+                description="Không tìm thấy vai trò nào trong phạm vi quản trị đã chọn."
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
+                  <tr>
+                    <th className="px-5 py-3.5">Tên vai trò</th>
+                    <th className="px-4 py-3.5">Mô tả</th>
+                    <th className="px-4 py-3.5">Trạng thái</th>
+                    <th className="px-5 py-3.5 text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {items.map((r) => (
+                    <tr className="hover:bg-subtle/50 transition-colors" key={r.roleId}>
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
+                            <Icon name="shield" className="h-4 w-4" />
+                          </div>
+                          <div>
+                            <Link to={`${base}/roles/${r.roleId}`} className="font-semibold text-fg hover:text-primary transition-colors">
+                              {r.name}
+                            </Link>
+                            <p className="font-mono text-xs text-fg-muted">{r.roleId}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4 text-fg-secondary max-w-md">
+                        <p className="line-clamp-2 text-xs">{r.description ?? '—'}</p>
+                      </td>
+                      <td className="px-4 py-4">{roleStatus(r.status)}</td>
+                      <td className="px-5 py-4 text-right">
+                        <Link
+                          to={`${base}/roles/${r.roleId}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                        >
+                          <span>Chi tiết</span>
+                          <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="p-4 border-t border-border">
+            <Pagination
+              page={page}
+              size={size}
+              total={resource.data.total}
+              onPage={onPage}
+              onSize={onSize}
+            />
+          </div>
+        </div>
       ) : null}
     </>
   );
 }
+
 export function RoleDetailPage() {
   const { roleId = '' } = useParams();
   const area = useRoleArea();
@@ -202,6 +246,7 @@ export function RoleDetailPage() {
     <Alert>Chưa xác nhận quyền quản trị vai trò.</Alert>
   );
 }
+
 function RoleDetail({
   id,
   area,
@@ -225,18 +270,35 @@ function RoleDetail({
         candidate.ownerScopeType === 'TENANT' &&
         candidate.ownerScopeId?.toLowerCase() === area.scope.id?.toLowerCase());
   const r = belongsToArea ? candidate : undefined;
+
   return (
-    <div className="space-y-5">
-      <Link to={`${area.base}/roles`} className="text-primary underline">
-        Vai trò
-      </Link>
-      <h1 className="text-h1 font-bold">{r?.name ?? 'Chi tiết vai trò'}</h1>
+    <div className="w-full max-w-7xl mx-auto space-y-6">
+      {/* Navigation Breadcrumb */}
+      <div className="flex items-center gap-2 text-sm text-fg-muted">
+        <Link
+          className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
+          to={`${area.base}/roles`}
+        >
+          <Icon name="arrowLeft" className="h-4 w-4" />
+          <span>Danh sách vai trò</span>
+        </Link>
+        <span>/</span>
+        <span className="text-fg font-medium truncate max-w-md">{r?.name ?? 'Chi tiết vai trò'}</span>
+      </div>
+
+      <PageHeader
+        title={r?.name ?? 'Chi tiết vai trò'}
+        description={r ? (r.roleType === 'SYSTEM' ? 'Vai trò cấp hệ thống được cấu hình sẵn.' : 'Vai trò tùy chỉnh của hiệp hội.') : 'Đang tải thông tin...'}
+        meta={r ? roleStatus(r.status) : undefined}
+      />
+
       <ResourceStatus {...resource} errorMessage={governanceError} />
       {candidate && !belongsToArea ? (
         <Alert tone="danger">Vai trò không thuộc khu vực quản trị hiện tại.</Alert>
       ) : null}
+
       {r ? (
-        <>
+        <div className="space-y-6">
           <Panel title="Thông tin vai trò">
             <Facts
               values={{
@@ -245,7 +307,7 @@ function RoleDetail({
                   ? { 'Hiệp hội': <EntityName kind="tenant" id={r.ownerScopeId} /> }
                   : {}),
                 'Trạng thái': roleStatus(r.status),
-                'Mô tả': r.description,
+                'Mô tả': r.description || 'Không có mô tả',
               }}
             />
           </Panel>
@@ -261,7 +323,7 @@ function RoleDetail({
           ) : (
             <Alert>Vai trò hệ thống do BizConnect quản lý nên không sửa được.</Alert>
           )}
-        </>
+        </div>
       ) : null}
     </div>
   );

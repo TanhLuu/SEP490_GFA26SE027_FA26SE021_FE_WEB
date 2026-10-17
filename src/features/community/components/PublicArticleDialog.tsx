@@ -28,8 +28,13 @@ export function PublicArticleDialog({
   return (
     <FormDialog
       open
-      title={article.data?.title ?? 'Tin tức'}
-      description={article.data?.publishedAt ? formatDateTime(article.data.publishedAt) : undefined}
+      size="xl"
+      title={article.data?.title ?? 'Bản tin Hiệp hội'}
+      description={
+        article.data?.publishedAt
+          ? `Xuất bản ngày: ${formatDateTime(article.data.publishedAt)}`
+          : undefined
+      }
       onClose={onClose}
     >
       <ResourceView

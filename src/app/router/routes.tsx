@@ -27,7 +27,7 @@ import {
 } from '@/features/company/routes';
 import { eventAssociationRoutes, eventOwnerRoutes } from '@/features/event/routes';
 import { insightsAdminRoutes, insightsAssociationRoutes } from '@/features/insights/routes';
-import { networkingOwnerRoutes } from '@/features/networking/routes';
+import { networkingOwnerRoutes, networkingCompanyRoutes } from '@/features/networking/routes';
 import { HomePage } from '@/features/landing';
 import { membershipAssociationRoutes, membershipOwnerRoutes } from '@/features/membership/routes';
 import { paymentAssociationRoutes, paymentOwnerRoutes } from '@/features/payment/routes';
@@ -36,6 +36,7 @@ import { tenantWorkspaceRoutes } from '@/features/tenant/routes';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
 import { AssociationOnboardingLayout } from '@/layouts/AssociationOnboardingLayout';
 import { BusinessLayout } from '@/layouts/BusinessLayout';
+import { BusinessShell } from '@/layouts/BusinessShell';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
@@ -133,6 +134,7 @@ const businessRoutes: RouteObject[] = [
     children: [
       { index: true, element: <CapabilityHome /> },
       ...companyOwnerRoutes,
+      ...networkingCompanyRoutes,
       ...membershipOwnerRoutes,
       ...paymentOwnerRoutes,
       {
@@ -150,9 +152,9 @@ const businessRoutes: RouteObject[] = [
  *   /login, /register, …   PublicLayout (guest-only or public)
  *   /public/companies/:id  PublicLayout — public Company profile
  *   /platform-plans, /association-registration/**  AssociationOnboardingLayout (authenticated)
- *   /account, /business-registration/**,
- *   /company-access, /membership-access
- *                          PublicLayout, authenticated — self-service, applicants, scope checks
+ *   /business-registration/**, /company-access, /membership-access
+ *                          BusinessShell, authenticated — applicants and scope checks
+ *   /account/**             AccountAreaLayout — keeps the account's workspace shell
  *   /admin/*               SuperAdminLayout   (SUPER_ADMIN)
  *   /association/*         AssociationLayout  (ASSOCIATION_ADMIN)
  *   /business/*            BusinessLayout     (BUSINESS_OWNER)
@@ -169,16 +171,12 @@ export const appRoutes: RouteObject[] = [
           { element: <GuestOnly />, children: authGuestRoutes },
           ...authPublicRoutes,
           ...companyPublicRoutes,
-          {
-            element: <RequireAuth />,
-            children: companyApplicantRoutes,
-          },
-          { path: '*', element: <NotFoundPage /> },
         ],
       },
       {
         element: <RequireAuth />,
         children: [
+          { element: <BusinessShell />, children: companyApplicantRoutes },
           { element: <AssociationOnboardingLayout />, children: associationOnboardingRoutes },
           ...accountRoutes,
           ...['payment/return', 'payment/cancel'].map((path) => ({
@@ -193,6 +191,7 @@ export const appRoutes: RouteObject[] = [
           applicationArea('BUSINESS_OWNER', <BusinessLayout />, businessRoutes),
         ],
       },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ];

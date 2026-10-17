@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { EffectivePermissionsDto } from '@/core/auth';
 import { createMemoryStore } from '@/core/storage';
@@ -447,33 +447,158 @@ describe('Business Owner B2B', () => {
     });
   });
 
-  it('shows the business-card QR once at issuance and never requests it again', async () => {
+  it('opens the default card without entering a name and can reopen and rotate the QR', async () => {
     const card = {
       businessCardId: id,
       companyId: company,
       displayName: 'Nguyễn Văn An',
-      positionTitle: 'Giám đốc',
+      positionTitle: null,
       status: 'ACTIVE',
       issuedAt: future(0),
       expiresAt: null,
     };
-    let listed: unknown[] = [];
-    server.on(`GET ${b2bCompany('/business-cards')}`, () => ({ status: 200, body: page(listed) }));
-    server.on(`POST ${b2bCompany('/business-cards')}`, () => {
-      listed = [card];
-      return { status: 201, body: { card, qrToken: 'card-token-secret' } };
+    let qrToken = 'protected-personal-card';
+    server.on(`POST ${b2bCompany('/business-cards/personal')}`, () => ({
+      status: 200,
+      body: { card, companyDisplayName: 'Công ty của An', qrToken },
+    }));
+    server.on(`POST ${b2bCompany('/business-cards/personal/rotate')}`, () => {
+      qrToken = 'new-protected-card';
+      return { status: 200, body: { card, companyDisplayName: 'Công ty của An', qrToken } };
     });
-    const { user } = open('/business/networking/cards', owner);
-    await user.type(await screen.findByLabelText(/^Tên hiển thị/), 'Nguyễn Văn An');
-    await user.click(screen.getByRole('button', { name: 'Phát hành danh thiếp' }));
-    expect(await screen.findByText(/Mã QR chỉ hiển thị một lần/)).toBeInTheDocument();
+    const { user, router } = open('/business/networking/cards', owner);
     expect(await screen.findByRole('img', { name: 'Mã QR danh thiếp' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Đã lưu, đóng' }));
-    expect(screen.queryByText(/Mã QR chỉ hiển thị một lần/)).not.toBeInTheDocument();
-    expect(await screen.findByText('Đang hiệu lực')).toBeInTheDocument();
-    expect(server.requests.some((request) => request.path.includes('card-token-secret'))).toBe(
-      false,
+    expect(screen.getByText('Công ty của An')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Lưu ảnh QR' })).toHaveAttribute(
+      'download',
+      'danh-thiep-qr.png',
     );
+    expect(screen.queryByRole('button', { name: /Sao chép|Đã sao chép/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Tên hiển thị/)).not.toBeInTheDocument();
+    await act(async () => {
+      await router.navigate('/business');
+    });
+    await router.navigate('/business/networking/cards');
+    expect(await screen.findByRole('img', { name: 'Mã QR danh thiếp' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Đổi mã QR' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Đổi mã QR' }));
+    await waitFor(() =>
+      expect(server.callsTo(`POST ${b2bCompany('/business-cards/personal/rotate')}`)).toHaveLength(
+        1,
+      ),
+    );
+    expect(
+      server.callsTo(`POST ${b2bCompany('/business-cards/personal')}`).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(server.requests.some((request) => request.path.includes('protected-card'))).toBe(false);
+  });
+
+  it('shows the personal card in account settings without an association membership', async () => {
+    server.on(`GET /company-membership/api/companies/${company}/memberships`, () => ({
+      status: 200,
+      body: { items: [], total: 0, page: 1, pageSize: 100 },
+    }));
+    server.on(`POST ${b2bCompany('/business-cards/personal')}`, () => ({
+      status: 200,
+      body: {
+        card: {
+          businessCardId: id,
+          companyId: company,
+          displayName: 'Đại diện công ty',
+          positionTitle: null,
+          status: 'ACTIVE',
+          issuedAt: future(0),
+          expiresAt: null,
+        },
+        companyDisplayName: 'Công ty mới',
+        qrToken: 'profile-card',
+      },
+    }));
+    open('/account', owner);
+    expect(await screen.findByRole('img', { name: 'Mã QR danh thiếp' })).toBeInTheDocument();
+    expect(screen.getByText('Công ty mới')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: 'Tìm hiệp hội để tham gia' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the selected association across sections and leaves another association detail on switch', async () => {
+    const second = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    server.on(`GET /company-membership/api/companies/${company}/memberships`, () => ({
+      status: 200,
+      body: {
+        items: [tenant, second].map((tenantId) => ({
+          membershipId: tenantId,
+          tenantId,
+          companyId: company,
+          status: 'ACTIVE',
+        })),
+        total: 2,
+        page: 1,
+        pageSize: 100,
+      },
+    }));
+    server.on('GET /platform-tenant/api/associations', () => ({
+      status: 200,
+      body: {
+        items: [
+          { tenantId: tenant, displayName: 'Hiệp hội A', shortName: null },
+          { tenantId: second, displayName: 'Hiệp hội B', shortName: null },
+        ],
+        totalPages: 1,
+      },
+    }));
+    server.on(`GET /b2b-networking/api/tenants/${second}/b2b/companies`, () => ({
+      status: 200,
+      body: page([]),
+    }));
+    const { user, router, session } = open(`/business/networking/companies/${partner}`, owner);
+    const toggle = await screen.findByRole('button', { name: 'Các hiệp hội của tôi' });
+    const initialPath = router.state.location.pathname;
+    await user.click(toggle);
+    expect(router.state.location.pathname).toBe(initialPath);
+    const choices = screen.getByRole('group', { name: 'Chuyển nhanh hiệp hội' });
+    expect(
+      within(choices).getByRole('button', { name: /Hiệp hội A/, pressed: true }),
+    ).toBeInTheDocument();
+    await user.click(within(choices).getByRole('button', { name: /Hiệp hội B/ }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/business/networking/companies'),
+    );
+    await waitFor(() =>
+      expect(
+        server.callsTo(`GET /b2b-networking/api/tenants/${second}/b2b/companies`).length,
+      ).toBeGreaterThan(0),
+    );
+    await act(async () => {
+      await router.navigate('/business');
+    });
+    await user.click(await screen.findByRole('button', { name: 'Các hiệp hội của tôi' }));
+    expect(screen.getByRole('button', { name: /Hiệp hội B/, pressed: true })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('group', { name: 'Chuyển nhanh hiệp hội' })).not.toBeInTheDocument();
+    expect(session.getSnapshot().accessContext).toMatchObject(owner);
+    expect(
+      server.requests.filter((r) => r.method === 'POST' && /membership|payment/.test(r.path)),
+    ).toHaveLength(0);
+  });
+
+  it('opens a single-association chooser in place and closes outside without navigating', async () => {
+    const { user, router } = open('/business', owner);
+    const toggle = await screen.findByRole('button', { name: 'Các hiệp hội của tôi' });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const choices = screen.getByRole('group', { name: 'Chuyển nhanh hiệp hội' });
+    const current = within(choices).getByRole('button', { pressed: true });
+    expect(current).toHaveFocus();
+    await user.click(current);
+    expect(router.state.location.pathname).toBe('/business');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    await user.click(screen.getByRole('navigation', { name: 'Điều hướng Doanh nghiệp' }));
+    expect(screen.queryByRole('group', { name: 'Chuyển nhanh hiệp hội' })).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/business');
   });
 
   it('explains a Backend membership rejection instead of failing silently', async () => {

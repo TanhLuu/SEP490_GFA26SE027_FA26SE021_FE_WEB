@@ -1,16 +1,29 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
-import { Alert, Button, FormDialog } from '@/shared/ui';
-import { RecordForm } from '@/shared/ui/RecordForm';
+import { Alert, Button, FormDialog, Icon, StatusBadge } from '@/shared/ui';
 import { RecordFacts, RecordPanel, ResourceFeedback, ConfirmAction } from '@/shared/ui/RecordView';
+import { BusinessRegistrationForm } from '../components/BusinessRegistrationForm';
 import { IndustryAssignmentForm } from '../components/IndustryAssignmentForm';
-import { COMPANY_API, profileFields } from '../model/companyContracts';
+import { CompanyDossier } from '../components/CompanyDossier';
+import { PublicProfileSettings } from '../components/PublicProfileSettings';
+import { COMPANY_API } from '../model/companyContracts';
+import { companyFailureMessage } from '../model/companyProfileValidation';
+import { registrationDate } from '../model/registrationPresentation';
+
+const SECTIONS = [
+  ['information', 'Thông tin doanh nghiệp'],
+  ['documents', 'Hồ sơ & giấy tờ'],
+  ['history', 'Lịch sử hồ sơ'],
+  ['public', 'Thông tin công khai'],
+] as const;
 
 export function CompanyPage() {
   const { account, accessContext } = useAuth();
+  const [search, setSearch] = useSearchParams();
+  const section = SECTIONS.find(([key]) => key === search.get('section'))?.[0] ?? 'information';
   const companyId =
     accessContext.status === 'resolved' && accessContext.scopeType === 'COMPANY'
       ? accessContext.scopeId
@@ -19,77 +32,215 @@ export function CompanyPage() {
   const resource = useResource<Row>(companyId ? base : null);
   const [editing, setEditing] = useState(false);
   const [addingIndustry, setAddingIndustry] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const company = resource.data ? row(resource.data.company) : null;
-  // A suspended company can still be read; every change is refused by Company, so none is offered.
-  const writable = resource.writable && text(company ?? {}, 'status') !== 'SUSPENDED';
+  const status = text(company ?? {}, 'status');
+  const writable = resource.writable && status === 'ACTIVE';
+  const industries = resource.data ? rows(resource.data.industries) : [];
+  const registrationId = text(resource.data ?? {}, 'registrationId');
   return (
-    <div className="w-full max-w-5xl space-y-6">
-      <h1 className="text-h1 font-bold">Thông tin doanh nghiệp</h1>
-      <ResourceFeedback {...resource} />
+    <div className="mx-auto w-full max-w-6xl space-y-6">
+      <ResourceFeedback {...resource} message={companyFailureMessage(resource.error?.code)} />
       {!companyId ? <Alert>Quyền chủ doanh nghiệp chưa được xác nhận.</Alert> : null}
       {company ? (
         <>
-          <RecordPanel title={text(company, 'displayName')}>
-            <RecordFacts
-              value={{
-                ...company,
-                representativeName: account?.displayName || 'Không có',
-                email: company.email || 'Không có',
-                phone: company.phone || 'Không có',
-                address: company.address || 'Không có',
-              }}
-              fields={{
-                legalName: 'Tên pháp lý',
-                taxId: 'Mã số thuế',
-                representativeName: 'Tên người đại diện',
-                email: 'Email doanh nghiệp',
-                phone: 'Số điện thoại doanh nghiệp',
-                address: 'Địa chỉ doanh nghiệp',
-                foundedDate: 'Ngày thành lập',
-                description: 'Giới thiệu',
-              }}
-            />
-            <Button className="mt-4" disabled={!writable} onClick={() => setEditing(true)}>
-              Sửa thông tin
-            </Button>
-            <Link className="ml-4 text-primary underline" to={`/public/companies/${companyId}`}>
-              Xem giới thiệu doanh nghiệp
-            </Link>
-          </RecordPanel>
-          <RecordPanel title="Ngành nghề">
-            {rows(resource.data?.industries).length === 0 ? <p>Không có.</p> : null}
-            {rows(resource.data?.industries).map((industry) => (
-              <div
-                className="my-3 flex items-center justify-between gap-3"
-                key={text(industry, 'industryId')}
-              >
-                <span>{text(industry, 'name')}</span>
-                <ConfirmAction
-                  title={`Bỏ ngành ${text(industry, 'name')}`}
-                  disabled={!writable}
-                  onConfirm={() =>
-                    void resource.mutate(
-                      `${base}/industries/${text(industry, 'industryId')}`,
-                      { version: version(company) },
-                      'DELETE',
-                    )
-                  }
-                />
+          <header className="rounded-xl border border-border bg-surface p-5 shadow-card md:p-6">
+            <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+              <div className="flex min-w-0 items-start gap-4">
+                <div className="rounded-lg bg-primary-subtle p-3 text-primary">
+                  <Icon name="business" className="h-6 w-6" />
+                </div>
+                <div className="min-w-0 space-y-2">
+                  <p className="text-caption font-medium text-fg-secondary">Doanh nghiệp của tôi</p>
+                  <h1 className="break-words text-h1 font-bold">{text(company, 'displayName')}</h1>
+                  <p className="text-body text-fg-secondary">
+                    Mã số thuế: <span>{text(company, 'taxId') || 'Không có'}</span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <StatusBadge
+                      label={
+                        status === 'ACTIVE'
+                          ? 'Đang hoạt động'
+                          : status === 'SUSPENDED'
+                            ? 'Đang đình chỉ'
+                            : status === 'DEACTIVATED'
+                              ? 'Ngừng hoạt động'
+                              : 'Chưa xác định'
+                      }
+                      tone={
+                        status === 'ACTIVE'
+                          ? 'success'
+                          : status === 'SUSPENDED'
+                            ? 'danger'
+                            : 'neutral'
+                      }
+                    />
+                    {company.verifiedAt ? (
+                      <p className="text-caption text-fg-secondary">
+                        SA duyệt ngày {registrationDate(company.verifiedAt)}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
               </div>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  disabled={!writable}
+                  onClick={() => {
+                    setSearch({ section: 'information' });
+                    setEditing(true);
+                  }}
+                >
+                  Sửa thông tin
+                </Button>
+                {section !== 'public' ? (
+                  <Button
+                    variant="outline"
+                    disabled={resource.loading || status !== 'ACTIVE'}
+                    onClick={() => setPreviewing(true)}
+                  >
+                    Xem trước trang công khai
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          </header>
+          <nav
+            aria-label="Nội dung doanh nghiệp"
+            className="flex gap-1 overflow-x-auto rounded-lg border border-border bg-surface p-1"
+          >
+            {SECTIONS.map(([key, label]) => (
+              <Link
+                key={key}
+                to={`?section=${key}`}
+                aria-current={section === key ? 'page' : undefined}
+                className={`shrink-0 rounded-md px-4 py-3 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${section === key ? 'bg-primary-subtle text-primary' : 'text-fg-secondary hover:bg-page hover:text-fg'}`}
+              >
+                {label}
+              </Link>
             ))}
-            <Button variant="outline" disabled={!writable} onClick={() => setAddingIndustry(true)}>
-              Thêm ngành nghề
-            </Button>
-          </RecordPanel>
+          </nav>
+          {section === 'information' ? (
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+              <div className="space-y-6 lg:col-span-2">
+                <RecordPanel title="Thông tin doanh nghiệp">
+                  <RecordFacts
+                    value={{
+                      ...company,
+                      foundedDate: company.foundedDate
+                        ? new Date(`${text(company, 'foundedDate')}T00:00:00`).toLocaleDateString(
+                            'vi-VN',
+                          )
+                        : 'Không có',
+                      email: company.email || 'Không có',
+                      phone: company.phone || 'Không có',
+                      address: company.address || 'Không có',
+                    }}
+                    fields={{
+                      legalName: 'Tên pháp lý',
+                      displayName: 'Tên hiển thị',
+                      foundedDate: 'Ngày thành lập',
+                      email: 'Email doanh nghiệp',
+                      phone: 'Số điện thoại doanh nghiệp',
+                      address: 'Địa chỉ doanh nghiệp',
+                    }}
+                  />
+                  <div className="mt-5 border-t border-border pt-5">
+                    <h3 className="mb-2 font-semibold">Giới thiệu</h3>
+                    <p className="whitespace-pre-wrap break-words text-body text-fg-secondary">
+                      {text(company, 'description') || 'Không có'}
+                    </p>
+                  </div>
+                </RecordPanel>
+                <RecordPanel title="Ngành nghề">
+                  <div className="flex flex-wrap gap-2">
+                    {industries.map((industry) => (
+                      <span
+                        key={text(industry, 'industryId')}
+                        className="rounded-md bg-page px-3 py-2 text-body"
+                      >
+                        {text(industry, 'name')}
+                      </span>
+                    ))}
+                  </div>
+                  {industries.length === 0 ? (
+                    <p className="text-fg-secondary">Chưa có ngành nghề.</p>
+                  ) : null}
+                  <Button
+                    className="mt-4"
+                    variant="outline"
+                    disabled={!writable}
+                    onClick={() => setAddingIndustry(true)}
+                  >
+                    Chỉnh sửa ngành nghề
+                  </Button>
+                </RecordPanel>
+              </div>
+              <aside className="space-y-6">
+                <RecordPanel title="Người đại diện">
+                  <p className="mb-4 text-caption text-fg-secondary">
+                    Thông tin từ tài khoản chủ doanh nghiệp.
+                  </p>
+                  <RecordFacts
+                    value={{
+                      name: account?.displayName || 'Không có',
+                      email: account?.email || 'Không có',
+                      phone: account?.phone || 'Không có',
+                    }}
+                    fields={{
+                      name: 'Họ tên',
+                      email: 'Email tài khoản',
+                      phone: 'Số điện thoại tài khoản',
+                    }}
+                  />
+                </RecordPanel>
+                <div className="rounded-lg border border-border bg-surface p-5 text-body text-fg-secondary">
+                  <p>
+                    Tên pháp lý và mã số thuế được giữ theo hồ sơ đã duyệt. Nếu cần điều chỉnh, hãy
+                    gửi yêu cầu hỗ trợ.
+                  </p>
+                  <Link
+                    className="mt-3 inline-block font-semibold text-primary underline"
+                    to="/business/support"
+                  >
+                    Gửi yêu cầu hỗ trợ
+                  </Link>
+                </div>
+              </aside>
+            </div>
+          ) : section === 'public' ? (
+            <RecordPanel title="Thiết lập thông tin công khai">
+              <PublicProfileSettings
+                company={company}
+                writable={writable}
+                onPreview={() => setPreviewing(true)}
+                onSave={async (values) => {
+                  const result = await resource.mutate(
+                    `${base}/public-profile-settings`,
+                    { ...values, version: version(company) },
+                    'PUT',
+                  );
+                  return result.status === 'success';
+                }}
+              />
+            </RecordPanel>
+          ) : (
+            <CompanyDossier
+              key={`${companyId}:${registrationId}:${section}`}
+              registrationId={registrationId}
+              section={section}
+            />
+          )}
           <FormDialog
             open={editing}
             title="Sửa thông tin doanh nghiệp"
+            busy={resource.busy}
             onClose={() => setEditing(false)}
           >
-            <RecordForm
-              fields={profileFields}
+            <BusinessRegistrationForm
+              profileOnly
               initial={company}
-              busy={!resource.writable}
+              busy={!writable}
               onSave={async (fields) => {
                 const result = await resource.mutate(
                   base,
@@ -99,14 +250,43 @@ export function CompanyPage() {
                 if (result.status === 'success') setEditing(false);
               }}
             />
+            {resource.error ? (
+              <ResourceFeedback
+                {...resource}
+                message={companyFailureMessage(resource.error.code)}
+              />
+            ) : null}
           </FormDialog>
           <FormDialog
             open={addingIndustry}
-            title="Thêm ngành nghề"
+            title="Chỉnh sửa ngành nghề"
+            busy={resource.busy}
             onClose={() => setAddingIndustry(false)}
           >
+            <div className="mb-5 space-y-3 border-b border-border pb-5">
+              {industries.length === 0 ? <p>Chưa có ngành nghề.</p> : null}
+              {industries.map((industry) => (
+                <div
+                  key={text(industry, 'industryId')}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <span>{text(industry, 'name')}</span>
+                  <ConfirmAction
+                    title={`Bỏ ngành ${text(industry, 'name')}`}
+                    disabled={!writable}
+                    onConfirm={() =>
+                      void resource.mutate(
+                        `${base}/industries/${text(industry, 'industryId')}`,
+                        { version: version(company) },
+                        'DELETE',
+                      )
+                    }
+                  />
+                </div>
+              ))}
+            </div>
             <IndustryAssignmentForm
-              busy={!resource.writable}
+              busy={!writable}
               onSave={async (input) => {
                 const result = await resource.mutate(
                   `${base}/industries/${text(input, 'industryId')}`,
@@ -116,25 +296,140 @@ export function CompanyPage() {
                 if (result.status === 'success') setAddingIndustry(false);
               }}
             />
+            {resource.error ? (
+              <ResourceFeedback
+                {...resource}
+                message={companyFailureMessage(resource.error.code)}
+              />
+            ) : null}
           </FormDialog>
+          {previewing && companyId ? (
+            <FormDialog
+              open
+              title="Xem trước trang công khai"
+              size="xl"
+              onClose={() => setPreviewing(false)}
+            >
+              <p className="mb-5 text-body text-fg-secondary">
+                Đây là những thông tin khách chưa đăng nhập có thể xem theo thiết lập đã lưu. Giấy
+                tờ đăng ký và email và số điện thoại tài khoản luôn được giữ riêng tư.
+              </p>
+              <PublicCompanyContent
+                companyId={companyId}
+                preview
+                representativeExpected={company.publicShowRepresentative === true}
+              />
+            </FormDialog>
+          ) : null}
         </>
       ) : null}
     </div>
   );
 }
 
-export function PublicCompanyPage() {
-  const { id = '' } = useParams();
-  const resource = useResource<Row>(`${COMPANY_API}/companies/${id}/public-profile`, {}, false);
+function PublicCompanyContent({
+  companyId,
+  preview = false,
+  representativeExpected = false,
+}: {
+  companyId: string;
+  preview?: boolean;
+  representativeExpected?: boolean;
+}) {
+  const { account, accessContext } = useAuth();
+  const canEnterB2B =
+    accessContext.status === 'resolved' &&
+    accessContext.role === 'BUSINESS_OWNER' &&
+    accessContext.scopeType === 'COMPANY' &&
+    accessContext.scopeId?.toLowerCase() !== companyId.toLowerCase();
+  const resource = useResource<Row>(
+    `${COMPANY_API}/companies/${companyId}/public-profile`,
+    {},
+    false,
+  );
   const company = row(resource.data?.company ?? {});
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 p-4">
+    <>
       <ResourceFeedback {...resource} />
+      {preview ? (
+        <div className="flex justify-end">
+          <Button variant="outline" disabled={resource.loading} onClick={resource.reload}>
+            Tải lại bản xem trước
+          </Button>
+        </div>
+      ) : null}
+      {preview &&
+      representativeExpected &&
+      resource.data &&
+      !resource.loading &&
+      !resource.error &&
+      !text(company, 'representativeName') ? (
+        <Alert tone="warning">
+          Bạn đã bật công khai tên đại diện, nhưng hiện chưa lấy được tên tài khoản đại diện từ IAM.
+          Thử tải lại bản xem trước. Hệ thống không dùng tên tự nhập hoặc tên cũ để thay thế.
+        </Alert>
+      ) : null}
       {resource.data ? (
-        <RecordPanel title={text(company, 'displayName')}>
+        <RecordPanel
+          title={
+            <span className="flex items-center gap-3">
+              {text(company, 'logoObjectKey').startsWith('https://') ? (
+                <img
+                  src={text(company, 'logoObjectKey')}
+                  alt=""
+                  className="h-12 w-12 rounded-lg border border-border object-contain"
+                />
+              ) : (
+                <Icon name="business" className="h-6 w-6 shrink-0 text-primary" />
+              )}
+              <span>{text(company, 'displayName')}</span>
+            </span>
+          }
+        >
+          {company.verified === true ? (
+            <div className="mb-5">
+              <StatusBadge label="Hồ sơ đã được nền tảng duyệt" tone="success" />
+              <p className="mt-2 text-caption text-fg-secondary">
+                Kết quả xét duyệt hồ sơ trên BizConnect, không thay thế chứng nhận pháp lý.
+              </p>
+            </div>
+          ) : null}
+          {text(company, 'representativeName') ? (
+            <div className="mb-5 rounded-lg border border-border bg-page p-4">
+              <p className="text-caption text-fg-secondary">Người đại diện trên nền tảng</p>
+              <p className="mt-1 font-semibold">{text(company, 'representativeName')}</p>
+            </div>
+          ) : null}
           <RecordFacts
             value={company}
-            fields={{ foundedDate: 'Ngày thành lập', description: 'Giới thiệu' }}
+            fields={{
+              foundedDate: 'Ngày thành lập',
+              description: 'Giới thiệu',
+              email: 'Email doanh nghiệp',
+              phone: 'Số điện thoại doanh nghiệp',
+              address: 'Địa chỉ doanh nghiệp',
+            }}
+            renderValue={(key) =>
+              key === 'foundedDate' ? (
+                new Date(`${text(company, key)}T00:00:00`).toLocaleDateString('vi-VN')
+              ) : key === 'email' ? (
+                <a
+                  className="text-primary underline"
+                  href={`mailto:${encodeURIComponent(text(company, key))}`}
+                >
+                  {text(company, key)}
+                </a>
+              ) : key === 'phone' ? (
+                <a
+                  className="text-primary underline"
+                  href={`tel:${text(company, key).replace(/[^+0-9]/g, '')}`}
+                >
+                  {text(company, key)}
+                </a>
+              ) : (
+                text(company, key)
+              )
+            }
           />
           <p className="mt-4">
             Ngành nghề:{' '}
@@ -142,8 +437,36 @@ export function PublicCompanyPage() {
               .map((x) => text(x, 'name'))
               .join(', ') || 'Không có'}
           </p>
+          {!preview && !account ? (
+            <Link className="mt-5 inline-block font-semibold text-primary underline" to="/login">
+              Đăng nhập để kết nối
+            </Link>
+          ) : null}
+          {!preview && canEnterB2B ? (
+            <div className="mt-5 border-t border-border pt-5">
+              <Link
+                className="font-semibold text-primary underline"
+                to={`/business/networking/companies/${encodeURIComponent(companyId)}`}
+              >
+                Kết nối trong B2B
+              </Link>
+              <p className="mt-2 text-caption text-fg-secondary">
+                Hệ thống sẽ kiểm tra điều kiện hiệp hội và gói trước khi cho gửi yêu cầu. Hai bên
+                chỉ trao đổi sau khi yêu cầu được chấp nhận.
+              </p>
+            </div>
+          ) : null}
         </RecordPanel>
       ) : null}
+    </>
+  );
+}
+
+export function PublicCompanyPage() {
+  const { id = '' } = useParams();
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6 p-4">
+      <PublicCompanyContent companyId={id} />
     </div>
   );
 }

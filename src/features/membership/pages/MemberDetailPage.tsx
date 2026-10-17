@@ -3,6 +3,7 @@ import {
   EntityName,
 } from '@/features/directory/components/DisplayNames';
 import { AssociationAvailabilityNotice } from '@/features/tenant/components/AssociationAvailabilityNotice';
+import { membershipStatus } from '../model/businessMembershipPresentation';
 import { MembershipPackagePanel } from '../components/MembershipPackagePanel';
 import { MemberCompanyProfile } from '../components/MemberCompanyProfile';
 import { MembershipBenefitUsage } from '../components/MembershipBenefitUsage';
@@ -86,6 +87,7 @@ export function MemberDetailPage({ association = false }: { association?: boolea
   const [reason, setReason] = useState('');
   const needsReason = action === 'suspend' || action === 'cancel';
   const m = member.data;
+  const HistoryContainer = association ? 'div' : 'details';
   async function confirm() {
     if (!m || !action) return;
     const result = await member.mutate(`${base}/${action}`, {
@@ -101,17 +103,13 @@ export function MemberDetailPage({ association = false }: { association?: boolea
   return (
     <TenantColorScope tenantId={association ? null : m ? text(m, 'tenantId') || null : null}>
       <div className="w-full max-w-5xl space-y-6">
-        <h1 className="text-h1 font-bold">Chi tiết hội viên</h1>
+        <h1 className="text-h1 font-bold">
+          {association ? 'Chi tiết hội viên' : 'Hiệp hội & gói đang sử dụng'}
+        </h1>
         <ResourceFeedback {...member} />
         {m ? (
           <>
             {!association ? <AssociationAvailabilityNotice tenantId={text(m, 'tenantId')} /> : null}
-            {!association && m.status === 'ACTIVE' ? (
-              <MembershipBenefitUsage
-                tenantId={text(m, 'tenantId')}
-                companyId={text(m, 'companyId')}
-              />
-            ) : null}
             <RecordPanel
               title={
                 <EntityName
@@ -122,7 +120,11 @@ export function MemberDetailPage({ association = false }: { association?: boolea
               }
             >
               <RecordFacts
-                value={m}
+                value={
+                  association
+                    ? m
+                    : { ...m, status: membershipStatus[text(m, 'status')] ?? m.status }
+                }
                 fields={{
                   status: 'Trạng thái',
                   tenantId: 'Hiệp hội',
@@ -144,6 +146,17 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                   Tư cách hội viên đang tạm ngưng. Liên hệ hiệp hội để được xem xét khôi phục.
                 </Alert>
               ) : null}
+              {!association && m.status === 'SUSPENDED' ? (
+                <Alert tone="warning">
+                  {historicalReason(
+                    items
+                      .filter((r) => r.eventType === 'SUSPENDED')
+                      .sort((a, b) =>
+                        text(b, 'occurredAt').localeCompare(text(a, 'occurredAt')),
+                      )[0] ?? {},
+                  ) || 'Liên hệ hiệp hội để biết lý do và được xem xét khôi phục.'}
+                </Alert>
+              ) : null}
               {!association && m.billingInvoiceId ? (
                 <Link
                   className="mt-4 block text-primary underline"
@@ -159,13 +172,11 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                       ...(m.status === 'SUSPENDED' ? ['restore' as const] : []),
                       ...(m.status !== 'CANCELLED' ? ['cancel' as const] : []),
                     ]
-                  : m.status !== 'CANCELLED'
-                    ? ['leave' as const]
-                    : []
+                  : []
                 ).map((a) => (
                   <Button
                     key={a}
-                    variant={a === 'cancel' || a === 'leave' ? 'danger' : 'outline'}
+                    variant={a === 'cancel' ? 'danger' : 'outline'}
                     disabled={!member.writable}
                     onClick={() => {
                       setReason('');
@@ -182,6 +193,12 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                 companyId={scopeId}
                 membership={m}
                 onChanged={member.reload}
+              />
+            ) : null}
+            {!association && m.status === 'ACTIVE' ? (
+              <MembershipBenefitUsage
+                tenantId={text(m, 'tenantId')}
+                companyId={text(m, 'companyId')}
               />
             ) : null}
             {association ? (
@@ -206,7 +223,12 @@ export function MemberDetailPage({ association = false }: { association?: boolea
             {association && section === 'profile' ? (
               <MemberCompanyProfile base={base} />
             ) : (
-              <>
+              <HistoryContainer>
+                {!association ? (
+                  <summary className="cursor-pointer font-semibold">
+                    Lịch sử tham gia hiệp hội
+                  </summary>
+                ) : null}
                 <ResourceFeedback {...child} />
                 <RecordPanel
                   title={section === 'package-history' ? 'Lịch sử gói' : 'Lịch sử hội viên'}
@@ -253,8 +275,23 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                     </div>
                   ))}
                 </RecordPanel>
-              </>
+              </HistoryContainer>
             )}
+            {!association && m.status !== 'CANCELLED' ? (
+              <div className="border-t border-border pt-6">
+                <p className="mb-3 text-fg-secondary">
+                  Rời hiệp hội sẽ kết thúc quyền hội viên ngay. Bạn cần xin gia nhập lại nếu muốn
+                  quay lại.
+                </p>
+                <Button
+                  variant="danger"
+                  disabled={!member.writable}
+                  onClick={() => setAction('leave')}
+                >
+                  Rời hiệp hội
+                </Button>
+              </div>
+            ) : null}
           </>
         ) : null}
         <ConfirmDialog

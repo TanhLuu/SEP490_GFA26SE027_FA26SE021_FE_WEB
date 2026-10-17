@@ -25,7 +25,7 @@ export function BrandMark({ compact = false, tone = 'default', sharp = false }: 
         aria-hidden="true"
         className={[
           'inline-flex h-8 w-8 items-center justify-center text-xs font-serif font-medium tracking-wider',
-          sharp || isLuxury ? 'rounded-none' : 'rounded-md',
+          sharp || isLuxury ? 'rounded-none' : 'rounded-xl',
           isLuxury
             ? 'bg-[#1A56DB] text-[#FFFFFF] border border-[#1A56DB] shadow-xs'
             : hasBniBadge

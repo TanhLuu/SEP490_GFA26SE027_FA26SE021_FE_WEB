@@ -43,8 +43,11 @@ export const surveyApi = {
       query,
     ),
 
-  available: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<SurveySummary>>(tenantId, '/surveys/available', signal, query),
+  available: (
+    tenantId: string,
+    query: PageQuery & { view?: 'pending' | 'submitted' },
+    signal?: AbortSignal,
+  ) => read<CommunityPage<SurveySummary>>(tenantId, '/surveys/available', signal, query),
   participation: (tenantId: string, surveyId: string, signal?: AbortSignal) =>
     read<SurveyParticipationDto>(tenantId, `/surveys/${id(surveyId)}/participation`, signal),
   submit: (

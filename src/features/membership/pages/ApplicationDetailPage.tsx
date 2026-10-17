@@ -2,7 +2,7 @@ import { DocumentViewButton } from '@/features/company/components/DocumentPrevie
 import { NamedRecordFacts as RecordFacts } from '@/features/directory/components/DisplayNames';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
@@ -53,10 +53,17 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                   decisionReason: 'Ghi chú / lý do từ chối',
                 }}
               />
+              {!association && app.status === 'SUBMITTED' ? (
+                <Alert>Đã gửi yêu cầu. Hiệp hội đang xem xét hồ sơ doanh nghiệp của bạn.</Alert>
+              ) : null}
               {app.status === 'APPROVED' ? (
                 <Alert>
-                  Hiệp hội đã chấp nhận yêu cầu. Vào Hội viên để chọn gói và thanh toán; chỉ có hiệu
-                  lực khi thanh toán được xác nhận.
+                  Hiệp hội đã chấp nhận yêu cầu. Chọn gói và thanh toán để kích hoạt quyền hội viên.
+                  {!association ? (
+                    <Link className="ml-2 text-primary underline" to="/business/memberships">
+                      Mở Hiệp hội & gói
+                    </Link>
+                  ) : null}
                 </Alert>
               ) : null}
             </RecordPanel>

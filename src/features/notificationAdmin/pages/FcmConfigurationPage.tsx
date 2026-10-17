@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { apiRequest } from '@/core/api';
-import { Alert, Button, TextField } from '@/shared/ui';
+import { Alert, Button, PageHeader, TextField } from '@/shared/ui';
 import { Panel, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
@@ -19,15 +19,49 @@ export function FcmConfigurationPage() {
   );
   const [test, setTest] = useState<FcmConnectionResult>();
   const configuration = resource.data;
+
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-h1 font-bold">Cấu hình Firebase</h1>
-        <p className="mt-1 text-body text-fg-secondary">
-          Gửi thông báo đến ứng dụng Android của doanh nghiệp.
-        </p>
-      </div>
+    <div className="w-full max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="Cấu hình Firebase (FCM)"
+        description="Quản lý chứng chỉ Google Service Account để kích hoạt kênh đẩy thông báo (Push Notifications) đến ứng dụng di động BizConnect."
+      />
+
       <ResourceStatus {...resource} errorMessage={fcmError} />
+
+      {configuration && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Trạng thái gửi</p>
+            <p className={`mt-2 text-xl font-bold ${configuration.enabled ? 'text-emerald-600' : 'text-fg-secondary'}`}>
+              {configuration.enabled ? 'Đang bật' : 'Đang tắt'}
+            </p>
+            <span className="text-xs text-fg-muted">Thông báo di động</span>
+          </div>
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Project ID</p>
+            <p className="mt-2 text-sm font-semibold text-fg truncate">
+              {configuration.projectId || 'Chưa cấu hình'}
+            </p>
+            <span className="text-xs text-fg-muted">Firebase Cloud</span>
+          </div>
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Tài khoản dịch vụ</p>
+            <p className="mt-2 text-sm font-semibold text-fg truncate">
+              {configuration.clientEmail || 'Chưa thiết lập'}
+            </p>
+            <span className="text-xs text-fg-muted">Service Account</span>
+          </div>
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Khóa bí mật</p>
+            <p className={`mt-2 text-sm font-semibold ${configuration.credentialConfigured ? 'text-emerald-600' : 'text-amber-600'}`}>
+              {configuration.credentialConfigured ? '✓ Đã mã hóa lưu' : 'Chưa nhập khóa'}
+            </p>
+            <span className="text-xs text-fg-muted">Private Key</span>
+          </div>
+        </div>
+      )}
+
       {test ? (
         <Alert tone={test.connectionVerified ? 'success' : 'danger'}>
           {test.connectionVerified
@@ -35,6 +69,7 @@ export function FcmConfigurationPage() {
             : fcmResultMessage(test.code)}
         </Alert>
       ) : null}
+
       {configuration ? (
         <FirebaseForm
           key={`${configuration.source}:${configuration.version ?? 'new'}`}
@@ -108,7 +143,7 @@ function FirebaseForm({
         <Alert>Cấu hình đang lấy từ máy chủ. Lưu tại đây để quản lý trên Web.</Alert>
       ) : null}
       <div>
-        <label className="block text-body font-medium" htmlFor="firebase-json">
+        <label className="block text-xs font-semibold text-slate-700" htmlFor="firebase-json">
           Nhập file JSON tài khoản dịch vụ
         </label>
         <input
@@ -116,7 +151,7 @@ function FirebaseForm({
           type="file"
           accept=".json,application/json"
           disabled={busy || !writable}
-          className="mt-2 block w-full text-body file:mr-4 file:cursor-pointer file:border-0 file:bg-primary file:px-4 file:py-2 file:font-medium file:text-fg-on-action hover:file:bg-primary-hover disabled:file:cursor-not-allowed disabled:file:opacity-60"
+          className="mt-2 block w-full text-sm text-slate-700 file:mr-4 file:cursor-pointer file:rounded-xl file:border-0 file:bg-blue-600 file:px-4 file:py-2.5 file:text-xs file:font-semibold file:text-white file:shadow-xs hover:file:bg-blue-700 disabled:file:cursor-not-allowed disabled:file:opacity-60 transition"
           onChange={async (e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
@@ -139,11 +174,11 @@ function FirebaseForm({
             }
           }}
         />
-        <p className="mt-2 text-caption text-fg-muted">
+        <p className="mt-2 text-xs text-slate-500">
           Firebase → Project settings → Service accounts → Generate new private key. Tối đa 64 KB.
         </p>
       </div>
-      {reading ? <p role="status">Đang đọc file…</p> : null}
+      {reading ? <p role="status" className="text-xs text-blue-600 font-medium">Đang đọc file…</p> : null}
       {importError ? <Alert tone="danger">{importError}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
@@ -168,23 +203,24 @@ function FirebaseForm({
           }
         />
       </div>
-      <p className="text-caption text-fg-muted">
+      <p className="text-xs text-slate-500">
         Khóa riêng được mã hóa trên Backend và không hiển thị lại trên Web. Chọn JSON mới để thay
         khóa.
       </p>
       <fieldset disabled={busy || !writable} className="space-y-2">
-        <legend className="text-body font-medium">Gửi thông báo Android</legend>
+        <legend className="text-xs font-semibold text-slate-700">Gửi thông báo Android</legend>
         <div className="flex gap-6">
           {[
             { value: true, label: 'Bật' },
             { value: false, label: 'Tắt' },
           ].map((option) => (
-            <label key={option.label} className="flex items-center gap-2 text-body">
+            <label key={option.label} className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
               <input
                 type="radio"
                 name="firebase-enabled"
                 aria-label={`${option.label} gửi thông báo Android`}
                 checked={enabled === option.value}
+                className="h-4 w-4 text-blue-600 focus:ring-blue-500 accent-blue-600 cursor-pointer"
                 onChange={() => {
                   setEnabled(option.value);
                   onChange();

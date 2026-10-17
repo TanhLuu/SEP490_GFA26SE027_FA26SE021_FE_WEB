@@ -9,6 +9,7 @@ import {
   DataTable,
   DetailList,
   ErrorBlock,
+  Icon,
   LoadingBlock,
   PageHeader,
   Pagination,
@@ -86,7 +87,7 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
   );
   const subscriptions = useAsyncResource(loader);
   return (
-    <Panel title="Các kỳ đăng ký" flush>
+    <Panel title="Các kỳ đăng ký gói" flush>
       {subscriptions.status === 'error' && !subscriptions.data ? (
         <ErrorBlock
           error={subscriptions.error}
@@ -96,7 +97,7 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
       ) : !subscriptions.data ? (
         <LoadingBlock rows={2} />
       ) : subscriptions.data.items.length === 0 ? (
-        <p className="px-5 py-4 text-body text-fg-secondary">Chưa có kỳ đăng ký.</p>
+        <p className="px-5 py-6 text-sm text-fg-secondary">Chưa có kỳ đăng ký nào.</p>
       ) : (
         <>
           <DataTable<Subscription>
@@ -105,15 +106,15 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
             rowKey={(row) => row.subscriptionId}
             columns={[
               {
-                header: 'Kỳ',
+                header: 'Kỳ đăng ký',
                 cell: (row) => (
-                  <div>
-                    <p className="font-medium">
+                  <div className="py-1">
+                    <p className="font-semibold text-fg">
                       {formatDate(row.startsAt)} – {formatDate(row.endsAt)}
                     </p>
-                    <p className="text-caption text-fg-secondary">
-                      {subscriptionOperationLabel(row.operation)} · v{row.planVersion.versionNo} ·{' '}
-                      {formatMoney(row.planVersion.priceAmount)} /{' '}
+                    <p className="text-xs text-fg-secondary mt-0.5">
+                      {subscriptionOperationLabel(row.operation)} · Phiên bản v{row.planVersion.versionNo} ·{' '}
+                      <span className="font-medium text-fg">{formatMoney(row.planVersion.priceAmount)}</span> /{' '}
                       {billingPeriodLabel(row.planVersion.billingPeriod).toLowerCase()}
                     </p>
                   </div>
@@ -125,7 +126,7 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
                   <div className="flex flex-col gap-1">
                     <StatusBadge {...subscriptionStatus(row.status)} />
                     {row.cancelAtPeriodEnd ? (
-                      <span className="text-caption text-fg-secondary">Hủy khi hết kỳ</span>
+                      <span className="text-xs text-amber-600 font-medium">Hủy khi hết kỳ</span>
                     ) : null}
                   </div>
                 ),
@@ -133,17 +134,23 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
               {
                 header: 'Thanh toán',
                 hideOnMobile: true,
-                cell: (row) => (row.paymentVerified ? 'Đã xác nhận' : 'Chưa xác nhận'),
+                cell: (row) => (
+                  <span className={row.paymentVerified ? 'text-xs font-semibold text-emerald-600' : 'text-xs text-fg-muted'}>
+                    {row.paymentVerified ? '✓ Đã xác nhận' : 'Chưa xác nhận'}
+                  </span>
+                ),
               },
             ]}
           />
           {subscriptions.data.totalPages > 1 ? (
-            <Pagination
-              page={subscriptions.data.page}
-              totalPages={subscriptions.data.totalPages}
-              totalCount={subscriptions.data.totalCount}
-              onPageChange={setPage}
-            />
+            <div className="border-t border-border px-4 py-3">
+              <Pagination
+                page={subscriptions.data.page}
+                totalPages={subscriptions.data.totalPages}
+                totalCount={subscriptions.data.totalCount}
+                onPageChange={setPage}
+              />
+            </div>
           ) : null}
         </>
       )}
@@ -175,7 +182,7 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
       ) : !invoices.data ? (
         <LoadingBlock rows={2} />
       ) : invoices.data.items.length === 0 ? (
-        <p className="px-5 py-4 text-body text-fg-secondary">Chưa có hóa đơn phí nền tảng.</p>
+        <p className="px-5 py-6 text-sm text-fg-secondary">Chưa có hóa đơn phí nền tảng nào.</p>
       ) : (
         <DataTable<BillingInvoice>
           caption="Hóa đơn phí nền tảng"
@@ -186,7 +193,7 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
               header: 'Số hóa đơn',
               cell: (row) => (
                 <Link
-                  className="text-primary underline"
+                  className="font-semibold text-primary hover:underline"
                   to={`/admin/finance/invoices/${row.invoiceId}`}
                 >
                   {row.invoiceNumber}
@@ -196,16 +203,31 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
             {
               header: 'Tổng tiền',
               align: 'right',
-              cell: (row) => formatMoney(row.totalAmount),
+              cell: (row) => (
+                <span className="font-semibold text-fg">{formatMoney(row.totalAmount)}</span>
+              ),
             },
             {
               header: 'Đã thu',
               align: 'right',
               hideOnMobile: true,
-              cell: (row) => formatMoney(row.paidAmount),
+              cell: (row) => (
+                <span className={row.paidAmount > 0 ? 'text-emerald-600 font-medium' : 'text-fg-muted'}>
+                  {formatMoney(row.paidAmount)}
+                </span>
+              ),
             },
-            { header: 'Hạn', hideOnMobile: true, cell: (row) => formatDate(row.dueAt) ?? '—' },
-            { header: 'Trạng thái', cell: (row) => <StatusBadge {...invoiceStatus(row.status)} /> },
+            {
+              header: 'Hạn thanh toán',
+              hideOnMobile: true,
+              cell: (row) => (
+                <span className="text-sm text-fg-secondary">{formatDate(row.dueAt) ?? '—'}</span>
+              ),
+            },
+            {
+              header: 'Trạng thái',
+              cell: (row) => <StatusBadge {...invoiceStatus(row.status)} />,
+            },
           ]}
         />
       )}
@@ -223,6 +245,7 @@ export function TenantDetailPage() {
   const tenant = useAsyncResource(loader);
   const action = useResourceAction(tenant.reload);
   const [pending, setPending] = useState<LifecycleAction | 'provision' | null>(null);
+  const [activeTab, setActiveTab] = useState<'overview' | 'billing' | 'history'>('overview');
 
   const data = tenant.data;
 
@@ -258,7 +281,7 @@ export function TenantDetailPage() {
 
   if (tenant.status === 'error' && !data) {
     return (
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="mx-auto w-full max-w-7xl">
         <Panel flush>
           <ErrorBlock
             error={tenant.error}
@@ -271,7 +294,7 @@ export function TenantDetailPage() {
   }
   if (!data) {
     return (
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="mx-auto w-full max-w-7xl">
         <Panel flush>
           <LoadingBlock />
         </Panel>
@@ -296,14 +319,21 @@ export function TenantDetailPage() {
   const lifecycleCopy = pending && pending !== 'provision' ? LIFECYCLE[pending] : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-12">
       <PageHeader
         title={data.legalName}
-        meta={<StatusBadge {...tenantStatus(data.status)} />}
-        description={<span className="font-mono">{data.tenantCode}</span>}
+        meta={
+          <div className="flex items-center gap-2">
+            <StatusBadge {...tenantStatus(data.status)} />
+            <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-subtle text-fg-secondary">
+              {data.tenantCode}
+            </span>
+          </div>
+        }
+        description={data.profile?.displayName ?? 'Chi tiết thông tin, trang cổng hiệp hội và kỳ đăng ký gói.'}
         breadcrumbs={[{ label: 'Hiệp hội', to: platformPaths.tenants }, { label: data.legalName }]}
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             {data.status === 'ACTIVE' || data.status === 'SUSPENDED' ? (
               <ConfirmOperation
                 title={data.status === 'ACTIVE' ? 'Tạm đình chỉ hiệp hội' : 'Khôi phục hoạt động'}
@@ -339,7 +369,9 @@ export function TenantDetailPage() {
               />
             ) : null}
             {data.status === 'PROVISIONING' ? (
-              <Button onClick={() => open('provision')}>Hoàn tất khởi tạo</Button>
+              <Button variant="primary" onClick={() => open('provision')}>
+                Hoàn tất khởi tạo
+              </Button>
             ) : null}
             {actions.map((item) => (
               <Button
@@ -350,10 +382,12 @@ export function TenantDetailPage() {
                 {LIFECYCLE[item].label}
               </Button>
             ))}
-          </>
+          </div>
         }
       />
+
       <ActionFeedbackAlert feedback={action.feedback} />
+
       {data.status === 'PENDING' ? (
         <Alert tone="info">
           Hiệp hội đã được tạo. Quản trị hiệp hội cần chọn gói và thanh toán kỳ đầu để hệ thống hoàn
@@ -367,30 +401,122 @@ export function TenantDetailPage() {
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Panel title="Tổng quan">
-            <DetailList
-              items={[
-                { label: 'Tên hiển thị', value: data.profile?.displayName },
-                { label: 'Email liên hệ', value: data.profile?.contactEmail },
-                { label: 'Khởi tạo lúc', value: formatDateTime(data.provisionedAt) },
-                { label: 'Kích hoạt lúc', value: formatDateTime(data.activatedAt) },
-                { label: 'Đóng lúc', value: formatDateTime(data.closedAt) },
-              ]}
-            />
-          </Panel>
-          <TenantSitePanel tenantId={tenantId} />
-          <SubscriptionsPanel tenantId={tenantId} />
-          <PlatformInvoicesPanel tenantId={tenantId} />
+      {/* Overview Stats Quick Cards */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs text-fg-muted font-medium">Email liên hệ</p>
+          <p className="mt-1 text-sm font-semibold text-fg truncate">
+            {data.profile?.contactEmail || 'Chưa cập nhật'}
+          </p>
         </div>
-        <Panel title="Lịch sử trạng thái">
-          {history.length === 0 ? (
-            <p className="text-body text-fg-secondary">Chưa có thay đổi trạng thái.</p>
-          ) : (
-            <Timeline label="Lịch sử trạng thái" entries={history} />
-          )}
-        </Panel>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs text-fg-muted font-medium">Khởi tạo lúc</p>
+          <p className="mt-1 text-sm font-semibold text-fg">
+            {data.provisionedAt ? formatDateTime(data.provisionedAt) : 'Chưa khởi tạo'}
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs text-fg-muted font-medium">Kích hoạt lúc</p>
+          <p className="mt-1 text-sm font-semibold text-fg">
+            {data.activatedAt ? formatDateTime(data.activatedAt) : 'Chưa kích hoạt'}
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs text-fg-muted font-medium">Trạng thái đóng</p>
+          <p className="mt-1 text-sm font-semibold text-fg">
+            {data.closedAt ? formatDateTime(data.closedAt) : 'Đang hoạt động'}
+          </p>
+        </div>
+      </div>
+
+      {/* Tab Navigation */}
+      <div className="flex border-b border-border gap-2" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'overview'}
+          onClick={() => setActiveTab('overview')}
+          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+            activeTab === 'overview'
+              ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+              : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+          }`}
+        >
+          <Icon name="association" className="h-4 w-4" />
+          <span>Tổng quan & Cổng kết nối</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'billing'}
+          onClick={() => setActiveTab('billing')}
+          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+            activeTab === 'billing'
+              ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+              : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+          }`}
+        >
+          <Icon name="payments" className="h-4 w-4" />
+          <span>Gói dịch vụ & Hóa đơn</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'history'}
+          onClick={() => setActiveTab('history')}
+          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+            activeTab === 'history'
+              ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+              : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+          }`}
+        >
+          <Icon name="compass" className="h-4 w-4" />
+          <span>Lịch sử trạng thái</span>
+          {history.length > 0 ? (
+            <span className="rounded-full bg-subtle px-2 py-0.5 text-xs text-fg font-medium">
+              {history.length}
+            </span>
+          ) : null}
+        </button>
+      </div>
+
+      {/* Tab Content */}
+      <div role="tabpanel">
+        {activeTab === 'overview' && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Panel title="Thông tin hiệp hội">
+              <DetailList
+                items={[
+                  { label: 'Tên pháp lý', value: data.legalName },
+                  { label: 'Tên hiển thị', value: data.profile?.displayName },
+                  { label: 'Mã hiệp hội', value: data.tenantCode },
+                  { label: 'Email liên hệ', value: data.profile?.contactEmail },
+                  { label: 'Ngày tạo hệ thống', value: formatDateTime(data.createdAt) },
+                ]}
+              />
+            </Panel>
+            <TenantSitePanel tenantId={tenantId} />
+          </div>
+        )}
+
+        {activeTab === 'billing' && (
+          <div className="flex flex-col gap-6">
+            <SubscriptionsPanel tenantId={tenantId} />
+            <PlatformInvoicesPanel tenantId={tenantId} />
+          </div>
+        )}
+
+        {activeTab === 'history' && (
+          <Panel title="Lịch sử thay đổi trạng thái">
+            {history.length === 0 ? (
+              <p className="p-4 text-sm text-fg-secondary">Chưa có thay đổi trạng thái nào.</p>
+            ) : (
+              <div className="p-4">
+                <Timeline label="Lịch sử trạng thái" entries={history} />
+              </div>
+            )}
+          </Panel>
+        )}
       </div>
 
       <ConfirmDialog

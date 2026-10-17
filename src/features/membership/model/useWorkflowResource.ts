@@ -2,6 +2,8 @@ import { useResource } from '@/shared/hooks/useResource';
 export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>>) {
   const resource = useResource<T>(...args);
   const messages: Record<string, string> = {
+    MEMBERSHIP_APPLICATION_ALREADY_EXISTS: 'Đã có yêu cầu gia nhập. Mở Yêu cầu đã gửi để theo dõi.',
+    MEMBERSHIP_ALREADY_EXISTS: 'Doanh nghiệp đã tham gia hiệp hội. Xem gói hiện tại để tiếp tục.',
     MEMBERSHIP_PAYMENT_IN_PROGRESS:
       'Còn khoản mua gói đang xử lý. Hoàn tất hoặc hủy thanh toán rồi tải lại trước khi thay đổi hội viên.',
     INVALID_MEMBERSHIP_TRANSITION:

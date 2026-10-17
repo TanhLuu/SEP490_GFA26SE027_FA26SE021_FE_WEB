@@ -80,9 +80,9 @@ function ProviderModal({
         role="dialog"
         aria-modal="true"
         aria-label={isEdit ? 'Sửa cấu hình' : 'Thêm cấu hình'}
-        className="relative w-full max-w-2xl rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="relative w-full max-w-2xl rounded-2xl border border-slate-200/90 bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
-        <div className="flex items-center justify-between border-b border-border bg-subtle/50 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Icon name="platform" className="h-5 w-5" />
@@ -105,7 +105,7 @@ function ProviderModal({
             disabled={busy}
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="rounded-lg p-1.5 text-fg-muted hover:bg-subtle hover:text-fg transition-colors"
+            className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
           >
             <span className="text-xl font-bold leading-none">&times;</span>
           </button>
@@ -237,9 +237,9 @@ function ModelModal({
         role="dialog"
         aria-modal="true"
         aria-label={isEdit ? 'Sửa cấu hình' : 'Thêm cấu hình'}
-        className="relative w-full max-w-2xl rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="relative w-full max-w-2xl rounded-2xl border border-slate-200/90 bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
-        <div className="flex items-center justify-between border-b border-border bg-subtle/50 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Icon name="ai" className="h-5 w-5" />
@@ -260,7 +260,7 @@ function ModelModal({
             disabled={busy}
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="rounded-lg p-1.5 text-fg-muted hover:bg-subtle hover:text-fg transition-colors"
+            className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
           >
             <span className="text-xl font-bold leading-none">&times;</span>
           </button>

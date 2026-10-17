@@ -66,8 +66,11 @@ export const eventApi = {
     ),
 
   // Participant surface (BUSINESS_OWNER with an IAM-confirmed Company).
-  available: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<EventSummary>>(tenantId, '/events/available', signal, query),
+  available: (
+    tenantId: string,
+    query: PageQuery & { view?: 'upcoming' | 'registered' | 'past' },
+    signal?: AbortSignal,
+  ) => read<CommunityPage<EventSummary>>(tenantId, '/events/available', signal, query),
   register: (tenantId: string, eventId: string, signal?: AbortSignal) =>
     write<EventRegistrationDto>(
       tenantId,

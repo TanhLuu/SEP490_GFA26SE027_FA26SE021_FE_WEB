@@ -17,14 +17,22 @@ import { Alert } from '@/shared/ui';
 import { NamedRecordForm as RecordForm } from '@/features/directory/components/NamedRecordForm';
 import { RecordPanel, ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 import { EntitySearchPicker } from '../components/EntitySearchPicker';
+import {
+  membershipStatus,
+  membershipNextStep,
+  relationshipLabel,
+  type AssociationRelationship,
+} from '../model/businessMembershipPresentation';
+import { useResource as useReadResource } from '@/shared/hooks/useResource';
+import { buttonClassName } from '@/shared/ui';
 import { ASSOCIATION_DIRECTORY_API, ownerPath } from '../model/membershipContracts';
 
 /** `/business/payments`: membership-fee payments start from the business's own memberships. */
-export function MembershipListPage({ payments = false }: { payments?: boolean }) {
+export function MembershipPaymentsPage() {
   return (
     <div className="w-full max-w-5xl space-y-6">
-      <h1 className="text-h1 font-bold">{payments ? 'Thanh toán phí hội viên' : 'Hội viên'}</h1>
-      <OwnMemberships payments={payments} />
+      <h1 className="text-h1 font-bold">Thanh toán phí hội viên</h1>
+      <OwnMemberships payments />
     </div>
   );
 }
@@ -48,7 +56,7 @@ export function OwnMemberships({ payments = false }: { payments?: boolean }) {
               <RecordPanel key={id} title={<EntityName kind="tenant" id={text(r, 'tenantId')} />}>
                 <AssociationAvailabilityNotice tenantId={text(r, 'tenantId')} />
                 <RecordFacts
-                  value={r}
+                  value={{ ...r, status: membershipStatus[text(r, 'status')] ?? text(r, 'status') }}
                   fields={{
                     tenantId: 'Hiệp hội',
                     status: 'Trạng thái',
@@ -61,14 +69,18 @@ export function OwnMemberships({ payments = false }: { payments?: boolean }) {
                   className="text-primary underline"
                   to={`/business/${payments ? 'payments/membership' : 'memberships'}/${id}`}
                 >
-                  Chi tiết
+                  {payments
+                    ? 'Xem thanh toán'
+                    : (membershipNextStep[text(r, 'status')] ?? 'Xem chi tiết')}
                 </Link>
               </RecordPanel>
             );
           })
         : null}
       {resource.data && rows(resource.data.items).length === 0 ? (
-        <Alert>Chưa có hội viên.</Alert>
+        <Alert>
+          Doanh nghiệp chưa tham gia hiệp hội nào. Chọn “Tìm hiệp hội để tham gia” để bắt đầu.
+        </Alert>
       ) : null}
       {resource.data ? (
         <PageControls
@@ -86,6 +98,9 @@ export function ApplicationCreatePage() {
   const { accessContext } = useAuth();
   const companyId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
   const navigate = useNavigate();
+  const relationships = useReadResource<AssociationRelationship[]>(
+    companyId ? `${ownerPath(companyId)}/association-relationships` : null,
+  );
   const [tenant, setTenant] = useState('');
   const [options, setOptions] = useState<Row>();
   const [error, setError] = useState<ReturnType<typeof normalizeError>>();
@@ -120,7 +135,11 @@ export function ApplicationCreatePage() {
   }, [portal, tenant, companyId, lookup]);
   return (
     <div className="w-full max-w-4xl space-y-6">
-      <h1 className="text-h1 font-bold">Đăng ký hội viên</h1>
+      <h1 className="text-h1 font-bold">Tìm hiệp hội để tham gia</h1>
+      <p className="text-fg-secondary">
+        Chọn hiệp hội phù hợp. Hồ sơ doanh nghiệp đã được duyệt sẽ được dùng để xin gia nhập.
+      </p>
+      <ResourceFeedback {...relationships} />
       <ResourceFeedback
         loading={lookup.pending}
         busy={create.pending}
@@ -135,11 +154,17 @@ export function ApplicationCreatePage() {
           disabled={lookup.pending || create.pending || uncertain}
           hint="Chỉ hiển thị hiệp hội đang hoạt động."
           emptyMessage="Không tìm thấy hiệp hội đang hoạt động phù hợp."
-          toOption={(r) => ({
-            id: text(r, 'tenantId'),
-            title: text(r, 'displayName'),
-            subtitle: text(r, 'shortName') || undefined,
-          })}
+          toOption={(r) => {
+            const relation = relationships.data?.find(
+              (item) => item.tenantId === text(r, 'tenantId'),
+            );
+            return {
+              id: text(r, 'tenantId'),
+              title: text(r, 'displayName'),
+              subtitle: relationshipLabel(relation) ?? (text(r, 'shortName') || undefined),
+              disabled: !!relation,
+            };
+          }}
           selectedId={tenant}
           onSelect={async (option) => {
             if (lookup.pending || create.pending || uncertain) return;
@@ -155,10 +180,17 @@ export function ApplicationCreatePage() {
       </RecordPanel>
       {uncertain ? (
         <Alert tone="warning">
-          Chưa xác nhận được hồ sơ đã tạo. Kiểm tra với hiệp hội trước khi tạo thêm.
+          Chưa xác nhận được hồ sơ đã tạo. Mở tab Yêu cầu đã gửi để kiểm tra trước khi tạo thêm.
         </Alert>
       ) : null}
-      {options ? (
+      {relationships.data?.some((r) => r.tenantId === tenant) ? (
+        <Alert>
+          Hiệp hội này đã có trong danh sách của bạn.{' '}
+          <Link className={buttonClassName('outline')} to="/business/memberships">
+            Xem hiệp hội và yêu cầu
+          </Link>
+        </Alert>
+      ) : options ? (
         <TenantColorScope tenantId={tenant}>
           <div className="space-y-6">
             <Alert>
@@ -181,7 +213,7 @@ export function ApplicationCreatePage() {
               <RecordForm
                 fields={[]}
                 busy={create.pending || uncertain}
-                label="Tạo yêu cầu"
+                label="Tạo bản nháp để xem và gửi"
                 onSave={async () => {
                   const result = await create.run();
                   if (result.status === 'success')
@@ -190,7 +222,16 @@ export function ApplicationCreatePage() {
                     );
                   else if (result.status === 'error') {
                     const e = normalizeError(result.error);
-                    setError(e);
+                    setError({
+                      ...e,
+                      message:
+                        e.code === 'MEMBERSHIP_APPLICATION_ALREADY_EXISTS'
+                          ? 'Đã có yêu cầu gia nhập. Mở Yêu cầu đã gửi để theo dõi.'
+                          : e.code === 'MEMBERSHIP_ALREADY_EXISTS'
+                            ? 'Doanh nghiệp đã tham gia hiệp hội này. Mở Hiệp hội & gói để xem gói hiện tại.'
+                            : e.message,
+                    });
+                    if (e.category === 'conflict') relationships.reload();
                     setUncertain(e.category === 'network' || e.category === 'server');
                   }
                 }}

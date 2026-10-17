@@ -13,7 +13,7 @@ import {
   DataTable,
   EmptyBlock,
   FormDialog,
-  PageHeader,
+  ConfirmDialog,
   SelectField,
   StatusBadge,
   TextField,
@@ -72,24 +72,13 @@ const ERRORS: Record<string, string> = {
   INVALID_INVITATION_EXPIRY: 'Hạn phản hồi phải sau thời điểm hiện tại.',
   INVITATION_EXPIRED: 'Lời mời đã hết hạn.',
   INVITATION_NOT_FOUND: 'Không tìm thấy lời mời.',
+  MEMBERSHIP_APPLICATION_ALREADY_EXISTS:
+    'Đã có yêu cầu gia nhập. Mở tab Yêu cầu đã gửi để theo dõi.',
   MEMBERSHIP_ALREADY_EXISTS: 'Doanh nghiệp đã là hội viên của hiệp hội.',
 };
 const errorText = (error: AppError | undefined) =>
   error ? (ERRORS[error.code ?? ''] ?? error.message) : undefined;
 const CYCLE: Record<string, string> = { MONTHLY: 'tháng', YEARLY: 'năm' };
-
-/** `/business/membership-invitations`: invitations the business received from associations. */
-export function InvitationsPage() {
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader
-        title="Lời mời hội viên"
-        description="Lời mời gia nhập từ các hiệp hội. Chấp nhận sẽ tạo hồ sơ gia nhập để bạn hoàn tất."
-      />
-      <InvitationsPanel association={false} />
-    </div>
-  );
-}
 
 /** Invitation list: the association invites ACTIVE companies (dialog controlled by the caller); the business accepts or declines. */
 export function InvitationsPanel({
@@ -107,6 +96,7 @@ export function InvitationsPanel({
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState<string>();
+  const [accepting, setAccepting] = useState<string | null>(null);
   const base = scopeId
     ? `${association ? associationPath(scopeId) : ownerPath(scopeId)}/membership-invitations`
     : null;
@@ -177,7 +167,7 @@ export function InvitationsPanel({
           <div className="flex flex-wrap justify-end gap-2">
             <Button
               disabled={!list.writable}
-              onClick={() => void respond(r.invitation.invitationId, 'accept')}
+              onClick={() => setAccepting(r.invitation.invitationId)}
             >
               Chấp nhận lời mời và gửi yêu cầu gia nhập
             </Button>
@@ -193,6 +183,22 @@ export function InvitationsPanel({
 
   return (
     <div className="flex flex-col gap-6">
+      <ConfirmDialog
+        open={accepting !== null}
+        title="Chấp nhận lời mời và gửi yêu cầu gia nhập"
+        description="Hệ thống sẽ gửi hồ sơ doanh nghiệp đã được Super Admin duyệt tới hiệp hội. Bạn chỉ chọn gói và thanh toán sau khi hiệp hội chấp nhận."
+        confirmLabel="Chấp nhận và gửi yêu cầu"
+        confirmDisabled={!list.writable}
+        busy={list.busy}
+        onCancel={() => setAccepting(null)}
+        onConfirm={() => {
+          if (accepting) {
+            const id = accepting;
+            setAccepting(null);
+            void respond(id, 'accept');
+          }
+        }}
+      />
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {list.error ? <Alert tone="danger">{errorText(list.error)}</Alert> : null}
       <div className="flex flex-wrap items-end justify-between gap-3">

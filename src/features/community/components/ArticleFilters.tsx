@@ -21,8 +21,8 @@ export function ArticleFilters({
         onApply({
           search: search.trim() || undefined,
           categoryId: category || undefined,
-          publishedFrom: from ? `${from}T00:00:00Z` : undefined,
-          publishedTo: to ? `${to}T23:59:59.999Z` : undefined,
+          publishedFrom: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
+          publishedTo: to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
         });
       }}
     >
@@ -39,20 +39,25 @@ export function ArticleFilters({
         options={categories.map((c) => ({ value: c.categoryId, label: c.name }))}
         onChange={(e) => setCategory(e.target.value)}
       />
-      <TextField
-        label="Đăng từ ngày (UTC)"
-        type="date"
-        value={from}
-        max={to || undefined}
-        onChange={(e) => setFrom(e.target.value)}
-      />
-      <TextField
-        label="Đến ngày (UTC)"
-        type="date"
-        value={to}
-        min={from || undefined}
-        onChange={(e) => setTo(e.target.value)}
-      />
+      <details className="w-full">
+        <summary className="cursor-pointer text-body text-fg-secondary">Lọc theo ngày đăng</summary>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <TextField
+            label="Đăng từ ngày"
+            type="date"
+            value={from}
+            max={to || undefined}
+            onChange={(e) => setFrom(e.target.value)}
+          />
+          <TextField
+            label="Đến ngày"
+            type="date"
+            value={to}
+            min={from || undefined}
+            onChange={(e) => setTo(e.target.value)}
+          />
+        </div>
+      </details>
       <Button type="submit">Tìm</Button>
       <Button
         variant="ghost"

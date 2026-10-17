@@ -86,6 +86,9 @@ export interface EventDto {
 }
 
 export interface EventSummary {
+  venueName?: string | null;
+  addressText?: string | null;
+  registrationStatus?: RegistrationStatus | null;
   eventId: string;
   title: string;
   visibility: EventVisibility;

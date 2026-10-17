@@ -10,12 +10,14 @@ export function IndustryPicker({
   onChange,
   admin = false,
   excludeId,
+  excludeIds = [],
   disabled = false,
 }: {
   value?: { industryId: string; name: string };
   onChange: (industry: { industryId: string; name: string } | undefined) => void;
   admin?: boolean;
   excludeId?: string;
+  excludeIds?: string[];
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -66,7 +68,12 @@ export function IndustryPicker({
           <ResourceFeedback {...resource} />
           <ul className="my-4 space-y-2">
             {items
-              .filter((x) => x.industryId !== excludeId && x.status === 'ACTIVE')
+              .filter(
+                (x) =>
+                  x.industryId !== excludeId &&
+                  !excludeIds.includes(text(x, 'industryId')) &&
+                  x.status === 'ACTIVE',
+              )
               .map((item) => (
                 <li key={text(item, 'industryId')}>
                   <Button

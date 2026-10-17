@@ -95,6 +95,7 @@ export interface ArticleResponse {
 }
 
 export interface ArticleSummary {
+  coverObjectKey?: string | null;
   articleId: string;
   tenantId: string;
   categoryId: string | null;
@@ -195,6 +196,7 @@ export interface SurveyDto {
 }
 
 export interface SurveySummary {
+  questionCount?: number;
   alreadySubmitted?: boolean;
   surveyId: string;
   tenantId: string;
@@ -331,6 +333,7 @@ export interface VotingDto {
 }
 
 export interface VotingSummary {
+  hasVoted?: boolean;
   votingSessionId: string;
   title: string;
   status: VotingStatus;
@@ -339,6 +342,10 @@ export interface VotingSummary {
 }
 
 export interface VotingParticipationDto {
+  description?: string | null;
+  decisionRule?: DecisionRule | null;
+  thresholdPercent?: number | null;
+  minimumTurnoutPercent?: number | null;
   votingSessionId: string;
   title: string;
   status: VotingStatus;

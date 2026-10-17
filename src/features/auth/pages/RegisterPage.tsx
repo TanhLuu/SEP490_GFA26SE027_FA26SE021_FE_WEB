@@ -7,6 +7,7 @@ import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
 import { PasswordRequirements } from '../components/PasswordRequirements';
+import { ResendVerificationForm } from '../components/ResendVerificationForm';
 import { fieldForErrorCode, getAuthErrorMessage, toAuthError } from '../model/authErrorMessages';
 import type { RegisterRequestDto } from '../model/types';
 import {
@@ -101,16 +102,10 @@ export function RegisterPage() {
       <AuthCard title="Kiểm tra email của bạn">
         <div className="flex flex-col gap-4">
           <Alert tone="success" title="Tài khoản đã được tạo">
-            Chúng tôi đã gửi hướng dẫn xác thực tới <strong>{registeredEmail}</strong>. Vui lòng xác
-            thực email trước khi đăng nhập.
+            Kiểm tra email <strong>{registeredEmail}</strong> và bấm liên kết để xác thực tài khoản
+            trước khi đăng nhập.
           </Alert>
-          <Link
-            to={authPaths.verifyEmail}
-            state={{ email: registeredEmail }}
-            className={TEXT_LINK_CLASS}
-          >
-            Tôi đã có mã xác thực
-          </Link>
+          <ResendVerificationForm initialEmail={registeredEmail} editable={false} />
           <Link
             to={authPaths.login}
             state={{ email: registeredEmail, notice: 'registered' }}

@@ -30,7 +30,7 @@ export function DocumentPreview({
   );
   const resource = useAsyncResource(load);
   return (
-    <FormDialog open title={name} onClose={onClose}>
+    <FormDialog open title={name} size="xl" onClose={onClose}>
       {resource.status === 'loading' ? <p role="status">Đang mở hồ sơ…</p> : null}
       {resource.status === 'error' ? (
         <Alert tone="danger">

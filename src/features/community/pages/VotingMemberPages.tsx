@@ -1,12 +1,13 @@
+import { VotingCard, ParticipationFilters } from '../components/ParticipationCards';
+import { useCommunityClock } from '../model/useCommunityClock';
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { normalizeError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
   Alert,
   Button,
-  buttonClassName,
   ConfirmDialog,
   PageHeader,
   Panel,
@@ -19,7 +20,7 @@ import { PagedList, ResourceView, When } from '../components/CommunityUi';
 import { VotingResultsView } from '../components/VotingResultsView';
 import { communityErrorMessage, type CommunityErrorCopy } from '../model/communityErrors';
 import type { VotingParticipationDto } from '../model/contracts';
-import { votingStatus } from '../model/labels';
+import { DECISION_RULE_LABELS, votingStatus } from '../model/labels';
 import { useBusinessCommunity } from '../model/scopeContext';
 
 /** 403 covers both "Platform VOTING disabled" and "Company not in the eligibility snapshot". */
@@ -32,13 +33,17 @@ const BALLOT_ERRORS: CommunityErrorCopy = {
     'Không thể xác nhận tư cách biểu quyết lúc này vì dịch vụ liên quan đang gián đoạn. Phiếu của bạn chưa được ghi nhận — vui lòng thử lại sau.',
 };
 
-/** `/business/community/voting`: OPEN sessions whose snapshot includes the Company's membership. */
+/** Snapshot-scoped pending votes, voted sessions and completed history; server-paged. */
 export function AvailableVotingPage() {
   const { current } = useBusinessCommunity();
   const [page, setPage] = useState(1);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('view');
+  const view = requested === 'voted' || requested === 'closed' ? requested : 'pending';
   const loader = useCallback(
-    (signal: AbortSignal) => votingApi.available(current.tenantId, { page, pageSize: 20 }, signal),
-    [current.tenantId, page],
+    (signal: AbortSignal) =>
+      votingApi.available(current.tenantId, { page, pageSize: 12, view }, signal),
+    [current.tenantId, page, view],
   );
   const sessions = useAsyncResource(loader);
   const unavailable = sessions.status === 'error' && sessions.error.category === 'forbidden';
@@ -51,6 +56,19 @@ export function AvailableVotingPage() {
           { label: 'Cộng đồng', to: communityMemberPaths.home },
           { label: 'Biểu quyết' },
         ]}
+      />
+      <ParticipationFilters
+        label="Lọc biểu quyết"
+        value={view}
+        items={[
+          { value: 'pending', label: 'Cần bỏ phiếu' },
+          { value: 'voted', label: 'Đã tham gia' },
+          { value: 'closed', label: 'Đã kết thúc' },
+        ]}
+        onChange={(value) => {
+          setPage(1);
+          setParams({ view: value });
+        }}
       />
       {unavailable ? (
         <StatusPanel
@@ -74,30 +92,11 @@ export function AvailableVotingPage() {
                 }}
               >
                 {(items) => (
-                  <ul className="divide-y divide-border">
+                  <div className="grid gap-4 p-5 md:grid-cols-2">
                     {items.map((session) => (
-                      <li
-                        key={session.votingSessionId}
-                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-body-lg font-semibold text-fg">{session.title}</p>
-                          <StatusBadge {...votingStatus(session.status)} />
-                          <p className="text-caption text-fg-secondary">
-                            Đóng lúc <When value={session.closesAt} />
-                          </p>
-                        </div>
-                        <Link
-                          className={buttonClassName('primary')}
-                          to={communityMemberPaths.votingSession(session.votingSessionId)}
-                        >
-                          {session.status === 'OPEN' && Date.parse(session.closesAt) > Date.now()
-                            ? 'Xem và bỏ phiếu'
-                            : 'Xem phiên'}
-                        </Link>
-                      </li>
+                      <VotingCard key={session.votingSessionId} session={session} />
                     ))}
-                  </ul>
+                  </div>
                 )}
               </PagedList>
             )}
@@ -153,7 +152,7 @@ function Ballot({
   const cast = useSubmitAction((signal) =>
     votingApi.cast(tenantId, participation.votingSessionId, choice, signal),
   );
-  const [now] = useState(() => Date.now());
+  const now = useCommunityClock();
   const inWindow =
     participation.status === 'OPEN' &&
     Date.parse(participation.opensAt) <= now &&
@@ -211,6 +210,24 @@ function Ballot({
             : 'Phiên không còn nhận phiếu.'}
         </Alert>
       ) : null}
+      <Panel title="Thể lệ biểu quyết">
+        {participation.description ? (
+          <p className="whitespace-pre-wrap">{participation.description}</p>
+        ) : null}
+        <p>Mỗi doanh nghiệp một phiếu kín. Sau khi gửi không thể đổi lựa chọn.</p>
+        {participation.decisionRule ? (
+          <p>
+            Quy tắc thông qua: {DECISION_RULE_LABELS[participation.decisionRule]}
+            {participation.thresholdPercent != null ? ` (${participation.thresholdPercent}%)` : ''}.
+          </p>
+        ) : null}
+        {participation.minimumTurnoutPercent != null ? (
+          <p>
+            Tỷ lệ tham gia tối thiểu để công nhận kết quả: {participation.minimumTurnoutPercent}%
+            doanh nghiệp đủ điều kiện.
+          </p>
+        ) : null}
+      </Panel>
       <Panel title="Phương án">
         <fieldset className="flex flex-col gap-2">
           <legend className="sr-only">Chọn một phương án</legend>

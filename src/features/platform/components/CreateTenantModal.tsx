@@ -58,17 +58,16 @@ function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, '
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-2xl"
+        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200/80 px-6 py-4.5 bg-slate-50/50">
           <div>
-            <h2 id={titleId} className="text-h3 font-semibold text-fg">
-              Tạo hiệp hội
+            <h2 id={titleId} className="text-lg font-bold text-slate-900">
+              Tạo hiệp hội mới
             </h2>
-            <p className="mt-1 text-caption text-fg-secondary">
-              Tạo hiệp hội chờ đăng ký gói và gửi mật khẩu tạm cho quản trị hiệp hội. Không chọn gói
-              thay hiệp hội.
+            <p className="mt-1 text-xs text-slate-500">
+              Tạo hiệp hội và cấp tài khoản ban đầu cho Quản trị viên hiệp hội.
             </p>
           </div>
           <button
@@ -76,14 +75,14 @@ function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, '
             onClick={onClose}
             disabled={pending}
             aria-label="Đóng"
-            className="rounded-md p-1.5 text-fg-muted hover:bg-subtle hover:text-fg disabled:cursor-not-allowed"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors disabled:cursor-not-allowed cursor-pointer shrink-0"
           >
             <Icon name="close" className="h-5 w-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="flex-1 overflow-y-auto px-6 py-5 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {error ? (
             <div className="mb-4">
               <Alert tone="danger">{error}</Alert>

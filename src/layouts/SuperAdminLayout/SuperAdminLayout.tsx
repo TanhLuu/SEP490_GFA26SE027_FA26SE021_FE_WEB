@@ -1,5 +1,5 @@
 import { platformPaths } from '@/features/platform';
-import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
+import { SuperAdminShell, type AreaNavGroup } from './SuperAdminShell';
 
 /**
  * SUPER_ADMIN area navigation. Grouping is presentation only: every page is still authorized by its
@@ -82,5 +82,5 @@ const NAVIGATION: readonly AreaNavGroup[] = [
 
 /** SUPER_ADMIN application area (`/admin/*`). */
 export function SuperAdminLayout() {
-  return <ApplicationShell areaLabel="Quản trị nền tảng" navigation={NAVIGATION} />;
+  return <SuperAdminShell areaLabel="Quản trị nền tảng" navigation={NAVIGATION} />;
 }

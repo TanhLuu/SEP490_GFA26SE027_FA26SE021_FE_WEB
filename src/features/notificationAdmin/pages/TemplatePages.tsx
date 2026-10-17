@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { apiRequest } from '@/core/api';
-import { Alert } from '@/shared/ui';
+import { Alert, Button, EmptyBlock, Icon, PageHeader, StatusBadge } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
   DataForm,
@@ -17,38 +17,78 @@ import {
   notificationError,
   type EmailTemplate,
 } from '../model/notificationContracts';
+
 const base = `${NOTIFICATION_ADMIN}/email-templates`;
+
 export function TemplateListPage() {
   const resource = useManagedResource((signal) =>
     apiRequest<EmailTemplate[]>(base, { authenticated: true, signal }),
   );
+  const items = resource.data ?? [];
+
   return (
-    <div className="space-y-5">
-      <h1 className="text-h1 font-bold">Mẫu email</h1>
+    <div className="w-full max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="Mẫu email thông báo"
+        description="Quản trị các mẫu email gửi tự động của hệ thống BizConnect, bao gồm các phiên bản nội dung và biến thay thế (placeholders)."
+      />
+
       <ResourceStatus {...resource} errorMessage={notificationError} />
-      {resource.data?.map((t) => (
-        <Panel key={t.notificationTemplateId} title={t.name}>
-          <Facts
-            values={{ Mã: t.code, 'Trạng thái': t.status, 'Số phiên bản': t.versions.length }}
-          />
-          <Link
-            className="text-primary underline"
-            to={`/admin/notifications/templates/${t.notificationTemplateId}`}
-          >
-            Phiên bản và nội dung
-          </Link>
-        </Panel>
-      ))}
-      {resource.data && !resource.data.length ? (
-        <Alert>Chưa có mẫu EMAIL được backend trả về.</Alert>
+
+      {resource.data && items.length === 0 ? (
+        <EmptyBlock
+          icon="mail"
+          title="Chưa có mẫu email nào"
+          description="Chưa có mẫu email hệ thống nào được trả về từ máy chủ."
+        />
       ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((t) => {
+          const activeVersion = t.versions.find((v) => v.isActive);
+          return (
+            <div
+              key={t.notificationTemplateId}
+              className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-xs hover:border-primary/40 transition-colors"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-subtle border border-border text-fg font-semibold">
+                    {t.code}
+                  </span>
+                  <StatusBadge
+                    label={t.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm dừng'}
+                    tone={t.status === 'ACTIVE' ? 'success' : 'neutral'}
+                  />
+                </div>
+                <h3 className="text-base font-bold text-fg mb-1">{t.name}</h3>
+                <p className="text-xs text-fg-muted">
+                  Phiên bản đang chạy: {activeVersion ? `v${activeVersion.versionNo}` : 'Chưa kích hoạt'} · Tổng số: {t.versions.length} phiên bản
+                </p>
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-border flex justify-end">
+                <Link
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                  to={`/admin/notifications/templates/${t.notificationTemplateId}`}
+                >
+                  <span>Xem phiên bản & nội dung</span>
+                  <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
+
 export function TemplateDetailPage() {
   const { templateId = '' } = useParams();
   return <TemplateDetail key={templateId} id={templateId} />;
 }
+
 function TemplateDetail({ id }: { id: string }) {
   const resource = useManagedResource((signal) =>
     apiRequest<EmailTemplate>(`${base}/${id}`, { authenticated: true, signal }),
@@ -59,12 +99,34 @@ function TemplateDetail({ id }: { id: string }) {
   }>({ subjectTemplate: '', bodyTemplate: '' });
   const [seedKey, setSeedKey] = useState(0);
   const t = resource.data;
+
   return (
-    <div className="space-y-5">
-      <Link className="text-primary underline" to="/admin/notifications/templates">
-        Mẫu email
-      </Link>
-      <h1 className="text-h1 font-bold">Chi tiết mẫu email</h1>
+    <div className="w-full max-w-7xl mx-auto space-y-6">
+      <div className="flex items-center gap-2 text-sm text-fg-muted">
+        <Link
+          className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
+          to="/admin/notifications/templates"
+        >
+          <Icon name="arrowLeft" className="h-4 w-4" />
+          <span>Danh sách mẫu email</span>
+        </Link>
+        <span>/</span>
+        <span className="text-fg font-medium truncate max-w-md">{t?.name ?? 'Chi tiết mẫu email'}</span>
+      </div>
+
+      <PageHeader
+        title={t?.name ?? 'Chi tiết mẫu email'}
+        description={t ? `Mã mẫu: ${t.code} · Trạng thái: ${t.status}` : 'Đang tải thông tin...'}
+        meta={
+          t ? (
+            <StatusBadge
+              label={t.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm dừng'}
+              tone={t.status === 'ACTIVE' ? 'success' : 'neutral'}
+            />
+          ) : undefined
+        }
+      />
+
       <ResourceStatus {...resource} errorMessage={notificationError} />
       {t ? (
         <>
@@ -118,13 +180,12 @@ function TemplateDetail({ id }: { id: string }) {
                   'Tiêu đề': v.subjectTemplate,
                 }}
               />
-              <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md bg-subtle p-4 text-body">
+              <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800">
                 {v.bodyTemplate}
               </pre>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  className="text-primary underline"
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  variant="outline"
                   disabled={!resource.writable}
                   onClick={() => {
                     setSeed({
@@ -135,7 +196,7 @@ function TemplateDetail({ id }: { id: string }) {
                   }}
                 >
                   Dùng nội dung cho phiên bản mới
-                </button>
+                </Button>
                 {!v.isActive && t.status === 'ACTIVE' ? (
                   <ConfirmOperation
                     title={`Kích hoạt phiên bản ${v.versionNo}`}

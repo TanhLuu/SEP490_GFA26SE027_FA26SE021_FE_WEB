@@ -235,7 +235,7 @@ export function AiStatisticsPage() {
         description="Xem mô hình theo gói và hạn mức token của từng hiệp hội."
         flush
         actions={
-          <label className="flex flex-col gap-1 text-caption font-medium text-fg-secondary">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
             Trạng thái hiệp hội
             <select
               value={status}
@@ -243,7 +243,7 @@ export function AiStatisticsPage() {
                 setStatus(event.target.value);
                 setPage(1);
               }}
-              className="min-h-10 rounded-md border border-border bg-surface px-3 text-body text-fg"
+              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
             >
               <option value="">Tất cả trạng thái</option>
               {['PENDING', 'PROVISIONING', 'ACTIVE', 'CLOSING', 'CLOSED'].map((value) => (

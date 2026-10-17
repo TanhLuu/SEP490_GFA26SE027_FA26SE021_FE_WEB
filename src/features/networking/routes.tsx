@@ -48,6 +48,9 @@ export const networkingOwnerRoutes: RouteObject[] = [
   ),
   page('networking/meetings', async () => (await meetings()).MeetingListPage),
   page('networking/meetings/:meetingId', async () => (await meetings()).MeetingDetailPage),
+];
+
+export const networkingCompanyRoutes: RouteObject[] = [
   page(
     'networking/cards',
     async () => (await import('./pages/owner/BusinessCardsPage')).BusinessCardsPage,

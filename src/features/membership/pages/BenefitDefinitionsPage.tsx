@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useMemo, type FormEvent } from 'react';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
 import {
@@ -7,6 +7,7 @@ import {
   ConfirmDialog,
   EmptyBlock,
   ErrorBlock,
+  Icon,
   LoadingBlock,
   PageHeader,
   StatusBadge,
@@ -39,8 +40,22 @@ export function BenefitDefinitionsPage() {
   const [editing, setEditing] = useState<string>();
   const [toggling, setToggling] = useState<AdminBenefitDefinition>();
   const [failure, setFailure] = useState<string>();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+
   const items = list.data ?? [];
   const offered = items.filter((item) => item.status === 'ACTIVE').length;
+  const paused = items.length - offered;
+  const totalUses = items.reduce((acc, cur) => acc + (cur.recordedUses ?? 0), 0);
+
+  const filteredItems = useMemo(() => {
+    return items.filter((item) => {
+      if (statusFilter && item.status !== statusFilter) return false;
+      if (!search.trim()) return true;
+      const q = search.trim().toLowerCase();
+      return item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q);
+    });
+  }, [items, search, statusFilter]);
 
   async function setOffered(item: AdminBenefitDefinition) {
     const result = await list.mutate(
@@ -53,43 +68,121 @@ export function BenefitDefinitionsPage() {
   }
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full max-w-7xl mx-auto flex-col gap-6">
       <PageHeader
         title="Danh mục quyền lợi gói hội viên"
-        description="Những hoạt động hệ thống có thể giới hạn theo gói. Hiệp hội chọn quyền lợi và đặt hạn mức khi tạo gói hội viên."
-        meta={
-          list.data ? (
-            <span className="text-body text-fg-secondary">
-              {items.length} quyền lợi · {offered} đang mở bán
-            </span>
-          ) : undefined
-        }
+        description="Các tính năng và hạn mức kỹ thuật được kiểm soát theo gói hội viên. Hiệp hội lựa chọn quyền lợi và thiết lập giới hạn khi phát hành gói."
       />
+
+      {/* KPI Stats Bar */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Tổng quyền lợi</p>
+          <p className="mt-2 text-2xl font-bold text-fg">
+            {!list.data ? '—' : items.length}
+          </p>
+          <span className="text-xs text-fg-muted">Định nghĩa trong hệ thống</span>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">Đang mở bán</p>
+          <p className="mt-2 text-2xl font-bold text-emerald-600">
+            {!list.data ? '—' : offered}
+          </p>
+          <span className="text-xs text-fg-muted">Hiệp hội có thể gán vào gói</span>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">Tạm ngừng bán</p>
+          <p className="mt-2 text-2xl font-bold text-amber-600">
+            {!list.data ? '—' : paused}
+          </p>
+          <span className="text-xs text-fg-muted">Không áp dụng cho gói mới</span>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">Tổng lượt sử dụng</p>
+          <p className="mt-2 text-2xl font-bold text-blue-600">
+            {!list.data ? '—' : totalUses.toLocaleString('vi-VN')}
+          </p>
+          <span className="text-xs text-fg-muted">Đã ghi nhận toàn nền tảng</span>
+        </div>
+      </div>
+
       <Alert>
-        Mỗi quyền lợi gắn với đoạn mã kiểm tra hạn mức trong hệ thống, nên cách đếm, chu kỳ, dịch vụ
-        kiểm tra và quy tắc cho gói chưa đặt hạn mức không đổi được ở đây. Muốn thêm quyền lợi mới,
-        cần bổ sung cùng với phần kiểm tra trong hệ thống.
+        Mỗi quyền lợi gắn với logic kiểm tra hạn mức thực thi trong Backend (IAM/Event/B2B/Community).
+        Super Admin chỉ cấu hình cách hiển thị và việc cho phép các hiệp hội lựa chọn vào gói.
       </Alert>
+
       {failure ? <Alert tone="danger">{failure}</Alert> : null}
+
+      {/* Search & Filter Toolbar */}
+      <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
+              <Icon name="search" className="h-4 w-4" />
+            </span>
+            <input
+              type="text"
+              className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm theo tên hoặc mã quyền lợi..."
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="ACTIVE">Đang mở bán</option>
+              <option value="INACTIVE">Ngừng bán</option>
+            </select>
+
+            {(search || statusFilter) && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearch('');
+                  setStatusFilter('');
+                }}
+              >
+                Đặt lại
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
       {list.error && !list.data ? (
         <ErrorBlock error={list.error} onRetry={list.reload} />
       ) : !list.data ? (
         <LoadingBlock />
-      ) : items.length === 0 ? (
-        <EmptyBlock title="Chưa có quyền lợi nào." />
+      ) : filteredItems.length === 0 ? (
+        <EmptyBlock
+          icon="check"
+          title="Không tìm thấy quyền lợi"
+          description="Không có quyền lợi nào khớp với từ khóa tìm kiếm hoặc bộ lọc đã chọn."
+        />
       ) : (
-        <ul className="grid gap-4">
-          {items.map((item) => (
-            <li
+        <div className="grid gap-4">
+          {filteredItems.map((item) => (
+            <div
               key={item.code}
-              className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card"
+              className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-xs hover:border-primary/30 transition-colors"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <p className="font-mono text-caption tracking-wide text-fg-muted">{item.code}</p>
-                  <h2 className="text-title text-fg">{item.name}</h2>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-subtle border border-border text-fg font-semibold">
+                      {item.code}
+                    </span>
+                    <span className="text-xs text-fg-muted">Thứ tự hiển thị: #{item.displayOrder}</span>
+                  </div>
+                  <h2 className="text-title font-bold text-fg">{item.name}</h2>
                   {item.description ? (
-                    <p className="mt-1 text-body text-fg-secondary">{item.description}</p>
+                    <p className="mt-1 text-sm text-fg-secondary leading-relaxed">{item.description}</p>
                   ) : null}
                 </div>
                 <StatusBadge
@@ -97,66 +190,83 @@ export function BenefitDefinitionsPage() {
                   tone={item.status === 'ACTIVE' ? 'success' : 'warning'}
                 />
               </div>
-              <dl className="grid gap-x-6 gap-y-3 text-body sm:grid-cols-2 lg:grid-cols-3">
-                <Fact label="Cách đếm" value={measureLabel(item.measureKind)} />
-                <Fact label="Chu kỳ" value={resetLabel(item.resetPeriod)} />
-                <Fact label="Đơn vị" value={item.unit} />
+
+              <div className="grid gap-3 rounded-lg border border-border/60 bg-page/50 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <Fact label="Cách đếm hạn mức" value={measureLabel(item.measureKind)} />
+                <Fact label="Chu kỳ làm mới" value={resetLabel(item.resetPeriod)} />
+                <Fact label="Đơn vị tính" value={item.unit} />
                 <Fact
                   label="Gói chưa đặt hạn mức"
                   value={defaultWhenUnsetLabel(item.defaultWhenUnset)}
                 />
                 <Fact label="Dịch vụ kiểm tra" value={serviceLabel(item.enforcedBy)} />
-                <Fact label="Thứ tự hiển thị" value={String(item.displayOrder)} />
-              </dl>
-              <p className="rounded-lg bg-subtle/40 px-3 py-2 text-body text-fg-secondary">
-                {item.restrictingPackages > 0
-                  ? `Đang được giới hạn trong ${item.restrictingPackages} gói của ${item.restrictingAssociations} hiệp hội`
-                  : 'Chưa gói nào giới hạn quyền lợi này'}
-                {` · ${item.recordedUses.toLocaleString('vi-VN')} lượt sử dụng đã ghi nhận`}
-              </p>
+                <Fact
+                  label="Thống kê áp dụng"
+                  value={
+                    item.restrictingPackages > 0
+                      ? `${item.restrictingPackages} gói · ${item.restrictingAssociations} hiệp hội`
+                      : 'Chưa có gói áp dụng'
+                  }
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted font-medium bg-subtle px-3 py-1.5 rounded-md">
+                  <Icon name="check" className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>{item.recordedUses.toLocaleString('vi-VN')} lượt sử dụng đã ghi nhận trên hệ thống</span>
+                </span>
+
+                {editing !== item.code && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="outline"
+                      className="text-xs"
+                      disabled={!list.writable}
+                      onClick={() => setEditing(item.code)}
+                    >
+                      Sửa hiển thị
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="text-xs"
+                      disabled={!list.writable}
+                      onClick={() => setToggling(item)}
+                    >
+                      {item.status === 'ACTIVE' ? 'Ngừng bán' : 'Mở bán lại'}
+                    </Button>
+                  </div>
+                )}
+              </div>
+
               {item.status !== 'ACTIVE' ? (
-                <p className="text-caption text-fg-muted">
-                  Ngừng bán: hiệp hội không thể thêm hoặc đổi cấu hình quyền lợi này trong gói. Gói
-                  và kỳ hội viên đã mua vẫn giữ nguyên hạn mức đang có.
+                <p className="text-xs text-amber-700 bg-amber-50 dark:bg-amber-950/30 p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/50">
+                  Lưu ý: Quyền lợi đang ngừng bán. Các hiệp hội không thể thêm mới quyền lợi này vào gói.
+                  Các hội viên đã mua gói trước đó vẫn duy trì quyền lợi theo hợp đồng đã cấp.
                 </p>
               ) : null}
+
               {editing === item.code ? (
-                <EditForm
-                  item={item}
-                  busy={!list.writable}
-                  onCancel={() => setEditing(undefined)}
-                  onSave={async (body) => {
-                    const result = await list.mutate(
-                      `${base}/${encodeURIComponent(item.code)}`,
-                      body,
-                      'PUT',
-                    );
-                    if (result.status === 'success') setEditing(undefined);
-                    else list.reload();
-                    return result.status === 'error' ? errorText(result.error) : undefined;
-                  }}
-                />
-              ) : (
-                <div className="flex flex-wrap gap-3">
-                  <Button
-                    variant="outline"
-                    disabled={!list.writable}
-                    onClick={() => setEditing(item.code)}
-                  >
-                    Sửa thông tin hiển thị
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={!list.writable}
-                    onClick={() => setToggling(item)}
-                  >
-                    {item.status === 'ACTIVE' ? 'Ngừng bán' : 'Mở bán lại'}
-                  </Button>
+                <div className="mt-2 pt-4 border-t border-border">
+                  <EditForm
+                    item={item}
+                    busy={!list.writable}
+                    onCancel={() => setEditing(undefined)}
+                    onSave={async (body) => {
+                      const result = await list.mutate(
+                        `${base}/${encodeURIComponent(item.code)}`,
+                        body,
+                        'PUT',
+                      );
+                      if (result.status === 'success') setEditing(undefined);
+                      else list.reload();
+                      return result.status === 'error' ? errorText(result.error) : undefined;
+                    }}
+                  />
                 </div>
-              )}
-            </li>
+              ) : null}
+            </div>
           ))}
-        </ul>
+        </div>
       )}
       <ConfirmDialog
         open={!!toggling}
@@ -232,7 +342,7 @@ function EditForm({
   return (
     <form
       aria-label={`Sửa ${item.name}`}
-      className="flex flex-col gap-4 rounded-lg border border-border bg-subtle/20 p-4"
+      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-5 shadow-xs"
       onSubmit={(event) => void submit(event)}
     >
       {error ? <Alert tone="danger">{error}</Alert> : null}

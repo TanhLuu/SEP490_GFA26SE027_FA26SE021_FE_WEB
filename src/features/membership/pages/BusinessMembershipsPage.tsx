@@ -21,9 +21,9 @@ import { OwnMemberships } from './MembershipLists';
 
 type Tab = 'members' | 'applications' | 'invitations';
 const TABS: readonly { key: Tab; label: string }[] = [
-  { key: 'members', label: 'Hội viên' },
-  { key: 'applications', label: 'Hồ sơ gia nhập' },
-  { key: 'invitations', label: 'Lời mời' },
+  { key: 'members', label: 'Hiệp hội đã tham gia' },
+  { key: 'applications', label: 'Yêu cầu đã gửi' },
+  { key: 'invitations', label: 'Lời mời nhận được' },
 ];
 const isTab = (value: string | null): value is Tab => TABS.some((t) => t.key === value);
 
@@ -84,15 +84,15 @@ export function BusinessMembershipsPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
-        title="Hội viên"
-        description="Theo dõi lời mời từ hiệp hội, hồ sơ gia nhập đã gửi và tư cách hội viên của doanh nghiệp."
+        title="Hiệp hội & gói"
+        description="Quản lý tất cả hiệp hội doanh nghiệp tham gia, gói đang sử dụng và các yêu cầu gia nhập."
         actions={
           <Link className={buttonClassName('primary')} to="/business/membership-applications/new">
-            Đăng ký hội viên
+            Tìm hiệp hội để tham gia
           </Link>
         }
       />
-      <div role="tablist" aria-label="Hội viên" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Hiệp hội & gói" className="flex flex-wrap gap-2">
         {TABS.map(({ key, label }) => (
           <button
             key={key}
@@ -135,6 +135,21 @@ function ApplicationsTab({ companyId }: { companyId: string }) {
           to={`/business/membership-applications/${encodeURIComponent(row.applicationId)}`}
         >
           <EntityName kind="tenant" id={row.tenantId} />
+        </Link>
+      ),
+    },
+    {
+      header: 'Bước tiếp theo',
+      cell: (row) => (
+        <Link
+          className="text-primary underline"
+          to={`/business/membership-applications/${row.applicationId}`}
+        >
+          {row.status === 'DRAFT'
+            ? 'Xem và gửi yêu cầu'
+            : row.status === 'SUBMITTED'
+              ? 'Theo dõi yêu cầu'
+              : 'Xem kết quả'}
         </Link>
       ),
     },

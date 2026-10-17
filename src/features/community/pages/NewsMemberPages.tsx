@@ -1,3 +1,4 @@
+import { NewsCard } from '../components/ParticipationCards';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -10,7 +11,6 @@ import { ArticleReadReceipt } from '../components/ArticleReadReceipt';
 import { communityMemberPaths } from '../communityPaths';
 import { PagedList, ResourceView, When } from '../components/CommunityUi';
 import type { CommunityErrorCopy } from '../model/communityErrors';
-import { visibilityLabel } from '../model/labels';
 import { useBusinessCommunity } from '../model/scopeContext';
 import { ArticleBody } from '../components/ArticleBody';
 
@@ -67,32 +67,11 @@ export function NewsFeedPage() {
               }}
             >
               {(items) => (
-                <ul className="divide-y divide-border">
+                <div className="grid gap-4 p-5 md:grid-cols-2">
                   {items.map((article) => (
-                    <li key={article.articleId} className="px-5 py-4">
-                      <article className="flex flex-col gap-1">
-                        <h2 className="text-title">
-                          <Link
-                            className="text-fg hover:text-primary hover:underline"
-                            to={communityMemberPaths.article(article.articleId)}
-                          >
-                            {article.title}
-                          </Link>
-                        </h2>
-                        <p className="text-caption text-fg-secondary">
-                          <When value={article.publishedAt} />
-                          {article.categoryName ? ` · ${article.categoryName}` : ''} ·{' '}
-                          {visibilityLabel(article.visibility)}
-                        </p>
-                        {article.summary ? (
-                          <p className="line-clamp-3 text-body text-fg-secondary">
-                            {article.summary}
-                          </p>
-                        ) : null}
-                      </article>
-                    </li>
+                    <NewsCard key={article.articleId} article={article} />
                   ))}
-                </ul>
+                </div>
               )}
             </PagedList>
           )}

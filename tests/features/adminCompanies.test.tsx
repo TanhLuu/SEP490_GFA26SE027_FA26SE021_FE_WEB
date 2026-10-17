@@ -286,9 +286,11 @@ it('keeps review reasons and sends the current version from the unified detail',
   server.on(`POST ${base}/request-more-info`, () => ({ status: 200, body: {} }));
   const { user } = open(`/admin/companies/registrations/${registrationId}`);
   const button = await screen.findByRole('button', { name: 'Yêu cầu bổ sung' });
-  expect(button).toBeDisabled();
-  await user.type(screen.getByLabelText('Lý do / yêu cầu bổ sung'), 'Giấy phép cần rõ hơn');
   await user.click(button);
+  const dialog = screen.getByRole('dialog', { name: 'Yêu cầu bổ sung' });
+  expect(within(dialog).getByRole('button', { name: 'Gửi yêu cầu bổ sung' })).toBeDisabled();
+  await user.type(within(dialog).getByLabelText(/Nội dung cần bổ sung/), 'Giấy phép cần rõ hơn');
+  await user.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu bổ sung' }));
   await waitFor(() => expect(server.callsTo(`POST ${base}/request-more-info`)).toHaveLength(1));
   expect(server.callsTo(`POST ${base}/request-more-info`)[0]?.body).toEqual({
     version: 4,

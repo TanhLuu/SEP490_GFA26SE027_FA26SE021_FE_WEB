@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EffectivePermissionsDto } from '@/core/auth';
 import { createMemoryStore } from '@/core/storage';
 import { persistedSession, renderApp } from '../helpers/renderApp';
@@ -429,14 +429,19 @@ describe('Business Owner participation', () => {
         },
       ]),
     }));
-    open('/business/community/news', owner);
+    const { user } = open('/business/community/news', owner);
     expect(await screen.findByText('Bản tin tháng')).toBeInTheDocument();
-    const select = screen.getByLabelText('Hiệp hội');
+    await user.click(screen.getByRole('button', { name: 'Các hiệp hội của tôi' }));
+    const choices = screen.getByRole('group', { name: 'Chuyển nhanh hiệp hội' });
     expect(
-      within(select)
-        .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['Hiệp hội Doanh nghiệp A (HHA) — Hội viên đang hoạt động', 'Hiệp hội B — Hết hạn']);
+      within(choices).getByRole('button', {
+        name: 'Hiệp hội Doanh nghiệp A (HHA) — Hội viên đang hoạt động',
+        pressed: true,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(choices).getByRole('button', { name: 'Hiệp hội B — Hết hạn' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Xuất bản|Lưu trữ/ })).not.toBeInTheDocument();
   });
 
@@ -629,7 +634,12 @@ it('applies the selected association colors to Business community and removes th
   await waitFor(() =>
     expect(scope()?.style.getPropertyValue('--bc-color-action-primary')).toBe('#123456'),
   );
-  await app.user.selectOptions(await screen.findByRole('combobox'), tenantB);
+  await app.user.click(await screen.findByRole('button', { name: 'Các hiệp hội của tôi' }));
+  await app.user.click(
+    within(screen.getByRole('group', { name: 'Chuyển nhanh hiệp hội' })).getByRole('button', {
+      name: /Hiệp hội B/,
+    }),
+  );
   await waitFor(() =>
     expect(scope()?.style.getPropertyValue('--bc-color-action-primary')).toBe('#661122'),
   );
@@ -735,5 +745,170 @@ describe('Survey participation survives page reload', () => {
     expect(screen.getByText(/Doanh nghiệp đã tham gia khảo sát này/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Gửi câu trả lời' })).not.toBeInTheDocument();
     expect(server.callsTo(`POST ${ce(`/surveys/${id}/responses`)}`)).toHaveLength(0);
+  });
+});
+
+describe('Business community activity workspace', () => {
+  beforeEach(() => setupOwner());
+  const urls = () =>
+    vi.mocked(fetch).mock.calls.map(([input]) => new URL(String(input), 'http://localhost'));
+  const survey = {
+    surveyId: id,
+    title: 'Khảo sát chuyển đổi số',
+    status: 'OPEN',
+    anonymousResponse: true,
+    closesAt: future(3),
+    questionCount: 5,
+    alreadySubmitted: false,
+  };
+  const session = {
+    votingSessionId: id,
+    title: 'Kế hoạch năm',
+    status: 'OPEN',
+    opensAt: future(-1),
+    closesAt: future(2),
+    hasVoted: false,
+  };
+  const article = {
+    articleId: id,
+    tenantId: tenant,
+    title: 'Bản tin cộng đồng mới',
+    summary: 'Nội dung mới từ hiệp hội',
+    publishedAt: future(-1),
+    visibility: 'MEMBERS_ONLY',
+  };
+  function home() {
+    server.on(`GET ${ce('/surveys/available')}`, () => ({
+      status: 200,
+      body: { ...page([survey]), totalCount: 23 },
+    }));
+    server.on(`GET ${ce('/voting-sessions/available')}`, () => ({
+      status: 200,
+      body: page([session]),
+    }));
+    server.on(`GET ${ce('/events/available')}`, () => ({
+      status: 200,
+      body: page([eventDto({ status: 'OPEN' })]),
+    }));
+    server.on(`GET ${ce('/content/feed')}`, () => ({ status: 200, body: page([article]) }));
+  }
+  it('replaces menu tiles with live tasks, server totals and direct actions', async () => {
+    home();
+    open('/business/community', owner);
+    await screen.findByText('Khảo sát chuyển đổi số');
+    expect(
+      within(screen.getByRole('link', { name: /Khảo sát cần trả lời/ })).getByText('23'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Trả lời khảo sát' })).toHaveAttribute(
+      'href',
+      `/business/community/surveys/${id}`,
+    );
+    expect(await screen.findByRole('link', { name: 'Xem và bỏ phiếu' })).toHaveAttribute(
+      'href',
+      `/business/community/voting/${id}`,
+    );
+    expect(await screen.findByText('Bản tin cộng đồng mới')).toBeInTheDocument();
+    expect(
+      urls()
+        .find((u) => u.pathname === ce('/surveys/available'))
+        ?.searchParams.get('view'),
+    ).toBe('pending');
+    expect(
+      urls()
+        .find((u) => u.pathname === ce('/events/available'))
+        ?.searchParams.get('view'),
+    ).toBe('upcoming');
+  });
+  it('keeps news and surveys usable when voting cannot be loaded', async () => {
+    home();
+    server.on(`GET ${ce('/voting-sessions/available')}`, () => ({
+      status: 503,
+      body: { status: 503 },
+    }));
+    open('/business/community', owner);
+    await screen.findByText('Bản tin cộng đồng mới');
+    expect(await screen.findByText('Khảo sát chuyển đổi số')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('link', { name: /Phiên cần bỏ phiếu/ })).queryByText('0'),
+    ).not.toBeInTheDocument();
+  });
+  it('requests the submitted survey history from the server instead of filtering one loaded page', async () => {
+    server.on(`GET ${ce('/surveys/available')}`, () => ({ status: 200, body: page([]) }));
+    const { user, router } = open('/business/community/surveys', owner);
+    await screen.findByText('Không có khảo sát cần trả lời');
+    server.on(`GET ${ce('/surveys/available')}`, () => ({
+      status: 200,
+      body: page([{ ...survey, alreadySubmitted: true, status: 'CLOSED' }]),
+    }));
+    await user.click(screen.getByRole('button', { name: 'Đã trả lời' }));
+    expect(await screen.findByRole('link', { name: 'Xem xác nhận' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?view=submitted');
+    expect(
+      urls()
+        .filter((u) => u.pathname === ce('/surveys/available'))
+        .at(-1)
+        ?.searchParams.get('view'),
+    ).toBe('submitted');
+  });
+  it('labels already-voted sessions honestly and requests the selected voting view', async () => {
+    server.on(`GET ${ce('/voting-sessions/available')}`, () => ({ status: 200, body: page([]) }));
+    const { user } = open('/business/community/voting', owner);
+    await screen.findByText('Chưa có phiên biểu quyết');
+    server.on(`GET ${ce('/voting-sessions/available')}`, () => ({
+      status: 200,
+      body: page([{ ...session, hasVoted: true }]),
+    }));
+    await user.click(screen.getByRole('button', { name: 'Đã tham gia' }));
+    expect(await screen.findByRole('link', { name: 'Xem phiên đã tham gia' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Xem và bỏ phiếu' })).not.toBeInTheDocument();
+    expect(
+      urls()
+        .filter((u) => u.pathname === ce('/voting-sessions/available'))
+        .at(-1)
+        ?.searchParams.get('view'),
+    ).toBe('voted');
+  });
+  it('shows personal event payment status and filters registrations on the server', async () => {
+    server.on(`GET ${ce('/events/available')}`, () => ({
+      status: 200,
+      body: page([
+        eventDto({
+          status: 'OPEN',
+          venueName: 'Hội trường A',
+          paymentRequired: true,
+          registrationStatus: 'PENDING_PAYMENT',
+        }),
+      ]),
+    }));
+    const { user } = open('/business/community/events', owner);
+    expect(await screen.findByRole('link', { name: 'Tiếp tục thanh toán' })).toHaveAttribute(
+      'href',
+      `/business/community/events/${id}`,
+    );
+    expect(screen.getByText('Hội trường A')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Đăng ký của tôi' }));
+    await waitFor(() =>
+      expect(
+        urls()
+          .filter((u) => u.pathname === ce('/events/available'))
+          .at(-1)
+          ?.searchParams.get('view'),
+      ).toBe('registered'),
+    );
+  });
+  it('puts event information before registration while preserving the registration action', async () => {
+    server.on(`GET ${ce(`/events/${id}`)}`, () => ({
+      status: 200,
+      body: eventDto({ status: 'OPEN' }),
+    }));
+    server.on(`GET ${ce(`/events/${id}/registrations/me`)}`, () => ({ status: 404 }));
+    open(`/business/community/events/${id}`, owner);
+    await screen.findByRole('button', { name: 'Đăng ký tham gia' });
+    const info = screen.getByRole('heading', { name: 'Thông tin' });
+    const registration = screen.getByRole('heading', { name: 'Đăng ký của doanh nghiệp' });
+    expect(
+      info.compareDocumentPosition(registration) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

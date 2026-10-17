@@ -47,7 +47,7 @@ it('tells a suspended owner why and offers no profile changes, while the profile
   ).toBeVisible();
   expect(await screen.findByText('0123456789')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Sửa thông tin' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Thêm ngành nghề' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Chỉnh sửa ngành nghề' })).toBeDisabled();
 });
 
 it('shows no suspension notice for an active company', async () => {

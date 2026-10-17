@@ -214,6 +214,7 @@ export function PlanEditorDialog({
   return (
     <ConfirmDialog
       open
+      size="xl"
       title={plan ? 'Sửa gói dịch vụ' : 'Thêm gói dịch vụ'}
       confirmLabel="Lưu gói"
       confirmVariant="primary"
@@ -294,7 +295,7 @@ export function PlanEditorDialog({
           dưới; mỗi nhóm bao gồm các chức năng liên quan và vẫn áp dụng phân quyền người dùng.
         </p>
         {catalog.features.map((feature) => (
-          <div key={feature.code} className="rounded-md border border-border p-3">
+          <div key={feature.code} className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 transition-colors hover:border-slate-300">
             <CheckboxField
               label={feature.name}
               description={feature.description}
@@ -398,32 +399,39 @@ export function PlanEditorDialog({
           {aiModels.map((entry, index) => (
             <div
               key={`${entry.providerCode}/${entry.modelCode}`}
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xs"
             >
-              <span>
-                {index + 1}. {entry.providerCode} / {entry.modelCode}
-              </span>
-              <Button
-                variant="ghost"
-                disabled={busy || index === 0}
-                onClick={() => moveModel(index, -1)}
-              >
-                Lên
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={busy || index === aiModels.length - 1}
-                onClick={() => moveModel(index, 1)}
-              >
-                Xuống
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setAiModels((prev) => prev.filter((_, i) => i !== index))}
-              >
-                Bỏ model
-              </Button>
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 border border-blue-200">
+                  {index + 1}
+                </span>
+                <span className="text-sm font-semibold text-slate-800">
+                  {entry.providerCode} / {entry.modelCode}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  disabled={busy || index === 0}
+                  onClick={() => moveModel(index, -1)}
+                >
+                  Lên
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={busy || index === aiModels.length - 1}
+                  onClick={() => moveModel(index, 1)}
+                >
+                  Xuống
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => setAiModels((prev) => prev.filter((_, i) => i !== index))}
+                >
+                  Bỏ model
+                </Button>
+              </div>
             </div>
           ))}
           {errors.aiModels ? (

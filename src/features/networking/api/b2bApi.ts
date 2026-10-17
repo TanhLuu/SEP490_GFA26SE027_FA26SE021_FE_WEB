@@ -1,8 +1,8 @@
+import type { PersonalBusinessCardView } from '../model/contracts';
 import { apiRequest, b2bPath } from '@/core/api';
 import type {
   B2BPage,
   BusinessCardQrView,
-  BusinessCardView,
   BusinessIntroductionInput,
   BusinessNeedInput,
   BusinessNeedView,
@@ -16,7 +16,6 @@ import type {
   CreateMeetingInput,
   IntroductionView,
   InteractionView,
-  IssuedBusinessCardView,
   MeetingDetailView,
   MeetingHistoryView,
   MeetingView,
@@ -394,16 +393,15 @@ export const b2bOwnerApi = {
     get<B2BPage<InteractionView>>(`${company(companyId)}/interactions`, signal, { ...query }),
 
   // Business cards
-  cards: (companyId: string, query: PageQuery, signal?: AbortSignal) =>
-    get<B2BPage<BusinessCardView>>(`${company(companyId)}/business-cards`, signal, { ...query }),
-  issueCard: (
-    companyId: string,
-    input: { displayName: string; positionTitle?: string | null; expiresAt?: string | null },
-    signal?: AbortSignal,
-  ) => post<IssuedBusinessCardView>(`${company(companyId)}/business-cards`, input, signal),
-  revokeCard: (companyId: string, cardId: string, signal?: AbortSignal) =>
-    post<BusinessCardView>(
-      `${company(companyId)}/business-cards/${e(cardId)}/revoke`,
+  personalCard: (companyId: string, signal?: AbortSignal) =>
+    post<PersonalBusinessCardView>(
+      `${company(companyId)}/business-cards/personal`,
+      undefined,
+      signal,
+    ),
+  rotatePersonalCard: (companyId: string, signal?: AbortSignal) =>
+    post<PersonalBusinessCardView>(
+      `${company(companyId)}/business-cards/personal/rotate`,
       undefined,
       signal,
     ),

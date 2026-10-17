@@ -1,3 +1,4 @@
+import type { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { createContext, useContext } from 'react';
 import type { AssociationDirectoryItem, MembershipStatus } from '../api/lookupApi';
 
@@ -47,4 +48,18 @@ export function useBusinessCommunity(): BusinessCommunity {
 
 export function associationName(item: Pick<AssociationDirectoryItem, 'displayName' | 'shortName'>) {
   return item.shortName ? `${item.displayName} (${item.shortName})` : item.displayName;
+}
+
+export interface AssociationWorkspace {
+  companyId: string | null;
+  associations: Pick<
+    ReturnType<typeof useAsyncResource<CommunityAssociation[]>>,
+    'status' | 'error' | 'reload'
+  > & { data: CommunityAssociation[] | null };
+  current: CommunityAssociation | null;
+  select: (tenantId: string) => void;
+}
+export const AssociationWorkspaceContext = createContext<AssociationWorkspace | null>(null);
+export function useBusinessAssociations() {
+  return useContext(AssociationWorkspaceContext);
 }

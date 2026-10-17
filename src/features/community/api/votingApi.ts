@@ -78,8 +78,11 @@ export const votingApi = {
       signal,
       query,
     ),
-  available: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<VotingSummary>>(tenantId, '/voting-sessions/available', signal, query),
+  available: (
+    tenantId: string,
+    query: PageQuery & { view?: 'pending' | 'voted' | 'closed' },
+    signal?: AbortSignal,
+  ) => read<CommunityPage<VotingSummary>>(tenantId, '/voting-sessions/available', signal, query),
   participation: (tenantId: string, sessionId: string, signal?: AbortSignal) =>
     read<VotingParticipationDto>(
       tenantId,

@@ -1,5 +1,5 @@
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { tabSessionStore } from '@/core/storage';
@@ -12,7 +12,7 @@ import {
   ErrorBlock,
   LoadingBlock,
   Panel,
-  SelectField,
+  Icon,
   StatusPanel,
 } from '@/shared/ui';
 import {
@@ -24,6 +24,8 @@ import {
 import { usePortalTenant } from '@/core/tenantSite';
 import { communityErrorMessage } from '../model/communityErrors';
 import {
+  AssociationWorkspaceContext,
+  useBusinessAssociations,
   associationName,
   BusinessCommunityContext,
   CommunityAuthorityContext,
@@ -167,7 +169,7 @@ async function loadAssociations(companyId: string, signal: AbortSignal) {
  * Business side of Community/Event. The Company is the one IAM resolved (company-access); the
  * association list comes only from that Company's memberships. No identifier is typed by the user.
  */
-export function BusinessCommunityScope() {
+export function BusinessAssociationProvider({ children }: { children: ReactNode }) {
   const { accessContext } = useAuth();
   const companyId =
     accessContext.status === 'resolved' &&
@@ -176,36 +178,270 @@ export function BusinessCommunityScope() {
       ? accessContext.scopeId
       : null;
   const loader = useCallback(
-    (signal: AbortSignal) =>
-      companyId ? loadAssociations(companyId, signal) : Promise.resolve([]),
+    async (signal: AbortSignal) => ({
+      companyId,
+      items: companyId ? await loadAssociations(companyId, signal) : [],
+    }),
     [companyId],
   );
-  const associations = useAsyncResource(loader);
+  const resource = useAsyncResource(loader);
+  // Discard another company's data immediately, while preserving the onboarding page lifetime.
+  const associations = useMemo(
+    () => ({
+      status: resource.status,
+      error: resource.error,
+      reload: resource.reload,
+      data: resource.data?.companyId === companyId ? resource.data.items : null,
+    }),
+    [resource.status, resource.error, resource.reload, resource.data, companyId],
+  );
+
   // An association portal (subdomain) preselects its association until the user picks another in this tab.
   const portal = usePortalTenant();
-  const [selected, setSelected] = useState<string | null>(() => tabSessionStore.get(SELECTION_KEY));
-  const navigate = useNavigate();
+  const [selection, setSelected] = useState(() => ({
+    companyId,
+    tenantId: tabSessionStore.get(`${SELECTION_KEY}.${companyId}`),
+  }));
+  const selected =
+    selection.companyId === companyId
+      ? selection.tenantId
+      : tabSessionStore.get(`${SELECTION_KEY}.${companyId}`);
   const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  const reload = associations.reload;
+  useEffect(() => {
+    if (previousPath.current !== pathname) {
+      previousPath.current = pathname;
+      reload();
+    }
+  }, [pathname, reload]);
+  useEffect(() => {
+    window.addEventListener('focus', reload);
+    return () => window.removeEventListener('focus', reload);
+  }, [reload]);
 
   const value = useMemo(() => {
     const list = associations.data ?? [];
     const current =
       list.find((item) => item.tenantId.toLowerCase() === selected?.toLowerCase()) ??
       list.find((item) => item.tenantId.toLowerCase() === portal?.tenantId.toLowerCase()) ??
-      list[0];
-    if (!companyId || !current) return null;
+      list[0] ??
+      null;
     return {
       companyId,
-      associations: list,
+      associations,
       current,
       select: (tenantId: string) => {
-        tabSessionStore.set(SELECTION_KEY, tenantId);
-        setSelected(tenantId);
+        if (!list.some((item) => item.tenantId === tenantId)) return;
+        tabSessionStore.set(`${SELECTION_KEY}.${companyId}`, tenantId);
+        setSelected({ companyId, tenantId });
       },
     };
-  }, [associations.data, companyId, selected, portal]);
+  }, [associations, companyId, selected, portal]);
+  return (
+    <AssociationWorkspaceContext.Provider value={value}>
+      {children}
+    </AssociationWorkspaceContext.Provider>
+  );
+}
 
-  if (associations.status === 'error' && !associations.data) {
+/** The selection applies to association content, never to account identity or package ownership. */
+export function BusinessAssociationSelector() {
+  const workspace = useBusinessAssociations();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  if (!workspace?.companyId) return null;
+  const { associations, current } = workspace;
+  if (associations.status === 'error')
+    return (
+      <div role="status" className="flex items-center gap-3 text-caption text-fg-secondary">
+        Chưa tải được hiệp hội.
+        <Button variant="ghost" onClick={associations.reload}>
+          Thử lại
+        </Button>
+      </div>
+    );
+  if (!associations.data)
+    return (
+      <p role="status" className="text-caption text-fg-secondary">
+        Đang tải hiệp hội…
+      </p>
+    );
+  if (!current)
+    return (
+      <div className="flex flex-wrap items-center gap-3 text-body text-fg-secondary">
+        <span>Chưa có hiệp hội đã tham gia</span>
+        <Link
+          className="font-medium text-primary underline"
+          to="/business/membership-applications/new"
+        >
+          Tìm hiệp hội để tham gia
+        </Link>
+      </div>
+    );
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p className="min-w-0 flex-1 text-body text-fg-secondary">
+        Hiệp hội đang xem: <strong className="text-fg">{current.name}</strong> ·{' '}
+        {MEMBERSHIP_STATUS_LABEL[current.membershipStatus]}
+      </p>
+      <AssociationQuickSwitch
+        key={pathname}
+        items={associations.data}
+        currentId={current.tenantId}
+        onSelect={(tenantId) => {
+          if (tenantId === current.tenantId) return;
+          workspace.select(tenantId);
+          // Leave an open detail/editor before showing another association's records.
+          if (/^\/business\/(community|networking)(\/|$)/.test(pathname))
+            void navigate(pathname.split('/').slice(0, 4).join('/'));
+        }}
+      />
+    </div>
+  );
+}
+
+function AssociationQuickSwitch({
+  items,
+  currentId,
+  onSelect,
+}: {
+  items: readonly CommunityAssociation[];
+  currentId: string;
+  onSelect: (tenantId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  useEffect(() => {
+    if (!open) return;
+    container.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !container.current?.contains(event.target))
+        setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  return (
+    <div
+      ref={container}
+      className="relative max-w-full"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <Button
+        ref={trigger}
+        variant="outline"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="association" className="h-4 w-4" />
+        Các hiệp hội của tôi
+        <span aria-hidden="true">▾</span>
+      </Button>
+      {open ? (
+        <div
+          id={panelId}
+          role="group"
+          aria-label="Chuyển nhanh hiệp hội"
+          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-md border border-border bg-surface p-2 shadow-lg"
+        >
+          <p className="px-3 py-2 text-caption font-semibold text-fg-secondary">
+            Chọn hiệp hội đang xem
+          </p>
+          <ul
+            className="max-h-72 overflow-y-auto"
+            onKeyDown={(event) => {
+              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+              const buttons = [
+                ...event.currentTarget.querySelectorAll<HTMLButtonElement>('button'),
+              ];
+              const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+              const next =
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? buttons.length - 1
+                    : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) %
+                      buttons.length;
+              event.preventDefault();
+              buttons[next]?.focus();
+            }}
+          >
+            {items.map((item) => (
+              <li key={item.tenantId}>
+                <button
+                  type="button"
+                  aria-pressed={item.tenantId === currentId}
+                  aria-label={`${item.name} — ${MEMBERSHIP_STATUS_LABEL[item.membershipStatus]}`}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-3 text-left hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  onClick={() => {
+                    setOpen(false);
+                    trigger.current?.focus();
+                    onSelect(item.tenantId);
+                  }}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-body font-medium text-fg">
+                      {item.name}
+                    </span>
+                    <span className="text-caption text-fg-secondary">
+                      {MEMBERSHIP_STATUS_LABEL[item.membershipStatus]}
+                    </span>
+                  </span>
+                  {item.tenantId === currentId ? (
+                    <Icon name="check" className="h-4 w-4 shrink-0 text-primary" />
+                  ) : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 border-t border-border pt-2">
+            <Link
+              className="block rounded-md px-3 py-3 text-body text-primary hover:bg-subtle"
+              to="/business/memberships"
+              onClick={() => setOpen(false)}
+            >
+              Quản lý hội viên và gói
+            </Link>
+            <Link
+              className="block rounded-md px-3 py-3 text-body text-primary hover:bg-subtle"
+              to="/business/membership-applications/new"
+              onClick={() => setOpen(false)}
+            >
+              Tham gia hiệp hội mới
+            </Link>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function BusinessCommunityScope() {
+  const workspace = useBusinessAssociations();
+  if (!workspace) throw new Error('BusinessAssociationProvider is required.');
+  const { associations, companyId, current } = workspace;
+  const value =
+    companyId && current
+      ? { companyId, current, associations: associations.data ?? [], select: workspace.select }
+      : null;
+  if (associations.status === 'error' && associations.error && !associations.data) {
     return (
       <div className="w-full max-w-3xl">
         <ErrorBlock
@@ -238,33 +474,10 @@ export function BusinessCommunityScope() {
     );
   }
 
-  // Switching association returns to the section list so no record of another tenant stays open.
-  const sectionRoot = pathname.split('/').slice(0, 4).join('/');
   return (
     <BusinessCommunityContext.Provider value={value}>
       <TenantColorScope tenantId={value.current.tenantId}>
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-          {value.associations.length > 1 ? (
-            <div className="max-w-md">
-              <SelectField
-                label="Hiệp hội"
-                value={value.current.tenantId}
-                options={value.associations.map((item) => ({
-                  value: item.tenantId,
-                  label: `${item.name} — ${MEMBERSHIP_STATUS_LABEL[item.membershipStatus]}`,
-                }))}
-                onChange={(event) => {
-                  value.select(event.target.value);
-                  void navigate(sectionRoot);
-                }}
-              />
-            </div>
-          ) : (
-            <p className="text-body text-fg-secondary">
-              Hiệp hội: <strong className="text-fg">{value.current.name}</strong> ·{' '}
-              {MEMBERSHIP_STATUS_LABEL[value.current.membershipStatus]}
-            </p>
-          )}
+        <div key={value.current.tenantId} className="mx-auto flex w-full max-w-6xl flex-col gap-6">
           <Outlet />
         </div>
       </TenantColorScope>

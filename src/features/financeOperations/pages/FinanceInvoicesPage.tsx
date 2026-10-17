@@ -103,23 +103,64 @@ export function FinanceInvoicesPage() {
     },
   ];
 
+  const invoiceRows = rows(resource.data?.items ?? []);
+  const totalCount = Number(resource.data?.total ?? invoiceRows.length);
+  const paidCount = invoiceRows.filter((r) => text(r, 'status') === 'PAID').length;
+  const pendingCount = invoiceRows.filter((r) => text(r, 'status') === 'ISSUED' || text(r, 'status') === 'PENDING').length;
+  const overdueCount = invoiceRows.filter((r) => text(r, 'status') === 'OVERDUE' || text(r, 'status') === 'FAILED').length;
+
   return (
-    <div className="flex flex-col gap-5 w-full max-w-5xl">
+    <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
       <PageHeader
         title="Hóa đơn & thanh toán"
-        description="Hóa đơn gói nền tảng của các hiệp hội. Mở từng hóa đơn để xem các lần thanh toán, giao dịch và biên nhận."
+        description="Quản lý các hóa đơn gói dịch vụ nền tảng xuất cho Hiệp hội. Theo dõi lịch sử giao dịch, khoản thu và biên nhận điện tử."
       />
 
+      {/* KPI Stats Bar */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Tổng hóa đơn</p>
+          <p className="mt-2 text-2xl font-bold text-fg">
+            {!resource.data ? '—' : totalCount}
+          </p>
+          <span className="text-xs text-fg-muted">Hóa đơn nền tảng</span>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">Chờ thanh toán</p>
+          <p className="mt-2 text-2xl font-bold text-amber-600">
+            {!resource.data ? '—' : pendingCount}
+          </p>
+          <span className="text-xs text-fg-muted">Chưa thanh toán</span>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">Đã thanh toán</p>
+          <p className="mt-2 text-2xl font-bold text-emerald-600">
+            {!resource.data ? '—' : paidCount}
+          </p>
+          <span className="text-xs text-fg-muted">Thành công</span>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Quá hạn / Lỗi</p>
+          <p className="mt-2 text-2xl font-bold text-fg-secondary">
+            {!resource.data ? '—' : overdueCount}
+          </p>
+          <span className="text-xs text-fg-muted">Cần xử lý</span>
+        </div>
+      </div>
+
       {/* Clean Single-Row Filter */}
-      <Panel>
+      <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="w-full sm:max-w-sm">
+          <div className="relative w-full sm:max-w-md">
+            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
+              <Icon name="search" className="h-4 w-4" />
+            </span>
             <input
               type="text"
               placeholder="Tìm theo số hóa đơn..."
               value={searchInvoice}
               onChange={(e) => setSearchInvoice(e.target.value)}
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+              className="w-full min-h-10 rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition-colors"
             />
           </div>
 
@@ -130,7 +171,7 @@ export function FinanceInvoicesPage() {
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
             >
               {STATUS_FILTERS.map((s) => (
                 <option key={s.value} value={s.value}>
@@ -153,7 +194,7 @@ export function FinanceInvoicesPage() {
             )}
           </div>
         </div>
-      </Panel>
+      </div>
 
       {/* Table */}
       <Panel>

@@ -48,6 +48,9 @@ describe('Account registration', () => {
     await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
 
     expect(await screen.findByText('Tài khoản đã được tạo')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Tôi đã có mã xác thực' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Mã xác thực/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gửi lại email xác thực' })).toBeInTheDocument();
     const [request] = server.callsTo('POST /iam/api/auth/register');
     // confirmPassword is client-only: IAM rejects unknown JSON members.
     expect(request?.body).toEqual({
@@ -56,6 +59,34 @@ describe('Account registration', () => {
       displayName: 'Trần Thị Bình',
       phone: null,
     });
+  });
+
+  it('resends the verification link for the registered email without asking for a code', async () => {
+    const server = installIamServer({
+      'POST /iam/api/auth/register': () => ({
+        status: 201,
+        body: {
+          accountId: 'a1',
+          email: 'binh@example.com',
+          displayName: 'Trần Thị Bình',
+          status: 'PENDING_VERIFICATION',
+        },
+      }),
+      'POST /iam/api/auth/resend-verification': () => ({ status: 202 }),
+    });
+    const { user } = renderApp('/register');
+    await fillRegistration(user, 'binh@example.com');
+    await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+    await user.click(await screen.findByRole('button', { name: 'Gửi lại email xác thực' }));
+    expect(await screen.findByText(/Nếu tài khoản đủ điều kiện/)).toBeInTheDocument();
+    expect(server.callsTo('POST /iam/api/auth/resend-verification')[0]?.body).toEqual({
+      email: 'binh@example.com',
+    });
+    expect(server.callsTo('POST /iam/api/auth/verify-email')).toHaveLength(0);
+    expect(screen.getByRole('link', { name: 'Đến trang đăng nhập' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
   });
 
   it('maps an IAM conflict onto the email field and keeps the entered values', async () => {

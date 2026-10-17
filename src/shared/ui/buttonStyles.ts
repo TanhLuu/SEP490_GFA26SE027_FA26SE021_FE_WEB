@@ -1,18 +1,18 @@
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'warning';
 
 export const BUTTON_BASE_CLASSES =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-none px-5 text-xs font-sans font-medium uppercase tracking-[0.16em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-sans font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 active:scale-[0.98] select-none shadow-xs';
 
 export const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary text-fg-on-action border border-primary hover:bg-primary-hover active:bg-primary-pressed shadow-xs',
+    'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs hover:shadow-sm transition-all',
   secondary:
-    'bg-secondary text-secondary-fg border border-border hover:bg-primary-subtle hover:text-primary',
+    'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/80 shadow-xs transition-all',
   outline:
-    'border border-border bg-surface text-fg hover:border-primary hover:text-primary hover:bg-page',
-  ghost: 'bg-transparent text-fg hover:bg-subtle hover:text-primary',
-  warning: 'border border-warning bg-warning/10 text-warning hover:bg-warning/20',
-  danger: 'bg-danger text-fg-on-action hover:opacity-90',
+    'border border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 shadow-xs transition-all',
+  ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all',
+  warning: 'border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 active:bg-amber-200 shadow-xs transition-all',
+  danger: 'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-xs hover:shadow-sm transition-all',
 };
 
 /**
