@@ -51,9 +51,17 @@ function createPaymentAttempts(store: KeyValueStore = tabSessionStore) {
       // Do not launch if a reload/provider round trip would lose the idempotency reference.
       return store.get(PREFIX + key) === encoded ? attempt : null;
     },
-    recordIntent(key: string, paymentIntentId: string): void {
+    recordIntent(key: string, paymentIntentId: string, clientRequestId?: string): void {
       const existing = read(store, key);
-      if (existing) store.set(PREFIX + key, JSON.stringify({ ...existing, paymentIntentId }));
+      if (existing)
+        store.set(
+          PREFIX + key,
+          JSON.stringify({
+            ...existing,
+            paymentIntentId,
+            clientRequestId: clientRequestId ?? existing.clientRequestId,
+          }),
+        );
     },
     /** Only after an authoritative terminal answer (paid, or failed/expired/cancelled intent). */
     finish(key: string): void {

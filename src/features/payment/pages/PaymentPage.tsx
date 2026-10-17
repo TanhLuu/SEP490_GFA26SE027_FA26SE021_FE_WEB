@@ -3,13 +3,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
-import { Alert, Button } from '@/shared/ui';
+import { Alert, Button, ConfirmDialog } from '@/shared/ui';
 import { row, text } from '@/shared/types/records';
 import { RecordPanel, PageControls } from '@/shared/ui/RecordView';
 import { FinancialRecordDetails, ReceiptIssueButton } from '../components/FinancialRecords';
 import { billingScope } from '../model/paymentExperience';
 import { PaymentExperience } from '../model/paymentExperience';
 export function PaymentPage() {
+  const [cancelling, setCancelling] = useState(false);
   const { id = '' } = useParams();
   const { account, accessContext } = useAuth();
   const [experience] = useState(
@@ -25,6 +26,8 @@ export function PaymentPage() {
     accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '',
   );
   const state = useSyncExternalStore(experience.subscribe, experience.getSnapshot);
+  const invoiceState = state.result ? row(state.result.invoice).status : undefined;
+  const closed = invoiceState === 'VOID' || state.purchase?.status === 'VOID';
   // No new payment while the platform has suspended the company; checking an earlier one stays possible.
   const { suspended } = useCompanyStanding();
   useEffect(() => {
@@ -55,6 +58,16 @@ export function PaymentPage() {
         Quay về từ nhà cung cấp chưa xác nhận thanh toán. Trạng thái thanh toán và hội viên lấy từ
         backend.
       </Alert>
+      {closed ? (
+        <Alert tone="warning">
+          Hóa đơn này đã hủy, không thể thanh toán tiếp. Bạn có thể chọn gói và tạo yêu cầu mua mới.
+        </Alert>
+      ) : null}
+      {closed ? (
+        <Link className="text-primary underline" to={`/business/memberships/${id}`}>
+          Chọn gói để thanh toán lại
+        </Link>
+      ) : null}
       {state.error ? (
         <Alert tone="danger">
           {state.error.code === 'PAYER_ON_HOLD'
@@ -82,19 +95,19 @@ export function PaymentPage() {
             value={state.member}
             fields={{
               status: 'Trạng thái hội viên',
-              billingInvoiceId: 'Hóa đơn',
+              paymentInvoiceId: 'Hóa đơn',
               startsAt: 'Bắt đầu',
               endsAt: 'Kết thúc',
             }}
           />
-          {!state.member.billingInvoiceId ? (
+          {!state.member.paymentInvoiceId ? (
             <Alert>
               Chưa có hóa đơn. Nếu hội viên đang chờ phí, liên hệ hiệp hội; trạng thái này không xác
               nhận miễn phí.
             </Alert>
           ) : null}
-          {state.member.status === 'PENDING_FEE' &&
-          state.member.billingInvoiceId &&
+          {state.member.paymentPending &&
+          state.member.paymentInvoiceId &&
           !state.attempt &&
           !suspended ? (
             <Button disabled={state.busy || !!state.error} onClick={() => void experience.launch()}>
@@ -102,6 +115,41 @@ export function PaymentPage() {
             </Button>
           ) : null}
         </RecordPanel>
+      ) : null}
+      {state.purchase?.status === 'PENDING' && invoiceState !== 'PAID' ? (
+        <Button
+          variant="outline"
+          disabled={state.busy || !!state.error}
+          onClick={() => setCancelling(true)}
+        >
+          Hủy yêu cầu mua gói
+        </Button>
+      ) : null}
+      <ConfirmDialog
+        open={cancelling}
+        title="Hủy yêu cầu mua gói?"
+        description="Hệ thống sẽ kiểm tra chưa thu tiền, đóng link thanh toán và hủy hóa đơn. Quyền lợi của kỳ đã trả tiền vẫn giữ nguyên."
+        confirmLabel="Hủy yêu cầu mua gói"
+        confirmVariant="danger"
+        busy={state.busy}
+        onCancel={() => setCancelling(false)}
+        onConfirm={async () => {
+          await experience.cancel('Doanh nghiệp hủy yêu cầu mua gói');
+          setCancelling(false);
+        }}
+      />
+      {state.result && !state.attempt && !closed ? (
+        <Alert>
+          Lần thanh toán trước đã kết thúc. Hóa đơn còn phải trả có thể được thanh toán lại.
+        </Alert>
+      ) : null}
+      {state.result &&
+      Number(row(state.result.intent).providerAmountPaid) > 0 &&
+      row(state.result.invoice).status !== 'PAID' ? (
+        <Alert tone="warning">
+          Nhà cung cấp đã ghi nhận tiền nhưng hóa đơn chưa được xác nhận đủ. Liên hệ quản trị để đối
+          soát trước khi chuyển thêm tiền.
+        </Alert>
       ) : null}
       {state.attempt ? (
         <RecordPanel title="Yêu cầu thanh toán">
@@ -122,13 +170,20 @@ export function PaymentPage() {
               </Button>
             </>
           ) : (
-            <Button disabled={state.busy} onClick={() => void experience.refresh()}>
-              Kiểm tra với nhà cung cấp
-            </Button>
+            <>
+              <Button disabled={state.busy} onClick={() => void experience.refresh()}>
+                Kiểm tra với nhà cung cấp
+              </Button>
+              {state.member?.paymentPending && !closed && !payUrl && !suspended ? (
+                <Button disabled={state.busy} onClick={() => void experience.launch(true)}>
+                  Tiếp tục thanh toán
+                </Button>
+              ) : null}
+            </>
           )}
-          {payUrl && !suspended ? (
+          {payUrl && !closed && state.member?.paymentPending && !suspended ? (
             <a className="my-4 block text-primary underline" href={payUrl} rel="noreferrer">
-              Mở trang thanh toán của nhà cung cấp
+              Tiếp tục thanh toán tại PayOS
             </a>
           ) : null}
           {state.result ? (
@@ -172,12 +227,12 @@ export function PaymentPage() {
                   occurredAt: 'Thời gian',
                 }}
               />
-              {state.member?.billingInvoiceId &&
+              {state.member?.paymentInvoiceId &&
               !state.receipts.some(
                 (receipt) => receipt.paymentTransactionId === r.paymentTransactionId,
               ) ? (
                 <ReceiptIssueButton
-                  invoiceId={String(state.member.billingInvoiceId)}
+                  invoiceId={String(state.member.paymentInvoiceId)}
                   transaction={r}
                   scope={scope}
                   disabled={state.busy || !!state.error}

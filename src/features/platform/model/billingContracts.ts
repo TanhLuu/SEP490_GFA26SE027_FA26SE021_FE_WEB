@@ -48,6 +48,8 @@ export interface BillingInvoiceDetail {
 
 /** Billing `PaymentIntentView`. */
 export interface PaymentIntent {
+  providerStatus?: string | null;
+  providerAmountPaid?: number | null;
   paymentIntentId: string;
   invoiceId: string;
   clientRequestId: string;

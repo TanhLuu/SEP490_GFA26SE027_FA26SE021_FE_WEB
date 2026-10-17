@@ -56,6 +56,38 @@ function start(
 }
 
 describe('Association applicant', () => {
+  it('refreshes an initial callback through owned registration before an AA tenant grant exists', async () => {
+    const intentId = '77777777-7777-4777-8777-777777777777';
+    let paid = false;
+    const { server } = start(
+      `/payment/cancel?registrationId=${REGISTRATION_ID}&paymentIntentId=${intentId}`,
+      {
+        [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
+          status: 200,
+          body: registration({ status: 'ESTABLISHED', approvedTenantId: TENANT_ID }),
+        }),
+        [`GET ${P}/api/association-registrations/${REGISTRATION_ID}/initial-billing/invoice`]:
+          () => ({ status: 200, body: initialInvoice(paid ? 'PAID' : 'ISSUED') }),
+        [`POST ${P}/api/association-registrations/${REGISTRATION_ID}/initial-billing/payment-intents/${intentId}/refresh`]:
+          () => {
+            paid = true;
+            return { status: 200, body: { paymentIntentId: intentId, status: 'SUCCEEDED' } };
+          },
+      },
+      { status: 'onboarding', role: 'ASSOCIATION_ADMIN' },
+    );
+    expect(await screen.findByText('Khởi tạo hiệp hội')).toBeInTheDocument();
+    expect(
+      server.callsTo(
+        `POST ${P}/api/association-registrations/${REGISTRATION_ID}/initial-billing/payment-intents/${intentId}/refresh`,
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      server.requests.some((r) =>
+        r.path.startsWith('/billing-payment/api/billing/payment-intents/'),
+      ),
+    ).toBe(false);
+  });
   it('initial checkout displays PayOS selected by SA from backend metadata', async () => {
     start(`/association-registration/${REGISTRATION_ID}/payment`, {
       [`GET ${P}/api/association-registrations/${REGISTRATION_ID}`]: () => ({
@@ -222,7 +254,7 @@ describe('Association applicant', () => {
       .map((request) => request.body as { clientRequestId: string });
     expect(bodies).toHaveLength(2);
     expect(bodies[0]?.clientRequestId).toBe(bodies[1]?.clientRequestId);
-    expect(Object.keys(bodies[0] ?? {})).toEqual(['clientRequestId']);
+    expect(Object.keys(bodies[0] ?? {})).toEqual(['clientRequestId', 'returnOrigin']);
   });
 
   it.each(['initial', 'renewal'] as const)(

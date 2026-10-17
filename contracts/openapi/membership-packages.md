@@ -1,5 +1,17 @@
 # Gói hội viên do Hiệp hội bán
 
+`POST .../package-subscriptions/{subscriptionId}/reconcile` takes no body and returns the same
+purchase view. Owner authorization and current Billing VOID evidence are required. It completes
+closure of an already voided invoice/purchase only; a payable invoice is rejected with
+`BILLING_VOID_EVIDENCE_REQUIRED`. Payment reload uses it to recover a missed VOID event.
+
+BO cancellation: `POST /api/companies/{companyId}/memberships/{membershipId}/package-subscriptions/{subscriptionId}/cancel`
+with `{reason}` returns `{subscription,packageVersion}`. Ownership is checked on the server. Only
+PENDING/VOID purchases are eligible; Billing confirms no collected funds and closes checkout links
+before the source becomes VOID. A paid purchase cannot use this action. Failures preserve the source
+and retry uses the same purchase/invoice. Voiding an initial unpaid purchase clears its current
+membership invoice reference so another package can be selected; paid active terms are preserved.
+
 Đối chiếu trực tiếp controller, DTO và service Company & Membership ngày 2026-10-15.
 Mọi đường dẫn dưới đây đi qua Gateway với prefix `/company-membership`.
 
