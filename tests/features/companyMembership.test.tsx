@@ -90,6 +90,10 @@ beforeEach(() => {
     }),
     [`GET ${companyPath}`]: () => ({ status: 200, body: profile() }),
     [`GET ${appPath}`]: () => ({ status: 200, body: view }),
+    [`GET ${BILLING_API}/invoices/invoice/checkout-summary`]: () => ({
+      status: 200,
+      body: { invoiceId: 'invoice', status: 'ISSUED', totalAmount: 1000, paidAmount: 0 },
+    }),
     [`GET ${BILLING_API}/invoices/invoice/transactions`]: () => ({
       status: 200,
       body: { items: [], total: 0, pageNumber: 1 },
@@ -119,6 +123,13 @@ function session(
   persistedSession(storage);
   return renderApp(path, { storage, accessContext: context });
 }
+beforeEach(() => {
+  for (const invoiceId of ['new-invoice', 'retried-invoice'])
+    server.on(`GET ${BILLING_API}/invoices/${invoiceId}/checkout-summary`, () => ({
+      status: 200,
+      body: { status: 'ISSUED', totalAmount: 1200000 },
+    }));
+});
 function payment(storage = createMemoryStore(), request: PaymentRequest = apiRequest) {
   return new PaymentExperience('account', company, id, request, storage);
 }
@@ -156,7 +167,7 @@ describe('Direct membership lifecycle', () => {
     const dialog = screen.getByRole('dialog');
     const confirm = within(dialog).getByRole('button', { name: 'Tạm ngưng hội viên' });
     expect(confirm).toBeDisabled();
-    await user.type(within(dialog).getByLabelText('Lý do'), 'Vi phạm quy định');
+    await user.type(within(dialog).getByLabelText('Lý do tạm ngưng hội viên'), 'Vi phạm quy định');
     await user.click(confirm);
     expect(await screen.findByRole('button', { name: 'Khôi phục hội viên' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hết hạn' })).not.toBeInTheDocument();
@@ -212,7 +223,7 @@ describe('Membership payment authority and recovery', () => {
     });
     const p = payment(storage);
     await p.reload();
-    expect(p.getSnapshot().purchase?.status).toBe('VOID');
+    expect(p.getSnapshot().purchase).toBeUndefined();
     expect(p.getSnapshot().member?.paymentPending).toBe(false);
     expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/reconcile`)).toHaveLength(
       1,
@@ -270,20 +281,20 @@ describe('Membership payment authority and recovery', () => {
         },
       ],
     }));
-    server.on(`POST ${memberPath}/package-subscriptions/${id}/cancel`, () => {
+    server.on(`POST ${memberPath}/package-subscriptions/${id}/cancel`, (request) => {
+      expect(request.body).toEqual({});
       cancelled = true;
       member = { ...member, billingInvoiceId: null };
       return { status: 200, body: {} };
     });
     const { user } = session(`/business/payments/membership/${id}`);
     await user.click(await screen.findByRole('button', { name: 'Hủy yêu cầu mua gói' }));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/cancel`)).toHaveLength(0);
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Hủy yêu cầu mua gói' }),
     );
-    expect(
-      await screen.findByRole('link', { name: 'Chọn gói để thanh toán lại' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Chọn gói hội viên' })).toBeInTheDocument();
     expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/cancel`)).toHaveLength(1);
   });
   it('recovers the existing checkout after reopening the page and adopts the server request ID', async () => {
@@ -375,6 +386,7 @@ describe('Membership payment authority and recovery', () => {
       expect(r.body).toEqual({
         clientRequestId: saved.clientRequestId,
         returnOrigin: window.location.origin,
+        returnPath: `/business/payments/membership/${id}`,
       });
       expect(r.authorization).toBe('Bearer synthetic');
       return {
@@ -641,7 +653,7 @@ describe('Company and membership product workflows', () => {
     await user.type(screen.getByLabelText(/Địa chỉ doanh nghiệp/), 'Hà Nội');
     await user.type(screen.getByLabelText(/Ngày thành lập/), '2019-01-01');
     await user.type(screen.getByLabelText(/^Giới thiệu/), 'Company introduction');
-    await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
+    await user.click(screen.getByRole('button', { name: 'Lưu và tiếp tục' }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/business-registration/${id}`),
     );
@@ -649,7 +661,7 @@ describe('Company and membership product workflows', () => {
   });
   it('requires every registration field before creating a company', async () => {
     const { user } = session('/business-registration', { status: 'unresolved' });
-    await user.click(await screen.findByRole('button', { name: 'Lưu thông tin' }));
+    await user.click(await screen.findByRole('button', { name: 'Lưu và tiếp tục' }));
     expect(
       screen
         .getAllByRole('alert')
@@ -671,7 +683,7 @@ describe('Company and membership product workflows', () => {
       'href',
       `/business-registration/${id}`,
     );
-    expect(screen.queryByRole('button', { name: 'Lưu thông tin' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lưu và tiếp tục' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Mã số thuế/)).not.toBeInTheDocument();
   });
   it('does not expose creation when the own-registration lookup fails', async () => {
@@ -681,7 +693,7 @@ describe('Company and membership product workflows', () => {
     }));
     session('/business-registration', { status: 'unresolved' });
     await screen.findByRole('button', { name: /Thử lại|Tải lại/ });
-    expect(screen.queryByRole('button', { name: 'Lưu thông tin' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lưu và tiếp tục' })).not.toBeInTheDocument();
   });
   it('applicant submits draft with registration version', async () => {
     server.on(`GET ${regPath}`, () => ({
@@ -701,7 +713,10 @@ describe('Company and membership product workflows', () => {
     }));
     server.on(`POST ${regPath}/submit`, () => ({ status: 200, body: {} }));
     const { user } = session(`/business-registration/${id}`, { status: 'unresolved' });
-    await user.click(await screen.findByRole('button', { name: 'Gửi xét duyệt' }));
+    const next = await screen.findByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' });
+    await waitFor(() => expect(next).toBeEnabled());
+    await user.click(next);
+    await user.click(screen.getByRole('button', { name: 'Gửi xét duyệt' }));
     expect(server.callsTo(`POST ${regPath}/submit`)[0]?.body).toEqual({ version: 6 });
   });
   it('approved applicant stays owner pending without a company route unlock', async () => {
@@ -731,10 +746,10 @@ describe('Company and membership product workflows', () => {
       scopeType: 'PLATFORM',
       scopeId: null,
     });
+    await user.click(await screen.findByRole('tab', { name: 'Hiệp hội tham gia & Đăng ký' }));
     await user.click(await screen.findByRole('button', { name: 'Bắt đầu xét duyệt' }));
     expect(server.callsTo(`POST ${path}/start-review`)[0]?.body).toEqual({
       version: 9,
-      reason: null,
     });
   });
   it('owner profile form excludes immutable legal identity', async () => {
@@ -819,7 +834,7 @@ describe('Company and membership product workflows', () => {
       server.callsTo(`POST ${assoc}/membership-applications/${id}/approve`)[0]?.body,
     ).toMatchObject({ version: 4 });
     expect(screen.queryByLabelText(/Mã gói duyệt/)).not.toBeInTheDocument();
-    expect(screen.getByText('ACTIVE')).toBeInTheDocument(); // Company is SA-approved; membership is still unpaid.
+    expect(screen.getByText('Đang hoạt động')).toBeInTheDocument(); // Company is SA-approved; membership is still unpaid.
     expect(member.status).toBe('PENDING_FEE');
   });
   it('invitation acceptance confirms submission of the approved dossier without activating membership', async () => {
@@ -851,7 +866,7 @@ describe('Company and membership product workflows', () => {
     await screen.findByText('Đang hoạt động');
     expect(screen.queryByRole('button', { name: 'Lưu thông tin' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Yêu cầu thay đổi' })).not.toBeInTheDocument();
-    expect(screen.getByText('Gói hội viên')).toBeInTheDocument();
+    expect(screen.getByText('Mua hoặc gia hạn gói')).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Đổi gói' })).not.toBeInTheDocument();
   });
   it('owner payment receipt offers metadata and no fake download or activation', async () => {
@@ -862,7 +877,7 @@ describe('Company and membership product workflows', () => {
     session(`/business/payments/membership/${id}`);
     expect(await screen.findByText('RC-test')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /tải/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/Quay về từ nhà cung cấp chưa xác nhận/)).toBeInTheDocument();
+    expect(screen.getByText(/Gói được kích hoạt sau khi hệ thống xác nhận/)).toBeInTheDocument();
     expect(server.requests.some((r) => r.method === 'POST' && r.path.startsWith(BILLING_API))).toBe(
       false,
     );
@@ -930,7 +945,7 @@ describe('Discovery without typed identifiers', () => {
     expect(screen.queryByLabelText(/Mã hiệp hội/)).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: /Hiệp hội Doanh nghiệp A/ }));
     expect(screen.queryByLabelText(/Gói dự kiến/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Tạo bản nháp để xem và gửi' }));
+    await user.click(screen.getByRole('button', { name: 'Xem trước yêu cầu' }));
     await waitFor(() =>
       expect(server.callsTo(`POST ${companyPath}/membership-applications`)).toHaveLength(1),
     );
@@ -1050,18 +1065,22 @@ describe('Business applicant corrections', () => {
       });
       const { user } = session(`/business-registration/${id}`, { status: 'unresolved' });
       expect(await screen.findByText('Bổ sung giấy tờ hợp lệ')).toBeInTheDocument();
+      const next = screen.getByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' });
+      await waitFor(() => expect(next).toBeEnabled());
+      await user.click(next);
       await user.click(screen.getByRole('button', { name: 'Gửi lại' }));
       expect(
         await screen.findByText(/Bạn cần sửa thông tin doanh nghiệp hoặc bổ sung tài liệu/),
       ).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Tải lại dữ liệu' }));
+      await user.click(screen.getByRole('button', { name: 'Bước 1: Thông tin doanh nghiệp' }));
       await waitFor(() =>
-        expect(screen.getByRole('button', { name: 'Sửa hồ sơ / bổ sung' })).toBeEnabled(),
+        expect(screen.getByRole('button', { name: 'Chỉnh sửa thông tin' })).toBeEnabled(),
       );
-      await user.click(screen.getByRole('button', { name: 'Sửa hồ sơ / bổ sung' }));
+      await user.click(screen.getByRole('button', { name: 'Chỉnh sửa thông tin' }));
       await user.clear(screen.getByLabelText(/Tên hiển thị/));
       await user.type(screen.getByLabelText(/Tên hiển thị/), 'Acme corrected');
-      await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
+      await user.click(screen.getByRole('button', { name: 'Lưu và tiếp tục' }));
       await waitFor(() => expect(server.callsTo(`PUT ${regPath}`)).toHaveLength(1));
       await waitFor(() => expect(screen.queryByLabelText(/Tên hiển thị/)).not.toBeInTheDocument());
       server.on(`POST ${regPath}/resubmit`, (request) => {
@@ -1069,6 +1088,10 @@ describe('Business applicant corrections', () => {
         registration = { ...registration, status: 'SUBMITTED', version: 8 };
         return { status: 200, body: { registration, company: companyData } };
       });
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' })).toBeEnabled(),
+      );
+      await user.click(screen.getByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' }));
       await user.click(screen.getByRole('button', { name: 'Gửi lại' }));
       await waitFor(() =>
         expect(screen.queryByRole('button', { name: 'Gửi lại' })).not.toBeInTheDocument(),
@@ -1121,6 +1144,8 @@ describe('Membership package purchase contract', () => {
       };
     });
     const { user } = session(`/business/memberships/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Chọn gói hội viên' }));
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions`)).toHaveLength(0);
     const button = await screen.findByRole('button', { name: 'Chọn gói và tạo hóa đơn' });
     await waitFor(() => expect(button).toBeEnabled());
     await user.click(button);
@@ -1173,16 +1198,19 @@ describe('Membership package purchase contract', () => {
         },
       ],
     }));
-    session(`/business/memberships/${id}`);
+    const { user } = session(`/business/memberships/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Chọn gói hội viên' }));
     const note = (await screen.findByText(/Ưu đãi tháng 11 · Giảm 20%/)).closest(
       'div',
     ) as HTMLElement;
     expect(note).toHaveTextContent('1.200.000 đ');
     expect(note).toHaveTextContent('960.000 đ khi mua gói');
     expect(note).toHaveTextContent('còn 7 lượt');
-    expect(
-      await screen.findByText(/Khuyến mãi Ưu đãi tháng 10: −120.000 đ · Phải trả/),
-    ).toHaveTextContent('1.080.000 đ');
+    expect(screen.queryByText(/Khuyến mãi Ưu đãi tháng 10/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Lịch sử giao dịch' })).toHaveAttribute(
+      'href',
+      '/business/payments',
+    );
   });
   it('keeps a failed invoice purchase and retries that subscription instead of creating another', async () => {
     prepare();
@@ -1221,13 +1249,180 @@ describe('Membership package purchase contract', () => {
       status: 200,
       body: { packages: [offer, { ...offer, packageId: 'other', currentVersionId: 'other-v1' }] },
     }));
+    const { user } = session(`/business/memberships/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Gia hạn gói' }));
+    expect(
+      await screen.findByRole('button', { name: 'Xác nhận tạo yêu cầu gia hạn' }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole('button', { name: 'Đổi gói sau khi hết kỳ hiện tại' }),
+    ).not.toBeInTheDocument();
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions`)).toHaveLength(0);
+  });
+});
+
+describe('Membership pending purchase presentation', () => {
+  const offer = {
+    name: 'Hội viên tiêu chuẩn',
+    packageId: 'package',
+    currentVersionId: 'version',
+    billingCycle: 'YEARLY',
+    price: 1200000,
+  };
+  function activeMember() {
+    member = {
+      ...member,
+      status: 'ACTIVE',
+      packageId: 'package',
+      packageName: 'Hội viên tiêu chuẩn',
+      startsAt: '2026-10-18T01:26:37Z',
+      endsAt: '2099-10-18T01:26:37Z',
+      createdAt: '2026-10-17T01:26:13Z',
+    };
+    server.on(`GET ${companyPath}/associations/${tenant}/membership-options`, () => ({
+      status: 200,
+      body: { packages: [offer] },
+    }));
+  }
+  it('distinguishes an unpaid renewal from the current paid package and cancels it without changing paid validity', async () => {
+    activeMember();
+    server.on(`GET ${BILLING_API}/invoices/invoice/checkout-summary`, () => ({
+      status: 200,
+      body: { status: 'ISSUED', totalAmount: 1140000 },
+    }));
+    const pending = {
+      subscription: {
+        subscriptionId: 'renewal',
+        billingInvoiceId: 'invoice',
+        purchaseKind: 'RENEWAL',
+        status: 'PENDING',
+        createdAt: '2026-10-18T02:33:21Z',
+        dueAt: '2026-10-25T02:33:21Z',
+        promotionName: 'Ưu đãi t10',
+        discountAmount: 60000,
+      },
+      packageVersion: offer,
+    };
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        pending,
+        {
+          subscription: { subscriptionId: 'old-cancelled', status: 'VOID' },
+          packageVersion: { ...offer, name: 'Đơn cũ đã hủy' },
+        },
+      ],
+    }));
+    server.on(`POST ${memberPath}/package-subscriptions/renewal/cancel`, (request) => {
+      expect(request.body).toEqual({});
+      pending.subscription.status = 'VOID';
+      return { status: 200, body: pending };
+    });
+    const originalEnd = member.endsAt;
+    const { user } = session(`/business/memberships/${id}`);
+    const renewal = await screen.findByRole('region', { name: 'Yêu cầu gia hạn đang chờ' });
+    expect(await within(renewal).findByRole('link', { name: 'Thanh toán gia hạn' })).toBeVisible();
+    expect(within(renewal).getByText('1.140.000 đ')).toBeVisible();
+    expect(screen.queryByText('Đơn cũ đã hủy')).not.toBeInTheDocument();
+    expect(screen.queryByText('2026-10-18T01:26:37Z')).not.toBeInTheDocument();
+    expect(screen.queryByText('YEARLY')).not.toBeInTheDocument();
+    await user.click(within(renewal).getByRole('button', { name: 'Hủy yêu cầu gia hạn' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Xác nhận hủy yêu cầu' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('region', { name: 'Yêu cầu gia hạn đang chờ' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(member.endsAt).toBe(originalEnd);
+    expect(member.status).toBe('ACTIVE');
+    expect(await screen.findByRole('button', { name: 'Gia hạn gói' })).toBeVisible();
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions`)).toHaveLength(0);
+  });
+  it('reconciles a cancelled Billing invoice before presenting it as payable', async () => {
+    activeMember();
+    const pending = {
+      subscription: {
+        subscriptionId: 'renewal',
+        billingInvoiceId: 'invoice',
+        purchaseKind: 'RENEWAL',
+        status: 'PENDING',
+      },
+      packageVersion: offer,
+    };
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({ status: 200, body: [pending] }));
+    server.on(`GET ${BILLING_API}/invoices/invoice/checkout-summary`, () => ({
+      status: 200,
+      body: { status: 'VOID' },
+    }));
+    server.on(`POST ${memberPath}/package-subscriptions/renewal/reconcile`, () => {
+      pending.subscription.status = 'VOID';
+      return { status: 200, body: pending };
+    });
     session(`/business/memberships/${id}`);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Gia hạn gói' })).toBeEnabled());
-    expect(screen.getByRole('button', { name: 'Đổi gói sau khi hết kỳ hiện tại' })).toBeDisabled();
+    await screen.findByRole('button', { name: 'Gia hạn gói' });
+    expect(screen.queryByRole('link', { name: 'Thanh toán gia hạn' })).not.toBeInTheDocument();
+    expect(
+      server.callsTo(`POST ${memberPath}/package-subscriptions/renewal/reconcile`),
+    ).toHaveLength(1);
+    expect(member.status).toBe('ACTIVE');
+  });
+  it('retains the pending request and paid membership when cancellation is refused because funds were collected', async () => {
+    activeMember();
+    const pending = {
+      subscription: {
+        subscriptionId: 'renewal',
+        billingInvoiceId: 'invoice',
+        purchaseKind: 'RENEWAL',
+        status: 'PENDING',
+      },
+      packageVersion: offer,
+    };
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({ status: 200, body: [pending] }));
+    server.on(`POST ${memberPath}/package-subscriptions/renewal/cancel`, () => ({
+      status: 409,
+      body: { code: 'PACKAGE_PAYMENT_ALREADY_COLLECTED' },
+    }));
+    const originalEnd = member.endsAt;
+    const { user } = session(`/business/memberships/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Hủy yêu cầu gia hạn' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Xác nhận hủy yêu cầu' }));
+    expect(await within(dialog).findByRole('alert')).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Yêu cầu gia hạn đang chờ' })).toBeInTheDocument();
+    expect(pending.subscription.status).toBe('PENDING');
+    expect(member.status).toBe('ACTIVE');
+    expect(member.endsAt).toBe(originalEnd);
   });
 });
 
 describe('Business membership hub', () => {
+  it('summarizes a former membership without implying its old package is still valid and links straight to history', async () => {
+    server.on(`GET ${companyPath}/memberships`, () => ({
+      status: 200,
+      body: {
+        items: [
+          {
+            ...member,
+            status: 'CANCELLED',
+            packageId: 'package',
+            packageName: 'Gói cũ',
+            startsAt: '2025-10-18T01:00:00Z',
+            endsAt: '2026-10-18T01:00:00Z',
+          },
+        ],
+        total: 1,
+      },
+    }));
+    session('/business/memberships');
+    const link = await screen.findByRole('link', { name: 'Xem lịch sử tham gia' });
+    expect(link).toHaveAttribute('href', `/business/memberships/${id}?section=history`);
+    expect(screen.getByText('Gói gần nhất')).toBeVisible();
+    expect(screen.getByText('Kỳ gói gần nhất kết thúc')).toBeVisible();
+    expect(screen.queryByText('Có hiệu lực đến')).not.toBeInTheDocument();
+    expect(screen.queryByText('2026-10-18T01:00:00Z')).not.toBeInTheDocument();
+  });
   it('lists own applications in a tab of the members page and keeps old links working', async () => {
     server.on(`GET ${companyPath}/memberships`, () => ({
       status: 200,
@@ -1327,12 +1522,10 @@ describe('Business association discovery relationships', () => {
       expect(
         server.callsTo(`GET ${companyPath}/associations/${other}/membership-options`),
       ).toHaveLength(0);
-      expect(
-        screen.queryByRole('button', { name: 'Tạo bản nháp để xem và gửi' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Xem trước yêu cầu' })).not.toBeInTheDocument();
 
       await user.click(within(choices).getByRole('button', { name: 'Hiệp hội khác' }));
-      await user.click(await screen.findByRole('button', { name: 'Tạo bản nháp để xem và gửi' }));
+      await user.click(await screen.findByRole('button', { name: 'Xem trước yêu cầu' }));
       await waitFor(() =>
         expect(server.callsTo(`POST ${companyPath}/membership-applications`)).toHaveLength(1),
       );
@@ -1406,7 +1599,7 @@ describe('Business association discovery relationships', () => {
 });
 
 describe('Business membership history', () => {
-  it('shows a suspension reason and keeps history collapsed without AA controls', async () => {
+  it('shows a suspension reason and opens a readable timeline without AA controls', async () => {
     member = { ...member, status: 'SUSPENDED' };
     server.on(`GET ${memberPath}/history`, () => ({
       status: 200,
@@ -1418,13 +1611,613 @@ describe('Business membership history', () => {
         },
       ],
     }));
-    session(`/business/memberships/${id}`);
+    const { user, router } = session(`/business/memberships/${id}`);
     await waitFor(() =>
       expect(screen.getAllByText('Cần xác minh thông tin').length).toBeGreaterThan(0),
     );
-    const summary = await screen.findByText('Lịch sử tham gia hiệp hội', { selector: 'summary' });
-    expect(summary.closest('details')).not.toHaveAttribute('open');
+    expect(
+      screen.queryByRole('list', { name: 'Các mốc tham gia hiệp hội' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Lịch sử tham gia hiệp hội' }));
+    expect(await screen.findByRole('list', { name: 'Các mốc tham gia hiệp hội' })).toBeVisible();
+    expect(router.state.location.search).toBe('?section=history');
     expect(screen.getAllByText('Cần xác minh thông tin').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Khôi phục hội viên' })).not.toBeInTheDocument();
+  });
+  it('opens history from its URL, orders dated events newest first and removes technical status codes', async () => {
+    server.on(`GET ${memberPath}/history`, () => ({
+      status: 200,
+      body: [
+        {
+          eventType: 'APPROVED_PENDING_FEE',
+          fromStatus: 'PENDING_FEE',
+          toStatus: 'PENDING_FEE',
+          occurredAt: '2026-10-17T01:00:00Z',
+        },
+        {
+          eventType: 'PACKAGE_PAID',
+          fromStatus: 'PENDING_FEE',
+          toStatus: 'ACTIVE',
+          reason: 'VERIFIED_BILLING_PAID',
+          occurredAt: '2026-10-18T01:00:00Z',
+        },
+      ],
+    }));
+    const { user } = session(`/business/memberships/${id}?section=history`);
+    const list = await screen.findByRole('list', { name: 'Các mốc tham gia hiệp hội' });
+    const entries = within(list).getAllByRole('listitem');
+    const [newest, oldest] = entries;
+    if (!newest || !oldest) throw new Error('Expected both membership milestones');
+    expect(within(newest).getByRole('heading', { name: 'Đã thanh toán gói' })).toBeVisible();
+    expect(
+      within(oldest).getByRole('heading', { name: 'Chấp nhận gia nhập, chờ mua gói' }),
+    ).toBeVisible();
+    expect(within(list).getByText('Hệ thống đã xác nhận thanh toán')).toBeVisible();
+    expect(within(list).queryByText('VERIFIED_BILLING_PAID')).not.toBeInTheDocument();
+    expect(within(list).queryByText('ACTIVE')).not.toBeInTheDocument();
+    expect(within(list).queryByText('2026-10-18T01:00:00Z')).not.toBeInTheDocument();
+    const tab = screen.getByRole('tab', { name: 'Lịch sử tham gia hiệp hội' });
+    tab.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Gói hội viên' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(
+      screen.queryByRole('list', { name: 'Các mốc tham gia hiệp hội' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('Pending purchase cancellation contracts', () => {
+  it('asks again before cancelling a pending purchase and leaving, and preserves membership when money exists', async () => {
+    server.on(`POST ${memberPath}/leave`, (request) => ({
+      status: 409,
+      body: {
+        code: (request.body as Row).cancelPendingPurchase
+          ? 'PACKAGE_PAYMENT_ALREADY_COLLECTED'
+          : 'MEMBERSHIP_PAYMENT_IN_PROGRESS',
+      },
+    }));
+    const { user } = session(`/business/memberships/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Rời hiệp hội' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Rời hiệp hội' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Hủy khoản đang chờ và rời hiệp hội?',
+    });
+    const confirm = within(dialog).getByRole('button', { name: 'Hủy khoản chờ và rời hiệp hội' });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+    await waitFor(() => expect(server.callsTo(`POST ${memberPath}/leave`)).toHaveLength(2));
+    expect(server.callsTo(`POST ${memberPath}/leave`)[1]?.body).toMatchObject({
+      version: 8,
+      cancelPendingPurchase: true,
+    });
+    expect(member.status).not.toBe('CANCELLED');
+  });
+
+  it('AA cancels only the pending purchase without a reason using its authoritative invoice source', async () => {
+    const path = `${assoc}/memberships/${id}`;
+    server.on(`GET ${path}`, () => ({ status: 200, body: member }));
+    server.on(`GET ${path}/package-history`, () => ({
+      status: 200,
+      body: [{ packageName: 'Gói thử', status: 'PENDING', billingInvoiceId: 'invoice' }],
+    }));
+    server.on(`GET ${BILLING_API}/invoices/invoice`, () => ({
+      status: 200,
+      body: { invoice: { sourceType: 'MEMBERSHIP_FEE', sourceId: 'term', tenantId: tenant } },
+    }));
+    server.on(`POST ${path}/package-subscriptions/term/cancel`, () => ({ status: 200, body: {} }));
+    const { user } = session(`/association/memberships/${id}?section=package-history`, admin);
+    await user.click(await screen.findByRole('button', { name: 'Hủy khoản mua đang chờ' }));
+    const dialog = screen.getByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Hủy khoản mua' });
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByLabelText(/Lý do/)).not.toBeInTheDocument();
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(server.callsTo(`POST ${path}/package-subscriptions/term/cancel`)).toHaveLength(1),
+    );
+    expect(server.callsTo(`POST ${path}/package-subscriptions/term/cancel`)[0]?.body).toEqual({});
+  });
+});
+
+describe('Business checkout presentation', () => {
+  it('activates a paid purchase using trusted reconciliation without a saved browser attempt', async () => {
+    let reconciled = false;
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: id,
+            status: reconciled ? 'PAID' : 'PENDING',
+            billingInvoiceId: 'invoice',
+          },
+          packageVersion: { name: 'Gói đã mua' },
+        },
+      ],
+    }));
+    server.on(`GET ${BILLING_API}/invoices/invoice/checkout-summary`, () => ({
+      status: 200,
+      body: { status: 'PAID' },
+    }));
+    server.on(`POST ${memberPath}/package-subscriptions/${id}/reconcile`, () => {
+      reconciled = true;
+      member = { ...member, status: 'ACTIVE' };
+      return { status: 200, body: { subscription: { status: 'PAID' } } };
+    });
+    const experience = new PaymentExperience(
+      'account',
+      company,
+      id,
+      apiRequest,
+      createMemoryStore(),
+    );
+    await experience.reload();
+    expect(experience.getSnapshot().error).toBeUndefined();
+    expect(experience.getSnapshot().member?.status).toBe('ACTIVE');
+    expect(experience.getSnapshot().member?.paymentPending).toBe(false);
+    expect(experience.getSnapshot().notice).toContain('Đã thanh toán');
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/reconcile`)).toHaveLength(
+      1,
+    );
+    expect(server.callsTo(`POST ${BILLING_API}/payment-intents`)).toHaveLength(0);
+  });
+  it('retains paid history independently of checkout, with company-scoped invoice and PayOS details', async () => {
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: id,
+            status: 'PAID',
+            billingInvoiceId: 'invoice',
+            createdAt: '2026-10-18T01:18:45Z',
+            discountAmount: 0,
+          },
+          packageVersion: { name: 'Gói đã thanh toán', price: 1140000 },
+        },
+        {
+          subscription: {
+            subscriptionId: 'old',
+            status: 'VOID',
+            billingInvoiceId: 'old-invoice',
+            createdAt: '2026-10-17T01:18:45Z',
+          },
+          packageVersion: { name: 'Gói đã hủy', price: 10000 },
+        },
+      ],
+    }));
+    server.on(`GET ${BILLING_API}/invoices/invoice/checkout-summary`, (request) => {
+      expect(request.query.get('iamScopeType')).toBe('COMPANY');
+      expect(request.query.get('iamScopeId')).toBe(company);
+      return {
+        status: 200,
+        body: { invoiceNumber: 'INV-TEST-PAID', status: 'PAID', paidAmount: 1140000 },
+      };
+    });
+    server.on(`GET ${BILLING_API}/invoices/invoice/payment-attempts`, (request) => {
+      expect(request.query.get('iamScopeId')).toBe(company);
+      return { status: 200, body: [] };
+    });
+    session(`/business/payments/membership/${id}/history`);
+    await screen.findByText('Gói đã thanh toán');
+    expect(screen.getByText('Gói đã hủy')).toBeInTheDocument();
+    expect(screen.getByText('Đã kích hoạt gói')).toBeInTheDocument();
+    await (
+      await import('@testing-library/user-event')
+    ).default
+      .setup()
+      .click(
+        within(screen.getByText('Gói đã thanh toán').closest('article') ?? document.body).getByRole(
+          'button',
+          { name: 'Xem hóa đơn và giao dịch' },
+        ),
+      );
+    await screen.findByText('INV-TEST-PAID');
+    expect(screen.getByRole('heading', { name: 'Các lần thanh toán' })).toBeInTheDocument();
+    expect(server.callsTo(`POST ${BILLING_API}/payment-intents`)).toHaveLength(0);
+  });
+  it('returns from confirmed PayOS cancellation to package selection even before the Company event arrives', async () => {
+    const intent = '44444444-4444-4444-8444-444444444444';
+    let verified = false;
+    let reconciled = false;
+    server.on(`POST ${BILLING_API}/payment-intents/${intent}/refresh`, () => {
+      verified = true;
+      return { status: 200, body: { status: 'CANCELLED', providerAmountPaid: 0 } };
+    });
+    server.on(`GET ${BILLING_API}/payment-intents/${intent}`, () => {
+      expect(verified).toBe(true);
+      return {
+        status: 200,
+        body: {
+          intent: { paymentIntentId: intent, status: 'CANCELLED', requestedAmount: 50000 },
+          invoice: {
+            invoiceId: 'invoice',
+            status: 'VOID',
+            remainingAmount: 0,
+            sourceType: 'MEMBERSHIP_FEE',
+            sourceId: id,
+            tenantId: tenant,
+          },
+        },
+      };
+    });
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: id,
+            status: reconciled ? 'VOID' : 'PENDING',
+            billingInvoiceId: 'invoice',
+          },
+          packageVersion: { name: 'Gói cũ đã hủy' },
+        },
+      ],
+    }));
+    server.on(`GET ${BILLING_API}/invoices/invoice/checkout-summary`, () => ({
+      status: 200,
+      body: { status: 'VOID' },
+    }));
+    server.on(`POST ${memberPath}/package-subscriptions/${id}/reconcile`, () => {
+      expect(verified).toBe(true);
+      reconciled = true;
+      member = { ...member, billingInvoiceId: null };
+      return { status: 200, body: {} };
+    });
+    server.on(`GET ${companyPath}/associations/${tenant}/membership-options`, () => ({
+      status: 200,
+      body: {
+        packages: [
+          {
+            packageId: 'other',
+            currentVersionId: 'other-version',
+            name: 'Gói mới đang bán',
+            price: 120000,
+            billingCycle: 'YEARLY',
+          },
+        ],
+      },
+    }));
+    session(
+      `/payment/cancel?paymentIntentId=${intent}&returnPath=${encodeURIComponent(`/business/payments/membership/${id}`)}`,
+    );
+    expect(await screen.findByRole('heading', { name: 'Gói mới đang bán' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Đã hủy yêu cầu mua gói trên PayOS. Bạn có thể chọn gói khác.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chọn gói và tạo hóa đơn' })).toBeEnabled();
+    expect(screen.queryByText('Gói cũ đã hủy')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bắt đầu thanh toán' })).not.toBeInTheDocument();
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/reconcile`)).toHaveLength(
+      1,
+    );
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/cancel`)).toHaveLength(0);
+    expect(server.callsTo(`POST ${BILLING_API}/invoices/invoice/payment-intents`)).toHaveLength(0);
+  });
+
+  it('creates the selected package on the checkout page before explicitly opening PayOS', async () => {
+    member = { ...member, billingInvoiceId: null };
+    let terms: Row[] = [];
+    const offer = {
+      packageId: 'offer',
+      currentVersionId: 'version',
+      name: 'Gói kết nối mới',
+      price: 1000,
+      billingCycle: 'MONTHLY',
+    };
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({ status: 200, body: terms }));
+    server.on(`GET ${companyPath}/associations/${tenant}/membership-options`, () => ({
+      status: 200,
+      body: { packages: [offer] },
+    }));
+    server.on(`POST ${memberPath}/package-subscriptions`, (request) => {
+      expect(request.body).toMatchObject({
+        packageVersionId: 'version',
+        clientRequestId: expect.any(String),
+      });
+      terms = [
+        {
+          subscription: {
+            subscriptionId: 'new-purchase',
+            status: 'PENDING',
+            billingInvoiceId: 'invoice',
+          },
+          packageVersion: offer,
+        },
+      ];
+      return {
+        status: 200,
+        body: { purchase: terms[0], invoiceProvisioningStatus: 'PROVISIONED' },
+      };
+    });
+    server.on(`POST ${BILLING_API}/invoices/invoice/payment-intents`, () => ({
+      status: 200,
+      body: { intent: { paymentIntentId: 'intent' }, payUrl: 'https://pay.payos.vn/web/checkout' },
+    }));
+    const { user } = session(`/business/payments/membership/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Chọn gói và tạo hóa đơn' }));
+    const pay = await screen.findByRole('button', { name: 'Bắt đầu thanh toán' });
+    expect(screen.queryByRole('heading', { name: 'Chọn gói hội viên' })).not.toBeInTheDocument();
+    expect(server.callsTo(`POST ${BILLING_API}/invoices/invoice/payment-intents`)).toHaveLength(0);
+    await user.click(pay);
+    expect(
+      await screen.findByRole('link', { name: 'Tiếp tục thanh toán tại PayOS' }),
+    ).toHaveAttribute('href', 'https://pay.payos.vn/web/checkout');
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions`)).toHaveLength(1);
+  });
+
+  it('shows package selection in checkout and never revives a void historical purchase', async () => {
+    member = { ...member, billingInvoiceId: null };
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: 'old-void',
+            status: 'VOID',
+            billingInvoiceId: 'old-invoice',
+          },
+          packageVersion: { name: 'Gói cũ đã hủy', price: 50000, billingCycle: 'MONTHLY' },
+        },
+      ],
+    }));
+    server.on(`GET ${companyPath}/associations/${tenant}/membership-options`, () => ({
+      status: 200,
+      body: {
+        packages: [
+          {
+            packageId: 'new-package',
+            currentVersionId: 'new-version',
+            name: 'Gói mới đang bán',
+            price: 120000,
+            billingCycle: 'YEARLY',
+          },
+        ],
+      },
+    }));
+    session(`/business/payments/membership/${id}`);
+    expect(await screen.findByRole('heading', { name: 'Gói mới đang bán' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chọn gói và tạo hóa đơn' })).toBeEnabled();
+    expect(screen.queryByText('Gói cũ đã hủy')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bắt đầu thanh toán' })).not.toBeInTheDocument();
+    expect(server.callsTo(`GET ${BILLING_API}/invoices/old-invoice`)).toHaveLength(0);
+  });
+
+  it('reads the pending invoice amount before creating a provider payment attempt', async () => {
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: 'purchase',
+            status: 'PENDING',
+            billingInvoiceId: 'invoice',
+          },
+          packageVersion: { name: 'Gói giao thương', price: 120000, billingCycle: 'YEARLY' },
+        },
+      ],
+    }));
+    server.on(`GET ${BILLING_API}/invoices/invoice/checkout-summary`, () => ({
+      status: 200,
+      body: { status: 'ISSUED', totalAmount: 100000, paidAmount: 0, discountAmount: 20000 },
+    }));
+    session(`/business/payments/membership/${id}`);
+    expect(await screen.findByText('100.000 đ')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Gói giao thương' })).toBeInTheDocument();
+    expect(screen.getByText('PayOS · Chuyển khoản VietQR')).toBeInTheDocument();
+    expect(screen.queryByText('Mã thanh toán')).not.toBeInTheDocument();
+    expect(server.callsTo(`POST ${BILLING_API}/invoices/invoice/payment-intents`)).toHaveLength(0);
+  });
+
+  it('reconciles a void invoice without needing a saved browser attempt', async () => {
+    let reconciled = false;
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: id,
+            status: reconciled ? 'VOID' : 'PENDING',
+            billingInvoiceId: 'invoice',
+          },
+        },
+      ],
+    }));
+    server.on(`GET ${BILLING_API}/invoices/invoice/checkout-summary`, () => ({
+      status: 200,
+      body: { status: 'VOID' },
+    }));
+    server.on(`POST ${memberPath}/package-subscriptions/${id}/reconcile`, () => {
+      reconciled = true;
+      member = { ...member, billingInvoiceId: null };
+      return { status: 200, body: {} };
+    });
+    const p = payment();
+    await p.reload();
+    expect(p.getSnapshot().error).toBeUndefined();
+    expect(p.getSnapshot().purchase).toBeUndefined();
+    expect(p.getSnapshot().invoice).toBeUndefined();
+    expect(p.getSnapshot().member?.paymentPending).toBe(false);
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions/${id}/reconcile`)).toHaveLength(
+      1,
+    );
+  });
+
+  it('retains checkout and error feedback when cancellation is refused after funds arrive', async () => {
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: id,
+            status: 'PENDING',
+            billingInvoiceId: 'invoice',
+          },
+        },
+      ],
+    }));
+    server.on(`POST ${memberPath}/package-subscriptions/${id}/cancel`, () => ({
+      status: 409,
+      body: { code: 'PACKAGE_PAYMENT_ALREADY_COLLECTED' },
+    }));
+    const { user } = session(`/business/payments/membership/${id}`);
+    await user.click(await screen.findByRole('button', { name: 'Hủy yêu cầu mua gói' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Hủy yêu cầu mua gói' }),
+    );
+    await waitFor(() =>
+      expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent(/Đã có tiền/),
+    );
+    expect(screen.queryByRole('heading', { name: 'Chọn gói hội viên' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+});
+
+describe('Business transaction history', () => {
+  const invoice = {
+    invoiceId: 'history-invoice',
+    invoiceNumber: 'INV-HISTORY',
+    tenantId: tenant,
+    sourceType: 'MEMBERSHIP_FEE',
+    status: 'PAID',
+    totalAmount: 1140000,
+    paidAmount: 1140000,
+    paidAt: '2026-10-18T01:18:45Z',
+    issuedAt: '2026-10-18T01:17:41Z',
+  };
+  it('opens invoice history without active memberships and can inspect an old association payment', async () => {
+    server.on(`GET ${companyPath}/memberships`, () => ({
+      status: 200,
+      body: { items: [], total: 0 },
+    }));
+    server.on(`GET ${BILLING_API}/invoices`, (request) => {
+      expect(request.query.get('iamScopeType')).toBe('COMPANY');
+      expect(request.query.get('iamScopeId')).toBe(company);
+      expect(request.query.has('tenantId')).toBe(false);
+      return { status: 200, body: { items: [invoice], total: 1, pageNumber: 1, pageSize: 20 } };
+    });
+    server.on(`GET ${BILLING_API}/invoices/history-invoice/checkout-summary`, () => ({
+      status: 200,
+      body: invoice,
+    }));
+    server.on(`GET ${BILLING_API}/invoices/history-invoice/payment-attempts`, (request) => {
+      expect(request.query.get('iamScopeId')).toBe(company);
+      return { status: 200, body: [] };
+    });
+    const { user } = session('/business/payments');
+    await screen.findByRole('heading', { name: 'Lịch sử giao dịch' });
+    await screen.findByText('INV-HISTORY');
+    expect(screen.queryByText('Chọn gói và thanh toán')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Các hiệp hội của tôi' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
+    await screen.findByRole('heading', { name: 'Các lần thanh toán' });
+    expect(server.callsTo(`POST ${BILLING_API}/payment-intents`)).toHaveLength(0);
+  });
+  it('opens account options including support and supports Escape and navigation to the transaction list', async () => {
+    server.on(`GET ${BILLING_API}/invoices`, () => ({
+      status: 200,
+      body: { items: [], total: 0 },
+    }));
+    const { user } = session('/business/payments');
+    await screen.findByRole('heading', { name: 'Lịch sử giao dịch' });
+    const trigger = screen.getByRole('button', { name: 'Menu người dùng' });
+    await user.click(trigger);
+    const menu = screen.getByRole('navigation', { name: 'Tùy chọn người dùng' });
+    expect(within(menu).getAllByRole('link')).toHaveLength(3);
+    expect(within(menu).getByRole('link', { name: 'Hỗ trợ' })).toHaveAttribute(
+      'href',
+      '/business/support',
+    );
+    expect(
+      within(screen.getByRole('navigation', { name: 'Điều hướng Doanh nghiệp' })).queryByRole(
+        'link',
+        { name: 'Hỗ trợ' },
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Điều hướng Doanh nghiệp' })).queryByRole(
+        'link',
+        { name: 'Lịch sử giao dịch' },
+      ),
+    ).not.toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Tài khoản' })).toHaveAttribute(
+      'href',
+      '/account',
+    );
+    expect(within(menu).getByRole('link', { name: 'Lịch sử giao dịch' })).toHaveAttribute(
+      'href',
+      '/business/payments',
+    );
+    await user.keyboard('{Escape}');
+    expect(
+      screen.queryByRole('navigation', { name: 'Tùy chọn người dùng' }),
+    ).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    await user.click(trigger);
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Tùy chọn người dùng' })).getByRole('link', {
+        name: 'Lịch sử giao dịch',
+      }),
+    );
+    expect(
+      screen.queryByRole('navigation', { name: 'Tùy chọn người dùng' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Điều hướng Doanh nghiệp' })).queryByRole(
+        'link',
+        { name: 'Thanh toán' },
+      ),
+    ).not.toBeInTheDocument();
+  });
+  it('paginates and resets pagination when filtering cancelled event orders', async () => {
+    server.on(`GET ${BILLING_API}/invoices`, (request) => ({
+      status: 200,
+      body: {
+        items: [
+          {
+            ...invoice,
+            invoiceNumber: `INV-PAGE-${request.query.get('page')}`,
+            status: request.query.get('status') || 'PAID',
+            sourceType: request.query.get('sourceType') || 'MEMBERSHIP_FEE',
+          },
+        ],
+        total: 21,
+      },
+    }));
+    const { user } = session('/business/payments');
+    await screen.findByText('INV-PAGE-1');
+    await user.click(screen.getByRole('button', { name: 'Sau' }));
+    await screen.findByText('INV-PAGE-2');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Trạng thái' }), 'VOID');
+    await screen.findByText('INV-PAGE-1');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Loại giao dịch' }), 'EVENT_FEE');
+    await waitFor(() =>
+      expect(server.callsTo(`GET ${BILLING_API}/invoices`).at(-1)?.query.get('sourceType')).toBe(
+        'EVENT_FEE',
+      ),
+    );
+    const last = server.callsTo(`GET ${BILLING_API}/invoices`).at(-1);
+    expect(last?.query.get('status')).toBe('VOID');
+    expect(last?.query.get('page')).toBe('1');
+    expect(last?.query.get('iamScopeId')).toBe(company);
+  });
+  it('shows a retryable error instead of pretending failed history is empty', async () => {
+    let available = false;
+    server.on(`GET ${BILLING_API}/invoices`, () =>
+      available
+        ? { status: 200, body: { items: [], total: 0 } }
+        : { status: 503, body: { code: 'DATABASE_UNAVAILABLE' } },
+    );
+    const { user } = session('/business/payments');
+    await screen.findByRole('button', { name: 'Thử lại' });
+    expect(screen.queryByText('Chưa có đơn thanh toán phù hợp.')).not.toBeInTheDocument();
+    available = true;
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await screen.findByText('Chưa có đơn thanh toán phù hợp.');
   });
 });

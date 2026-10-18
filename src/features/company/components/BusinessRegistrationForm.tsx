@@ -30,10 +30,12 @@ export function BusinessRegistrationForm({
   busy = false,
   profileOnly = false,
   onSave,
+  submitLabel = 'Lưu thông tin',
 }: {
   initial?: Row;
   busy?: boolean;
   profileOnly?: boolean;
+  submitLabel?: string;
   onSave: (values: Row) => Promise<void> | void;
 }) {
   const id = useId();
@@ -62,7 +64,12 @@ export function BusinessRegistrationForm({
           if (error) next[field.key] = error;
         }
         setErrors(next);
-        if (Object.keys(next).length) return;
+        if (Object.keys(next).length) {
+          const firstKey = Object.keys(next)[0];
+          const first = firstKey ? event.currentTarget.elements.namedItem(firstKey) : null;
+          if (first instanceof HTMLElement) first.focus();
+          return;
+        }
         if (!profileOnly) payload.industryIds = industries.map((item) => item.industryId);
         void onSave(payload);
       }}
@@ -83,6 +90,7 @@ export function BusinessRegistrationForm({
                   </label>
                   <textarea
                     id={id + key}
+                    name={key}
                     rows={4}
                     required={field.required}
                     maxLength={field.max}
@@ -101,6 +109,7 @@ export function BusinessRegistrationForm({
               ) : (
                 <TextField
                   key={key}
+                  name={key}
                   label={field.label}
                   required={field.required}
                   maxLength={field.max}
@@ -128,7 +137,7 @@ export function BusinessRegistrationForm({
       ) : null}
       <div className="flex flex-wrap items-center gap-4 border-t border-border pt-5">
         <Button type="submit" loading={busy}>
-          Lưu thông tin
+          {submitLabel}
         </Button>
         {!profileOnly ? (
           <p className="text-caption text-fg-secondary">Lưu thông tin chưa gửi hồ sơ xét duyệt.</p>

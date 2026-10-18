@@ -118,6 +118,26 @@ export function InvitationsPanel({
     } else setNotice(action === 'cancel' ? 'Đã hủy lời mời.' : 'Đã từ chối lời mời.');
   }
 
+  const actionsFor = (r: Invitation) =>
+    r.effectiveStatus !== 'PENDING' ? null : association ? (
+      <ConfirmAction
+        title="Hủy lời mời"
+        disabled={!list.writable}
+        onConfirm={() => void respond(r.invitation.invitationId, 'cancel')}
+      />
+    ) : (
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button disabled={!list.writable} onClick={() => setAccepting(r.invitation.invitationId)}>
+          Chấp nhận lời mời và gửi yêu cầu gia nhập
+        </Button>
+        <ConfirmAction
+          title="Từ chối lời mời"
+          disabled={!list.writable}
+          onConfirm={() => void respond(r.invitation.invitationId, 'decline')}
+        />
+      </div>
+    );
+
   const columns: Column<Invitation>[] = [
     {
       header: association ? 'Doanh nghiệp' : 'Hiệp hội',
@@ -156,28 +176,7 @@ export function InvitationsPanel({
     {
       header: 'Thao tác',
       align: 'right',
-      cell: (r) =>
-        r.effectiveStatus !== 'PENDING' ? null : association ? (
-          <ConfirmAction
-            title="Hủy lời mời"
-            disabled={!list.writable}
-            onConfirm={() => void respond(r.invitation.invitationId, 'cancel')}
-          />
-        ) : (
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              disabled={!list.writable}
-              onClick={() => setAccepting(r.invitation.invitationId)}
-            >
-              Chấp nhận lời mời và gửi yêu cầu gia nhập
-            </Button>
-            <ConfirmAction
-              title="Từ chối lời mời"
-              disabled={!list.writable}
-              onConfirm={() => void respond(r.invitation.invitationId, 'decline')}
-            />
-          </div>
-        ),
+      cell: actionsFor,
     },
   ];
 
@@ -223,15 +222,64 @@ export function InvitationsPanel({
           title={status ? 'Không có lời mời ở trạng thái này.' : 'Chưa có lời mời nào.'}
         />
       ) : null}
+      {list.loading ? (
+        <p role="status" className="text-body text-fg-muted">
+          Đang tải lời mời…
+        </p>
+      ) : null}
       {items.length > 0 ? (
-        <div className="rounded-xl border border-border bg-surface shadow-card">
-          <DataTable
-            caption="Lời mời hội viên"
-            columns={columns}
-            rows={items}
-            rowKey={(r) => r.invitation.invitationId}
-          />
-        </div>
+        association ? (
+          <div className="rounded-xl border border-border bg-surface shadow-card">
+            <DataTable
+              caption="Lời mời hội viên"
+              columns={columns}
+              rows={items}
+              rowKey={(r) => r.invitation.invitationId}
+            />
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {items.map((item) => (
+              <article
+                key={item.invitation.invitationId}
+                className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <h2 className="font-semibold">
+                    <EntityName kind="tenant" id={item.invitation.tenantId} />
+                  </h2>
+                  <StatusBadge
+                    label={STATUS[item.effectiveStatus]?.label ?? 'Đang cập nhật'}
+                    tone={STATUS[item.effectiveStatus]?.tone ?? 'neutral'}
+                  />
+                </div>
+                <dl className="grid gap-3 text-body sm:grid-cols-2">
+                  <div>
+                    <dt className="text-caption text-fg-muted">Ngày mời</dt>
+                    <dd>{formatDate(item.invitation.createdAt)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-caption text-fg-muted">Hạn phản hồi</dt>
+                    <dd>
+                      {item.invitation.expiresAt
+                        ? formatDate(item.invitation.expiresAt)
+                        : 'Không giới hạn'}
+                    </dd>
+                  </div>
+                  {item.proposedPackageName ? (
+                    <div className="sm:col-span-2">
+                      <dt className="text-caption text-fg-muted">Gói được đề xuất</dt>
+                      <dd>{item.proposedPackageName}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+                {item.effectiveStatus === 'PENDING' ? (
+                  <div className="mt-auto border-t border-border pt-4">{actionsFor(item)}</div>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        )
       ) : null}
       {list.data && list.data.total > 20 ? (
         <PageControls

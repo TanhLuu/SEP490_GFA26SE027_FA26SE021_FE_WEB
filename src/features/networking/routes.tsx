@@ -41,16 +41,17 @@ export const networkingOwnerRoutes: RouteObject[] = [
   page('networking/saved', async () => (await activity()).SavedItemsPage),
   page('networking/introductions', async () => (await activity()).IntroductionsPage),
   page('networking/history', async () => (await activity()).InteractionHistoryPage),
-  page('networking/connections', async () => (await connections()).ConnectionListPage),
-  page(
-    'networking/connections/:connectionId',
-    async () => (await connections()).ConnectionDetailPage,
-  ),
   page('networking/meetings', async () => (await meetings()).MeetingListPage),
   page('networking/meetings/:meetingId', async () => (await meetings()).MeetingDetailPage),
 ];
 
 export const networkingCompanyRoutes: RouteObject[] = [
+  page('networking/connections', async () => (await connections()).ConnectionListPage),
+  page(
+    'networking/connections/:connectionId',
+    async () => (await connections()).ConnectionDetailPage,
+  ),
+
   page(
     'networking/cards',
     async () => (await import('./pages/owner/BusinessCardsPage')).BusinessCardsPage,

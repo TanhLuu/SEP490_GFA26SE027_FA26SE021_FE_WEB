@@ -77,7 +77,7 @@ describe('Public landing page', () => {
 
     // Routed by AppEntry from the IAM access context, not by the landing page.
     expect(
-      await screen.findByRole('heading', { name: 'Khu vực doanh nghiệp' }),
+      await screen.findByRole('heading', { name: 'Trang chủ doanh nghiệp' }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/business');
   });

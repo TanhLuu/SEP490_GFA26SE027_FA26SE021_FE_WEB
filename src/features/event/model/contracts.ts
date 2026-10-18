@@ -116,12 +116,6 @@ export interface EventRegistrationDto {
 
 // ── Check-in / attendance ────────────────────────────────────────────────────────────────
 
-/** One-time QR secret for the caller's own registration. Never persisted or logged by the client. */
-export interface TokenReceipt {
-  token: string;
-  expiresAt: string | null;
-}
-
 export interface CheckInReceipt {
   accepted: boolean;
   checkedInAt: string;

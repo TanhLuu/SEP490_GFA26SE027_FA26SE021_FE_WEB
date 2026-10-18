@@ -36,15 +36,3 @@ export function PackagePromotionNote({ pkg, renewal }: { pkg: Row; renewal?: boo
     </div>
   );
 }
-
-/** Promotion frozen on a purchase: what was taken off and what is left to pay. */
-export function PurchaseDiscountNote({ term, price }: { term: Row; price: number }) {
-  const discount = Number(term.discountAmount ?? 0);
-  if (!(discount > 0)) return null;
-  return (
-    <p className="mt-2 text-body">
-      Khuyến mãi {String(term.promotionName ?? '')}: −{formatMoney(discount)} đ · Phải trả{' '}
-      <strong>{formatMoney(price - discount)} đ</strong>
-    </p>
-  );
-}

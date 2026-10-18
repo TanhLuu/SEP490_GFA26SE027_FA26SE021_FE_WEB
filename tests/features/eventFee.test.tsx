@@ -61,11 +61,15 @@ it('requires a fee for a paid event and replaces a fee in effect by closing it f
   expect(mock.request.mock.calls[4]?.[1].body).toMatchObject({ amount: 200000 });
 });
 
-it('launches the payment once per invoice and reports success after a check', async () => {
+it('revalidates the same checkout when reopened and reports success after a check', async () => {
   const user = userEvent.setup();
   const open = vi.spyOn(window, 'open').mockReturnValue(null);
   const onPaid = vi.fn();
   mock.request
+    .mockResolvedValueOnce({
+      intent: { paymentIntentId: 'pi', status: 'PENDING' },
+      payUrl: 'https://pay.payos.vn/x',
+    })
     .mockResolvedValueOnce({
       intent: { paymentIntentId: 'pi', status: 'PENDING' },
       payUrl: 'https://pay.payos.vn/x',
@@ -80,7 +84,10 @@ it('launches the payment once per invoice and reports success after a check', as
   const [first] = mock.request.mock.calls;
   expect(first?.[0]).toBe('/billing-payment/api/billing/invoices/inv/payment-intents');
   expect(first?.[1].query).toEqual({ iamScopeType: 'COMPANY', iamScopeId: 'c' });
-  expect(mock.request).toHaveBeenCalledTimes(1);
+  expect(mock.request).toHaveBeenCalledTimes(2);
+  expect(mock.request.mock.calls[1]?.[1].body.clientRequestId).toBe(
+    first?.[1].body.clientRequestId,
+  );
   expect(open).toHaveBeenCalledTimes(2);
   await user.click(screen.getByRole('button', { name: /kiểm tra lại/ }));
   await screen.findByText(/Đã thanh toán/);

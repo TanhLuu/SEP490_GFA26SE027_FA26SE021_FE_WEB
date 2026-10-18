@@ -1,270 +1,321 @@
-import { NamedRecordFacts as RecordFacts } from '@/features/directory/components/DisplayNames';
+import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
-import { Alert, Button, ConfirmDialog } from '@/shared/ui';
+import { EntityName } from '@/features/directory/components/DisplayNames';
+import { AssociationAvailabilityNotice } from '@/features/tenant/components/AssociationAvailabilityNotice';
+import { MembershipPackagePanel } from '@/features/membership/components/MembershipPackagePanel';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  LoadingBlock,
+  PageHeader,
+  Panel,
+  buttonClassName,
+} from '@/shared/ui';
 import { row, text } from '@/shared/types/records';
-import { RecordPanel, PageControls } from '@/shared/ui/RecordView';
-import { FinancialRecordDetails, ReceiptIssueButton } from '../components/FinancialRecords';
-import { billingScope } from '../model/paymentExperience';
-import { PaymentExperience } from '../model/paymentExperience';
+import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { getErrorMessage } from '@/core/errors';
+import { paymentLifecycleError } from '../model/paymentConfigurationError';
+import { PayOsFacts } from '../components/PayOsFacts';
+import { FinancialRecordDetails } from '../components/FinancialRecords';
+import { PageControls } from '@/shared/ui/RecordView';
+import { PaymentExperience, billingScope } from '../model/paymentExperience';
+
 export function PaymentPage() {
   const [cancelling, setCancelling] = useState(false);
   const { id = '' } = useParams();
+  const location = useLocation();
   const { account, accessContext } = useAuth();
-  const [experience] = useState(
-    () =>
-      new PaymentExperience(
-        account?.id ?? '',
-        accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '',
-        id,
-      ),
-  );
-  const scope = billingScope(
-    'COMPANY',
-    accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '',
-  );
+  const companyId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
+  const [experience] = useState(() => new PaymentExperience(account?.id ?? '', companyId, id));
   const state = useSyncExternalStore(experience.subscribe, experience.getSnapshot);
-  const invoiceState = state.result ? row(state.result.invoice).status : undefined;
-  const closed = invoiceState === 'VOID' || state.purchase?.status === 'VOID';
-  // No new payment while the platform has suspended the company; checking an earlier one stays possible.
   const { suspended } = useCompanyStanding();
-  useEffect(() => {
-    void experience.reload();
-    const reload = () => {
-      if (document.visibilityState === 'visible') void experience.reload();
-    };
-    window.addEventListener('focus', reload);
-    document.addEventListener('visibilitychange', reload);
-    return () => {
-      window.removeEventListener('focus', reload);
-      document.removeEventListener('visibilitychange', reload);
-    };
-  }, [experience]);
+  const member = state.member;
+  const invoice = state.invoice ?? {};
+  const intent = row(state.result?.intent ?? {});
+  const pending = !!member?.paymentPending;
+  const needsPackage = !!member && !pending && invoice.status !== 'PAID';
+  const providerFunds = Number(intent.providerAmountPaid ?? 0) > 0 && invoice.status !== 'PAID';
+  const remaining =
+    invoice.remainingAmount ??
+    Math.max(0, Number(invoice.totalAmount ?? 0) - Number(invoice.paidAmount ?? 0));
+  const canCancel = state.purchase?.status === 'PENDING' && invoice.status !== 'PAID';
   let payUrl: string | undefined;
   try {
     if (state.payUrl && new URL(state.payUrl).protocol === 'https:') payUrl = state.payUrl;
   } catch {
-    /* Invalid provider links are never opened. */
+    /* Only valid HTTPS checkout links can be opened. */
   }
+
+  useEffect(() => {
+    void experience.reload();
+  }, [experience]);
+  usePaymentAutoRefresh(
+    () => (state.attempt?.paymentIntentId ? experience.refresh() : experience.reload()),
+    { enabled: pending || state.purchase?.status === 'PENDING', busy: state.busy || cancelling },
+  );
+
   return (
-    <div className="w-full max-w-4xl space-y-6">
-      <h1 className="text-h1 font-bold">Thanh toán phí hội viên</h1>
-      <Link className="text-primary underline" to={`/business/memberships/${id}`}>
-        Về hội viên
-      </Link>
-      <Alert>
-        Quay về từ nhà cung cấp chưa xác nhận thanh toán. Trạng thái thanh toán và hội viên lấy từ
-        backend.
-      </Alert>
-      {closed ? (
-        <Alert tone="warning">
-          Hóa đơn này đã hủy, không thể thanh toán tiếp. Bạn có thể chọn gói và tạo yêu cầu mua mới.
-        </Alert>
-      ) : null}
-      {closed ? (
-        <Link className="text-primary underline" to={`/business/memberships/${id}`}>
-          Chọn gói để thanh toán lại
-        </Link>
+    <div className="mx-auto w-full max-w-5xl space-y-6">
+      <PageHeader
+        title="Thanh toán phí hội viên"
+        description="Chọn gói phù hợp và thanh toán an toàn qua PayOS."
+        breadcrumbs={[
+          { label: 'Lịch sử giao dịch', to: '/business/payments' },
+          { label: 'Gói hội viên' },
+        ]}
+        actions={
+          <Button variant="outline" disabled={state.busy} onClick={() => void experience.reload()}>
+            Tải lại trạng thái
+          </Button>
+        }
+      />
+      <ol aria-label="Các bước thanh toán" className="grid grid-cols-3 gap-3 text-caption">
+        {['Chọn gói', 'Thanh toán', 'Kích hoạt'].map((label, index) => (
+          <li
+            key={label}
+            aria-current={
+              (invoice.status === 'PAID' ? index === 2 : pending ? index === 1 : index === 0)
+                ? 'step'
+                : undefined
+            }
+            className="rounded-lg border border-border bg-surface px-3 py-3 text-fg-secondary aria-[current=step]:border-primary aria-[current=step]:bg-primary-subtle aria-[current=step]:font-semibold aria-[current=step]:text-primary"
+          >
+            {index + 1}. {label}
+          </li>
+        ))}
+      </ol>
+      {state.notice ? (
+        <Alert tone="success">{state.notice}</Alert>
+      ) : location.state?.paymentCancelled && needsPackage && !state.busy && !state.error ? (
+        <Alert tone="success">Đã hủy yêu cầu mua gói trên PayOS. Bạn có thể chọn gói khác.</Alert>
       ) : null}
       {state.error ? (
         <Alert tone="danger">
-          {state.error.code === 'PAYER_ON_HOLD'
-            ? 'Doanh nghiệp đang bị quản trị nền tảng đình chỉ nên chưa thể bắt đầu thanh toán mới.'
-            : state.error.code === 'TENANT_ON_HOLD'
-              ? 'Hiệp hội đang tạm đình chỉ nên chưa thể bắt đầu thanh toán mới.'
-              : state.error.code === 'PAYMENT_ACTIVITY_UNAVAILABLE'
-                ? 'Chưa kiểm tra được trạng thái hoạt động. Vui lòng thử lại sau.'
-                : `${state.error.message} Tải lại trạng thái trước khi tiếp tục.`}
+          {paymentLifecycleError(state.error) ?? getErrorMessage(state.error)}
         </Alert>
       ) : null}
       {suspended ? (
         <Alert tone="warning">
-          Doanh nghiệp đang bị đình chỉ nên chưa thể bắt đầu thanh toán mới. Khoản đã thanh toán
-          trước đó vẫn được ghi nhận và gói sẽ được kích hoạt khi doanh nghiệp được khôi phục.
+          Doanh nghiệp đang bị đình chỉ. Bạn vẫn xem được thông tin nhưng chưa thể mua gói hoặc bắt
+          đầu thanh toán mới.
         </Alert>
       ) : null}
-      {state.busy ? <p role="status">Đang kiểm tra…</p> : null}
-      <Button disabled={state.busy} onClick={() => void experience.reload(state.page)}>
-        Tải lại trạng thái
-      </Button>
-      {state.member ? (
-        <RecordPanel title="Nghĩa vụ hội viên">
-          <RecordFacts
-            value={state.member}
-            fields={{
-              status: 'Trạng thái hội viên',
-              paymentInvoiceId: 'Hóa đơn',
-              startsAt: 'Bắt đầu',
-              endsAt: 'Kết thúc',
-            }}
-          />
-          {!state.member.paymentInvoiceId ? (
-            <Alert>
-              Chưa có hóa đơn. Nếu hội viên đang chờ phí, liên hệ hiệp hội; trạng thái này không xác
-              nhận miễn phí.
+      {!member && !state.error ? <LoadingBlock rows={3} /> : null}
+      {member ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-5">
+            <div>
+              <p className="text-caption text-fg-muted">Hiệp hội nhận phí</p>
+              <h2 className="text-title">
+                <EntityName kind="tenant" id={text(member, 'tenantId')} />
+              </h2>
+              {member.status === 'ACTIVE' ? (
+                <p className="mt-1 text-caption text-fg-secondary">
+                  {text(member, 'packageName') || 'Gói hội viên hiện tại đang hoạt động'}
+                  {member.endsAt ? ` · Đến ${formatDate(String(member.endsAt))}` : ''}
+                </p>
+              ) : null}
+            </div>
+            <Link
+              className="text-body font-medium text-primary hover:underline"
+              to={`/business/memberships/${id}`}
+            >
+              Thông tin hội viên
+            </Link>
+          </div>
+          <Link
+            className="text-primary underline"
+            to={`/business/payments/membership/${id}/history`}
+          >
+            Lịch sử thanh toán
+          </Link>
+          <AssociationAvailabilityNotice tenantId={text(member, 'tenantId')} />
+          {invoice.status === 'PAID' ? (
+            <Alert tone="success">
+              Đã thanh toán. Hệ thống đang cập nhật quyền sử dụng gói hội viên.
             </Alert>
           ) : null}
-          {state.member.paymentPending &&
-          state.member.paymentInvoiceId &&
-          !state.attempt &&
-          !suspended ? (
-            <Button disabled={state.busy || !!state.error} onClick={() => void experience.launch()}>
-              Bắt đầu thanh toán
-            </Button>
+          {pending ? (
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                <Panel
+                  title={text(state.package ?? {}, 'name') || 'Gói hội viên đã chọn'}
+                  description="Thông tin khoản đang chờ thanh toán"
+                >
+                  {state.package?.description ? (
+                    <p className="text-fg-secondary">{text(state.package, 'description')}</p>
+                  ) : null}
+                  <dl className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-caption text-fg-muted">Chu kỳ</dt>
+                      <dd className="font-medium">
+                        {state.package?.billingCycle === 'MONTHLY'
+                          ? 'Hàng tháng'
+                          : state.package?.billingCycle === 'YEARLY'
+                            ? 'Hàng năm'
+                            : 'Theo gói đã chọn'}
+                      </dd>
+                    </div>
+                    {invoice.dueAt ? (
+                      <div>
+                        <dt className="text-caption text-fg-muted">Thanh toán trước</dt>
+                        <dd>{formatDate(String(invoice.dueAt))}</dd>
+                      </div>
+                    ) : null}
+                    {Number(invoice.discountAmount) > 0 ? (
+                      <div>
+                        <dt className="text-caption text-fg-muted">Ưu đãi</dt>
+                        <dd>−{formatMoney(Number(invoice.discountAmount))} đ</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                  <p className="text-body text-fg-secondary">
+                    Gói được kích hoạt sau khi hệ thống xác nhận đã nhận đủ tiền.
+                  </p>
+                  {canCancel ? (
+                    <Button
+                      variant="ghost"
+                      disabled={state.busy || !!state.error}
+                      onClick={() => setCancelling(true)}
+                    >
+                      Hủy yêu cầu mua gói
+                    </Button>
+                  ) : null}
+                </Panel>
+              </div>
+              <Panel title="Thanh toán">
+                <div>
+                  <p className="text-caption text-fg-secondary">Số tiền cần trả</p>
+                  <p className="text-h2 font-bold text-primary">
+                    {formatMoney(Number(remaining))} đ
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-subtle p-3">
+                  <p className="font-semibold">PayOS · Chuyển khoản VietQR</p>
+                  <p className="mt-1 text-caption text-fg-secondary">
+                    Mở trang PayOS để quét QR hoặc chuyển khoản theo hướng dẫn.
+                  </p>
+                </div>
+                {providerFunds ? (
+                  <Alert tone="warning">
+                    Đã ghi nhận tiền nhưng chưa xác nhận thanh toán đủ. Kiểm tra trạng thái hoặc
+                    liên hệ hiệp hội trước khi chuyển thêm.
+                  </Alert>
+                ) : null}
+                {!providerFunds && !suspended ? (
+                  payUrl ? (
+                    <a className={buttonClassName('primary')} href={payUrl} rel="noreferrer">
+                      Tiếp tục thanh toán tại PayOS
+                    </a>
+                  ) : (
+                    <Button
+                      disabled={state.busy || !!state.error}
+                      onClick={() => void experience.launch(!!state.attempt)}
+                    >
+                      {state.attempt ? 'Tiếp tục thanh toán' : 'Bắt đầu thanh toán'}
+                    </Button>
+                  )
+                ) : null}
+                {state.attempt?.paymentIntentId ? (
+                  <Button
+                    variant="outline"
+                    disabled={state.busy}
+                    onClick={() => void experience.refresh()}
+                  >
+                    Kiểm tra thanh toán
+                  </Button>
+                ) : null}
+                {state.busy ? (
+                  <p role="status" className="text-caption text-fg-secondary">
+                    Đang cập nhật thanh toán…
+                  </p>
+                ) : null}
+              </Panel>
+            </div>
           ) : null}
-        </RecordPanel>
-      ) : null}
-      {state.purchase?.status === 'PENDING' && invoiceState !== 'PAID' ? (
-        <Button
-          variant="outline"
-          disabled={state.busy || !!state.error}
-          onClick={() => setCancelling(true)}
-        >
-          Hủy yêu cầu mua gói
-        </Button>
+          {needsPackage || (state.purchase?.status === 'PENDING' && !pending) ? (
+            <>
+              {!state.purchase ? (
+                <p className="text-fg-secondary">
+                  Bạn chưa có khoản chờ thanh toán. Chọn gói bên dưới để tiếp tục.
+                </p>
+              ) : null}
+              <MembershipPackagePanel
+                companyId={companyId}
+                membership={member}
+                checkout
+                onChanged={() => void experience.reload()}
+              />
+              {canCancel ? (
+                <Button
+                  variant="ghost"
+                  disabled={state.busy || !!state.error}
+                  onClick={() => setCancelling(true)}
+                >
+                  Hủy yêu cầu mua gói
+                </Button>
+              ) : null}
+            </>
+          ) : null}
+          <PayOsFacts intent={intent} invoice={invoice} />
+          {state.transactions.length > 0 || state.receipts.length > 0 ? (
+            <details className="rounded-xl border border-border bg-surface p-5">
+              <summary className="cursor-pointer font-semibold">Giao dịch và biên nhận</summary>
+              <div className="mt-4 space-y-4">
+                {state.transactions.map((transaction) => (
+                  <div
+                    key={text(transaction, 'paymentTransactionId')}
+                    className="flex flex-wrap justify-between gap-2 border-t border-border py-3"
+                  >
+                    <span>{formatDateTime(text(transaction, 'occurredAt'))}</span>
+                    <strong>{formatMoney(Number(transaction.amount))} đ</strong>
+                  </div>
+                ))}
+                <PageControls
+                  page={state.page}
+                  total={state.total}
+                  disabled={state.busy}
+                  onPage={(page) => void experience.reload(page)}
+                />
+                {state.receipts.map((receipt) => (
+                  <div key={text(receipt, 'receiptId')}>
+                    <p>{text(receipt, 'receiptNumber')}</p>
+                    <FinancialRecordDetails
+                      kind="receipts"
+                      id={text(receipt, 'receiptId')}
+                      scope={billingScope('COMPANY', companyId)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </details>
+          ) : null}
+        </>
       ) : null}
       <ConfirmDialog
         open={cancelling}
         title="Hủy yêu cầu mua gói?"
-        description="Hệ thống sẽ kiểm tra chưa thu tiền, đóng link thanh toán và hủy hóa đơn. Quyền lợi của kỳ đã trả tiền vẫn giữ nguyên."
+        description="Hủy khoản chưa thanh toán và chọn lại gói khác. Khoản đã nhận tiền sẽ không thể hủy."
         confirmLabel="Hủy yêu cầu mua gói"
-        confirmVariant="danger"
+        cancelLabel="Giữ lại"
         busy={state.busy}
         onCancel={() => setCancelling(false)}
         onConfirm={async () => {
-          await experience.cancel('Doanh nghiệp hủy yêu cầu mua gói');
-          setCancelling(false);
+          await experience.cancel();
+          if (!experience.getSnapshot().error) setCancelling(false);
         }}
-      />
-      {state.result && !state.attempt && !closed ? (
-        <Alert>
-          Lần thanh toán trước đã kết thúc. Hóa đơn còn phải trả có thể được thanh toán lại.
-        </Alert>
-      ) : null}
-      {state.result &&
-      Number(row(state.result.intent).providerAmountPaid) > 0 &&
-      row(state.result.invoice).status !== 'PAID' ? (
-        <Alert tone="warning">
-          Nhà cung cấp đã ghi nhận tiền nhưng hóa đơn chưa được xác nhận đủ. Liên hệ quản trị để đối
-          soát trước khi chuyển thêm tiền.
-        </Alert>
-      ) : null}
-      {state.attempt ? (
-        <RecordPanel title="Yêu cầu thanh toán">
-          <RecordFacts
-            value={state.attempt}
-            fields={{ clientRequestId: 'Mã yêu cầu', paymentIntentId: 'Mã thanh toán' }}
-          />
-          {!state.attempt.paymentIntentId ? (
-            <>
-              <Alert>
-                Chưa nhận được kết quả. Khôi phục dùng cùng mã yêu cầu để tránh tạo giao dịch mới.
-              </Alert>
-              <Button
-                disabled={state.busy || suspended}
-                onClick={() => void experience.launch(true)}
-              >
-                Khôi phục cùng yêu cầu
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button disabled={state.busy} onClick={() => void experience.refresh()}>
-                Kiểm tra với nhà cung cấp
-              </Button>
-              {state.member?.paymentPending && !closed && !payUrl && !suspended ? (
-                <Button disabled={state.busy} onClick={() => void experience.launch(true)}>
-                  Tiếp tục thanh toán
-                </Button>
-              ) : null}
-            </>
-          )}
-          {payUrl && !closed && state.member?.paymentPending && !suspended ? (
-            <a className="my-4 block text-primary underline" href={payUrl} rel="noreferrer">
-              Tiếp tục thanh toán tại PayOS
-            </a>
-          ) : null}
-          {state.result ? (
-            <>
-              <RecordFacts
-                value={row(state.result.intent)}
-                fields={{
-                  status: 'Trạng thái thanh toán',
-                  requestedAmount: 'Số tiền',
-                  expiresAt: 'Hết hạn',
-                }}
-              />
-              <RecordFacts
-                value={row(state.result.invoice)}
-                fields={{
-                  status: 'Hóa đơn',
-                  totalAmount: 'Tổng',
-                  paidAmount: 'Đã trả',
-                  remainingAmount: 'Còn lại',
-                }}
-              />
-            </>
-          ) : null}
-        </RecordPanel>
-      ) : null}
-      <RecordPanel title="Giao dịch">
-        {state.transactions.length === 0 ? (
-          <p>Chưa có giao dịch.</p>
-        ) : (
-          state.transactions.map((r) => (
-            <div
-              key={text(r, 'paymentTransactionId')}
-              className="space-y-3 border-t border-border py-4"
-            >
-              <RecordFacts
-                value={r}
-                fields={{
-                  transactionType: 'Loại',
-                  amount: 'Số tiền',
-                  status: 'Trạng thái',
-                  occurredAt: 'Thời gian',
-                }}
-              />
-              {state.member?.paymentInvoiceId &&
-              !state.receipts.some(
-                (receipt) => receipt.paymentTransactionId === r.paymentTransactionId,
-              ) ? (
-                <ReceiptIssueButton
-                  invoiceId={String(state.member.paymentInvoiceId)}
-                  transaction={r}
-                  scope={scope}
-                  disabled={state.busy || !!state.error}
-                  onIssued={() => void experience.reload(state.page)}
-                />
-              ) : null}
-            </div>
-          ))
-        )}
-        <PageControls
-          page={state.page}
-          total={state.total}
-          onPage={(p) => void experience.reload(p)}
-          disabled={state.busy}
-        />
-      </RecordPanel>
-      <RecordPanel title="Biên nhận">
-        {state.receipts.length === 0 ? (
-          <p>Chưa có biên nhận.</p>
-        ) : (
-          state.receipts.map((r) => (
-            <div key={text(r, 'receiptId')} className="space-y-3 border-t border-border py-4">
-              <RecordFacts
-                value={r}
-                fields={{ receiptNumber: 'Số biên nhận', issuedAt: 'Phát hành' }}
-              />
-              <FinancialRecordDetails kind="receipts" id={text(r, 'receiptId')} scope={scope} />
-            </div>
-          ))
-        )}
-        <p className="text-fg-muted">API trả metadata; chưa có tải tệp biên nhận.</p>
-      </RecordPanel>
+      >
+        {state.error ? (
+          <Alert tone="danger">
+            {paymentLifecycleError(state.error) ?? getErrorMessage(state.error)}
+          </Alert>
+        ) : null}
+      </ConfirmDialog>
     </div>
   );
 }

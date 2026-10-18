@@ -1,12 +1,17 @@
 import type { RouteObject } from 'react-router';
 export const paymentOwnerRoutes: RouteObject[] = [
   {
+    path: 'payments/membership/:id/history',
+    lazy: async () => ({
+      Component: (await import('./pages/MembershipPaymentHistoryPage'))
+        .MembershipPaymentHistoryPage,
+    }),
+  },
+  {
     path: 'payments',
-    lazy: async () => {
-      const { MembershipPaymentsPage } =
-        await import('@/features/membership/pages/MembershipLists');
-      return { Component: () => <MembershipPaymentsPage /> };
-    },
+    lazy: async () => ({
+      Component: (await import('./pages/TransactionHistoryPage')).TransactionHistoryPage,
+    }),
   },
   {
     path: 'payments/membership/:id',

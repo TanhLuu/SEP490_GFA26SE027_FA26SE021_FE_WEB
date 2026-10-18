@@ -362,7 +362,7 @@ function DirectoryPicker({
           <TextField
             label={label}
             value={draft}
-            placeholder="Tìm trong danh bạ giao thương"
+            placeholder="Tìm doanh nghiệp trong hiệp hội"
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -448,7 +448,7 @@ function SendIntroduction({ onSent }: { onSent: () => void }) {
         value={fromSelf ? 'self' : 'other'}
         options={[
           { value: 'self', label: 'Doanh nghiệp của tôi' },
-          { value: 'other', label: 'Một doanh nghiệp khác trong danh bạ' },
+          { value: 'other', label: 'Một doanh nghiệp khác trong hiệp hội' },
         ]}
         onChange={(event) => setFromSelf(event.target.value === 'self')}
       />
@@ -482,8 +482,6 @@ const KIND_LABELS: Record<InteractionKind, string> = {
   CONNECTION_CONTEXT: 'Bối cảnh kết nối',
   CONNECTION_TRANSITION: 'Thay đổi trạng thái kết nối',
   MEETING_EVENT: 'Lịch hẹn',
-  CONNECTION_OUTCOME: 'Kết quả kết nối',
-  OUTCOME_CONFIRMATION: 'Phản hồi kết quả',
 };
 
 /** `/business/networking/history`: the Company's own B2B activity timeline (metadata only). */

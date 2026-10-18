@@ -1,5 +1,7 @@
+import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { PayOsFacts } from '@/features/payment/components/PayOsFacts';
 import { normalizeError } from '@/core/errors';
 import { usePlatformPaymentChannel } from '@/features/payment/model/usePlatformPaymentChannel';
 import { PlatformPaymentChannelInfo } from '@/features/payment/components/PlatformPaymentChannelInfo';
@@ -20,6 +22,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
   Alert,
+  ConfirmDialog,
   Button,
   buttonClassName,
   DetailList,
@@ -69,6 +72,11 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
   const invoice = useAsyncResource(loader);
   const [storedAttempt, setAttempt] = useState(() => paymentAttempts.current(key));
   const [launch, setLaunch] = useState<PaymentLaunch | null>(null);
+  const navigate = useNavigate();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const cancel = useSubmitAction((signal, subscriptionId: string) =>
+    platformApi.cancelInitialPayment(registrationId, subscriptionId, signal),
+  );
   const [notice, setNotice] = useState<{
     tone: 'warning' | 'danger' | 'info';
     text: string;
@@ -89,8 +97,10 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
     terminal && (!storedAttempt || storedAttempt.paymentIntentId === lastIntent.paymentIntentId);
   const attempt = paid || ended ? null : storedAttempt;
   useEffect(() => {
-    if (paid || ended) paymentAttempts.finish(key);
-  }, [paid, ended, key]);
+    if (paid || ended || status === 'VOID') paymentAttempts.finish(key);
+    if (status === 'VOID')
+      navigate(onboardingPaths.registration(registrationId), { replace: true });
+  }, [paid, ended, key, status, navigate, registrationId]);
 
   // While an attempt is outstanding, re-read the invoice a bounded number of times.
   const reloadInvoice = invoice.reload;
@@ -104,6 +114,11 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
     }, POLL_INTERVAL_MS);
     return () => window.clearTimeout(timer);
   }, [attempt, invoiceState, reloadInvoice, pollingDone]);
+  usePaymentAutoRefresh(reloadInvoice, {
+    enabled: !!attempt,
+    busy: invoiceState === 'loading',
+    poll: pollingDone,
+  });
 
   const pay = useSubmitAction((signal, clientRequestId: string) =>
     platformApi.startInitialPayment(registrationId, clientRequestId, signal),
@@ -210,9 +225,7 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
         <Alert tone="info" title="Đang chờ xác nhận thanh toán">
           Kết quả chỉ được ghi nhận khi hệ thống thanh toán xác minh giao dịch với nhà cung cấp —
           việc quay lại từ trang thanh toán không có nghĩa là đã thanh toán thành công.
-          {pollingDone
-            ? ' Chưa ghi nhận kết quả. Bạn có thể kiểm tra lại sau ít phút.'
-            : ' Trang đang tự động kiểm tra lại trạng thái hóa đơn.'}
+          {' Trang tự động đồng bộ với PayOS khi đang mở.'}
         </Alert>
       ) : null}
       <Panel
@@ -269,8 +282,11 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
         {payable ? (
           <div className="flex flex-wrap gap-3">
             <Button
-              disabled={!attempt && (channel.status !== 'success' || !channel.data?.available)}
               loading={pay.pending}
+              disabled={
+                cancel.pending ||
+                (!attempt && (channel.status !== 'success' || !channel.data?.available))
+              }
               onClick={() => void startPayment()}
             >
               {attempt
@@ -278,6 +294,15 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
                 : channel.data?.available
                   ? `Thanh toán qua ${channel.data.displayName || channel.data.providerCode}`
                   : 'Thanh toán gói'}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={pay.pending || cancel.pending}
+              onClick={() => {
+                setCancelOpen(true);
+              }}
+            >
+              Hủy kỳ chưa thanh toán
             </Button>
           </div>
         ) : null}
@@ -288,6 +313,26 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
           </p>
         ) : null}
       </Panel>
+      {lastIntent ? <PayOsFacts intent={lastIntent} invoice={detail.invoice} /> : null}
+      <ConfirmDialog
+        open={cancelOpen}
+        title="Hủy kỳ gói đầu chưa thanh toán"
+        confirmLabel="Hủy kỳ này"
+        busy={cancel.pending}
+        onCancel={() => setCancelOpen(false)}
+        onConfirm={() => {
+          void cancel.run(detail.invoice.sourceId).then((result) => {
+            if (result.status === 'success') {
+              paymentAttempts.finish(key);
+              navigate(onboardingPaths.registration(registrationId), { replace: true });
+            } else if (result.status === 'error')
+              setNotice({ tone: 'danger', text: platformErrorMessage(result.error) });
+          });
+        }}
+        description="Chỉ hủy khi chưa thu tiền. Sau khi hủy, bạn có thể chọn gói khác."
+      >
+        {notice?.tone === 'danger' ? <Alert tone="danger">{notice.text}</Alert> : null}
+      </ConfirmDialog>
       {paid && registration.approvedTenantId ? (
         <Panel title="Khởi tạo hiệp hội">
           <p className="text-body text-fg-secondary">

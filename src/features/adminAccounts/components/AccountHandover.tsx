@@ -79,7 +79,7 @@ export function AccountHandover({
           onChange={(event) => setForm({ ...form, displayName: event.target.value })}
         />
         <TextField
-          label="Lý do"
+          label="Lý do bàn giao tài khoản"
           required
           maxLength={500}
           value={form.reason}

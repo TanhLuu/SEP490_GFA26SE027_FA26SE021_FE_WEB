@@ -34,12 +34,16 @@ export function notificationTarget(
   const { objectType, objectId } = notification;
   if (!objectId) return null;
   const id = encodeURIComponent(objectId);
+  if (objectType === 'ASSOCIATION_SUPPORT_REQUEST')
+    return areaRoot === '/association' ? `/association/support/inbox/${id}` : null;
   if (objectType === 'SUPPORT_REQUEST') {
     if (areaRoot === '/admin') return `/admin/support-requests/${id}`;
     if (areaRoot === '/association') return `/association/support/${id}`;
     if (areaRoot === '/business') return `/business/support/${id}`;
     return null;
   }
+  if (areaRoot === '/association' && objectType === 'PLATFORM_SUBSCRIPTION')
+    return '/association/subscription';
   if (areaRoot === '/association' && objectType === 'TENANT') return '/association';
   if (areaRoot === '/association' && objectType === 'MEMBERSHIP')
     return `/association/memberships/${id}`;

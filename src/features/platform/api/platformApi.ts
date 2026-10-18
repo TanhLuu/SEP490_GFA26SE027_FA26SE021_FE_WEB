@@ -121,6 +121,17 @@ export const platformApi = {
    * Initial Platform subscription invoice of the caller's own ESTABLISHED administrator allocation. Platform picks
    * the tenant, term and invoice server-side; Billing errors surface as 503.
    */
+  cancelInitialPayment(registrationId: string, subscriptionId: string, signal?: AbortSignal) {
+    return call<undefined>(
+      `/api/association-registrations/${id(registrationId)}/initial-billing/cancel`,
+      {
+        method: 'POST',
+        body: { subscriptionId },
+        signal,
+        replayOnUnauthorized: false,
+      },
+    );
+  },
   initialInvoice(registrationId: string, signal?: AbortSignal) {
     return call<BillingInvoiceDetail>(
       `/api/association-registrations/${id(registrationId)}/initial-billing/invoice`,
@@ -131,7 +142,15 @@ export const platformApi = {
   startInitialPayment(registrationId: string, clientRequestId: string, signal?: AbortSignal) {
     return call<PaymentLaunch>(
       `/api/association-registrations/${id(registrationId)}/initial-billing/payment-intents`,
-      { method: 'POST', body: { clientRequestId, returnOrigin: window.location.origin }, signal },
+      {
+        method: 'POST',
+        body: {
+          clientRequestId,
+          returnOrigin: window.location.origin,
+          returnPath: '/association/subscription',
+        },
+        signal,
+      },
     );
   },
   refreshInitialPayment(registrationId: string, intentId: string, signal?: AbortSignal) {
@@ -377,15 +396,10 @@ export const platformApi = {
       signal,
     });
   },
-  cancelSubscription(
-    tenantId: string,
-    subscriptionId: string,
-    reason: string,
-    signal?: AbortSignal,
-  ) {
+  cancelSubscription(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
     return call<Subscription>(
       `/api/tenants/${id(tenantId)}/subscriptions/${id(subscriptionId)}/cancel`,
-      { method: 'POST', body: { reason, effectiveMode: 'END_OF_TERM' }, signal },
+      { method: 'POST', body: { effectiveMode: 'END_OF_TERM' }, signal },
     );
   },
   tenantSupportRequests(tenantId: string, query: PageQuery, signal?: AbortSignal) {
@@ -417,6 +431,23 @@ export const platformApi = {
     );
   },
   // ---- BUSINESS_OWNER: the company's own support channel to the platform ----
+  companySupportRecipients(companyId: string, signal?: AbortSignal) {
+    return call<{ tenantId: string; displayName: string }[]>(
+      `/api/companies/${id(companyId)}/support-requests/recipients`,
+      { signal },
+    );
+  },
+  associationSupportInbox(tenantId: string, query: PageQuery, signal?: AbortSignal) {
+    return call<PagedResponse<SupportRequestListItem>>(
+      `/api/tenants/${id(tenantId)}/support-inbox`,
+      { query: { ...query }, signal },
+    );
+  },
+  associationSupportRequest(tenantId: string, requestId: string, signal?: AbortSignal) {
+    return call<SupportRequest>(`/api/tenants/${id(tenantId)}/support-inbox/${id(requestId)}`, {
+      signal,
+    });
+  },
   companySupportRequests(companyId: string, query: PageQuery, signal?: AbortSignal) {
     return call<PagedResponse<SupportRequestListItem>>(
       `/api/companies/${id(companyId)}/support-requests`,
@@ -431,7 +462,12 @@ export const platformApi = {
   },
   createCompanySupportRequest(
     companyId: string,
-    body: { category: string; subject: string; description: string },
+    body: {
+      category: string;
+      subject: string;
+      description: string;
+      recipientTenantId?: string | null;
+    },
     signal?: AbortSignal,
   ) {
     return call<SupportRequest>(`/api/companies/${id(companyId)}/support-requests`, {

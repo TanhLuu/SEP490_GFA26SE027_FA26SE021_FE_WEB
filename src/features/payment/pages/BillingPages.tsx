@@ -1,4 +1,9 @@
-import { paymentConfigurationError } from '../model/paymentConfigurationError';
+import { InvoicePromotionSummary } from '../components/InvoicePromotionSummary';
+import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import {
+  paymentConfigurationError,
+  paymentLifecycleError,
+} from '../model/paymentConfigurationError';
 import {
   MerchantConfigurationCard,
   type MerchantChannel,
@@ -22,7 +27,6 @@ import {
   Panel,
   SelectField,
   StatusBadge,
-  TextAreaField,
   Timeline,
   type Column,
 } from '@/shared/ui';
@@ -30,7 +34,7 @@ import { invoiceStatus, invoiceStatusOptions } from '@/features/platform/model/b
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
-import { FinancialRecordDetails, ReceiptIssueButton } from '../components/FinancialRecords';
+import { FinancialRecordDetails } from '../components/FinancialRecords';
 import { InvoicePaymentAttempts } from '../components/InvoicePaymentAttempts';
 import { BILLING_API, billingScope } from '../model/paymentExperience';
 
@@ -116,7 +120,7 @@ function sourceLabel(value: string) {
     : (SOURCE_FILTERS.find((option) => option.value === value)?.label ?? 'Khoản thanh toán');
 }
 function remainingAmount(invoice: Row) {
-  if (!['ISSUED', 'PARTIALLY_PAID'].includes(text(invoice, 'status'))) return 0;
+  if (text(invoice, 'status') !== 'ISSUED') return 0;
   return Math.max(0, Number(invoice.totalAmount ?? 0) - Number(invoice.paidAmount ?? 0));
 }
 
@@ -135,6 +139,7 @@ export function InvoiceListPage() {
     pageSize: 20,
     status: status || null,
   });
+  usePaymentAutoRefresh(resource.reload, { busy: resource.loading || resource.busy });
   const items = rows(resource.data?.items ?? []);
   const columns: Column<Row>[] = [
     {
@@ -299,13 +304,17 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
     pageSize: 20,
   });
   const receipts = useResource<Row[]>(`${base}/receipts`, selector);
+  const reloadPayment = () => {
+    invoice.reload();
+    transactions.reload();
+    receipts.reload();
+  };
+  usePaymentAutoRefresh(reloadPayment, { busy: invoice.loading || invoice.busy });
   const [action, setAction] = useState<'issue' | 'void' | null>(null);
-  const [reason, setReason] = useState('');
   const i = invoice.data ? row(invoice.data.invoice) : undefined;
   const canIssue = !payer && i?.sourceType !== 'PLATFORM_SUBSCRIPTION' && i?.status === 'DRAFT';
   const canVoid =
     !payer &&
-    i?.sourceType !== 'EVENT_FEE' &&
     i?.sourceType !== 'PLATFORM_SUBSCRIPTION' &&
     ['DRAFT', 'ISSUED'].includes(text(i ?? {}, 'status')) &&
     Number(i?.paidAmount) === 0;
@@ -385,23 +394,11 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
                 </div>
               ))}
             </div>
-            {Number(i.discountAmount) > 0 ? (
-              <p className="text-body text-fg-secondary">
-                Giá gốc {formatMoney(Number(i.subtotal))} · Giảm{' '}
-                {formatMoney(Number(i.discountAmount))}
-                {i.discountDescription ? ` (${i.discountDescription})` : ''}
-              </p>
-            ) : null}
-            {i.status === 'PARTIALLY_PAID' ? (
-              <Alert>
-                Đã nhận một phần tiền. Quyền lợi chỉ được kích hoạt sau khi hệ thống xác nhận thanh
-                toán đủ.
-              </Alert>
-            ) : null}
+            <InvoicePromotionSummary invoice={i} />
             {!payer && i.sourceType === 'EVENT_FEE' && i.status === 'ISSUED' ? (
               <Alert>
-                Hóa đơn phí sự kiện được hủy cùng đăng ký trong mục Sự kiện, sau khi kiểm tra khoản
-                thu và đóng liên kết thanh toán.
+                Hủy hóa đơn chưa thu tiền sẽ đóng thanh toán PayOS và cập nhật hủy đăng ký tham dự
+                đang chờ.
               </Alert>
             ) : null}
             {i.status === 'VOID' ? <Alert>Hóa đơn đã hủy, không cần thanh toán.</Alert> : null}
@@ -411,7 +408,6 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
                   <Button
                     disabled={!invoice.writable}
                     onClick={() => {
-                      setReason('');
                       setAction('issue');
                     }}
                   >
@@ -423,7 +419,6 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
                     variant="danger"
                     disabled={!invoice.writable}
                     onClick={() => {
-                      setReason('');
                       setAction('void');
                     }}
                   >
@@ -441,7 +436,12 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
               rowKey={(line) => text(line, 'invoiceLineId')}
             />
           </Panel>
-          <InvoicePaymentAttempts invoiceId={id} scopeType="TENANT" scopeId={tenantId} />
+          <InvoicePaymentAttempts
+            onSynchronized={reloadPayment}
+            invoiceId={id}
+            scopeType="TENANT"
+            scopeId={tenantId}
+          />
           <div className="grid items-start gap-5 lg:grid-cols-2">
             <Panel title="Giao dịch đã ghi nhận">
               <ResourceFeedback {...transactions} />
@@ -462,17 +462,6 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
                       ? `Xác minh lúc ${formatDateTime(text(t, 'verifiedAt'))}`
                       : 'Chưa xác minh thanh toán'}
                   </p>
-                  {['PAID', 'PARTIALLY_PAID'].includes(text(i, 'status')) &&
-                  receipts.data &&
-                  !receipts.data.some((r) => r.paymentTransactionId === t.paymentTransactionId) ? (
-                    <ReceiptIssueButton
-                      invoiceId={id}
-                      transaction={t}
-                      scope={selector}
-                      disabled={!invoice.writable || !transactions.writable || !receipts.writable}
-                      onIssued={receipts.reload}
-                    />
-                  ) : null}
                 </div>
               ))}
               {transactions.data ? (
@@ -548,22 +537,19 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
           if (!action || !i) return;
           const outcome = await invoice.mutate(
             `${base}/${action}`,
-            { reason: reason.trim() || null, version: version(i) },
+            {
+              version: version(i),
+            },
             'POST',
             selector,
           );
           if (outcome.status === 'success') setAction(null);
         }}
       >
-        <TextAreaField
-          label="Ghi chú (không bắt buộc)"
-          maxLength={500}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-        />
         {invoice.error ? (
           <Alert tone="danger">
-            Thao tác chưa thành công. Quay lại và tải lại hóa đơn trước khi thử lại.
+            {paymentLifecycleError(invoice.error) ??
+              'Thao tác chưa thành công. Quay lại và tải lại hóa đơn trước khi thử lại.'}
           </Alert>
         ) : null}
       </ConfirmDialog>

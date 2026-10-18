@@ -1,7 +1,10 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
+  Alert,
+  SelectField,
   Button,
   ConfirmDialog,
   DataTable,
@@ -26,20 +29,30 @@ import { ActionFeedbackAlert } from './ActionFeedbackAlert';
 import { SupportConversation } from './SupportConversation';
 
 /** Who asks the platform: an association (AA channel) or a company (business owner channel). */
-export type SupportOwner = { kind: 'tenant'; id: string } | { kind: 'company'; id: string };
+export type SupportOwner =
+  { kind: 'tenant'; id: string } | { kind: 'company'; id: string } | { kind: 'inbox'; id: string };
 
 const api = {
   list: (owner: SupportOwner, page: number, signal: AbortSignal) =>
-    owner.kind === 'tenant'
-      ? platformApi.tenantSupportRequests(owner.id, { page, pageSize: 10 }, signal)
-      : platformApi.companySupportRequests(owner.id, { page, pageSize: 10 }, signal),
+    owner.kind === 'inbox'
+      ? platformApi.associationSupportInbox(owner.id, { page, pageSize: 10 }, signal)
+      : owner.kind === 'tenant'
+        ? platformApi.tenantSupportRequests(owner.id, { page, pageSize: 10 }, signal)
+        : platformApi.companySupportRequests(owner.id, { page, pageSize: 10 }, signal),
   get: (owner: SupportOwner, requestId: string, signal: AbortSignal) =>
-    owner.kind === 'tenant'
-      ? platformApi.tenantSupportRequest(owner.id, requestId, signal)
-      : platformApi.companySupportRequest(owner.id, requestId, signal),
+    owner.kind === 'inbox'
+      ? platformApi.associationSupportRequest(owner.id, requestId, signal)
+      : owner.kind === 'tenant'
+        ? platformApi.tenantSupportRequest(owner.id, requestId, signal)
+        : platformApi.companySupportRequest(owner.id, requestId, signal),
   create: (
     owner: SupportOwner,
-    body: { category: string; subject: string; description: string },
+    body: {
+      category: string;
+      subject: string;
+      description: string;
+      recipientTenantId?: string | null;
+    },
     signal: AbortSignal,
   ) =>
     owner.kind === 'tenant'
@@ -65,6 +78,18 @@ export function SupportRequestList({
   const loader = useCallback((signal: AbortSignal) => api.list(owner, page, signal), [owner, page]);
   const requests = useAsyncResource(loader);
   const action = useResourceAction(requests.reload);
+  const [recipient, setRecipient] = useState('');
+  const recipientLoader = useCallback(
+    (signal: AbortSignal) =>
+      owner.kind === 'company'
+        ? platformApi.companySupportRecipients(owner.id, signal)
+        : Promise.resolve([]),
+    [owner],
+  );
+  const recipients = useAsyncResource(recipientLoader);
+  const recipientName = recipient
+    ? recipients.data?.find((x) => x.tenantId === recipient)?.displayName
+    : 'BizConnect — Quản trị nền tảng';
   const [form, setForm] = useState({ category: '', subject: '', description: '' });
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
 
@@ -95,6 +120,7 @@ export function SupportRequestList({
         api.create(
           owner,
           {
+            ...(owner.kind === 'company' ? { recipientTenantId: recipient || null } : {}),
             category: form.category.trim(),
             subject: form.subject.trim(),
             description: form.description.trim(),
@@ -115,6 +141,40 @@ export function SupportRequestList({
         <Panel title="Gửi yêu cầu mới">
           <ActionFeedbackAlert feedback={action.feedback} />
           <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {owner.kind === 'company' ? (
+              <>
+                <SelectField
+                  label="Nơi nhận hỗ trợ"
+                  value={recipient}
+                  onChange={(e) => setRecipient(e.target.value)}
+                  disabled={action.pending}
+                  options={[
+                    { value: '', label: 'BizConnect — Quản trị nền tảng' },
+                    ...(recipients.data ?? []).map((x) => ({
+                      value: x.tenantId,
+                      label: x.displayName,
+                    })),
+                  ]}
+                />
+                {recipients.status === 'loading' ? (
+                  <p className="text-caption text-fg-secondary">
+                    Đang tải các hiệp hội có liên quan…
+                  </p>
+                ) : null}
+                {recipients.status === 'error' ? (
+                  <Alert tone="warning">
+                    Chưa tải được danh sách hiệp hội. Bạn vẫn có thể gửi BizConnect.{' '}
+                    <Button variant="ghost" onClick={recipients.reload}>
+                      Thử lại danh sách
+                    </Button>
+                  </Alert>
+                ) : null}
+                <Alert>
+                  Yêu cầu này sẽ được gửi tới:{' '}
+                  <strong>{recipientName || 'Hiệp hội đã chọn'}</strong>.
+                </Alert>
+              </>
+            ) : null}
             <div className="grid gap-4 md:grid-cols-2">
               <TextField
                 label="Phân loại"
@@ -153,7 +213,7 @@ export function SupportRequestList({
           </form>
         </Panel>
       ) : null}
-      <Panel title="Yêu cầu đã gửi" flush>
+      <Panel title={owner.kind === 'inbox' ? 'Yêu cầu từ doanh nghiệp' : 'Yêu cầu đã gửi'} flush>
         {requests.status === 'error' && !requests.data ? (
           <ErrorBlock
             error={requests.error}
@@ -182,9 +242,25 @@ export function SupportRequestList({
                         {row.subject}
                       </Link>
                       <p className="text-caption text-fg-secondary">{row.category}</p>
+                      {owner.kind === 'company' ? (
+                        <p className="text-caption text-fg-secondary">
+                          Nơi nhận:{' '}
+                          {row.recipientTenantId ? row.recipientName || 'Hiệp hội' : 'BizConnect'}
+                        </p>
+                      ) : null}
                     </div>
                   ),
                 },
+                ...(owner.kind === 'inbox'
+                  ? [
+                      {
+                        header: 'Doanh nghiệp gửi',
+                        cell: (row: SupportRequestListItem) => (
+                          <EntityName kind="company" id={row.requesterCompanyId} />
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   header: 'Gửi lúc',
                   hideOnMobile: true,
@@ -274,6 +350,20 @@ export function SupportRequestDetail({
       <Panel title="Nội dung">
         <DetailList
           items={[
+            ...(owner.kind === 'inbox'
+              ? [
+                  {
+                    label: 'Doanh nghiệp gửi',
+                    value: <EntityName kind="company" id={data.requesterCompanyId} />,
+                  },
+                ]
+              : []),
+            {
+              label: 'Nơi nhận',
+              value: data.recipientTenantId
+                ? data.recipientName || 'Hiệp hội'
+                : 'BizConnect — Quản trị nền tảng',
+            },
             { label: 'Phân loại', value: data.category },
             { label: 'Gửi lúc', value: formatDateTime(data.createdAt) },
             { label: 'Giải quyết lúc', value: formatDateTime(data.resolvedAt) },
@@ -290,8 +380,14 @@ export function SupportRequestDetail({
         data={data}
         tenantId={owner.kind === 'tenant' ? owner.id : undefined}
         companyId={owner.kind === 'company' ? owner.id : undefined}
+        inboxTenantId={owner.kind === 'inbox' ? owner.id : undefined}
         canWrite={canReply}
-        onChange={(value) => request.setData(() => value)}
+        onChange={(value) =>
+          request.setData((previous) => ({
+            ...value,
+            recipientName: value.recipientName ?? previous?.recipientName,
+          }))
+        }
         onRefresh={request.reload}
       />
       <ConfirmDialog

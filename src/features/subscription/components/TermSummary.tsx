@@ -24,9 +24,7 @@ export function TermSummary({ term }: { term: Subscription }) {
         { label: 'Thanh toán', value: term.paymentVerified ? 'Đã xác nhận' : 'Chưa xác nhận' },
         {
           label: 'Hủy',
-          value: term.cancelAtPeriodEnd
-            ? `Sẽ kết thúc khi hết kỳ${term.cancellationReason ? ` — ${term.cancellationReason}` : ''}`
-            : null,
+          value: term.cancelAtPeriodEnd ? 'Sẽ kết thúc khi hết kỳ' : null,
         },
       ]}
     />

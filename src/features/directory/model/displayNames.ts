@@ -95,6 +95,16 @@ export function createNameResolver(scope: NameScope) {
       });
       return text(role, 'name') || null;
     }
+    if (kind === 'company' && scope.scopeType === 'PLATFORM') {
+      const detail = await apiRequest<Row>(
+        `/company-membership/api/admin/companies/${encodeURIComponent(id)}`,
+        {
+          authenticated: true,
+        },
+      );
+      const company = row(row(detail.profile).company);
+      return text(company, 'displayName') || text(company, 'legalName') || null;
+    }
     if (!scope.scopeId) return null;
     if (kind === 'company') {
       if (scope.scopeType === 'COMPANY' && id === scope.scopeId) {

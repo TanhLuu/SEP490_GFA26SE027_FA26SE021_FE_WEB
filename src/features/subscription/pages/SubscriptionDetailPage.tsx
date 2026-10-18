@@ -4,15 +4,7 @@ import { Link, useParams } from 'react-router';
 import { platformApi, platformErrorMessage } from '@/features/platform';
 import { tenantPaths, useTenantId } from '@/features/tenant';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  Alert,
-  Button,
-  DetailList,
-  ErrorBlock,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-} from '@/shared/ui';
+import { Alert, Button, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { TermSummary } from '../components/TermSummary';
 import { TermPayment } from '../components/TermPayment';
 
@@ -49,7 +41,6 @@ function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId
         ) : (
           <>
             <TermSummary term={term.data} />
-            <DetailList items={[{ label: 'Lý do hủy', value: term.data.cancellationReason }]} />
             {term.data.billingInvoiceId &&
             accessContext.status === 'resolved' &&
             accessContext.role === 'ASSOCIATION_ADMIN' ? (
@@ -64,6 +55,7 @@ function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId
             accessContext.status === 'resolved' &&
             accessContext.role === 'ASSOCIATION_ADMIN' ? (
               <TermPayment
+                key={subscriptionId}
                 tenantId={tenantId}
                 subscriptionId={subscriptionId}
                 onSettled={term.reload}

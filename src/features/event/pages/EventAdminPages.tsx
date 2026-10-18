@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { communityAdminPaths } from '@/features/community/communityPaths';
 import {
@@ -8,24 +8,18 @@ import {
   When,
   type LifecycleAction,
 } from '@/features/community/components/CommunityUi';
-import {
-  communityErrorMessage,
-  type CommunityErrorCopy,
-} from '@/features/community/model/communityErrors';
+import { type CommunityErrorCopy } from '@/features/community/model/communityErrors';
 import { COMMUNITY_PERMISSIONS } from '@/features/community/model/permissions';
 import { useCommunityAuthority } from '@/features/community/model/scopeContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
   Alert,
-  Button,
   buttonClassName,
   DataTable,
   PageHeader,
   Panel,
   SelectField,
   StatusBadge,
-  TextField,
 } from '@/shared/ui';
 import { checkInApi, eventApi } from '../api/eventApi';
 import { EventForm } from '../components/EventForm';
@@ -163,7 +157,7 @@ const COMMAND_COPY: Record<string, { description: string; danger?: boolean }> = 
   complete: { description: 'Đánh dấu sự kiện đã kết thúc.' },
   cancel: {
     description:
-      'Chỉ hủy khi chưa thu tiền. Hệ thống đóng liên kết thanh toán và hủy các đăng ký; lịch sử vẫn được lưu. Nếu đã thu tiền, hãy xử lý qua yêu cầu hỗ trợ.',
+      'Chỉ hủy khi chưa thu tiền. Sự kiện đã có khoản phí được thanh toán thì không thể hủy. Bạn có thể đóng đăng ký để ngừng nhận người tham dự mới.',
     danger: true,
   },
 };
@@ -346,7 +340,6 @@ export function EventAttendeesPage() {
               chỗ. Người trong danh sách chờ được đôn theo thứ tự khi có chỗ trống.
             </Alert>
             {canCheckIn ? <VenueQrPanel tenantId={tenantId} eventId={data.eventId} /> : null}
-            {canCheckIn ? <QrCheckInPanel tenantId={tenantId} eventId={data.eventId} /> : null}
             {canReadAttendance ? (
               <CheckInRegistrations
                 tenantId={tenantId}
@@ -597,63 +590,3 @@ function CheckInRegistrations({
  * Staff check-in from the attendee's event QR (a one-time secret the attendee shows). A handheld
  * scanner types the code into the field. Event QR codes are unrelated to business digital cards.
  */
-function QrCheckInPanel({ tenantId, eventId }: { tenantId: string; eventId: string }) {
-  const [token, setToken] = useState('');
-  const [message, setMessage] = useState<{
-    tone: 'success' | 'danger' | 'info';
-    text: string;
-  } | null>(null);
-  const action = useSubmitAction((signal, value: string) =>
-    checkInApi.qr(tenantId, eventId, value, signal),
-  );
-  async function submit(submitEvent: FormEvent<HTMLFormElement>) {
-    submitEvent.preventDefault();
-    const value = token.trim();
-    if (!value) return;
-    setMessage(null);
-    const outcome = await action.run(value);
-    setToken('');
-    if (outcome.status === 'success') {
-      setMessage(
-        outcome.value.duplicate
-          ? { tone: 'info', text: 'Người tham dự đã được điểm danh trước đó.' }
-          : { tone: 'success', text: 'Điểm danh thành công.' },
-      );
-    } else if (outcome.status === 'error') {
-      setMessage({
-        tone: 'danger',
-        text: communityErrorMessage(outcome.error, {
-          validation: 'Mã QR không đúng định dạng.',
-          forbidden: 'Mã QR không hợp lệ, đã hết hạn hoặc đã bị thay thế.',
-          conflict: 'Chưa đến giờ sự kiện hoặc đăng ký không đủ điều kiện điểm danh.',
-        }),
-      });
-    }
-  }
-  return (
-    <Panel
-      title="Điểm danh bằng mã QR"
-      description="Quét mã QR sự kiện của người tham dự hoặc dán mã vào ô dưới đây."
-    >
-      <form
-        noValidate
-        onSubmit={(submitEvent) => void submit(submitEvent)}
-        className="flex flex-wrap items-end gap-3"
-      >
-        <div className="min-w-[16rem] flex-1">
-          <TextField
-            label="Mã QR sự kiện"
-            autoComplete="off"
-            value={token}
-            maxLength={70}
-            onChange={(changeEvent) => setToken(changeEvent.target.value)}
-          />
-        </div>
-        <Button type="submit" loading={action.pending} disabled={!token.trim()}>
-          Điểm danh
-        </Button>
-      </form>
-      {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
-    </Panel>
-  );
-}

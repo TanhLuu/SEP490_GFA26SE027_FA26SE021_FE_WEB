@@ -56,7 +56,7 @@ their own PlanVersion, price, benefits and StartsAt/EndsAt until their cycle exp
 | AI_ACCESS | AI provider-backed execution | none; operational AI budgets remain separate |
 | VOTING | Community voting capability | none |
 | SURVEYS | Survey lifecycle, audience, responses and results | none |
-| B2B_NETWORKING | Needs, opportunities, introductions, connections, chat, meetings, outcomes | none |
+| B2B_NETWORKING | Needs, opportunities, introductions, connections, chat, meetings | none |
 | ADVANCED_ANALYTICS | Tenant engagement reports, risk projections and AI engagement analysis | none |
 | REPORT_EXPORT | Tenant report/audit CSV, XLSX and PDF exports | none |
 

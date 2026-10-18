@@ -6,8 +6,6 @@ import type {
   MeetingStatus,
   NeedStatus,
   NeedType,
-  OutcomeResponse,
-  OutcomeType,
   ConnectionSourceType,
   IntroductionStatus,
 } from './contracts';
@@ -45,7 +43,8 @@ const CONNECTION_STATUS: Record<ConnectionStatus, Label> = {
   PENDING: { label: 'Chờ chấp nhận', tone: 'info' },
   CONNECTED: { label: 'Đã kết nối', tone: 'success' },
   DECLINED: { label: 'Đã từ chối', tone: 'neutral' },
-  BLOCKED: { label: 'Đã chặn', tone: 'danger' },
+  BLOCKED: { label: 'Bạn đã chặn', tone: 'danger' },
+  UNAVAILABLE: { label: 'Không thể trao đổi', tone: 'warning' },
   CLOSED: { label: 'Đã đóng', tone: 'neutral' },
 };
 export const connectionStatus = (value: string) =>
@@ -68,20 +67,6 @@ const MEETING_STATUS: Record<MeetingStatus, Label> = {
 export const meetingStatus = (value: string) =>
   MEETING_STATUS[value as MeetingStatus] ?? unknown(value);
 
-export const OUTCOME_TYPE_LABELS: Record<OutcomeType, string> = {
-  FOLLOW_UP: 'Tiếp tục trao đổi',
-  POTENTIAL_PARTNER: 'Đối tác tiềm năng',
-  INTRODUCED: 'Đã giới thiệu thêm',
-  NOT_SUITABLE: 'Chưa phù hợp',
-  OTHER: 'Khác',
-};
-
-export const OUTCOME_RESPONSE_LABELS: Record<OutcomeResponse, string> = {
-  CONFIRMED: 'Xác nhận',
-  ACKNOWLEDGED: 'Ghi nhận',
-  DISPUTED: 'Không đồng ý',
-};
-
 /** The other company of a connection, seen from the signed-in Company. */
 export function counterpartOf(
   connection: Pick<ConnectionView, 'companyAId' | 'companyBId'>,
@@ -93,6 +78,14 @@ export function counterpartOf(
 }
 
 const CODE_MESSAGES: Record<string, string> = {
+  MESSAGE_ATTACHMENT_TYPE_NOT_ALLOWED: 'Chỉ gửi ảnh PNG/JPEG/WebP, Word (.doc/.docx) hoặc PDF.',
+  MESSAGE_ATTACHMENT_CONTENT_INVALID:
+    'Nội dung tệp không khớp định dạng hoặc tệp bị hỏng. Vui lòng chọn lại.',
+  MESSAGE_ATTACHMENT_TOO_LARGE: 'Mỗi tệp tối đa 10 MB.',
+  INVALID_MESSAGE_ATTACHMENTS: 'Mỗi tin nhắn đính kèm từ 1 đến 5 tệp.',
+  MESSAGE_ATTACHMENT_STORAGE_UNAVAILABLE: 'Chưa thể truy cập tệp. Vui lòng thử lại sau.',
+  ATTACHMENT_NOT_FOUND: 'Tệp không còn tồn tại hoặc bạn không có quyền xem.',
+
   CONNECTION_RETRY_COOLDOWN:
     'Chưa thể gửi lại lời mời trong thời gian chờ chống làm phiền. Vui lòng thử lại sau.',
   CONNECTION_BLOCKER_REQUIRED: 'Chỉ doanh nghiệp đã chặn mới được bỏ chặn.',
@@ -108,15 +101,14 @@ const CODE_MESSAGES: Record<string, string> = {
   CONNECTION_STATE_CONFLICT: 'Trạng thái kết nối không cho phép thao tác này.',
   CONNECTION_RECIPIENT_REQUIRED: 'Chỉ doanh nghiệp nhận lời mời mới có thể chấp nhận hoặc từ chối.',
   CONNECTION_NOT_CONNECTED: 'Hai doanh nghiệp cần ở trạng thái đã kết nối.',
-  CONNECTION_REOPEN_POLICY_REQUIRED:
-    'Chưa thể gửi lại lời mời ở trạng thái này. Nếu đang bị chặn, cần bên chặn bỏ chặn trước.',
-  MESSAGING_RELATIONSHIP_NOT_ACTIVE: 'Chỉ trao đổi được khi hai doanh nghiệp đang kết nối.',
+  CONNECTION_UNAVAILABLE: 'Hiện không thể tiếp tục trao đổi với doanh nghiệp này.',
+  CONNECTION_REOPEN_POLICY_REQUIRED: 'Chưa thể gửi lại lời mời lúc này.',
+  MESSAGING_RELATIONSHIP_NOT_ACTIVE: 'Hiện không thể gửi tin nhắn cho doanh nghiệp này.',
   MEETING_BOTH_COMPANIES_REQUIRED: 'Lịch hẹn cần người đại diện của cả hai doanh nghiệp.',
   INVALID_OR_DUPLICATE_MEETING_PARTICIPANT: 'Danh sách người tham gia không hợp lệ hoặc bị trùng.',
   MEETING_COMPLETION_NOT_ALLOWED: 'Chỉ đánh dấu hoàn thành lịch hẹn đã xác nhận và đã đến giờ.',
   MEETING_RESPONSE_CONFLICT: 'Bạn đã phản hồi lịch hẹn này.',
   MEETING_TERMINAL: 'Lịch hẹn đã kết thúc hoặc bị hủy.',
-  OUTCOME_DISPUTE_COMMENT_REQUIRED: 'Vui lòng ghi rõ lý do khi không đồng ý với kết quả.',
   INVITATION_STATE_CONFLICT: 'Lời mời đã được phản hồi hoặc đã bị hủy.',
   INTRODUCTION_STATE_CONFLICT: 'Lời giới thiệu đã được phản hồi.',
   INTRODUCTION_RECIPIENT_REQUIRED: 'Chỉ doanh nghiệp được giới thiệu mới có thể phản hồi.',
@@ -165,8 +157,6 @@ const CODE_MESSAGES: Record<string, string> = {
     'Thời gian lịch hẹn không hợp lệ (kết thúc phải sau bắt đầu và ở tương lai).',
   INVALID_OFFLINE_MEETING_LOCATION: 'Lịch hẹn trực tiếp cần có địa điểm.',
   INVALID_MEETING_URL: 'Đường dẫn họp trực tuyến không hợp lệ.',
-  OUTCOME_CONNECTION_STATE_NOT_ALLOWED: 'Kết nối hiện không cho phép ghi nhận kết quả.',
-  OUTCOME_CONFIRMATION_CONFLICT: 'Doanh nghiệp đã phản hồi kết quả này.',
   BUSINESS_CARD_PROFILE_UNAVAILABLE:
     'Chưa tải được thông tin danh thiếp từ tài khoản. Vui lòng thử lại.',
   BUSINESS_CARD_NOT_FOUND: 'Mã danh thiếp không hợp lệ, đã bị thu hồi hoặc đã hết hạn.',

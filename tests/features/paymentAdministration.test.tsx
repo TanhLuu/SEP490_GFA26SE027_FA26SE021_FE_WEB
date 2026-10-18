@@ -60,7 +60,7 @@ it('does not call Billing with a missing or malformed intent', () => {
     </MemoryRouter>,
   );
   expect(mock.request).not.toHaveBeenCalled();
-  expect(screen.getByText(/Đường dẫn quay về chưa đủ thông tin/)).toBeInTheDocument();
+  expect(screen.getByText(/Đường dẫn chưa đủ thông tin/)).toBeInTheDocument();
 });
 it('lists the channels and switches through the platform admin endpoint', async () => {
   const user = userEvent.setup();
@@ -106,4 +106,27 @@ it('SA only sees PayOS and does not load merchant data for unsupported channels'
   expect(mock.request.mock.calls.some(([path]) => path.includes('/unsupported/merchant'))).toBe(
     false,
   );
+});
+
+it('warns about a shared PayOS channel while preserving merchant configuration access', async () => {
+  mock.request.mockImplementation(async (path) =>
+    path.endsWith('/merchant')
+      ? {
+          merchantId: 'shared-client',
+          credentialConfigured: true,
+          version: 'version',
+          sharedWithOtherUnits: true,
+        }
+      : [
+          {
+            paymentChannelId: 'supported',
+            providerCode: 'PAYOS',
+            displayName: 'PayOS',
+            status: 'ACTIVE',
+          },
+        ],
+  );
+  render(<PaymentChannelsPage />);
+  expect(await screen.findByText(/Kênh PayOS này đang được nhiều đơn vị sử dụng/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Chỉnh sửa tài khoản' })).toBeEnabled();
 });

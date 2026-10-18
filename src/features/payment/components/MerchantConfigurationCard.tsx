@@ -22,6 +22,7 @@ interface MerchantConfiguration {
   tenantPaymentConfigurationId: string | null;
   updatedAt: string | null;
   webhookStatus?: WebhookStatus | null;
+  sharedWithOtherUnits?: boolean;
   tenantConfiguration?: ReceivingConfiguration | null;
   receivingConfiguration?: ReceivingConfiguration | null;
 }
@@ -224,6 +225,13 @@ function PayOsMerchantConfigurationCard({
                 : 'Chưa thiết lập',
             }}
           />
+          {resource.data.sharedWithOtherUnits ? (
+            <Alert tone="warning">
+              Kênh PayOS này đang được nhiều đơn vị sử dụng. Tiền về tài khoản ngân hàng gắn với
+              kênh; người giữ bộ khóa PayOS có thể truy cập giao dịch trên kênh đó. Hóa đơn và quyền
+              xem trong BizConnect vẫn tách theo đơn vị.
+            </Alert>
+          ) : null}
           {tenantId && receiving && !selected ? (
             <Alert tone="warning">
               Đang nhận tiền vào Client ID {receiving.merchantId}.{' '}

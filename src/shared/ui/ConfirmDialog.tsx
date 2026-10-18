@@ -136,30 +136,7 @@ export function ConfirmDialog({
           </div>
           {description ? (
             <div id={descriptionId} className="text-sm text-slate-600 leading-relaxed space-y-2">
-              {(() => {
-                if (typeof description === 'string' && description.length > 80) {
-                  const firstDot = description.indexOf('. ');
-                  if (firstDot > 20) {
-                    const summary = description.slice(0, firstDot + 1);
-                    const rest = description.slice(firstDot + 2);
-                    return (
-                      <>
-                        <p className="text-sm font-medium text-slate-700">{summary}</p>
-                        <details className="group rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-xs text-slate-600 transition-colors">
-                          <summary className="cursor-pointer font-semibold text-slate-500 hover:text-blue-600 flex items-center justify-between select-none">
-                            <span>Xem chi tiết tác động</span>
-                            <span className="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
-                          </summary>
-                          <p className="mt-2 pt-2 border-t border-slate-200/60 leading-relaxed text-slate-600">
-                            {rest}
-                          </p>
-                        </details>
-                      </>
-                    );
-                  }
-                }
-                return description;
-              })()}
+              {description}
             </div>
           ) : null}
           {children}

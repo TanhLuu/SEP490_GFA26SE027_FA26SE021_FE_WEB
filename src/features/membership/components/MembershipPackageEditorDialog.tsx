@@ -1,3 +1,4 @@
+import { isSupportedPaymentAmount } from '@/features/payment/model/paymentAttempt';
 import { useState, useId, type ReactNode } from 'react';
 import { Alert, Button, FormDialog, TextField, TextAreaField, Icon } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
@@ -98,7 +99,7 @@ export function MembershipPackageEditorDialog({
   };
 
   const numericPrice = Number(price);
-  const isPriceValid = !isNaN(numericPrice) && numericPrice > 0;
+  const isPriceValid = isSupportedPaymentAmount(numericPrice);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,8 +112,8 @@ export function MembershipPackageEditorDialog({
       setValidationError('Vui lòng nhập mã gói hội viên.');
       return;
     }
-    if (!price || isNaN(numericPrice) || numericPrice <= 0) {
-      setValidationError('Giá gói phải là số lớn hơn 0 VNĐ.');
+    if (!price || !isPriceValid) {
+      setValidationError('Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.');
       return;
     }
 
@@ -253,7 +254,7 @@ export function MembershipPackageEditorDialog({
                 placeholder="Nhập số tiền phí, ví dụ: 10000000"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                hint="Mức phí doanh nghiệp thanh toán để duy trì tư cách hội viên trong chu kỳ."
+                hint="Phí mỗi chu kỳ; số nguyên từ 1.000 đến 50.000.000 đồng."
               />
               {isPriceValid ? (
                 <div className="mt-2 rounded-lg bg-primary/10 border border-primary/20 px-3 py-2 text-body font-medium text-primary">
@@ -389,6 +390,7 @@ export function MembershipPackageEditorDialog({
                           <div className="flex items-center gap-2">
                             <input
                               type="number"
+                              aria-label={`Hạn mức ${def.name}`}
                               min="0"
                               step="1"
                               disabled={!isOffered || busy}

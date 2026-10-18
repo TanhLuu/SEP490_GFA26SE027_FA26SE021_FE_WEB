@@ -39,6 +39,7 @@ export function SupportConversation({
   data,
   tenantId,
   companyId,
+  inboxTenantId,
   onChange,
   onRefresh,
   canWrite = true,
@@ -47,18 +48,21 @@ export function SupportConversation({
   tenantId?: string;
   /** Business owner channel: the requester is this company instead of an association. */
   companyId?: string;
+  inboxTenantId?: string;
   onChange: (value: SupportRequest) => void;
   onRefresh: () => void;
   canWrite?: boolean;
 }) {
-  const scope = tenantId
-    ? `tenants/${encodeURIComponent(tenantId)}`
-    : companyId
-      ? `companies/${encodeURIComponent(companyId)}`
-      : 'admin';
-  const base = `/platform-tenant/api/${scope}/support-requests/${encodeURIComponent(data.supportRequestId)}`;
+  const scope = inboxTenantId
+    ? `tenants/${encodeURIComponent(inboxTenantId)}`
+    : tenantId
+      ? `tenants/${encodeURIComponent(tenantId)}`
+      : companyId
+        ? `companies/${encodeURIComponent(companyId)}`
+        : 'admin';
+  const base = `/platform-tenant/api/${scope}/${inboxTenantId ? 'support-inbox' : 'support-requests'}/${encodeURIComponent(data.supportRequestId)}`;
   // The requester side (association or business) confirms or reopens; the platform side answers and resolves.
-  const requester = Boolean(tenantId || companyId);
+  const requester = !inboxTenantId && Boolean(tenantId || companyId);
   const requesterName = companyId || data.requesterCompanyId ? 'Doanh nghiệp' : 'Hiệp hội';
   const [page, setPage] = useState(1);
   const loader = useCallback(
@@ -89,9 +93,11 @@ export function SupportConversation({
     if (sending.current || !canWrite) return;
     if (uncertain && pendingAction.current) nextAction = pendingAction.current;
     const content =
-      nextAction === 'confirm'
-        ? `${requesterName} xác nhận vấn đề đã được giải quyết.`
-        : body.trim();
+      nextAction === 'start'
+        ? 'Hiệp hội đã tiếp nhận yêu cầu.'
+        : nextAction === 'confirm'
+          ? `${requesterName} xác nhận vấn đề đã được giải quyết.`
+          : body.trim();
     if (!content) {
       setError('Vui lòng nhập nội dung phản hồi hoặc kết quả xử lý.');
       return;
@@ -220,6 +226,11 @@ export function SupportConversation({
       >
         Cập nhật trao đổi
       </Button>
+      {inboxTenantId && canWrite && data.status === 'OPEN' ? (
+        <Button disabled={busy} onClick={() => void send('start')}>
+          Tiếp nhận yêu cầu
+        </Button>
+      ) : null}
       {canCompose ? (
         <div className="mt-4 space-y-4">
           {!requester && data.status === 'IN_PROGRESS' ? (

@@ -1,3 +1,4 @@
+import { BusinessAccountMenu } from './BusinessAccountMenu';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
@@ -30,13 +31,10 @@ const NAVIGATION = [
       { to: '/business/networking/needs', label: 'Bài đăng B2B' },
       { to: '/business/networking/recommendations', label: 'Gợi ý đối tác' },
       { to: '/business/networking/connections', label: 'Kết nối' },
-      { to: '/business/networking/companies', label: 'Danh bạ' },
       { to: '/business/networking/meetings', label: 'Lịch hẹn' },
       { to: '/business/ai-assistant', label: 'Trợ lý AI' },
     ],
   },
-  { label: 'Thanh toán', items: [{ to: '/business/payments', label: 'Thanh toán' }] },
-  { label: 'Hỗ trợ', items: [{ to: '/business/support', label: 'Hỗ trợ' }] },
 ];
 const linkClass =
   'inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
@@ -59,7 +57,7 @@ export function BusinessShell({ notice }: { notice?: ReactNode }) {
 }
 
 function BusinessShellContent({ notice }: { notice?: ReactNode }) {
-  const { account, accessContext } = useAuth();
+  const { accessContext } = useAuth();
   const session = useAuthSession();
   const { pathname } = useLocation();
   const [signingOut, setSigningOut] = useState(false);
@@ -74,6 +72,8 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
       group.items.some(
         (item) =>
           pathname === item.to ||
+          (item.to === '/business/networking/connections' &&
+            pathname.startsWith('/business/networking/companies')) ||
           (!('end' in item && item.end) && pathname.startsWith(item.to + '/')),
       ),
     ) ?? (pathname.startsWith('/business/membership-') ? NAVIGATION[2] : undefined);
@@ -102,18 +102,7 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
           </Link>
           <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
             {operational ? <BusinessNotifications /> : null}
-            <Link
-              to={accountPaths.home}
-              aria-label="Tài khoản của tôi"
-              className="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-body hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-subtle text-primary">
-                <Icon name="user" className="h-4 w-4" />
-              </span>
-              <span className="max-w-24 truncate sm:max-w-40">
-                {account?.displayName || 'Tài khoản của tôi'}
-              </span>
-            </Link>
+            <BusinessAccountMenu key={pathname} operational={operational} />
             <Button variant="outline" loading={signingOut} onClick={() => void logout()}>
               <Icon name="logout" className="h-4 w-4" />
               Đăng xuất
@@ -171,7 +160,13 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
                   to={item.to}
                   end={'end' in item && item.end}
                   className={({ isActive }) =>
-                    linkClass + ' ' + (isActive ? activeClass : inactiveClass)
+                    linkClass +
+                    ' ' +
+                    (isActive ||
+                    (item.to === '/business/networking/connections' &&
+                      pathname.startsWith('/business/networking/companies'))
+                      ? activeClass
+                      : inactiveClass)
                   }
                 >
                   {item.label}
@@ -180,7 +175,7 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
             </div>
           </nav>
         ) : null}
-        {operational ? (
+        {operational && pathname !== '/business/payments' ? (
           <div className="border-t border-border bg-page">
             <div className="mx-auto max-w-7xl px-4 py-3 md:px-6">
               <BusinessAssociationSelector />

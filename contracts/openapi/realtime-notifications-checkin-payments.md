@@ -28,7 +28,7 @@
 - GET `/check-in/venue-code` (AA có quyền `COMMUNITY_EVENT_CHECKIN`) → `{code,expiresAt,refreshAfterSeconds}`. Mã đổi mỗi 30 giây; Web chiếu mã và đọc lại sau `refreshAfterSeconds`.
 - POST `/check-in/venue` `{code}` (BO có đăng ký CONFIRMED của chính mình) → `{accepted,checkedInAt,duplicate}`. 400 mã sai định dạng, 403 mã hết hạn/không thuộc sự kiện, 404 chưa đăng ký, 409 ngoài giờ sự kiện hoặc đăng ký chưa đủ điều kiện, 409 khi máy chủ chưa cấu hình `CheckIn:VenueCodeKey`.
 - Định dạng mã: `cevq1.{tenantId không gạch}.{eventId không gạch}.{window}.{hmac}`. Mobile kiểm tra mã thuộc đúng sự kiện trước khi gửi; chỉ Backend xác minh chữ ký. Không lưu, ghi log hay hiển thị mã dạng chữ.
-- Luồng cũ (BO hiển thị QR cá nhân để nhân viên quét) vẫn giữ nguyên.
+- Không có luồng xuất trình QR cá nhân. Các API phát/thu hồi QR cá nhân và quét QR cá nhân đã được gỡ. Web Business chỉ hướng dẫn dùng Mobile và tải lại kết quả điểm danh. Mobile yêu cầu quyền camera khi mở màn quét; từ chối quyền thì hướng dẫn bật lại trong Cài đặt.
 
 ## Phí tham dự sự kiện
 

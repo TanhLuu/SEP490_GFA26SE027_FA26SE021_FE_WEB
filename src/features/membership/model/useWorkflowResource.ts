@@ -17,6 +17,10 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
       'Hội viên còn hóa đơn cũ chưa thanh toán. Hoàn tất hóa đơn hiện có trước.',
     PACKAGE_BENEFIT_NOT_OFFERED:
       'Có quyền lợi đã ngừng bán nên không thể thêm hoặc đổi hạn mức. Tải lại trang rồi lưu lại.',
+    PACKAGE_PRICE_OUT_OF_RANGE: 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
+    PROMOTION_PRICE_OUT_OF_RANGE: 'Giá sau khuyến mãi phải từ 1.000 đến 50.000.000 đồng.',
+    PACKAGE_PAYMENT_ALREADY_COLLECTED:
+      'Đã có tiền thanh toán. Không thể hủy khoản mua hoặc rời hiệp hội; vui lòng liên hệ hiệp hội.',
     INVALID_PACKAGE_PRICE: 'Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.',
     PACKAGE_PAYMENT_AMOUNT_UNSUPPORTED:
       'Số tiền sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng để thanh toán qua PayOS. Liên hệ hiệp hội điều chỉnh gói.',

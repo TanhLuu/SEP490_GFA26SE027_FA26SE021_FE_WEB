@@ -1,19 +1,12 @@
+import { applicationStatus } from '../model/businessMembershipPresentation';
+import { MembershipTabs } from '../components/MembershipTabs';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useResource } from '@/shared/hooks/useResource';
-import {
-  Alert,
-  buttonClassName,
-  DataTable,
-  EmptyBlock,
-  PageHeader,
-  StatusBadge,
-  type Column,
-  type StatusTone,
-} from '@/shared/ui';
-import { PageControls } from '@/shared/ui/RecordView';
+import { Alert, buttonClassName, EmptyBlock, PageHeader, StatusBadge } from '@/shared/ui';
+import { PageControls, ResourceFeedback } from '@/shared/ui/RecordView';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { ownerPath } from '../model/membershipContracts';
 import { InvitationsPanel } from './InvitationsPage';
@@ -41,14 +34,6 @@ interface ApplicationRow {
   createdAt: string;
 }
 
-const APPLICATION_STATUS: Record<string, { label: string; tone: StatusTone }> = {
-  DRAFT: { label: 'Bản nháp, chưa gửi', tone: 'neutral' },
-  SUBMITTED: { label: 'Chờ hiệp hội duyệt', tone: 'warning' },
-  APPROVED: { label: 'Đã được chấp nhận', tone: 'success' },
-  REJECTED: { label: 'Bị từ chối', tone: 'danger' },
-  WITHDRAWN: { label: 'Đã rút', tone: 'neutral' },
-};
-
 /**
  * `/business/memberships`: the business's whole membership journey in one place: invitations received, join
  * applications sent and memberships. Detail pages stay separate.
@@ -63,9 +48,8 @@ export function BusinessMembershipsPage() {
   const requested = params.get('tab');
   const tab: Tab = isTab(requested) ? requested : 'members';
   const base = companyId ? ownerPath(companyId) : null;
-  // Counts show what still needs the owner's attention.
-  const drafts = useResource<Page<unknown>>(base && `${base}/membership-applications`, {
-    status: 'DRAFT',
+  // Application count includes all requests; invitation count highlights pending responses.
+  const applications = useResource<Page<unknown>>(base && `${base}/membership-applications`, {
     page: 1,
     pageSize: 1,
   });
@@ -75,7 +59,7 @@ export function BusinessMembershipsPage() {
     pageSize: 1,
   });
   const counts: Partial<Record<Tab, number>> = {
-    applications: drafts.data?.total,
+    applications: applications.data?.total,
     invitations: invitations.data?.total,
   };
   const select = (key: Tab) => setParams(key === 'members' ? {} : { tab: key }, { replace: true });
@@ -92,21 +76,24 @@ export function BusinessMembershipsPage() {
           </Link>
         }
       />
-      <div role="tablist" aria-label="Hiệp hội & gói" className="flex flex-wrap gap-2">
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            role="tab"
-            type="button"
-            aria-selected={tab === key}
-            className={buttonClassName(tab === key ? 'primary' : 'ghost')}
-            onClick={() => select(key)}
-          >
-            {label}
-            {counts[key] ? ` (${counts[key]})` : ''}
-          </button>
-        ))}
-      </div>
+      <MembershipTabs
+        label="Hiệp hội & gói"
+        value={tab}
+        onChange={(key) => {
+          if (isTab(key)) select(key);
+        }}
+        items={TABS.map(({ key, label }) => ({
+          key,
+          label: label + (counts[key] ? ` (${counts[key]})` : ''),
+        }))}
+      />
+      <p className="text-body text-fg-secondary">
+        {tab === 'members'
+          ? 'Mở một hiệp hội để xem gói, quyền lợi hoặc gia hạn. Danh sách này gồm mọi hiệp hội của doanh nghiệp.'
+          : tab === 'applications'
+            ? 'Theo dõi yêu cầu gia nhập. Bản nháp cần được gửi trước khi hiệp hội có thể xét duyệt.'
+            : 'Chấp nhận lời mời để gửi hồ sơ gia nhập. Bạn chỉ cần thanh toán sau khi được hiệp hội chấp nhận.'}
+      </p>
       <div role="tabpanel" aria-label={TABS.find((t) => t.key === tab)?.label}>
         {tab === 'members' ? <OwnMemberships /> : null}
         {tab === 'applications' ? <ApplicationsTab companyId={companyId} /> : null}
@@ -126,63 +113,51 @@ function ApplicationsTab({ companyId }: { companyId: string }) {
     },
   );
   const items = list.data?.items ?? [];
-  const columns: Column<ApplicationRow>[] = [
-    {
-      header: 'Hiệp hội',
-      cell: (row) => (
-        <Link
-          className="font-semibold text-primary hover:underline"
-          to={`/business/membership-applications/${encodeURIComponent(row.applicationId)}`}
-        >
-          <EntityName kind="tenant" id={row.tenantId} />
-        </Link>
-      ),
-    },
-    {
-      header: 'Bước tiếp theo',
-      cell: (row) => (
-        <Link
-          className="text-primary underline"
-          to={`/business/membership-applications/${row.applicationId}`}
-        >
-          {row.status === 'DRAFT'
-            ? 'Xem và gửi yêu cầu'
-            : row.status === 'SUBMITTED'
-              ? 'Theo dõi yêu cầu'
-              : 'Xem kết quả'}
-        </Link>
-      ),
-    },
-    {
-      header: 'Nguồn',
-      hideOnMobile: true,
-      cell: (row) => (row.invitationId ? 'Lời mời của hiệp hội' : 'Tự đăng ký'),
-    },
-    {
-      header: 'Gửi lúc',
-      hideOnMobile: true,
-      cell: (row) => (row.submittedAt ? formatDate(row.submittedAt) : '—'),
-    },
-    {
-      header: 'Trạng thái',
-      cell: (row) => {
-        const status = APPLICATION_STATUS[row.status] ?? { label: row.status, tone: 'neutral' };
-        return <StatusBadge label={status.label} tone={status.tone} />;
-      },
-    },
-  ];
   return (
     <div className="flex flex-col gap-4">
-      {list.error ? <Alert tone="danger">{list.error.message}</Alert> : null}
+      <ResourceFeedback {...list} />
       {list.data && items.length === 0 ? (
         <EmptyBlock icon="members" title="Chưa có hồ sơ gia nhập nào" />
       ) : (
-        <DataTable<ApplicationRow>
-          caption="Hồ sơ gia nhập"
-          rows={items}
-          rowKey={(row) => row.applicationId}
-          columns={columns}
-        />
+        <div className="grid gap-4 md:grid-cols-2">
+          {items.map((item) => {
+            const status = applicationStatus[item.status] ?? {
+              label: 'Đang cập nhật',
+              tone: 'neutral',
+            };
+            return (
+              <article
+                key={item.applicationId}
+                className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <h2 className="font-semibold">
+                    <EntityName kind="tenant" id={item.tenantId} />
+                  </h2>
+                  <StatusBadge label={status.label} tone={status.tone} />
+                </div>
+                <p className="text-body text-fg-secondary">
+                  <span>{item.invitationId ? 'Lời mời của hiệp hội' : 'Tự đăng ký'}</span> ·{' '}
+                  {item.submittedAt
+                    ? `Đã gửi ngày ${formatDate(item.submittedAt)}`
+                    : `Tạo ngày ${formatDate(item.createdAt)}`}
+                </p>
+                <div className="mt-auto border-t border-border pt-4">
+                  <Link
+                    className={buttonClassName(item.status === 'DRAFT' ? 'primary' : 'outline')}
+                    to={`/business/membership-applications/${encodeURIComponent(item.applicationId)}`}
+                  >
+                    {item.status === 'DRAFT'
+                      ? 'Xem và gửi yêu cầu'
+                      : item.status === 'SUBMITTED'
+                        ? 'Theo dõi yêu cầu'
+                        : 'Xem kết quả'}
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       )}
       {list.data && list.data.total > 20 ? (
         <PageControls

@@ -1,4 +1,5 @@
 import { getErrorMessage, normalizeError, type AppError } from '@/core/errors';
+import { paymentLifecycleError } from '@/features/payment/model/paymentConfigurationError';
 
 /**
  * Community & Event errors are ProblemDetails with only `status`/`title`, so the HTTP status is the
@@ -24,12 +25,12 @@ export function isDependencyUnavailable(error: AppError): boolean {
 
 export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy = {}): string {
   const appError = normalizeError(error);
+  const paymentMessage = paymentLifecycleError(appError);
+  if (paymentMessage) return paymentMessage;
   if (appError.code === 'EVENT_PAYMENT_ALREADY_COLLECTED')
-    return 'Đã ghi nhận tiền thanh toán. Không thể tự hủy; vui lòng liên hệ hiệp hội để xử lý qua hỗ trợ.';
+    return 'Sự kiện đã có khoản phí được thanh toán nên không thể hủy. Hiệp hội có thể đóng đăng ký để ngừng nhận người tham dự mới.';
   if (appError.code === 'EVENT_PAYMENT_CANCELLATION_PENDING')
     return 'Cổng thanh toán chưa xác nhận đóng giao dịch. Chỗ vẫn được giữ; vui lòng kiểm tra lại sau.';
-  if (appError.code === 'PAYER_ON_HOLD')
-    return 'Doanh nghiệp đang bị quản trị nền tảng đình chỉ nên chưa thể bắt đầu thanh toán mới.';
   if (appError.code === 'EVENT_PAYMENT_HOLD_EXPIRED')
     return 'Đã hết thời gian giữ chỗ. Tải lại trạng thái đăng ký trước khi thanh toán.';
   if (appError.code === 'EVENT_QUOTA_EXCEEDED')

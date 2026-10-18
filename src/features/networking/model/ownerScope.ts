@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react';
-import { useBusinessCommunity } from '@/features/community/model/scopeContext';
+import { useContext, useEffect, useState } from 'react';
+import { useAuth } from '@/core/auth';
+import {
+  BusinessCommunityContext,
+  useBusinessAssociations,
+} from '@/features/community/model/scopeContext';
 import { b2bOwnerApi } from '../api/b2bApi';
 import type { CompanyView } from './contracts';
 import { b2bErrorMessage } from './b2bModel';
@@ -9,8 +13,18 @@ import { b2bErrorMessage } from './b2bModel';
  * owner selected among that Company's own memberships. Nothing here is typed in by the user.
  */
 export function useOwnerScope() {
-  const { companyId, current } = useBusinessCommunity();
-  return { companyId, tenantId: current.tenantId, tenantName: current.name };
+  const scope = useContext(BusinessCommunityContext);
+  const workspace = useBusinessAssociations();
+  const { accessContext } = useAuth();
+  const companyId =
+    scope?.companyId ??
+    (accessContext.status === 'resolved' &&
+    accessContext.role === 'BUSINESS_OWNER' &&
+    accessContext.scopeType === 'COMPANY'
+      ? (accessContext.scopeId ?? '')
+      : '');
+  const current = scope?.current ?? workspace?.current;
+  return { companyId, tenantId: current?.tenantId ?? '', tenantName: current?.name ?? '' };
 }
 
 export const describeB2B = (error: unknown) => b2bErrorMessage(error);

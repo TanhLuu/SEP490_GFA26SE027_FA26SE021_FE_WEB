@@ -37,7 +37,7 @@ const REPORT_OPTIONS: readonly ReportOption[] = [
     code: 'TRADE_PROMOTION',
     title: 'Giao thương & Kết nối',
     badge: 'Xúc tiến B2B',
-    description: 'Bài đăng B2B, kết nối giữa doanh nghiệp và kết quả hợp tác.',
+    description: 'Bài đăng B2B và kết nối giữa doanh nghiệp.',
     icon: 'business',
   },
 ];

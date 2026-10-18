@@ -26,7 +26,6 @@ export const METRIC_LABELS: Record<string, string> = {
   BUSINESS_NEEDS: 'Bài đăng B2B',
   CONNECTIONS: 'Kết nối doanh nghiệp',
   MEETINGS: 'Lịch hẹn',
-  OUTCOMES: 'Kết quả ghi nhận trong kỳ',
   INVOICE_PAID: 'Hóa đơn đã thanh toán',
   INVOICE_UNPAID: 'Hóa đơn chưa thanh toán',
   PAYMENT_COLLECTED: 'Tổng thu thành công (gộp, không phải doanh thu)',

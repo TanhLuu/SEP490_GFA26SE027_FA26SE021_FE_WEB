@@ -40,7 +40,7 @@ const SUBSCRIPTION: Record<TenantSubscriptionStatus, StatusMeta> = {
 const SUPPORT: Record<SupportRequestStatus, StatusMeta> = {
   OPEN: { label: 'Mới', tone: 'info' },
   IN_PROGRESS: { label: 'Đang xử lý', tone: 'warning' },
-  WAITING_FOR_AA: { label: 'Chờ hiệp hội phản hồi', tone: 'warning' },
+  WAITING_FOR_AA: { label: 'Chờ người gửi phản hồi', tone: 'warning' },
   RESOLVED: { label: 'Đã giải quyết', tone: 'success' },
   CLOSED: { label: 'Đã đóng', tone: 'neutral' },
   CANCELLED: { label: 'Đã hủy', tone: 'neutral' },

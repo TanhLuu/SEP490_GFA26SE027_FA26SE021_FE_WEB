@@ -1,4 +1,5 @@
 import { getErrorMessage, normalizeError, type AppError } from '@/core/errors';
+import { paymentLifecycleError } from '@/features/payment/model/paymentConfigurationError';
 
 /**
  * Platform & Tenant answers ProblemDetails without a stable `code` (only status + English detail),
@@ -20,6 +21,9 @@ const DEFAULT_CONFLICT =
 
 export function platformErrorMessage(error: unknown, context: PlatformErrorContext = {}): string {
   const appError: AppError = normalizeError(error);
+  const paymentMessage = paymentLifecycleError(appError);
+  if (paymentMessage) return paymentMessage;
+  if (appError.code === 'PLAN_PRICE_OUT_OF_RANGE') return getErrorMessage(appError);
   if (appError.status === 409) return context.conflict ?? DEFAULT_CONFLICT;
   if (appError.status === 403) {
     return context.forbidden ?? 'Bạn không có quyền thực hiện thao tác này trong phạm vi hiện tại.';

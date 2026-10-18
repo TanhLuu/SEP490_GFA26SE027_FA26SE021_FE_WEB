@@ -90,9 +90,9 @@ export function CompanyDirectoryPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Danh bạ doanh nghiệp"
-        description={`Doanh nghiệp hội viên của ${tenantName} có hồ sơ giao thương hiển thị với bạn.`}
-        breadcrumbs={crumbs('Danh bạ')}
+        title="Tìm doanh nghiệp"
+        description={`Tìm đối tác mới trong: ${tenantName}.`}
+        breadcrumbs={crumbs('Tìm doanh nghiệp')}
       />
       <Link className="self-end text-primary underline" to={networkingPaths.introductions}>
         Lời giới thiệu doanh nghiệp
@@ -121,7 +121,7 @@ export function CompanyDirectoryPage() {
               empty={{
                 icon: 'business',
                 title: 'Không có doanh nghiệp phù hợp',
-                description: 'Chỉ hiển thị doanh nghiệp đang hoạt động cho phép hiển thị hồ sơ.',
+                description: 'Các doanh nghiệp khác đang hoạt động trong hiệp hội này.',
               }}
             >
               {(items) => (
@@ -136,6 +136,17 @@ export function CompanyDirectoryPage() {
                         {company.description ? (
                           <p className="line-clamp-2 text-body text-fg-secondary">
                             {company.description}
+                          </p>
+                        ) : null}
+                        {company.connection ? (
+                          <p className="text-caption text-primary">
+                            {company.connection.status === 'CONNECTED'
+                              ? 'Đã kết nối'
+                              : company.connection.status === 'PENDING'
+                                ? company.connection.isIncoming
+                                  ? 'Có lời mời đến'
+                                  : 'Đã gửi lời mời'
+                                : connectionStatus(company.connection.status).label}
                           </p>
                         ) : null}
                         {company.industries.length > 0 ? (
@@ -189,7 +200,7 @@ export function CompanyProfilePage() {
               description={company.description ?? undefined}
               breadcrumbs={[
                 { label: 'Giao thương', to: networkingPaths.home },
-                { label: 'Danh bạ', to: networkingPaths.directory },
+                { label: 'Tìm doanh nghiệp', to: networkingPaths.directory },
                 { label: company.displayName },
               ]}
             />
@@ -207,9 +218,30 @@ export function CompanyProfilePage() {
             {isOwn ? null : (
               <Panel
                 title="Kết nối"
-                description="Gửi lời mời kết nối trực tiếp trong hiệp hội đang chọn."
+                description={
+                  company.connection?.status === 'UNAVAILABLE'
+                    ? 'Hiện không thể tiếp tục trao đổi với doanh nghiệp này.'
+                    : company.connection
+                      ? 'Thông tin kết nối giữa hai doanh nghiệp.'
+                      : 'Gửi lời mời kết nối trực tiếp trong hiệp hội đang chọn.'
+                }
               >
-                <ConnectRequest targetCompanyId={company.companyId} sourceType="DIRECT" />
+                {company.connection ? (
+                  <Link
+                    className={buttonClassName('primary')}
+                    to={`${networkingPaths.connection(company.connection.connectionId)}${company.connection.status === 'CONNECTED' ? '?tab=messages' : ''}`}
+                  >
+                    {company.connection.status === 'CONNECTED'
+                      ? 'Nhắn tin'
+                      : company.connection.status === 'PENDING'
+                        ? company.connection.isIncoming
+                          ? 'Phản hồi lời mời'
+                          : 'Đã gửi lời mời'
+                        : 'Xem kết nối trước đây'}
+                  </Link>
+                ) : (
+                  <ConnectRequest targetCompanyId={company.companyId} sourceType="DIRECT" />
+                )}
               </Panel>
             )}
           </>

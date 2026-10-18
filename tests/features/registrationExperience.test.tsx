@@ -63,14 +63,21 @@ function open(path: string, superAdmin = false) {
 it('provides account access and logout on the first business profile screen without a sidebar', async () => {
   const { user, router, session } = open('/business-registration');
   await screen.findByRole('heading', { name: 'Đăng ký doanh nghiệp' });
-  expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Tài khoản của tôi' })).toHaveAttribute(
-    'href',
-    '/account',
-  );
+  expect(screen.getByRole('complementary', { name: 'Chuẩn bị hồ sơ' })).toBeInTheDocument();
+  expect(screen.queryByRole('navigation', { name: /Quản trị/ })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Menu người dùng' }));
+  expect(
+    within(screen.getByRole('navigation', { name: 'Tùy chọn người dùng' })).getByRole('link', {
+      name: 'Tài khoản',
+    }),
+  ).toHaveAttribute('href', '/account');
   expect(await screen.findByRole('group', { name: 'Thông tin doanh nghiệp' })).toBeInTheDocument();
   expect(screen.queryByLabelText('Tham chiếu logo đã lưu')).not.toBeInTheDocument();
-  await user.click(screen.getByRole('link', { name: 'Tài khoản của tôi' }));
+  await user.click(
+    within(screen.getByRole('navigation', { name: 'Tùy chọn người dùng' })).getByRole('link', {
+      name: 'Tài khoản',
+    }),
+  );
   await screen.findByRole('heading', { name: 'Tài khoản của tôi' });
   expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Đăng xuất' }));
@@ -219,6 +226,7 @@ it('goes back without a decision and submits only a reasoned supplement request;
     return { status: 200, body: { registration, company } };
   });
   const { user } = open('/admin/companies/registrations/' + registrationId, true);
+  await user.click(await screen.findByRole('tab', { name: 'Hiệp hội tham gia & Đăng ký' }));
   await user.click(await screen.findByRole('button', { name: 'Yêu cầu bổ sung' }));
   expect(screen.queryByRole('button', { name: 'Từ chối hồ sơ' })).not.toBeInTheDocument();
   let dialog = screen.getByRole('dialog', { name: 'Yêu cầu bổ sung' });
@@ -246,6 +254,7 @@ it('keeps a failed supplement decision open and does not replay it', async () =>
     body: { code: 'CONCURRENCY_CONFLICT' },
   }));
   const { user } = open('/admin/companies/registrations/' + registrationId, true);
+  await user.click(await screen.findByRole('tab', { name: 'Hiệp hội tham gia & Đăng ký' }));
   await user.click(await screen.findByRole('button', { name: 'Yêu cầu bổ sung' }));
   const dialog = screen.getByRole('dialog', { name: 'Yêu cầu bổ sung' });
   await user.type(within(dialog).getByLabelText(/Nội dung cần bổ sung/), 'Bổ sung trang còn thiếu');
@@ -307,6 +316,7 @@ it('deletes old evidence only after confirmation and refreshes the dossier versi
   expect(server.callsTo('DELETE ' + registrationPath + '/documents/' + companyId)[0]?.body).toEqual(
     { version: 7 },
   );
+  await user.click(screen.getByRole('button', { name: 'Bước 3: Kiểm tra và gửi' }));
   expect(screen.getByRole('button', { name: 'Gửi lại' })).toBeDisabled();
 });
 
@@ -318,8 +328,92 @@ it.each(['SUBMITTED', 'UNDER_REVIEW', 'APPROVED'])(
       status: 200,
       body: [{ documentId: companyId, fileName: 'old.pdf' }],
     }));
-    open('/business-registration/' + registrationId);
-    await screen.findByRole('button', { name: 'Tải xuống old.pdf' });
+    const { user } = open('/business-registration/' + registrationId);
+    await user.click(await screen.findByRole('button', { name: 'Giấy tờ đã gửi' }));
+    await screen.findByRole('button', { name: 'Xem hồ sơ' });
+    expect(screen.queryByLabelText('Tệp tài liệu')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Xóa tệp/ })).not.toBeInTheDocument();
   },
 );
+
+it('keeps an unuploaded file out of the review and submits only after the saved document is refreshed', async () => {
+  registration = { ...registration, status: 'DRAFT' };
+  let saved = false;
+  let finishUpload: () => void = () => undefined;
+  const uploadWait = new Promise<void>((resolve) => {
+    finishUpload = resolve;
+  });
+  server.on('GET ' + registrationPath + '/documents', () => ({
+    status: 200,
+    body: saved
+      ? [
+          {
+            documentId: companyId,
+            fileName: 'license.pdf',
+            documentType: 'BUSINESS_REGISTRATION_CERTIFICATE',
+          },
+        ]
+      : [],
+  }));
+  server.on('POST ' + registrationPath + '/documents/upload', async () => {
+    await uploadWait;
+    saved = true;
+    registration = { ...registration, version: 8 };
+    return { status: 200, body: {} };
+  });
+  server.on('POST ' + registrationPath + '/submit', () => {
+    registration = { ...registration, status: 'SUBMITTED', version: 9 };
+    return { status: 200, body: {} };
+  });
+  const { user } = open('/business-registration/' + registrationId);
+  const next = await screen.findByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' });
+  expect(next).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Gửi xét duyệt' })).not.toBeInTheDocument();
+  await user.upload(
+    screen.getByLabelText('Tệp tài liệu'),
+    new File(['%PDF evidence'], 'license.pdf', { type: 'application/pdf' }),
+  );
+  expect(screen.getByText(/Chưa tải lên/)).toBeInTheDocument();
+  expect(next).toBeDisabled();
+  expect(server.callsTo('POST ' + registrationPath + '/documents/upload')).toHaveLength(0);
+  await user.click(screen.getByRole('button', { name: 'Tải tài liệu lên' }));
+  expect(screen.getByRole('button', { name: 'Bước 3: Kiểm tra và gửi' })).toBeDisabled();
+  expect(next).toBeDisabled();
+  finishUpload();
+  await waitFor(() => expect(next).toBeEnabled());
+  expect(screen.getByText(/Đã tải lên/)).toBeInTheDocument();
+  await user.click(next);
+  expect(screen.getByRole('heading', { name: 'Kiểm tra trước khi gửi' })).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Gửi xét duyệt' }));
+  await screen.findByRole('heading', { name: 'Theo dõi kết quả xét duyệt' });
+  expect(server.callsTo('POST ' + registrationPath + '/submit')[0]?.body).toEqual({ version: 8 });
+  expect(screen.queryByLabelText('Tệp tài liệu')).not.toBeInTheDocument();
+});
+
+it('requires saving or cancelling edits before moving between dossier steps', async () => {
+  registration = { ...registration, status: 'DRAFT' };
+  const { user } = open('/business-registration/' + registrationId);
+  await user.click(await screen.findByRole('button', { name: 'Bước 1: Thông tin doanh nghiệp' }));
+  await user.click(screen.getByRole('button', { name: 'Chỉnh sửa thông tin' }));
+  await user.type(screen.getByLabelText(/Tên hiển thị/), ' chưa lưu');
+  expect(screen.getByRole('button', { name: 'Bước 2: Giấy tờ xác minh' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Bước 3: Kiểm tra và gửi' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Hủy chỉnh sửa' }));
+  expect(screen.getByText(company.displayName, { selector: 'dd' })).toBeInTheDocument();
+  expect(server.callsTo('PUT ' + registrationPath)).toHaveLength(0);
+  await user.click(screen.getByRole('button', { name: 'Bước 2: Giấy tờ xác minh' }));
+  expect(
+    screen.getByRole('heading', { name: 'Giấy tờ xác minh doanh nghiệp' }),
+  ).toBeInTheDocument();
+});
+
+it('opens a submitted dossier on its status overview and keeps its history collapsed', async () => {
+  registration = { ...registration, status: 'SUBMITTED' };
+  const { user } = open('/business-registration/' + registrationId);
+  await screen.findByRole('heading', { name: 'Theo dõi kết quả xét duyệt' });
+  expect(screen.queryByRole('heading', { name: 'Giấy tờ đã gửi' })).not.toBeInTheDocument();
+  const history = screen.getByText('Lịch sử hồ sơ', { selector: 'summary' });
+  expect(history.closest('details')).not.toHaveAttribute('open');
+  await user.click(history);
+  expect(history.closest('details')).toHaveAttribute('open');
+});

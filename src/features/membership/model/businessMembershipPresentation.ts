@@ -1,3 +1,4 @@
+import type { StatusTone } from '@/shared/ui/StatusBadge';
 export const membershipStatus: Record<string, string> = {
   PENDING_FEE: 'Chờ chọn gói và thanh toán',
   ACTIVE: 'Đang hoạt động',
@@ -24,3 +25,11 @@ export function relationshipLabel(item: AssociationRelationship | undefined): st
   if (item.membershipId) return membershipStatus[item.membershipStatus ?? ''] ?? 'Đã tham gia';
   return item.applicationStatus === 'DRAFT' ? 'Có yêu cầu chưa gửi' : 'Đang chờ hiệp hội duyệt';
 }
+
+export const applicationStatus: Record<string, { label: string; tone: StatusTone }> = {
+  DRAFT: { label: 'Bản nháp, chưa gửi', tone: 'neutral' },
+  SUBMITTED: { label: 'Chờ hiệp hội duyệt', tone: 'warning' },
+  APPROVED: { label: 'Đã được chấp nhận', tone: 'success' },
+  REJECTED: { label: 'Bị từ chối', tone: 'danger' },
+  WITHDRAWN: { label: 'Đã rút', tone: 'neutral' },
+};

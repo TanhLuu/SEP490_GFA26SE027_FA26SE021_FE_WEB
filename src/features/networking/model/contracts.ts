@@ -19,11 +19,18 @@ export interface IndustryView {
   industryName: string;
 }
 
+export interface CompanyConnectionView {
+  connectionId: string;
+  status: ConnectionStatus;
+  isIncoming: boolean;
+}
+
 export interface CompanyView {
   companyId: string;
   displayName: string;
   description: string | null;
   logoObjectKey: string | null;
+  connection?: CompanyConnectionView | null;
   industries: IndustryView[];
 }
 
@@ -81,12 +88,6 @@ export interface NeedRecommendationsSummary {
   needType: string;
   newCount: number;
   recommendations: StoredRecommendationsView;
-}
-
-export interface NewRecommendationsCountView {
-  tenantId: string;
-  newCount: number;
-  needCount: number;
 }
 
 // ── Business needs ───────────────────────────────────────────────────────────────────────
@@ -162,6 +163,7 @@ export const CONNECTION_STATUSES = [
   'CONNECTED',
   'DECLINED',
   'BLOCKED',
+  'UNAVAILABLE',
   'CLOSED',
   'CANCELLED',
 ] as const;
@@ -184,6 +186,10 @@ export interface ConnectionRequestInput {
 }
 
 export interface ConnectionView {
+  partnerIndustries?: IndustryView[] | null;
+  tenantIds?: string[] | null;
+  requestMessage?: string | null;
+  lastMessageAt?: string | null;
   connectionId: string;
   companyAId: string;
   companyBId: string;
@@ -217,20 +223,7 @@ export interface ConnectionDetailView {
   contexts: B2BPage<ConnectionContextView>;
 }
 
-export interface ConnectionHistoryView {
-  changedByAccountName?: string | null;
-  connectionHistoryId: string;
-  connectionId: string;
-  fromStatus: ConnectionStatus | null;
-  toStatus: ConnectionStatus;
-  changedByAccountId: string | null;
-  reason: string | null;
-  occurredAt: string;
-}
-
 export type ConnectionCommand = 'accept' | 'decline' | 'close' | 'block' | 'withdraw' | 'unblock';
-
-// ── Messaging ────────────────────────────────────────────────────────────────────────────
 
 export interface ConversationView {
   conversationId: string;
@@ -345,41 +338,6 @@ export interface MeetingDetailView {
   participants: MeetingParticipantView[];
 }
 
-// ── Outcomes ─────────────────────────────────────────────────────────────────────────────
-
-export const OUTCOME_TYPES = [
-  'FOLLOW_UP',
-  'POTENTIAL_PARTNER',
-  'INTRODUCED',
-  'NOT_SUITABLE',
-  'OTHER',
-] as const;
-export type OutcomeType = (typeof OUTCOME_TYPES)[number];
-
-export const OUTCOME_RESPONSES = ['CONFIRMED', 'DISPUTED', 'ACKNOWLEDGED'] as const;
-export type OutcomeResponse = (typeof OUTCOME_RESPONSES)[number];
-
-export interface OutcomeConfirmationView {
-  outcomeConfirmationId: string;
-  connectionOutcomeId: string;
-  companyId: string;
-  status: OutcomeResponse;
-  comment: string | null;
-  confirmedAt: string;
-}
-
-export interface OutcomeView {
-  connectionOutcomeId: string;
-  connectionId: string;
-  reportedByCompanyId: string;
-  outcomeType: OutcomeType;
-  summary: string | null;
-  reportedAt: string;
-  confirmations: OutcomeConfirmationView[];
-  counterpartyConfirmationStatus: OutcomeResponse | null;
-  isBilaterallyConfirmed: boolean;
-}
-
 // ── Business cards ───────────────────────────────────────────────────────────────────────
 
 export interface BusinessCardView {
@@ -408,9 +366,7 @@ export type InteractionKind =
   | 'CONNECTION_REQUEST'
   | 'CONNECTION_CONTEXT'
   | 'CONNECTION_TRANSITION'
-  | 'MEETING_EVENT'
-  | 'CONNECTION_OUTCOME'
-  | 'OUTCOME_CONFIRMATION';
+  | 'MEETING_EVENT';
 
 export interface InteractionView {
   entryId: string;

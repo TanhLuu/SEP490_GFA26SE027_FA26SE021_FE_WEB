@@ -589,6 +589,53 @@ describe('Business Owner participation', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows venue scanning instructions and refreshes own attendance without issuing personal QR', async () => {
+    server.on(`GET ${ce(`/events/${id}`)}`, () => ({
+      status: 200,
+      body: eventDto({ status: 'OPEN', startsAt: future(-0.1), endsAt: future(1) }),
+    }));
+    server.on(`GET ${ce(`/events/${id}/registrations/me`)}`, () => ({
+      status: 200,
+      body: {
+        registrationId: option1,
+        eventId: id,
+        accountId: id,
+        companyId: company,
+        membershipId: id,
+        status: 'CONFIRMED',
+        registeredAt: future(-1),
+        cancelledAt: null,
+        billingInvoiceId: null,
+        version: 1,
+      },
+    }));
+    let checkedIn = false;
+    server.on(`GET ${ce(`/events/${id}/registrations/me/attendance`)}`, () => ({
+      status: checkedIn ? 200 : 204,
+      body: checkedIn
+        ? {
+            attendanceId: option2,
+            eventId: id,
+            registrationId: option1,
+            checkedInAt: new Date().toISOString(),
+            method: 'QR',
+            checkedInByAccountId: null,
+          }
+        : undefined,
+    }));
+    const { user } = open(`/business/community/events/${id}`, owner);
+    expect(await screen.findByText(/mở ứng dụng BizConnect trên điện thoại/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Hiển thị mã QR điểm danh' }),
+    ).not.toBeInTheDocument();
+    checkedIn = true;
+    await user.click(screen.getByRole('button', { name: 'Kiểm tra trạng thái điểm danh' }));
+    expect(await screen.findByText(/Đã điểm danh lúc/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Kiểm tra trạng thái điểm danh' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows a temporary-availability state when a dependency is down (503)', async () => {
     server.on(`GET ${ce('/events/available')}`, () => ({ status: 503, body: { status: 503 } }));
     open('/business/community/events', owner);

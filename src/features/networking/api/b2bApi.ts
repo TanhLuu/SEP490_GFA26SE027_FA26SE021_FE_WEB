@@ -1,5 +1,5 @@
 import type { PersonalBusinessCardView } from '../model/contracts';
-import { apiRequest, b2bPath } from '@/core/api';
+import { apiDownload, apiRequest, b2bPath } from '@/core/api';
 import type {
   B2BPage,
   BusinessCardQrView,
@@ -10,7 +10,6 @@ import type {
   ConnectionCommand,
   ConnectionParticipant,
   ConnectionDetailView,
-  ConnectionHistoryView,
   ConnectionRequestInput,
   ConnectionView,
   ConversationView,
@@ -21,13 +20,8 @@ import type {
   MeetingHistoryView,
   MeetingView,
   MessageView,
-  OutcomeConfirmationView,
-  OutcomeResponse,
-  OutcomeType,
-  OutcomeView,
   ReceiptView,
   NeedRecommendationsSummary,
-  NewRecommendationsCountView,
   RecommendationsView,
   StoredRecommendationsView,
   SavedPostView,
@@ -156,11 +150,6 @@ export const b2bOwnerApi = {
       tenantId,
       ...query,
     }),
-  /** In-app notification badge: suggested partners the owner has not seen yet. */
-  newRecommendationCount: (companyId: string, tenantId: string, signal?: AbortSignal) =>
-    get<NewRecommendationsCountView>(`${company(companyId)}/recommendations/new-count`, signal, {
-      tenantId,
-    }),
   markRecommendationsSeen: (
     companyId: string,
     needId: string,
@@ -239,23 +228,24 @@ export const b2bOwnerApi = {
   // Connections
   connections: (
     companyId: string,
-    query: PageQuery & { status?: string; direction?: string },
+    query: PageQuery & {
+      status?: string;
+      direction?: string;
+      keyword?: string;
+      tenantId?: string;
+      messaging?: boolean;
+    },
     signal?: AbortSignal,
-  ) => get<B2BPage<ConnectionView>>(`${company(companyId)}/connections`, signal, { ...query }),
+  ) =>
+    get<B2BPage<ConnectionView>>(`${company(companyId)}/connections`, signal, {
+      ...query,
+      messaging: query.messaging ? 'true' : undefined,
+    }),
   connection: (companyId: string, id: string, signal?: AbortSignal) =>
     get<ConnectionDetailView>(`${company(companyId)}/connections/${e(id)}`, signal, {
       contextPage: 1,
       contextPageSize: 20,
     }),
-  connectionHistory: (companyId: string, id: string, signal?: AbortSignal) =>
-    get<B2BPage<ConnectionHistoryView>>(
-      `${company(companyId)}/connections/${e(id)}/history`,
-      signal,
-      {
-        page: 1,
-        pageSize: 50,
-      },
-    ),
   requestConnection: (companyId: string, input: ConnectionRequestInput, signal?: AbortSignal) =>
     post<ConnectionView>(`${company(companyId)}/connections`, input, signal),
   connectionParticipants: (companyId: string, connectionId: string, signal?: AbortSignal) =>
@@ -268,12 +258,11 @@ export const b2bOwnerApi = {
     id: string,
     command: ConnectionCommand,
     expectedVersion: number,
-    reason?: string | null,
     signal?: AbortSignal,
   ) =>
     post<ConnectionView>(
       `${company(companyId)}/connections/${e(id)}/${command}`,
-      { expectedVersion, reason: reason || null },
+      { expectedVersion },
       signal,
     ),
 
@@ -301,6 +290,32 @@ export const b2bOwnerApi = {
       { messageType: 'TEXT', content },
       signal,
     ),
+  sendMessageFiles: (
+    companyId: string,
+    conversationId: string,
+    content: string,
+    files: readonly File[],
+    signal?: AbortSignal,
+  ) => {
+    const body = new FormData();
+    body.append('content', content);
+    files.forEach((file) => body.append('files', file));
+    return apiRequest<MessageView>(
+      b2bPath(`${company(companyId)}/conversations/${e(conversationId)}/messages/files`),
+      {
+        method: 'POST',
+        authenticated: true,
+        replayOnUnauthorized: false,
+        body,
+        signal,
+      },
+    );
+  },
+  attachment: (companyId: string, attachmentId: string, signal?: AbortSignal) =>
+    apiDownload(b2bPath(`${company(companyId)}/attachments/${e(attachmentId)}/content`), {
+      authenticated: true,
+      signal,
+    }),
   markMessage: (
     companyId: string,
     conversationId: string,
@@ -364,39 +379,6 @@ export const b2bOwnerApi = {
     post<MeetingView>(
       `${company(companyId)}/meetings/${e(meetingId)}/${command}`,
       { expectedVersion },
-      signal,
-    ),
-
-  // Outcomes
-  outcomes: (companyId: string, connectionId: string, signal?: AbortSignal) =>
-    get<B2BPage<OutcomeView>>(
-      `${company(companyId)}/connections/${e(connectionId)}/outcomes`,
-      signal,
-      {
-        page: 1,
-        pageSize: 50,
-      },
-    ),
-  reportOutcome: (
-    companyId: string,
-    connectionId: string,
-    input: { outcomeType: OutcomeType; summary?: string | null },
-    signal?: AbortSignal,
-  ) =>
-    post<OutcomeView>(
-      `${company(companyId)}/connections/${e(connectionId)}/outcomes`,
-      input,
-      signal,
-    ),
-  respondOutcome: (
-    companyId: string,
-    outcomeId: string,
-    input: { status: OutcomeResponse; comment?: string | null },
-    signal?: AbortSignal,
-  ) =>
-    post<OutcomeConfirmationView>(
-      `${company(companyId)}/outcomes/${e(outcomeId)}/responses`,
-      input,
       signal,
     ),
 

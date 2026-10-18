@@ -1,7 +1,8 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EffectivePermissionsDto } from '@/core/auth';
 import { createMemoryStore } from '@/core/storage';
+import { b2bOwnerApi } from '@/features/networking/api/b2bApi';
 import { clearCompanyNames } from '@/features/networking/model/ownerScope';
 import { persistedSession, renderApp } from '../helpers/renderApp';
 import { accountProfile, problem } from '../mocks/iamFixtures';
@@ -54,6 +55,7 @@ function connection(overrides: Record<string, unknown> = {}) {
     connectedAt: null,
     closedAt: null,
     version: 4,
+    tenantIds: [tenant],
     ...overrides,
   };
 }
@@ -63,6 +65,9 @@ let server: ReturnType<typeof installIamServer>;
 function setupOwner() {
   server = installIamServer({
     ...signedInHandlers(),
+    [`GET ${b2bCompany('/connections')}`]: () => ({ status: 200, body: page([]) }),
+    [`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`]: () =>
+      problem(404, 'CONVERSATION_NOT_FOUND'),
     [`GET ${b2bCompany('/recommended-posts')}`]: () => ({ status: 200, body: page([]) }),
     [`GET /company-membership/api/companies/${company}/memberships`]: () => ({
       status: 200,
@@ -218,10 +223,6 @@ describe('Business Owner B2B', () => {
       status: 200,
       body: { connection: connection(), contexts: page([]) },
     }));
-    server.on(`GET ${b2bCompany(`/connections/${connectionId}/history`)}`, () => ({
-      status: 200,
-      body: page([]),
-    }));
     server.on(`POST ${b2bCompany(`/connections/${connectionId}/accept`)}`, () => ({
       status: 200,
       body: connection({ status: 'CONNECTED', version: 5, connectedAt: future(0) }),
@@ -235,7 +236,6 @@ describe('Business Owner B2B', () => {
         server.callsTo(`POST ${b2bCompany(`/connections/${connectionId}/accept`)}`)[0]?.body,
       ).toEqual({
         expectedVersion: 4,
-        reason: null,
       }),
     );
   });
@@ -245,11 +245,8 @@ describe('Business Owner B2B', () => {
       status: 200,
       body: { connection: connection({ requestedByCompanyId: company }), contexts: page([]) },
     }));
-    server.on(`GET ${b2bCompany(`/connections/${connectionId}/history`)}`, () => ({
-      status: 200,
-      body: page([]),
-    }));
-    open(`/business/networking/connections/${connectionId}`, owner);
+    const { user } = open(`/business/networking/connections/${connectionId}`, owner);
+    await user.click(await screen.findByRole('button', { name: 'Thông tin kết nối' }));
     expect(await screen.findByRole('button', { name: 'Chặn' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Chấp nhận kết nối' })).not.toBeInTheDocument();
   });
@@ -258,10 +255,6 @@ describe('Business Owner B2B', () => {
     server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
       status: 200,
       body: { connection: connection({ requestedByCompanyId: company }), contexts: page([]) },
-    }));
-    server.on(`GET ${b2bCompany(`/connections/${connectionId}/history`)}`, () => ({
-      status: 200,
-      body: page([]),
     }));
     server.on(`POST ${b2bCompany(`/connections/${connectionId}/withdraw`)}`, () => ({
       status: 200,
@@ -287,29 +280,297 @@ describe('Business Owner B2B', () => {
         status: 200,
         body: {
           connection: connection({
-            status: 'BLOCKED',
-            blockedByCompanyId: blocker,
+            status: blocker === company ? 'BLOCKED' : 'UNAVAILABLE',
+            blockedByCompanyId: blocker === company ? blocker : undefined,
             companyAName: 'Doanh nghiệp của bạn',
             companyBName: 'Đối tác ngoài hiệp hội đang chọn',
           }),
           contexts: page([]),
         },
       }));
-      server.on(`GET ${b2bCompany(`/connections/${connectionId}/history`)}`, () => ({
-        status: 200,
-        body: page([]),
-      }));
       open(`/business/networking/connections/${connectionId}`, owner);
       await screen.findByRole('heading', { name: 'Đối tác ngoài hiệp hội đang chọn' });
       expect(screen.queryByRole('button', { name: 'Bỏ chặn' }) !== null).toBe(blocker === company);
+      if (blocker !== company) {
+        expect(screen.queryByText('Bạn đã chặn')).not.toBeInTheDocument();
+        expect(
+          screen.getByText('Hiện không thể gửi tin nhắn cho doanh nghiệp này.'),
+        ).toBeInTheDocument();
+      }
       expect(screen.queryByRole('button', { name: 'Gửi lại lời mời' })).not.toBeInTheDocument();
     },
   );
 
+  it.each([true, false])(
+    'keeps blocked chats in messages and offers unblock only to their blocker (%s)',
+    async (mine) => {
+      let restored = false;
+      let invited = false;
+      const current = () =>
+        connection({
+          status: invited ? 'PENDING' : restored ? 'CLOSED' : mine ? 'BLOCKED' : 'UNAVAILABLE',
+          requestedByCompanyId: company,
+          blockedByCompanyId: !restored && mine ? company : null,
+          version: invited ? 7 : restored ? 6 : 5,
+        });
+      server.on(`GET ${b2bCompany('/connections')}`, (request) => ({
+        status: 200,
+        body: page(request.query.get('messaging') === 'true' ? [current()] : []),
+      }));
+      server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
+        status: 200,
+        body: { connection: current(), contexts: page([]) },
+      }));
+      server.on(`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`, () => ({
+        status: 200,
+        body: {
+          conversationId,
+          connectionId,
+          companyAId: company,
+          companyBId: partner,
+          status: 'CLOSED',
+          createdAt: future(-1),
+        },
+      }));
+      server.on(`GET ${b2bCompany(`/conversations/${conversationId}/messages`)}`, () => ({
+        status: 200,
+        body: page([
+          {
+            messageId: 'old',
+            conversationId,
+            senderAccountId: me,
+            senderCompanyId: company,
+            messageType: 'TEXT',
+            content: 'Nội dung cuộc trò chuyện cũ',
+            sentAt: future(-1),
+            attachments: [],
+            ownReceipt: null,
+            partnerReceipt: null,
+          },
+        ]),
+      }));
+      server.on(`POST ${b2bCompany(`/connections/${connectionId}/unblock`)}`, () => {
+        restored = true;
+        return { status: 200, body: current() };
+      });
+      server.on(`POST ${b2bCompany('/connections')}`, () => {
+        invited = true;
+        return { status: 200, body: current() };
+      });
+      server.on(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`, () => ({
+        status: 201,
+        body: {},
+      }));
+      const { user } = open('/business/networking/connections', owner);
+      await user.click(await screen.findByRole('link', { name: 'Mở tin nhắn' }));
+      expect(await screen.findByText('Nội dung cuộc trò chuyện cũ')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Gửi' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Lịch sử trạng thái')).not.toBeInTheDocument();
+      if (mine) {
+        await user.click(screen.getByRole('button', { name: 'Bỏ chặn' }));
+        await waitFor(() =>
+          expect(screen.queryByRole('button', { name: 'Bỏ chặn' })).not.toBeInTheDocument(),
+        );
+        expect(screen.queryByRole('button', { name: 'Gửi' })).not.toBeInTheDocument();
+        expect(screen.getByText('Nội dung cuộc trò chuyện cũ')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Gửi lại lời mời' }));
+        await user.click(
+          within(await screen.findByRole('dialog')).getByRole('button', { name: 'Gửi lời mời' }),
+        );
+        await screen.findByRole('button', { name: 'Rút lời mời' });
+        expect(
+          screen.getByText('Đã gửi lời mời. Bạn có thể nhắn tiếp sau khi đối tác chấp nhận.'),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Gửi' })).not.toBeInTheDocument();
+        expect(server.callsTo(`POST ${b2bCompany('/connections')}`)[0]?.body).toMatchObject({
+          targetCompanyId: partner,
+          tenantId: tenant,
+          sourceType: 'DIRECT',
+        });
+
+        expect(
+          server.callsTo(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`),
+        ).toHaveLength(0);
+        expect(
+          server.callsTo(`POST ${b2bCompany(`/connections/${connectionId}/unblock`)}`)[0]?.body,
+        ).toEqual({ expectedVersion: 5 });
+      } else {
+        expect(screen.queryByRole('button', { name: 'Bỏ chặn' })).not.toBeInTheDocument();
+        expect(screen.queryByText('Bạn đã chặn')).not.toBeInTheDocument();
+        expect(
+          screen.getByText('Hiện không thể gửi tin nhắn cho doanh nghiệp này.'),
+        ).toBeInTheDocument();
+      }
+    },
+  );
+
+  it('accepts a new invitation inside chat before enabling message sending', async () => {
+    let accepted = false;
+    const current = () =>
+      connection({
+        status: accepted ? 'CONNECTED' : 'PENDING',
+        requestedByCompanyId: partner,
+        version: accepted ? 5 : 4,
+      });
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
+      status: 200,
+      body: { connection: current(), contexts: page([]) },
+    }));
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`, () => ({
+      status: 200,
+      body: {
+        conversationId,
+        connectionId,
+        companyAId: company,
+        companyBId: partner,
+        status: accepted ? 'ACTIVE' : 'CLOSED',
+        createdAt: future(-1),
+      },
+    }));
+    server.on(`GET ${b2bCompany(`/conversations/${conversationId}/messages`)}`, () => ({
+      status: 200,
+      body: page([]),
+    }));
+    server.on(`POST ${b2bCompany(`/connections/${connectionId}/accept`)}`, () => {
+      accepted = true;
+      return { status: 200, body: current() };
+    });
+    const { user } = open(`/business/networking/connections/${connectionId}?tab=messages`, owner);
+    await user.click(await screen.findByRole('button', { name: 'Chấp nhận kết nối' }));
+    await screen.findByRole('button', { name: 'Gửi' });
+    expect(
+      server.callsTo(`POST ${b2bCompany(`/connections/${connectionId}/accept`)}`)[0]?.body,
+    ).toEqual({ expectedVersion: 4 });
+    expect(screen.queryByRole('button', { name: 'Chấp nhận kết nối' })).not.toBeInTheDocument();
+  });
+
+  it('opens the inbox by default and searches on the server', async () => {
+    server.on(`GET ${b2bCompany('/connections')}`, (request) => ({
+      status: 200,
+      body: page(
+        request.query.get('messaging') === 'true'
+          ? [connection({ status: 'CONNECTED', companyBName: partnerProfile.displayName })]
+          : [],
+      ),
+    }));
+    const { user } = open('/business/networking/connections', owner);
+    expect(await screen.findByRole('link', { name: 'Mở tin nhắn' })).toHaveAttribute(
+      'href',
+      `/business/networking/connections/${connectionId}?tab=messages`,
+    );
+    expect(screen.getByRole('tab', { name: 'Tin nhắn' })).toHaveAttribute('aria-selected', 'true');
+    await user.type(screen.getByLabelText('Tìm đối tác'), 'Bao bì');
+    await user.click(screen.getByRole('button', { name: 'Tìm' }));
+    await waitFor(() =>
+      expect(
+        server
+          .callsTo(`GET ${b2bCompany('/connections')}`)
+          .some(
+            (r) =>
+              r.query.get('keyword') === 'Bao bì' &&
+              r.query.get('page') === '1' &&
+              r.query.get('messaging') === 'true',
+          ),
+      ).toBe(true),
+    );
+  });
+
+  it('accepts from the invitation list and moves the partner to contacts', async () => {
+    let accepted = false;
+    server.on(`GET ${b2bCompany('/connections')}`, (request) => ({
+      status: 200,
+      body: page(
+        request.query.get('status') === 'CONNECTED'
+          ? accepted
+            ? [connection({ status: 'CONNECTED', companyBName: partnerProfile.displayName })]
+            : []
+          : request.query.get('direction') === 'INCOMING' && !accepted
+            ? [
+                connection({
+                  companyBName: partnerProfile.displayName,
+                  requestMessage: 'Mong được hợp tác.',
+                }),
+              ]
+            : [],
+      ),
+    }));
+    server.on(`POST ${b2bCompany(`/connections/${connectionId}/accept`)}`, () => {
+      accepted = true;
+      return { status: 200, body: connection({ status: 'CONNECTED', version: 5 }) };
+    });
+    const { user } = open('/business/networking/connections', owner);
+    await user.click(await screen.findByRole('tab', { name: 'Lời mời · 1' }));
+    expect(await screen.findByText('Mong được hợp tác.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Chấp nhận' }));
+    await screen.findByText('Đã thêm đối tác vào danh bạ. Bạn có thể nhắn tin ngay.');
+    await user.click(screen.getByRole('tab', { name: 'Danh bạ' }));
+    expect(await screen.findByRole('link', { name: 'Nhắn tin' })).toBeInTheDocument();
+    expect(
+      server.callsTo(`POST ${b2bCompany(`/connections/${connectionId}/accept`)}`)[0]?.body,
+    ).toEqual({ expectedVersion: 4 });
+  });
+
+  it('keeps saved contacts readable when the company has no association memberships', async () => {
+    server.on(`GET /company-membership/api/companies/${company}/memberships`, () => ({
+      status: 200,
+      body: { items: [], page: 1, pageSize: 100, total: 0 },
+    }));
+    server.on(`GET ${b2bCompany('/connections')}`, (request) => ({
+      status: 200,
+      body: page(
+        request.query.get('status') === 'CONNECTED'
+          ? [connection({ status: 'CONNECTED', companyBName: 'Đối tác trước đây' })]
+          : [],
+      ),
+    }));
+    const { user } = open('/business/networking/connections', owner);
+    await user.click(await screen.findByRole('tab', { name: 'Danh bạ' }));
+    expect(await screen.findByText('Đối tác trước đây')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Xem thông tin' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Nhắn tin' })).not.toBeInTheDocument();
+  });
+
+  it('shows an unavailable profile without disclosing a block or offering another invitation', async () => {
+    server.on(`GET ${b2bTenant(`/companies/${partner}`)}`, () => ({
+      status: 200,
+      body: {
+        ...partnerProfile,
+        connection: { connectionId, status: 'UNAVAILABLE', isIncoming: false },
+      },
+    }));
+    open(`/business/networking/companies/${partner}`, owner);
+    expect(
+      await screen.findByText('Hiện không thể tiếp tục trao đổi với doanh nghiệp này.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gửi lời mời kết nối' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Bạn đã chặn')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bỏ chặn' })).not.toBeInTheDocument();
+  });
+
+  it('does not offer another invitation for an already connected company profile', async () => {
+    server.on(`GET ${b2bTenant(`/companies/${partner}`)}`, () => ({
+      status: 200,
+      body: {
+        ...partnerProfile,
+        connection: {
+          connectionId,
+          status: 'CONNECTED',
+          isIncoming: false,
+          version: 4,
+          blockedByCompanyId: null,
+        },
+      },
+    }));
+    open(`/business/networking/companies/${partner}`, owner);
+    expect(await screen.findByRole('link', { name: 'Nhắn tin' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gửi lời mời kết nối' })).not.toBeInTheDocument();
+    expect(server.callsTo(`POST ${b2bCompany('/connections')}`)).toHaveLength(0);
+  });
+
   it('filters incoming invitations on the server before pagination', async () => {
     server.on(`GET ${b2bCompany('/connections')}`, () => ({ status: 200, body: page([]) }));
     const { user } = open('/business/networking/connections', owner);
-    await user.click(await screen.findByRole('tab', { name: 'Nhận được' }));
+    await user.click(await screen.findByRole('tab', { name: 'Lời mời' }));
     await waitFor(() =>
       expect(
         server
@@ -328,10 +589,6 @@ describe('Business Owner B2B', () => {
     server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
       status: 200,
       body: { connection: connection({ status: 'CONNECTED', version: 5 }), contexts: page([]) },
-    }));
-    server.on(`GET ${b2bCompany(`/connections/${connectionId}/history`)}`, () => ({
-      status: 200,
-      body: page([]),
     }));
     server.on(`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`, () => ({
       status: 200,
@@ -375,8 +632,9 @@ describe('Business Owner B2B', () => {
         body: { deliveredAt: future(0), readAt: future(0) },
       }),
     );
-    const { user } = open(`/business/networking/connections/${connectionId}`, owner);
-    await user.click(await screen.findByRole('tab', { name: 'Trao đổi riêng' }));
+    open(`/business/networking/connections/${connectionId}`, owner);
+    expect(screen.queryByRole('tab', { name: 'Kết quả' })).not.toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Thông tin kết nối' });
     expect(await screen.findByText('Báo giá đính kèm')).toBeInTheDocument();
     expect(screen.getByText('Chào anh')).toBeInTheDocument();
     expect(screen.getByText(/Đối tác đã đọc/)).toBeInTheDocument();
@@ -394,6 +652,320 @@ describe('Business Owner B2B', () => {
     ).toHaveLength(0);
     // Every private-message call stays under the participant Company path.
     expect(privateCalls().every((request) => request.path.startsWith(b2bCompany('')))).toBe(true);
+  });
+
+  it('discovers a conversation the partner opens after this page was loaded', async () => {
+    let openedByPartner = false;
+    const intervals = vi.spyOn(window, 'setInterval');
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
+      status: 200,
+      body: { connection: connection({ status: 'CONNECTED' }), contexts: page([]) },
+    }));
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`, () =>
+      openedByPartner
+        ? {
+            status: 200,
+            body: {
+              conversationId,
+              connectionId,
+              companyAId: company,
+              companyBId: partner,
+              status: 'ACTIVE',
+              createdAt: future(0),
+            },
+          }
+        : { status: 404, body: problem(404, 'CONVERSATION_NOT_FOUND') },
+    );
+    server.on(`GET ${b2bCompany(`/conversations/${conversationId}/messages`)}`, () => ({
+      status: 200,
+      body: page([]),
+    }));
+    open(`/business/networking/connections/${connectionId}`, owner);
+    expect(screen.queryByRole('tab', { name: 'Kết quả' })).not.toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Thông tin kết nối' });
+    expect(await screen.findByRole('button', { name: 'Bắt đầu trao đổi' })).toBeInTheDocument();
+    const polls = intervals.mock.calls
+      .filter(([, interval]) => interval === 10_000)
+      .map(([poll]) => poll);
+    expect(polls.length).toBeGreaterThan(0);
+    openedByPartner = true;
+    act(() => polls.forEach((poll) => (poll as () => void)()));
+    expect(await screen.findByText('Chưa có tin nhắn.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bắt đầu trao đổi' })).not.toBeInTheDocument();
+    expect(
+      server.callsTo(`GET ${b2bCompany(`/conversations/${conversationId}/messages`)}`),
+    ).toHaveLength(1);
+  });
+
+  it('sends on Enter, keeps Shift+Enter and composition, and retains a failed draft', async () => {
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
+      status: 200,
+      body: { connection: connection({ status: 'CONNECTED' }), contexts: page([]) },
+    }));
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`, () => ({
+      status: 200,
+      body: {
+        conversationId,
+        connectionId,
+        companyAId: company,
+        companyBId: partner,
+        status: 'ACTIVE',
+        createdAt: future(-1),
+      },
+    }));
+    server.on(`GET ${b2bCompany(`/conversations/${conversationId}/messages`)}`, () => ({
+      status: 200,
+      body: page([]),
+    }));
+    let fail = true;
+    server.on(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`, () =>
+      fail ? problem(503, 'SERVICE_UNAVAILABLE') : { status: 201, body: { messageId: id } },
+    );
+    const { user } = open(`/business/networking/connections/${connectionId}?tab=messages`, owner);
+    const input = await screen.findByRole('textbox', { name: 'Tin nhắn' });
+    expect(screen.queryByRole('tablist', { name: 'Kết nối' })).not.toBeInTheDocument();
+    await user.click(input);
+    await user.keyboard('{Enter}');
+    expect(
+      server.callsTo(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`),
+    ).toHaveLength(0);
+    await user.type(input, 'Xin chào');
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', isComposing: true });
+    expect(
+      server.callsTo(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`),
+    ).toHaveLength(0);
+    await user.keyboard('{Shift>}{Enter}{/Shift}Dòng thứ hai');
+    expect(input).toHaveValue('Xin chào\nDòng thứ hai');
+    await user.keyboard('{Enter}');
+    await screen.findByRole('alert');
+    expect(input).toHaveValue('Xin chào\nDòng thứ hai');
+    expect(
+      server.callsTo(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`),
+    ).toHaveLength(1);
+    fail = false;
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(input).toHaveValue(''));
+    expect(
+      server.callsTo(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`),
+    ).toHaveLength(2);
+    expect(
+      server.callsTo(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`)[1]?.body,
+    ).toMatchObject({ content: 'Xin chào\nDòng thứ hai' });
+  });
+
+  it('does not send twice while pending or erase text typed during a send', async () => {
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
+      status: 200,
+      body: { connection: connection({ status: 'CONNECTED' }), contexts: page([]) },
+    }));
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`, () => ({
+      status: 200,
+      body: { conversationId, connectionId, status: 'ACTIVE' },
+    }));
+    server.on(`GET ${b2bCompany(`/conversations/${conversationId}/messages`)}`, () => ({
+      status: 200,
+      body: page([]),
+    }));
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.on(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`, async () => {
+      await pending;
+      return { status: 201, body: { messageId: id } };
+    });
+    const { user } = open(`/business/networking/connections/${connectionId}`, owner);
+    const input = await screen.findByRole('textbox', { name: 'Tin nhắn' });
+    await user.type(input, 'Tin thứ nhất{Enter}{Enter}');
+    await waitFor(() =>
+      expect(
+        server.callsTo(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`),
+      ).toHaveLength(1),
+    );
+    await user.clear(input);
+    await user.type(input, 'Bản nháp tiếp theo');
+    await act(async () => {
+      release();
+      await pending;
+    });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi' })).toBeEnabled());
+    expect(input).toHaveValue('Bản nháp tiếp theo');
+    expect(
+      server.callsTo(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}`),
+    ).toHaveLength(1);
+  });
+
+  it('switches the conversation from the inbox without carrying a draft to another partner', async () => {
+    const second = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const secondChat = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    for (const [key, chat, name] of [
+      [connectionId, conversationId, 'Đối tác A'],
+      [second, secondChat, 'Đối tác B'],
+    ]) {
+      server.on(`GET ${b2bCompany(`/connections/${key}`)}`, () => ({
+        status: 200,
+        body: {
+          connection: connection({ connectionId: key, status: 'CONNECTED', companyBName: name }),
+          contexts: page([]),
+        },
+      }));
+      server.on(`GET ${b2bCompany(`/connections/${key}/conversation`)}`, () => ({
+        status: 200,
+        body: { conversationId: chat, connectionId: key, status: 'ACTIVE' },
+      }));
+      server.on(`GET ${b2bCompany(`/conversations/${chat}/messages`)}`, () => ({
+        status: 200,
+        body: page([]),
+      }));
+    }
+    server.on(`GET ${b2bCompany('/connections')}`, () => ({
+      status: 200,
+      body: page([
+        connection({ connectionId: second, companyBName: 'Đối tác B', status: 'CONNECTED' }),
+      ]),
+    }));
+    const { user } = open(`/business/networking/connections/${connectionId}`, owner);
+    await user.type(await screen.findByRole('textbox', { name: 'Tin nhắn' }), 'Bản nháp cho A');
+    await user.click(await screen.findByRole('link', { name: 'Mở tin nhắn' }));
+    expect(await screen.findByRole('heading', { name: 'Đối tác B' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Tin nhắn' })).toHaveValue(''));
+    expect(server.callsTo(`GET ${b2bCompany('/connections')}`)[0]?.query.get('messaging')).toBe(
+      'true',
+    );
+  });
+
+  function chatForAttachments(items: unknown[] = []) {
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}`)}`, () => ({
+      status: 200,
+      body: { connection: connection({ status: 'CONNECTED' }), contexts: page([]) },
+    }));
+    server.on(`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`, () => ({
+      status: 200,
+      body: { conversationId, connectionId, status: 'ACTIVE' },
+    }));
+    server.on(`GET ${b2bCompany(`/conversations/${conversationId}/messages`)}`, () => ({
+      status: 200,
+      body: page(items),
+    }));
+  }
+
+  it('sends Word/PDF as multipart and preserves files/caption on failure', async () => {
+    chatForAttachments();
+    let fail = true;
+    const path = `${b2bCompany(`/conversations/${conversationId}/messages`)}/files`;
+    server.on(`POST ${path}`, () =>
+      fail
+        ? problem(503, 'MESSAGE_ATTACHMENT_STORAGE_UNAVAILABLE')
+        : { status: 201, body: { messageId: id } },
+    );
+    const { user } = open(`/business/networking/connections/${connectionId}`, owner);
+    const picker = await screen.findByLabelText('Chọn Word hoặc PDF gửi');
+    const file = new File(['%PDF-1.4\n%%EOF'], 'Báo giá.pdf', { type: 'application/pdf' });
+    await user.upload(picker, file);
+    expect(
+      within(screen.getByRole('list', { name: 'Tệp chờ gửi' })).getByText('Báo giá.pdf'),
+    ).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Tin nhắn' }), 'Gửi anh báo giá{Enter}');
+    expect(
+      await screen.findByText('Chưa thể truy cập tệp. Vui lòng thử lại sau.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Tin nhắn' })).toHaveValue('Gửi anh báo giá');
+    expect(screen.getByText('Báo giá.pdf')).toBeInTheDocument();
+    const init = vi
+      .mocked(fetch)
+      .mock.calls.find(
+        ([url, request]) => String(url).includes(path) && request?.method === 'POST',
+      )?.[1];
+    expect(init?.body).toBeInstanceOf(FormData);
+    expect((init?.body as FormData).get('content')).toBe('Gửi anh báo giá');
+    expect(((init?.body as FormData).get('files') as File).name).toBe('Báo giá.pdf');
+    expect(new Headers(init?.headers).has('Authorization')).toBe(true);
+    expect(new Headers(init?.headers).has('Content-Type')).toBe(false);
+    fail = false;
+    await user.click(screen.getByRole('button', { name: 'Gửi' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('list', { name: 'Tệp chờ gửi' })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('textbox', { name: 'Tin nhắn' })).toHaveValue('');
+    expect(server.callsTo(`POST ${path}`)).toHaveLength(2);
+  });
+
+  it('rejects unsupported, empty, too-large files and lets a draft file be removed', async () => {
+    chatForAttachments();
+    const { user } = open(`/business/networking/connections/${connectionId}`, owner);
+    const input = await screen.findByLabelText('Chọn Word hoặc PDF gửi');
+    fireEvent.change(input, { target: { files: [new File(['x'], 'sheet.xlsx')] } });
+    expect(
+      await screen.findByText('Chỉ gửi ảnh PNG/JPEG/WebP, Word (.doc/.docx) hoặc PDF.'),
+    ).toBeInTheDocument();
+    fireEvent.change(input, { target: { files: [new File([], 'empty.pdf')] } });
+    expect(await screen.findByText('Không thể gửi tệp rỗng.')).toBeInTheDocument();
+    fireEvent.change(input, {
+      target: { files: [new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'large.pdf')] },
+    });
+    expect(await screen.findByText('Mỗi tệp tối đa 10 MB.')).toBeInTheDocument();
+    fireEvent.change(input, {
+      target: {
+        files: [
+          new File(['word'], 'quote.docx', {
+            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          }),
+        ],
+      },
+    });
+    expect(screen.getByRole('button', { name: 'Gửi' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Bỏ tệp quote.docx' }));
+    expect(screen.getByRole('button', { name: 'Gửi' })).toBeDisabled();
+    expect(
+      server.callsTo(`POST ${b2bCompany(`/conversations/${conversationId}/messages`)}/files`),
+    ).toHaveLength(0);
+  });
+
+  it('opens a private received image and revokes its local preview URL', async () => {
+    const fileId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const OriginalURL = URL;
+    const revoke = vi.fn();
+    vi.stubGlobal(
+      'URL',
+      class extends OriginalURL {
+        static createObjectURL = vi.fn(() => 'blob:private-image');
+        static revokeObjectURL = revoke;
+      },
+    );
+    const getFile = vi
+      .spyOn(b2bOwnerApi, 'attachment')
+      .mockResolvedValue({ blob: new Blob(['image'], { type: 'image/png' }), fileName: 'anh.png' });
+    chatForAttachments([
+      {
+        messageId: id,
+        conversationId,
+        senderCompanyId: company,
+        senderAccountId: me,
+        messageType: 'FILE',
+        content: null,
+        sentAt: future(-1),
+        deletedAt: null,
+        attachments: [
+          {
+            messageAttachmentId: fileId,
+            fileName: 'anh.png',
+            contentType: 'image/png',
+            fileSizeBytes: 200,
+            checksumSha256: 'abc',
+          },
+        ],
+        ownReceipt: null,
+      },
+    ]);
+    const { user, unmount } = open(`/business/networking/connections/${connectionId}`, owner);
+    const photo = await screen.findByRole('img', { name: 'anh.png' });
+    await waitFor(() => expect(photo).toHaveAttribute('src', 'blob:private-image'));
+    expect(getFile).toHaveBeenCalledWith(company, fileId, expect.any(AbortSignal));
+    await user.click(screen.getByRole('button', { name: 'Xem ảnh anh.png' }));
+    expect(await screen.findByRole('dialog', { name: 'anh.png' })).toBeInTheDocument();
+    unmount();
+    expect(revoke).toHaveBeenCalledWith('blob:private-image');
+    getFile.mockRestore();
   });
 
   it('proposes a meeting only with partner representatives the Backend disclosed', async () => {
@@ -431,7 +1003,7 @@ describe('Business Owner B2B', () => {
       body: [{ companyId: partner, accountId: partnerAccount, displayName: 'Trần Văn Bình' }],
     }));
     const { user } = open(`/business/networking/connections/${connectionId}`, owner);
-    await user.click(await screen.findByRole('tab', { name: 'Lịch hẹn' }));
+    await user.click(await screen.findByRole('button', { name: 'Đặt lịch hẹn' }));
     expect(await screen.findByLabelText(/Trần Văn Bình/)).toBeChecked();
     expect(screen.queryByText(/…88888888/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/^Tiêu đề/), 'Gặp trao đổi báo giá');
@@ -467,10 +1039,6 @@ describe('Business Owner B2B', () => {
         contexts: page([]),
       },
     }));
-    server.on(`GET ${b2bCompany(`/connections/${connectionId}/history`)}`, () => ({
-      status: 200,
-      body: page([]),
-    }));
     server.on(`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`, () =>
       problem(404, 'CONVERSATION_NOT_FOUND'),
     );
@@ -479,7 +1047,7 @@ describe('Business Owner B2B', () => {
       body: [],
     }));
     const { user } = open(`/business/networking/connections/${connectionId}`, owner);
-    await user.click(await screen.findByRole('tab', { name: 'Lịch hẹn' }));
+    await user.click(await screen.findByRole('button', { name: 'Đặt lịch hẹn' }));
     expect(
       await screen.findByText('Chưa xác định được người đại diện của đối tác'),
     ).toBeInTheDocument();

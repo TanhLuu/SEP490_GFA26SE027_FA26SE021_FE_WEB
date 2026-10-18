@@ -1,23 +1,30 @@
+import { PendingPackagePurchase } from './PendingPackagePurchase';
+import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { ownerPath } from '../model/membershipContracts';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button } from '@/shared/ui';
-import { RecordPanel, RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
+import { Alert, Button, FormDialog } from '@/shared/ui';
+import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
+import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
+import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { PackageBenefitPreview } from './MembershipBenefitUsage';
-import { PackagePromotionNote, PurchaseDiscountNote } from './PackagePromotionNote';
+import { PackagePromotionNote } from './PackagePromotionNote';
 import { benefitApi, type BenefitDefinition, type BenefitLimit } from '../model/benefitContracts';
 
 export function MembershipPackagePanel({
   companyId,
   membership,
   onChanged,
+  checkout = false,
 }: {
   companyId: string;
   membership: Row;
   onChanged: () => void;
+  checkout?: boolean;
 }) {
+  const { suspended } = useCompanyStanding();
   const id = text(membership, 'membershipId');
   const base = `${ownerPath(companyId)}/memberships/${id}/package-subscriptions`;
   const offers = useResource<Row>(
@@ -29,6 +36,7 @@ export function MembershipPackagePanel({
   );
   const [request, setRequest] = useState<{ packageVersionId: string; clientRequestId: string }>();
   const [result, setResult] = useState<string>();
+  const [choosing, setChoosing] = useState(false);
   const [viewTime, setViewTime] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setViewTime(Date.now()), 30_000);
@@ -36,124 +44,162 @@ export function MembershipPackagePanel({
   }, []);
   const terms = rows(purchases.data ?? []);
   const pending = terms.find((item) => row(item.subscription).status === 'PENDING');
-  const canBuy = ['PENDING_FEE', 'ACTIVE', 'EXPIRED'].includes(text(membership, 'status'));
+  const canBuy =
+    !suspended && ['PENDING_FEE', 'ACTIVE', 'EXPIRED'].includes(text(membership, 'status'));
   const paidTermOpen =
     membership.status === 'ACTIVE' &&
     typeof membership.endsAt === 'string' &&
     Date.parse(membership.endsAt) > viewTime;
   async function buy(packageVersionId: string) {
+    if (!canBuy || pending) return;
     const payload = request ?? { packageVersionId, clientRequestId: crypto.randomUUID() };
     setRequest(payload);
     const outcome = await purchases.mutate(base, payload);
     if (outcome.status === 'success') {
       setRequest(undefined);
       setResult(text(row(outcome.value), 'invoiceProvisioningStatus'));
+      setChoosing(false);
       onChanged();
     }
   }
+  usePaymentAutoRefresh(
+    () => {
+      purchases.reload();
+      onChanged();
+    },
+    { enabled: !pending, busy: purchases.loading || purchases.busy || choosing },
+  );
+  const refresh = () => {
+    purchases.reload();
+    onChanged();
+  };
+  const available = rows(offers.data?.packages ?? []).filter(
+    (offer) => !paidTermOpen || membership.packageId === offer.packageId,
+  );
+  const choices = (
+    <div className="grid gap-4 md:grid-cols-2">
+      {available.map((offer) => (
+        <div
+          key={text(offer, 'packageId')}
+          className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5"
+        >
+          <h3 className="font-semibold">{text(offer, 'name')}</h3>
+          <p className="text-h2 font-bold text-primary">
+            {formatMoney(Number(offer.price))} đ{' '}
+            <span className="text-body font-normal text-fg-secondary">
+              / {offer.billingCycle === 'YEARLY' ? 'năm' : 'tháng'}
+            </span>
+          </p>
+          {offer.description ? (
+            <p className="text-body text-fg-secondary">{text(offer, 'description')}</p>
+          ) : null}
+          <PackageBenefitPreview
+            limits={(offer.benefitLimits ?? []) as BenefitLimit[]}
+            definitions={definitions.data ?? []}
+          />
+          <PackagePromotionNote
+            pkg={offer}
+            renewal={membership.packageId === offer.packageId && Boolean(membership.endsAt)}
+          />
+          <Button
+            disabled={
+              !canBuy ||
+              !purchases.writable ||
+              !offers.writable ||
+              (!!request && request.packageVersionId !== offer.currentVersionId)
+            }
+            onClick={() => void buy(text(offer, 'currentVersionId'))}
+          >
+            {paidTermOpen ? 'Xác nhận tạo yêu cầu gia hạn' : 'Chọn gói và tạo hóa đơn'}
+          </Button>
+        </div>
+      ))}
+      {!offers.loading && available.length === 0 ? (
+        <Alert>Chưa có gói phù hợp để đăng ký. Vui lòng liên hệ hiệp hội.</Alert>
+      ) : null}
+    </div>
+  );
   return (
-    <RecordPanel title="Gói hội viên">
-      <p>
-        Chọn gói sau khi hồ sơ được duyệt. Gia hạn tạo kỳ mới; kỳ đã thanh toán giữ nguyên quyền
-        lợi.
-      </p>
-      <ResourceFeedback {...offers} />
+    <RecordPanel
+      title={
+        pending
+          ? 'Yêu cầu mua hoặc gia hạn'
+          : checkout
+            ? 'Chọn gói hội viên'
+            : 'Mua hoặc gia hạn gói'
+      }
+    >
       <ResourceFeedback {...purchases} />
-      {result && result !== 'PROVISIONED' ? (
+      {pending ? (
+        <PendingPackagePurchase
+          key={text(row(pending.subscription), 'subscriptionId')}
+          companyId={companyId}
+          membershipId={id}
+          item={pending}
+          writable={purchases.writable}
+          canPay={canBuy}
+          onChanged={refresh}
+        />
+      ) : (
+        <>
+          <p className="text-fg-secondary">
+            {paidTermOpen
+              ? `Gói hiện tại có hiệu lực đến ${formatDate(text(membership, 'endsAt'))}. Gia hạn sẽ nối tiếp sau kỳ đang dùng.`
+              : 'Chọn gói phù hợp, xem ưu đãi rồi xác nhận tạo yêu cầu thanh toán.'}
+          </p>
+          {canBuy ? (
+            checkout ? (
+              <div className="mt-4">
+                <ResourceFeedback {...offers} />
+                {choices}
+              </div>
+            ) : (
+              <div className="mt-4">
+                <Button
+                  disabled={purchases.loading || purchases.busy}
+                  onClick={() => setChoosing(true)}
+                >
+                  {paidTermOpen ? 'Gia hạn gói' : 'Chọn gói hội viên'}
+                </Button>
+              </div>
+            )
+          ) : (
+            <Alert>
+              {suspended
+                ? 'Doanh nghiệp đang bị đình chỉ nên chưa thể mua gói.'
+                : 'Trạng thái hội viên chưa cho phép mua gói. Vui lòng liên hệ hiệp hội.'}
+            </Alert>
+          )}
+        </>
+      )}
+      {pending && result && result !== 'PROVISIONED' ? (
         <Alert tone="warning">Chưa tạo được hóa đơn. Dùng nút thử lại tại yêu cầu đã tạo.</Alert>
       ) : null}
-      {!offers.loading && rows(offers.data?.packages ?? []).length === 0 ? (
-        <Alert>Hiệp hội chưa mở bán gói hội viên.</Alert>
+      {!checkout ? (
+        <p className="mt-4 text-caption text-fg-secondary">
+          Đơn đã hủy và các lần thanh toán trước nằm trong{' '}
+          <Link className="text-primary underline" to="/business/payments">
+            Lịch sử giao dịch
+          </Link>
+          .
+        </p>
       ) : null}
-      {canBuy && !pending
-        ? rows(offers.data?.packages ?? []).map((offer) => (
-            <div key={text(offer, 'packageId')} className="my-4 border-t border-border pt-4">
-              <h3 className="font-semibold">{text(offer, 'name')}</h3>
-              <RecordFacts
-                value={offer}
-                fields={{
-                  description: 'Mô tả',
-                  price: 'Giá mỗi kỳ',
-                  billingCycle: 'Chu kỳ',
-                }}
-              />
-              <PackageBenefitPreview
-                limits={(offer.benefitLimits ?? []) as BenefitLimit[]}
-                definitions={definitions.data ?? []}
-              />
-              <PackagePromotionNote
-                pkg={offer}
-                renewal={membership.packageId === offer.packageId && Boolean(membership.endsAt)}
-              />
-              <Button
-                disabled={
-                  !purchases.writable ||
-                  !offers.writable ||
-                  (paidTermOpen && membership.packageId !== offer.packageId) ||
-                  (!!request && request.packageVersionId !== offer.currentVersionId)
-                }
-                onClick={() => void buy(text(offer, 'currentVersionId'))}
-              >
-                {paidTermOpen && membership.packageId !== offer.packageId
-                  ? 'Đổi gói sau khi hết kỳ hiện tại'
-                  : paidTermOpen
-                    ? 'Gia hạn gói'
-                    : 'Chọn gói và tạo hóa đơn'}
-              </Button>
-            </div>
-          ))
-        : null}
-      {terms.map((item) => {
-        const term = row(item.subscription);
-        const offer = row(item.packageVersion);
-        return (
-          <div key={text(term, 'subscriptionId')} className="my-4 border-t border-border pt-4">
-            <h3 className="font-semibold">
-              {text(offer, 'name')} · Phiên bản {text(offer, 'version')}
-            </h3>
-            <RecordFacts
-              value={offer}
-              fields={{ description: 'Mô tả', price: 'Giá đã chọn', billingCycle: 'Chu kỳ' }}
-            />
-            <PurchaseDiscountNote term={term} price={Number(offer.price)} />
-            <RecordFacts
-              value={term}
-              fields={{
-                status: 'Thanh toán',
-                startsAt: 'Bắt đầu kỳ',
-                endsAt: 'Hết hạn kỳ',
-                dueAt: 'Hạn thanh toán',
-              }}
-            />
-            <PackageBenefitPreview
-              limits={(offer.benefitLimits ?? []) as BenefitLimit[]}
-              definitions={definitions.data ?? []}
-            />
-            {term.status === 'PENDING' && term.billingInvoiceId ? (
-              <Link className="text-primary underline" to={`/business/payments/membership/${id}`}>
-                Thanh toán gói
-              </Link>
-            ) : null}
-            {term.status === 'PENDING' && !term.billingInvoiceId ? (
-              <Button
-                disabled={!purchases.writable}
-                onClick={async () => {
-                  const outcome = await purchases.mutate(
-                    `${base}/${term.subscriptionId}/billing-invoice/retry`,
-                    {},
-                  );
-                  if (outcome.status === 'success') {
-                    setResult(text(row(outcome.value), 'invoiceProvisioningStatus'));
-                    onChanged();
-                  }
-                }}
-              >
-                Thử tạo lại hóa đơn
-              </Button>
-            ) : null}
-          </div>
-        );
-      })}
+      <FormDialog
+        open={choosing && !pending}
+        title={paidTermOpen ? 'Gia hạn gói hội viên' : 'Chọn gói hội viên'}
+        description={
+          paidTermOpen
+            ? 'Xem lại giá và ưu đãi trước khi tạo yêu cầu gia hạn. Gói hiện tại được giữ nguyên khi chưa thanh toán.'
+            : 'Xem gói và ưu đãi trước khi tạo hóa đơn.'
+        }
+        busy={purchases.busy}
+        onClose={() => setChoosing(false)}
+        size="xl"
+      >
+        <ResourceFeedback {...offers} />
+        <ResourceFeedback {...purchases} />
+        {choices}
+      </FormDialog>
     </RecordPanel>
   );
 }

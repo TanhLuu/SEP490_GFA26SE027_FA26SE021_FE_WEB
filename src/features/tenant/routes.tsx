@@ -3,7 +3,11 @@ import { SubscriptionDetailPage } from '@/features/subscription/pages/Subscripti
 import { SubscriptionPage } from '@/features/subscription/pages/SubscriptionPage';
 import { TenantProfilePage } from './pages/ProfileBrandingPages';
 import { TenantSettingsPage } from './pages/SettingsPage';
-import { TenantSupportDetailPage, TenantSupportPage } from './pages/SupportPages';
+import {
+  TenantSupportDetailPage,
+  TenantSupportPage,
+  AssociationReceivedSupportPage,
+} from './pages/SupportPages';
 import { UsagePage } from './pages/UsagePage';
 import { WorkspaceHomePage } from './pages/WorkspaceHomePage';
 
@@ -18,4 +22,5 @@ export const tenantWorkspaceRoutes: RouteObject[] = [
   { path: 'usage', element: <UsagePage /> },
   { path: 'support', element: <TenantSupportPage /> },
   { path: 'support/:requestId', element: <TenantSupportDetailPage /> },
+  { path: 'support/inbox/:requestId', element: <AssociationReceivedSupportPage /> },
 ];

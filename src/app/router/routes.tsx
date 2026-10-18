@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
+import { AccountAreaLayout } from '@/features/account/pages/AccountAreaLayout';
 import { accountAdministrationRoutes } from '@/features/adminAccounts/routes';
 import {
   accessGovernanceRoutes,
@@ -18,7 +19,7 @@ import {
   CommunityAuthorityScope,
 } from '@/features/community/components/CommunityScopes';
 import { communityAssociationRoutes, communityOwnerRoutes } from '@/features/community/routes';
-import { CapabilityHome, ScopeGate } from '@/features/company/pages/CapabilityPages';
+import { ScopeGate } from '@/features/company/pages/CapabilityPages';
 import {
   companyAdminRoutes,
   companyApplicantRoutes,
@@ -132,7 +133,12 @@ const businessRoutes: RouteObject[] = [
   {
     element: <ScopeGate type="COMPANY" />,
     children: [
-      { index: true, element: <CapabilityHome /> },
+      {
+        index: true,
+        lazy: async () => ({
+          Component: (await import('@/features/company/pages/BusinessHomePage')).BusinessHomePage,
+        }),
+      },
       ...companyOwnerRoutes,
       ...networkingCompanyRoutes,
       ...membershipOwnerRoutes,
@@ -179,13 +185,16 @@ export const appRoutes: RouteObject[] = [
           { element: <BusinessShell />, children: companyApplicantRoutes },
           { element: <AssociationOnboardingLayout />, children: associationOnboardingRoutes },
           ...accountRoutes,
-          ...['payment/return', 'payment/cancel'].map((path) => ({
-            path,
-            lazy: async () => ({
-              Component: (await import('@/features/payment/pages/PaymentReturnPage'))
-                .PaymentReturnPage,
-            }),
-          })),
+          {
+            element: <AccountAreaLayout />,
+            children: ['payment/return', 'payment/cancel'].map((path) => ({
+              path,
+              lazy: async () => ({
+                Component: (await import('@/features/payment/pages/PaymentReturnPage'))
+                  .PaymentReturnPage,
+              }),
+            })),
+          },
           applicationArea('SUPER_ADMIN', <SuperAdminLayout />, superAdminRoutes),
           applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />, associationRoutes),
           applicationArea('BUSINESS_OWNER', <BusinessLayout />, businessRoutes),

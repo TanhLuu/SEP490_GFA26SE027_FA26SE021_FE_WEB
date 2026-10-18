@@ -26,6 +26,8 @@ class SharedHub {
   private starting: Promise<boolean> | null = null;
   private readonly listeners = new Set<Listener>();
   private readonly resubscribers = new Set<() => void>();
+  private readonly handlers = new Map<string, Set<(payload: unknown) => void>>();
+  private generation = 0;
 
   constructor(private readonly path: HubPath) {}
 
@@ -43,15 +45,22 @@ class SharedHub {
       .withAutomaticReconnect([0, 2_000, 5_000, 10_000, 30_000])
       .configureLogging(LogLevel.None)
       .build();
-    connection.onreconnecting(() => this.emit(false));
+    for (const [event, handlers] of this.handlers) {
+      handlers.forEach((handler) => connection.on(event, handler));
+    }
+    connection.onreconnecting(() => {
+      if (this.connection === connection) this.emit(false);
+    });
     connection.onreconnected(() => {
+      if (this.connection !== connection) return;
       this.emit(true);
       // Group membership is per connection: re-join after the server issues a new connection id.
       this.resubscribers.forEach((subscribe) => subscribe());
     });
     connection.onclose(() => {
-      this.emit(false);
+      if (this.connection !== connection) return;
       this.connection = null;
+      this.emit(false);
     });
     return connection;
   }
@@ -61,38 +70,57 @@ class SharedHub {
   }
 
   /** Starts the connection once; resolves false when realtime is unavailable (callers keep polling). */
-  async start(): Promise<boolean> {
-    if (!appConfig.realtimeEnabled) return false;
-    if (this.connected) return true;
+  start(): Promise<boolean> {
+    if (!appConfig.realtimeEnabled) return Promise.resolve(false);
+    if (this.connected) return Promise.resolve(true);
     if (this.starting) return this.starting;
-    if (!(await currentAccessToken())) return false;
+    // Claim the shared attempt before awaiting the token: several mounted listeners can start
+    // together, but SignalR must only receive one start() call for the same connection.
+    const attempt = this.connect(this.generation).finally(() => {
+      if (this.starting === attempt) this.starting = null;
+    });
+    this.starting = attempt;
+    return attempt;
+  }
+
+  private async connect(generation: number): Promise<boolean> {
+    if (!(await currentAccessToken()) || generation !== this.generation) return false;
+    if (this.connected) return true;
+    // SignalR owns an in-progress automatic reconnect; don't start or discard that transport.
+    if (this.connection && this.connection.state !== HubConnectionState.Disconnected) return false;
     this.connection ??= this.build();
     const connection = this.connection;
-    this.starting = connection
-      .start()
-      .then(() => {
-        this.emit(true);
-        return true;
-      })
-      .catch(() => {
+    try {
+      await connection.start();
+      if (this.connection !== connection || generation !== this.generation) return false;
+      this.emit(true);
+      return true;
+    } catch {
+      if (this.connection === connection) {
         this.connection = null;
-        return false;
-      })
-      .finally(() => {
-        this.starting = null;
-      });
-    return this.starting;
+        this.emit(false);
+      }
+      return false;
+    }
   }
 
   on(event: string, handler: (payload: unknown) => void): () => void {
-    const connection = this.connection;
-    if (!connection) return () => {};
-    connection.on(event, handler);
-    return () => connection.off(event, handler);
+    let handlers = this.handlers.get(event);
+    if (!handlers) {
+      handlers = new Set();
+      this.handlers.set(event, handlers);
+    }
+    handlers.add(handler);
+    this.connection?.on(event, handler);
+    return () => {
+      handlers.delete(handler);
+      if (handlers.size === 0) this.handlers.delete(event);
+      this.connection?.off(event, handler);
+    };
   }
 
   async invoke(method: string, ...args: unknown[]): Promise<void> {
-    if (!this.connected || !this.connection) return;
+    if (!this.connected || !this.connection) throw new Error('Realtime connection is unavailable.');
     await this.connection.invoke(method, ...args);
   }
 
@@ -107,8 +135,11 @@ class SharedHub {
   }
 
   async stop(): Promise<void> {
+    this.generation++;
+    this.starting = null;
     const connection = this.connection;
     this.connection = null;
+    this.emit(false);
     if (connection) await connection.stop().catch(() => undefined);
   }
 }

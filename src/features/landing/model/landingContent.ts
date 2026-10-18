@@ -35,7 +35,7 @@ export const PROBLEMS = {
     'Khó tiếp cận các Hiệp hội và cộng đồng doanh nghiệp phù hợp.',
     'Thiếu kênh chia sẻ nhu cầu và tìm kiếm cơ hội hợp tác.',
     'Việc tìm kiếm và kết nối đối tác còn phụ thuộc nhiều vào các mối quan hệ truyền thống.',
-    'Khó theo dõi các kết nối, cuộc gặp và kết quả hợp tác.',
+    'Khó theo dõi các kết nối và cuộc gặp giữa doanh nghiệp.',
   ],
   conclusion: 'BizConnect được xây dựng để thu hẹp những khoảng cách đó.',
 };

@@ -6,7 +6,7 @@ closure of an already voided invoice/purchase only; a payable invoice is rejecte
 `BILLING_VOID_EVIDENCE_REQUIRED`. Payment reload uses it to recover a missed VOID event.
 
 BO cancellation: `POST /api/companies/{companyId}/memberships/{membershipId}/package-subscriptions/{subscriptionId}/cancel`
-with `{reason}` returns `{subscription,packageVersion}`. Ownership is checked on the server. Only
+with no body (or `{}`) returns `{subscription,packageVersion}`. Ownership is checked on the server. Only
 PENDING/VOID purchases are eligible; Billing confirms no collected funds and closes checkout links
 before the source becomes VOID. A paid purchase cannot use this action. Failures preserve the source
 and retry uses the same purchase/invoice. Voiding an initial unpaid purchase clears its current
@@ -19,7 +19,7 @@ Mọi đường dẫn dưới đây đi qua Gateway với prefix `/company-membe
 
 BO nộp hồ sơ doanh nghiệp → SA duyệt → Company ACTIVE → BO gửi yêu cầu gia nhập dùng hồ sơ đã duyệt → AA chấp nhận → Membership `PENDING_FEE` chưa có gói/hóa đơn → BO chọn phiên bản gói → Billing tạo hóa đơn riêng → sự kiện PAID đã xác minh → Membership ACTIVE trong kỳ tháng/năm.
 Một doanh nghiệp có thể có Membership độc lập tại nhiều Tenant. Một cặp Company–Tenant chỉ có một Membership.
-Phê duyệt chỉ gửi `{version,decisionReason?}`; không gửi approvedPackageId hoặc membershipFeeDueAt.
+Phê duyệt chỉ gửi `{version}`; không gửi approvedPackageId hoặc membershipFeeDueAt.
 
 ## Catalog (Web AA; Mobile không có màn quản trị)
 

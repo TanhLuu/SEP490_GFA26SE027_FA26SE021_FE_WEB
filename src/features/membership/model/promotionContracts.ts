@@ -51,6 +51,8 @@ export const PROMOTION_STATE: Record<PromotionState, { label: string; tone: Stat
 };
 
 export const PROMOTION_ERRORS: Record<string, string> = {
+  PROMOTION_PRICE_OUT_OF_RANGE:
+    'Giá sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
   INVALID_PROMOTION_DISCOUNT:
     'Mức giảm không hợp lệ: theo % phải từ trên 0 đến dưới 100; theo số tiền phải lớn hơn 0.',
   PROMOTION_DISCOUNT_EXCEEDS_PRICE:

@@ -6,7 +6,6 @@ type Meta = { label: string; tone: StatusTone };
 const INVOICE: Record<InvoiceStatus, Meta> = {
   DRAFT: { label: 'Nháp', tone: 'neutral' },
   ISSUED: { label: 'Chờ thanh toán', tone: 'warning' },
-  PARTIALLY_PAID: { label: 'Thanh toán một phần', tone: 'warning' },
   PAID: { label: 'Đã thanh toán', tone: 'success' },
   VOID: { label: 'Đã hủy', tone: 'neutral' },
 };
@@ -40,7 +39,7 @@ export function paymentIntentStatus(value: string): Meta {
 
 /** Invoice can still take a payment launch. */
 export function isPayable(status: string): boolean {
-  return status === 'ISSUED' || status === 'PARTIALLY_PAID';
+  return status === 'ISSUED';
 }
 
 /** Intent ended without collecting money; a new attempt may be started. */
@@ -49,6 +48,7 @@ export function isFailedIntent(status: string): boolean {
 }
 
 /** Canonical invoice states shared by AA and SA filters. */
-export const invoiceStatusOptions = (
-  ['ISSUED', 'PAID', 'PARTIALLY_PAID', 'VOID', 'DRAFT'] as const
-).map((value) => ({ value, label: INVOICE[value].label }));
+export const invoiceStatusOptions = (['ISSUED', 'PAID', 'VOID', 'DRAFT'] as const).map((value) => ({
+  value,
+  label: INVOICE[value].label,
+}));

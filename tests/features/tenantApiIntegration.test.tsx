@@ -46,7 +46,6 @@ function term(overrides: Partial<Subscription> = {}): Subscription {
     updatedAt: '2020-01-01T00:00:00Z',
     operation: 'INITIAL',
     cancelAtPeriodEnd: false,
-    cancellationReason: null,
     cancelledAt: null,
     paymentVerified: true,
     tenantOperational: true,
@@ -153,12 +152,13 @@ describe('Tenant API screens and staff permissions', () => {
       {
         [`GET ${P}/subscriptions/${ID}`]: () => ({
           status: 200,
-          body: term({ cancellationReason: 'Customer request' }),
+          body: term({ cancelAtPeriodEnd: true }),
         }),
       },
       staff('TENANT_SUBSCRIPTION_READ'),
     );
-    expect(await screen.findByText('Customer request')).toBeInTheDocument();
+    expect(await screen.findByText('Sẽ kết thúc khi hết kỳ')).toBeInTheDocument();
+    expect(screen.queryByText('Lý do hủy')).not.toBeInTheDocument();
     expect(server.callsTo(`GET ${P}/subscriptions/${ID}`)).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Gia hạn' })).not.toBeInTheDocument();
     expect(server.requests.filter((r) => r.path.startsWith('/billing-payment/'))).toHaveLength(0);

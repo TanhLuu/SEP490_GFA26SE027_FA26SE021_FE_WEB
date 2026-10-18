@@ -16,7 +16,6 @@ import type {
   EventSummary,
   RegistrationCheckInDto,
   RegistrationStatus,
-  TokenReceipt,
   VenueCodeDto,
 } from '../model/contracts';
 
@@ -129,25 +128,6 @@ export const checkInApi = {
   /** Staff display: the current rotating venue QR (COMMUNITY_EVENT_CHECKIN); re-read every window. */
   venueCode: (tenantId: string, eventId: string, signal?: AbortSignal) =>
     read<VenueCodeDto>(tenantId, `/events/${id(eventId)}/check-in/venue-code`, signal),
-  /** Staff check-in from a scanned/pasted attendee QR secret (COMMUNITY_EVENT_CHECKIN). */
-  qr: (tenantId: string, eventId: string, token: string, signal?: AbortSignal) =>
-    write<CheckInReceipt>(
-      tenantId,
-      `/events/${id(eventId)}/check-in/qr`,
-      'POST',
-      { token },
-      signal,
-    ),
-
-  /** Participant: issue (rotate) the QR secret of the caller's own eligible registration. */
-  issueMine: (tenantId: string, eventId: string, signal?: AbortSignal) =>
-    write<TokenReceipt>(
-      tenantId,
-      `/events/${id(eventId)}/registrations/me/checkin-token`,
-      'POST',
-      undefined,
-      signal,
-    ),
   /** Participant: own attendance record, or null when not checked in yet. */
   myAttendance: (tenantId: string, eventId: string, signal?: AbortSignal) =>
     read<AttendanceDto | null>(

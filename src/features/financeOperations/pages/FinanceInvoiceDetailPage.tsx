@@ -1,5 +1,13 @@
+import { InvoicePromotionSummary } from '@/features/payment/components/InvoicePromotionSummary';
+import { ReceiverInvoiceCancellation } from '@/features/payment/components/ReceiverInvoiceCancellation';
+import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
+import {
+  associationInvoicesHref,
+  revenuePage,
+  revenuePeriod,
+} from '../model/associationRevenueNavigation';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { invoiceStatus } from '@/features/platform/model/billingLabels';
 import { useResource } from '@/shared/hooks/useResource';
@@ -17,13 +25,12 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { BILLING_API } from '@/features/payment/model/paymentExperience';
 import { InvoicePaymentAttempts } from '@/features/payment/components/InvoicePaymentAttempts';
-import {
-  FinancialRecordDetails,
-  ReceiptIssueButton,
-} from '@/features/payment/components/FinancialRecords';
+import { FinancialRecordDetails } from '@/features/payment/components/FinancialRecords';
 
 export function FinanceInvoiceDetailPage() {
   const { id = '' } = useParams();
+  const [search] = useSearchParams();
+  const period = revenuePeriod(search);
   const selector = { iamScopeType: 'PLATFORM' };
   const base = `${BILLING_API}/invoices/${id}`;
 
@@ -37,20 +44,46 @@ export function FinanceInvoiceDetailPage() {
   });
 
   const receipts = useResource<Row[]>(`${base}/receipts`, selector);
+  const reloadPayment = () => {
+    invoice.reload();
+    transactions.reload();
+    receipts.reload();
+  };
+  usePaymentAutoRefresh(reloadPayment, { busy: invoice.loading || invoice.busy });
 
   const i = invoice.data ? row(invoice.data.invoice) : undefined;
   const lineItems = invoice.data ? rows(invoice.data.lines) : [];
 
+  const associationIncome = i?.sourceType !== undefined && i.sourceType !== 'PLATFORM_SUBSCRIPTION';
+  const sourceName =
+    i?.sourceType === 'EVENT_FEE'
+      ? 'Phí sự kiện'
+      : associationIncome
+        ? 'Phí gói hội viên'
+        : 'Gói nền tảng';
   const totalAmount = Number(i?.totalAmount || 0);
   const paidAmount = Number(i?.paidAmount || 0);
-  const remainingAmount = Math.max(0, totalAmount - paidAmount);
+  const remainingAmount =
+    text(i ?? {}, 'status') === 'ISSUED' ? Math.max(0, totalAmount - paidAmount) : 0;
 
   return (
     <div className="flex flex-col gap-5 w-full max-w-4xl">
       {/* Back button */}
       <div>
         <Link
-          to="/admin/finance/invoices"
+          to={
+            associationIncome
+              ? search.has('fromDate') && search.has('toDate') && period.valid
+                ? associationInvoicesHref(
+                    text(i ?? {}, 'tenantId'),
+                    period.fromDate,
+                    period.toDate,
+                    revenuePage(search.get('reportPage')),
+                    revenuePage(search.get('invoicePage')),
+                  )
+                : '/admin/finance/invoices?tab=associations'
+              : '/admin/finance/invoices'
+          }
           className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-secondary hover:text-primary transition-colors"
         >
           <Icon name="arrowLeft" className="h-4 w-4" />
@@ -88,17 +121,44 @@ export function FinanceInvoiceDetailPage() {
             {/* Quick Facts */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
               <div>
-                <span className="text-xs text-fg-muted block">Hiệp hội chi trả:</span>
+                <span className="text-xs text-fg-muted block">
+                  {associationIncome ? 'Doanh nghiệp chi trả:' : 'Hiệp hội chi trả:'}
+                </span>
                 <span className="font-semibold text-fg">
-                  <EntityName kind="tenant" id={text(i, 'payerId')} />
+                  <EntityName
+                    kind={associationIncome ? 'company' : 'tenant'}
+                    id={text(i, 'payerId')}
+                  />
                 </span>
               </div>
               <div>
                 <span className="text-xs text-fg-muted block">Loại khoản thu:</span>
-                <span className="font-semibold text-fg">Gói nền tảng</span>
+                <span className="font-semibold text-fg">{sourceName}</span>
               </div>
             </div>
 
+            {associationIncome ? (
+              <Panel title="Hiệp hội nhận tiền">
+                <EntityName kind="tenant" id={text(i, 'tenantId')} />
+              </Panel>
+            ) : null}
+            {!associationIncome &&
+            ['DRAFT', 'ISSUED'].includes(text(i, 'status')) &&
+            Number(i.paidAmount) === 0 ? (
+              <ReceiverInvoiceCancellation
+                invoiceId={id}
+                tenantId={text(i, 'tenantId')}
+                version={Number(i.version)}
+                onCancelled={reloadPayment}
+                disabled={!invoice.writable}
+              />
+            ) : null}
+            {text(i, 'paidAt') ? (
+              <p className="text-body text-fg-secondary">
+                Thanh toán lúc {formatDateTime(text(i, 'paidAt'))}
+              </p>
+            ) : null}
+            <InvoicePromotionSummary invoice={i} />
             {/* Financial summary banner */}
             <div className="rounded-lg bg-subtle p-4 flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -123,7 +183,7 @@ export function FinanceInvoiceDetailPage() {
 
             {/* Line items table */}
             <div className="pt-2">
-              <h2 className="text-sm font-semibold text-fg mb-3">Chi tiết gói dịch vụ</h2>
+              <h2 className="text-sm font-semibold text-fg mb-3">Nội dung thanh toán</h2>
               {lineItems.length === 0 ? (
                 <p className="text-xs text-fg-muted">Không có chi tiết dòng hóa đơn.</p>
               ) : (
@@ -161,7 +221,11 @@ export function FinanceInvoiceDetailPage() {
             </div>
           </div>
 
-          <InvoicePaymentAttempts invoiceId={id} scopeType="PLATFORM" />
+          <InvoicePaymentAttempts
+            onSynchronized={reloadPayment}
+            invoiceId={id}
+            scopeType="PLATFORM"
+          />
 
           {/* Transactions / Receipts if available */}
           {transactions.data && rows(transactions.data.items).length > 0 && (
@@ -189,20 +253,6 @@ export function FinanceInvoiceDetailPage() {
                         tone={text(t, 'status') === 'SUCCEEDED' ? 'success' : 'neutral'}
                       />
                     </div>
-                    {['PAID', 'PARTIALLY_PAID'].includes(text(i, 'status')) &&
-                      !receipts.data?.some(
-                        (r) => r.paymentTransactionId === t.paymentTransactionId,
-                      ) && (
-                        <div>
-                          <ReceiptIssueButton
-                            invoiceId={id}
-                            transaction={t}
-                            scope={selector}
-                            disabled={!invoice.writable}
-                            onIssued={receipts.reload}
-                          />
-                        </div>
-                      )}
                   </div>
                 ))}
               </div>

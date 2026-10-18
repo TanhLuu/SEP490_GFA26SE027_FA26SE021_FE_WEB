@@ -1,5 +1,11 @@
+import type { PayOsIntentFacts, PayOsInvoiceFacts } from '@/features/payment/model/payOsContracts';
 import { apiRequest, billingPath } from '@/core/api';
 import { createWebStore } from '@/core/storage';
+import {
+  PaymentAttemptStore,
+  paymentAttemptFinished,
+  safePaymentReturnPath,
+} from '@/features/payment/model/paymentAttempt';
 
 /** Billing EVENT_FEE charge rule: the association's price for one event (source = the event). */
 export interface EventFeeRule {
@@ -18,8 +24,18 @@ interface BillingPage<T> {
 }
 
 export interface EventFeeLaunch {
-  intent: { paymentIntentId: string; status: string };
+  intent: PayOsIntentFacts & {
+    paymentIntentId: string;
+    clientRequestId?: string;
+    status: string;
+    providerAmountPaid?: number;
+  };
   payUrl: string | null;
+}
+
+export interface EventFeeStatus {
+  intent: PayOsIntentFacts & { status: string };
+  invoice?: PayOsInvoiceFacts & { status: string };
 }
 
 const e = encodeURIComponent;
@@ -92,24 +108,9 @@ const attempts = createWebStore(() => window.localStorage);
 const attemptKey = (accountId: string, invoiceId: string) =>
   `bizconnect.payment.${accountId}.${invoiceId}`;
 
-function readAttempt(
-  accountId: string,
-  invoiceId: string,
-): { clientRequestId: string; paymentIntentId?: string } | null {
-  const value = attempts.get(attemptKey(accountId, invoiceId));
-  if (!value) return null;
-  try {
-    const parsed = JSON.parse(value) as { clientRequestId?: unknown; paymentIntentId?: unknown };
-    return typeof parsed.clientRequestId === 'string'
-      ? {
-          clientRequestId: parsed.clientRequestId,
-          paymentIntentId:
-            typeof parsed.paymentIntentId === 'string' ? parsed.paymentIntentId : undefined,
-        }
-      : null;
-  } catch {
-    return null;
-  }
+const references = new PaymentAttemptStore(attempts, (key) => key);
+function readAttempt(accountId: string, invoiceId: string) {
+  return references.current(attemptKey(accountId, invoiceId));
 }
 
 /** Business Owner side: pay the Billing invoice of a paid-event registration. */
@@ -117,11 +118,8 @@ export const eventFeePaymentApi = {
   attempt: readAttempt,
   /** Creates or recovers (same request id) the payment intent; a retry never charges twice. */
   launch: async (accountId: string, companyId: string, invoiceId: string) => {
-    const attempt = readAttempt(accountId, invoiceId) ?? { clientRequestId: crypto.randomUUID() };
-    const encoded = JSON.stringify(attempt);
-    attempts.set(attemptKey(accountId, invoiceId), encoded);
-    if (attempts.get(attemptKey(accountId, invoiceId)) !== encoded)
-      throw new Error('Không thể lưu yêu cầu thanh toán. Hãy cho phép lưu trữ trên trình duyệt.');
+    const key = attemptKey(accountId, invoiceId);
+    const attempt = references.begin(key);
     const result = await apiRequest<EventFeeLaunch>(
       billingPath(`/api/billing/invoices/${e(invoiceId)}/payment-intents`),
       {
@@ -129,27 +127,44 @@ export const eventFeePaymentApi = {
         authenticated: true,
         replayOnUnauthorized: false,
         query: companyScope(companyId),
-        body: { clientRequestId: attempt.clientRequestId },
+        body: {
+          clientRequestId: attempt.clientRequestId,
+          returnOrigin: window.location.origin,
+          returnPath:
+            safePaymentReturnPath(window.location.pathname + window.location.search) ??
+            '/business/community/events',
+        },
       },
     );
-    attempts.set(
-      attemptKey(accountId, invoiceId),
-      JSON.stringify({ ...attempt, paymentIntentId: result.intent.paymentIntentId }),
-    );
+    references.recordIntent(key, result.intent.paymentIntentId, result.intent.clientRequestId);
+    if (paymentAttemptFinished(result.intent)) references.finish(key);
     return result;
   },
   /** Billing re-reads the gateway, then returns the intent status. */
-  check: async (companyId: string, paymentIntentId: string) => {
+  check: async (
+    companyId: string,
+    paymentIntentId: string,
+    accountId?: string,
+    invoiceId?: string,
+  ) => {
     await apiRequest(billingPath(`/api/billing/payment-intents/${e(paymentIntentId)}/refresh`), {
       method: 'POST',
       authenticated: true,
       replayOnUnauthorized: false,
       query: companyScope(companyId),
     });
-    const status = await apiRequest<{ intent: { status: string } }>(
+    const status = await apiRequest<EventFeeStatus>(
       billingPath(`/api/billing/payment-intents/${e(paymentIntentId)}`),
-      { authenticated: true, query: companyScope(companyId) },
+      {
+        authenticated: true,
+        query: companyScope(companyId),
+      },
     );
-    return status.intent.status;
+    if (accountId && invoiceId && paymentAttemptFinished(status.intent, status.invoice?.status))
+      references.finish(attemptKey(accountId, invoiceId));
+    return {
+      ...status,
+      resolvedStatus: status.invoice?.status === 'VOID' ? 'VOID' : status.intent.status,
+    };
   },
 };

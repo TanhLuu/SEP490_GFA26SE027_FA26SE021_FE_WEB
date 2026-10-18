@@ -49,7 +49,7 @@ const HIGHLIGHTS: Partial<Record<ReportCode, string[]>> = {
     'ATTENDANCE_RECORDED',
     'SURVEY_RESPONSES',
   ],
-  TRADE_PROMOTION: ['CONNECTIONS', 'BUSINESS_NEEDS', 'MEETINGS', 'OUTCOMES'],
+  TRADE_PROMOTION: ['CONNECTIONS', 'BUSINESS_NEEDS', 'MEETINGS'],
 };
 const dayLabel = (value: string) =>
   new Date(value).toLocaleDateString('vi-VN', { timeZone: 'UTC' });

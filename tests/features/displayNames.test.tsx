@@ -100,6 +100,41 @@ describe('human readable references', () => {
         ),
     ).toBe(true);
   });
+  it('resolves SA invoice payers through the admin company profile even without a tenant scope', async () => {
+    vi.mocked(apiRequest).mockResolvedValue({
+      profile: { company: { displayName: 'Biz1710', legalName: 'TanhBiz' } },
+    });
+    const resolve = createNameResolver({ ...scope, scopeType: 'PLATFORM', scopeId: null });
+    expect(await Promise.all([resolve('company', company), resolve('company', company)])).toEqual([
+      'Biz1710',
+      'Biz1710',
+    ]);
+    expect(apiRequest).toHaveBeenCalledTimes(1);
+    expect(apiRequest).toHaveBeenCalledWith(`/company-membership/api/admin/companies/${company}`, {
+      authenticated: true,
+    });
+  });
+  it('keeps AA payer lookup in its own association, including former members', async () => {
+    vi.mocked(apiRequest).mockResolvedValue({
+      items: [{ companyId: company, companyName: 'Doanh nghiệp đã rời', status: 'CANCELLED' }],
+      total: 1,
+    });
+    expect(await createNameResolver(scope)('company', company)).toBe('Doanh nghiệp đã rời');
+    expect(apiRequest).toHaveBeenCalledWith(
+      `/company-membership/api/association/tenants/${tenant}/memberships`,
+      { authenticated: true, query: { page: 1, pageSize: 100 } },
+    );
+  });
+  it('uses the legal name if SA company display name is missing and respects lookup denial', async () => {
+    vi.mocked(apiRequest).mockResolvedValueOnce({
+      profile: { company: { displayName: '', legalName: 'Tên pháp lý' } },
+    });
+    const resolve = createNameResolver({ ...scope, scopeType: 'PLATFORM', scopeId: null });
+    expect(await resolve('company', company)).toBe('Tên pháp lý');
+    vi.mocked(apiRequest).mockRejectedValueOnce(new Error('Forbidden'));
+    expect(await resolve('company', 'another-company')).toBeNull();
+    expect(apiRequest).toHaveBeenCalledTimes(2);
+  });
   it('a forbidden or missing lookup never changes permissions or leaks its ID', async () => {
     vi.mocked(apiRequest).mockRejectedValue(new Error('Forbidden'));
     const resolve = createNameResolver(scope);

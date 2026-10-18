@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
 import { useAuth, useAuthSession } from '@/core/auth';
@@ -45,6 +45,10 @@ function activeSelection(groups: readonly AreaNavGroup[], pathname: string) {
 
 export function SuperAdminShell({ areaLabel, navigation = [], notice }: SuperAdminShellProps) {
   const { pathname } = useLocation();
+  const content = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (content.current) content.current.scrollTop = 0;
+  }, [pathname]);
   const active = activeSelection(navigation, pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -97,9 +101,7 @@ export function SuperAdminShell({ areaLabel, navigation = [], notice }: SuperAdm
                     name={group.icon}
                     className={[
                       'h-4 w-4 shrink-0 transition-colors',
-                      activeItem
-                        ? 'text-blue-600'
-                        : 'text-slate-400 group-hover:text-slate-600',
+                      activeItem ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600',
                     ].join(' ')}
                   />
                 )}
@@ -131,9 +133,7 @@ export function SuperAdminShell({ areaLabel, navigation = [], notice }: SuperAdm
                     name={group.icon}
                     className={[
                       'h-4 w-4 shrink-0 transition-colors',
-                      isGroupActive
-                        ? 'text-blue-600'
-                        : 'text-slate-400 group-hover:text-slate-600',
+                      isGroupActive ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600',
                     ].join(' ')}
                   />
                 )}
@@ -249,7 +249,9 @@ export function SuperAdminShell({ areaLabel, navigation = [], notice }: SuperAdm
                   <p
                     className={[
                       'truncate text-xs font-semibold leading-tight transition-colors',
-                      isAccountActive ? 'text-blue-600' : 'text-slate-800 group-hover:text-slate-900',
+                      isAccountActive
+                        ? 'text-blue-600'
+                        : 'text-slate-800 group-hover:text-slate-900',
                     ].join(' ')}
                   >
                     {account?.displayName || 'Super Administrator'}
@@ -258,7 +260,9 @@ export function SuperAdminShell({ areaLabel, navigation = [], notice }: SuperAdm
                     {account?.email || 'admin@bizconnect.vn'}
                   </p>
                 </div>
-                {isAccountActive && <span className="h-1.5 w-1.5 rounded-full bg-blue-600 shrink-0" />}
+                {isAccountActive && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-blue-600 shrink-0" />
+                )}
               </Link>
             );
           })()}
@@ -278,7 +282,10 @@ export function SuperAdminShell({ areaLabel, navigation = [], notice }: SuperAdm
               className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200/70 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-colors shadow-xs cursor-pointer"
               title="Đăng xuất khỏi hệ thống"
             >
-              <Icon name="logout" className="h-3.5 w-3.5 text-slate-400 group-hover:text-rose-600" />
+              <Icon
+                name="logout"
+                className="h-3.5 w-3.5 text-slate-400 group-hover:text-rose-600"
+              />
               <span>Thoát</span>
             </button>
           </div>
@@ -394,6 +401,7 @@ export function SuperAdminShell({ areaLabel, navigation = [], notice }: SuperAdm
 
         {/* Main Content View with Smooth Scroll */}
         <main
+          ref={content}
           id="main-content"
           tabIndex={-1}
           aria-label={areaLabel}

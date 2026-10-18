@@ -15,7 +15,7 @@ vi.mock('@/core/auth', () => ({
 }));
 vi.mock('@/features/tenant', () => ({ useTenantId: () => 'tenant' }));
 import { KnowledgeDocumentsPage } from '@/features/aiAssistant/pages/KnowledgeDocumentsPage';
-import { MembershipBenefitForm } from '@/features/membership/components/MembershipBenefitForm';
+import { MembershipPackageEditorDialog } from '@/features/membership/components/MembershipPackageEditorDialog';
 import { MembershipBenefitUsage } from '@/features/membership/components/MembershipBenefitUsage';
 const definition = {
   code: 'CUSTOM',
@@ -114,36 +114,58 @@ it('shows the API page budget and offers only replacement once the document limi
 it('uses dynamic benefit names and preserves new limit across parent rerender', async () => {
   const user = userEvent.setup();
   const save = vi.fn();
-  const props = { fields: [], definitions: [definition], initial: {}, onSave: save };
-  const view = render(<MembershipBenefitForm {...props} />);
+  const props = {
+    open: true,
+    onClose: vi.fn(),
+    editing: {
+      name: 'Gói thử',
+      code: 'TEST',
+      price: 1200000,
+      billingCycle: 'YEARLY',
+      benefitLimits: [{ benefitCode: 'CUSTOM', included: true, limitValue: 5 }],
+    },
+    definitions: [definition],
+    onSave: save,
+  };
+  const view = render(<MembershipPackageEditorDialog {...props} />);
+  await user.clear(screen.getByLabelText('Hạn mức Tên quyền lợi từ API'));
   await user.type(screen.getByLabelText('Hạn mức Tên quyền lợi từ API'), '7');
-  view.rerender(
-    <MembershipBenefitForm {...props} definitions={[{ ...definition }]} initial={{}} />,
-  );
+  view.rerender(<MembershipPackageEditorDialog {...props} definitions={[{ ...definition }]} />);
   expect(screen.getByLabelText('Hạn mức Tên quyền lợi từ API')).toHaveValue(7);
-  await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
-  expect(save).toHaveBeenCalledWith({
-    benefitLimits: [{ benefitCode: 'CUSTOM', included: true, limitValue: 7 }],
-  });
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      benefitLimits: [{ benefitCode: 'CUSTOM', included: true, limitValue: 7 }],
+    }),
+  );
 });
 it('keeps a benefit no longer offered exactly as the package has it', async () => {
   const user = userEvent.setup();
   const save = vi.fn();
   render(
-    <MembershipBenefitForm
-      fields={[]}
+    <MembershipPackageEditorDialog
+      open
+      onClose={() => {}}
       definitions={[{ ...definition, status: 'INACTIVE' }]}
-      initial={{ benefitLimits: [{ benefitCode: 'CUSTOM', included: true, limitValue: 5 }] }}
+      editing={{
+        name: 'Gói thử',
+        code: 'TEST',
+        price: 1200000,
+        billingCycle: 'YEARLY',
+        benefitLimits: [{ benefitCode: 'CUSTOM', included: true, limitValue: 5 }],
+      }}
       onSave={save}
     />,
   );
-  expect(screen.getByLabelText('Bao gồm Tên quyền lợi từ API')).toBeDisabled();
+  expect(screen.getByRole('checkbox', { name: /Tên quyền lợi từ API/ })).toBeDisabled();
   expect(screen.getByLabelText('Hạn mức Tên quyền lợi từ API')).toBeDisabled();
-  expect(screen.getByText(/đã ngừng bán/)).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
-  expect(save).toHaveBeenCalledWith({
-    benefitLimits: [{ benefitCode: 'CUSTOM', included: true, limitValue: 5 }],
-  });
+  expect(screen.getByText(/đã ngừng mở rộng/)).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      benefitLimits: [{ benefitCode: 'CUSTOM', included: true, limitValue: 5 }],
+    }),
+  );
 });
 it('fetches usage in the correct owner scope and displays API name and unit', async () => {
   mock.request.mockResolvedValue({

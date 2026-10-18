@@ -1,3 +1,4 @@
+import { isSupportedPaymentAmount } from '@/features/payment/model/paymentAttempt';
 import { useCallback, useMemo, useState } from 'react';
 import { aiApi, aiError } from '@/features/aiAdmin/model/contracts';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -98,8 +99,8 @@ export function PlanEditorDialog({
     const price = Number(form.price);
     if (!form.name.trim() || form.name.trim().length > 150)
       next.name = 'Nhập tên gói, tối đa 150 ký tự.';
-    if (!form.price.trim() || !Number.isFinite(price) || price < 0)
-      next.price = 'Giá phải là số không âm.';
+    if (!form.price.trim() || !isSupportedPaymentAmount(price))
+      next.price = 'Giá phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
     const from = form.from ? new Date(form.from).toISOString() : null;
     const to = form.to ? new Date(form.to).toISOString() : null;
     if (to && Date.parse(to) <= (from ? Date.parse(from) : Date.now()))
@@ -252,7 +253,7 @@ export function PlanEditorDialog({
         step="any"
         required
         value={form.price}
-        hint="Giá cho toàn bộ chu kỳ đã chọn."
+        hint="Giá cho toàn bộ chu kỳ đã chọn; số nguyên từ 1.000 đến 50.000.000 đồng."
         onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
         error={errors.price}
       />
@@ -295,7 +296,10 @@ export function PlanEditorDialog({
           dưới; mỗi nhóm bao gồm các chức năng liên quan và vẫn áp dụng phân quyền người dùng.
         </p>
         {catalog.features.map((feature) => (
-          <div key={feature.code} className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 transition-colors hover:border-slate-300">
+          <div
+            key={feature.code}
+            className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 transition-colors hover:border-slate-300"
+          >
             <CheckboxField
               label={feature.name}
               description={feature.description}

@@ -31,7 +31,6 @@ import {
   Panel,
   SelectField,
   StatusBadge,
-  TextAreaField,
 } from '@/shared/ui';
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { TermPayment } from '../components/TermPayment';
@@ -90,7 +89,6 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
   const action = useResourceAction(reloadAll);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [target, setTarget] = useState('');
-  const [reason, setReason] = useState('');
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [warnings, setWarnings] = useState<QuotaChangeWarning[]>([]);
 
@@ -135,7 +133,6 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
 
   function open(next: Dialog) {
     setTarget('');
-    setReason('');
     setFieldError(undefined);
     setDialog(next);
   }
@@ -143,18 +140,9 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
   async function confirm() {
     if (!dialog || !canManage) return;
     if (dialog.kind === 'cancel') {
-      if (!reason.trim()) {
-        setFieldError('Vui lòng nhập lý do.');
-        return;
-      }
-      if (reason.trim().length > 2000) {
-        setFieldError('Lý do tối đa 2000 ký tự.');
-        return;
-      }
       const term = dialog.term;
       await action.execute(
-        (signal) =>
-          platformApi.cancelSubscription(tenantId, term.subscriptionId, reason.trim(), signal),
+        (signal) => platformApi.cancelSubscription(tenantId, term.subscriptionId, signal),
         {
           success:
             term.status === 'PENDING_PAYMENT'
@@ -265,6 +253,10 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
             onRetry={history.reload}
           />
         ) : null}
+        <p className="text-caption text-fg-muted">
+          Kỳ gia hạn giữ ngày bắt đầu và kết thúc đã đăng ký. Thanh toán trễ không dời thời hạn sử
+          dụng; kỳ chưa thanh toán sẽ được hủy sau 14 ngày khi hệ thống xác nhận chưa thu tiền.
+        </p>
         {pendingTerm ? (
           <p className="text-caption text-fg-muted">
             Đang có một kỳ chờ thanh toán; hãy thanh toán hoặc hủy kỳ đó trước khi tạo thay đổi
@@ -287,6 +279,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
           <TermSummary term={pendingTerm} />
           {canPay ? (
             <TermPayment
+              key={pendingTerm.subscriptionId}
               tenantId={tenantId}
               subscriptionId={pendingTerm.subscriptionId}
               onSettled={reloadAll}
@@ -401,18 +394,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
         busy={action.pending}
         onCancel={() => setDialog(null)}
         onConfirm={() => void confirm()}
-      >
-        <TextAreaField
-          label="Lý do"
-          name="cancelReason"
-          required
-          rows={3}
-          maxLength={2000}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          error={fieldError}
-        />
-      </ConfirmDialog>
+      />
     </>
   );
 }

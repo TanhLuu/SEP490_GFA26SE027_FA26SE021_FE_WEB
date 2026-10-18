@@ -233,13 +233,15 @@ describe('Association applicant', () => {
     expect(screen.getByText('Đang chờ xác nhận thanh toán')).toBeInTheDocument();
     expect(screen.queryByText('Khởi tạo hiệp hội')).not.toBeInTheDocument();
 
-    // Exhausting the polling budget is not a terminal payment answer.
+    // After the fast phase, keep the unpaid attempt and continue slower synchronization.
     for (let count = 0; count < 12; count += 1) {
       const poll = scheduledPolls.shift();
       if (!poll) throw new Error('Expected an invoice poll');
       await act(async () => poll());
     }
-    expect(await screen.findByText(/Chưa ghi nhận kết quả/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Trang tự động đồng bộ với PayOS khi đang mở/),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Bắt đầu lần thanh toán mới' }),
     ).not.toBeInTheDocument();
@@ -254,7 +256,7 @@ describe('Association applicant', () => {
       .map((request) => request.body as { clientRequestId: string });
     expect(bodies).toHaveLength(2);
     expect(bodies[0]?.clientRequestId).toBe(bodies[1]?.clientRequestId);
-    expect(Object.keys(bodies[0] ?? {})).toEqual(['clientRequestId', 'returnOrigin']);
+    expect(Object.keys(bodies[0] ?? {})).toEqual(['clientRequestId', 'returnOrigin', 'returnPath']);
   });
 
   it.each(['initial', 'renewal'] as const)(
@@ -340,9 +342,7 @@ describe('SUPER_ADMIN review and administration', () => {
         },
         SUPER_ADMIN,
       );
-      expect(
-        await screen.findByRole('heading', { name: 'Hiệp hội trên nền tảng' }),
-      ).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Quản lý Hiệp hội' })).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Hồ sơ đăng ký' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Phê duyệt' })).not.toBeInTheDocument();
       expect(
@@ -381,6 +381,7 @@ describe('SUPER_ADMIN review and administration', () => {
     expect(screen.queryByRole('button', { name: 'Kích hoạt lại' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Đóng hiệp hội' })).not.toBeInTheDocument();
 
+    await user.click(screen.getByRole('tab', { name: 'Gói dịch vụ & Hóa đơn' }));
     await waitFor(() =>
       expect(server.callsTo('GET /billing-payment/api/billing/invoices')).toHaveLength(1),
     );
@@ -543,7 +544,6 @@ describe('Expired subscription recovery', () => {
       operation: 'INITIAL',
       billingInvoiceId: null,
       cancelAtPeriodEnd: false,
-      cancellationReason: null,
       cancelledAt: null,
       paymentVerified: true,
       tenantOperational: false,
@@ -1017,3 +1017,38 @@ describe('temporary association suspension', () => {
     },
   );
 });
+
+it.each([true, false])(
+  'initial cancellation uses confirmation and the viewed term without asking for a reason (success=%s)',
+  async (success) => {
+    const detail = initialInvoice();
+    const path = `${P}/api/association-registrations/${REGISTRATION_ID}`;
+    const { user, server, router } = start(`/association-registration/${REGISTRATION_ID}/payment`, {
+      [`GET ${path}`]: () => ({
+        status: 200,
+        body: registration({ status: 'ESTABLISHED', approvedTenantId: TENANT_ID }),
+      }),
+      [`GET ${path}/initial-billing/invoice`]: () => ({ status: 200, body: detail }),
+      [`POST ${path}/initial-billing/cancel`]: () =>
+        success ? { status: 204 } : platformProblem(503),
+      [`GET ${P}/api/platform/plans`]: () => ({ status: 200, body: [] }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Hủy kỳ chưa thanh toán' }));
+    const dialog = screen.getByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Hủy kỳ này' });
+    expect(confirm).toBeEnabled();
+    expect(within(dialog).queryByLabelText('Lý do hủy kỳ đầu')).not.toBeInTheDocument();
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(server.callsTo(`POST ${path}/initial-billing/cancel`)).toHaveLength(1),
+    );
+    expect(server.callsTo(`POST ${path}/initial-billing/cancel`)[0]?.body).toEqual({
+      subscriptionId: detail.invoice.sourceId,
+    });
+    if (success)
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(`/association-registration/${REGISTRATION_ID}`),
+      );
+    else expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  },
+);

@@ -28,7 +28,7 @@ export function BusinessSupportPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
         title="Hỗ trợ"
-        description="Gửi yêu cầu hỗ trợ tới Quản trị nền tảng BizConnect, kể cả khi doanh nghiệp đang bị đình chỉ."
+        description="Chọn gửi BizConnect hoặc hiệp hội có liên quan. Bạn vẫn có thể liên hệ khi doanh nghiệp đang bị đình chỉ."
       />
       {owner ? (
         <SupportRequestList owner={owner} canCreate requestPath={requestPath} />

@@ -227,7 +227,8 @@ it('lets a suspended company read evidence while refusing edit and public previe
 });
 
 it('keeps the approved registration readable with inline viewing and no evidence editing', async () => {
-  const { router } = open('', `/business-registration/${registrationId}`);
+  const { user, router } = open('', `/business-registration/${registrationId}`);
+  await user.click(await screen.findByRole('button', { name: 'Giấy tờ đã gửi' }));
   expect(await screen.findByRole('button', { name: 'Xem hồ sơ' })).toBeEnabled();
   expect(screen.queryByRole('button', { name: /Tải|Xóa tệp|Sửa hồ sơ/ })).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/Chọn tệp/)).not.toBeInTheDocument();
@@ -432,11 +433,12 @@ it('selects catalogue industries while correcting a dossier and reuses them in t
     return { status: 200, body: {} };
   });
   const { user } = open('', `/business-registration/${registrationId}`);
-  await user.click(await screen.findByRole('button', { name: 'Sửa hồ sơ / bổ sung' }));
+  await user.click(await screen.findByRole('button', { name: 'Bước 1: Thông tin doanh nghiệp' }));
+  await user.click(screen.getByRole('button', { name: 'Chỉnh sửa thông tin' }));
   expect(screen.getByRole('button', { name: 'Bỏ ngành Ngành đã chọn' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Chọn ngành nghề' }));
   await user.click(await screen.findByRole('button', { name: 'Công nghệ mới · TECH' }));
-  await user.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
+  await user.click(screen.getByRole('button', { name: 'Lưu và tiếp tục' }));
   await waitFor(() => expect(server.callsTo(`PUT ${dossierBase}`)).toHaveLength(1));
 });
 

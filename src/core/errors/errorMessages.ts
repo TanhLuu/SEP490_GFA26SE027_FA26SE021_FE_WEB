@@ -15,6 +15,10 @@ const CATEGORY_MESSAGES: Record<ErrorCategory, string> = {
 
 /** Generic, category-level message. Features may provide code-specific copy before falling back. */
 export function getErrorMessage(error: AppError): string {
+  if (error.code === 'PLAN_PRICE_OUT_OF_RANGE' || error.code === 'PACKAGE_PRICE_OUT_OF_RANGE')
+    return 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
+  if (error.code === 'PROMOTION_PRICE_OUT_OF_RANGE')
+    return 'Giá sau khuyến mãi phải từ 1.000 đến 50.000.000 đồng.';
   if (error.category === 'rate_limited' && error.retryAfterSeconds) {
     return `Bạn thao tác quá nhanh. Vui lòng thử lại sau ${error.retryAfterSeconds} giây.`;
   }

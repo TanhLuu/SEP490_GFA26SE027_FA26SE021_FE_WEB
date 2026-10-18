@@ -1,3 +1,8 @@
+import { historyNames, historicalReason } from '../model/membershipHistory';
+import { MembershipHistoryTimeline } from '../components/MembershipHistoryTimeline';
+import { MembershipTabs } from '../components/MembershipTabs';
+import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import {
   NamedRecordFacts as RecordFacts,
   EntityName,
@@ -11,9 +16,12 @@ import { TenantColorScope } from '@/features/tenant/components/TenantColorScope'
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
+import { normalizeError, getErrorMessage } from '@/core/errors';
+import { apiRequest, billingPath } from '@/core/api';
+import { invoiceStatus } from '@/features/platform';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { rows, text, version, type Row } from '@/shared/types/records';
-import { Alert, Button, ConfirmDialog } from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, PageHeader, StatusBadge } from '@/shared/ui';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { associationPath, ownerPath } from '../model/membershipContracts';
 
@@ -24,77 +32,108 @@ const actions = {
   leave: 'Rời hiệp hội',
 };
 type Action = keyof typeof actions;
-const historyNames: Record<string, string> = {
-  ACTIVATED: 'Kích hoạt hội viên',
-  APPROVED_PENDING_FEE: 'Chấp nhận gia nhập, chờ mua gói',
-  PACKAGE_PAID: 'Đã thanh toán gói',
-  SUSPENDED: 'Tạm ngưng hội viên',
-  RESTORED: 'Khôi phục hội viên',
-  TERMINATED: 'Chấm dứt tư cách hội viên',
-  LEFT: 'Doanh nghiệp rời hiệp hội',
-  PACKAGE_TERM_ENDED: 'Kỳ gói đã kết thúc',
-  REJOINED_PENDING_FEE: 'Được chấp nhận gia nhập lại',
-  LEGACY_REQUEST_ARCHIVED: 'Yêu cầu cũ đã lưu trữ',
-};
-function historicalReason(record: Row): string {
-  const reason = text(record, 'reason');
-  if (record.eventType !== 'LEGACY_REQUEST_ARCHIVED')
-    return (
-      (
-        {
-          VERIFIED_BILLING_PAID: 'Hệ thống đã xác nhận thanh toán',
-          PACKAGE_TERM_ENDED: 'Kỳ gói đã kết thúc',
-        } as Record<string, string>
-      )[reason] ?? reason
-    );
-  try {
-    const request = JSON.parse(reason) as Row;
-    const types: Record<string, string> = {
-      LEAVE_ASSOCIATION: 'Rời hiệp hội',
-      REACTIVATE: 'Khôi phục',
-      UPGRADE_PACKAGE: 'Đổi gói',
-      DOWNGRADE_PACKAGE: 'Đổi gói',
-    };
-    const states: Record<string, string> = {
-      PENDING: 'Chưa xử lý (đã lưu trữ)',
-      APPROVED: 'Đã chấp nhận',
-      REJECTED: 'Đã từ chối',
-      CANCELLED: 'Đã hủy',
-    };
-    return `${types[text(request, 'request_type')] ?? 'Yêu cầu cũ'} · ${states[text(request, 'status')] ?? 'Đã lưu trữ'}${request.reason ? ` · ${text(request, 'reason')}` : ''}`;
-  } catch {
-    return 'Yêu cầu cũ đã lưu trữ';
-  }
-}
 export function MemberDetailPage({ association = false }: { association?: boolean }) {
   const { id = '' } = useParams();
   const { accessContext } = useAuth();
   const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
   const base = `${association ? associationPath(scopeId ?? '') : ownerPath(scopeId ?? '')}/memberships/${id}`;
   const member = useResource<Row>(base);
-  const [searchParams] = useSearchParams();
-  const [section, setSection] = useState(() => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [associationSection, setAssociationSection] = useState(() => {
     const requested = searchParams.get('section');
-    return association && requested && ['profile', 'package-history', 'history'].includes(requested)
+    return requested && ['profile', 'package-history', 'history'].includes(requested)
       ? requested
-      : association
-        ? 'profile'
-        : 'history';
+      : 'profile';
   });
-  const child = useResource<Row[]>(section === 'profile' ? null : `${base}/${section}`);
+  const section = association
+    ? associationSection
+    : searchParams.get('section') === 'history'
+      ? 'history'
+      : 'package';
+  const setSection = (next: string) => {
+    if (association) setAssociationSection(next);
+    else {
+      const params = new URLSearchParams(searchParams);
+      if (next === 'package') params.delete('section');
+      else params.set('section', next);
+      setSearchParams(params, { replace: true });
+    }
+  };
+  const child = useResource<Row[]>(
+    association
+      ? section === 'profile'
+        ? null
+        : `${base}/${section}`
+      : section === 'history' || member.data?.status === 'SUSPENDED'
+        ? `${base}/history`
+        : null,
+  );
   const items = child.data ? rows(child.data) : [];
   const [action, setAction] = useState<Action | null>(null);
   const [reason, setReason] = useState('');
+  const [cancelPending, setCancelPending] = useState(false);
+  const [pendingCancellation, setPendingCancellation] = useState<Row | null>(null);
+  const [pendingResolving, setPendingResolving] = useState(false);
+  const [pendingFailure, setPendingFailure] = useState<string>();
   const needsReason = action === 'suspend' || action === 'cancel';
   const m = member.data;
-  const HistoryContainer = association ? 'div' : 'details';
+  async function cancelPendingPurchase() {
+    if (!pendingCancellation || pendingResolving || !member.writable) return;
+    setPendingResolving(true);
+    setPendingFailure(undefined);
+    try {
+      let subscriptionId = text(pendingCancellation, 'subscriptionId');
+      if (!subscriptionId && pendingCancellation.billingInvoiceId) {
+        const detail = await apiRequest<{ invoice: Row }>(
+          billingPath(
+            `/api/billing/invoices/${encodeURIComponent(text(pendingCancellation, 'billingInvoiceId'))}`,
+          ),
+          {
+            authenticated: true,
+            query: { iamScopeType: 'TENANT', iamScopeId: scopeId },
+          },
+        );
+        if (detail.invoice.sourceType !== 'MEMBERSHIP_FEE' || detail.invoice.tenantId !== scopeId)
+          throw new Error('Invoice source mismatch');
+        subscriptionId = text(detail.invoice, 'sourceId');
+      }
+      if (!subscriptionId) throw new Error('Subscription identity unavailable');
+      const result = await member.mutate(
+        `${base}/package-subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
+        {},
+      );
+      if (result.status === 'success') {
+        setPendingCancellation(null);
+        child.reload();
+      }
+    } catch (error) {
+      setPendingFailure(getErrorMessage(normalizeError(error)));
+    } finally {
+      setPendingResolving(false);
+    }
+  }
   async function confirm() {
     if (!m || !action) return;
     const result = await member.mutate(`${base}/${action}`, {
       version: version(m),
       ...(needsReason ? { reason: reason.trim() } : {}),
+      ...(action === 'leave' && cancelPending
+        ? {
+            cancelPendingPurchase: true,
+          }
+        : {}),
     });
+    if (
+      result.status === 'error' &&
+      action === 'leave' &&
+      normalizeError(result.error).code === 'MEMBERSHIP_PAYMENT_IN_PROGRESS'
+    ) {
+      setCancelPending(true);
+      member.reload();
+      return;
+    }
     if (result.status === 'success') {
+      setCancelPending(false);
       setAction(null);
       setReason('');
       child.reload();
@@ -102,10 +141,19 @@ export function MemberDetailPage({ association = false }: { association?: boolea
   }
   return (
     <TenantColorScope tenantId={association ? null : m ? text(m, 'tenantId') || null : null}>
-      <div className="w-full max-w-5xl space-y-6">
-        <h1 className="text-h1 font-bold">
-          {association ? 'Chi tiết hội viên' : 'Hiệp hội & gói đang sử dụng'}
-        </h1>
+      <div className="mx-auto w-full max-w-5xl space-y-6">
+        {association ? (
+          <h1 className="text-h1 font-bold">Chi tiết hội viên</h1>
+        ) : (
+          <PageHeader
+            title="Hiệp hội & gói của bạn"
+            description="Xem tư cách hội viên, gói đang sử dụng và quản lý yêu cầu gia hạn."
+            breadcrumbs={[
+              { label: 'Hiệp hội & gói', to: '/business/memberships' },
+              { label: 'Chi tiết hội viên' },
+            ]}
+          />
+        )}
         <ResourceFeedback {...member} />
         {m ? (
           <>
@@ -119,22 +167,70 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                 />
               }
             >
-              <RecordFacts
-                value={
-                  association
-                    ? m
-                    : { ...m, status: membershipStatus[text(m, 'status')] ?? m.status }
-                }
-                fields={{
-                  status: 'Trạng thái',
-                  tenantId: 'Hiệp hội',
-                  companyId: 'Doanh nghiệp',
-                  packageId: 'Gói hội viên',
-                  startsAt: 'Bắt đầu',
-                  endsAt: 'Kết thúc',
-                  createdAt: 'Ngày gia nhập',
-                }}
-              />
+              {association ? (
+                <RecordFacts
+                  value={m}
+                  fields={{
+                    status: 'Trạng thái',
+                    tenantId: 'Hiệp hội',
+                    companyId: 'Doanh nghiệp',
+                    packageId: 'Gói hội viên',
+                    startsAt: 'Bắt đầu',
+                    endsAt: 'Kết thúc',
+                    createdAt: 'Ngày gia nhập',
+                  }}
+                />
+              ) : (
+                <dl className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <dt className="mb-2 text-caption text-fg-muted">Tư cách hội viên</dt>
+                    <dd>
+                      <StatusBadge
+                        label={membershipStatus[text(m, 'status')] ?? text(m, 'status')}
+                        tone={
+                          m.status === 'ACTIVE'
+                            ? 'success'
+                            : m.status === 'SUSPENDED' || m.status === 'PENDING_FEE'
+                              ? 'warning'
+                              : 'neutral'
+                        }
+                      />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-caption text-fg-muted">
+                      {m.status === 'CANCELLED' || m.status === 'EXPIRED'
+                        ? 'Gói gần nhất'
+                        : 'Gói đang sử dụng'}
+                    </dt>
+                    <dd className="mt-1 font-semibold">
+                      {m.startsAt && m.packageId ? (
+                        <EntityName
+                          kind="package"
+                          id={text(m, 'packageId')}
+                          name={text(m, 'packageName')}
+                        />
+                      ) : (
+                        'Chưa kích hoạt gói'
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-caption text-fg-muted">Thời hạn gói đã thanh toán</dt>
+                    <dd className="mt-1">
+                      {m.startsAt && m.endsAt
+                        ? `${formatDate(text(m, 'startsAt'))} – ${formatDate(text(m, 'endsAt'))}`
+                        : 'Chưa có kỳ gói đã kích hoạt'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-caption text-fg-muted">Ngày gia nhập</dt>
+                    <dd className="mt-1">
+                      {formatDate(text(m, 'createdAt')) || 'Chưa có thông tin'}
+                    </dd>
+                  </div>
+                </dl>
+              )}
               {m.status === 'PENDING_FEE' ? (
                 <Alert>
                   Hồ sơ đã được duyệt. Doanh nghiệp cần chọn gói và thanh toán để sử dụng quyền hội
@@ -156,14 +252,6 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                       )[0] ?? {},
                   ) || 'Liên hệ hiệp hội để biết lý do và được xem xét khôi phục.'}
                 </Alert>
-              ) : null}
-              {!association && m.billingInvoiceId ? (
-                <Link
-                  className="mt-4 block text-primary underline"
-                  to={`/business/payments/membership/${id}`}
-                >
-                  Xem thanh toán
-                </Link>
               ) : null}
               <div className="mt-4 flex flex-wrap gap-3">
                 {(association
@@ -188,14 +276,25 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                 ))}
               </div>
             </RecordPanel>
-            {!association && scopeId ? (
+            {!association ? (
+              <MembershipTabs
+                label="Chi tiết hiệp hội"
+                value={section}
+                onChange={setSection}
+                items={[
+                  { key: 'package', label: 'Gói hội viên' },
+                  { key: 'history', label: 'Lịch sử tham gia hiệp hội' },
+                ]}
+              />
+            ) : null}
+            {!association && scopeId && section === 'package' ? (
               <MembershipPackagePanel
                 companyId={scopeId}
                 membership={m}
                 onChanged={member.reload}
               />
             ) : null}
-            {!association && m.status === 'ACTIVE' ? (
+            {!association && section === 'package' && m.status === 'ACTIVE' ? (
               <MembershipBenefitUsage
                 tenantId={text(m, 'tenantId')}
                 companyId={text(m, 'companyId')}
@@ -220,15 +319,24 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                 ))}
               </nav>
             ) : null}
+            {!association && section === 'history' ? (
+              <RecordPanel title="Lịch sử tham gia hiệp hội">
+                <p className="mb-6 text-body text-fg-secondary">
+                  Các mốc thay đổi tư cách hội viên, mới nhất ở trên. Hóa đơn và biên nhận được lưu
+                  riêng trong{' '}
+                  <Link className="text-primary underline" to="/business/payments">
+                    Lịch sử giao dịch
+                  </Link>
+                  .
+                </p>
+                <ResourceFeedback {...child} />
+                <MembershipHistoryTimeline items={items} loading={child.loading || !!child.error} />
+              </RecordPanel>
+            ) : null}
             {association && section === 'profile' ? (
               <MemberCompanyProfile base={base} />
-            ) : (
-              <HistoryContainer>
-                {!association ? (
-                  <summary className="cursor-pointer font-semibold">
-                    Lịch sử tham gia hiệp hội
-                  </summary>
-                ) : null}
+            ) : association ? (
+              <div>
                 <ResourceFeedback {...child} />
                 <RecordPanel
                   title={section === 'package-history' ? 'Lịch sử gói' : 'Lịch sử hội viên'}
@@ -243,8 +351,16 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                                 ...r,
                                 eventType: historyNames[text(r, 'eventType')] ?? r.eventType,
                                 reason: historicalReason(r),
+                                occurredAt: formatDateTime(text(r, 'occurredAt')),
+                                fromStatus: membershipStatus[text(r, 'fromStatus')] ?? r.fromStatus,
+                                toStatus: membershipStatus[text(r, 'toStatus')] ?? r.toStatus,
                               }
-                            : r
+                            : {
+                                ...r,
+                                status: invoiceStatus(
+                                  text(r, 'status') === 'PENDING' ? 'ISSUED' : text(r, 'status'),
+                                ).label,
+                              }
                         }
                         fields={
                           section === 'package-history'
@@ -264,6 +380,21 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                               }
                         }
                       />
+                      {association &&
+                      section === 'package-history' &&
+                      r.status === 'PENDING' &&
+                      (r.subscriptionId || r.billingInvoiceId) ? (
+                        <Button
+                          variant="outline"
+                          disabled={!member.writable}
+                          onClick={() => {
+                            setPendingFailure(undefined);
+                            setPendingCancellation(r);
+                          }}
+                        >
+                          Hủy khoản mua đang chờ
+                        </Button>
+                      ) : null}
                       {section === 'package-history' && r.billingInvoiceId ? (
                         <Link
                           className="text-primary underline"
@@ -275,9 +406,9 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                     </div>
                   ))}
                 </RecordPanel>
-              </HistoryContainer>
-            )}
-            {!association && m.status !== 'CANCELLED' ? (
+              </div>
+            ) : null}
+            {!association && section === 'package' && m.status !== 'CANCELLED' ? (
               <div className="border-t border-border pt-6">
                 <p className="mb-3 text-fg-secondary">
                   Rời hiệp hội sẽ kết thúc quyền hội viên ngay. Bạn cần xin gia nhập lại nếu muốn
@@ -286,7 +417,10 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                 <Button
                   variant="danger"
                   disabled={!member.writable}
-                  onClick={() => setAction('leave')}
+                  onClick={() => {
+                    setCancelPending(false);
+                    setAction('leave');
+                  }}
                 >
                   Rời hiệp hội
                 </Button>
@@ -295,27 +429,60 @@ export function MemberDetailPage({ association = false }: { association?: boolea
           </>
         ) : null}
         <ConfirmDialog
+          open={pendingCancellation !== null}
+          title="Hủy khoản mua đang chờ"
+          confirmLabel="Hủy khoản mua"
+          busy={member.busy || pendingResolving}
+          confirmDisabled={!member.writable}
+          onCancel={() => setPendingCancellation(null)}
+          onConfirm={() => void cancelPendingPurchase()}
+          description="Chỉ hủy khi chưa nhận tiền và cổng thanh toán xác nhận đóng giao dịch."
+        >
+          {pendingFailure ? <Alert tone="danger">{pendingFailure}</Alert> : null}
+          {member.error ? <ResourceFeedback {...member} /> : null}
+        </ConfirmDialog>
+        <ConfirmDialog
           open={action !== null}
-          title={action ? actions[action] : ''}
-          confirmLabel={action ? actions[action] : 'Xác nhận'}
+          title={
+            action === 'leave' && cancelPending
+              ? 'Hủy khoản đang chờ và rời hiệp hội?'
+              : action
+                ? actions[action]
+                : ''
+          }
+          confirmLabel={
+            action === 'leave' && cancelPending
+              ? 'Hủy khoản chờ và rời hiệp hội'
+              : action
+                ? actions[action]
+                : 'Xác nhận'
+          }
           confirmVariant={action === 'restore' ? 'primary' : 'danger'}
           busy={member.busy}
           confirmDisabled={!member.writable || (needsReason && !reason.trim())}
           onConfirm={() => void confirm()}
           onCancel={() => setAction(null)}
           description={
-            action === 'restore'
-              ? 'Chỉ khôi phục quyền sử dụng khi còn kỳ gói đã thanh toán. Nếu hết hạn, doanh nghiệp cần mua gói tiếp.'
-              : action === 'suspend'
-                ? 'Doanh nghiệp sẽ tạm mất quyền hội viên. Có thể khôi phục sau.'
-                : 'Quyền hội viên sẽ kết thúc ngay. Muốn tham gia lại, doanh nghiệp cần xin gia nhập và mua gói mới.'
+            action === 'leave' && cancelPending
+              ? 'Hệ thống sẽ kiểm tra và đóng khoản chưa thanh toán trước khi kết thúc tư cách hội viên. Nếu đã nhận tiền thì không thể thực hiện.'
+              : action === 'restore'
+                ? 'Chỉ khôi phục quyền sử dụng khi còn kỳ gói đã thanh toán. Nếu hết hạn, doanh nghiệp cần mua gói tiếp.'
+                : action === 'suspend'
+                  ? 'Doanh nghiệp sẽ tạm mất quyền hội viên. Có thể khôi phục sau.'
+                  : 'Quyền hội viên sẽ kết thúc ngay. Muốn tham gia lại, doanh nghiệp cần xin gia nhập và mua gói mới.'
           }
         >
           {needsReason ? (
             <label className="space-y-2">
-              Lý do
+              {action === 'suspend'
+                ? 'Lý do tạm ngưng hội viên'
+                : 'Lý do chấm dứt tư cách hội viên'}
               <textarea
-                aria-label="Lý do"
+                aria-label={
+                  action === 'suspend'
+                    ? 'Lý do tạm ngưng hội viên'
+                    : 'Lý do chấm dứt tư cách hội viên'
+                }
                 required
                 maxLength={2000}
                 className="w-full rounded border border-border p-3"

@@ -1,6 +1,7 @@
 import { apiRequest } from '@/core/api/httpClient';
 import { createWebStore, type KeyValueStore } from '@/core/storage';
 import { normalizeError } from '@/core/errors';
+import { PaymentAttemptStore, paymentAttemptFinished } from './paymentAttempt';
 import { row, rows, type Row } from '@/shared/types/records';
 
 export const BILLING_API = '/billing-payment/api/billing';
@@ -11,6 +12,9 @@ export const billingScope = (type: 'COMPANY' | 'TENANT', id: string) => ({
 export interface PaymentSnapshot {
   member?: Row;
   purchase?: Row;
+  package?: Row;
+  invoice?: Row;
+  notice?: string;
   attempt?: Row;
   result?: Row;
   payUrl?: string;
@@ -55,24 +59,22 @@ export class PaymentExperience {
     this.state = { ...this.state, ...next };
     this.listeners.forEach((listener) => listener());
   }
-  private key(invoiceId: string) {
-    return `bizconnect.payment.${this.accountId}.${invoiceId}`;
+  private attempts() {
+    return new PaymentAttemptStore(
+      this.storage,
+      (invoice) => `bizconnect.payment.${this.accountId}.${invoice}`,
+    );
   }
   private read(invoiceId: string): Row | undefined {
-    const value = this.storage.get(this.key(invoiceId));
-    try {
-      return value ? row(JSON.parse(value)) : undefined;
-    } catch {
-      throw new Error(
-        'Không đọc được mã thanh toán đã lưu. Kiểm tra giao dịch trước khi tiếp tục.',
-      );
-    }
+    const attempt = this.attempts().current(invoiceId);
+    return attempt ? { ...attempt } : undefined;
   }
   private save(invoiceId: string, attempt: Row) {
-    const value = JSON.stringify(attempt);
-    this.storage.set(this.key(invoiceId), value);
-    if (this.storage.get(this.key(invoiceId)) !== value)
-      throw new Error('Không thể lưu mã yêu cầu thanh toán. Cho phép lưu trữ trước khi tiếp tục.');
+    this.attempts().save(invoiceId, {
+      clientRequestId: String(attempt.clientRequestId),
+      paymentIntentId:
+        typeof attempt.paymentIntentId === 'string' ? attempt.paymentIntentId : undefined,
+    });
   }
   private query() {
     return billingScope('COMPANY', this.companyId);
@@ -87,20 +89,35 @@ export class PaymentExperience {
     const terms = purchases.map((item) => row(item.subscription));
     const pending = terms.find((item) => item.status === 'PENDING');
     const linked = terms.find((item) => item.billingInvoiceId === member.billingInvoiceId);
-    const selected = pending ?? linked ?? (member.status === 'PENDING_FEE' ? terms[0] : undefined);
-    const invoiceId = (pending?.billingInvoiceId ??
-      member.billingInvoiceId ??
-      selected?.billingInvoiceId) as string | null;
+    // A historical paid/void purchase is never a new checkout. Retain only the
+    // legacy unpaid membership invoice when no subscription record describes it.
+    const selected = pending;
+    const invoiceId = (
+      pending
+        ? pending.billingInvoiceId
+        : member.status === 'PENDING_FEE' && !linked
+          ? member.billingInvoiceId
+          : null
+    ) as string | null;
     member.paymentInvoiceId = invoiceId;
-    member.paymentPending =
-      !!pending?.billingInvoiceId ||
-      (member.status === 'PENDING_FEE' && !!member.billingInvoiceId && linked?.status !== 'VOID');
+    member.paymentPending = !!invoiceId;
+    const packageVersion = purchases.find(
+      (item) => row(item.subscription) === selected,
+    )?.packageVersion;
+    const selectedPackage = packageVersion ? row(packageVersion) : undefined;
     if (!invoiceId) {
+      for (const term of terms) {
+        if (term.status === 'VOID' && typeof term.billingInvoiceId === 'string')
+          this.attempts().finish(term.billingInvoiceId);
+      }
       this.update({
         member,
         purchase: selected,
+        package: selectedPackage,
+        invoice: undefined,
         attempt: undefined,
         result: undefined,
+        payUrl: undefined,
         transactions: [],
         receipts: [],
         total: 0,
@@ -115,22 +132,31 @@ export class PaymentExperience {
         })
       : undefined;
     const intent = result ? row(result.intent) : {};
-    const invoice = result ? row(result.invoice) : {};
+    const invoice = result
+      ? row(result.invoice)
+      : await this.request<Row>(`${BILLING_API}/invoices/${invoiceId}/checkout-summary`, {
+          query: this.query(),
+        });
     if (
       reconcile &&
-      invoice.status === 'VOID' &&
+      ['VOID', 'PAID'].includes(String(invoice.status)) &&
       selected?.status === 'PENDING' &&
       selected.subscriptionId
     ) {
-      await this.request(
+      const reconciled = await this.request<Row>(
         `/company-membership/api/companies/${this.companyId}/memberships/${this.membershipId}/package-subscriptions/${selected.subscriptionId}/reconcile`,
         { method: 'POST', replayOnUnauthorized: false },
       );
+      this.attempts().finish(invoiceId);
+      if (row(reconciled?.subscription ?? {}).status === 'PAID')
+        this.update({
+          notice: 'Đã thanh toán và cập nhật gói hội viên. Xem giao dịch tại Lịch sử thanh toán.',
+        });
       return this.snapshot(page, false);
     }
     const terminal = ['FAILED', 'CANCELLED', 'EXPIRED'].includes(String(intent.status));
-    if (terminal && !(Number(intent.providerAmountPaid) > 0)) {
-      this.storage.remove(this.key(invoiceId));
+    if (paymentAttemptFinished(intent, String(invoice.status))) {
+      this.attempts().finish(invoiceId);
       attempt = undefined;
     }
     if (invoice.status === 'PAID' || invoice.status === 'VOID') member.paymentPending = false;
@@ -143,13 +169,19 @@ export class PaymentExperience {
     this.update({
       member,
       purchase: selected,
+      notice: pending ? undefined : this.state.notice,
+      package: selectedPackage,
+      invoice,
       attempt,
       result,
       transactions: rows(transactions.items),
       receipts,
       total: Number(transactions.total),
       page,
-      ...(terminal || invoice.status === 'PAID' || invoice.status === 'VOID'
+      ...(terminal ||
+      invoice.status === 'PAID' ||
+      invoice.status === 'VOID' ||
+      this.state.member?.paymentInvoiceId !== invoiceId
         ? { payUrl: undefined }
         : {}),
     });
@@ -184,7 +216,11 @@ export class PaymentExperience {
         `${BILLING_API}/invoices/${invoiceId}/payment-intents`,
         {
           method: 'POST',
-          body: { clientRequestId: attempt.clientRequestId, returnOrigin: window.location.origin },
+          body: {
+            clientRequestId: attempt.clientRequestId,
+            returnOrigin: window.location.origin,
+            returnPath: `/business/payments/membership/${this.membershipId}`,
+          },
           query: this.query(),
           replayOnUnauthorized: false,
         },
@@ -211,15 +247,26 @@ export class PaymentExperience {
       );
       await this.snapshot();
     });
-  cancel = (reason: string) =>
+  cancel = () =>
     this.run(async () => {
       const purchase = this.state.purchase;
       if (!purchase?.subscriptionId || purchase.status !== 'PENDING') return;
       await this.request(
         `/company-membership/api/companies/${this.companyId}/memberships/${this.membershipId}/package-subscriptions/${purchase.subscriptionId}/cancel`,
-        { method: 'POST', body: { reason }, replayOnUnauthorized: false },
+        {
+          method: 'POST',
+          body: {},
+          replayOnUnauthorized: false,
+        },
       );
-      this.update({ payUrl: undefined });
+      const invoiceId = this.state.member?.paymentInvoiceId;
+      if (invoiceId) this.attempts().finish(String(invoiceId));
+      this.update({
+        payUrl: undefined,
+        attempt: undefined,
+        result: undefined,
+        notice: 'Đã hủy yêu cầu mua gói. Bạn có thể chọn gói khác bên dưới.',
+      });
       await this.snapshot();
     });
 }

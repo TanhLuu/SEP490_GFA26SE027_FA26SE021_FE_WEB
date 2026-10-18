@@ -1,3 +1,4 @@
+import { isSupportedPaymentAmount } from '@/features/payment/model/paymentAttempt';
 import { useState, type FormEvent } from 'react';
 import { apiRequest } from '@/core/api';
 import { useAuth } from '@/core/auth';
@@ -331,6 +332,8 @@ function PromotionForm({
     if (!packageId) return setError('Chọn gói.');
     if (!name.trim()) return setError('Nhập tên khuyến mãi.');
     if (!(amount > 0)) return setError('Nhập mức giảm lớn hơn 0.');
+    if (!locked && (preview === null || !isSupportedPaymentAmount(preview)))
+      return setError('Giá sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng.');
     if (!newPurchase && !renewal)
       return setError(PROMOTION_ERRORS.PROMOTION_PURCHASE_KIND_REQUIRED);
     if (!endsOn) return setError('Chọn ngày kết thúc.');

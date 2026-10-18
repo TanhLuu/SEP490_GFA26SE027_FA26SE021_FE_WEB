@@ -60,6 +60,19 @@ function setup(path: string, context: AccessContext = sa) {
       roles: context.status === 'resolved' && context.role === 'SUPER_ADMIN' ? ['SUPER_ADMIN'] : [],
     }),
     [`GET ${B}/invoices`]: () => ({ status: 200, body: { items: [invoice], total: 1 } }),
+    [`POST ${B}/payment-intents/55555555-5555-4555-8555-555555555551/refresh`]: () => ({
+      status: 200,
+      body: {},
+    }),
+    [`POST ${B}/payment-intents/55555555-5555-4555-8555-555555555552/refresh`]: () => ({
+      status: 200,
+      body: {},
+    }),
+    [`POST ${B}/payment-intents/55555555-5555-4555-8555-555555555554/refresh`]: () => ({
+      status: 200,
+      body: {},
+    }),
+
     [`GET ${B}/invoices/${invoiceId}`]: () => ({
       status: 200,
       body: { invoice, lines: [], history: [] },
@@ -96,8 +109,63 @@ beforeEach(() => {
   window.sessionStorage.clear();
 });
 describe('Billing API screen completion', () => {
+  it.each([
+    ['SA', `/admin/finance/invoices/${invoiceId}`, sa],
+    ['AA', `/association/billing/invoices/${invoiceId}`, aa],
+    ['Business', '/business/payments', bo],
+  ] as const)(
+    '%s shows the invoice promotion snapshot and its original, discount and final amounts',
+    async (role, path, context) => {
+      const app = setup(path, context);
+      const promoted = {
+        ...invoice,
+        payerType: 'COMPANY',
+        payerId: company,
+        payeeType: 'TENANT',
+        payeeId: tenant,
+        sourceType: 'MEMBERSHIP_FEE',
+        subtotal: 1200000,
+        discountAmount: 60000,
+        discountDescription: 'Ưu đãi t10',
+        totalAmount: 1140000,
+        paidAmount: 1140000,
+      };
+      app.server.on(`GET ${B}/invoices/${invoiceId}`, () => ({
+        status: 200,
+        body: { invoice: promoted, lines: [], history: [] },
+      }));
+      app.server.on(`GET ${B}/invoices`, () => ({
+        status: 200,
+        body: { items: [promoted], total: 1 },
+      }));
+      // Payer summary exposes the persisted discount and final total, without the administrative subtotal field.
+      app.server.on(`GET ${B}/invoices/${invoiceId}/checkout-summary`, () => ({
+        status: 200,
+        body: {
+          invoiceId,
+          status: 'PAID',
+          totalAmount: 1140000,
+          paidAmount: 1140000,
+          discountAmount: 60000,
+          discountDescription: 'Ưu đãi t10',
+        },
+      }));
+      if (role === 'Business')
+        await app.user.click(await screen.findByRole('button', { name: 'Xem chi tiết' }));
+      const promotion = await screen.findByRole('region', { name: 'Ưu đãi áp dụng' });
+      expect(within(promotion).getByText('Ưu đãi t10')).toBeVisible();
+      expect(within(promotion).getByText('1.200.000 đ')).toBeVisible();
+      expect(within(promotion).getByText('−60.000 đ')).toBeVisible();
+      expect(within(promotion).getByText('1.140.000 đ')).toBeVisible();
+    },
+  );
+
   it('AA filters with canonical invoice states and never infers debt from a past date', async () => {
     const app = setup('/association/billing', aa);
+    app.server.on(`GET /company-membership/api/association/tenants/${tenant}/memberships`, () => ({
+      status: 200,
+      body: { items: [{ companyId: company, companyName: 'Biz1710', status: 'ACTIVE' }], total: 1 },
+    }));
     app.server.on(`GET ${B}/invoices`, () => ({
       status: 200,
       body: {
@@ -116,12 +184,13 @@ describe('Billing API screen completion', () => {
       },
     }));
     expect(await screen.findByRole('link', { name: 'Xem hóa đơn INV-PLATFORM' })).toBeVisible();
+    expect(await screen.findByText('Biz1710')).toBeVisible();
     const status = screen.getByLabelText('Trạng thái hóa đơn');
     expect(
       within(status)
         .getAllByRole('option')
         .map((option) => (option as HTMLOptionElement).value),
-    ).toEqual(['', 'ISSUED', 'PAID', 'PARTIALLY_PAID', 'VOID', 'DRAFT']);
+    ).toEqual(['', 'ISSUED', 'PAID', 'VOID', 'DRAFT']);
     expect(screen.queryByText('Quá hạn')).not.toBeInTheDocument();
     expect(screen.queryByText('Hạn trả')).not.toBeInTheDocument();
     await app.user.selectOptions(status, 'VOID');
@@ -132,7 +201,7 @@ describe('Billing API screen completion', () => {
     expect(requestTo(`${B}/invoices`).url.searchParams.get('iamScopeId')).toBe(tenant);
   });
 
-  it('AA cannot bypass event registration cancellation from the invoice page', async () => {
+  it('AA can cancel its unpaid event invoice after confirmation', async () => {
     const app = setup(`/association/billing/invoices/${invoiceId}`, aa);
     app.server.on(`GET ${B}/invoices/${invoiceId}`, () => ({
       status: 200,
@@ -149,8 +218,20 @@ describe('Billing API screen completion', () => {
         history: [],
       },
     }));
-    expect(await screen.findByText(/Hóa đơn phí sự kiện được hủy cùng đăng ký/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Hủy hóa đơn' })).not.toBeInTheDocument();
+    app.server.on(`POST ${B}/invoices/${invoiceId}/void`, () => ({ status: 200, body: {} }));
+    expect(
+      await screen.findByText(/Hủy hóa đơn chưa thu tiền sẽ đóng thanh toán PayOS/),
+    ).toBeVisible();
+    await app.user.click(screen.getByRole('button', { name: 'Hủy hóa đơn' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    await app.user.click(within(dialog).getByRole('button', { name: 'Hủy hóa đơn' }));
+    await waitFor(() =>
+      expect(app.server.callsTo(`POST ${B}/invoices/${invoiceId}/void`)).toHaveLength(1),
+    );
+    expect(
+      requestTo(`${B}/invoices/${invoiceId}/void`, 'POST').url.searchParams.get('iamScopeId'),
+    ).toBe(tenant);
   });
 
   it('AA cannot issue or cancel an invoice after any money has been confirmed', async () => {
@@ -163,15 +244,15 @@ describe('Billing API screen completion', () => {
           sourceType: 'MEMBERSHIP_FEE',
           payerType: 'COMPANY',
           payerId: company,
-          status: 'PARTIALLY_PAID',
-          paidAmount: 25000,
+          status: 'PAID',
+          paidAmount: invoice.totalAmount,
         },
         lines: [],
         history: [],
       },
     }));
-    expect(await screen.findByText('Thanh toán một phần')).toBeVisible();
-    expect(screen.getByText(/Quyền lợi chỉ được kích hoạt sau/)).toBeVisible();
+    expect(await screen.findByText('Đã thanh toán')).toBeVisible();
+    expect(screen.queryByText('Thanh toán một phần')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hủy hóa đơn' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Phát hành hóa đơn' })).not.toBeInTheDocument();
   });
@@ -185,17 +266,21 @@ describe('Billing API screen completion', () => {
     expect(url.searchParams.get('sourceType')).toBe('PLATFORM_SUBSCRIPTION');
     expect(url.searchParams.has('iamScopeId')).toBe(false);
   });
-  it('SA can issue a receipt and inspect server receipt details', async () => {
+  it('SA reads the automatically issued receipt without a write request', async () => {
     const app = setup(`/admin/finance/invoices/${invoiceId}`);
-    const path = `${B}/invoices/${invoiceId}/transactions/${transactionId}/receipt`;
-    app.server.on(`POST ${path}`, () => ({ status: 200, body: receipt }));
-    const button = await screen.findByRole('button', { name: 'Phát hành biên nhận' });
-    await waitFor(() => expect(button).toBeEnabled());
-    await app.user.click(button);
+    app.server.on(`GET ${B}/invoices/${invoiceId}/receipts`, () => ({
+      status: 200,
+      body: [receipt],
+    }));
     await app.user.click(await screen.findByRole('button', { name: 'Xem biên nhận' }));
     expect(await screen.findByText('RC-VERIFIED', { selector: 'dd' })).toBeVisible();
-    expect(requestTo(path, 'POST').init?.body).toBeUndefined();
-    expect(requestTo(path, 'POST').url.searchParams.get('iamScopeType')).toBe('PLATFORM');
+    expect(screen.queryByRole('button', { name: 'Phát hành biên nhận' })).not.toBeInTheDocument();
+    expect(
+      app.server.callsTo(`POST ${B}/invoices/${invoiceId}/transactions/${transactionId}/receipt`),
+    ).toHaveLength(0);
+    expect(requestTo(`${B}/receipts/${receiptId}`).url.searchParams.get('iamScopeType')).toBe(
+      'PLATFORM',
+    );
   });
   it('AA reads its subscription receipts in tenant scope', async () => {
     setup(`/association/billing/subscription-invoices/${invoiceId}`, aa);
@@ -204,22 +289,40 @@ describe('Billing API screen completion', () => {
     expect(url.searchParams.get('iamScopeType')).toBe('TENANT');
     expect(url.searchParams.get('iamScopeId')).toBe(tenant);
   });
-  it('owner receipts use COMPANY scope and preserve retry after a rejected issuance', async () => {
-    const app = setup('/business/payments/membership/member', bo);
-    const path = `${B}/invoices/${invoiceId}/transactions/${transactionId}/receipt`;
-    app.server.on(`POST ${path}`, () => ({
-      status: 409,
-      body: { code: 'PAYMENT_INVOICE_MISMATCH' },
+  it('owner reads automatic receipt details using COMPANY scope without issuing one', async () => {
+    const app = setup('/business/payments', bo);
+    const ownInvoice = {
+      ...invoice,
+      sourceType: 'MEMBERSHIP_FEE',
+      payerType: 'COMPANY',
+      payerId: company,
+    };
+    app.server.on(`GET ${B}/invoices`, () => ({
+      status: 200,
+      body: { items: [ownInvoice], total: 1 },
     }));
-    const issue = await screen.findByRole('button', { name: 'Phát hành biên nhận' });
-    await app.user.click(issue);
-    await waitFor(() => expect(issue).toBeEnabled());
-    expect(app.server.callsTo(`POST ${path}`)).toHaveLength(1);
-    app.server.on(`POST ${path}`, () => ({ status: 200, body: receipt }));
-    await app.user.click(issue);
-    expect(await screen.findByRole('button', { name: 'Xem biên nhận' })).toBeVisible();
-    expect(requestTo(path, 'POST').url.searchParams.get('iamScopeType')).toBe('COMPANY');
-    expect(requestTo(path, 'POST').url.searchParams.get('iamScopeId')).toBe(company);
+    app.server.on(`GET ${B}/invoices/${invoiceId}/checkout-summary`, () => ({
+      status: 200,
+      body: ownInvoice,
+    }));
+    app.server.on(`GET ${B}/invoices/${invoiceId}/receipts`, () => ({
+      status: 200,
+      body: [receipt],
+    }));
+    await app.user.click(await screen.findByRole('button', { name: 'Xem chi tiết' }));
+    await app.user.click(await screen.findByText('Giao dịch và biên nhận'));
+    await app.user.click(await screen.findByRole('button', { name: 'Xem biên nhận' }));
+    expect(await screen.findByText('RC-VERIFIED', { selector: 'dd' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Phát hành biên nhận' })).not.toBeInTheDocument();
+    expect(
+      app.server.callsTo(`POST ${B}/invoices/${invoiceId}/transactions/${transactionId}/receipt`),
+    ).toHaveLength(0);
+    expect(requestTo(`${B}/receipts/${receiptId}`).url.searchParams.get('iamScopeType')).toBe(
+      'COMPANY',
+    );
+    expect(requestTo(`${B}/receipts/${receiptId}`).url.searchParams.get('iamScopeId')).toBe(
+      company,
+    );
   });
   const attempt = (id: string, status: string, providerReference: string) => ({
     paymentIntentId: id,
@@ -270,6 +373,184 @@ describe('Billing API screen completion', () => {
     const detail = requestTo(`${B}/invoices/${invoiceId}/payment-attempts`).url.searchParams;
     expect(detail.get('iamScopeType')).toBe('TENANT');
     expect(detail.get('iamScopeId')).toBe(tenant);
+  });
+  it.each([
+    [`/admin/finance/invoices/${invoiceId}`, sa, 'PLATFORM', undefined],
+    [`/association/billing/invoices/${invoiceId}`, aa, 'TENANT', tenant],
+  ] as const)(
+    'synchronizes PayOS facts in the verified invoice scope on %s',
+    async (path, context, scope, scopeId) => {
+      const app = setup(path, context);
+      const intentId = '55555555-5555-4555-8555-555555555551';
+      let synchronized = false;
+      app.server.on(`GET ${B}/invoices/${invoiceId}/payment-attempts`, () => ({
+        status: 200,
+        body: [
+          {
+            paymentIntentId: intentId,
+            provider: 'PAYOS',
+            providerReference: '1001',
+            amount: 100000,
+            status: synchronized ? 'CANCELLED' : 'PENDING',
+            providerStatus: synchronized ? 'CANCELLED' : 'PENDING',
+            createdAt: '2026-10-01T00:00:00Z',
+            updatedAt: '2026-10-01T00:00:00Z',
+            paidAt: null,
+          },
+        ],
+      }));
+      app.server.on(`POST ${B}/payment-intents/${intentId}/refresh`, () => {
+        synchronized = true;
+        return { status: 200, body: {} };
+      });
+      const region = await screen.findByRole('region', { name: 'Các lần thanh toán' });
+      expect(await within(region).findByText('Đã hủy', { selector: 'span' })).toBeVisible();
+      const request = requestTo(`${B}/payment-intents/${intentId}/refresh`, 'POST');
+      expect(request.url.searchParams.get('iamScopeType')).toBe(scope);
+      expect(request.url.searchParams.get('iamScopeId')).toBe(scopeId ?? null);
+      expect(app.server.callsTo(`GET ${B}/invoices/${invoiceId}`).length).toBeGreaterThan(1);
+    },
+  );
+  it('SA drills down association revenue into paid invoices and their details without receiver cancellation', async () => {
+    const app = setup('/admin/finance/invoices?tab=associations');
+    app.server.on(`GET /company-membership/api/admin/companies/${company}`, () => ({
+      status: 200,
+      body: { profile: { company: { displayName: 'Biz1710', legalName: 'TanhBiz' } } },
+    }));
+    const receivable = {
+      ...invoice,
+      sourceType: 'MEMBERSHIP_FEE',
+      payerType: 'COMPANY',
+      payerId: company,
+      payeeType: 'TENANT',
+      payeeId: tenant,
+      paidAt: '2026-10-18T00:00:00Z',
+    };
+    app.server.on('GET /billing-payment/api/admin/billing/association-revenue', () => ({
+      status: 200,
+      body: {
+        fromDate: '2026-10-01',
+        toDate: '2026-10-18',
+        totals: {
+          membershipRevenue: 100000,
+          eventRevenue: 0,
+          totalRevenue: 100000,
+          invoiceCount: 1,
+        },
+        associations: {
+          items: [
+            {
+              tenantId: tenant,
+              membershipRevenue: 100000,
+              eventRevenue: 0,
+              totalRevenue: 100000,
+              invoiceCount: 1,
+            },
+          ],
+          total: 1,
+        },
+      },
+    }));
+    app.server.on(`GET ${B}/invoices`, () => ({
+      status: 200,
+      body: { items: [receivable], total: 1 },
+    }));
+    app.server.on(`GET ${B}/invoices/${invoiceId}`, () => ({
+      status: 200,
+      body: { invoice: receivable, lines: [], history: [] },
+    }));
+    expect(await screen.findByText('1 hóa đơn đã thanh toán trong kỳ.')).toBeVisible();
+    const viewport = screen.getByRole('main');
+    viewport.scrollTop = 500;
+    await app.user.click(await screen.findByRole('link', { name: 'Xem hóa đơn' }));
+    expect(await screen.findByRole('heading', { name: 'Hóa đơn đã thanh toán' })).toBeVisible();
+    expect(screen.getByRole('main').scrollTop).toBe(0);
+    expect(app.router.state.location.pathname).toBe(
+      `/admin/finance/associations/${tenant}/invoices`,
+    );
+    const link = await screen.findByRole('link', { name: 'INV-PLATFORM' });
+    expect(await screen.findByText('Biz1710')).toBeVisible();
+    const query = requestTo(`${B}/invoices`).url.searchParams;
+    expect(query.get('tenantId')).toBe(tenant);
+    expect(query.get('payerType')).toBe('COMPANY');
+    expect(query.get('status')).toBe('PAID');
+    expect(query.get('paidFromDate')).toBeTruthy();
+    expect(query.get('paidToDate')).toBeTruthy();
+    await app.user.click(link);
+    expect(await screen.findByText('Doanh nghiệp chi trả:')).toBeVisible();
+    expect(await screen.findByText('Biz1710')).toBeVisible();
+    expect(screen.getByText('Phí gói hội viên')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Phát hành biên nhận' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hủy hóa đơn' })).not.toBeInTheDocument();
+    await app.user.click(screen.getByRole('link', { name: 'Quay lại danh sách hóa đơn' }));
+    expect(await screen.findByRole('heading', { name: 'Hóa đơn đã thanh toán' })).toBeVisible();
+    await app.user.click(screen.getByRole('link', { name: /Quay lại báo cáo hiệp hội/ }));
+    await screen.findByText('1 hóa đơn đã thanh toán trong kỳ.');
+    expect(
+      screen.queryByRole('heading', { name: 'Hóa đơn đã thanh toán' }),
+    ).not.toBeInTheDocument();
+    expect((screen.getByLabelText('Từ ngày') as HTMLInputElement).value).toBe(
+      query.get('paidFromDate'),
+    );
+    expect((screen.getByLabelText('Đến ngày') as HTMLInputElement).value).toBe(
+      query.get('paidToDate'),
+    );
+  });
+  it('opens a bookmarkable association invoice list with its original report period and pages', async () => {
+    const app = setup(
+      `/admin/finance/associations/${tenant}/invoices?fromDate=2026-09-01&toDate=2026-09-30&reportPage=3&invoicePage=2`,
+    );
+    await screen.findByRole('link', { name: 'INV-PLATFORM' });
+    const query = requestTo(`${B}/invoices`).url.searchParams;
+    expect(query.get('tenantId')).toBe(tenant);
+    expect(query.get('page')).toBe('2');
+    expect(query.get('status')).toBe('PAID');
+    expect(query.get('paidFromDate')).toBe('2026-09-01');
+    expect(query.get('paidToDate')).toBe('2026-09-30');
+    expect(screen.getByRole('link', { name: /Quay lại báo cáo hiệp hội/ })).toHaveAttribute(
+      'href',
+      '/admin/finance/invoices?tab=associations&fromDate=2026-09-01&toDate=2026-09-30&page=3',
+    );
+    expect(
+      app.server.callsTo('GET /billing-payment/api/admin/billing/association-revenue'),
+    ).toHaveLength(0);
+  });
+  it('does not query invoices for an invalid association report period', async () => {
+    const app = setup(
+      `/admin/finance/associations/${tenant}/invoices?fromDate=2026-02-30&toDate=2026-03-01`,
+    );
+    await screen.findByText(/Đường dẫn hiệp hội hoặc khoảng ngày không hợp lệ/);
+    expect(app.server.callsTo(`GET ${B}/invoices`)).toHaveLength(0);
+  });
+  it('SA can cancel its own unpaid platform invoice without entering a reason', async () => {
+    const app = setup(`/admin/finance/invoices/${invoiceId}`);
+    let status = 'ISSUED';
+    app.server.on(`GET ${B}/invoices/${invoiceId}`, () => ({
+      status: 200,
+      body: {
+        invoice: { ...invoice, status, paidAmount: 0, payeeType: 'PLATFORM' },
+        lines: [],
+        history: [],
+      },
+    }));
+    app.server.on(`POST ${B}/invoices/${invoiceId}/void`, () => {
+      status = 'VOID';
+      return { status: 200, body: {} };
+    });
+    await app.user.click(await screen.findByRole('button', { name: 'Hủy hóa đơn' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    await app.user.click(within(dialog).getByRole('button', { name: 'Hủy hóa đơn' }));
+    await waitFor(() =>
+      expect(app.server.callsTo(`POST ${B}/invoices/${invoiceId}/void`)).toHaveLength(1),
+    );
+    const request = requestTo(`${B}/invoices/${invoiceId}/void`, 'POST');
+    expect(request.url.searchParams.get('iamScopeType')).toBe('PLATFORM');
+    expect(request.url.searchParams.get('tenantId')).toBe(tenant);
+    expect(JSON.parse(String(request.init?.body))).toEqual({
+      version: 1,
+    });
+    expect(await screen.findByText('Đã hủy', { selector: 'span' })).toBeVisible();
   });
   it('does not offer receipts for unverified transactions', async () => {
     const app = setup(`/admin/finance/invoices/${invoiceId}`);

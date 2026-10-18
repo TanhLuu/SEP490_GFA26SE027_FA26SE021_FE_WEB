@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { MemoryRouter } from 'react-router';
+import { SupportRequestList } from '@/features/platform/components/SupportWorkspace';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -218,5 +220,107 @@ describe('Support AA–SA conversation', () => {
     expect(
       notificationTarget('/business', { objectType: 'SUPPORT_REQUEST', objectId: ticketId }),
     ).toBe(`/business/support/${ticketId}`);
+  });
+});
+
+describe('Support recipient routing', () => {
+  it('shows server recipients and sends the selected association on the company channel', async () => {
+    const base = `/platform-tenant/api/companies/${company}/support-requests`;
+    server.on(`GET ${base}`, () => ({
+      status: 200,
+      body: { items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0 },
+    }));
+    server.on(`GET ${base}/recipients`, () => ({
+      status: 200,
+      body: [{ tenantId: tenant, displayName: 'Hiệp hội thử nghiệm' }],
+    }));
+    server.on(`POST ${base}`, () => ({
+      status: 201,
+      body: {
+        ...initial,
+        tenantId: null,
+        requesterCompanyId: company,
+        recipientTenantId: tenant,
+        recipientName: 'Hiệp hội thử nghiệm',
+      },
+    }));
+    render(
+      <MemoryRouter>
+        <SupportRequestList
+          owner={{ kind: 'company', id: company }}
+          canCreate
+          requestPath={() => '/done'}
+        />
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('option', { name: 'Hiệp hội thử nghiệm' });
+    await user.selectOptions(screen.getByLabelText('Nơi nhận hỗ trợ'), tenant);
+    expect(screen.getByText('Hiệp hội thử nghiệm', { selector: 'strong' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Phân loại/), 'Hội viên');
+    await user.type(screen.getByLabelText(/Tiêu đề/), 'Cần kiểm tra');
+    await user.type(screen.getByLabelText(/Mô tả/), 'Chi tiết cần hỗ trợ');
+    await user.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+    await waitFor(() => expect(server.callsTo(`POST ${base}`)).toHaveLength(1));
+    expect(server.callsTo(`POST ${base}`)[0]?.body).toMatchObject({ recipientTenantId: tenant });
+    expect(
+      server.callsTo(`POST /platform-tenant/api/tenants/${tenant}/support-requests`),
+    ).toHaveLength(0);
+  });
+  it('AA responds and resolves on the inbox channel, never on its requester channel', async () => {
+    const base = `/platform-tenant/api/tenants/${tenant}/support-inbox/${ticketId}`;
+    server.on(`GET ${base}/messages`, () => ({
+      status: 200,
+      body: { items: [], page: 1, pageSize: 20, total: 0 },
+    }));
+    server.on(`POST ${base}/resolve`, () => ({
+      status: 200,
+      body: {
+        ...initial,
+        tenantId: null,
+        requesterCompanyId: company,
+        recipientTenantId: tenant,
+        status: 'RESOLVED',
+        resolutionText: 'Đã kiểm tra',
+      },
+    }));
+    function Inbox() {
+      const [data, setData] = useState<SupportRequest>({
+        ...initial,
+        tenantId: null,
+        requesterCompanyId: company,
+        recipientTenantId: tenant,
+      });
+      return (
+        <SupportConversation
+          data={data}
+          inboxTenantId={tenant}
+          onChange={setData}
+          onRefresh={() => {}}
+        />
+      );
+    }
+    render(<Inbox />);
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText('Nội dung gửi'), 'resolve');
+    await user.type(screen.getByLabelText('Kết quả xử lý'), 'Đã kiểm tra');
+    await user.click(screen.getByRole('button', { name: 'Gửi kết quả và đánh dấu đã giải quyết' }));
+    await screen.findByText('Đã kiểm tra');
+    expect(server.callsTo(`POST ${base}/resolve`)).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Đã giải quyết được' })).not.toBeInTheDocument();
+  });
+  it('routes association inbox notifications independently from AA requests to the platform', () => {
+    expect(
+      notificationTarget('/association', {
+        objectType: 'ASSOCIATION_SUPPORT_REQUEST',
+        objectId: ticketId,
+      }),
+    ).toBe(`/association/support/inbox/${ticketId}`);
+    expect(
+      notificationTarget('/business', {
+        objectType: 'ASSOCIATION_SUPPORT_REQUEST',
+        objectId: ticketId,
+      }),
+    ).toBeNull();
   });
 });

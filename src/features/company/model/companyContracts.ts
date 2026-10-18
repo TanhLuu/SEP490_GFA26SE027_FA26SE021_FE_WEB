@@ -27,7 +27,3 @@ export function registrationActions(status: string, admin: boolean): string[] {
         ? ['resubmit']
         : [];
 }
-export const actionLabels: Record<string, string> = {
-  submit: 'Gửi xét duyệt',
-  resubmit: 'Gửi lại',
-};

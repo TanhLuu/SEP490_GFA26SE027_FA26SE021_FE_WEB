@@ -8,7 +8,7 @@ Public IAM registration creates only an account pending email verification; it d
 
 Existing POST `/api/business-registrations/{id}/resubmit` accepts `{version}` from both NEED_MORE_INFO and REJECTED. The same owned registration/Company is reused. PUT edits and document uploads are available in DRAFT, NEED_MORE_INFO and REJECTED. Resubmission requires a meaningful Company field edit or an uploaded document after the latest return decision; unchanged submissions return 400 `REGISTRATION_SUPPLEMENT_REQUIRED`. Saving identical Company fields does not qualify. Required binary evidence still applies.
 
-SA request-more-info/reject still require `{version,reason}`. Reasons remain in history; rejection also sets decisionReason. Resubmission clears the current decision/reviewer fields, preserving history and the initial submittedAt. Company remains PENDING_VERIFICATION until SA approval, then ACTIVE; IAM asynchronously grants BUSINESS_OWNER. An approved Company can hold independent memberships in multiple tenants. No new API, DTO fields or database migration.
+SA request-more-info requires `{version,reason}`. Start-review and approve accept only `{version}`. Supplement reasons remain in history and decisionReason; old REJECTED records remain readable and resubmittable. Resubmission clears the current decision/reviewer fields, preserving history and the initial submittedAt. Company remains PENDING_VERIFICATION until SA approval, then ACTIVE; IAM asynchronously grants BUSINESS_OWNER. An approved Company can hold independent memberships in multiple tenants. No new API, DTO fields or database migration.
 
 ## Binary evidence
 

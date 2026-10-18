@@ -180,7 +180,6 @@ export interface RegistrationHistory {
   associationRegistrationHistoryId: string;
   fromStatus: string | null;
   toStatus: string;
-  reason: string | null;
   changedByAccountId: string | null;
   changedAt: string;
 }
@@ -330,7 +329,6 @@ export interface Subscription {
   updatedAt: string;
   operation: SubscriptionOperation;
   cancelAtPeriodEnd: boolean;
-  cancellationReason: string | null;
   cancelledAt: string | null;
   paymentVerified: boolean;
   tenantOperational: boolean;
@@ -420,6 +418,8 @@ export interface SupportRequest {
   /** Null for a business owner's request to the platform. */
   tenantId: string | null;
   requesterCompanyId?: string | null;
+  recipientTenantId?: string | null;
+  recipientName?: string | null;
   requesterAccountId: string;
   category: string;
   subject: string;
@@ -440,6 +440,8 @@ export interface SupportRequestListItem {
   supportRequestId: string;
   tenantId: string | null;
   requesterCompanyId?: string | null;
+  recipientTenantId?: string | null;
+  recipientName?: string | null;
   category: string;
   subject: string;
   status: SupportRequestStatus;

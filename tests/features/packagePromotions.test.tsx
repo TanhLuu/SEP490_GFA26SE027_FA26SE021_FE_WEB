@@ -154,7 +154,7 @@ it('keeps packages and promotions on one page and opens old promotion links on i
   expect(screen.getByRole('button', { name: /Thêm gói hội viên/ })).toBeInTheDocument();
 });
 
-it.each([0.01, 500000, 500001.25])(
+it.each([1000, 500000, 50000000])(
   'creates a membership package with price %s and closes its popup only after saving',
   async (price) => {
     const { user, server } = page(() => []);
@@ -243,3 +243,27 @@ it('keeps an edited annual package and its server error inside the popup', async
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(server.callsTo(`PUT ${assoc}/membership-packages/gold`)).toHaveLength(1);
 });
+
+it.each([0.01, 999, 500001.25, 50000001])(
+  'blocks an unpayable package price %s before calling the API',
+  async (price) => {
+    const { user, server } = page(() => []);
+    server.on('GET /company-membership/api/membership-benefit-definitions', () => ({
+      status: 200,
+      body: [],
+    }));
+    await user.click(await screen.findByRole('tab', { name: /^Gói hội viên/ }));
+    const add = await screen.findByRole('button', { name: /Thêm gói hội viên/ });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    const dialog = screen.getByRole('dialog', { name: 'Tạo gói hội viên mới' });
+    await user.type(within(dialog).getByLabelText(/^Mã/), 'TEST');
+    await user.type(within(dialog).getByLabelText(/^Tên/), 'Gói thử');
+    await user.type(within(dialog).getByLabelText(/^Phí hội viên mỗi kỳ/), String(price));
+    await user.click(within(dialog).getByRole('button', { name: 'Tạo gói hội viên' }));
+    expect(
+      await within(dialog).findByText('Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.'),
+    ).toBeInTheDocument();
+    expect(server.callsTo(`POST ${assoc}/membership-packages`)).toHaveLength(0);
+  },
+);

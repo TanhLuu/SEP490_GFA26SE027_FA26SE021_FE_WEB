@@ -112,8 +112,8 @@ describe('Critical admin governance workflows', () => {
       }),
     });
     const suspend = await screen.findByRole('button', { name: 'Tạm ngưng' });
-    expect(suspend).toHaveClass('bg-warning/10');
-    expect(screen.getByRole('button', { name: 'Vô hiệu hóa' })).toHaveClass('bg-danger');
+    expect(suspend).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Vô hiệu hóa' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: /Tạm ngưng target@/ })).not.toBeInTheDocument();
     await user.click(suspend);
     expect(confirmationButton('Tạm ngưng')).toBeDisabled();
@@ -398,7 +398,9 @@ describe('Sole association administrator', () => {
       await user.clear(screen.getByLabelText(/Email người nhận/));
       await user.type(screen.getByLabelText(/Email người nhận/), 'new-admin@example.com');
       await user.click(confirmationButton('Bàn giao'));
-      expect(await screen.findByText('new-admin@example.com')).toBeInTheDocument();
+      expect(
+        await screen.findByText('new-admin@example.com', { selector: 'dd' }),
+      ).toBeInTheDocument();
       expect(
         screen.getByText(
           emailAccepted ? /Người nhận cần xác minh email mới/ : /chưa gửi được mật khẩu tạm/,

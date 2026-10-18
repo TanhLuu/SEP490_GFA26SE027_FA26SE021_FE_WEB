@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { normalizeError } from '@/core/errors';
-import { useQrDataUrl } from '@/features/auth/hooks/useQrDataUrl';
 import { communityMemberPaths } from '@/features/community/communityPaths';
 import {
   LifecycleActions,
@@ -27,7 +26,7 @@ import { checkInApi, eventApi } from '../api/eventApi';
 import { EventScheduleList } from '../components/EventScheduleList';
 import { EventFeePayment } from '../components/EventFee';
 import { EventSummaryPanel } from '../components/EventSummaryPanel';
-import type { EventDto, EventRegistrationDto, TokenReceipt } from '../model/contracts';
+import type { EventDto, EventRegistrationDto } from '../model/contracts';
 import {
   canCancelRegistration,
   CHECK_IN_METHOD_LABELS,
@@ -306,6 +305,7 @@ function ActiveRegistration({
           </Alert>
           {registration.billingInvoiceId && account ? (
             <EventFeePayment
+              key={registration.billingInvoiceId}
               accountId={account.id}
               companyId={companyId}
               invoiceId={registration.billingInvoiceId}
@@ -369,10 +369,7 @@ function ActiveRegistration({
   );
 }
 
-/**
- * Attendance status and the participant's own event QR. The QR secret is shown once on screen and
- * never stored; issuing a new one revokes the previous code (Backend rotation).
- */
+/** Own attendance; members scan the organizer's event QR with the Mobile app. */
 function CheckInSection({ tenantId, event }: { tenantId: string; event: EventDto }) {
   const loader = useCallback(
     async (signal: AbortSignal) =>
@@ -380,24 +377,6 @@ function CheckInSection({ tenantId, event }: { tenantId: string; event: EventDto
     [tenantId, event.eventId],
   );
   const attendance = useAsyncResource(loader);
-  const [receipt, setReceipt] = useState<TokenReceipt | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const issue = useSubmitAction((signal) => checkInApi.issueMine(tenantId, event.eventId, signal));
-  const qr = useQrDataUrl(receipt?.token ?? null);
-
-  async function showCode() {
-    setFailure(null);
-    const outcome = await issue.run();
-    if (outcome.status === 'success') setReceipt(outcome.value);
-    else if (outcome.status === 'error')
-      setFailure(
-        communityErrorMessage(outcome.error, {
-          ...PARTICIPANT_ERRORS,
-          conflict: 'Sự kiện đã kết thúc hoặc đăng ký không còn đủ điều kiện điểm danh.',
-        }),
-      );
-  }
-
   return (
     <section className="flex flex-col gap-3 rounded-md border border-border p-4">
       <h3 className="text-body font-semibold text-fg">Điểm danh</h3>
@@ -414,39 +393,9 @@ function CheckInSection({ tenantId, event }: { tenantId: string; event: EventDto
                 Đến sự kiện, mở ứng dụng BizConnect trên điện thoại và chọn “Quét QR tại sự kiện” để
                 quét mã ban tổ chức hiển thị.
               </p>
-              <details>
-                <summary className="cursor-pointer text-body text-fg-secondary">
-                  Xuất trình QR khi ban tổ chức yêu cầu
-                </summary>
-                {receipt ? (
-                  <div className="flex flex-col items-start gap-2">
-                    {qr ? (
-                      <img
-                        src={qr}
-                        alt="Mã QR điểm danh sự kiện"
-                        width={192}
-                        height={192}
-                        className="rounded-md border border-border"
-                      />
-                    ) : (
-                      <p className="text-body text-fg-secondary">Đang tạo hình mã QR…</p>
-                    )}
-                    <p className="text-caption text-fg-muted">
-                      Mã có hiệu lực đến <When value={receipt.expiresAt} />. Tạo mã mới sẽ vô hiệu
-                      hóa mã cũ.
-                    </p>
-                  </div>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" loading={issue.pending} onClick={() => void showCode()}>
-                    {receipt ? 'Tạo mã mới' : 'Hiển thị mã QR điểm danh'}
-                  </Button>
-                  <Button variant="ghost" onClick={attendance.reload}>
-                    Kiểm tra trạng thái điểm danh
-                  </Button>
-                </div>
-                {failure ? <Alert tone="danger">{failure}</Alert> : null}
-              </details>
+              <Button variant="outline" onClick={attendance.reload}>
+                Kiểm tra trạng thái điểm danh
+              </Button>
             </div>
           )
         }

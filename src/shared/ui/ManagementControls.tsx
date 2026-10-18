@@ -253,7 +253,10 @@ export function DataForm({
             },
           };
           return f.options || f.kind === 'multiline' ? (
-            <label key={f.key} className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <label
+              key={f.key}
+              className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700"
+            >
               <span>
                 {f.label}
                 {f.required ? <span className="text-rose-500 font-bold"> *</span> : ''}
@@ -379,7 +382,7 @@ export function ConfirmOperation({
       >
         {reason ? (
           <TextField
-            label="Lý do"
+            label={`Lý do ${title.toLocaleLowerCase('vi-VN')}`}
             required
             maxLength={500}
             value={value}
