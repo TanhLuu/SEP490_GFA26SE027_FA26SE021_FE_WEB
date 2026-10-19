@@ -300,7 +300,7 @@ export const platformApi = {
   },
   updateTenantProfile(
     tenantId: string,
-    body: Omit<TenantProfile, 'updatedAt' | 'subdomain'>,
+    body: Omit<TenantProfile, 'updatedAt' | 'subdomain'> & { expectedUpdatedAt: string },
     signal?: AbortSignal,
   ) {
     return call<TenantProfile>(`/api/tenants/${id(tenantId)}/profile`, {
@@ -314,7 +314,7 @@ export const platformApi = {
   },
   updateTenantBranding(
     tenantId: string,
-    body: Omit<TenantBranding, 'updatedAt'>,
+    body: Omit<TenantBranding, 'updatedAt'> & { expectedUpdatedAt: string },
     signal?: AbortSignal,
   ) {
     return call<TenantBranding>(`/api/tenants/${id(tenantId)}/branding`, {

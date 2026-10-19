@@ -7,7 +7,6 @@ export interface RegistrationDocumentType extends Row {
   description?: string | null;
   status: 'ACTIVE' | 'INACTIVE';
   isRequired: boolean;
-  isSystemRequired?: boolean;
   version: number;
 }
 export const documentTypeErrors: Record<string, string> = {
@@ -15,7 +14,7 @@ export const documentTypeErrors: Record<string, string> = {
     'Loại giấy tờ đã có trong hồ sơ. Chọn ngừng sử dụng nếu không muốn dùng cho lần tải mới.',
   REQUIRED_DOCUMENT_TYPE_MUST_BE_ACTIVE:
     'Loại giấy tờ bắt buộc phải ở trạng thái đang sử dụng. Bỏ bắt buộc trước khi ngừng sử dụng.',
-  REQUIRED_DOCUMENT_TYPE_PROTECTED: 'Giấy tờ bắt buộc luôn được sử dụng và không thể xóa.',
+  REQUIRED_DOCUMENT_TYPE_PROTECTED: 'Bỏ bắt buộc trước khi xóa loại giấy tờ này.',
   DOCUMENT_TYPE_NAME_EXISTS: 'Tên loại giấy tờ đã tồn tại.',
   DOCUMENT_TYPE_NOT_ACTIVE: 'Loại giấy tờ đã ngừng sử dụng. Tải lại danh mục và chọn loại khác.',
   DOCUMENT_TYPE_NOT_FOUND: 'Loại giấy tờ không còn tồn tại. Tải lại danh sách.',

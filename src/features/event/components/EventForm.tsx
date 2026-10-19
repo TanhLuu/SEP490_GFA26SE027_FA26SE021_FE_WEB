@@ -1,3 +1,4 @@
+import { normalizeError } from '@/core/errors';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { MutationError } from '@/features/community/components/CommunityUi';
 import {
@@ -90,6 +91,8 @@ function validateEventDraft(draft: EventDraft): Errors {
   const errors: Errors = {};
   if (!draft.title.trim()) errors.title = 'Nhập tên sự kiện.';
   else if (draft.title.trim().length > 250) errors.title = 'Tên sự kiện tối đa 250 ký tự.';
+  if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
+  if (draft.addressText.trim().length > 500) errors.addressText = 'Địa chỉ tối đa 500 ký tự.';
   const startsAt = fromLocalInput(draft.startsAt);
   const endsAt = fromLocalInput(draft.endsAt);
   if (!startsAt) errors.startsAt = 'Chọn thời điểm bắt đầu.';
@@ -118,6 +121,8 @@ function validateEventDraft(draft: EventDraft): Errors {
     }
   }
   draft.schedule.forEach((item, index) => {
+    if (item.description.trim().length > 2000)
+      errors[`schedule${index}`] = 'Mô tả hoạt động tối đa 2.000 ký tự.';
     const itemStart = fromLocalInput(item.startsAt);
     const itemEnd = fromLocalInput(item.endsAt);
     if (!item.title.trim()) errors[`schedule${index}`] = 'Nhập tiêu đề hoạt động.';
@@ -204,8 +209,12 @@ export function EventForm<T>({
     }
     const outcome = await save.run(configurationFrom(draft));
     if (outcome.status === 'success') onSuccess(outcome.value);
-    else if (outcome.status === 'error')
-      setFailure(communityErrorMessage(outcome.error, errorCopy));
+    else if (outcome.status === 'error') {
+      const message = communityErrorMessage(outcome.error, errorCopy);
+      setFailure(message);
+      const field = normalizeError(outcome.error).field;
+      if (field) setErrors((current) => ({ ...current, [field]: message }));
+    }
   }
 
   const visibilityOptions = (['MEMBERS_ONLY', 'PUBLIC'] as EventVisibility[]).map((value) => ({
@@ -226,6 +235,8 @@ export function EventForm<T>({
         />
         <TextAreaField
           label="Mô tả"
+          maxLength={10000}
+          error={errors.description}
           rows={5}
           value={draft.description}
           onChange={(event) => set('description', event.target.value)}
@@ -315,6 +326,8 @@ export function EventForm<T>({
         </div>
         <TextAreaField
           label="Địa chỉ"
+          maxLength={500}
+          error={errors.addressText}
           rows={2}
           value={draft.addressText}
           onChange={(event) => set('addressText', event.target.value)}

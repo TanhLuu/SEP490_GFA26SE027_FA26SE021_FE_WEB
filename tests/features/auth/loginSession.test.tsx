@@ -101,7 +101,7 @@ describe('Login and session', () => {
     await user.click(screen.getByRole('button', { name: 'Xác minh' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Bảng điều khiển Quản trị Toàn sàn', level: 1 }),
+      await screen.findByRole('heading', { name: 'Tổng quan nền tảng', level: 1 }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/admin');
     expect(server.callsTo('POST /iam/api/auth/mfa/verify')[0]?.body).toEqual({

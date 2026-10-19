@@ -5,6 +5,7 @@ import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, Icon, SelectField } from '@/shared/ui';
 import type { Row } from '@/shared/types/records';
 import { documentTypeErrors, type RegistrationDocumentType } from '../model/documentTypes';
+import { companyFailureMessage } from '../model/companyProfileValidation';
 import { documentFileError } from './documentFileRules';
 export function DocumentUpload({
   path,
@@ -13,8 +14,10 @@ export function DocumentUpload({
   onUploaded,
   onBusyChange,
   catalogTypes,
+  documentCount = 0,
 }: {
   catalogTypes: RegistrationDocumentType[];
+  documentCount?: number;
   path: string;
   version: number;
   disabled?: boolean;
@@ -36,7 +39,7 @@ export function DocumentUpload({
       signal,
     }),
   );
-  const blocked = !!disabled || upload.pending || !code;
+  const blocked = !!disabled || upload.pending || !code || documentCount >= 20;
   function chooseFile(candidate?: File) {
     if (blocked) return;
     const invalid = candidate ? documentFileError(candidate) : null;
@@ -70,6 +73,7 @@ export function DocumentUpload({
               const failure = normalizeError(result.error);
               setError(
                 documentTypeErrors[failure.code ?? ''] ??
+                  companyFailureMessage(failure.code) ??
                   'Chưa tải được giấy tờ. Kiểm tra hồ sơ rồi thử lại.',
               );
               onUploaded();
@@ -78,8 +82,15 @@ export function DocumentUpload({
           .finally(() => onBusyChange?.(false));
       }}
     >
+      <p className="text-caption text-fg-secondary">
+        Tối đa 20 tệp, tổng 50 MB; mỗi tệp tối đa 10 MB. PDF tối đa 200 trang, ảnh tối đa 20 triệu
+        điểm ảnh.
+      </p>
+      {documentCount >= 20 ? (
+        <Alert>Đã đủ 20 tệp. Xóa tệp không còn sử dụng trước khi tải thêm.</Alert>
+      ) : null}
       {options.length === 0 ? (
-        <Alert>Chưa có danh mục giấy tờ hợp lệ. Tải lại hồ sơ trước khi tải tệp.</Alert>
+        <Alert>Hiện không có loại giấy tờ đang sử dụng để tải tệp.</Alert>
       ) : null}
       {options.length > 1 ? (
         <SelectField

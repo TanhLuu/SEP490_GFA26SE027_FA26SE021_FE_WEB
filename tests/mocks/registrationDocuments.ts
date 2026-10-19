@@ -8,7 +8,6 @@ export const legalType: RegistrationDocumentType = {
   name: 'Giấy chứng nhận đăng ký doanh nghiệp',
   status: 'ACTIVE',
   isRequired: true,
-  isSystemRequired: true,
   version: 0,
 };
 export function documentChecklist(
@@ -21,6 +20,6 @@ export function documentChecklist(
   return {
     types,
     missingTypes,
-    isComplete: types.some((x) => x.isRequired) && missingTypes.length === 0,
+    isComplete: missingTypes.length === 0,
   };
 }

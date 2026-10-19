@@ -1,3 +1,4 @@
+import { normalizeError } from '@/core/errors';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -547,6 +548,7 @@ function validateSurveyDraft(draft: SurveyDraft): SurveyErrors {
   const errors: SurveyErrors = {};
   if (!draft.title.trim()) errors.title = 'Nhập tên khảo sát.';
   else if (draft.title.length > 250) errors.title = 'Tên khảo sát tối đa 250 ký tự.';
+  if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
   const opensAt = fromLocalInput(draft.opensAt);
   const closesAt = fromLocalInput(draft.closesAt);
   if (opensAt && closesAt && !isBefore(opensAt, closesAt))
@@ -557,8 +559,9 @@ function validateSurveyDraft(draft: SurveyDraft): SurveyErrors {
       if (question.options.some((option) => !option.optionText.trim()))
         errors[`q${index}`] = 'Phương án không được để trống.';
       else if (
-        new Set(question.options.map((option) => option.optionText.trim())).size !==
-        question.options.length
+        new Set(
+          question.options.map((option) => option.optionText.trim().toLocaleLowerCase('vi-VN')),
+        ).size !== question.options.length
       )
         errors[`q${index}`] = 'Các phương án phải khác nhau.';
     }
@@ -690,8 +693,20 @@ function SurveyForm({ tenantId, survey }: { tenantId: string; survey: SurveyDto 
     const outcome = await save.run(surveyRequest(draft));
     if (outcome.status === 'success')
       void navigate(communityAdminPaths.survey(outcome.value.surveyId));
-    else if (outcome.status === 'error')
-      setFailure(communityErrorMessage(outcome.error, SURVEY_ERRORS));
+    else if (outcome.status === 'error') {
+      const message = communityErrorMessage(outcome.error, SURVEY_ERRORS);
+      setFailure(message);
+      const field = normalizeError(outcome.error).field;
+      if (field)
+        setErrors((current) => ({
+          ...current,
+          [field === 'minimumTurnoutPercent'
+            ? 'minimumTurnout'
+            : field === 'thresholdPercent'
+              ? 'threshold'
+              : field]: message,
+        }));
+    }
   }
 
   const readiness = openReadiness(draft);
@@ -709,6 +724,8 @@ function SurveyForm({ tenantId, survey }: { tenantId: string; survey: SurveyDto 
         <TextAreaField
           label="Mô tả"
           rows={3}
+          maxLength={10000}
+          error={errors.description}
           value={draft.description}
           onChange={(event) => set('description', event.target.value)}
         />

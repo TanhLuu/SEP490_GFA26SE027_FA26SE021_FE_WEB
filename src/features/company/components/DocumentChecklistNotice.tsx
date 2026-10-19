@@ -11,6 +11,12 @@ export function DocumentChecklistNotice({
     );
   const missing = new Set(checklist.missingTypes.map((x) => x.code));
   const required = checklist.types.filter((x) => x.isRequired);
+  if (required.length === 0 && checklist.isComplete)
+    return (
+      <Alert tone="info">
+        Hiện không có loại giấy tờ bắt buộc. Bạn có thể tiếp tục và nộp hồ sơ.
+      </Alert>
+    );
   return (
     <div
       className="space-y-3 rounded-xl border border-border bg-page p-4"

@@ -13,7 +13,7 @@ const AUTH_CODE_MESSAGES: Record<string, string> = {
   EMAIL_ALREADY_REGISTERED: 'Email này đã được sử dụng để đăng ký.',
   INVALID_EMAIL: 'Email không hợp lệ.',
   INVALID_DISPLAY_NAME: 'Họ và tên không hợp lệ.',
-  INVALID_PHONE: 'Số điện thoại không hợp lệ.',
+  INVALID_PHONE: 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.',
   PASSWORD_UNCHANGED: 'Mật khẩu mới phải khác mật khẩu tạm.',
   PASSWORD_TOO_SHORT: 'Mật khẩu quá ngắn.',
   PASSWORD_TOO_LONG: 'Mật khẩu quá dài.',

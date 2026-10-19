@@ -166,7 +166,7 @@ export function MembershipPackageEditorDialog({
       busy={busy}
       onClose={onClose}
     >
-      <form id={formId} onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <form id={formId} noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
         {feedback}
         {validationError ? <Alert tone="danger">{validationError}</Alert> : null}
 
@@ -249,8 +249,9 @@ export function MembershipPackageEditorDialog({
                 label="Phí hội viên mỗi kỳ (VNĐ)"
                 required
                 type="number"
-                min={0.01}
-                step={0.01}
+                min={1000}
+                max={50000000}
+                step={1}
                 placeholder="Nhập số tiền phí, ví dụ: 10000000"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}

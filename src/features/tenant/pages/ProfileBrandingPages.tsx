@@ -89,7 +89,12 @@ function validateProfile(values: ProfileValues) {
           ? 'Email tối đa 320 ký tự.'
           : undefined,
     contactPhone:
-      values.contactPhone.trim().length > 30 ? 'Số điện thoại tối đa 30 ký tự.' : undefined,
+      values.contactPhone.trim() && !/^0[0-9]{9}$/.test(values.contactPhone.trim())
+        ? 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.'
+        : undefined,
+    description:
+      values.description.trim().length > 4000 ? 'Giới thiệu tối đa 4.000 ký tự.' : undefined,
+    addressText: values.addressText.trim().length > 500 ? 'Địa chỉ tối đa 500 ký tự.' : undefined,
   };
 }
 
@@ -115,7 +120,8 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canEdit) return;
+    const expectedUpdatedAt = profile.data?.updatedAt;
+    if (!canEdit || !expectedUpdatedAt) return;
     const next = validateProfile(current);
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
@@ -124,6 +130,7 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
         platformApi.updateTenantProfile(
           tenantId,
           {
+            expectedUpdatedAt,
             displayName: current.displayName.trim(),
             shortName: optional(current.shortName),
             description: optional(current.description),
@@ -181,7 +188,7 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
             label="Số điện thoại hiệp hội"
             name="contactPhone"
             type="tel"
-            maxLength={30}
+            maxLength={10}
             value={current.contactPhone}
             onChange={(event) => set('contactPhone', event.target.value)}
             error={errors.contactPhone}
@@ -190,6 +197,8 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
         <TextAreaField
           label="Giới thiệu"
           name="description"
+          maxLength={4000}
+          error={errors.description}
           rows={4}
           value={current.description}
           onChange={(event) => set('description', event.target.value)}
@@ -197,6 +206,8 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
         <TextAreaField
           label="Địa chỉ"
           name="addressText"
+          maxLength={500}
+          error={errors.addressText}
           rows={2}
           value={current.addressText}
           onChange={(event) => set('addressText', event.target.value)}
@@ -292,7 +303,8 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canEdit) return;
+    const expectedUpdatedAt = branding.data?.updatedAt;
+    if (!canEdit || !expectedUpdatedAt) return;
     const color = (value: string) =>
       value.trim() && !COLOR.test(value.trim()) ? 'Nhập mã màu dạng #RRGGBB.' : undefined;
     const next = {
@@ -306,6 +318,7 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
         platformApi.updateTenantBranding(
           tenantId,
           {
+            expectedUpdatedAt,
             logoObjectKey: optional(current.logoObjectKey),
             faviconObjectKey: optional(current.faviconObjectKey),
             primaryColor: optional(current.primaryColor),

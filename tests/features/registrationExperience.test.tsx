@@ -448,7 +448,6 @@ it('requires every configured type, blocks direct step navigation and rechecks f
     documentTypeId: 'extra',
     code: 'EXTRA_REQUIRED',
     name: 'Giấy phép chuyên ngành',
-    isSystemRequired: false,
   };
   let types = [legalType, extra];
   const codes = [legalType.code];
@@ -501,4 +500,20 @@ it('requires every configured type, blocks direct step navigation and rechecks f
   expect(await screen.findByText(newest.name)).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Kiểm tra trước khi gửi' })).not.toBeInTheDocument();
   expect(server.callsTo('POST ' + registrationPath + '/submit')).toHaveLength(0);
+});
+
+it('continues to review without files when SA has no required document types', async () => {
+  registration = { ...registration, status: 'DRAFT' };
+  server.on('GET ' + registrationPath, () => ({
+    status: 200,
+    body: { registration, company, documentChecklist: documentChecklist([], []) },
+  }));
+  const { user } = open('/business-registration/' + registrationId);
+  const next = await screen.findByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' });
+  expect(next).toBeEnabled();
+  expect(screen.getByText(/Hiện không có loại giấy tờ bắt buộc/)).toBeInTheDocument();
+  await user.click(next);
+  expect(
+    await screen.findByRole('heading', { name: 'Kiểm tra trước khi gửi' }),
+  ).toBeInTheDocument();
 });

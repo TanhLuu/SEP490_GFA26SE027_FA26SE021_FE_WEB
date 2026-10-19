@@ -117,6 +117,8 @@ const CODE_MESSAGES: Record<string, string> = {
     'Kiểm tra thông tin sản phẩm, ngành nghề, địa điểm và yêu cầu bổ sung.',
   INVALID_NEED_PRICE: 'Kiểm tra giá/ngân sách, khoảng giá và cách tính giá.',
   INVALID_NEED_QUANTITY: 'Số lượng phải lớn hơn 0, tối đa 3 số thập phân và phải có đơn vị tính.',
+  NEED_DELIVERY_WINDOW_ELAPSED:
+    'Thời hạn giao hàng đã qua. Cập nhật thời gian trước khi công bố hoặc tiếp tục hiển thị bài.',
   INVALID_NEED_DELIVERY_WINDOW: 'Thời gian kết thúc giao/triển khai phải từ ngày bắt đầu trở đi.',
   MEASUREMENT_UNIT_ADMIN_REQUIRED:
     'Chỉ quản trị nền tảng đã xác thực MFA được quản lý đơn vị tính.',

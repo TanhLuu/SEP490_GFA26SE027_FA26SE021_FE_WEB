@@ -21,6 +21,16 @@ const DEFAULT_CONFLICT =
 
 export function platformErrorMessage(error: unknown, context: PlatformErrorContext = {}): string {
   const appError: AppError = normalizeError(error);
+  if (appError.code === 'PROFILE_FIELD_INVALID') {
+    const fields: Record<string, string> = {
+      contactEmail: 'Email liên hệ',
+      contactPhone: 'Số điện thoại',
+      displayName: 'Tên hiển thị',
+      description: 'Giới thiệu',
+      addressText: 'Địa chỉ',
+    };
+    return `${fields[appError.field ?? ''] ?? 'Thông tin hồ sơ'} chưa hợp lệ. Vui lòng kiểm tra lại.`;
+  }
   const paymentMessage = paymentLifecycleError(appError);
   if (paymentMessage) return paymentMessage;
   if (appError.code === 'PLAN_PRICE_OUT_OF_RANGE') return getErrorMessage(appError);

@@ -1,6 +1,7 @@
 import type { Field } from '@/shared/ui/RecordForm';
 
 export function companyFieldError(field: Field, value: string): string | undefined {
+  value = value.trim();
   if (!value) return field.required ? 'Vui lòng nhập thông tin.' : undefined;
   if (field.max && value.length > field.max) return `Tối đa ${field.max} ký tự.`;
   if (
@@ -13,10 +14,10 @@ export function companyFieldError(field: Field, value: string): string | undefin
     { legalName: 2, displayName: 2, address: 5, description: 10 } as Record<string, number>
   )[field.key];
   if (min && value.length < min) return `Nhập ít nhất ${min} ký tự.`;
-  if (field.key === 'taxId' && !/^[0-9]{10}(?:-?[0-9]{3})?$/.test(value))
-    return 'Mã số thuế gồm 10 hoặc 13 chữ số (có thể có dấu - trước 3 số cuối).';
-  if (field.key === 'phone' && !/^\+?[0-9]{8,15}$/.test(value.replace(/[\s().-]/g, '')))
-    return 'Số điện thoại gồm 8–15 chữ số; có thể bắt đầu bằng +.';
+  if (field.key === 'taxId' && !/^[0-9]{10}$/.test(value))
+    return 'Mã số thuế phải gồm đúng 10 chữ số.';
+  if (field.key === 'phone' && !/^0[0-9]{9}$/.test(value))
+    return 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.';
   if (field.key === 'email' && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value))
     return 'Nhập địa chỉ email hợp lệ.';
   if (field.key === 'foundedDate') {
@@ -42,6 +43,15 @@ export function companyFailureMessage(code?: string): string | undefined {
     return 'Cần chọn đầy đủ thiết lập công khai trước khi lưu.';
   if (code === 'PUBLIC_PROFILE_FIELD_EMPTY')
     return 'Thông tin được chọn công khai đang trống. Cập nhật thông tin doanh nghiệp rồi thử lại.';
+  if (code === 'REGISTRATION_DOCUMENT_COUNT_LIMIT')
+    return 'Mỗi hồ sơ được tải tối đa 20 tệp. Hãy xóa tệp không còn sử dụng trước khi tải thêm.';
+  if (code === 'REGISTRATION_DOCUMENT_TOTAL_LIMIT')
+    return 'Tổng dung lượng hồ sơ không được vượt quá 50 MB.';
+  if (code === 'DOCUMENT_CONTENT_INVALID')
+    return 'Tệp bị lỗi hoặc không đọc được. Vui lòng chọn PDF hoặc ảnh hợp lệ.';
+  if (code === 'DOCUMENT_PAGE_LIMIT') return 'PDF được có từ 1 đến 200 trang.';
+  if (code === 'DOCUMENT_IMAGE_DIMENSIONS_INVALID')
+    return 'Ảnh không hợp lệ hoặc vượt quá 20 triệu điểm ảnh.';
   if (code === 'REGISTRATION_DOCUMENTS_REQUIRED')
     return 'Hồ sơ chưa đủ giấy tờ bắt buộc. Tải lại hồ sơ để xem loại còn thiếu.';
   if (code === 'REGISTRATION_ACCOUNT_CONFLICT')

@@ -42,7 +42,7 @@ it('requires a fee for a paid event and replaces a fee in effect by closing it f
     iamScopeType: 'TENANT',
     iamScopeId: 't',
   });
-  await user.type(screen.getByLabelText('Phí tham dự (VND)'), '150.000');
+  await user.type(screen.getByLabelText('Phí tham dự (VND)'), '150000');
   await user.click(screen.getByRole('button', { name: 'Đặt phí' }));
   await screen.findByText(/150/);
   expect(mock.request.mock.calls[1]?.[1].body).toMatchObject({

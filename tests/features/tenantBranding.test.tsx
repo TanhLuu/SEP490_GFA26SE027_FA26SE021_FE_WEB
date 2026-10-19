@@ -69,6 +69,7 @@ describe('Branding save and scoped theme', () => {
       expect(scope().style.getPropertyValue('--bc-color-action-primary')).toBe('#661122'),
     );
     expect(app.server.callsTo(`PUT ${P}/branding`)[1]?.body).toEqual({
+      expectedUpdatedAt: '2026-10-10T00:00:00Z',
       logoObjectKey: 'existing-logo',
       faviconObjectKey: null,
       primaryColor: '#661122',

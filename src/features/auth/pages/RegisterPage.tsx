@@ -156,7 +156,7 @@ export function RegisterPage() {
             name="phone"
             autoComplete="tel"
             inputMode="tel"
-            maxLength={30}
+            maxLength={10}
             placeholder="Không bắt buộc"
             value={values.phone}
             onChange={(event) => setField('phone', event.target.value)}

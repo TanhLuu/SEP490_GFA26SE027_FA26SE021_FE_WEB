@@ -1,3 +1,4 @@
+import { normalizeError } from '@/core/errors';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -502,6 +503,7 @@ function validateVoting(draft: VotingDraft): Record<string, string> {
   const errors: Record<string, string> = {};
   if (!draft.title.trim()) errors.title = 'Nhập tiêu đề phiên.';
   else if (draft.title.trim().length > 250) errors.title = 'Tiêu đề tối đa 250 ký tự.';
+  if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
   const opensAt = fromLocalInput(draft.opensAt);
   const closesAt = fromLocalInput(draft.closesAt);
   if (!opensAt) errors.opensAt = 'Chọn thời điểm mở.';
@@ -523,6 +525,11 @@ function validateVoting(draft: VotingDraft): Record<string, string> {
     errors.options = 'Phương án không được để trống.';
   else if (draft.options.some((option) => option.optionText.trim().length > 500))
     errors.options = 'Mỗi phương án tối đa 500 ký tự.';
+  if (
+    new Set(draft.options.map((o) => o.optionText.trim().toLocaleLowerCase('vi-VN'))).size !==
+    draft.options.length
+  )
+    errors.options = 'Các phương án phải khác nhau.';
   return errors;
 }
 
@@ -612,8 +619,20 @@ function VotingForm({ tenantId, session }: { tenantId: string; session: VotingDt
     const outcome = await save.run(votingRequest(draft));
     if (outcome.status === 'success')
       void navigate(communityAdminPaths.votingSession(outcome.value.votingSessionId));
-    else if (outcome.status === 'error')
-      setFailure(communityErrorMessage(outcome.error, VOTING_ERRORS));
+    else if (outcome.status === 'error') {
+      const message = communityErrorMessage(outcome.error, VOTING_ERRORS);
+      setFailure(message);
+      const field = normalizeError(outcome.error).field;
+      if (field)
+        setErrors((current) => ({
+          ...current,
+          [field === 'minimumTurnoutPercent'
+            ? 'minimumTurnout'
+            : field === 'thresholdPercent'
+              ? 'threshold'
+              : field]: message,
+        }));
+    }
   }
 
   return (
@@ -630,6 +649,8 @@ function VotingForm({ tenantId, session }: { tenantId: string; session: VotingDt
         <TextAreaField
           label="Mô tả"
           rows={3}
+          maxLength={10000}
+          error={errors.description}
           value={draft.description}
           onChange={(event) => set('description', event.target.value)}
         />

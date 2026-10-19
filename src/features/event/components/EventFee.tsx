@@ -32,9 +32,12 @@ export function EventFeePanel({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = Number(amount.replace(/[.,\s]/g, ''));
-    if (!Number.isInteger(value) || value < 1000) {
-      setMessage({ tone: 'danger', text: 'Phí tham dự là số tiền VND, tối thiểu 1.000.' });
+    const value = /^[0-9]+$/.test(amount.trim()) ? Number(amount.trim()) : NaN;
+    if (!Number.isInteger(value) || value < 1000 || value > 50000000) {
+      setMessage({
+        tone: 'danger',
+        text: 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng, không nhập dấu phân cách.',
+      });
       return;
     }
     setBusy(true);

@@ -421,6 +421,7 @@ export function ApplicantRegistrationWorkspace({
                 <DocumentUpload
                   key={version(registration)}
                   path={base}
+                  documentCount={documents.length}
                   catalogTypes={checklist?.types ?? []}
                   version={version(registration)}
                   disabled={!resource.writable || evidence.loading || !!evidence.error}

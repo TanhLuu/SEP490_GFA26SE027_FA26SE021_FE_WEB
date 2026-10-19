@@ -123,6 +123,7 @@ export function BusinessRegistrationForm({
                           ? 'tel'
                           : 'text'
                   }
+                  inputMode={key === 'taxId' || key === 'phone' ? 'numeric' : undefined}
                   value={text(values, key)}
                   onChange={(e) => setValues({ ...values, [key]: e.target.value })}
                   className={key === 'address' ? 'sm:col-span-2' : ''}

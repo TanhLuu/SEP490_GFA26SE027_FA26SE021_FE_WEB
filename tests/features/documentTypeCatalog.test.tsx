@@ -10,7 +10,6 @@ const legal = {
   name: 'Giấy chứng nhận đăng ký doanh nghiệp',
   status: 'ACTIVE',
   isRequired: true,
-  isSystemRequired: true,
   version: 0,
 };
 const optional = {
@@ -114,7 +113,7 @@ it('updates using the loaded version and offers status changes only for optional
   });
 });
 
-it('lets SA require an additional type while the system-required checkbox stays locked', async () => {
+it('lets SA require any type and remove the certificate requirement', async () => {
   server.on(`POST ${path}`, () => ({ status: 201, body: { ...optional, isRequired: true } }));
   const { user } = open();
   await screen.findByText(legal.name);
@@ -133,5 +132,18 @@ it('lets SA require an additional type while the system-required checkbox stays 
   if (!card) throw Error('Missing card');
   await user.click(within(card).getByRole('button', { name: 'Chỉnh sửa' }));
   expect(screen.getByRole('checkbox', { name: /Bắt buộc khi nộp hồ sơ/ })).toBeChecked();
-  expect(screen.getByRole('checkbox', { name: /Bắt buộc khi nộp hồ sơ/ })).toBeDisabled();
+  expect(screen.getByRole('checkbox', { name: /Bắt buộc khi nộp hồ sơ/ })).toBeEnabled();
+  server.on(`PUT ${path}/${legal.documentTypeId}`, () => ({
+    status: 200,
+    body: { ...legal, isRequired: false, version: 1 },
+  }));
+  await user.click(screen.getByRole('checkbox', { name: /Bắt buộc khi nộp hồ sơ/ }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }));
+  await waitFor(() =>
+    expect(server.callsTo(`PUT ${path}/${legal.documentTypeId}`)).toHaveLength(1),
+  );
+  expect(server.callsTo(`PUT ${path}/${legal.documentTypeId}`)[0]?.body).toMatchObject({
+    isRequired: false,
+    version: 0,
+  });
 });

@@ -25,7 +25,7 @@ function signedIn(path: string, accessContext?: AccessContext) {
 
 describe('Role-based application routing', () => {
   it.each([
-    ['SUPER_ADMIN', 'PLATFORM', null, '/admin', 'Bảng điều khiển Quản trị Toàn sàn'],
+    ['SUPER_ADMIN', 'PLATFORM', null, '/admin', 'Tổng quan nền tảng'],
     ['ASSOCIATION_ADMIN', 'TENANT', TEST_SCOPE_ID, '/association', 'Không gian hiệp hội'],
     ['BUSINESS_OWNER', 'COMPANY', TEST_SCOPE_ID, '/business', 'Trang chủ doanh nghiệp'],
   ] as const)(

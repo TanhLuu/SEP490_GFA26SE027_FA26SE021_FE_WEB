@@ -25,6 +25,28 @@ export function isDependencyUnavailable(error: AppError): boolean {
 
 export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy = {}): string {
   const appError = normalizeError(error);
+  const validationMessages: Record<string, string> = {
+    EVENT_TIME_INVALID:
+      'Thời gian sự kiện không hợp lệ. Khi công bố, thời điểm bắt đầu phải ở tương lai.',
+    EVENT_LOCATION_REQUIRED:
+      'Bổ sung địa điểm, địa chỉ hoặc liên kết trực tuyến trước khi công bố.',
+    EVENT_CAPACITY_INVALID: 'Sức chứa phải là số nguyên dương.',
+    EVENT_URL_INVALID: 'Nhập liên kết HTTP(S) hợp lệ, không chứa tài khoản hay mật khẩu.',
+    EVENT_SCHEDULE_INVALID: 'Kiểm tra thời gian, nội dung và thứ tự lịch trình.',
+    COMMUNITY_TEXT_INVALID: 'Nội dung trống, quá dài hoặc chứa ký tự không hợp lệ.',
+    SURVEY_OPTIONS_DUPLICATE: 'Các phương án trong một câu hỏi phải khác nhau.',
+    VOTING_OPTIONS_DUPLICATE: 'Các phương án biểu quyết phải khác nhau.',
+    VOTING_VISIBILITY_INVALID: 'Chọn cách hiển thị kết quả hợp lệ.',
+    VOTING_DECISION_INVALID: 'Chọn quy tắc xác định kết quả hợp lệ.',
+    VOTING_OPTION_INVALID: 'Phương án biểu quyết không hợp lệ.',
+    VOTING_TIME_INVALID: 'Thời điểm đóng phải sau thời điểm mở.',
+    VOTING_TURNOUT_INVALID:
+      'Tỷ lệ tham gia phải lớn hơn 0, không quá 100 và tối đa 2 chữ số thập phân.',
+    VOTING_THRESHOLD_INVALID:
+      'Ngưỡng biểu quyết phải lớn hơn 0, không quá 100 và tối đa 2 chữ số thập phân.',
+  };
+  const validationMessage = appError.code ? validationMessages[appError.code] : undefined;
+  if (validationMessage) return validationMessage;
   const paymentMessage = paymentLifecycleError(appError);
   if (paymentMessage) return paymentMessage;
   if (appError.code === 'EVENT_PAYMENT_ALREADY_COLLECTED')

@@ -24,6 +24,18 @@ describe('company field policy', () => {
   });
   it.each([
     ['taxId', 'anything'],
+    ['taxId', '012345678'],
+    ['taxId', '01234567890'],
+    ['taxId', '0123456789-001'],
+    ['taxId', '0123456789001'],
+    ['taxId', '０１２３４５６７８９'],
+    ['phone', '1901234567'],
+    ['phone', '090123456'],
+    ['phone', '09012345678'],
+    ['phone', '+84901234567'],
+    ['phone', '090 123 4567'],
+    ['phone', '090-123-4567'],
+    ['phone', '０９０１２３４５６７'],
     ['phone', '090abc5678'],
     ['phone', '1234567'],
     ['email', 'a@localhost'],
@@ -39,9 +51,7 @@ describe('company field policy', () => {
   });
   it.each([
     ['taxId', '0123456789'],
-    ['taxId', '0123456789-001'],
-    ['taxId', '0123456789001'],
-    ['phone', '+84 (901) 234-567'],
+    ['phone', '0901234567'],
     ['email', 'a@example.test'],
     ['foundedDate', '2019-01-01'],
     ['description', 'Company introduction\nMore information'],

@@ -21,7 +21,7 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
     PROMOTION_PRICE_OUT_OF_RANGE: 'Giá sau khuyến mãi phải từ 1.000 đến 50.000.000 đồng.',
     PACKAGE_PAYMENT_ALREADY_COLLECTED:
       'Đã có tiền thanh toán. Không thể hủy khoản mua hoặc rời hiệp hội; vui lòng liên hệ hiệp hội.',
-    INVALID_PACKAGE_PRICE: 'Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.',
+    INVALID_PACKAGE_PRICE: 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
     PACKAGE_PAYMENT_AMOUNT_UNSUPPORTED:
       'Số tiền sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng để thanh toán qua PayOS. Liên hệ hiệp hội điều chỉnh gói.',
     INVALID_PACKAGE_CYCLE: 'Chọn chu kỳ theo tháng hoặc theo năm.',
@@ -35,7 +35,6 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
     PACKAGE_CHANGE_REQUIRES_TERM_END: 'Chỉ đổi sang gói khác khi kỳ hội viên hiện tại đã kết thúc.',
     BUSINESS_REGISTRATION_NOT_APPROVED:
       'Doanh nghiệp cần được Super Admin duyệt hồ sơ trước khi gia nhập hiệp hội.',
-    BUSINESS_REGISTRATION_CERTIFICATE_REQUIRED: 'Cần giấy chứng nhận đăng ký doanh nghiệp.',
     MEMBERSHIP_FEE_CONFIGURATION_REQUIRED:
       'Hiệp hội chưa có cấu hình phí hiệu lực. Hồ sơ chưa được duyệt.',
     DOCUMENT_BINARY_MISSING: 'Tệp tài liệu không còn khả dụng. Vui lòng tải lại.',

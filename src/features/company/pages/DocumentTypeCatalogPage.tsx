@@ -96,9 +96,8 @@ export function DocumentTypeCatalogPage() {
                 ) : null}
                 {item.isRequired ? (
                   <p className="mt-2 text-caption text-fg-muted">
-                    {item.isSystemRequired
-                      ? 'Giấy đăng ký doanh nghiệp luôn bắt buộc; có thể sửa tên và mô tả.'
-                      : 'Doanh nghiệp phải tải loại giấy tờ này. Bỏ bắt buộc trong Chỉnh sửa nếu không còn yêu cầu.'}
+                    Doanh nghiệp phải tải loại giấy tờ này. Bỏ bắt buộc trong Chỉnh sửa nếu không
+                    còn yêu cầu.
                   </p>
                 ) : null}
               </div>
@@ -264,29 +263,23 @@ function EditForm({
         <CheckboxField
           label="Bắt buộc khi nộp hồ sơ"
           checked={required}
-          disabled={busy || item?.isSystemRequired === true}
+          disabled={busy}
           onChange={(value) => {
             setRequired(value);
             if (value) setStatus('ACTIVE');
           }}
-          description={
-            item?.isSystemRequired
-              ? 'Giấy đăng ký doanh nghiệp luôn bắt buộc.'
-              : 'Doanh nghiệp phải tải ít nhất một tệp thuộc loại này trước khi tiếp tục và gửi hồ sơ.'
-          }
+          description="Doanh nghiệp phải tải ít nhất một tệp thuộc loại này trước khi tiếp tục và gửi hồ sơ."
         />
-        {!item?.isSystemRequired ? (
-          <SelectField
-            label="Sử dụng"
-            value={status}
-            disabled={busy || required}
-            options={[
-              { value: 'ACTIVE', label: 'Đang sử dụng' },
-              { value: 'INACTIVE', label: 'Ngừng sử dụng' },
-            ]}
-            onChange={(e) => setStatus(e.target.value as 'ACTIVE' | 'INACTIVE')}
-          />
-        ) : null}
+        <SelectField
+          label="Sử dụng"
+          value={status}
+          disabled={busy || required}
+          options={[
+            { value: 'ACTIVE', label: 'Đang sử dụng' },
+            { value: 'INACTIVE', label: 'Ngừng sử dụng' },
+          ]}
+          onChange={(e) => setStatus(e.target.value as 'ACTIVE' | 'INACTIVE')}
+        />
         <p className="text-caption text-fg-muted">
           Mã loại được hệ thống tạo tự động. Ngừng sử dụng chỉ ảnh hưởng lần tải mới.
         </p>

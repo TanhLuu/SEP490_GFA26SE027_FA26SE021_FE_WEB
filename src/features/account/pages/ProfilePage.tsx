@@ -84,7 +84,7 @@ function ProfileForm({ account, onSaved, onCancel }: ProfileFormProps) {
         name="phone"
         type="tel"
         autoComplete="tel"
-        maxLength={30}
+        maxLength={10}
         value={phone}
         onChange={(event) => setPhone(event.target.value)}
         error={fieldErrors.phone}

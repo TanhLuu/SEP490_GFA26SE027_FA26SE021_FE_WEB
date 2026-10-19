@@ -193,7 +193,7 @@ export function RegistrationStartPage() {
               </li>
               <li className="flex gap-3">
                 <Icon name="document" className="mt-1 h-4 w-4 shrink-0 text-primary" />
-                Giấy chứng nhận đăng ký doanh nghiệp, định dạng PDF, PNG hoặc JPEG.
+                Các giấy tờ theo danh mục quản trị viên yêu cầu, định dạng PDF, PNG hoặc JPEG.
               </li>
               <li className="flex gap-3">
                 <Icon name="mail" className="mt-1 h-4 w-4 shrink-0 text-primary" />

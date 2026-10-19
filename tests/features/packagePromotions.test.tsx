@@ -229,13 +229,13 @@ it('keeps an edited annual package and its server error inside the popup', async
   expect(within(dialog).getByRole('button', { name: /Theo tháng/ })).toBeDisabled();
   await user.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
   expect(
-    await within(dialog).findByText('Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.'),
+    await within(dialog).findByText('Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.'),
   ).toBeInTheDocument();
   expect(name).toHaveValue('Gói Vàng mới');
   await user.click(within(dialog).getByRole('button', { name: 'Tải lại dữ liệu' }));
   await waitFor(() =>
     expect(
-      within(dialog).queryByText('Giá gói phải lớn hơn 0, tối đa hai chữ số thập phân.'),
+      within(dialog).queryByText('Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.'),
     ).not.toBeInTheDocument(),
   );
   expect(name).toHaveValue('Gói Vàng mới');

@@ -127,8 +127,8 @@ function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, '
                   required: true,
                   max: 320,
                 },
-                { key: 'contactPhone', label: 'Số điện thoại', max: 30 },
-                { key: 'addressText', label: 'Địa chỉ' },
+                { key: 'contactPhone', label: 'Số điện thoại', max: 10 },
+                { key: 'addressText', label: 'Địa chỉ', max: 500 },
                 {
                   key: 'administratorName',
                   label: 'Tên quản trị hiệp hội',
@@ -145,6 +145,11 @@ function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, '
               ]}
               onSave={async (values) => {
                 setError('');
+                const phone = String(values.contactPhone ?? '').trim();
+                if (phone && !/^0[0-9]{9}$/.test(phone)) {
+                  setError('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.');
+                  return false;
+                }
                 const result = await run({
                   clientRequestId,
                   legalName: String(values.legalName),
