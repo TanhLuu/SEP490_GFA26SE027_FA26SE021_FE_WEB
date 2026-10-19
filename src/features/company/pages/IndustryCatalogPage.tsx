@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
@@ -45,114 +46,154 @@ export function IndustryCatalogPage() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      <PageHeader
-        title="Danh mục ngành nghề"
-        description="Hệ thống phân loại ngành nghề dùng chung cho doanh nghiệp trên toàn nền tảng BizConnect."
-        actions={
-          <Button
-            variant="primary"
-            disabled={!resource.writable}
-            onClick={() => {
-              setEditing(null);
-              setError('');
-            }}
-          >
-            <span>Thêm ngành nghề</span>
-          </Button>
-        }
-      />
-
-      {/* KPI Stats Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-            Tổng ngành nghề
-          </p>
-          <p className="mt-2 text-2xl font-bold text-fg">
-            {resource.loading && !resource.data ? '—' : totalCount}
-          </p>
-          <span className="text-xs text-fg-muted">Đang quản lý trên hệ thống</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
-            Đang sử dụng
-          </p>
-          <p className="mt-2 text-2xl font-bold text-emerald-600">
-            {resource.loading && !resource.data ? '—' : activeCount}
-          </p>
-          <span className="text-xs text-fg-muted">Khả dụng cho doanh nghiệp</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-            Ngừng sử dụng
-          </p>
-          <p className="mt-2 text-2xl font-bold text-fg-secondary">
-            {resource.loading && !resource.data ? '—' : inactiveCount}
-          </p>
-          <span className="text-xs text-fg-muted">Đã tạm ngưng áp dụng</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
-            Trang hiện tại
-          </p>
-          <p className="mt-2 text-2xl font-bold text-blue-600">{page}</p>
-          <span className="text-xs text-fg-muted">20 ngành nghề/trang</span>
-        </div>
-      </div>
-
-      {/* Search & Filter Toolbar */}
-      <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
-              <Icon name="search" className="h-4 w-4" />
-            </span>
-            <input
-              type="text"
-              className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Tìm theo tên hoặc mã ngành..."
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="ACTIVE">Đang sử dụng</option>
-              <option value="INACTIVE">Ngừng sử dụng</option>
-            </select>
-
-            {(search || status) && (
+    <ManagementWorkspace
+      category="Danh mục dùng chung"
+      icon="platform"
+      header={
+        <>
+          <PageHeader
+            title="Danh mục ngành nghề"
+            description="Hệ thống phân loại ngành nghề dùng chung cho doanh nghiệp trên toàn nền tảng BizConnect."
+            actions={
               <Button
-                variant="ghost"
+                variant="primary"
+                disabled={!resource.writable}
                 onClick={() => {
-                  setSearch('');
-                  setStatus('');
-                  setPage(1);
+                  setEditing(null);
+                  setError('');
                 }}
               >
-                Đặt lại
+                <span>Thêm ngành nghề</span>
               </Button>
-            )}
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ResourceFeedback {...resource} />
+          {error ? <Alert tone="danger">{error}</Alert> : null}
+        </>
+      }
+      summary={
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Tổng ngành nghề
+              </p>
+              <p className="mt-2 text-2xl font-bold text-fg">
+                {resource.loading && !resource.data ? '—' : totalCount}
+              </p>
+              <span className="text-xs text-fg-muted">Đang quản lý trên hệ thống</span>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
+                Đang sử dụng
+              </p>
+              <p className="mt-2 text-2xl font-bold text-emerald-600">
+                {resource.loading && !resource.data ? '—' : activeCount}
+              </p>
+              <span className="text-xs text-fg-muted">Khả dụng cho doanh nghiệp</span>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Ngừng sử dụng
+              </p>
+              <p className="mt-2 text-2xl font-bold text-fg-secondary">
+                {resource.loading && !resource.data ? '—' : inactiveCount}
+              </p>
+              <span className="text-xs text-fg-muted">Đã tạm ngưng áp dụng</span>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
+                Trang hiện tại
+              </p>
+              <p className="mt-2 text-2xl font-bold text-blue-600">{page}</p>
+              <span className="text-xs text-fg-muted">20 ngành nghề/trang</span>
+            </div>
           </div>
-        </div>
-      </div>
+        </>
+      }
+      toolbar={
+        <>
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
+                  <Icon name="search" className="h-4 w-4" />
+                </span>
+                <input
+                  type="text"
+                  className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Tìm theo tên hoặc mã ngành..."
+                />
+              </div>
 
-      <ResourceFeedback {...resource} />
-      {error ? <Alert tone="danger">{error}</Alert> : null}
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+                  value={status}
+                  onChange={(e) => {
+                    setStatus(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="ACTIVE">Đang sử dụng</option>
+                  <option value="INACTIVE">Ngừng sử dụng</option>
+                </select>
 
+                {(search || status) && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setSearch('');
+                      setStatus('');
+                      setPage(1);
+                    }}
+                  >
+                    Đặt lại
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      }
+      dialogs={
+        <>
+          {editing !== undefined ? (
+            <FormDialog
+              open
+              title={editing ? 'Sửa thông tin ngành nghề' : 'Thêm ngành nghề mới'}
+              busy={resource.busy}
+              onClose={() => setEditing(undefined)}
+            >
+              {error ? <Alert tone="danger">{error}</Alert> : null}
+              <ResourceFeedback {...resource} />
+              <IndustryEditor
+                item={editing}
+                busy={!resource.writable}
+                onSave={async (body) => {
+                  const result = await write(
+                    editing ? `${base}/${editing.industryId}` : base,
+                    body,
+                    editing ? 'PUT' : 'POST',
+                  );
+                  if (result.status === 'success') setEditing(undefined);
+                }}
+              />
+            </FormDialog>
+          ) : null}
+        </>
+      }
+    >
       <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <h2 className="text-title font-semibold text-fg">Danh sách ngành nghề</h2>
@@ -265,31 +306,7 @@ export function IndustryCatalogPage() {
           />
         </div>
       </div>
-
-      {editing !== undefined ? (
-        <FormDialog
-          open
-          title={editing ? 'Sửa thông tin ngành nghề' : 'Thêm ngành nghề mới'}
-          busy={resource.busy}
-          onClose={() => setEditing(undefined)}
-        >
-          {error ? <Alert tone="danger">{error}</Alert> : null}
-          <ResourceFeedback {...resource} />
-          <IndustryEditor
-            item={editing}
-            busy={!resource.writable}
-            onSave={async (body) => {
-              const result = await write(
-                editing ? `${base}/${editing.industryId}` : base,
-                body,
-                editing ? 'PUT' : 'POST',
-              );
-              if (result.status === 'success') setEditing(undefined);
-            }}
-          />
-        </FormDialog>
-      ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }
 

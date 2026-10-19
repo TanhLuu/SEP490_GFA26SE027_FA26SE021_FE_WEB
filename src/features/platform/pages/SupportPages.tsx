@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState, useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
@@ -44,103 +45,118 @@ export function SupportQueuePage() {
   const totalCount = requests.data?.totalCount ?? 0;
   const openCount = allItems.filter((i) => i.status === 'OPEN').length;
   const inProgressCount = allItems.filter((i) => i.status === 'IN_PROGRESS').length;
-  const resolvedCount = allItems.filter((i) => i.status === 'RESOLVED' || i.status === 'CLOSED').length;
+  const resolvedCount = allItems.filter(
+    (i) => i.status === 'RESOLVED' || i.status === 'CLOSED',
+  ).length;
 
   const filteredItems = useMemo(() => {
     return allItems.filter((item) => {
       if (statusFilter && item.status !== statusFilter) return false;
       if (!search.trim()) return true;
       const q = search.trim().toLowerCase();
-      return (
-        item.subject.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
-      );
+      return item.subject.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
     });
   }, [allItems, search, statusFilter]);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <PageHeader
-        title="Yêu cầu hỗ trợ"
-        description="Tổng hợp và xử lý các yêu cầu hỗ trợ vận hành, kỹ thuật từ Hiệp hội và Doanh nghiệp trên toàn nền tảng."
-      />
-
-      {/* KPI Stats Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Tổng yêu cầu</p>
-          <p className="mt-2 text-2xl font-bold text-fg">
-            {!requests.data ? '—' : totalCount}
-          </p>
-          <span className="text-xs text-fg-muted">Đã ghi nhận trên hệ thống</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">Chờ tiếp nhận</p>
-          <p className="mt-2 text-2xl font-bold text-amber-600">
-            {!requests.data ? '—' : openCount}
-          </p>
-          <span className="text-xs text-fg-muted">Trạng thái OPEN mới gửi</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">Đang xử lý</p>
-          <p className="mt-2 text-2xl font-bold text-blue-600">
-            {!requests.data ? '—' : inProgressCount}
-          </p>
-          <span className="text-xs text-fg-muted">Đang trao đổi hỗ trợ</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">Đã giải quyết</p>
-          <p className="mt-2 text-2xl font-bold text-emerald-600">
-            {!requests.data ? '—' : resolvedCount}
-          </p>
-          <span className="text-xs text-fg-muted">Hoàn tất hỗ trợ</span>
-        </div>
-      </div>
-
-      {/* Search & Filter Toolbar */}
-      <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
-              <Icon name="search" className="h-4 w-4" />
-            </span>
-            <input
-              type="text"
-              className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo tiêu đề yêu cầu hoặc phân loại..."
-            />
+    <ManagementWorkspace
+      category="Tiếp nhận & hỗ trợ"
+      icon="help"
+      header={
+        <>
+          <PageHeader
+            title="Yêu cầu hỗ trợ"
+            description="Tổng hợp và xử lý các yêu cầu hỗ trợ vận hành, kỹ thuật từ Hiệp hội và Doanh nghiệp trên toàn nền tảng."
+          />
+        </>
+      }
+      summary={
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Tổng yêu cầu
+              </p>
+              <p className="mt-2 text-2xl font-bold text-fg">{!requests.data ? '—' : totalCount}</p>
+              <span className="text-xs text-fg-muted">Đã ghi nhận trên hệ thống</span>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">
+                Chờ tiếp nhận
+              </p>
+              <p className="mt-2 text-2xl font-bold text-amber-600">
+                {!requests.data ? '—' : openCount}
+              </p>
+              <span className="text-xs text-fg-muted">Trạng thái OPEN mới gửi</span>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
+                Đang xử lý
+              </p>
+              <p className="mt-2 text-2xl font-bold text-blue-600">
+                {!requests.data ? '—' : inProgressCount}
+              </p>
+              <span className="text-xs text-fg-muted">Đang trao đổi hỗ trợ</span>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
+                Đã giải quyết
+              </p>
+              <p className="mt-2 text-2xl font-bold text-emerald-600">
+                {!requests.data ? '—' : resolvedCount}
+              </p>
+              <span className="text-xs text-fg-muted">Hoàn tất hỗ trợ</span>
+            </div>
           </div>
+        </>
+      }
+      toolbar={
+        <>
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
+                  <Icon name="search" className="h-4 w-4" />
+                </span>
+                <input
+                  type="text"
+                  className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Tìm theo tiêu đề yêu cầu hoặc phân loại..."
+                />
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="OPEN">Chờ tiếp nhận (OPEN)</option>
-              <option value="IN_PROGRESS">Đang xử lý (IN_PROGRESS)</option>
-              <option value="RESOLVED">Đã giải quyết (RESOLVED)</option>
-              <option value="CLOSED">Đã đóng (CLOSED)</option>
-            </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="OPEN">Chờ tiếp nhận (OPEN)</option>
+                  <option value="IN_PROGRESS">Đang xử lý (IN_PROGRESS)</option>
+                  <option value="RESOLVED">Đã giải quyết (RESOLVED)</option>
+                  <option value="CLOSED">Đã đóng (CLOSED)</option>
+                </select>
 
-            {(search || statusFilter) && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setSearch('');
-                  setStatusFilter('');
-                }}
-              >
-                Đặt lại
-              </Button>
-            )}
+                {(search || statusFilter) && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setSearch('');
+                      setStatusFilter('');
+                    }}
+                  >
+                    Đặt lại
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-
+        </>
+      }
+    >
       <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <h2 className="text-title font-semibold text-fg">Danh sách yêu cầu</h2>
@@ -161,7 +177,11 @@ export function SupportQueuePage() {
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="p-8">
-            <EmptyBlock icon="help" title="Không tìm thấy yêu cầu hỗ trợ" description="Không có yêu cầu hỗ trợ nào khớp với bộ lọc đã chọn." />
+            <EmptyBlock
+              icon="help"
+              title="Không tìm thấy yêu cầu hỗ trợ"
+              description="Không có yêu cầu hỗ trợ nào khớp với bộ lọc đã chọn."
+            />
           </div>
         ) : (
           <>
@@ -197,7 +217,9 @@ export function SupportQueuePage() {
                   header: 'Gửi lúc',
                   hideOnMobile: true,
                   cell: (row) => (
-                    <span className="text-xs text-fg-secondary">{formatDateTime(row.createdAt)}</span>
+                    <span className="text-xs text-fg-secondary">
+                      {formatDateTime(row.createdAt)}
+                    </span>
                   ),
                 },
                 {
@@ -231,7 +253,7 @@ export function SupportQueuePage() {
           </>
         )}
       </div>
-    </div>
+    </ManagementWorkspace>
   );
 }
 
@@ -274,67 +296,88 @@ export function SupportDetailPage() {
     return <ErrorBlock error={request.error} onRetry={request.reload} />;
   if (!data) return <LoadingBlock />;
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <div className="flex items-center gap-2 text-sm text-fg-muted">
-        <Link
-          className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-          to={platformPaths.support}
-        >
-          <Icon name="arrowLeft" className="h-4 w-4" />
-          <span>Danh sách yêu cầu</span>
-        </Link>
-        <span>/</span>
-        <span className="text-fg font-medium truncate max-w-md">{data.subject}</span>
-      </div>
-
-      <PageHeader
-        title={data.subject}
-        meta={<StatusBadge {...supportStatus(data.status)} />}
-        description={`Phân loại: ${data.category} · Gửi lúc: ${formatDateTime(data.createdAt)}`}
-        actions={
-          data.status === 'OPEN' ? (
-            <Button
-              loading={action.pending}
-              onClick={() =>
-                void action.execute(
-                  (signal) => platformApi.supportTransition(id, 'start', signal),
-                  {
-                    success: 'Đã tiếp nhận yêu cầu.',
-                    onSuccess: (value) => request.setData(() => value),
-                    reloadOnSuccess: false,
-                  },
-                )
-              }
+    <ManagementWorkspace
+      category="Xử lý yêu cầu"
+      icon="help"
+      contextFirstOnMobile
+      back={
+        <>
+          <div className="flex items-center gap-2 text-sm text-fg-muted">
+            <Link
+              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
+              to={platformPaths.support}
             >
-              Tiếp nhận
-            </Button>
-          ) : null
-        }
-      />
-      <ActionFeedbackAlert feedback={action.feedback} />
-      <Panel title="Nội dung yêu cầu">
-        <DetailList
-          items={[
-            { label: 'Phân loại', value: data.category },
-            {
-              label: data.tenantId ? 'Hiệp hội' : 'Doanh nghiệp',
-              value: <Requester tenantId={data.tenantId} companyId={data.requesterCompanyId} />,
-            },
-            { label: 'Gửi lúc', value: formatDateTime(data.createdAt) },
-            {
-              label: 'Mô tả',
-              value: <span className="whitespace-pre-line">{data.description}</span>,
-              wide: true,
-            },
-          ]}
+              <Icon name="arrowLeft" className="h-4 w-4" />
+              <span>Danh sách yêu cầu</span>
+            </Link>
+            <span>/</span>
+            <span className="text-fg font-medium truncate max-w-md">{data.subject}</span>
+          </div>
+        </>
+      }
+      header={
+        <>
+          <PageHeader
+            title={data.subject}
+            meta={<StatusBadge {...supportStatus(data.status)} />}
+            description={`Phân loại: ${data.category} · Gửi lúc: ${formatDateTime(data.createdAt)}`}
+            actions={
+              data.status === 'OPEN' ? (
+                <Button
+                  loading={action.pending}
+                  onClick={() =>
+                    void action.execute(
+                      (signal) => platformApi.supportTransition(id, 'start', signal),
+                      {
+                        success: 'Đã tiếp nhận yêu cầu.',
+                        onSuccess: (value) => request.setData(() => value),
+                        reloadOnSuccess: false,
+                      },
+                    )
+                  }
+                >
+                  Tiếp nhận
+                </Button>
+              ) : null
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ActionFeedbackAlert feedback={action.feedback} />
+        </>
+      }
+      aside={
+        <>
+          <Panel title="Nội dung yêu cầu">
+            <DetailList
+              items={[
+                { label: 'Phân loại', value: data.category },
+                {
+                  label: data.tenantId ? 'Hiệp hội' : 'Doanh nghiệp',
+                  value: <Requester tenantId={data.tenantId} companyId={data.requesterCompanyId} />,
+                },
+                { label: 'Gửi lúc', value: formatDateTime(data.createdAt) },
+                {
+                  label: 'Mô tả',
+                  value: <span className="whitespace-pre-line">{data.description}</span>,
+                  wide: true,
+                },
+              ]}
+            />
+          </Panel>
+        </>
+      }
+    >
+      <div className="sa-support-conversation">
+        <SupportConversation
+          key={id}
+          data={data}
+          onChange={(value) => request.setData(() => value)}
+          onRefresh={request.reload}
         />
-      </Panel>
-      <SupportConversation
-        key={id}
-        data={data}
-        onChange={(value) => request.setData(() => value)}
-        onRefresh={request.reload}
-      />
-    </div>
+      </div>
+    </ManagementWorkspace>
   );
 }

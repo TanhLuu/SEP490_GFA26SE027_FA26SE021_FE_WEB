@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { paymentConfigurationError } from '@/features/payment/model/paymentConfigurationError';
 import { MerchantConfigurationCard } from '@/features/payment/components/MerchantConfigurationCard';
 import { apiRequest, billingPath } from '@/core/api';
@@ -29,46 +30,61 @@ function Channels() {
   const payOsChannels = (resource.data ?? []).filter((channel) => channel.providerCode === 'PAYOS');
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto">
-      <PageHeader
-        title="Kênh thanh toán"
-        description="Cấu hình cổng PayOS để nhận thanh toán phí gói nền tảng từ các Hiệp hội qua VietQR."
-      />
-
-      {/* Integration Overview Banner */}
-      <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-r from-emerald-500/10 via-white to-white p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Cổng thanh toán tự động VietQR
+    <ManagementWorkspace
+      category="Cấu hình nhận thanh toán"
+      icon="payments"
+      header={
+        <>
+          <PageHeader
+            title="Kênh thanh toán"
+            description="Cấu hình cổng PayOS để nhận thanh toán phí gói nền tảng từ các Hiệp hội qua VietQR."
+          />
+        </>
+      }
+      feedback={
+        <>
+          {resource.error ? (
+            <ErrorBlock
+              error={resource.error}
+              message={paymentConfigurationError(resource.error)}
+              onRetry={resource.reload}
+            />
+          ) : null}
+          {resource.status === 'loading' && !resource.data ? <LoadingBlock rows={2} /> : null}
+          {resource.mutationError ? (
+            <Alert tone="danger">{paymentConfigurationError(resource.mutationError)}</Alert>
+          ) : null}
+          {resource.notice ? <Alert tone="success">{resource.notice}</Alert> : null}
+        </>
+      }
+      aside={
+        <>
+          <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-r from-emerald-500/10 via-white to-white p-6 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Cổng thanh toán tự động VietQR
+                </div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Tích hợp PayOS cho Phí Nền tảng
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 max-w-2xl">
+                  Cung cấp mã QR thanh toán động VietQR Napas247 cho các Hiệp hội khi mua hoặc gia
+                  hạn gói nền tảng. Khi thanh toán thành công, webhook PayOS tự động đối soát và
+                  kích hoạt gói ngay lập tức.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-mono text-slate-600">
+                  Webhook: /api/billing/webhooks/payos
+                </span>
+              </div>
             </div>
-            <h2 className="text-lg font-bold text-slate-900">Tích hợp PayOS cho Phí Nền tảng</h2>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl">
-              Cung cấp mã QR thanh toán động VietQR Napas247 cho các Hiệp hội khi mua hoặc gia hạn gói nền tảng. Khi thanh toán thành công, webhook PayOS tự động đối soát và kích hoạt gói ngay lập tức.
-            </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-mono text-slate-600">
-              Webhook: /api/billing/webhooks/payos
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {resource.error ? (
-        <ErrorBlock
-          error={resource.error}
-          message={paymentConfigurationError(resource.error)}
-          onRetry={resource.reload}
-        />
-      ) : null}
-      {resource.status === 'loading' && !resource.data ? <LoadingBlock rows={2} /> : null}
-      {resource.mutationError ? (
-        <Alert tone="danger">{paymentConfigurationError(resource.mutationError)}</Alert>
-      ) : null}
-      {resource.notice ? <Alert tone="success">{resource.notice}</Alert> : null}
-
+        </>
+      }
+    >
       {payOsChannels.map((channel) => {
         const isActive = channel.status === 'ACTIVE';
 
@@ -101,7 +117,6 @@ function Channels() {
           />
         );
       })}
-
       {payOsChannels.length === 0 && !resource.busy && !resource.error && (
         <Panel>
           <div className="p-8 text-center text-fg-muted">
@@ -112,6 +127,6 @@ function Channels() {
           </div>
         </Panel>
       )}
-    </div>
+    </ManagementWorkspace>
   );
 }

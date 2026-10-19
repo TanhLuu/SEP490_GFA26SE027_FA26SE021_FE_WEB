@@ -513,106 +513,112 @@ export function RegistrationDetailPage({
       </ConfirmDialog>
       {reg && company ? (
         admin ? (
-          <>
-            <RecordPanel title="Tình trạng hồ sơ">
-              <div className="space-y-4">
-                <StatusBadge
-                  label={registrationStatusLabels[status] ?? 'Chưa xác định'}
-                  tone={returned ? 'warning' : status === 'APPROVED' ? 'success' : 'info'}
-                />
-                <RecordFacts
-                  value={reg}
-                  fields={{ submittedAt: 'Ngày gửi', reviewedAt: 'Ngày xử lý' }}
-                  renderValue={(key) => registrationDate(reg[key])}
-                />
-                {reason ? (
-                  <Alert
-                    tone={returned ? 'warning' : 'info'}
-                    title={status === 'NEED_MORE_INFO' ? 'Nội dung cần bổ sung' : 'Lý do xét duyệt'}
-                  >
-                    {reason}
-                  </Alert>
-                ) : null}
-                <Button
-                  variant="outline"
-                  disabled={resource.loading || resource.busy}
-                  onClick={() => {
-                    resource.reload();
-                    history.reload();
-                    evidence.reload();
-                  }}
-                >
-                  Cập nhật trạng thái
-                </Button>
-              </div>
-            </RecordPanel>
-            {!embedded ? (
-              <RecordPanel title={text(company, 'displayName') || 'Thông tin doanh nghiệp'}>
-                <RecordFacts
-                  value={{
-                    ...company,
-                    email: text(company, 'email') || 'Không có',
-                    phone: text(company, 'phone') || 'Không có',
-                    address: text(company, 'address') || 'Không có',
-                  }}
-                  fields={Object.fromEntries(
-                    registrationFields
-                      .filter((field) => field.key !== 'logoObjectKey')
-                      .map((field) => [field.key, field.label]),
-                  )}
-                />
-                <p className="mt-4 text-body">
-                  Ngành nghề:{' '}
-                  {rows(resource.data?.industries ?? [])
-                    .map((item) => text(item, 'name'))
-                    .join(', ') || 'Chưa chọn'}
-                </p>
-              </RecordPanel>
-            ) : null}
-            <RecordPanel title="Tài liệu minh chứng">
-              <ResourceFeedback {...evidence} />
-              {status !== 'APPROVED' ? (
-                <DocumentChecklistNotice
-                  checklist={
-                    resource.data?.documentChecklist as RegistrationDocumentChecklist | undefined
-                  }
-                />
+          <div className="management-detail-columns">
+            <div className="management-content">
+              {!embedded ? (
+                <RecordPanel title={text(company, 'displayName') || 'Thông tin doanh nghiệp'}>
+                  <RecordFacts
+                    value={{
+                      ...company,
+                      email: text(company, 'email') || 'Không có',
+                      phone: text(company, 'phone') || 'Không có',
+                      address: text(company, 'address') || 'Không có',
+                    }}
+                    fields={Object.fromEntries(
+                      registrationFields
+                        .filter((field) => field.key !== 'logoObjectKey')
+                        .map((field) => [field.key, field.label]),
+                    )}
+                  />
+                  <p className="mt-4 text-body">
+                    Ngành nghề:{' '}
+                    {rows(resource.data?.industries ?? [])
+                      .map((item) => text(item, 'name'))
+                      .join(', ') || 'Chưa chọn'}
+                  </p>
+                </RecordPanel>
               ) : null}
-              <div className="space-y-3">
-                {evidence.data?.map((document) => (
-                  <div
-                    key={text(document, 'documentId')}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-page p-4"
-                  >
-                    <div>
-                      <p className="font-medium">{text(document, 'fileName')}</p>
-                      <p className="text-caption text-fg-muted">
-                        {text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp'}
-                      </p>
+              <RecordPanel title="Tài liệu minh chứng">
+                <ResourceFeedback {...evidence} />
+                {status !== 'APPROVED' ? (
+                  <DocumentChecklistNotice
+                    checklist={
+                      resource.data?.documentChecklist as RegistrationDocumentChecklist | undefined
+                    }
+                  />
+                ) : null}
+                <div className="space-y-3">
+                  {evidence.data?.map((document) => (
+                    <div
+                      key={text(document, 'documentId')}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-page p-4"
+                    >
+                      <div>
+                        <p className="font-medium">{text(document, 'fileName')}</p>
+                        <p className="text-caption text-fg-muted">
+                          {text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp'}
+                        </p>
+                      </div>
+                      <DocumentViewButton
+                        path={`${base}/documents/${text(document, 'documentId')}/view`}
+                        name={text(document, 'fileName')}
+                      />
                     </div>
-                    <DocumentViewButton
-                      path={`${base}/documents/${text(document, 'documentId')}/view`}
-                      name={text(document, 'fileName')}
-                    />
-                  </div>
-                ))}
-              </div>
-            </RecordPanel>
-            <RecordPanel title="Xét duyệt hồ sơ">
-              <RegistrationReviewActions
-                status={status}
-                writable={resource.writable}
-                busy={resource.busy}
-                error={resource.error}
-                onReload={resource.reload}
-                onAction={action}
-              />
-            </RecordPanel>
-            <RecordPanel title="Lịch sử">
-              <ResourceFeedback {...history} />
-              <RegistrationTimeline registration={reg} history={history.data ?? []} />
-            </RecordPanel>
-          </>
+                  ))}
+                </div>
+              </RecordPanel>
+              <RecordPanel title="Lịch sử">
+                <ResourceFeedback {...history} />
+                <RegistrationTimeline registration={reg} history={history.data ?? []} />
+              </RecordPanel>
+            </div>
+            <div className="management-content">
+              <RecordPanel title="Tình trạng hồ sơ">
+                <div className="space-y-4">
+                  <StatusBadge
+                    label={registrationStatusLabels[status] ?? 'Chưa xác định'}
+                    tone={returned ? 'warning' : status === 'APPROVED' ? 'success' : 'info'}
+                  />
+                  <RecordFacts
+                    value={reg}
+                    fields={{ submittedAt: 'Ngày gửi', reviewedAt: 'Ngày xử lý' }}
+                    renderValue={(key) => registrationDate(reg[key])}
+                  />
+                  {reason ? (
+                    <Alert
+                      tone={returned ? 'warning' : 'info'}
+                      title={
+                        status === 'NEED_MORE_INFO' ? 'Nội dung cần bổ sung' : 'Lý do xét duyệt'
+                      }
+                    >
+                      {reason}
+                    </Alert>
+                  ) : null}
+                  <Button
+                    variant="outline"
+                    disabled={resource.loading || resource.busy}
+                    onClick={() => {
+                      resource.reload();
+                      history.reload();
+                      evidence.reload();
+                    }}
+                  >
+                    Cập nhật trạng thái
+                  </Button>
+                </div>
+              </RecordPanel>
+              <RecordPanel title="Xét duyệt hồ sơ">
+                <RegistrationReviewActions
+                  status={status}
+                  writable={resource.writable}
+                  busy={resource.busy}
+                  error={resource.error}
+                  onReload={resource.reload}
+                  onAction={action}
+                />
+              </RecordPanel>
+            </div>
+          </div>
         ) : (
           <ApplicantRegistrationWorkspace
             key={id}

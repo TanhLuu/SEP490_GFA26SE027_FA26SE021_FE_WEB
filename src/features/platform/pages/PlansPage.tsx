@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -58,127 +59,154 @@ export function PlansPage() {
   }, [plans.data]);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-12">
-      <PageHeader
-        title="Gói dịch vụ nền tảng"
-        description="Quản lý biểu phí, chu kỳ thanh toán, danh mục tính năng và hạn mức cho các gói hiệp hội."
-        breadcrumbs={[{ label: 'Gói dịch vụ' }]}
-        actions={
-          <Button
-            variant="primary"
-            onClick={() => setEditing({ plan: null })}
-            disabled={!catalog.data}
-          >
-            <span className="flex items-center gap-1.5 font-medium">
-              <Icon name="platform" className="h-4 w-4" />
-              <span>Thêm gói mới</span>
-            </span>
-          </Button>
-        }
-      />
-
-      {/* KPI Stats Bar */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-secondary">Tổng số gói</p>
-          <p className="mt-1 text-2xl font-bold text-fg">{plans.data ? stats.total : '—'}</p>
-          <p className="mt-1 text-xs text-fg-muted">Đã cấu hình trên hệ thống</p>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600">Đang mở bán</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">
-            {plans.data ? stats.active : '—'}
-          </p>
-          <p className="mt-1 text-xs text-fg-muted">Hiệp hội có thể đăng ký</p>
-        </div>
-        <div className="col-span-2 sm:col-span-1 rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-secondary">Ngừng bán</p>
-          <p className="mt-1 text-2xl font-bold text-fg-muted">
-            {plans.data ? stats.inactive : '—'}
-          </p>
-          <p className="mt-1 text-xs text-fg-muted">Chỉ duy trì kỳ đã mua</p>
-        </div>
-      </div>
-
-      {/* Core Features Info Panel - Collapsible & Clean */}
-      <details className="group rounded-2xl border border-border/80 bg-gradient-to-r from-primary/5 via-surface to-surface p-4 shadow-xs transition-colors">
-        <summary className="flex cursor-pointer items-center justify-between select-none">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Icon name="shield" className="h-4.5 w-4.5" />
+    <ManagementWorkspace
+      category="Gói & quyền lợi"
+      icon="sparkles"
+      header={
+        <>
+          <PageHeader
+            title="Gói dịch vụ nền tảng"
+            description="Quản lý biểu phí, chu kỳ thanh toán, danh mục tính năng và hạn mức cho các gói hiệp hội."
+            breadcrumbs={[{ label: 'Gói dịch vụ' }]}
+            actions={
+              <Button
+                variant="primary"
+                onClick={() => setEditing({ plan: null })}
+                disabled={!catalog.data}
+              >
+                <span className="flex items-center gap-1.5 font-medium">
+                  <Icon name="platform" className="h-4 w-4" />
+                  <span>Thêm gói mới</span>
+                </span>
+              </Button>
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ActionFeedbackAlert feedback={action.feedback} />
+          {catalog.status === 'error' ? (
+            <ErrorBlock error={catalog.error} onRetry={catalog.reload} />
+          ) : null}
+        </>
+      }
+      summary={
+        <>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-fg-secondary">Tổng số gói</p>
+              <p className="mt-1 text-2xl font-bold text-fg">{plans.data ? stats.total : '—'}</p>
+              <p className="mt-1 text-xs text-fg-muted">Đã cấu hình trên hệ thống</p>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-fg">
-                Chức năng cơ bản luôn bao gồm trong mọi gói
-              </h2>
-              <p className="text-xs text-fg-muted">
-                Thông tin hiệp hội, quản trị nhân sự, hội viên, tin tức và thanh toán.
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-emerald-600">Đang mở bán</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-600">
+                {plans.data ? stats.active : '—'}
               </p>
+              <p className="mt-1 text-xs text-fg-muted">Hiệp hội có thể đăng ký</p>
+            </div>
+            <div className="col-span-2 sm:col-span-1 rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-fg-secondary">Ngừng bán</p>
+              <p className="mt-1 text-2xl font-bold text-fg-muted">
+                {plans.data ? stats.inactive : '—'}
+              </p>
+              <p className="mt-1 text-xs text-fg-muted">Chỉ duy trì kỳ đã mua</p>
             </div>
           </div>
-          <span className="flex items-center gap-1 text-xs font-semibold text-primary">
-            <span className="group-open:hidden">Xem chi tiết</span>
-            <span className="hidden group-open:inline">Thu gọn</span>
-            <span className="text-[10px] transition-transform group-open:rotate-180">▼</span>
-          </span>
-        </summary>
-        <div className="mt-3 pt-3 border-t border-border/60 text-xs text-fg-secondary leading-relaxed space-y-2">
-          <p>
-            Bao gồm: Thông tin hiệp hội; nhân sự và phân quyền quản trị; tìm kiếm và mời doanh
-            nghiệp; xét duyệt và quản lý hội viên; phân loại nhóm/đơn vị; đăng bài tin tức & thông
-            báo; quản lý hóa đơn gói và thanh toán.
-          </p>
-          <p className="text-fg-muted">
-            Quyền lợi cơ bản được kích hoạt ngay khi hiệp hội thanh toán kỳ đầu. Nếu chưa đăng ký
-            gói, hiệp hội chỉ sử dụng luồng chọn gói để kích hoạt.
-          </p>
-        </div>
-      </details>
-
-      <ActionFeedbackAlert feedback={action.feedback} />
-
-      {catalog.status === 'error' ? (
-        <ErrorBlock error={catalog.error} onRetry={catalog.reload} />
-      ) : null}
-
-      {/* View Switcher Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-title font-semibold text-fg">Danh sách gói dịch vụ</h2>
-        <div
-          role="group"
-          aria-label="Cách hiển thị gói dịch vụ"
-          className="inline-flex rounded-xl border border-border bg-subtle p-1"
-        >
-          <button
-            type="button"
-            onClick={() => setViewMode('cards')}
-            aria-pressed={viewMode === 'cards'}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              viewMode === 'cards'
-                ? 'bg-surface text-primary shadow-xs'
-                : 'text-fg-secondary hover:text-fg'
-            }`}
-          >
-            <Icon name="layout" className="h-3.5 w-3.5" />
-            <span>Dạng thẻ</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('table')}
-            aria-pressed={viewMode === 'table'}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              viewMode === 'table'
-                ? 'bg-surface text-primary shadow-xs'
-                : 'text-fg-secondary hover:text-fg'
-            }`}
-          >
-            <Icon name="platform" className="h-3.5 w-3.5" />
-            <span>Dạng bảng</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Content Rendering */}
+        </>
+      }
+      toolbar={
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-title font-semibold text-fg">Danh sách gói dịch vụ</h2>
+            <div
+              role="group"
+              aria-label="Cách hiển thị gói dịch vụ"
+              className="inline-flex rounded-xl border border-border bg-subtle p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                aria-pressed={viewMode === 'cards'}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  viewMode === 'cards'
+                    ? 'bg-surface text-primary shadow-xs'
+                    : 'text-fg-secondary hover:text-fg'
+                }`}
+              >
+                <Icon name="layout" className="h-3.5 w-3.5" />
+                <span>Dạng thẻ</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                aria-pressed={viewMode === 'table'}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  viewMode === 'table'
+                    ? 'bg-surface text-primary shadow-xs'
+                    : 'text-fg-secondary hover:text-fg'
+                }`}
+              >
+                <Icon name="platform" className="h-3.5 w-3.5" />
+                <span>Dạng bảng</span>
+              </button>
+            </div>
+          </div>
+        </>
+      }
+      aside={
+        <>
+          <details className="group rounded-2xl border border-border/80 bg-gradient-to-r from-primary/5 via-surface to-surface p-4 shadow-xs transition-colors">
+            <summary className="flex cursor-pointer items-center justify-between select-none">
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Icon name="shield" className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-fg">
+                    Chức năng cơ bản luôn bao gồm trong mọi gói
+                  </h2>
+                  <p className="text-xs text-fg-muted">
+                    Thông tin hiệp hội, quản trị nhân sự, hội viên, tin tức và thanh toán.
+                  </p>
+                </div>
+              </div>
+              <span className="flex items-center gap-1 text-xs font-semibold text-primary">
+                <span className="group-open:hidden">Xem chi tiết</span>
+                <span className="hidden group-open:inline">Thu gọn</span>
+                <span className="text-[10px] transition-transform group-open:rotate-180">▼</span>
+              </span>
+            </summary>
+            <div className="mt-3 pt-3 border-t border-border/60 text-xs text-fg-secondary leading-relaxed space-y-2">
+              <p>
+                Bao gồm: Thông tin hiệp hội; nhân sự và phân quyền quản trị; tìm kiếm và mời doanh
+                nghiệp; xét duyệt và quản lý hội viên; phân loại nhóm/đơn vị; đăng bài tin tức &
+                thông báo; quản lý hóa đơn gói và thanh toán.
+              </p>
+              <p className="text-fg-muted">
+                Quyền lợi cơ bản được kích hoạt ngay khi hiệp hội thanh toán kỳ đầu. Nếu chưa đăng
+                ký gói, hiệp hội chỉ sử dụng luồng chọn gói để kích hoạt.
+              </p>
+            </div>
+          </details>
+        </>
+      }
+      dialogs={
+        <>
+          {editing && catalog.data ? (
+            <PlanEditorDialog
+              plan={editing.plan}
+              catalog={catalog.data}
+              busy={action.pending}
+              onSave={save}
+              onCancel={() => setEditing(null)}
+            />
+          ) : null}
+        </>
+      }
+      toolbarLabel="Danh sách gói"
+    >
       {!plans.data ? (
         plans.status === 'error' ? (
           <ErrorBlock
@@ -393,16 +421,6 @@ export function PlansPage() {
           />
         </Panel>
       )}
-
-      {editing && catalog.data ? (
-        <PlanEditorDialog
-          plan={editing.plan}
-          catalog={catalog.data}
-          busy={action.pending}
-          onSave={save}
-          onCancel={() => setEditing(null)}
-        />
-      ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }

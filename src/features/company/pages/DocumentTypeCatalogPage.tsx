@@ -1,3 +1,4 @@
+import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
 import { useState, type FormEvent } from 'react';
 import { normalizeError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
@@ -34,49 +35,130 @@ export function DocumentTypeCatalogPage() {
   const [deleting, setDeleting] = useState<RegistrationDocumentType>();
   const [error, setError] = useState('');
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
-      <PageHeader
-        title="Loại giấy tờ doanh nghiệp"
-        description="Danh mục dùng khi doanh nghiệp tải giấy tờ đăng ký. Tên loại được hiển thị thống nhất trên hồ sơ của SA, hiệp hội và doanh nghiệp."
-        actions={
-          <Button
-            disabled={!resource.writable}
-            onClick={() => {
-              setError('');
-              setEditing(null);
-            }}
-          >
-            Thêm loại giấy tờ
-          </Button>
-        }
-      />
-      <Panel>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Tìm loại giấy tờ"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
+    <ManagementWorkspace
+      category="Hồ sơ pháp lý doanh nghiệp"
+      icon="shield"
+      header={
+        <>
+          <PageHeader
+            title="Loại giấy tờ doanh nghiệp"
+            description="Danh mục dùng khi doanh nghiệp tải giấy tờ đăng ký. Tên loại được hiển thị thống nhất trên hồ sơ của SA, hiệp hội và doanh nghiệp."
+            actions={
+              <Button
+                disabled={!resource.writable}
+                onClick={() => {
+                  setError('');
+                  setEditing(null);
+                }}
+              >
+                Thêm loại giấy tờ
+              </Button>
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ResourceFeedback {...resource} />
+          {error ? <Alert tone="danger">{error}</Alert> : null}
+        </>
+      }
+      toolbar={
+        <>
+          <Panel>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                label="Tìm loại giấy tờ"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+              <SelectField
+                label="Trạng thái"
+                value={status}
+                options={[
+                  { value: '', label: 'Tất cả' },
+                  { value: 'ACTIVE', label: 'Đang sử dụng' },
+                  { value: 'INACTIVE', label: 'Ngừng sử dụng' },
+                ]}
+                onChange={(e) => {
+                  setStatus(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+          </Panel>
+        </>
+      }
+      aside={
+        <>
+          <ManagementGuide title="Quy định giấy tờ">
+            Cấu hình loại giấy tờ và yêu cầu bắt buộc trước khi doanh nghiệp nộp hồ sơ. Giấy tờ đã
+            sử dụng vẫn được bảo toàn trong các hồ sơ cũ.
+          </ManagementGuide>
+        </>
+      }
+      dialogs={
+        <>
+          {editing !== undefined ? (
+            <EditForm
+              key={editing?.documentTypeId ?? 'new'}
+              item={editing}
+              busy={resource.busy}
+              error={error}
+              onCancel={() => setEditing(undefined)}
+              onSave={async (values) => {
+                const result = await resource.mutate(
+                  path + (editing ? '/' + editing.documentTypeId : ''),
+                  values,
+                  editing ? 'PUT' : 'POST',
+                );
+                if (result.status === 'success') {
+                  setEditing(undefined);
+                  setError('');
+                } else if (result.status === 'error')
+                  setError(
+                    documentTypeErrors[normalizeError(result.error).code ?? ''] ??
+                      'Chưa lưu được. Tải lại dữ liệu rồi thử lại.',
+                  );
+              }}
+            />
+          ) : null}
+          <ConfirmDialog
+            open={!!deleting}
+            title="Xóa loại giấy tờ?"
+            description={
+              deleting
+                ? `Xóa “${deleting.name}” khỏi danh mục. Loại đã gắn với hồ sơ sẽ được giữ lại.`
+                : ''
+            }
+            confirmLabel="Xóa"
+            confirmVariant="danger"
+            busy={resource.busy}
+            onCancel={() => setDeleting(undefined)}
+            onConfirm={() => {
+              if (!deleting) return;
+              void resource
+                .mutate(
+                  path + '/' + deleting.documentTypeId,
+                  { version: deleting.version },
+                  'DELETE',
+                )
+                .then((result) => {
+                  if (result.status === 'error')
+                    setError(
+                      documentTypeErrors[normalizeError(result.error).code ?? ''] ??
+                        'Chưa xóa được loại giấy tờ.',
+                    );
+                  setDeleting(undefined);
+                });
             }}
           />
-          <SelectField
-            label="Trạng thái"
-            value={status}
-            options={[
-              { value: '', label: 'Tất cả' },
-              { value: 'ACTIVE', label: 'Đang sử dụng' },
-              { value: 'INACTIVE', label: 'Ngừng sử dụng' },
-            ]}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
-      </Panel>
-      <ResourceFeedback {...resource} />
-      {error ? <Alert tone="danger">{error}</Alert> : null}
+        </>
+      }
+    >
       {resource.data?.items.length === 0 ? <Panel>Chưa có loại giấy tờ phù hợp.</Panel> : null}
       <ul className="space-y-3">
         {resource.data?.items.map((item) => (
@@ -149,57 +231,7 @@ export function DocumentTypeCatalogPage() {
           </Button>
         </div>
       ) : null}
-      {editing !== undefined ? (
-        <EditForm
-          key={editing?.documentTypeId ?? 'new'}
-          item={editing}
-          busy={resource.busy}
-          error={error}
-          onCancel={() => setEditing(undefined)}
-          onSave={async (values) => {
-            const result = await resource.mutate(
-              path + (editing ? '/' + editing.documentTypeId : ''),
-              values,
-              editing ? 'PUT' : 'POST',
-            );
-            if (result.status === 'success') {
-              setEditing(undefined);
-              setError('');
-            } else if (result.status === 'error')
-              setError(
-                documentTypeErrors[normalizeError(result.error).code ?? ''] ??
-                  'Chưa lưu được. Tải lại dữ liệu rồi thử lại.',
-              );
-          }}
-        />
-      ) : null}
-      <ConfirmDialog
-        open={!!deleting}
-        title="Xóa loại giấy tờ?"
-        description={
-          deleting
-            ? `Xóa “${deleting.name}” khỏi danh mục. Loại đã gắn với hồ sơ sẽ được giữ lại.`
-            : ''
-        }
-        confirmLabel="Xóa"
-        confirmVariant="danger"
-        busy={resource.busy}
-        onCancel={() => setDeleting(undefined)}
-        onConfirm={() => {
-          if (!deleting) return;
-          void resource
-            .mutate(path + '/' + deleting.documentTypeId, { version: deleting.version }, 'DELETE')
-            .then((result) => {
-              if (result.status === 'error')
-                setError(
-                  documentTypeErrors[normalizeError(result.error).code ?? ''] ??
-                    'Chưa xóa được loại giấy tờ.',
-                );
-              setDeleting(undefined);
-            });
-        }}
-      />
-    </div>
+    </ManagementWorkspace>
   );
 }
 function EditForm({
@@ -245,7 +277,7 @@ function EditForm({
       onCancel={onCancel}
     >
       {error || invalid ? <Alert tone="danger">{error || invalid}</Alert> : null}
-      <form onSubmit={submit} className="space-y-4">
+      <div className="management-content">
         <TextField
           label="Tên loại giấy tờ"
           required
@@ -290,7 +322,7 @@ function EditForm({
         <p className="text-caption text-fg-muted">
           Mã loại được hệ thống tạo tự động. Ngừng sử dụng chỉ ảnh hưởng lần tải mới.
         </p>
-      </form>
+      </div>
     </ConfirmDialog>
   );
 }

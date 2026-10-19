@@ -1,3 +1,4 @@
+import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState, type FormEvent } from 'react';
 import { postPolicyApi, type PostDisplayPolicy } from '../../api/postPolicyApi';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -10,12 +11,27 @@ export function PostDisplayPolicyPage() {
   const policy = useAsyncResource(load);
   const [saved, setSaved] = useState(false);
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <PageHeader
-        title="Thời hạn bài đăng B2B"
-        description="Thời hạn mặc định khi doanh nghiệp công bố bài. Người đăng vẫn có thể chọn ngày kết thúc riêng."
-      />
-      {saved ? <Alert tone="success">Đã lưu thời hạn mặc định.</Alert> : null}
+    <ManagementWorkspace
+      category="Cấu hình bài đăng B2B"
+      icon="platform"
+      header={
+        <>
+          <PageHeader
+            title="Thời hạn bài đăng B2B"
+            description="Thời hạn mặc định khi doanh nghiệp công bố bài. Người đăng vẫn có thể chọn ngày kết thúc riêng."
+          />
+        </>
+      }
+      feedback={<>{saved ? <Alert tone="success">Đã lưu thời hạn mặc định.</Alert> : null}</>}
+      aside={
+        <>
+          <ManagementGuide title="Phạm vi áp dụng">
+            Thời hạn mặc định hỗ trợ người đăng chọn thời gian hiển thị. Người đăng vẫn có thể chọn
+            ngày kết thúc riêng cho từng bài.
+          </ManagementGuide>
+        </>
+      }
+    >
       <ResourceView resource={policy} describe={b2bErrorMessage}>
         {(data) => (
           <PolicyForm
@@ -28,7 +44,7 @@ export function PostDisplayPolicyPage() {
           />
         )}
       </ResourceView>
-    </div>
+    </ManagementWorkspace>
   );
 }
 function PolicyForm({ policy, onSaved }: { policy: PostDisplayPolicy; onSaved: () => void }) {

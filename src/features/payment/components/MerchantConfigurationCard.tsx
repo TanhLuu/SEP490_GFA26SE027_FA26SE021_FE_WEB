@@ -1,3 +1,4 @@
+import { withFormSections } from '@/shared/ui/formSections';
 import { useState, type ReactNode } from 'react';
 import { apiRequest, billingPath } from '@/core/api';
 import { paymentConfigurationError } from '../model/paymentConfigurationError';
@@ -314,7 +315,10 @@ function PayOsMerchantConfigurationCard({
                 <Alert tone="danger">{paymentConfigurationError(resource.mutationError)}</Alert>
               ) : null}
               <DataForm
-                fields={fields}
+                fields={withFormSections(fields, {
+                  merchantId: 'Tài khoản nhận thanh toán',
+                  apiKey: 'Khóa kết nối PayOS',
+                })}
                 initial={{ merchantId: draft.merchantId ?? '' }}
                 busy={!resource.writable}
                 preservePasswordsOnFailure

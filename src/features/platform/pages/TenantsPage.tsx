@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -60,54 +61,72 @@ export function TenantsPage() {
   }, [tenants.data]);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-10">
-      <PageHeader
-        title="Quản lý Hiệp hội"
-        description="Theo dõi trạng thái hoạt động, kỳ đăng ký và mở chi tiết để quản lý từng hiệp hội."
-        breadcrumbs={[{ label: 'Hiệp hội' }]}
-        actions={
-          <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
-            <span className="flex items-center gap-1.5 font-medium">
-              <Icon name="association" className="h-4 w-4" />
-              <span>Tạo hiệp hội mới</span>
-            </span>
-          </Button>
-        }
-      />
-
-      {/* KPI Stats Bar */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-secondary">Tổng số hiệp hội</p>
-          <p className="mt-1 text-2xl font-bold text-fg">{tenants.data ? stats.total : '—'}</p>
-          <p className="mt-1 text-xs text-fg-muted">Theo bộ lọc trạng thái hiện tại</p>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600">Đang hoạt động</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">
-            {tenants.data ? stats.active : '—'}
-          </p>
-          <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-amber-600">Đang khởi tạo / Chờ</p>
-          <p className="mt-1 text-2xl font-bold text-amber-600">
-            {tenants.data ? stats.provisioning : '—'}
-          </p>
-          <p className="mt-1 text-xs text-fg-muted">
-            Chờ thanh toán hoặc khởi tạo · trang hiện tại
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-rose-600">Tạm dừng / Đã đóng</p>
-          <p className="mt-1 text-2xl font-bold text-rose-600">
-            {tenants.data ? stats.suspendedOrClosed : '—'}
-          </p>
-          <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
-        </div>
-      </div>
-
-      {/* Main Panel */}
+    <ManagementWorkspace
+      category="Vận hành hiệp hội"
+      icon="association"
+      header={
+        <>
+          <PageHeader
+            title="Quản lý Hiệp hội"
+            description="Theo dõi trạng thái hoạt động, kỳ đăng ký và mở chi tiết để quản lý từng hiệp hội."
+            breadcrumbs={[{ label: 'Hiệp hội' }]}
+            actions={
+              <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+                <span className="flex items-center gap-1.5 font-medium">
+                  <Icon name="association" className="h-4 w-4" />
+                  <span>Tạo hiệp hội mới</span>
+                </span>
+              </Button>
+            }
+          />
+        </>
+      }
+      summary={
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-fg-secondary">Tổng số hiệp hội</p>
+              <p className="mt-1 text-2xl font-bold text-fg">{tenants.data ? stats.total : '—'}</p>
+              <p className="mt-1 text-xs text-fg-muted">Theo bộ lọc trạng thái hiện tại</p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-emerald-600">Đang hoạt động</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-600">
+                {tenants.data ? stats.active : '—'}
+              </p>
+              <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-amber-600">Đang khởi tạo / Chờ</p>
+              <p className="mt-1 text-2xl font-bold text-amber-600">
+                {tenants.data ? stats.provisioning : '—'}
+              </p>
+              <p className="mt-1 text-xs text-fg-muted">
+                Chờ thanh toán hoặc khởi tạo · trang hiện tại
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-rose-600">Tạm dừng / Đã đóng</p>
+              <p className="mt-1 text-2xl font-bold text-rose-600">
+                {tenants.data ? stats.suspendedOrClosed : '—'}
+              </p>
+              <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
+            </div>
+          </div>
+        </>
+      }
+      dialogs={
+        <>
+          <CreateTenantModal
+            open={isCreateOpen}
+            onClose={() => setIsCreateOpen(false)}
+            onSuccess={() => {
+              tenants.reload();
+            }}
+          />
+        </>
+      }
+    >
       <Panel flush>
         {/* Filter Toolbar */}
         <div className="flex flex-col gap-4 border-b border-border p-5">
@@ -293,14 +312,6 @@ export function TenantsPage() {
           </>
         )}
       </Panel>
-
-      <CreateTenantModal
-        open={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onSuccess={() => {
-          tenants.reload();
-        }}
-      />
-    </div>
+    </ManagementWorkspace>
   );
 }

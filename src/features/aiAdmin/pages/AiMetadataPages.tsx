@@ -1,5 +1,7 @@
+import { withFormSections } from '@/shared/ui/formSections';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConnectionCheck } from '../components/ConnectionCheck';
 import {
@@ -7,9 +9,9 @@ import {
   Alert,
   PageHeader,
   Panel,
-  Icon,
   EmptyBlock,
   ConfirmDialog,
+  FormDialog,
   DetailList,
 } from '@/shared/ui';
 import { DataForm, ResourceStatus } from '@/shared/ui/ManagementControls';
@@ -61,108 +63,72 @@ function ProviderModal({
   const hasStoredKey =
     Boolean(editing.value?.credentialConfigured) && editing.value?.adapterType === adapterCode;
 
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !busy) onClose();
-    }
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [busy, onClose]);
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !busy) onClose();
-      }}
+  return (
+    <FormDialog
+      open
+      title={isEdit ? `Sửa nhà cung cấp: ${editing.value?.displayName}` : 'Thêm nhà cung cấp AI'}
+      description={
+        isEdit
+          ? 'Cập nhật địa chỉ kết nối và trạng thái sử dụng.'
+          : 'Kết nối máy chủ AI nội bộ hoặc dịch vụ bên ngoài.'
+      }
+      busy={busy}
+      onClose={onClose}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={isEdit ? 'Sửa cấu hình' : 'Thêm cấu hình'}
-        className="relative w-full max-w-2xl rounded-2xl border border-slate-200/90 bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Icon name="platform" className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-h3 font-semibold text-fg">
-                {isEdit
-                  ? `Sửa nhà cung cấp: ${editing.value?.displayName}`
-                  : 'Thêm nhà cung cấp AI'}
-              </h2>
-              <p className="text-caption text-fg-secondary">
-                {isEdit
-                  ? 'Cập nhật địa chỉ kết nối và trạng thái sử dụng.'
-                  : 'Kết nối máy chủ AI nội bộ hoặc dịch vụ bên ngoài.'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onClose}
-            aria-label="Đóng hộp thoại"
-            className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
-          >
-            <span className="text-xl font-bold leading-none">&times;</span>
-          </button>
-        </div>
+      <p className="mb-4 text-body text-fg-secondary">
+        Chọn giao thức API của nhà cung cấp. API key được mã hóa khi lưu, có hiệu lực ngay và không
+        bao giờ hiển thị lại.
+      </p>
 
-        <div className="max-h-[80vh] overflow-y-auto p-6">
-          <p className="mb-4 text-body text-fg-secondary">
-            Chọn giao thức API của nhà cung cấp. API key được mã hóa khi lưu, có hiệu lực ngay và
-            không bao giờ hiển thị lại.
-          </p>
-          {adapters.length === 0 ? (
-            <Alert tone="warning">Không tải được danh sách giao thức từ dịch vụ AI.</Alert>
-          ) : (
-            <DataForm
-              key={editing.value?.id ?? 'new-provider'}
-              fields={providerFields(kind, adapters, adapter, hasStoredKey)}
-              preservePasswordsOnFailure
-              initial={
-                editing.value
-                  ? {
-                      ...editing.value,
-                      apiKey: '',
-                      clearApiKey: 'false',
-                      isEnabled: String(editing.value.isEnabled),
-                    }
-                  : {
-                      apiKey: '',
-                      providerKind: 'LOCAL',
-                      adapterType: adapterCode,
-                      isEnabled: 'false',
-                    }
-              }
-              busy={busy}
-              label={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
-              onValuesChange={(values) => {
-                setKind(values.providerKind === 'REMOTE' ? 'REMOTE' : 'LOCAL');
-                if (values.adapterType) setAdapterCode(values.adapterType);
-              }}
-              validate={(values) => {
-                if (values.clearApiKey === 'true' && values.apiKey)
-                  return 'Chọn thay bằng khóa mới hoặc xóa API key, không chọn cả hai.';
-                return apiKeyMissing(values, adapter, hasStoredKey)
-                  ? 'Giao thức này cần API key. Nhập API key hoặc tắt nhà cung cấp.'
-                  : undefined;
-              }}
-              onSave={(values) =>
-                onSave({
-                  ...providerBody(values, adapter),
-                  code: editing.value?.code ?? generatedCode,
-                })
-              }
-            />
-          )}
-        </div>
-      </div>
-    </div>,
-    document.body,
+      {adapters.length === 0 ? (
+        <Alert tone="warning">Không tải được danh sách giao thức từ dịch vụ AI.</Alert>
+      ) : (
+        <DataForm
+          key={editing.value?.id ?? 'new-provider'}
+          fields={withFormSections(providerFields(kind, adapters, adapter, hasStoredKey), {
+            displayName: 'Thông tin nhà cung cấp',
+            baseUrl: 'Kết nối dịch vụ',
+            apiKey: 'Khóa truy cập',
+            isEnabled: 'Trạng thái sử dụng',
+          })}
+          preservePasswordsOnFailure
+          initial={
+            editing.value
+              ? {
+                  ...editing.value,
+                  apiKey: '',
+                  clearApiKey: 'false',
+                  isEnabled: String(editing.value.isEnabled),
+                }
+              : {
+                  apiKey: '',
+                  providerKind: 'LOCAL',
+                  adapterType: adapterCode,
+                  isEnabled: 'false',
+                }
+          }
+          busy={busy}
+          label={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
+          onValuesChange={(values) => {
+            setKind(values.providerKind === 'REMOTE' ? 'REMOTE' : 'LOCAL');
+            if (values.adapterType) setAdapterCode(values.adapterType);
+          }}
+          validate={(values) => {
+            if (values.clearApiKey === 'true' && values.apiKey)
+              return 'Chọn thay bằng khóa mới hoặc xóa API key, không chọn cả hai.';
+            return apiKeyMissing(values, adapter, hasStoredKey)
+              ? 'Giao thức này cần API key. Nhập API key hoặc tắt nhà cung cấp.'
+              : undefined;
+          }}
+          onSave={(values) =>
+            onSave({
+              ...providerBody(values, adapter),
+              code: editing.value?.code ?? generatedCode,
+            })
+          }
+        />
+      )}
+    </FormDialog>
   );
 }
 
@@ -218,102 +184,70 @@ function ModelModal({
     return () => controller.abort();
   }, [owner]);
 
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !busy) onClose();
-    }
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [busy, onClose]);
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !busy) onClose();
-      }}
+  return (
+    <FormDialog
+      open
+      title={isEdit ? `Sửa mô hình: ${editing.value?.displayName}` : 'Thêm mô hình AI'}
+      description={
+        isEdit
+          ? 'Cập nhật thông tin mô hình, giới hạn token và trạng thái.'
+          : 'Khai báo mô hình đang có tại nhà cung cấp này.'
+      }
+      busy={busy}
+      onClose={onClose}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={isEdit ? 'Sửa cấu hình' : 'Thêm cấu hình'}
-        className="relative w-full max-w-2xl rounded-2xl border border-slate-200/90 bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Icon name="ai" className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-h3 font-semibold text-fg">
-                {isEdit ? `Sửa mô hình: ${editing.value?.displayName}` : 'Thêm mô hình AI'}
-              </h2>
-              <p className="text-caption text-fg-secondary">
-                {isEdit
-                  ? 'Cập nhật thông tin mô hình, giới hạn token và trạng thái.'
-                  : 'Khai báo mô hình đang có tại nhà cung cấp này.'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onClose}
-            aria-label="Đóng hộp thoại"
-            className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
-          >
-            <span className="text-xl font-bold leading-none">&times;</span>
-          </button>
-        </div>
+      {owner ? (
+        <p className="mb-4 text-body text-fg-secondary">
+          Nhà cung cấp: {owner.displayName} · {discovery}
+        </p>
+      ) : null}
 
-        <div className="max-h-[80vh] overflow-y-auto p-6">
-          {owner ? (
-            <p className="mb-4 text-body text-fg-secondary">
-              Nhà cung cấp: {owner.displayName} · {discovery}
-            </p>
-          ) : null}
-          <DataForm
-            key={editing.value?.id ?? 'new-model'}
-            fields={modelFields(
-              providers,
-              isEdit,
-              availableModels.length
-                ? [...new Set([...availableModels, ...(providerName ? [providerName] : [])])]
-                : [],
-              supportsEmbedding,
-            ).filter((field) => !owner || field.key !== 'providerCode')}
-            initial={
-              editing.value
-                ? { ...editing.value, isEnabled: String(editing.value.isEnabled) }
-                : { providerCode: owner?.code ?? '', modelKind: 'CHAT', isEnabled: 'false' }
-            }
-            busy={busy}
-            label={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
-            validate={(v) => {
-              if (
-                configuredModels.some(
-                  (model) =>
-                    model.id !== editing.value?.id &&
-                    model.providerModelName === v.providerModelName &&
-                    model.modelKind === v.modelKind,
-                )
-              )
-                return 'Mô hình này đã có cấu hình cho chức năng đã chọn. Hãy sửa cấu hình đó hoặc chọn chức năng khác.';
-              return v.contextWindow != null &&
-                v.maxOutputTokens != null &&
-                Number(v.maxOutputTokens) > Number(v.contextWindow)
-                ? 'Token đầu ra không được vượt cửa sổ ngữ cảnh.'
-                : undefined;
-            }}
-            onValuesChange={(values) => {
-              setProviderName(String(values.providerModelName ?? ''));
-            }}
-            onSave={(values) => onSave({ ...values, code: editing.value?.code ?? generatedCode })}
-          />
-        </div>
-      </div>
-    </div>,
-    document.body,
+      <DataForm
+        key={editing.value?.id ?? 'new-model'}
+        fields={withFormSections(
+          modelFields(
+            providers,
+            isEdit,
+            availableModels.length
+              ? [...new Set([...availableModels, ...(providerName ? [providerName] : [])])]
+              : [],
+            supportsEmbedding,
+          ).filter((field) => !owner || field.key !== 'providerCode'),
+          {
+            displayName: 'Thông tin mô hình',
+            contextWindow: 'Giới hạn xử lý',
+            isEnabled: 'Trạng thái sử dụng',
+          },
+        )}
+        initial={
+          editing.value
+            ? { ...editing.value, isEnabled: String(editing.value.isEnabled) }
+            : { providerCode: owner?.code ?? '', modelKind: 'CHAT', isEnabled: 'false' }
+        }
+        busy={busy}
+        label={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
+        validate={(v) => {
+          if (
+            configuredModels.some(
+              (model) =>
+                model.id !== editing.value?.id &&
+                model.providerModelName === v.providerModelName &&
+                model.modelKind === v.modelKind,
+            )
+          )
+            return 'Mô hình này đã có cấu hình cho chức năng đã chọn. Hãy sửa cấu hình đó hoặc chọn chức năng khác.';
+          return v.contextWindow != null &&
+            v.maxOutputTokens != null &&
+            Number(v.maxOutputTokens) > Number(v.contextWindow)
+            ? 'Token đầu ra không được vượt cửa sổ ngữ cảnh.'
+            : undefined;
+        }}
+        onValuesChange={(values) => {
+          setProviderName(String(values.providerModelName ?? ''));
+        }}
+        onSave={(values) => onSave({ ...values, code: editing.value?.code ?? generatedCode })}
+      />
+    </FormDialog>
   );
 }
 
@@ -371,37 +305,106 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <PageHeader
-        title={
-          isDetail
-            ? (selected?.displayName ?? 'Chi tiết nhà cung cấp')
-            : 'Nhà cung cấp và mô hình AI'
-        }
-        description={
-          isDetail
-            ? 'Thông tin kết nối và các mô hình của nhà cung cấp.'
-            : 'Quản lý nhà cung cấp và mô hình AI của hệ thống.'
-        }
-        actions={
-          isDetail ? (
-            <Link
-              to="/admin/ai/providers"
-              className="text-body font-medium text-primary hover:underline"
-            >
-              Quay lại danh sách nhà cung cấp
-            </Link>
-          ) : (
-            <Button
-              disabled={!resource.writable}
-              onClick={() => setEditingProvider({ value: null })}
-            >
-              Thêm nhà cung cấp
-            </Button>
-          )
-        }
-      />
-      <ResourceStatus {...resource} errorMessage={aiError} />
+    <ManagementWorkspace
+      category="Kết nối & mô hình AI"
+      icon="ai"
+      header={
+        <>
+          <PageHeader
+            title={
+              isDetail
+                ? (selected?.displayName ?? 'Chi tiết nhà cung cấp')
+                : 'Nhà cung cấp và mô hình AI'
+            }
+            description={
+              isDetail
+                ? 'Thông tin kết nối và các mô hình của nhà cung cấp.'
+                : 'Quản lý nhà cung cấp và mô hình AI của hệ thống.'
+            }
+            actions={
+              isDetail ? (
+                <Link
+                  to="/admin/ai/providers"
+                  className="text-body font-medium text-primary hover:underline"
+                >
+                  Quay lại danh sách nhà cung cấp
+                </Link>
+              ) : (
+                <Button
+                  disabled={!resource.writable}
+                  onClick={() => setEditingProvider({ value: null })}
+                >
+                  Thêm nhà cung cấp
+                </Button>
+              )
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ResourceStatus {...resource} errorMessage={aiError} />
+        </>
+      }
+      dialogs={
+        <>
+          {editingProvider ? (
+            <ProviderModal
+              editing={editingProvider}
+              adapters={adapters}
+              busy={resource.busy}
+              onClose={() => setEditingProvider(null)}
+              onSave={async (values) => {
+                const { code, ...body } = values;
+                const result = await resource.mutate(
+                  `${AI_ADMIN}/providers/${encodeURIComponent(editingProvider.value?.code ?? String(code))}`,
+                  { method: 'PUT', body },
+                );
+                if (result.status === 'success') setEditingProvider(null);
+                return result.status === 'success';
+              }}
+            />
+          ) : null}
+          {editingModel && selected ? (
+            <ModelModal
+              editing={editingModel}
+              configuredModels={selectedModels}
+              owner={selected}
+              providers={[selected]}
+              adapters={adapters}
+              busy={resource.busy}
+              onClose={() => setEditingModel(null)}
+              onSave={async (values) => {
+                const { code, ...body } = values;
+                const result = await resource.mutate(
+                  `${AI_ADMIN}/models/${encodeURIComponent(editingModel.value?.code ?? String(code))}`,
+                  {
+                    method: 'PUT',
+                    body: { ...bodyWithEnabled(body), providerCode: selected.code },
+                  },
+                );
+                if (result.status === 'success') setEditingModel(null);
+                return result.status === 'success';
+              }}
+            />
+          ) : null}
+          <ConfirmDialog
+            open={deletion !== null}
+            title={deletion?.kind === 'providers' ? 'Xóa nhà cung cấp' : 'Xóa mô hình'}
+            description={`Xóa “${deletion?.name ?? ''}”? Chỉ xóa được khi không còn tham chiếu hoặc lịch sử sử dụng.`}
+            confirmLabel="Xóa"
+            busy={resource.busy}
+            confirmDisabled={!resource.writable}
+            onConfirm={() => void remove()}
+            onCancel={() => setDeletion(null)}
+          >
+            {resource.mutationError ? (
+              <Alert tone="danger">{aiError(resource.mutationError)}</Alert>
+            ) : null}
+          </ConfirmDialog>
+        </>
+      }
+    >
       {resource.status === 'success' ? (
         <>
           {!isDetail ? (
@@ -632,57 +635,6 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
           ) : null}
         </>
       ) : null}
-      {editingProvider ? (
-        <ProviderModal
-          editing={editingProvider}
-          adapters={adapters}
-          busy={resource.busy}
-          onClose={() => setEditingProvider(null)}
-          onSave={async (values) => {
-            const { code, ...body } = values;
-            const result = await resource.mutate(
-              `${AI_ADMIN}/providers/${encodeURIComponent(editingProvider.value?.code ?? String(code))}`,
-              { method: 'PUT', body },
-            );
-            if (result.status === 'success') setEditingProvider(null);
-            return result.status === 'success';
-          }}
-        />
-      ) : null}
-      {editingModel && selected ? (
-        <ModelModal
-          editing={editingModel}
-          configuredModels={selectedModels}
-          owner={selected}
-          providers={[selected]}
-          adapters={adapters}
-          busy={resource.busy}
-          onClose={() => setEditingModel(null)}
-          onSave={async (values) => {
-            const { code, ...body } = values;
-            const result = await resource.mutate(
-              `${AI_ADMIN}/models/${encodeURIComponent(editingModel.value?.code ?? String(code))}`,
-              { method: 'PUT', body: { ...bodyWithEnabled(body), providerCode: selected.code } },
-            );
-            if (result.status === 'success') setEditingModel(null);
-            return result.status === 'success';
-          }}
-        />
-      ) : null}
-      <ConfirmDialog
-        open={deletion !== null}
-        title={deletion?.kind === 'providers' ? 'Xóa nhà cung cấp' : 'Xóa mô hình'}
-        description={`Xóa “${deletion?.name ?? ''}”? Chỉ xóa được khi không còn tham chiếu hoặc lịch sử sử dụng.`}
-        confirmLabel="Xóa"
-        busy={resource.busy}
-        confirmDisabled={!resource.writable}
-        onConfirm={() => void remove()}
-        onCancel={() => setDeletion(null)}
-      >
-        {resource.mutationError ? (
-          <Alert tone="danger">{aiError(resource.mutationError)}</Alert>
-        ) : null}
-      </ConfirmDialog>
-    </div>
+    </ManagementWorkspace>
   );
 }

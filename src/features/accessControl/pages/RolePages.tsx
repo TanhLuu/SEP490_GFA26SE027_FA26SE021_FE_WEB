@@ -1,9 +1,18 @@
+import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAuth } from '@/core/auth';
 import { useScopedAuthority } from '@/features/accessControl/hooks/useScopedAuthority';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Alert, Button, EmptyBlock, Icon, PageHeader, StatusBadge as Badge, type StatusTone } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  EmptyBlock,
+  Icon,
+  PageHeader,
+  StatusBadge as Badge,
+  type StatusTone,
+} from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
   DataForm,
@@ -68,21 +77,36 @@ function useRoleArea() {
 export function RoleListPage() {
   const area = useRoleArea();
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      <PageHeader
-        title={area?.actor === 'SUPER_ADMIN' ? 'Vai trò hệ thống' : 'Vai trò nhân sự'}
-        description={
-          area?.actor === 'SUPER_ADMIN'
-            ? 'Danh mục các vai trò cốt lõi toàn nền tảng do BizConnect quản lý, áp dụng cho phân quyền truy cập và chức năng quản trị.'
-            : 'Mỗi vai trò là một nhóm quyền hạn nhất định. Bạn có thể định nghĩa và gán vai trò tương ứng khi phân công nhân sự hiệp hội.'
-        }
-      />
+    <ManagementWorkspace
+      category="Vai trò & quyền hệ thống"
+      icon="shield"
+      header={
+        <>
+          <PageHeader
+            title={area?.actor === 'SUPER_ADMIN' ? 'Vai trò hệ thống' : 'Vai trò nhân sự'}
+            description={
+              area?.actor === 'SUPER_ADMIN'
+                ? 'Danh mục các vai trò cốt lõi toàn nền tảng do BizConnect quản lý, áp dụng cho phân quyền truy cập và chức năng quản trị.'
+                : 'Mỗi vai trò là một nhóm quyền hạn nhất định. Bạn có thể định nghĩa và gán vai trò tương ứng khi phân công nhân sự hiệp hội.'
+            }
+          />
+        </>
+      }
+      aside={
+        <>
+          <ManagementGuide title="Phạm vi vai trò">
+            Các vai trò hệ thống được cấu hình sẵn. Mở từng vai trò để đối chiếu danh sách quyền và
+            phạm vi được phép sử dụng.
+          </ManagementGuide>
+        </>
+      }
+    >
       {area ? (
         <RoleList key={`${area.scope.type}.${area.scope.id}`} {...area} />
       ) : (
         <Alert>Chưa xác nhận quyền quản trị vai trò.</Alert>
       )}
-    </div>
+    </ManagementWorkspace>
   );
 }
 
@@ -149,7 +173,8 @@ function RolesTable({
         </div>
       ) : (
         <Alert>
-          Các vai trò hệ thống thuộc quyền sở hữu của nền tảng BizConnect, được thiết lập sẵn và không được chỉnh sửa trực tiếp.
+          Các vai trò hệ thống thuộc quyền sở hữu của nền tảng BizConnect, được thiết lập sẵn và
+          không được chỉnh sửa trực tiếp.
         </Alert>
       )}
       {canCreate ? (
@@ -164,7 +189,9 @@ function RolesTable({
         <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-title font-semibold text-fg">Danh sách vai trò</h2>
-            <span className="text-xs text-fg-muted font-medium">Tổng số: {resource.data.total}</span>
+            <span className="text-xs text-fg-muted font-medium">
+              Tổng số: {resource.data.total}
+            </span>
           </div>
 
           {!items.length ? (
@@ -195,7 +222,10 @@ function RolesTable({
                             <Icon name="shield" className="h-4 w-4" />
                           </div>
                           <div>
-                            <Link to={`${base}/roles/${r.roleId}`} className="font-semibold text-fg hover:text-primary transition-colors">
+                            <Link
+                              to={`${base}/roles/${r.roleId}`}
+                              className="font-semibold text-fg hover:text-primary transition-colors"
+                            >
                               {r.name}
                             </Link>
                             <p className="font-mono text-xs text-fg-muted">{r.roleId}</p>
@@ -272,31 +302,58 @@ function RoleDetail({
   const r = belongsToArea ? candidate : undefined;
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      {/* Navigation Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-fg-muted">
-        <Link
-          className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-          to={`${area.base}/roles`}
-        >
-          <Icon name="arrowLeft" className="h-4 w-4" />
-          <span>Danh sách vai trò</span>
-        </Link>
-        <span>/</span>
-        <span className="text-fg font-medium truncate max-w-md">{r?.name ?? 'Chi tiết vai trò'}</span>
-      </div>
-
-      <PageHeader
-        title={r?.name ?? 'Chi tiết vai trò'}
-        description={r ? (r.roleType === 'SYSTEM' ? 'Vai trò cấp hệ thống được cấu hình sẵn.' : 'Vai trò tùy chỉnh của hiệp hội.') : 'Đang tải thông tin...'}
-        meta={r ? roleStatus(r.status) : undefined}
-      />
-
-      <ResourceStatus {...resource} errorMessage={governanceError} />
-      {candidate && !belongsToArea ? (
-        <Alert tone="danger">Vai trò không thuộc khu vực quản trị hiện tại.</Alert>
-      ) : null}
-
+    <ManagementWorkspace
+      category="Chi tiết vai trò"
+      icon="shield"
+      back={
+        <>
+          <div className="flex items-center gap-2 text-sm text-fg-muted">
+            <Link
+              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
+              to={`${area.base}/roles`}
+            >
+              <Icon name="arrowLeft" className="h-4 w-4" />
+              <span>Danh sách vai trò</span>
+            </Link>
+            <span>/</span>
+            <span className="text-fg font-medium truncate max-w-md">
+              {r?.name ?? 'Chi tiết vai trò'}
+            </span>
+          </div>
+        </>
+      }
+      header={
+        <>
+          <PageHeader
+            title={r?.name ?? 'Chi tiết vai trò'}
+            description={
+              r
+                ? r.roleType === 'SYSTEM'
+                  ? 'Vai trò cấp hệ thống được cấu hình sẵn.'
+                  : 'Vai trò tùy chỉnh của hiệp hội.'
+                : 'Đang tải thông tin...'
+            }
+            meta={r ? roleStatus(r.status) : undefined}
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ResourceStatus {...resource} errorMessage={governanceError} />
+          {candidate && !belongsToArea ? (
+            <Alert tone="danger">Vai trò không thuộc khu vực quản trị hiện tại.</Alert>
+          ) : null}
+        </>
+      }
+      aside={
+        <>
+          <ManagementGuide title="Đối chiếu quyền">
+            Kiểm tra mô tả và danh sách quyền để hiểu phạm vi sử dụng của vai trò. Vai trò hệ thống
+            được quản lý sẵn.
+          </ManagementGuide>
+        </>
+      }
+    >
       {r ? (
         <div className="space-y-6">
           <Panel title="Thông tin vai trò">
@@ -325,7 +382,7 @@ function RoleDetail({
           )}
         </div>
       ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }
 function RoleEditor({

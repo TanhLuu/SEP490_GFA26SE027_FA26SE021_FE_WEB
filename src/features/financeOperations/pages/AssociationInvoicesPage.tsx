@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { BILLING_API } from '@/features/payment/model/paymentExperience';
@@ -72,34 +73,49 @@ export function AssociationInvoicesPage() {
     },
   ];
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5">
-      <Link to={backTo} className={buttonClassName('outline')}>
-        ← Quay lại báo cáo hiệp hội
-      </Link>
-      <PageHeader
-        title="Hóa đơn đã thanh toán"
-        description="Các khoản doanh nghiệp đã thanh toán cho hiệp hội trong kỳ đã chọn."
-        breadcrumbs={[
-          { label: 'Khoản thu hiệp hội', to: backTo },
-          { label: 'Hóa đơn đã thanh toán' },
-        ]}
-        actions={
-          <Button variant="outline" disabled={invoices.loading} onClick={invoices.reload}>
-            Tải lại hóa đơn
-          </Button>
-        }
-      />
-      <Panel title="Thông tin khoản thu">
-        {validTenant ? (
-          <p className="text-title font-semibold">
-            <EntityName kind="tenant" id={tenantId} />
-          </p>
-        ) : null}
-        <p className="text-body text-fg-secondary">
-          Kỳ thanh toán: {fromDate} – {toDate} (giờ Việt Nam)
-        </p>
-        {invoices.data ? <p>{Number(invoices.data.total)} hóa đơn đã thanh toán.</p> : null}
-      </Panel>
+    <ManagementWorkspace
+      category="Khoản thu của hiệp hội"
+      icon="payments"
+      back={
+        <>
+          <Link to={backTo} className={buttonClassName('outline')}>
+            ← Quay lại báo cáo hiệp hội
+          </Link>
+        </>
+      }
+      header={
+        <>
+          <PageHeader
+            title="Hóa đơn đã thanh toán"
+            description="Các khoản doanh nghiệp đã thanh toán cho hiệp hội trong kỳ đã chọn."
+            breadcrumbs={[
+              { label: 'Khoản thu hiệp hội', to: backTo },
+              { label: 'Hóa đơn đã thanh toán' },
+            ]}
+            actions={
+              <Button variant="outline" disabled={invoices.loading} onClick={invoices.reload}>
+                Tải lại hóa đơn
+              </Button>
+            }
+          />
+        </>
+      }
+      aside={
+        <>
+          <Panel title="Thông tin khoản thu">
+            {validTenant ? (
+              <p className="text-title font-semibold">
+                <EntityName kind="tenant" id={tenantId} />
+              </p>
+            ) : null}
+            <p className="text-body text-fg-secondary">
+              Kỳ thanh toán: {fromDate} – {toDate} (giờ Việt Nam)
+            </p>
+            {invoices.data ? <p>{Number(invoices.data.total)} hóa đơn đã thanh toán.</p> : null}
+          </Panel>
+        </>
+      }
+    >
       {!validTenant || !valid ? (
         <Alert tone="warning">
           Đường dẫn hiệp hội hoặc khoảng ngày không hợp lệ. Quay lại báo cáo để chọn lại.
@@ -133,6 +149,6 @@ export function AssociationInvoicesPage() {
           />
         </Panel>
       )}
-    </div>
+    </ManagementWorkspace>
   );
 }

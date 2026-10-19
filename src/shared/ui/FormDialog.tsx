@@ -8,8 +8,12 @@ export interface FormDialogProps {
   description?: ReactNode;
   /** The form itself, including its own submit/cancel buttons. */
   children: ReactNode;
+  /** Optional actions that stay visible below a long read-only body. */
+  footer?: ReactNode;
   /** While true the dialog cannot be dismissed (a request is in flight). */
   busy?: boolean;
+  /** Long creation forms can keep the draft open when the backdrop is clicked. */
+  dismissOnBackdrop?: boolean;
   /** Width size of the modal. Defaults to 'lg' (max-w-2xl). */
   size?: 'sm' | 'md' | 'lg' | 'xl';
   onClose: () => void;
@@ -27,11 +31,14 @@ export function FormDialog({
   title,
   description,
   children,
+  footer,
   busy = false,
+  dismissOnBackdrop = true,
   size = 'lg',
   onClose,
 }: FormDialogProps) {
   const titleId = useId();
+  const descriptionId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const busyRef = useRef(busy);
@@ -85,7 +92,7 @@ export function FormDialog({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
       onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
+        if (event.target === event.currentTarget && !busy && dismissOnBackdrop) onClose();
       }}
     >
       <div
@@ -93,6 +100,7 @@ export function FormDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         className={`flex max-h-[calc(100dvh-2rem)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 px-6 py-4 bg-slate-50/50">
@@ -101,7 +109,7 @@ export function FormDialog({
               {title}
             </h2>
             {description ? (
-              <div className="mt-1 text-xs text-slate-500 leading-relaxed">
+              <div id={descriptionId} className="mt-1 text-xs text-slate-500 leading-relaxed">
                 {(() => {
                   if (typeof description === 'string' && description.length > 80) {
                     const firstDot = description.indexOf('. ');
@@ -114,7 +122,9 @@ export function FormDialog({
                           <details className="group rounded-lg border border-slate-200/70 bg-white/80 p-2 text-xs text-slate-500 transition-colors">
                             <summary className="cursor-pointer font-semibold text-slate-600 hover:text-blue-600 flex items-center justify-between select-none">
                               <span>Xem hướng dẫn chi tiết</span>
-                              <span className="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                              <span className="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">
+                                ▼
+                              </span>
                             </summary>
                             <p className="mt-1.5 pt-1.5 border-t border-slate-100 leading-relaxed text-slate-600">
                               {rest}
@@ -139,7 +149,12 @@ export function FormDialog({
             <Icon name="close" className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">{children}</div>
+        <div className="management-form-dialog-body overflow-y-auto px-6 py-5 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          {children}
+        </div>
+        {footer ? (
+          <div className="shrink-0 border-t border-border bg-surface px-6 py-4">{footer}</div>
+        ) : null}
       </div>
     </div>,
     document.body,

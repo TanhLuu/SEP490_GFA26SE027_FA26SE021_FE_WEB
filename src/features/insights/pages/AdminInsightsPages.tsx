@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
@@ -38,31 +39,69 @@ export function AdminInsightsPage() {
 
   const readPermission = INSIGHTS_PERMISSIONS.report;
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Thống kê nền tảng"
-        description="Tổng quan hiệp hội và hoạt động trên BizConnect."
-        breadcrumbs={[{ label: 'Thống kê nền tảng' }]}
-        actions={
-          <>
-            <Link className={buttonClassName('outline')} to={adminInsightsPaths.engagement}>
-              Cấu hình điểm hoạt động
-            </Link>
-            {allows(INSIGHTS_PERMISSIONS.audit) ? (
-              <Link className={buttonClassName('outline')} to={adminInsightsPaths.audit}>
-                Nhật ký hoạt động
-              </Link>
-            ) : null}
-          </>
-        }
-      />
-      <ReportFilterBar
-        selectedCode={code}
-        onSelectCode={setCode}
-        from={range.from}
-        to={range.to}
-        onApplyPeriod={apply}
-      />
+    <ManagementWorkspace
+      category="Phân tích nền tảng"
+      icon="compass"
+      header={
+        <>
+          <PageHeader
+            title="Thống kê nền tảng"
+            description="Tổng quan hiệp hội và hoạt động trên BizConnect."
+            breadcrumbs={[{ label: 'Thống kê nền tảng' }]}
+            actions={
+              <>
+                <Link className={buttonClassName('outline')} to={adminInsightsPaths.engagement}>
+                  Cấu hình điểm hoạt động
+                </Link>
+                {allows(INSIGHTS_PERMISSIONS.audit) ? (
+                  <Link className={buttonClassName('outline')} to={adminInsightsPaths.audit}>
+                    Nhật ký hoạt động
+                  </Link>
+                ) : null}
+              </>
+            }
+          />
+        </>
+      }
+      toolbar={
+        <>
+          <ReportFilterBar
+            selectedCode={code}
+            onSelectCode={setCode}
+            from={range.from}
+            to={range.to}
+            onApplyPeriod={apply}
+          />
+        </>
+      }
+      aside={
+        <>
+          {allows(INSIGHTS_PERMISSIONS.export) && allows(readPermission) ? (
+            <Panel
+              title="Tải báo cáo"
+              description="Xuất số liệu của báo cáo và khoảng ngày đã chọn."
+            >
+              <ReportExportPanel
+                key={code}
+                scope={ADMIN_SCOPE}
+                reportCode={code}
+                period={period}
+                label="Xuất báo cáo"
+                disabled={currentExportState !== 'ready'}
+                note={
+                  currentExportState === 'empty'
+                    ? 'Chưa có số liệu để xuất. Chọn khoảng ngày khác hoặc tải lại.'
+                    : currentExportState === 'error'
+                      ? 'Chưa tải được số liệu. Tải lại trước khi xuất.'
+                      : undefined
+                }
+              />
+            </Panel>
+          ) : null}
+        </>
+      }
+      toolbarLabel="Báo cáo & khoảng thời gian"
+    >
       {allows(readPermission) ? (
         <AdminReportDashboard
           key={reportKey}
@@ -78,26 +117,7 @@ export function AdminInsightsPage() {
           description="Liên hệ người quản lý để được cấp quyền xem báo cáo nền tảng."
         />
       )}
-      {allows(INSIGHTS_PERMISSIONS.export) && allows(readPermission) ? (
-        <Panel title="Tải báo cáo" description="Xuất số liệu của báo cáo và khoảng ngày đã chọn.">
-          <ReportExportPanel
-            key={code}
-            scope={ADMIN_SCOPE}
-            reportCode={code}
-            period={period}
-            label="Xuất báo cáo"
-            disabled={currentExportState !== 'ready'}
-            note={
-              currentExportState === 'empty'
-                ? 'Chưa có số liệu để xuất. Chọn khoảng ngày khác hoặc tải lại.'
-                : currentExportState === 'error'
-                  ? 'Chưa tải được số liệu. Tải lại trước khi xuất.'
-                  : undefined
-            }
-          />
-        </Panel>
-      ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }
 
@@ -105,20 +125,27 @@ export function AdminInsightsPage() {
 export function AdminAuditPage() {
   const allows = usePermissions();
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Nhật ký hoạt động"
-        description="Theo dõi người thực hiện, thời điểm và kết quả hoạt động."
-        breadcrumbs={[
-          { label: 'Thống kê nền tảng', to: adminInsightsPaths.home },
-          { label: 'Nhật ký hoạt động' },
-        ]}
-        actions={
-          <Link className={buttonClassName('outline')} to={adminInsightsPaths.home}>
-            Thống kê nền tảng
-          </Link>
-        }
-      />
+    <ManagementWorkspace
+      category="Tra cứu hoạt động"
+      icon="compass"
+      header={
+        <>
+          <PageHeader
+            title="Nhật ký hoạt động"
+            description="Theo dõi người thực hiện, thời điểm và kết quả hoạt động."
+            breadcrumbs={[
+              { label: 'Thống kê nền tảng', to: adminInsightsPaths.home },
+              { label: 'Nhật ký hoạt động' },
+            ]}
+            actions={
+              <Link className={buttonClassName('outline')} to={adminInsightsPaths.home}>
+                Thống kê nền tảng
+              </Link>
+            }
+          />
+        </>
+      }
+    >
       {allows(INSIGHTS_PERMISSIONS.audit) ? (
         <AuditView scope={ADMIN_SCOPE} canExport={allows(INSIGHTS_PERMISSIONS.export)} />
       ) : (
@@ -129,6 +156,6 @@ export function AdminAuditPage() {
           description="Liên hệ người quản lý để được cấp quyền xem nhật ký nền tảng."
         />
       )}
-    </div>
+    </ManagementWorkspace>
   );
 }

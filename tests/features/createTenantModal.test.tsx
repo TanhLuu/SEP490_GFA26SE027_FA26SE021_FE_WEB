@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -28,7 +29,62 @@ function modal(open: boolean) {
   );
 }
 
+function CreateFromList({ revision = 0 }: { revision?: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <MemoryRouter>
+      <span>Danh sách {revision}</span>
+      <button type="button" onClick={() => setOpen(true)}>
+        Tạo hiệp hội mới
+      </button>
+      <CreateTenantModal open={open} onClose={() => setOpen(false)} />
+    </MemoryRouter>
+  );
+}
+
 describe('CreateTenantModal request lifecycle', () => {
+  it('focuses the form on first opening and keeps typing focus through list rerenders', async () => {
+    const user = userEvent.setup();
+    const view = render(<CreateFromList />);
+    await user.click(screen.getByRole('button', { name: 'Tạo hiệp hội mới' }));
+    const field = screen.getByLabelText(/^Tên hiệp hội/);
+    expect(field).toHaveFocus();
+    await user.type(field, 'Hiệp hội');
+    view.rerender(<CreateFromList revision={1} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(field).toHaveFocus();
+    await user.keyboard(' Doanh nghiệp');
+    expect(field).toHaveValue('Hiệp hội Doanh nghiệp');
+    await user.click(screen.getByRole('button', { name: 'Đóng' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tạo hiệp hội mới' })).toHaveFocus();
+  });
+
+  it('retains the draft on backdrop clicks, traps Tab and still allows explicit dismissal', async () => {
+    const api = vi.spyOn(platformApi, 'createManagedTenant');
+    const user = userEvent.setup();
+    render(<CreateFromList />);
+    await user.click(screen.getByRole('button', { name: 'Tạo hiệp hội mới' }));
+    const dialog = screen.getByRole('dialog');
+    const field = screen.getByLabelText(/^Tên hiệp hội/);
+    await user.type(field, 'Hiệp hội đang nhập');
+    const backdrop = dialog.parentElement;
+    if (!backdrop) throw new Error('Dialog backdrop is missing.');
+    await user.click(backdrop);
+    expect(dialog).toBeInTheDocument();
+    expect(field).toHaveValue('Hiệp hội đang nhập');
+    const close = screen.getByRole('button', { name: 'Đóng' });
+    close.focus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Tạo hiệp hội' })).toHaveFocus();
+    await user.tab();
+    expect(close).toHaveFocus();
+    expect(api).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tạo hiệp hội mới' })).toHaveFocus();
+  });
+
   it('preserves input and idempotency key on failure/rerender, then resets for a new opening', async () => {
     const api = vi
       .spyOn(platformApi, 'createManagedTenant')

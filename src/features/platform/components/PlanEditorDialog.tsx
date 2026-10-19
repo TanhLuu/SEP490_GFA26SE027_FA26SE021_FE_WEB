@@ -1,3 +1,4 @@
+import { ManagementFormSection } from '@/shared/ui/ManagementWorkspace';
 import { isSupportedPaymentAmount } from '@/features/payment/model/paymentAttempt';
 import { useCallback, useMemo, useState } from 'react';
 import { aiApi, aiError } from '@/features/aiAdmin/model/contracts';
@@ -234,61 +235,69 @@ export function PlanEditorDialog({
           cấu hình mới, các mã này sẽ không được chọn.
         </Alert>
       ) : null}
-      <TextField
-        label="Tên gói"
-        required
-        value={form.name}
-        onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-        error={errors.name}
-      />
-      <TextAreaField
-        label="Mô tả"
-        value={form.description}
-        onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-      />
-      <TextField
-        label="Giá của một chu kỳ"
-        type="number"
-        min={0}
-        step="any"
-        required
-        value={form.price}
-        hint="Giá cho toàn bộ chu kỳ đã chọn; số nguyên từ 1.000 đến 50.000.000 đồng."
-        onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
-        error={errors.price}
-      />
-      <SelectField
-        label="Chu kỳ sử dụng"
-        disabled={Boolean(baseline)}
-        options={catalog.billingPeriods.map((p) => ({ value: p.code, label: p.name }))}
-        value={form.period}
-        onChange={(e) => setForm((prev) => ({ ...prev, period: e.target.value as BillingPeriod }))}
-      />
-      {baseline ? (
-        <p className="text-caption text-fg-secondary">
-          Chu kỳ của gói đã cố định. Muốn dùng chu kỳ khác, hãy tạo gói mới.
-        </p>
-      ) : null}
-      <TextField
-        label="Áp dụng từ"
-        type="datetime-local"
-        value={form.from}
-        hint={
-          baseline
-            ? `Cấu hình hiện tại bắt đầu ${new Date(baseline.effectiveFrom).toLocaleString('vi-VN')}. Để trống: thay đổi áp dụng khi lưu; chỉ sửa tên/trạng thái sẽ giữ ngày cũ.`
-            : 'Để trống: bắt đầu nhận đăng ký khi lưu.'
-        }
-        onChange={(e) => setForm((prev) => ({ ...prev, from: e.target.value }))}
-        error={errors.from}
-      />
-      <TextField
-        label="Ngừng bán cấu hình từ"
-        type="datetime-local"
-        value={form.to}
-        hint="Không bắt buộc. Đây là ngày ngừng đăng ký cấu hình này; thời gian sử dụng của hiệp hội tính theo chu kỳ đã mua."
-        onChange={(e) => setForm((prev) => ({ ...prev, to: e.target.value }))}
-        error={errors.to}
-      />
+      <ManagementFormSection title="Thông tin gói">
+        <TextField
+          label="Tên gói"
+          required
+          value={form.name}
+          onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+          error={errors.name}
+        />
+        <TextAreaField
+          label="Mô tả"
+          value={form.description}
+          onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+        />
+      </ManagementFormSection>
+      <ManagementFormSection title="Giá & chu kỳ">
+        <TextField
+          label="Giá của một chu kỳ"
+          type="number"
+          min={0}
+          step="any"
+          required
+          value={form.price}
+          hint="Giá cho toàn bộ chu kỳ đã chọn; số nguyên từ 1.000 đến 50.000.000 đồng."
+          onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
+          error={errors.price}
+        />
+        <SelectField
+          label="Chu kỳ sử dụng"
+          disabled={Boolean(baseline)}
+          options={catalog.billingPeriods.map((p) => ({ value: p.code, label: p.name }))}
+          value={form.period}
+          onChange={(e) =>
+            setForm((prev) => ({ ...prev, period: e.target.value as BillingPeriod }))
+          }
+        />
+        {baseline ? (
+          <p className="text-caption text-fg-secondary">
+            Chu kỳ của gói đã cố định. Muốn dùng chu kỳ khác, hãy tạo gói mới.
+          </p>
+        ) : null}
+      </ManagementFormSection>
+      <ManagementFormSection title="Thời gian nhận đăng ký">
+        <TextField
+          label="Áp dụng từ"
+          type="datetime-local"
+          value={form.from}
+          hint={
+            baseline
+              ? `Cấu hình hiện tại bắt đầu ${new Date(baseline.effectiveFrom).toLocaleString('vi-VN')}. Để trống: thay đổi áp dụng khi lưu; chỉ sửa tên/trạng thái sẽ giữ ngày cũ.`
+              : 'Để trống: bắt đầu nhận đăng ký khi lưu.'
+          }
+          onChange={(e) => setForm((prev) => ({ ...prev, from: e.target.value }))}
+          error={errors.from}
+        />
+        <TextField
+          label="Ngừng bán cấu hình từ"
+          type="datetime-local"
+          value={form.to}
+          hint="Không bắt buộc. Đây là ngày ngừng đăng ký cấu hình này; thời gian sử dụng của hiệp hội tính theo chu kỳ đã mua."
+          onChange={(e) => setForm((prev) => ({ ...prev, to: e.target.value }))}
+          error={errors.to}
+        />
+      </ManagementFormSection>
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-body font-semibold">Tính năng và hạn mức của gói</legend>
         <p className="text-caption text-fg-secondary">
@@ -445,15 +454,19 @@ export function PlanEditorDialog({
           ) : null}
         </fieldset>
       ) : null}
-      <SelectField
-        label="Trạng thái gói"
-        options={[
-          { value: 'ACTIVE', label: 'Đang bán' },
-          { value: 'INACTIVE', label: 'Ngừng bán' },
-        ]}
-        value={form.status}
-        onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value as CatalogStatus }))}
-      />
+      <ManagementFormSection title="Trạng thái kinh doanh">
+        <SelectField
+          label="Trạng thái gói"
+          options={[
+            { value: 'ACTIVE', label: 'Đang bán' },
+            { value: 'INACTIVE', label: 'Ngừng bán' },
+          ]}
+          value={form.status}
+          onChange={(e) =>
+            setForm((prev) => ({ ...prev, status: e.target.value as CatalogStatus }))
+          }
+        />
+      </ManagementFormSection>
     </ConfirmDialog>
   );
 }
