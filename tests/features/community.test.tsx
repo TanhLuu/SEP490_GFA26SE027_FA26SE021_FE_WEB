@@ -558,36 +558,43 @@ describe('Business Owner participation', () => {
     expect(screen.getByText('Doanh nghiệp đã bỏ phiếu')).toBeInTheDocument();
   });
 
-  it('registers for a paid members-only event and shows the factual pending-payment state', async () => {
-    server.on(`GET ${ce(`/events/${id}`)}`, () => ({
-      status: 200,
-      body: eventDto({ status: 'OPEN', paymentRequired: true }),
-    }));
-    server.on(`GET ${ce(`/events/${id}/registrations/me`)}`, () => problem(404, 'NOT_FOUND'));
-    server.on(`POST ${ce(`/events/${id}/registrations`)}`, () => ({
-      status: 200,
-      body: {
-        registrationId: option1,
-        eventId: id,
-        accountId: id,
-        companyId: company,
-        membershipId: id,
-        status: 'PENDING_PAYMENT',
-        registeredAt: new Date().toISOString(),
-        cancelledAt: null,
-        billingInvoiceId: null,
-        version: 1,
-      },
-    }));
-    const { user } = open(`/business/community/events/${id}`, owner);
-    expect(await screen.findByText('Doanh nghiệp chưa đăng ký sự kiện này.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Đăng ký tham gia' }));
-    expect(await screen.findAllByText('Chờ thanh toán')).not.toHaveLength(0);
-    expect(screen.queryByText('Đã xác nhận')).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Hiển thị mã QR điểm danh' }),
-    ).not.toBeInTheDocument();
-  });
+  it.each([null, option2])(
+    'registers a paid event and uses the returned invoice immediately (%s)',
+    async (invoiceId) => {
+      server.on(`GET ${ce(`/events/${id}`)}`, () => ({
+        status: 200,
+        body: eventDto({ status: 'OPEN', paymentRequired: true }),
+      }));
+      server.on(`GET ${ce(`/events/${id}/registrations/me`)}`, () => problem(404, 'NOT_FOUND'));
+      server.on(`POST ${ce(`/events/${id}/registrations`)}`, () => ({
+        status: 200,
+        body: {
+          registrationId: option1,
+          eventId: id,
+          accountId: id,
+          companyId: company,
+          membershipId: id,
+          status: 'PENDING_PAYMENT',
+          registeredAt: new Date().toISOString(),
+          cancelledAt: null,
+          billingInvoiceId: invoiceId,
+          version: 1,
+        },
+      }));
+      const { user } = open(`/business/community/events/${id}`, owner);
+      expect(await screen.findByText('Doanh nghiệp chưa đăng ký sự kiện này.')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Đăng ký tham gia' }));
+      expect(await screen.findAllByText('Chờ thanh toán')).not.toHaveLength(0);
+      expect(screen.queryByText('Đã xác nhận')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Hiển thị mã QR điểm danh' }),
+      ).not.toBeInTheDocument();
+      if (invoiceId) {
+        expect(await screen.findByRole('button', { name: 'Thanh toán phí tham dự' })).toBeEnabled();
+        expect(server.callsTo(`GET ${ce(`/events/${id}/registrations/me`)}`)).toHaveLength(1);
+      }
+    },
+  );
 
   it('shows venue scanning instructions and refreshes own attendance without issuing personal QR', async () => {
     server.on(`GET ${ce(`/events/${id}`)}`, () => ({
