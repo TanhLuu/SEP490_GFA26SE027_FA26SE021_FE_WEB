@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { HUBS, useHubEvent } from '@/core/realtime';
@@ -72,37 +73,48 @@ export function NotificationsPage() {
 
   const data = inbox.data;
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Thông báo"
-        description="Thông báo về hội viên, gia hạn và sự kiện. Thông báo mới hiển thị ngay khi có kết nối realtime."
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              aria-pressed={unreadOnly}
-              onClick={() => {
-                setUnreadOnly((value) => !value);
-                setPage(1);
-              }}
-            >
-              {unreadOnly ? 'Hiện tất cả' : 'Chỉ chưa đọc'}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={busy || !data || data.unreadCount === 0}
-              onClick={() => void markAllRead()}
-            >
-              Đánh dấu tất cả đã đọc
-            </Button>
-          </div>
-        }
-      />
-      {actionFailed ? (
-        <p role="alert" className="text-body text-danger">
-          Không cập nhật được trạng thái đã đọc. Vui lòng thử lại.
-        </p>
-      ) : null}
+    <ManagementWorkspace
+      category="Hộp thư của tôi"
+      icon="bell"
+      header={
+        <>
+          <PageHeader
+            title="Thông báo"
+            description="Thông báo về hội viên, gia hạn và sự kiện. Thông báo mới hiển thị ngay khi có kết nối realtime."
+            actions={
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  aria-pressed={unreadOnly}
+                  onClick={() => {
+                    setUnreadOnly((value) => !value);
+                    setPage(1);
+                  }}
+                >
+                  {unreadOnly ? 'Hiện tất cả' : 'Chỉ chưa đọc'}
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={busy || !data || data.unreadCount === 0}
+                  onClick={() => void markAllRead()}
+                >
+                  Đánh dấu tất cả đã đọc
+                </Button>
+              </div>
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          {actionFailed ? (
+            <p role="alert" className="text-body text-danger">
+              Không cập nhật được trạng thái đã đọc. Vui lòng thử lại.
+            </p>
+          ) : null}
+        </>
+      }
+    >
       <Panel>
         {inbox.status === 'error' && !data ? (
           <ErrorBlock error={inbox.error} onRetry={reload} />
@@ -136,7 +148,7 @@ export function NotificationsPage() {
           onPageChange={setPage}
         />
       ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }
 

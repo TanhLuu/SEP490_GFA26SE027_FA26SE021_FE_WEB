@@ -1,3 +1,4 @@
+import { ManagementWorkspace, ManagementSection } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { platformApi } from '@/features/platform/api/platformApi';
@@ -147,89 +148,101 @@ export function AiStatisticsPage() {
   const tenantItems = tenants.data?.items ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <PageHeader
-        title="Thống kê sử dụng AI"
-        description="Theo dõi số yêu cầu, mô hình và token đã sử dụng."
-        actions={
-          <Button
-            variant="outline"
-            disabled={statistics.status === 'loading' || tenants.status === 'loading'}
-            onClick={() => {
-              statistics.reload();
-              tenants.reload();
-            }}
-          >
-            <span className="flex items-center gap-1.5">
-              <Icon name="refresh" className="h-4 w-4" />
-              <span>Tải lại dữ liệu</span>
-            </span>
-          </Button>
-        }
-      />
+    <ManagementWorkspace
+      category="Theo dõi sử dụng AI"
+      icon="ai"
+      header={
+        <>
+          <PageHeader
+            title="Thống kê sử dụng AI"
+            description="Theo dõi số yêu cầu, mô hình và token đã sử dụng."
+            actions={
+              <Button
+                variant="outline"
+                disabled={statistics.status === 'loading' || tenants.status === 'loading'}
+                onClick={() => {
+                  statistics.reload();
+                  tenants.reload();
+                }}
+              >
+                <span className="flex items-center gap-1.5">
+                  <Icon name="refresh" className="h-4 w-4" />
+                  <span>Tải lại dữ liệu</span>
+                </span>
+              </Button>
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ResourceStatus {...statistics} errorMessage={aiError} />
+          <ResourceStatus {...tenants} errorMessage={aiError} />
+        </>
+      }
+      summary={
+        <>
+          {stats ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
+                <div className="flex items-center justify-between text-fg-muted">
+                  <span className="text-caption font-medium">Token đã tính vào hạn mức</span>
+                  <Icon name="compass" className="h-4 w-4 text-primary" />
+                </div>
+                <div className="mt-2 text-2xl font-bold font-mono text-fg">
+                  {formatMoney(stats.accountedTokensAllTime) ?? '0'}
+                </div>
+                <div className="mt-1 text-caption text-fg-muted">Toàn bộ lịch sử nền tảng</div>
+              </div>
 
-      <Alert tone="info">
-        <strong>Lưu ý:</strong> Mô hình và hạn mức token của hiệp hội được cấp theo gói dịch vụ.
-        Trang này chỉ hiển thị số liệu sử dụng.
-      </Alert>
+              <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
+                <div className="flex items-center justify-between text-fg-muted">
+                  <span className="text-caption font-medium">Tổng số yêu cầu</span>
+                  <Icon name="ai" className="h-4 w-4 text-blue-600" />
+                </div>
+                <div className="mt-2 text-2xl font-bold font-mono text-fg">
+                  {formatMoney(totalRequests) ?? '0'}
+                </div>
+                <div className="mt-1 text-caption text-fg-muted">Tính theo lượt xử lý AI</div>
+              </div>
 
-      <ResourceStatus {...statistics} errorMessage={aiError} />
+              <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
+                <div className="flex items-center justify-between text-fg-muted">
+                  <span className="text-caption font-medium">Tỷ lệ thành công</span>
+                  <Icon name="check" className="h-4 w-4 text-emerald-600" />
+                </div>
+                <div className="mt-2 text-2xl font-bold font-mono text-emerald-600">
+                  {totalRequests > 0 ? `${overallSuccessRate}%` : '—'}
+                </div>
+                <div className="mt-1 text-caption text-fg-muted">
+                  {formatMoney(totalSucceeded)} lượt thành công
+                </div>
+              </div>
 
-      {/* KPI Cards */}
-      {stats ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
-            <div className="flex items-center justify-between text-fg-muted">
-              <span className="text-caption font-medium">Token đã tính vào hạn mức</span>
-              <Icon name="compass" className="h-4 w-4 text-primary" />
+              <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
+                <div className="flex items-center justify-between text-fg-muted">
+                  <span className="text-caption font-medium">Mô hình có lịch sử sử dụng</span>
+                  <Icon name="platform" className="h-4 w-4 text-purple-600" />
+                </div>
+                <div className="mt-2 text-2xl font-bold font-mono text-fg">
+                  {stats.models.length}
+                </div>
+                <div className="mt-1 text-caption text-fg-muted">Mô hình đã có yêu cầu xử lý</div>
+              </div>
             </div>
-            <div className="mt-2 text-2xl font-bold font-mono text-fg">
-              {formatMoney(stats.accountedTokensAllTime) ?? '0'}
-            </div>
-            <div className="mt-1 text-caption text-fg-muted">Toàn bộ lịch sử nền tảng</div>
-          </div>
-
-          <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
-            <div className="flex items-center justify-between text-fg-muted">
-              <span className="text-caption font-medium">Tổng số yêu cầu</span>
-              <Icon name="ai" className="h-4 w-4 text-blue-600" />
-            </div>
-            <div className="mt-2 text-2xl font-bold font-mono text-fg">
-              {formatMoney(totalRequests) ?? '0'}
-            </div>
-            <div className="mt-1 text-caption text-fg-muted">Tính theo lượt xử lý AI</div>
-          </div>
-
-          <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
-            <div className="flex items-center justify-between text-fg-muted">
-              <span className="text-caption font-medium">Tỷ lệ thành công</span>
-              <Icon name="check" className="h-4 w-4 text-emerald-600" />
-            </div>
-            <div className="mt-2 text-2xl font-bold font-mono text-emerald-600">
-              {totalRequests > 0 ? `${overallSuccessRate}%` : '—'}
-            </div>
-            <div className="mt-1 text-caption text-fg-muted">
-              {formatMoney(totalSucceeded)} lượt thành công
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
-            <div className="flex items-center justify-between text-fg-muted">
-              <span className="text-caption font-medium">Mô hình có lịch sử sử dụng</span>
-              <Icon name="platform" className="h-4 w-4 text-purple-600" />
-            </div>
-            <div className="mt-2 text-2xl font-bold font-mono text-fg">{stats.models.length}</div>
-            <div className="mt-1 text-caption text-fg-muted">Mô hình đã có yêu cầu xử lý</div>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Model Statistics Panel */}
+          ) : null}
+        </>
+      }
+      aside={
+        <>
+          <Alert tone="info">
+            <strong>Lưu ý:</strong> Mô hình và hạn mức token của hiệp hội được cấp theo gói dịch vụ.
+            Trang này chỉ hiển thị số liệu sử dụng.
+          </Alert>
+        </>
+      }
+    >
       {stats ? <ModelStatistics data={stats} /> : null}
-
-      {/* Tenants Token Usage Panel */}
-      <ResourceStatus {...tenants} errorMessage={aiError} />
-
       <Panel
         title="Sử dụng AI theo hiệp hội"
         description="Xem mô hình theo gói và hạn mức token của từng hiệp hội."
@@ -319,7 +332,7 @@ export function AiStatisticsPage() {
           </>
         )}
       </Panel>
-    </div>
+    </ManagementWorkspace>
   );
 }
 
@@ -366,201 +379,210 @@ export function AiTenantStatisticsPage() {
   const tenantName = data?.tenantInfo?.legalName ?? `Hiệp hội ${tenantId.slice(0, 8)}…`;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <div className="flex items-center gap-2">
-        <Link
-          to="/admin/ai/statistics"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-secondary hover:text-primary transition-colors"
-        >
-          <Icon name="arrowLeft" className="h-4 w-4" />
-          <span>Quay lại thống kê AI</span>
-        </Link>
-      </div>
-
-      <PageHeader
-        title={`Thống kê AI: ${tenantName}`}
-        description={`Chi tiết chính sách cấp phát model từ gói dịch vụ, hạn mức chu kỳ và lưu lượng sử dụng token của hiệp hội (Mã: ${data?.tenantInfo?.tenantCode ?? tenantId}).`}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={sync.state === 'busy'} onClick={() => void syncNow()}>
-              {sync.state === 'busy' ? 'Đang đồng bộ…' : 'Đồng bộ quyền dùng AI'}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={resource.status === 'loading'}
-              onClick={resource.reload}
-            >
-              <span className="flex items-center gap-1.5">
-                <Icon name="refresh" className="h-4 w-4" />
-                <span>Tải lại</span>
-              </span>
-            </Button>
-          </div>
-        }
-      />
-
-      {sync.state === 'done' ? (
-        <Alert tone="success">
-          Đã đồng bộ quyền dùng AI theo gói hiện tại. Hệ thống cũng tự đồng bộ định kỳ.
-        </Alert>
-      ) : sync.state === 'failed' ? (
-        <Alert tone="danger">{sync.message}</Alert>
-      ) : null}
-
-      <ResourceStatus {...resource} errorMessage={aiError} />
-
-      {data ? (
+    <ManagementWorkspace
+      category="Chi tiết AI theo hiệp hội"
+      icon="ai"
+      back={
         <>
-          {/* Policy Information Panel */}
-          <Panel title="Mô hình theo gói dịch vụ">
-            <div className="space-y-4">
-              <div>
-                <span className="text-caption text-fg-muted font-medium">
-                  Mô hình được sử dụng:
-                </span>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {data.policy.aiModels == null ? (
-                    <Alert tone="warning">
-                      Chưa đồng bộ mô hình từ gói dịch vụ. Hiệp hội chưa thể sử dụng AI.
-                    </Alert>
-                  ) : data.policy.aiModels.length === 0 ? (
-                    <span className="text-body text-fg-secondary italic">
-                      Gói hiện tại không cấp mô hình AI.
-                    </span>
-                  ) : (
-                    data.policy.aiModels.map((m) => (
-                      <div
-                        key={`${m.providerCode}/${m.modelCode}`}
-                        className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-1.5 text-sm font-medium text-primary shadow-xs"
-                      >
-                        <Icon name="ai" className="h-4 w-4 text-primary" />
-                        <span>
-                          <strong>{m.providerCode}</strong> / {m.modelCode}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              <div className="grid gap-4 pt-2 border-t border-border sm:grid-cols-2 text-caption">
-                <div>
-                  <span className="text-fg-muted">Mã phiên bản gói: </span>
-                  <code className="font-mono text-fg font-medium">
-                    {data.policy.sourcePlanVersionId ?? 'Không có'}
-                  </code>
-                </div>
-                <div>
-                  <span className="text-fg-muted">Hiệu lực gói đến: </span>
-                  <span className="text-fg font-medium">
-                    {data.policy.effectiveUntil
-                      ? formatDateTime(data.policy.effectiveUntil)
-                      : 'Vô thời hạn / Theo gói'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </Panel>
-
-          {!data.usage.policyConfigured ? (
-            <Alert tone="warning">
-              Chưa có hạn mức token từ gói dịch vụ được đồng bộ; đây không phải quyền sử dụng không
-              giới hạn.
-            </Alert>
-          ) : null}
-
-          {/* Daily & Monthly Token Budgets Grid */}
-          <div className="grid gap-6 md:grid-cols-2">
-            {(['daily', 'monthly'] as const).map((kind) => {
-              const p = data.usage[kind];
-              const isDaily = kind === 'daily';
-              const budgetVal = p.budget ?? 0;
-              const usedVal = p.usedTokens ?? 0;
-              const percent =
-                !p.unlimited && budgetVal > 0
-                  ? Math.min(100, Math.round((usedVal / budgetVal) * 100))
-                  : 0;
-
-              return (
-                <Panel
-                  key={kind}
-                  title={isDaily ? 'Token trong ngày (UTC)' : 'Token trong tháng (UTC)'}
-                  description={`Chu kỳ: ${formatDateTime(p.periodStart) ?? '—'} đến ${formatDateTime(p.periodEnd) ?? '—'}`}
-                >
-                  <div className="space-y-4">
-                    {/* Visual Meter */}
-                    <div>
-                      <div className="flex items-center justify-between text-sm font-medium">
-                        <span className="text-fg-secondary">Tiêu thụ trong chu kỳ:</span>
-                        <span className="font-mono text-fg font-bold">
-                          {p.unlimited ? (
-                            <span className="text-emerald-600 font-sans">Không giới hạn</span>
-                          ) : (
-                            `${percent}%`
-                          )}
-                        </span>
-                      </div>
-                      {!p.unlimited ? (
-                        <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-subtle">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              percent >= 90
-                                ? 'bg-rose-500'
-                                : percent >= 75
-                                  ? 'bg-amber-500'
-                                  : 'bg-primary'
-                            }`}
-                            style={{ width: `${percent}%` }}
-                          />
-                        </div>
-                      ) : null}
-                    </div>
-
-                    {/* Stats List */}
-                    <div className="grid grid-cols-2 gap-3 pt-2 text-caption">
-                      <div className="rounded-lg bg-subtle/50 p-2.5">
-                        <div className="text-fg-muted">Đã sử dụng</div>
-                        <div className="mt-1 font-mono text-base font-bold text-fg">
-                          {formatMoney(p.usedTokens) ?? '0'}
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-subtle/50 p-2.5">
-                        <div className="text-fg-muted">Hạn mức gói</div>
-                        <div className="mt-1 font-mono text-base font-bold text-fg">
-                          {!data.usage.policyConfigured
-                            ? 'Chưa đồng bộ'
-                            : p.unlimited
-                              ? 'Vô hạn'
-                              : (formatMoney(p.budget) ?? '—')}
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-subtle/50 p-2.5">
-                        <div className="text-fg-muted">Còn lại khả dụng</div>
-                        <div className="mt-1 font-mono text-base font-bold text-emerald-600">
-                          {!data.usage.policyConfigured
-                            ? 'Chưa đồng bộ'
-                            : p.unlimited
-                              ? 'Vô hạn'
-                              : (formatMoney(p.remainingTokens) ?? '—')}
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-subtle/50 p-2.5">
-                        <div className="text-fg-muted">Đang giữ chỗ</div>
-                        <div className="mt-1 font-mono text-base font-bold text-amber-600">
-                          {formatMoney(p.reservedTokens) ?? '0'}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Panel>
-              );
-            })}
+          <div className="flex items-center gap-2">
+            <Link
+              to="/admin/ai/statistics"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-secondary hover:text-primary transition-colors"
+            >
+              <Icon name="arrowLeft" className="h-4 w-4" />
+              <span>Quay lại thống kê AI</span>
+            </Link>
           </div>
-
-          {/* Model Statistics for this Tenant */}
-          <ModelStatistics data={data.usage} />
         </>
+      }
+      header={
+        <>
+          <PageHeader
+            title={`Thống kê AI: ${tenantName}`}
+            description={`Chi tiết chính sách cấp phát model từ gói dịch vụ, hạn mức chu kỳ và lưu lượng sử dụng token của hiệp hội (Mã: ${data?.tenantInfo?.tenantCode ?? tenantId}).`}
+            actions={
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={sync.state === 'busy'} onClick={() => void syncNow()}>
+                  {sync.state === 'busy' ? 'Đang đồng bộ…' : 'Đồng bộ quyền dùng AI'}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={resource.status === 'loading'}
+                  onClick={resource.reload}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Icon name="refresh" className="h-4 w-4" />
+                    <span>Tải lại</span>
+                  </span>
+                </Button>
+              </div>
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          {sync.state === 'done' ? (
+            <Alert tone="success">
+              Đã đồng bộ quyền dùng AI theo gói hiện tại. Hệ thống cũng tự đồng bộ định kỳ.
+            </Alert>
+          ) : sync.state === 'failed' ? (
+            <Alert tone="danger">{sync.message}</Alert>
+          ) : null}
+          <ResourceStatus {...resource} errorMessage={aiError} />
+        </>
+      }
+    >
+      {data ? (
+        <div className="management-content">
+          <ManagementSection title="Quyền sử dụng & hạn mức">
+            <Panel title="Mô hình theo gói dịch vụ">
+              <div className="space-y-4">
+                <div>
+                  <span className="text-caption text-fg-muted font-medium">
+                    Mô hình được sử dụng:
+                  </span>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {data.policy.aiModels == null ? (
+                      <Alert tone="warning">
+                        Chưa đồng bộ mô hình từ gói dịch vụ. Hiệp hội chưa thể sử dụng AI.
+                      </Alert>
+                    ) : data.policy.aiModels.length === 0 ? (
+                      <span className="text-body text-fg-secondary italic">
+                        Gói hiện tại không cấp mô hình AI.
+                      </span>
+                    ) : (
+                      data.policy.aiModels.map((m) => (
+                        <div
+                          key={`${m.providerCode}/${m.modelCode}`}
+                          className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-1.5 text-sm font-medium text-primary shadow-xs"
+                        >
+                          <Icon name="ai" className="h-4 w-4 text-primary" />
+                          <span>
+                            <strong>{m.providerCode}</strong> / {m.modelCode}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid gap-4 pt-2 border-t border-border sm:grid-cols-2 text-caption">
+                  <div>
+                    <span className="text-fg-muted">Mã phiên bản gói: </span>
+                    <code className="font-mono text-fg font-medium">
+                      {data.policy.sourcePlanVersionId ?? 'Không có'}
+                    </code>
+                  </div>
+                  <div>
+                    <span className="text-fg-muted">Hiệu lực gói đến: </span>
+                    <span className="text-fg font-medium">
+                      {data.policy.effectiveUntil
+                        ? formatDateTime(data.policy.effectiveUntil)
+                        : 'Vô thời hạn / Theo gói'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </Panel>
+            {!data.usage.policyConfigured ? (
+              <Alert tone="warning">
+                Chưa có hạn mức token từ gói dịch vụ được đồng bộ; đây không phải quyền sử dụng
+                không giới hạn.
+              </Alert>
+            ) : null}
+            <div className="grid gap-6 md:grid-cols-2">
+              {(['daily', 'monthly'] as const).map((kind) => {
+                const p = data.usage[kind];
+                const isDaily = kind === 'daily';
+                const budgetVal = p.budget ?? 0;
+                const usedVal = p.usedTokens ?? 0;
+                const percent =
+                  !p.unlimited && budgetVal > 0
+                    ? Math.min(100, Math.round((usedVal / budgetVal) * 100))
+                    : 0;
+
+                return (
+                  <Panel
+                    key={kind}
+                    title={isDaily ? 'Token trong ngày (UTC)' : 'Token trong tháng (UTC)'}
+                    description={`Chu kỳ: ${formatDateTime(p.periodStart) ?? '—'} đến ${formatDateTime(p.periodEnd) ?? '—'}`}
+                  >
+                    <div className="space-y-4">
+                      {/* Visual Meter */}
+                      <div>
+                        <div className="flex items-center justify-between text-sm font-medium">
+                          <span className="text-fg-secondary">Tiêu thụ trong chu kỳ:</span>
+                          <span className="font-mono text-fg font-bold">
+                            {p.unlimited ? (
+                              <span className="text-emerald-600 font-sans">Không giới hạn</span>
+                            ) : (
+                              `${percent}%`
+                            )}
+                          </span>
+                        </div>
+                        {!p.unlimited ? (
+                          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-subtle">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                percent >= 90
+                                  ? 'bg-rose-500'
+                                  : percent >= 75
+                                    ? 'bg-amber-500'
+                                    : 'bg-primary'
+                              }`}
+                              style={{ width: `${percent}%` }}
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+
+                      {/* Stats List */}
+                      <div className="grid grid-cols-2 gap-3 pt-2 text-caption">
+                        <div className="rounded-lg bg-subtle/50 p-2.5">
+                          <div className="text-fg-muted">Đã sử dụng</div>
+                          <div className="mt-1 font-mono text-base font-bold text-fg">
+                            {formatMoney(p.usedTokens) ?? '0'}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-subtle/50 p-2.5">
+                          <div className="text-fg-muted">Hạn mức gói</div>
+                          <div className="mt-1 font-mono text-base font-bold text-fg">
+                            {!data.usage.policyConfigured
+                              ? 'Chưa đồng bộ'
+                              : p.unlimited
+                                ? 'Vô hạn'
+                                : (formatMoney(p.budget) ?? '—')}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-subtle/50 p-2.5">
+                          <div className="text-fg-muted">Còn lại khả dụng</div>
+                          <div className="mt-1 font-mono text-base font-bold text-emerald-600">
+                            {!data.usage.policyConfigured
+                              ? 'Chưa đồng bộ'
+                              : p.unlimited
+                                ? 'Vô hạn'
+                                : (formatMoney(p.remainingTokens) ?? '—')}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-subtle/50 p-2.5">
+                          <div className="text-fg-muted">Đang giữ chỗ</div>
+                          <div className="mt-1 font-mono text-base font-bold text-amber-600">
+                            {formatMoney(p.reservedTokens) ?? '0'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </Panel>
+                );
+              })}
+            </div>
+          </ManagementSection>
+          <ManagementSection title="Lưu lượng theo mô hình">
+            <ModelStatistics data={data.usage} />
+          </ManagementSection>
+        </div>
       ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }

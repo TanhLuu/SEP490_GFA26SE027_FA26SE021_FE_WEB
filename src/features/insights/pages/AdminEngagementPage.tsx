@@ -1,8 +1,9 @@
+import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState } from 'react';
 import { ResourceView } from '@/features/community/components/CommunityUi';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, PageHeader, Panel, SelectField, TextField } from '@/shared/ui';
+import { Alert, Button, PageHeader, Panel, FormDialog, SelectField, TextField } from '@/shared/ui';
 import { insightsApi } from '../api/insightsApi';
 import { EngagementPolicyPanel } from '../components/EngagementPolicyPanel';
 import type {
@@ -29,15 +30,30 @@ export function AdminEngagementPage() {
   const config = useAsyncResource(loader);
   const [saved, setSaved] = useState<EngagementPolicy | null>(null);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Cấu hình điểm hoạt động"
-        description="Năm tiêu chí hoạt động và chính sách mặc định. Tình trạng gia hạn được theo dõi riêng."
-        breadcrumbs={[
-          { label: 'Thống kê nền tảng', to: adminInsightsPaths.home },
-          { label: 'Cấu hình điểm hoạt động' },
-        ]}
-      />
+    <ManagementWorkspace
+      category="Chính sách báo cáo"
+      icon="compass"
+      header={
+        <>
+          <PageHeader
+            title="Cấu hình điểm hoạt động"
+            description="Năm tiêu chí hoạt động và chính sách mặc định. Tình trạng gia hạn được theo dõi riêng."
+            breadcrumbs={[
+              { label: 'Thống kê nền tảng', to: adminInsightsPaths.home },
+              { label: 'Cấu hình điểm hoạt động' },
+            ]}
+          />
+        </>
+      }
+      aside={
+        <>
+          <ManagementGuide title="Điểm hoạt động">
+            Đối chiếu các tiêu chí trước khi lưu chính sách mặc định. Tình trạng gia hạn được theo
+            dõi riêng với điểm hoạt động.
+          </ManagementGuide>
+        </>
+      }
+    >
       <ResourceView resource={config} describe={describe}>
         {(data) => (
           <>
@@ -58,7 +74,7 @@ export function AdminEngagementPage() {
           </>
         )}
       </ResourceView>
-    </div>
+    </ManagementWorkspace>
   );
 }
 
@@ -122,43 +138,50 @@ function SignalCatalog({
           ))}
         </ul>
         {editing ? (
-          <div className="grid gap-4 rounded border border-border p-4 sm:grid-cols-2">
-            <TextField
-              label="Tên hiển thị"
-              value={editing.name}
-              onChange={(event) => set({ name: event.target.value })}
-            />
-            <TextField
-              label="Mô tả"
-              value={editing.description ?? ''}
-              onChange={(event) => set({ description: event.target.value || null })}
-            />
-            <SelectField
-              label="Trạng thái"
-              value={editing.status}
-              options={[
-                { value: 'ACTIVE', label: 'Đang dùng' },
-                { value: 'INACTIVE', label: 'Ngừng áp dụng' },
-              ]}
-              onChange={(event) =>
-                set({ status: event.target.value as SignalDefinition['status'] })
-              }
-            />
-            <TextField
-              label="Thứ tự hiển thị"
-              type="number"
-              value={String(editing.displayOrder)}
-              onChange={(event) => set({ displayOrder: Number(event.target.value) })}
-            />
-            <div className="flex items-end gap-3">
-              <Button loading={save.pending} onClick={() => void submit()}>
-                Lưu tiêu chí
-              </Button>
-              <Button variant="ghost" onClick={() => setEditing(null)}>
-                Hủy
-              </Button>
+          <FormDialog
+            open
+            title="Chỉnh sửa tiêu chí hoạt động"
+            busy={save.pending}
+            onClose={() => setEditing(null)}
+          >
+            <div className="management-form-fields">
+              <TextField
+                label="Tên hiển thị"
+                value={editing.name}
+                onChange={(event) => set({ name: event.target.value })}
+              />
+              <TextField
+                label="Mô tả"
+                value={editing.description ?? ''}
+                onChange={(event) => set({ description: event.target.value || null })}
+              />
+              <SelectField
+                label="Trạng thái"
+                value={editing.status}
+                options={[
+                  { value: 'ACTIVE', label: 'Đang dùng' },
+                  { value: 'INACTIVE', label: 'Ngừng áp dụng' },
+                ]}
+                onChange={(event) =>
+                  set({ status: event.target.value as SignalDefinition['status'] })
+                }
+              />
+              <TextField
+                label="Thứ tự hiển thị"
+                type="number"
+                value={String(editing.displayOrder)}
+                onChange={(event) => set({ displayOrder: Number(event.target.value) })}
+              />
+              <div className="flex items-end gap-3">
+                <Button loading={save.pending} onClick={() => void submit()}>
+                  Lưu tiêu chí
+                </Button>
+                <Button variant="ghost" onClick={() => setEditing(null)}>
+                  Hủy
+                </Button>
+              </div>
             </div>
-          </div>
+          </FormDialog>
         ) : null}
         {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
       </div>

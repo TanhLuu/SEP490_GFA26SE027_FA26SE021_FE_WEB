@@ -20,7 +20,7 @@ export function AccountLayout() {
   if (!account) return <PageLoader />;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="management-account-layout mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-h1 text-fg">Tài khoản của tôi</h1>
         <p className="text-body text-fg-secondary">

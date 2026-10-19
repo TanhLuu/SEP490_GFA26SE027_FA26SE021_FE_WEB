@@ -1,3 +1,4 @@
+import { ManagementWorkspace, ManagementSection } from '@/shared/ui/ManagementWorkspace';
 import { InvoicePromotionSummary } from '@/features/payment/components/InvoicePromotionSummary';
 import { ReceiverInvoiceCancellation } from '@/features/payment/components/ReceiverInvoiceCancellation';
 import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
@@ -67,30 +68,40 @@ export function FinanceInvoiceDetailPage() {
     text(i ?? {}, 'status') === 'ISSUED' ? Math.max(0, totalAmount - paidAmount) : 0;
 
   return (
-    <div className="flex flex-col gap-5 w-full max-w-4xl">
-      {/* Back button */}
-      <div>
-        <Link
-          to={
-            associationIncome
-              ? search.has('fromDate') && search.has('toDate') && period.valid
-                ? associationInvoicesHref(
-                    text(i ?? {}, 'tenantId'),
-                    period.fromDate,
-                    period.toDate,
-                    revenuePage(search.get('reportPage')),
-                    revenuePage(search.get('invoicePage')),
-                  )
-                : '/admin/finance/invoices?tab=associations'
-              : '/admin/finance/invoices'
-          }
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-secondary hover:text-primary transition-colors"
-        >
-          <Icon name="arrowLeft" className="h-4 w-4" />
-          <span>Quay lại danh sách hóa đơn</span>
-        </Link>
-      </div>
-
+    <ManagementWorkspace
+      category="Đối chiếu hóa đơn"
+      icon="payments"
+      back={
+        <>
+          <div>
+            <Link
+              to={
+                associationIncome
+                  ? search.has('fromDate') && search.has('toDate') && period.valid
+                    ? associationInvoicesHref(
+                        text(i ?? {}, 'tenantId'),
+                        period.fromDate,
+                        period.toDate,
+                        revenuePage(search.get('reportPage')),
+                        revenuePage(search.get('invoicePage')),
+                      )
+                    : '/admin/finance/invoices?tab=associations'
+                  : '/admin/finance/invoices'
+              }
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-secondary hover:text-primary transition-colors"
+            >
+              <Icon name="arrowLeft" className="h-4 w-4" />
+              <span>Quay lại danh sách hóa đơn</span>
+            </Link>
+          </div>
+        </>
+      }
+      header={
+        <>
+          <p className="text-body text-fg-secondary">Thông tin hóa đơn, giao dịch và chứng từ</p>
+        </>
+      }
+    >
       {invoice.error ? (
         <ErrorBlock error={invoice.error} onRetry={invoice.reload} />
       ) : invoice.loading && !invoice.data ? (
@@ -102,8 +113,7 @@ export function FinanceInvoiceDetailPage() {
           description="Hóa đơn này không tồn tại trong hệ thống."
         />
       ) : (
-        <div className="flex flex-col gap-5">
-          {/* Main Invoice Card */}
+        <div className="management-content">
           <div className="rounded-xl border border-border bg-surface p-6 shadow-xs space-y-5">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-border">
@@ -220,84 +230,87 @@ export function FinanceInvoiceDetailPage() {
               )}
             </div>
           </div>
-
-          <InvoicePaymentAttempts
-            onSynchronized={reloadPayment}
-            invoiceId={id}
-            scopeType="PLATFORM"
-          />
-
-          {/* Transactions / Receipts if available */}
-          {transactions.data && rows(transactions.data.items).length > 0 && (
-            <Panel title="Giao dịch thanh toán">
-              <div className="space-y-3">
-                {rows(transactions.data.items).map((t) => (
-                  <div
-                    key={text(t, 'paymentTransactionId')}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-border bg-subtle/30 text-sm"
-                  >
-                    <div>
-                      <span className="font-mono text-xs font-semibold text-fg block">
-                        {text(t, 'paymentTransactionId')}
-                      </span>
-                      <span className="text-xs text-fg-muted">
-                        {formatDateTime(text(t, 'verifiedAt') || text(t, 'createdAt')) || '—'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-bold text-emerald-600">
-                        {formatMoney(Number(t.amount))}
-                      </span>
-                      <StatusBadge
-                        label={text(t, 'status') === 'SUCCEEDED' ? 'Thành công' : text(t, 'status')}
-                        tone={text(t, 'status') === 'SUCCEEDED' ? 'success' : 'neutral'}
+          <div className="management-editor-columns">
+            <ManagementSection title="Theo dõi thanh toán">
+              <InvoicePaymentAttempts
+                onSynchronized={reloadPayment}
+                invoiceId={id}
+                scopeType="PLATFORM"
+              />
+            </ManagementSection>
+            <ManagementSection title="Giao dịch & chứng từ">
+              {transactions.data && rows(transactions.data.items).length > 0 && (
+                <Panel title="Giao dịch thanh toán">
+                  <div className="space-y-3">
+                    {rows(transactions.data.items).map((t) => (
+                      <div
+                        key={text(t, 'paymentTransactionId')}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-border bg-subtle/30 text-sm"
+                      >
+                        <div>
+                          <span className="font-mono text-xs font-semibold text-fg block">
+                            {text(t, 'paymentTransactionId')}
+                          </span>
+                          <span className="text-xs text-fg-muted">
+                            {formatDateTime(text(t, 'verifiedAt') || text(t, 'createdAt')) || '—'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-bold text-emerald-600">
+                            {formatMoney(Number(t.amount))}
+                          </span>
+                          <StatusBadge
+                            label={
+                              text(t, 'status') === 'SUCCEEDED' ? 'Thành công' : text(t, 'status')
+                            }
+                            tone={text(t, 'status') === 'SUCCEEDED' ? 'success' : 'neutral'}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {transactions.data && Number(transactions.data.total) > 20 && (
+                    <div className="pt-3">
+                      <Pagination
+                        page={transactionPage}
+                        totalPages={Math.ceil(Number(transactions.data.total) / 20)}
+                        totalCount={Number(transactions.data.total)}
+                        onPageChange={setTransactionPage}
                       />
                     </div>
-                  </div>
-                ))}
-              </div>
-              {transactions.data && Number(transactions.data.total) > 20 && (
-                <div className="pt-3">
-                  <Pagination
-                    page={transactionPage}
-                    totalPages={Math.ceil(Number(transactions.data.total) / 20)}
-                    totalCount={Number(transactions.data.total)}
-                    onPageChange={setTransactionPage}
-                  />
-                </div>
+                  )}
+                </Panel>
               )}
-            </Panel>
-          )}
-
-          {/* Receipts */}
-          {receipts.data && receipts.data.length > 0 && (
-            <Panel title="Biên nhận">
-              <div className="space-y-2">
-                {receipts.data.map((r) => (
-                  <div
-                    key={text(r, 'receiptId')}
-                    className="p-3 rounded-lg border border-border bg-subtle/30 flex items-center justify-between text-sm"
-                  >
-                    <div>
-                      <span className="font-semibold text-fg">
-                        Biên nhận #{text(r, 'receiptNumber')}
-                      </span>
-                      <span className="text-xs text-fg-muted block">
-                        {formatDateTime(text(r, 'issuedAt')) || '—'}
-                      </span>
-                    </div>
-                    <FinancialRecordDetails
-                      kind="receipts"
-                      id={text(r, 'receiptId')}
-                      scope={selector}
-                    />
+              {receipts.data && receipts.data.length > 0 && (
+                <Panel title="Biên nhận">
+                  <div className="space-y-2">
+                    {receipts.data.map((r) => (
+                      <div
+                        key={text(r, 'receiptId')}
+                        className="p-3 rounded-lg border border-border bg-subtle/30 flex items-center justify-between text-sm"
+                      >
+                        <div>
+                          <span className="font-semibold text-fg">
+                            Biên nhận #{text(r, 'receiptNumber')}
+                          </span>
+                          <span className="text-xs text-fg-muted block">
+                            {formatDateTime(text(r, 'issuedAt')) || '—'}
+                          </span>
+                        </div>
+                        <FinancialRecordDetails
+                          kind="receipts"
+                          id={text(r, 'receiptId')}
+                          scope={selector}
+                        />
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </Panel>
-          )}
+                </Panel>
+              )}
+            </ManagementSection>
+          </div>
         </div>
       )}
-    </div>
+    </ManagementWorkspace>
   );
 }

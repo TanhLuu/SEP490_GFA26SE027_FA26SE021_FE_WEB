@@ -1,3 +1,4 @@
+import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState, type FormEvent } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -47,12 +48,54 @@ export function MeasurementUnitsPage() {
     }
   }
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Đơn vị tính"
-        description="Danh mục dùng chung cho bài mua, bán: cái, lon, thùng, gói dịch vụ… Doanh nghiệp chọn từ danh mục này."
-        actions={<Button onClick={() => setEditing(null)}>Thêm đơn vị tính</Button>}
-      />
+    <ManagementWorkspace
+      category="Danh mục B2B"
+      icon="platform"
+      header={
+        <>
+          <PageHeader
+            title="Đơn vị tính"
+            description="Danh mục dùng chung cho bài mua, bán: cái, lon, thùng, gói dịch vụ… Doanh nghiệp chọn từ danh mục này."
+            actions={<Button onClick={() => setEditing(null)}>Thêm đơn vị tính</Button>}
+          />
+        </>
+      }
+      aside={
+        <>
+          <ManagementGuide title="Đơn vị dùng chung">
+            Dùng tên ngắn, dễ hiểu để doanh nghiệp chọn khi đăng bài mua bán. Ngừng sử dụng đơn vị
+            cũ thay vì xóa khi đã có bài đăng liên quan.
+          </ManagementGuide>
+        </>
+      }
+      dialogs={
+        <>
+          {editing !== undefined ? (
+            <UnitEditor
+              key={editing?.measurementUnitId ?? 'new'}
+              unit={editing}
+              onClose={() => setEditing(undefined)}
+              onSaved={() => {
+                setEditing(undefined);
+                setQuery({ ...query, page: 1 });
+                units.reload();
+              }}
+            />
+          ) : null}
+          <ConfirmDialog
+            open={!!removing}
+            title={`Xóa đơn vị “${removing?.name ?? ''}”?`}
+            description="Đơn vị đã được dùng trong bài đăng không thể xóa. Bạn có thể sửa và chọn ngừng sử dụng."
+            confirmLabel="Xóa đơn vị"
+            busy={remove.pending}
+            onConfirm={() => void deleteUnit()}
+            onCancel={() => setRemoving(null)}
+          >
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+          </ConfirmDialog>
+        </>
+      }
+    >
       <Panel>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
@@ -131,30 +174,7 @@ export function MeasurementUnitsPage() {
           )}
         </ResourceView>
       </Panel>
-      {editing !== undefined ? (
-        <UnitEditor
-          key={editing?.measurementUnitId ?? 'new'}
-          unit={editing}
-          onClose={() => setEditing(undefined)}
-          onSaved={() => {
-            setEditing(undefined);
-            setQuery({ ...query, page: 1 });
-            units.reload();
-          }}
-        />
-      ) : null}
-      <ConfirmDialog
-        open={!!removing}
-        title={`Xóa đơn vị “${removing?.name ?? ''}”?`}
-        description="Đơn vị đã được dùng trong bài đăng không thể xóa. Bạn có thể sửa và chọn ngừng sử dụng."
-        confirmLabel="Xóa đơn vị"
-        busy={remove.pending}
-        onConfirm={() => void deleteUnit()}
-        onCancel={() => setRemoving(null)}
-      >
-        {error ? <Alert tone="danger">{error}</Alert> : null}
-      </ConfirmDialog>
-    </div>
+    </ManagementWorkspace>
   );
 }
 function UnitEditor({

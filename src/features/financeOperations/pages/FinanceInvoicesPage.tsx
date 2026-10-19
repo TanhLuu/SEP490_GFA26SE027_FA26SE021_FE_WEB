@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
@@ -28,24 +29,36 @@ export function FinanceInvoicesPage() {
   const [search, setSearch] = useSearchParams();
   const association = search.get('tab') === 'associations';
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5">
-      <PageHeader
-        title="Hóa đơn & thanh toán"
-        description="Theo dõi khoản thu nền tảng và khoản thu của từng hiệp hội; mở hóa đơn để xem chi tiết."
-      />
-      <nav aria-label="Phạm vi khoản thu" className="flex flex-wrap gap-3">
-        <Button variant={association ? 'outline' : 'primary'} onClick={() => setSearch({})}>
-          Khoản thu nền tảng
-        </Button>
-        <Button
-          variant={association ? 'primary' : 'outline'}
-          onClick={() => setSearch({ tab: 'associations' })}
-        >
-          Khoản thu hiệp hội
-        </Button>
-      </nav>
+    <ManagementWorkspace
+      category="Tài chính nền tảng"
+      icon="payments"
+      header={
+        <>
+          <PageHeader
+            title="Hóa đơn & thanh toán"
+            description="Theo dõi khoản thu nền tảng và khoản thu của từng hiệp hội; mở hóa đơn để xem chi tiết."
+          />
+        </>
+      }
+      toolbar={
+        <>
+          <nav aria-label="Phạm vi khoản thu" className="flex flex-wrap gap-3">
+            <Button variant={association ? 'outline' : 'primary'} onClick={() => setSearch({})}>
+              Khoản thu nền tảng
+            </Button>
+            <Button
+              variant={association ? 'primary' : 'outline'}
+              onClick={() => setSearch({ tab: 'associations' })}
+            >
+              Khoản thu hiệp hội
+            </Button>
+          </nav>
+        </>
+      }
+      toolbarLabel="Phạm vi khoản thu"
+    >
       {association ? <AssociationRevenuePanel /> : <PlatformInvoiceList />}
-    </div>
+    </ManagementWorkspace>
   );
 }
 function PlatformInvoiceList() {

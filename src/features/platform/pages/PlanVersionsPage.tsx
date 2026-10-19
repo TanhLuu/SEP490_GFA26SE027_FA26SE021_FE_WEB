@@ -1,3 +1,4 @@
+import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState } from 'react';
 import { useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -49,31 +50,63 @@ export function PlanVersionsPage() {
     );
   const plan = { ...detail.data, configuration: versions[0] ?? null };
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={plan.name}
-        description={plan.description ?? undefined}
-        breadcrumbs={[{ label: 'Gói dịch vụ', to: platformPaths.plans }, { label: plan.name }]}
-        meta={
-          <StatusBadge
-            label={plan.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}
-            tone={plan.status === 'ACTIVE' ? 'success' : 'neutral'}
+    <ManagementWorkspace
+      category="Chi tiết gói nền tảng"
+      icon="sparkles"
+      header={
+        <>
+          <PageHeader
+            title={plan.name}
+            description={plan.description ?? undefined}
+            breadcrumbs={[{ label: 'Gói dịch vụ', to: platformPaths.plans }, { label: plan.name }]}
+            meta={
+              <StatusBadge
+                label={plan.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}
+                tone={plan.status === 'ACTIVE' ? 'success' : 'neutral'}
+              />
+            }
+            actions={
+              <Button disabled={!catalog.data} onClick={() => setEditing(true)}>
+                Sửa gói
+              </Button>
+            }
           />
-        }
-        actions={
-          <Button disabled={!catalog.data} onClick={() => setEditing(true)}>
-            Sửa gói
-          </Button>
-        }
-      />
-      <ActionFeedbackAlert feedback={action.feedback} />
-      <Alert tone="info">
-        Kỳ đang sử dụng giữ giá và quyền lợi đã mua đến hết hạn, kể cả khi gói ngừng bán. Lịch sử
-        cấu hình dưới đây chỉ để đối chiếu.
-      </Alert>
-      {catalog.status === 'error' ? (
-        <ErrorBlock error={catalog.error} onRetry={catalog.reload} />
-      ) : null}
+        </>
+      }
+      feedback={
+        <>
+          <ActionFeedbackAlert feedback={action.feedback} />
+          {catalog.status === 'error' ? (
+            <ErrorBlock error={catalog.error} onRetry={catalog.reload} />
+          ) : null}
+        </>
+      }
+      aside={
+        <>
+          <Alert tone="info">
+            Kỳ đang sử dụng giữ giá và quyền lợi đã mua đến hết hạn, kể cả khi gói ngừng bán. Lịch
+            sử cấu hình dưới đây chỉ để đối chiếu.
+          </Alert>
+          <ManagementGuide title="Lịch sử cấu hình">
+            Mỗi kỳ đăng ký giữ cấu hình đã mua. Đối chiếu phiên bản và thời gian áp dụng trước khi
+            chỉnh sửa gói.
+          </ManagementGuide>
+        </>
+      }
+      dialogs={
+        <>
+          {editing && catalog.data ? (
+            <PlanEditorDialog
+              plan={plan}
+              catalog={catalog.data}
+              busy={action.pending}
+              onSave={save}
+              onCancel={() => setEditing(false)}
+            />
+          ) : null}
+        </>
+      }
+    >
       {versions.map((version, index) => (
         <Panel
           key={version.planVersionId}
@@ -157,15 +190,6 @@ export function PlanVersionsPage() {
           ) : null}
         </Panel>
       ))}
-      {editing && catalog.data ? (
-        <PlanEditorDialog
-          plan={plan}
-          catalog={catalog.data}
-          busy={action.pending}
-          onSave={save}
-          onCancel={() => setEditing(false)}
-        />
-      ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }

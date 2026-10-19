@@ -1,3 +1,5 @@
+import { withFormSections } from '@/shared/ui/formSections';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { apiRequest } from '@/core/api';
 import { Alert, PageHeader } from '@/shared/ui';
@@ -28,76 +30,130 @@ export function EmailConfigurationPage() {
   const c = resource.data?.configuration;
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      <PageHeader
-        title="Cấu hình hệ thống Email (SMTP)"
-        description="Thiết lập máy chủ gửi email hệ thống cho toàn bộ nền tảng BizConnect, bao gồm email kích hoạt tài khoản, mã xác thực và thông báo."
-      />
-
-      <ResourceStatus {...resource} errorMessage={notificationError} />
-
-      {c && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Trạng thái gửi</p>
-            <p className={`mt-2 text-xl font-bold ${c.status === 'ACTIVE' ? 'text-emerald-600' : 'text-amber-600'}`}>
-              {c.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm dừng'}
-            </p>
-            <span className="text-xs text-fg-muted">{c.isDefault ? 'Cấu hình mặc định' : 'Cấu hình phụ'}</span>
-          </div>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Máy chủ SMTP</p>
-            <p className="mt-2 text-sm font-semibold text-fg truncate">
-              {c.smtpHost}:{c.smtpPort}
-            </p>
-            <span className="text-xs text-fg-muted">{c.securityMode}</span>
-          </div>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Email gửi</p>
-            <p className="mt-2 text-sm font-semibold text-fg truncate">{c.fromEmail}</p>
-            <span className="text-xs text-fg-muted">{c.fromDisplayName || 'BizConnect'}</span>
-          </div>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Mật khẩu SMTP</p>
-            <p className={`mt-2 text-sm font-semibold ${c.credentialConfigured ? 'text-emerald-600' : 'text-amber-600'}`}>
-              {c.credentialConfigured ? '✓ Đã lưu bảo mật' : 'Chưa có mật khẩu'}
-            </p>
-            <span className="text-xs text-fg-muted">App Password</span>
-          </div>
-        </div>
-      )}
-
-      <Alert>
-        Lưu ý: Trạng thái ACTIVE đảm bảo thông số kết nối hợp lệ. Khi kiểm tra kết nối, hệ thống sẽ xác minh handshake với SMTP server mà không gửi email rác đến người dùng.
-      </Alert>
-
-      {resource.data ? (
+    <ManagementWorkspace
+      category="Kênh gửi email"
+      icon="mail"
+      header={
         <>
-          <Panel title={c ? 'Thông tin cấu hình chi tiết' : 'Chưa cấu hình email'}>
-            {c ? (
+          <PageHeader
+            title="Cấu hình hệ thống Email (SMTP)"
+            description="Thiết lập máy chủ gửi email hệ thống cho toàn bộ nền tảng BizConnect, bao gồm email kích hoạt tài khoản, mã xác thực và thông báo."
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ResourceStatus {...resource} errorMessage={notificationError} />
+        </>
+      }
+      summary={
+        <>
+          {c && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Trạng thái gửi
+                </p>
+                <p
+                  className={`mt-2 text-xl font-bold ${c.status === 'ACTIVE' ? 'text-emerald-600' : 'text-amber-600'}`}
+                >
+                  {c.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm dừng'}
+                </p>
+                <span className="text-xs text-fg-muted">
+                  {c.isDefault ? 'Cấu hình mặc định' : 'Cấu hình phụ'}
+                </span>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Máy chủ SMTP
+                </p>
+                <p className="mt-2 text-sm font-semibold text-fg truncate">
+                  {c.smtpHost}:{c.smtpPort}
+                </p>
+                <span className="text-xs text-fg-muted">{c.securityMode}</span>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Email gửi
+                </p>
+                <p className="mt-2 text-sm font-semibold text-fg truncate">{c.fromEmail}</p>
+                <span className="text-xs text-fg-muted">{c.fromDisplayName || 'BizConnect'}</span>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Mật khẩu SMTP
+                </p>
+                <p
+                  className={`mt-2 text-sm font-semibold ${c.credentialConfigured ? 'text-emerald-600' : 'text-amber-600'}`}
+                >
+                  {c.credentialConfigured ? '✓ Đã lưu bảo mật' : 'Chưa có mật khẩu'}
+                </p>
+                <span className="text-xs text-fg-muted">App Password</span>
+              </div>
+            </div>
+          )}
+        </>
+      }
+      aside={
+        <>
+          <Alert>
+            Lưu ý: Trạng thái ACTIVE đảm bảo thông số kết nối hợp lệ. Khi kiểm tra kết nối, hệ thống
+            sẽ xác minh handshake với SMTP server mà không gửi email rác đến người dùng.
+          </Alert>
+          {validation ? (
+            <Panel title="Kết quả kiểm tra SMTP">
               <Facts
                 values={{
-                  Host: c.smtpHost,
-                  Port: c.smtpPort,
-                  'Bảo mật': c.securityMode,
-                  'Xác thực': c.authType,
-                  Username: c.username,
-                  'Đã lưu mật khẩu': c.credentialConfigured ? 'Đã lưu' : 'Chưa lưu',
-                  'Email gửi': c.fromEmail,
-                  'Tên gửi': c.fromDisplayName,
-                  'Reply-to': c.replyToEmail || 'Không có',
-                  'Trạng thái': c.status,
-                  'Mặc định': c.isDefault ? 'Có' : 'Không',
-                  Version: c.version,
-                  'Cập nhật': c.updatedAt,
+                  'Cấu hình hợp lệ': validation.configurationValid,
+                  'Kết nối đã xác minh': validation.connectionVerified,
+                  'Trạng thái': validation.status,
+                  'Mã kết quả': validation.errors,
                 }}
               />
-            ) : (
-              <p className="text-sm text-fg-secondary">Nhập cấu hình SMTP trước khi kích hoạt.</p>
-            )}
+              <Alert>Không có bằng chứng mailbox delivery trong kết quả này.</Alert>
+            </Panel>
+          ) : null}
+        </>
+      }
+    >
+      {resource.data ? (
+        <>
+          <Panel title="Thiết lập máy chủ gửi email">
+            <details className="management-saved-details">
+              <summary>Thông tin cấu hình đã lưu</summary>
+              <div className="mt-3">
+                {c ? (
+                  <Facts
+                    values={{
+                      Host: c.smtpHost,
+                      Port: c.smtpPort,
+                      'Bảo mật': c.securityMode,
+                      'Xác thực': c.authType,
+                      Username: c.username,
+                      'Đã lưu mật khẩu': c.credentialConfigured ? 'Đã lưu' : 'Chưa lưu',
+                      'Email gửi': c.fromEmail,
+                      'Tên gửi': c.fromDisplayName,
+                      'Reply-to': c.replyToEmail || 'Không có',
+                      'Trạng thái': c.status,
+                      'Mặc định': c.isDefault ? 'Có' : 'Không',
+                      Version: c.version,
+                      'Cập nhật': c.updatedAt,
+                    }}
+                  />
+                ) : (
+                  <p className="text-sm text-fg-secondary">
+                    Nhập cấu hình SMTP trước khi kích hoạt.
+                  </p>
+                )}
+              </div>
+            </details>
             <DataForm
               key={c ? `global-smtp-${c.version}` : 'global-smtp-new'}
-              fields={smtpFields}
+              fields={withFormSections(smtpFields, {
+                smtpHost: 'Máy chủ SMTP',
+                authType: 'Thông tin xác thực',
+                fromEmail: 'Danh tính người gửi',
+              })}
               preservePasswordsOnFailure
               onDirtyChange={setFormDirty}
               initial={
@@ -210,19 +266,6 @@ export function EmailConfigurationPage() {
           ) : null}
         </>
       ) : null}
-      {validation ? (
-        <Panel title="Kết quả kiểm tra SMTP">
-          <Facts
-            values={{
-              'Cấu hình hợp lệ': validation.configurationValid,
-              'Kết nối đã xác minh': validation.connectionVerified,
-              'Trạng thái': validation.status,
-              'Mã kết quả': validation.errors,
-            }}
-          />
-          <Alert>Không có bằng chứng mailbox delivery trong kết quả này.</Alert>
-        </Panel>
-      ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }

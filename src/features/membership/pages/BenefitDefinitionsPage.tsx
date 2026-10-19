@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState, useMemo, type FormEvent } from 'react';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
@@ -68,93 +69,132 @@ export function BenefitDefinitionsPage() {
   }
 
   return (
-    <div className="flex w-full max-w-7xl mx-auto flex-col gap-6">
-      <PageHeader
-        title="Danh mục quyền lợi gói hội viên"
-        description="Các tính năng và hạn mức kỹ thuật được kiểm soát theo gói hội viên. Hiệp hội lựa chọn quyền lợi và thiết lập giới hạn khi phát hành gói."
-      />
-
-      {/* KPI Stats Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Tổng quyền lợi</p>
-          <p className="mt-2 text-2xl font-bold text-fg">
-            {!list.data ? '—' : items.length}
-          </p>
-          <span className="text-xs text-fg-muted">Định nghĩa trong hệ thống</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">Đang mở bán</p>
-          <p className="mt-2 text-2xl font-bold text-emerald-600">
-            {!list.data ? '—' : offered}
-          </p>
-          <span className="text-xs text-fg-muted">Hiệp hội có thể gán vào gói</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">Tạm ngừng bán</p>
-          <p className="mt-2 text-2xl font-bold text-amber-600">
-            {!list.data ? '—' : paused}
-          </p>
-          <span className="text-xs text-fg-muted">Không áp dụng cho gói mới</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">Tổng lượt sử dụng</p>
-          <p className="mt-2 text-2xl font-bold text-blue-600">
-            {!list.data ? '—' : totalUses.toLocaleString('vi-VN')}
-          </p>
-          <span className="text-xs text-fg-muted">Đã ghi nhận toàn nền tảng</span>
-        </div>
-      </div>
-
-      <Alert>
-        Mỗi quyền lợi gắn với logic kiểm tra hạn mức thực thi trong Backend (IAM/Event/B2B/Community).
-        Super Admin chỉ cấu hình cách hiển thị và việc cho phép các hiệp hội lựa chọn vào gói.
-      </Alert>
-
-      {failure ? <Alert tone="danger">{failure}</Alert> : null}
-
-      {/* Search & Filter Toolbar */}
-      <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
-              <Icon name="search" className="h-4 w-4" />
-            </span>
-            <input
-              type="text"
-              className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo tên hoặc mã quyền lợi..."
-            />
+    <ManagementWorkspace
+      category="Quyền lợi hội viên"
+      icon="sparkles"
+      header={
+        <>
+          <PageHeader
+            title="Danh mục quyền lợi gói hội viên"
+            description="Các tính năng và hạn mức kỹ thuật được kiểm soát theo gói hội viên. Hiệp hội lựa chọn quyền lợi và thiết lập giới hạn khi phát hành gói."
+          />
+        </>
+      }
+      feedback={<>{failure ? <Alert tone="danger">{failure}</Alert> : null}</>}
+      summary={
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Tổng quyền lợi
+              </p>
+              <p className="mt-2 text-2xl font-bold text-fg">{!list.data ? '—' : items.length}</p>
+              <span className="text-xs text-fg-muted">Định nghĩa trong hệ thống</span>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
+                Đang mở bán
+              </p>
+              <p className="mt-2 text-2xl font-bold text-emerald-600">
+                {!list.data ? '—' : offered}
+              </p>
+              <span className="text-xs text-fg-muted">Hiệp hội có thể gán vào gói</span>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">
+                Tạm ngừng bán
+              </p>
+              <p className="mt-2 text-2xl font-bold text-amber-600">{!list.data ? '—' : paused}</p>
+              <span className="text-xs text-fg-muted">Không áp dụng cho gói mới</span>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
+                Tổng lượt sử dụng
+              </p>
+              <p className="mt-2 text-2xl font-bold text-blue-600">
+                {!list.data ? '—' : totalUses.toLocaleString('vi-VN')}
+              </p>
+              <span className="text-xs text-fg-muted">Đã ghi nhận toàn nền tảng</span>
+            </div>
           </div>
+        </>
+      }
+      toolbar={
+        <>
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
+                  <Icon name="search" className="h-4 w-4" />
+                </span>
+                <input
+                  type="text"
+                  className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Tìm theo tên hoặc mã quyền lợi..."
+                />
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="ACTIVE">Đang mở bán</option>
-              <option value="INACTIVE">Ngừng bán</option>
-            </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="ACTIVE">Đang mở bán</option>
+                  <option value="INACTIVE">Ngừng bán</option>
+                </select>
 
-            {(search || statusFilter) && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setSearch('');
-                  setStatusFilter('');
-                }}
-              >
-                Đặt lại
-              </Button>
-            )}
+                {(search || statusFilter) && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setSearch('');
+                      setStatusFilter('');
+                    }}
+                  >
+                    Đặt lại
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-
+        </>
+      }
+      aside={
+        <>
+          <Alert>
+            Mỗi quyền lợi gắn với logic kiểm tra hạn mức thực thi trong Backend
+            (IAM/Event/B2B/Community). Super Admin chỉ cấu hình cách hiển thị và việc cho phép các
+            hiệp hội lựa chọn vào gói.
+          </Alert>
+        </>
+      }
+      dialogs={
+        <>
+          <ConfirmDialog
+            open={!!toggling}
+            title={
+              toggling?.status === 'ACTIVE'
+                ? `Ngừng bán “${toggling.name}”?`
+                : `Mở bán lại “${toggling?.name ?? ''}”?`
+            }
+            description={
+              toggling?.status === 'ACTIVE'
+                ? 'Hiệp hội sẽ không thể thêm hoặc đổi hạn mức của quyền lợi này khi tạo, sửa gói. Gói đang bán và kỳ hội viên đã mua giữ nguyên cấu hình hiện có.'
+                : 'Hiệp hội có thể chọn và đặt hạn mức cho quyền lợi này trong gói trở lại.'
+            }
+            confirmLabel={toggling?.status === 'ACTIVE' ? 'Ngừng bán' : 'Mở bán lại'}
+            confirmVariant={toggling?.status === 'ACTIVE' ? 'danger' : 'primary'}
+            busy={list.busy}
+            onCancel={() => setToggling(undefined)}
+            onConfirm={() => toggling && void setOffered(toggling)}
+          />
+        </>
+      }
+    >
       {list.error && !list.data ? (
         <ErrorBlock error={list.error} onRetry={list.reload} />
       ) : !list.data ? (
@@ -178,11 +218,15 @@ export function BenefitDefinitionsPage() {
                     <span className="font-mono text-xs px-2 py-0.5 rounded bg-subtle border border-border text-fg font-semibold">
                       {item.code}
                     </span>
-                    <span className="text-xs text-fg-muted">Thứ tự hiển thị: #{item.displayOrder}</span>
+                    <span className="text-xs text-fg-muted">
+                      Thứ tự hiển thị: #{item.displayOrder}
+                    </span>
                   </div>
                   <h2 className="text-title font-bold text-fg">{item.name}</h2>
                   {item.description ? (
-                    <p className="mt-1 text-sm text-fg-secondary leading-relaxed">{item.description}</p>
+                    <p className="mt-1 text-sm text-fg-secondary leading-relaxed">
+                      {item.description}
+                    </p>
                   ) : null}
                 </div>
                 <StatusBadge
@@ -213,7 +257,10 @@ export function BenefitDefinitionsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted font-medium bg-subtle px-3 py-1.5 rounded-md">
                   <Icon name="check" className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>{item.recordedUses.toLocaleString('vi-VN')} lượt sử dụng đã ghi nhận trên hệ thống</span>
+                  <span>
+                    {item.recordedUses.toLocaleString('vi-VN')} lượt sử dụng đã ghi nhận trên hệ
+                    thống
+                  </span>
                 </span>
 
                 {editing !== item.code && (
@@ -240,8 +287,8 @@ export function BenefitDefinitionsPage() {
 
               {item.status !== 'ACTIVE' ? (
                 <p className="text-xs text-amber-700 bg-amber-50 dark:bg-amber-950/30 p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/50">
-                  Lưu ý: Quyền lợi đang ngừng bán. Các hiệp hội không thể thêm mới quyền lợi này vào gói.
-                  Các hội viên đã mua gói trước đó vẫn duy trì quyền lợi theo hợp đồng đã cấp.
+                  Lưu ý: Quyền lợi đang ngừng bán. Các hiệp hội không thể thêm mới quyền lợi này vào
+                  gói. Các hội viên đã mua gói trước đó vẫn duy trì quyền lợi theo hợp đồng đã cấp.
                 </p>
               ) : null}
 
@@ -268,25 +315,7 @@ export function BenefitDefinitionsPage() {
           ))}
         </ul>
       )}
-      <ConfirmDialog
-        open={!!toggling}
-        title={
-          toggling?.status === 'ACTIVE'
-            ? `Ngừng bán “${toggling.name}”?`
-            : `Mở bán lại “${toggling?.name ?? ''}”?`
-        }
-        description={
-          toggling?.status === 'ACTIVE'
-            ? 'Hiệp hội sẽ không thể thêm hoặc đổi hạn mức của quyền lợi này khi tạo, sửa gói. Gói đang bán và kỳ hội viên đã mua giữ nguyên cấu hình hiện có.'
-            : 'Hiệp hội có thể chọn và đặt hạn mức cho quyền lợi này trong gói trở lại.'
-        }
-        confirmLabel={toggling?.status === 'ACTIVE' ? 'Ngừng bán' : 'Mở bán lại'}
-        confirmVariant={toggling?.status === 'ACTIVE' ? 'danger' : 'primary'}
-        busy={list.busy}
-        onCancel={() => setToggling(undefined)}
-        onConfirm={() => toggling && void setOffered(toggling)}
-      />
-    </div>
+    </ManagementWorkspace>
   );
 }
 

@@ -14,7 +14,7 @@ type ProfileField = 'displayName' | 'phone';
 
 function DetailRow({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+    <div className="management-account-detail grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
       <dt className="text-body text-fg-secondary">{label}</dt>
       <dd className="break-words text-body font-medium text-fg">
         {value ?? <span className="font-normal text-fg-muted">Chưa cập nhật</span>}

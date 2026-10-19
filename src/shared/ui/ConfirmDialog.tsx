@@ -117,10 +117,10 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className={`max-h-[calc(100dvh-2rem)] w-full ${maxWidthClass} overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xl sm:p-6 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
+        className={`management-dialog max-h-[calc(100dvh-2rem)] w-full ${maxWidthClass} overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xl sm:p-6 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
       >
         <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-4">
+          <div className="management-dialog-header flex items-start justify-between gap-4">
             <h2 id={titleId} className="text-lg font-bold text-slate-900 flex-1">
               {title}
             </h2>
@@ -134,13 +134,15 @@ export function ConfirmDialog({
               <Icon name="close" className="h-5 w-5" />
             </button>
           </div>
-          {description ? (
-            <div id={descriptionId} className="text-sm text-slate-600 leading-relaxed space-y-2">
-              {description}
-            </div>
-          ) : null}
-          {children}
-          <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <div className="management-dialog-body flex flex-col gap-4">
+            {description ? (
+              <div id={descriptionId} className="text-sm text-slate-600 leading-relaxed space-y-2">
+                {description}
+              </div>
+            ) : null}
+            {children}
+          </div>
+          <div className="management-dialog-footer mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button ref={cancelRef} variant="outline" disabled={busy} onClick={onCancel}>
               {cancelLabel}
             </Button>

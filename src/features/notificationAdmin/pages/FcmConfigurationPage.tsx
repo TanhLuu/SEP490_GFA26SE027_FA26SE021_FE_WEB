@@ -1,3 +1,4 @@
+import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
 import { useState, useRef } from 'react';
 import { apiRequest } from '@/core/api';
 import { Alert, Button, PageHeader, TextField } from '@/shared/ui';
@@ -21,55 +22,86 @@ export function FcmConfigurationPage() {
   const configuration = resource.data;
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      <PageHeader
-        title="Cấu hình Firebase (FCM)"
-        description="Quản lý chứng chỉ Google Service Account để kích hoạt kênh đẩy thông báo (Push Notifications) đến ứng dụng di động BizConnect."
-      />
-
-      <ResourceStatus {...resource} errorMessage={fcmError} />
-
-      {configuration && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Trạng thái gửi</p>
-            <p className={`mt-2 text-xl font-bold ${configuration.enabled ? 'text-emerald-600' : 'text-fg-secondary'}`}>
-              {configuration.enabled ? 'Đang bật' : 'Đang tắt'}
-            </p>
-            <span className="text-xs text-fg-muted">Thông báo di động</span>
-          </div>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Project ID</p>
-            <p className="mt-2 text-sm font-semibold text-fg truncate">
-              {configuration.projectId || 'Chưa cấu hình'}
-            </p>
-            <span className="text-xs text-fg-muted">Firebase Cloud</span>
-          </div>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Tài khoản dịch vụ</p>
-            <p className="mt-2 text-sm font-semibold text-fg truncate">
-              {configuration.clientEmail || 'Chưa thiết lập'}
-            </p>
-            <span className="text-xs text-fg-muted">Service Account</span>
-          </div>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Khóa bí mật</p>
-            <p className={`mt-2 text-sm font-semibold ${configuration.credentialConfigured ? 'text-emerald-600' : 'text-amber-600'}`}>
-              {configuration.credentialConfigured ? '✓ Đã mã hóa lưu' : 'Chưa nhập khóa'}
-            </p>
-            <span className="text-xs text-fg-muted">Private Key</span>
-          </div>
-        </div>
-      )}
-
-      {test ? (
-        <Alert tone={test.connectionVerified ? 'success' : 'danger'}>
-          {test.connectionVerified
-            ? 'Google đã xác nhận kết nối và quyền gửi FCM. Chưa gửi thông báo thật đến thiết bị.'
-            : fcmResultMessage(test.code)}
-        </Alert>
-      ) : null}
-
+    <ManagementWorkspace
+      category="Thông báo ứng dụng"
+      icon="mail"
+      header={
+        <>
+          <PageHeader
+            title="Cấu hình Firebase (FCM)"
+            description="Quản lý chứng chỉ Google Service Account để kích hoạt kênh đẩy thông báo (Push Notifications) đến ứng dụng di động BizConnect."
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ResourceStatus {...resource} errorMessage={fcmError} />
+          {test ? (
+            <Alert tone={test.connectionVerified ? 'success' : 'danger'}>
+              {test.connectionVerified
+                ? 'Google đã xác nhận kết nối và quyền gửi FCM. Chưa gửi thông báo thật đến thiết bị.'
+                : fcmResultMessage(test.code)}
+            </Alert>
+          ) : null}
+        </>
+      }
+      summary={
+        <>
+          {configuration && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Trạng thái gửi
+                </p>
+                <p
+                  className={`mt-2 text-xl font-bold ${configuration.enabled ? 'text-emerald-600' : 'text-fg-secondary'}`}
+                >
+                  {configuration.enabled ? 'Đang bật' : 'Đang tắt'}
+                </p>
+                <span className="text-xs text-fg-muted">Thông báo di động</span>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Project ID
+                </p>
+                <p className="mt-2 text-sm font-semibold text-fg truncate">
+                  {configuration.projectId || 'Chưa cấu hình'}
+                </p>
+                <span className="text-xs text-fg-muted">Firebase Cloud</span>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Tài khoản dịch vụ
+                </p>
+                <p className="mt-2 text-sm font-semibold text-fg truncate">
+                  {configuration.clientEmail || 'Chưa thiết lập'}
+                </p>
+                <span className="text-xs text-fg-muted">Service Account</span>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Khóa bí mật
+                </p>
+                <p
+                  className={`mt-2 text-sm font-semibold ${configuration.credentialConfigured ? 'text-emerald-600' : 'text-amber-600'}`}
+                >
+                  {configuration.credentialConfigured ? '✓ Đã mã hóa lưu' : 'Chưa nhập khóa'}
+                </p>
+                <span className="text-xs text-fg-muted">Private Key</span>
+              </div>
+            </div>
+          )}
+        </>
+      }
+      aside={
+        <>
+          <ManagementGuide title="Thiết lập Firebase">
+            Nhập file tài khoản dịch vụ, kiểm tra project và lưu trước khi thử kết nối. Khóa riêng
+            được mã hóa và không hiển thị lại.
+          </ManagementGuide>
+        </>
+      }
+    >
       {configuration ? (
         <FirebaseForm
           key={`${configuration.source}:${configuration.version ?? 'new'}`}
@@ -109,7 +141,7 @@ export function FcmConfigurationPage() {
           }}
         />
       ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }
 
@@ -178,7 +210,11 @@ function FirebaseForm({
           Firebase → Project settings → Service accounts → Generate new private key. Tối đa 64 KB.
         </p>
       </div>
-      {reading ? <p role="status" className="text-xs text-blue-600 font-medium">Đang đọc file…</p> : null}
+      {reading ? (
+        <p role="status" className="text-xs text-blue-600 font-medium">
+          Đang đọc file…
+        </p>
+      ) : null}
       {importError ? <Alert tone="danger">{importError}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
@@ -214,7 +250,10 @@ function FirebaseForm({
             { value: true, label: 'Bật' },
             { value: false, label: 'Tắt' },
           ].map((option) => (
-            <label key={option.label} className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+            <label
+              key={option.label}
+              className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer"
+            >
               <input
                 type="radio"
                 name="firebase-enabled"

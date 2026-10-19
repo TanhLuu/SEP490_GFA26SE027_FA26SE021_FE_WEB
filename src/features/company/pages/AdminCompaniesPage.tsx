@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { RegistrationQueuePage, RegistrationDetailPage } from './RegistrationPages';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -6,7 +7,15 @@ import { normalizeError } from '@/core/errors';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, EmptyBlock, Icon, PageHeader, StatusBadge, type StatusTone } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  EmptyBlock,
+  Icon,
+  PageHeader,
+  StatusBadge,
+  type StatusTone,
+} from '@/shared/ui';
 import { ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { RecordFacts, RecordPanel, ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 import { COMPANY_API } from '../model/companyContracts';
@@ -50,48 +59,57 @@ export function AdminCompaniesPage() {
   const [params, setParams] = useSearchParams();
   const registrations = params.get('tab') === 'registrations';
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      <PageHeader
-        title="Quản lý Doanh nghiệp"
-        description="Xét duyệt hồ sơ pháp lý và quản trị các doanh nghiệp đã xác minh trên nền tảng BizConnect."
-      />
-
-      {/* Modern Tabs Navigation */}
-      <div className="flex border-b border-border gap-2">
-        <button
-          id="company-tab-verified"
-          aria-controls="company-tab-panel"
-          tabIndex={!registrations ? 0 : -1}
-          role="tab"
-          aria-selected={!registrations}
-          onClick={() => setParams({})}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
-            !registrations
-              ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
-              : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
-          }`}
-        >
-          <Icon name="business" className="h-4 w-4" />
-          <span>Doanh nghiệp đã duyệt</span>
-        </button>
-        <button
-          id="company-tab-registrations"
-          aria-controls="company-tab-panel"
-          tabIndex={registrations ? 0 : -1}
-          role="tab"
-          aria-selected={registrations}
-          onClick={() => setParams({ tab: 'registrations' })}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
-            registrations
-              ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
-              : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
-          }`}
-        >
-          <Icon name="document" className="h-4 w-4" />
-          <span>Hồ sơ đăng ký chờ duyệt</span>
-        </button>
-      </div>
-
+    <ManagementWorkspace
+      category="Quản trị doanh nghiệp"
+      icon="business"
+      header={
+        <>
+          <PageHeader
+            title="Quản lý Doanh nghiệp"
+            description="Xét duyệt hồ sơ pháp lý và quản trị các doanh nghiệp đã xác minh trên nền tảng BizConnect."
+          />
+        </>
+      }
+      toolbar={
+        <>
+          <div className="flex border-b border-border gap-2">
+            <button
+              id="company-tab-verified"
+              aria-controls="company-tab-panel"
+              tabIndex={!registrations ? 0 : -1}
+              role="tab"
+              aria-selected={!registrations}
+              onClick={() => setParams({})}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                !registrations
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="business" className="h-4 w-4" />
+              <span>Doanh nghiệp đã duyệt</span>
+            </button>
+            <button
+              id="company-tab-registrations"
+              aria-controls="company-tab-panel"
+              tabIndex={registrations ? 0 : -1}
+              role="tab"
+              aria-selected={registrations}
+              onClick={() => setParams({ tab: 'registrations' })}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                registrations
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="document" className="h-4 w-4" />
+              <span>Hồ sơ đăng ký chờ duyệt</span>
+            </button>
+          </div>
+        </>
+      }
+      toolbarLabel="Phạm vi quản lý"
+    >
       <div
         id="company-tab-panel"
         role="tabpanel"
@@ -99,7 +117,7 @@ export function AdminCompaniesPage() {
       >
         {registrations ? <RegistrationQueuePage /> : <CompanyDirectory />}
       </div>
-    </div>
+    </ManagementWorkspace>
   );
 }
 
@@ -125,14 +143,18 @@ function CompanyDirectory() {
       {/* KPI Stats Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Tổng doanh nghiệp</p>
+          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+            Tổng doanh nghiệp
+          </p>
           <p className="mt-2 text-2xl font-bold text-fg">
             {resource.loading && !resource.data ? '—' : totalCount}
           </p>
           <span className="text-xs text-fg-muted">Đã định danh trên nền tảng</span>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">Đang hoạt động</p>
+          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
+            Đang hoạt động
+          </p>
           <p className="mt-2 text-2xl font-bold text-emerald-600">
             {resource.loading && !resource.data ? '—' : activeCount}
           </p>
@@ -146,7 +168,9 @@ function CompanyDirectory() {
           <span className="text-xs text-fg-muted">Đang bị đình chỉ</span>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">Trang hiện tại</p>
+          <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
+            Trang hiện tại
+          </p>
           <p className="mt-2 text-2xl font-bold text-blue-600">{page}</p>
           <span className="text-xs text-fg-muted">20 doanh nghiệp/trang</span>
         </div>
@@ -246,7 +270,8 @@ function CompanyDirectory() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {items.map((company) => {
-                    const cName = text(company, 'displayName') || text(company, 'legalName') || 'Chưa đặt tên';
+                    const cName =
+                      text(company, 'displayName') || text(company, 'legalName') || 'Chưa đặt tên';
                     const cInitial = cName.charAt(0).toUpperCase();
                     const cStatus = text(company, 'status');
                     const cId = text(company, 'companyId');
@@ -267,8 +292,12 @@ function CompanyDirectory() {
                               >
                                 {cName}
                               </Link>
-                              {text(company, 'displayName') && text(company, 'legalName') && text(company, 'displayName') !== text(company, 'legalName') ? (
-                                <p className="text-xs text-fg-muted line-clamp-1">{text(company, 'legalName')}</p>
+                              {text(company, 'displayName') &&
+                              text(company, 'legalName') &&
+                              text(company, 'displayName') !== text(company, 'legalName') ? (
+                                <p className="text-xs text-fg-muted line-clamp-1">
+                                  {text(company, 'legalName')}
+                                </p>
                               ) : null}
                             </div>
                           </div>
@@ -288,9 +317,13 @@ function CompanyDirectory() {
                           {date(company.verifiedAt)}
                         </td>
                         <td className="px-4 py-4 text-center">
-                          <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                            memberships > 0 ? 'bg-primary/10 text-primary' : 'bg-subtle text-fg-muted'
-                          }`}>
+                          <span
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                              memberships > 0
+                                ? 'bg-primary/10 text-primary'
+                                : 'bg-subtle text-fg-muted'
+                            }`}
+                          >
                             {memberships}
                           </span>
                         </td>
@@ -343,61 +376,87 @@ export function AdminCompanyDetailPage() {
   const [detailTab, setDetailTab] = useState<'legal' | 'management' | 'associations'>('legal');
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      {/* Navigation Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-fg-muted">
-        <Link
-          className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-          to={companyId ? '/admin/companies' : '/admin/companies?tab=registrations'}
-        >
-          <Icon name="arrowLeft" className="h-4 w-4" />
-          <span>{companyId ? 'Danh sách doanh nghiệp' : 'Hồ sơ đăng ký'}</span>
-        </Link>
-        <span>/</span>
-        <span className="text-fg font-medium truncate max-w-md">{displayName || 'Chi tiết'}</span>
-      </div>
-
-      <PageHeader
-        title={displayName || 'Chi tiết doanh nghiệp'}
-        description={
-          company
-            ? `Mã số thuế: ${text(company, 'taxId') || 'Chưa cập nhật'} · Quản lý bởi BizConnect Platform`
-            : 'Đang tải thông tin doanh nghiệp...'
-        }
-        meta={
-          company ? (
-            <StatusBadge
-              label={statuses[status] ?? 'Chờ xác minh'}
-              tone={statusTones[status] ?? 'neutral'}
-            />
-          ) : undefined
-        }
-      />
-
-      <ResourceFeedback {...resource} />
-
-      {resource.error?.status === 404 ? (
-        <Alert tone="warning">Doanh nghiệp không tồn tại hoặc chưa được duyệt vào hệ thống.</Alert>
-      ) : null}
-
+    <ManagementWorkspace
+      category="Hồ sơ doanh nghiệp"
+      icon="business"
+      back={
+        <>
+          <div className="flex items-center gap-2 text-sm text-fg-muted">
+            <Link
+              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
+              to={companyId ? '/admin/companies' : '/admin/companies?tab=registrations'}
+            >
+              <Icon name="arrowLeft" className="h-4 w-4" />
+              <span>{companyId ? 'Danh sách doanh nghiệp' : 'Hồ sơ đăng ký'}</span>
+            </Link>
+            <span>/</span>
+            <span className="text-fg font-medium truncate max-w-md">
+              {displayName || 'Chi tiết'}
+            </span>
+          </div>
+        </>
+      }
+      header={
+        <>
+          <PageHeader
+            title={displayName || 'Chi tiết doanh nghiệp'}
+            description={
+              company
+                ? `Mã số thuế: ${text(company, 'taxId') || 'Chưa cập nhật'} · Quản lý bởi BizConnect Platform`
+                : 'Đang tải thông tin doanh nghiệp...'
+            }
+            meta={
+              company ? (
+                <StatusBadge
+                  label={statuses[status] ?? 'Chờ xác minh'}
+                  tone={statusTones[status] ?? 'neutral'}
+                />
+              ) : undefined
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ResourceFeedback {...resource} />
+          {resource.error?.status === 404 ? (
+            <Alert tone="warning">
+              Doanh nghiệp không tồn tại hoặc chưa được duyệt vào hệ thống.
+            </Alert>
+          ) : null}
+        </>
+      }
+    >
       {company ? (
         <div className="space-y-6">
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Mã số thuế</p>
-              <p className="mt-1 font-mono text-lg font-bold text-fg">{text(company, 'taxId') || '—'}</p>
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Mã số thuế
+              </p>
+              <p className="mt-1 font-mono text-lg font-bold text-fg">
+                {text(company, 'taxId') || '—'}
+              </p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Ngày duyệt</p>
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Ngày duyệt
+              </p>
               <p className="mt-1 text-sm font-semibold text-fg">{date(company.verifiedAt)}</p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Email liên hệ</p>
-              <p className="mt-1 text-sm font-semibold text-fg truncate">{text(company, 'email') || '—'}</p>
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Email liên hệ
+              </p>
+              <p className="mt-1 text-sm font-semibold text-fg truncate">
+                {text(company, 'email') || '—'}
+              </p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Số điện thoại</p>
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Số điện thoại
+              </p>
               <p className="mt-1 text-sm font-semibold text-fg">{text(company, 'phone') || '—'}</p>
             </div>
           </div>
@@ -482,7 +541,9 @@ export function AdminCompanyDetailPage() {
 
               {profile ? (
                 <div className="mt-5 pt-4 border-t border-border">
-                  <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider mb-2">Ngành nghề hoạt động</p>
+                  <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider mb-2">
+                    Ngành nghề hoạt động
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {rows(profile.industries).length === 0 ? (
                       <span className="text-sm text-fg-secondary">Chưa phân loại ngành nghề.</span>
@@ -504,7 +565,7 @@ export function AdminCompanyDetailPage() {
 
           {/* Tab 2: Management & Owner Accounts */}
           {detailTab === 'management' && (
-            <div className="space-y-6">
+            <div className="management-editor-columns">
               {companyId && company.verifiedAt ? (
                 <CompanyStatusPanel
                   company={company}
@@ -528,11 +589,13 @@ export function AdminCompanyDetailPage() {
 
           {/* Tab 3: Joined Tenants & Registration */}
           {detailTab === 'associations' && (
-            <div className="space-y-6">
+            <div className="management-editor-columns">
               {profile ? (
                 <RecordPanel title="Hiệp hội đã tham gia">
                   {rows(resource.data?.memberships).length === 0 ? (
-                    <p className="text-sm text-fg-muted py-2">Doanh nghiệp chưa tham gia hiệp hội nào trên nền tảng.</p>
+                    <p className="text-sm text-fg-muted py-2">
+                      Doanh nghiệp chưa tham gia hiệp hội nào trên nền tảng.
+                    </p>
                   ) : (
                     <div className="divide-y divide-border">
                       {rows(resource.data?.memberships).map((member) => (
@@ -581,7 +644,7 @@ export function AdminCompanyDetailPage() {
           )}
         </div>
       ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }
 

@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { InvoicePaymentAttempts } from '@/features/payment/components/InvoicePaymentAttempts';
 import { useCallback, useState } from 'react';
@@ -350,208 +351,256 @@ export function TenantDetailPage() {
   const lifecycleCopy = pending && pending !== 'provision' ? LIFECYCLE[pending] : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-12">
-      <Link
-        to={platformPaths.tenants}
-        className="inline-flex w-fit items-center gap-2 rounded-md text-body font-medium text-fg-secondary transition-colors hover:text-primary"
-      >
-        <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
-        Danh sách hiệp hội
-      </Link>
-      <PageHeader
-        title={data.legalName}
-        meta={
-          <div className="flex items-center gap-2">
-            <StatusBadge {...tenantStatus(data.status)} />
-            <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-subtle text-fg-secondary">
-              {data.tenantCode}
-            </span>
-          </div>
-        }
-        description={
-          data.profile?.displayName ?? 'Chi tiết thông tin, trang cổng hiệp hội và kỳ đăng ký gói.'
-        }
-        breadcrumbs={[{ label: 'Hiệp hội', to: platformPaths.tenants }, { label: data.legalName }]}
-        actions={
-          <div className="sa-tenant-actions flex flex-wrap items-center gap-2">
-            {data.status === 'ACTIVE' || data.status === 'SUSPENDED' ? (
-              <ConfirmOperation
-                title={data.status === 'ACTIVE' ? 'Tạm đình chỉ hiệp hội' : 'Khôi phục hoạt động'}
-                variant={data.status === 'ACTIVE' ? 'danger' : 'primary'}
-                reason
-                disabled={action.pending}
-                busy={action.pending}
-                description={
-                  data.status === 'ACTIVE'
-                    ? 'Tạm dừng nghiệp vụ của hiệp hội. Giữ quyền AA để xem lý do và gửi hỗ trợ; giữ dữ liệu, hóa đơn và thời hạn gói.'
-                    : 'Khôi phục hiệp hội. Nghiệp vụ chỉ sử dụng được khi gói nền tảng còn hiệu lực; không tự mở khóa tài khoản.'
-                }
-                onConfirm={async (reason) =>
-                  Boolean(
-                    await action.execute(
-                      (signal) =>
-                        platformApi.tenantSuspension(
-                          tenantId,
-                          data.status === 'ACTIVE' ? 'suspend' : 'restore',
-                          data.version,
-                          reason,
-                          signal,
+    <ManagementWorkspace
+      category="Hồ sơ hiệp hội"
+      icon="association"
+      back={
+        <>
+          <Link
+            to={platformPaths.tenants}
+            className="inline-flex w-fit items-center gap-2 rounded-md text-body font-medium text-fg-secondary transition-colors hover:text-primary"
+          >
+            <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
+            Danh sách hiệp hội
+          </Link>
+        </>
+      }
+      header={
+        <>
+          <PageHeader
+            title={data.legalName}
+            meta={
+              <div className="flex items-center gap-2">
+                <StatusBadge {...tenantStatus(data.status)} />
+                <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-subtle text-fg-secondary">
+                  {data.tenantCode}
+                </span>
+              </div>
+            }
+            description={
+              data.profile?.displayName ??
+              'Chi tiết thông tin, trang cổng hiệp hội và kỳ đăng ký gói.'
+            }
+            breadcrumbs={[
+              { label: 'Hiệp hội', to: platformPaths.tenants },
+              { label: data.legalName },
+            ]}
+            actions={
+              <div className="sa-tenant-actions flex flex-wrap items-center gap-2">
+                {data.status === 'ACTIVE' || data.status === 'SUSPENDED' ? (
+                  <ConfirmOperation
+                    title={
+                      data.status === 'ACTIVE' ? 'Tạm đình chỉ hiệp hội' : 'Khôi phục hoạt động'
+                    }
+                    variant={data.status === 'ACTIVE' ? 'danger' : 'primary'}
+                    reason
+                    disabled={action.pending}
+                    busy={action.pending}
+                    description={
+                      data.status === 'ACTIVE'
+                        ? 'Tạm dừng nghiệp vụ của hiệp hội. Giữ quyền AA để xem lý do và gửi hỗ trợ; giữ dữ liệu, hóa đơn và thời hạn gói.'
+                        : 'Khôi phục hiệp hội. Nghiệp vụ chỉ sử dụng được khi gói nền tảng còn hiệu lực; không tự mở khóa tài khoản.'
+                    }
+                    onConfirm={async (reason) =>
+                      Boolean(
+                        await action.execute(
+                          (signal) =>
+                            platformApi.tenantSuspension(
+                              tenantId,
+                              data.status === 'ACTIVE' ? 'suspend' : 'restore',
+                              data.version,
+                              reason,
+                              signal,
+                            ),
+                          {
+                            success:
+                              data.status === 'ACTIVE'
+                                ? 'Đã tạm đình chỉ hiệp hội.'
+                                : 'Đã khôi phục hoạt động hiệp hội.',
+                          },
                         ),
-                      {
-                        success:
-                          data.status === 'ACTIVE'
-                            ? 'Đã tạm đình chỉ hiệp hội.'
-                            : 'Đã khôi phục hoạt động hiệp hội.',
-                      },
-                    ),
-                  )
-                }
-              />
-            ) : null}
-            {data.status === 'PROVISIONING' ? (
-              <Button variant="primary" onClick={() => open('provision')}>
-                Hoàn tất khởi tạo
-              </Button>
-            ) : null}
-            {actions.map((item) => (
-              <Button
-                key={item}
-                variant={LIFECYCLE[item].danger ? 'danger' : 'primary'}
-                onClick={() => open(item)}
-              >
-                {LIFECYCLE[item].label}
-              </Button>
-            ))}
-          </div>
-        }
-      />
-
-      <ActionFeedbackAlert feedback={action.feedback} />
-
-      {data.status === 'PENDING' ? (
-        <Alert tone="info">
-          Hiệp hội đã được tạo. Quản trị hiệp hội cần chọn gói và thanh toán kỳ đầu để hệ thống hoàn
-          tất kích hoạt.
-        </Alert>
-      ) : null}
-      {data.status === 'PROVISIONING' ? (
-        <Alert tone="info">
-          Kỳ đầu đã được thanh toán. Hệ thống tự hoàn tất khởi tạo khi đủ điều kiện; bạn có thể kích
-          hoạt thủ công với cùng điều kiện kiểm tra.
-        </Alert>
-      ) : null}
-
-      {/* Overview Stats Quick Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs text-fg-muted font-medium">Email liên hệ</p>
-          <p className="mt-1 text-sm font-semibold text-fg truncate">
-            {data.profile?.contactEmail || 'Chưa cập nhật'}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs text-fg-muted font-medium">Khởi tạo lúc</p>
-          <p className="mt-1 text-sm font-semibold text-fg">
-            {data.provisionedAt ? formatDateTime(data.provisionedAt) : 'Chưa khởi tạo'}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs text-fg-muted font-medium">Kích hoạt lúc</p>
-          <p className="mt-1 text-sm font-semibold text-fg">
-            {data.activatedAt ? formatDateTime(data.activatedAt) : 'Chưa kích hoạt'}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs text-fg-muted font-medium">Trạng thái đóng</p>
-          <p className="mt-1 text-sm font-semibold text-fg">
-            {data.closedAt ? formatDateTime(data.closedAt) : 'Chưa đóng'}
-          </p>
-        </div>
-      </div>
-
-      {/* Tab Navigation */}
-      <div
-        className="flex border-b border-border gap-2"
-        role="tablist"
-        aria-label="Thông tin hiệp hội"
-        onKeyDown={(event) => {
-          const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
-          if (!keys.includes(event.key)) return;
-          const tabs = Array.from(
-            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-          );
-          const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
-          if (current < 0) return;
-          event.preventDefault();
-          const next =
-            event.key === 'Home'
-              ? 0
-              : event.key === 'End'
-                ? tabs.length - 1
-                : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-          tabs[next]?.focus();
-          tabs[next]?.click();
-        }}
-      >
-        <button
-          type="button"
-          role="tab"
-          id="sa-tenant-overview-tab"
-          aria-controls="sa-tenant-tab-panel"
-          tabIndex={activeTab === 'overview' ? 0 : -1}
-          aria-selected={activeTab === 'overview'}
-          onClick={() => setActiveTab('overview')}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
-            activeTab === 'overview'
-              ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
-              : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
-          }`}
-        >
-          <Icon name="association" className="h-4 w-4" />
-          <span>Tổng quan & Cổng kết nối</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="sa-tenant-billing-tab"
-          aria-controls="sa-tenant-tab-panel"
-          tabIndex={activeTab === 'billing' ? 0 : -1}
-          aria-selected={activeTab === 'billing'}
-          onClick={() => setActiveTab('billing')}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
-            activeTab === 'billing'
-              ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
-              : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
-          }`}
-        >
-          <Icon name="payments" className="h-4 w-4" />
-          <span>Gói dịch vụ & Hóa đơn</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="sa-tenant-history-tab"
-          aria-controls="sa-tenant-tab-panel"
-          tabIndex={activeTab === 'history' ? 0 : -1}
-          aria-selected={activeTab === 'history'}
-          onClick={() => setActiveTab('history')}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
-            activeTab === 'history'
-              ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
-              : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
-          }`}
-        >
-          <Icon name="compass" className="h-4 w-4" />
-          <span>Lịch sử trạng thái</span>
-          {history.length > 0 ? (
-            <span className="rounded-full bg-subtle px-2 py-0.5 text-xs text-fg font-medium">
-              {history.length}
-            </span>
+                      )
+                    }
+                  />
+                ) : null}
+                {data.status === 'PROVISIONING' ? (
+                  <Button variant="primary" onClick={() => open('provision')}>
+                    Hoàn tất khởi tạo
+                  </Button>
+                ) : null}
+                {actions.map((item) => (
+                  <Button
+                    key={item}
+                    variant={LIFECYCLE[item].danger ? 'danger' : 'primary'}
+                    onClick={() => open(item)}
+                  >
+                    {LIFECYCLE[item].label}
+                  </Button>
+                ))}
+              </div>
+            }
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ActionFeedbackAlert feedback={action.feedback} />
+          {data.status === 'PENDING' ? (
+            <Alert tone="info">
+              Hiệp hội đã được tạo. Quản trị hiệp hội cần chọn gói và thanh toán kỳ đầu để hệ thống
+              hoàn tất kích hoạt.
+            </Alert>
           ) : null}
-        </button>
-      </div>
-
-      {/* Tab Content */}
+          {data.status === 'PROVISIONING' ? (
+            <Alert tone="info">
+              Kỳ đầu đã được thanh toán. Hệ thống tự hoàn tất khởi tạo khi đủ điều kiện; bạn có thể
+              kích hoạt thủ công với cùng điều kiện kiểm tra.
+            </Alert>
+          ) : null}
+        </>
+      }
+      summary={
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs text-fg-muted font-medium">Email liên hệ</p>
+              <p className="mt-1 text-sm font-semibold text-fg truncate">
+                {data.profile?.contactEmail || 'Chưa cập nhật'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs text-fg-muted font-medium">Khởi tạo lúc</p>
+              <p className="mt-1 text-sm font-semibold text-fg">
+                {data.provisionedAt ? formatDateTime(data.provisionedAt) : 'Chưa khởi tạo'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs text-fg-muted font-medium">Kích hoạt lúc</p>
+              <p className="mt-1 text-sm font-semibold text-fg">
+                {data.activatedAt ? formatDateTime(data.activatedAt) : 'Chưa kích hoạt'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+              <p className="text-xs text-fg-muted font-medium">Trạng thái đóng</p>
+              <p className="mt-1 text-sm font-semibold text-fg">
+                {data.closedAt ? formatDateTime(data.closedAt) : 'Chưa đóng'}
+              </p>
+            </div>
+          </div>
+        </>
+      }
+      toolbar={
+        <>
+          <div
+            className="flex border-b border-border gap-2"
+            role="tablist"
+            aria-label="Thông tin hiệp hội"
+            onKeyDown={(event) => {
+              const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+              if (!keys.includes(event.key)) return;
+              const tabs = Array.from(
+                event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+              );
+              const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+              if (current < 0) return;
+              event.preventDefault();
+              const next =
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? tabs.length - 1
+                    : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+              tabs[next]?.focus();
+              tabs[next]?.click();
+            }}
+          >
+            <button
+              type="button"
+              role="tab"
+              id="sa-tenant-overview-tab"
+              aria-controls="sa-tenant-tab-panel"
+              tabIndex={activeTab === 'overview' ? 0 : -1}
+              aria-selected={activeTab === 'overview'}
+              onClick={() => setActiveTab('overview')}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                activeTab === 'overview'
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="association" className="h-4 w-4" />
+              <span>Tổng quan & Cổng kết nối</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="sa-tenant-billing-tab"
+              aria-controls="sa-tenant-tab-panel"
+              tabIndex={activeTab === 'billing' ? 0 : -1}
+              aria-selected={activeTab === 'billing'}
+              onClick={() => setActiveTab('billing')}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                activeTab === 'billing'
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="payments" className="h-4 w-4" />
+              <span>Gói dịch vụ & Hóa đơn</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="sa-tenant-history-tab"
+              aria-controls="sa-tenant-tab-panel"
+              tabIndex={activeTab === 'history' ? 0 : -1}
+              aria-selected={activeTab === 'history'}
+              onClick={() => setActiveTab('history')}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                activeTab === 'history'
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="compass" className="h-4 w-4" />
+              <span>Lịch sử trạng thái</span>
+              {history.length > 0 ? (
+                <span className="rounded-full bg-subtle px-2 py-0.5 text-xs text-fg font-medium">
+                  {history.length}
+                </span>
+              ) : null}
+            </button>
+          </div>
+        </>
+      }
+      dialogs={
+        <>
+          <ConfirmDialog
+            open={pending === 'provision'}
+            title="Hoàn tất khởi tạo hiệp hội?"
+            description="Hệ thống kiểm tra kỳ đầu đã thanh toán, hồ sơ hiệp hội và bước chuẩn bị quyền IAM trước khi kích hoạt. Quyền Quản trị hiệp hội được cấp theo tiến trình đồng bộ với IAM."
+            confirmLabel="Hoàn tất khởi tạo"
+            confirmVariant="primary"
+            busy={action.pending}
+            onCancel={() => setPending(null)}
+            onConfirm={() => void confirm()}
+          />
+          <ConfirmDialog
+            open={lifecycleCopy !== null}
+            title={lifecycleCopy?.title ?? ''}
+            description={
+              lifecycleCopy ? `${data.legalName}: ${lifecycleCopy.description}` : undefined
+            }
+            confirmLabel={lifecycleCopy?.label ?? ''}
+            confirmVariant={lifecycleCopy?.danger ? 'danger' : 'primary'}
+            busy={action.pending}
+            onCancel={() => setPending(null)}
+            onConfirm={() => void confirm()}
+          />
+        </>
+      }
+      toolbarLabel="Nội dung hồ sơ"
+    >
       <div
         role="tabpanel"
         id="sa-tenant-tab-panel"
@@ -595,27 +644,6 @@ export function TenantDetailPage() {
           </Panel>
         )}
       </div>
-
-      <ConfirmDialog
-        open={pending === 'provision'}
-        title="Hoàn tất khởi tạo hiệp hội?"
-        description="Hệ thống kiểm tra kỳ đầu đã thanh toán, hồ sơ hiệp hội và bước chuẩn bị quyền IAM trước khi kích hoạt. Quyền Quản trị hiệp hội được cấp theo tiến trình đồng bộ với IAM."
-        confirmLabel="Hoàn tất khởi tạo"
-        confirmVariant="primary"
-        busy={action.pending}
-        onCancel={() => setPending(null)}
-        onConfirm={() => void confirm()}
-      />
-      <ConfirmDialog
-        open={lifecycleCopy !== null}
-        title={lifecycleCopy?.title ?? ''}
-        description={lifecycleCopy ? `${data.legalName}: ${lifecycleCopy.description}` : undefined}
-        confirmLabel={lifecycleCopy?.label ?? ''}
-        confirmVariant={lifecycleCopy?.danger ? 'danger' : 'primary'}
-        busy={action.pending}
-        onCancel={() => setPending(null)}
-        onConfirm={() => void confirm()}
-      />
-    </div>
+    </ManagementWorkspace>
   );
 }

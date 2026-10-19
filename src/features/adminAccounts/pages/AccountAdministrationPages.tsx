@@ -1,3 +1,4 @@
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
@@ -57,94 +58,102 @@ export function AccountListPage() {
   const hasFilter = Boolean(search || status || source || verified);
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      <PageHeader
-        title="Quản lý tài khoản"
-        description="Quản trị tài khoản người dùng trên toàn hệ thống BizConnect, kiểm soát bảo mật, phiên làm việc và bàn giao quyền hạn."
-      />
-
-      {/* Filter Toolbar */}
-      <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <TextField
-            label="Tìm email / họ tên"
-            value={search}
-            maxLength={320}
-            onChange={(e) => setSearch(e.target.value)}
+    <ManagementWorkspace
+      category="Tài khoản & bảo mật"
+      icon="shield"
+      header={
+        <>
+          <PageHeader
+            title="Quản lý tài khoản"
+            description="Quản trị tài khoản người dùng trên toàn hệ thống BizConnect, kiểm soát bảo mật, phiên làm việc và bàn giao quyền hạn."
           />
+        </>
+      }
+      toolbar={
+        <>
+          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <TextField
+                label="Tìm email / họ tên"
+                value={search}
+                maxLength={320}
+                onChange={(e) => setSearch(e.target.value)}
+              />
 
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-            Trạng thái
-            <select
-              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 font-normal hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="ACTIVE">Đang hoạt động</option>
-              <option value="PENDING_VERIFICATION">Chờ xác minh email</option>
-              <option value="SUSPENDED">Đang bị khóa</option>
-              <option value="DEACTIVATED">Đã vô hiệu hóa</option>
-            </select>
-          </label>
+              <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                Trạng thái
+                <select
+                  className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 font-normal hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
+                  value={status}
+                  onChange={(e) => {
+                    setStatus(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="ACTIVE">Đang hoạt động</option>
+                  <option value="PENDING_VERIFICATION">Chờ xác minh email</option>
+                  <option value="SUSPENDED">Đang bị khóa</option>
+                  <option value="DEACTIVATED">Đã vô hiệu hóa</option>
+                </select>
+              </label>
 
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-            Nguồn tạo
-            <select
-              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 font-normal hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
-              value={source}
-              onChange={(e) => {
-                setSource(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả nguồn</option>
-              <option value="SELF_REGISTRATION">Tự đăng ký</option>
-              <option value="INVITATION">Thư mời</option>
-              <option value="BOOTSTRAP">Hệ thống khởi tạo</option>
-            </select>
-          </label>
+              <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                Nguồn tạo
+                <select
+                  className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 font-normal hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
+                  value={source}
+                  onChange={(e) => {
+                    setSource(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả nguồn</option>
+                  <option value="SELF_REGISTRATION">Tự đăng ký</option>
+                  <option value="INVITATION">Thư mời</option>
+                  <option value="BOOTSTRAP">Hệ thống khởi tạo</option>
+                </select>
+              </label>
 
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-            Xác minh email
-            <select
-              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 font-normal hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
-              value={verified}
-              onChange={(e) => {
-                setVerified(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Tất cả</option>
-              <option value="true">Đã xác minh</option>
-              <option value="false">Chưa xác minh</option>
-            </select>
-          </label>
-        </div>
+              <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                Xác minh email
+                <select
+                  className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 font-normal hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
+                  value={verified}
+                  onChange={(e) => {
+                    setVerified(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Tất cả</option>
+                  <option value="true">Đã xác minh</option>
+                  <option value="false">Chưa xác minh</option>
+                </select>
+              </label>
+            </div>
 
-        {hasFilter && (
-          <div className="mt-3 pt-3 border-t border-border flex justify-end">
-            <Button
-              variant="ghost"
-              className="text-xs"
-              onClick={() => {
-                setSearch('');
-                setDebounced('');
-                setStatus('');
-                setSource('');
-                setVerified('');
-                setPage(1);
-              }}
-            >
-              Xóa bộ lọc
-            </Button>
+            {hasFilter && (
+              <div className="mt-3 pt-3 border-t border-border flex justify-end">
+                <Button
+                  variant="ghost"
+                  className="text-xs"
+                  onClick={() => {
+                    setSearch('');
+                    setDebounced('');
+                    setStatus('');
+                    setSource('');
+                    setVerified('');
+                    setPage(1);
+                  }}
+                >
+                  Xóa bộ lọc
+                </Button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
-
+        </>
+      }
+    >
       <AccountTable
         key={JSON.stringify(query)}
         query={query}
@@ -156,7 +165,7 @@ export function AccountListPage() {
           setPage(1);
         }}
       />
-    </div>
+    </ManagementWorkspace>
   );
 }
 
@@ -184,7 +193,9 @@ function AccountTable({
         <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-title font-semibold text-fg">Danh sách tài khoản</h2>
-            <span className="text-xs text-fg-muted font-medium">Tổng số: {resource.data.total}</span>
+            <span className="text-xs text-fg-muted font-medium">
+              Tổng số: {resource.data.total}
+            </span>
           </div>
 
           {!resource.data.items.length ? (
@@ -325,192 +336,221 @@ function AccountDetail({ id }: { id: string }) {
   const a = resource.data?.account;
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
-      {/* Navigation Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-fg-muted">
-        <Link
-          className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-          to="/admin/accounts"
-        >
-          <Icon name="arrowLeft" className="h-4 w-4" />
-          <span>Danh sách tài khoản</span>
-        </Link>
-        <span>/</span>
-        <span className="text-fg font-medium truncate max-w-md">{a?.displayName || 'Chi tiết'}</span>
-      </div>
-
-      <PageHeader
-        title={a?.displayName || 'Chi tiết tài khoản'}
-        description={a ? `Email: ${a.email} · Nguồn: ${a.creationSource}` : 'Đang tải thông tin tài khoản...'}
-        meta={a ? <StatusBadge value={a.status} /> : undefined}
-      />
-
-      {handoverNotice ? <Alert tone="info">{handoverNotice}</Alert> : null}
-      <ResourceStatus {...resource} errorMessage={governanceError} />
-
+    <ManagementWorkspace
+      category="Hồ sơ tài khoản"
+      icon="user"
+      back={
+        <>
+          <div className="flex items-center gap-2 text-sm text-fg-muted">
+            <Link
+              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
+              to="/admin/accounts"
+            >
+              <Icon name="arrowLeft" className="h-4 w-4" />
+              <span>Danh sách tài khoản</span>
+            </Link>
+            <span>/</span>
+            <span className="text-fg font-medium truncate max-w-md">
+              {a?.displayName || 'Chi tiết'}
+            </span>
+          </div>
+        </>
+      }
+      header={
+        <>
+          <PageHeader
+            title={a?.displayName || 'Chi tiết tài khoản'}
+            description={
+              a
+                ? `Email: ${a.email} · Nguồn: ${a.creationSource}`
+                : 'Đang tải thông tin tài khoản...'
+            }
+            meta={a ? <StatusBadge value={a.status} /> : undefined}
+          />
+        </>
+      }
+      feedback={
+        <>
+          {handoverNotice ? <Alert tone="info">{handoverNotice}</Alert> : null}
+          <ResourceStatus {...resource} errorMessage={governanceError} />
+        </>
+      }
+    >
       {a ? (
-        <div className="space-y-6">
-          {/* Quick Metrics Bar */}
+        <div className="management-content">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Email</p>
               <p className="mt-1 text-sm font-semibold text-fg truncate">{a.email}</p>
-              <span className={`text-xs ${a.emailVerified ? 'text-emerald-600' : 'text-amber-600'}`}>
+              <span
+                className={`text-xs ${a.emailVerified ? 'text-emerald-600' : 'text-amber-600'}`}
+              >
                 {a.emailVerified ? '✓ Đã xác minh' : 'Chưa xác minh'}
               </span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Bảo mật MFA</p>
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Bảo mật MFA
+              </p>
               <p className="mt-1 text-sm font-semibold text-fg">
                 {a.mfaEnabled ? 'Đang bật' : 'Chưa thiết lập'}
               </p>
               <span className="text-xs text-fg-muted">Xác thực hai yếu tố</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Phiên đăng nhập</p>
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Phiên đăng nhập
+              </p>
               <p className="mt-1 text-lg font-bold text-fg">{a.activeSessionCount}</p>
               <span className="text-xs text-fg-muted">Phiên đang hoạt động</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Đăng nhập lỗi</p>
-              <p className="mt-1 text-lg font-bold text-fg">{resource.data?.failedLoginCount ?? 0}</p>
+              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                Đăng nhập lỗi
+              </p>
+              <p className="mt-1 text-lg font-bold text-fg">
+                {resource.data?.failedLoginCount ?? 0}
+              </p>
               <span className="text-xs text-fg-muted">Lần thử không thành công</span>
             </div>
           </div>
+          <div className="management-detail-columns">
+            <Panel title="Thông tin chi tiết tài khoản">
+              <Facts
+                values={{
+                  'Mã tài khoản': a.accountId,
+                  Email: a.email,
+                  'Điện thoại': a.phone || 'Chưa cung cấp',
+                  'Trạng thái': a.status,
+                  'Lý do trạng thái': a.statusReason || 'Không có',
+                  'Người đổi trạng thái': a.statusChangedByName || 'Hệ thống',
+                  'Đổi trạng thái lúc': a.statusReason ? a.statusChangedAt : null,
+                  'Đã xác minh email': a.emailVerified ? 'Đã xác minh' : 'Chưa xác minh',
+                  'Nguồn tạo': a.creationSource,
+                  Version: a.version,
+                  'Bảo mật MFA': a.mfaEnabled ? 'Đã bật' : 'Chưa bật',
+                  'Phiên hoạt động': a.activeSessionCount,
+                  'Tạo lúc': a.createdAt,
+                  'Cập nhật': a.updatedAt,
+                  'Đăng nhập thành công gần nhất': a.lastSuccessfulLoginAt,
+                  'Vai trò SYSTEM hiệu lực': resource.data?.effectiveSystemRoles,
+                  'Số lần đăng nhập lỗi': resource.data?.failedLoginCount,
+                  'Khóa tạm thời tới': resource.data?.lockedUntil,
+                  'Lần lỗi đăng nhập gần nhất': resource.data?.lastFailedLoginAt,
+                  'Lần lỗi MFA gần nhất': resource.data?.lastMfaFailureAt,
+                }}
+              />
+            </Panel>
+            <div className="management-content">
+              {resource.data?.soleAdministratorOfTenants?.length ? (
+                <Alert tone="warning">
+                  Đây là quản trị viên duy nhất của{' '}
+                  {resource.data.soleAdministratorOfTenants.map((tenant, index) => (
+                    <span key={tenant} className="font-semibold">
+                      {index > 0 ? ', ' : ''}
+                      <EntityName kind="tenant" id={tenant} />
+                    </span>
+                  ))}
+                  . Nếu khóa hoặc vô hiệu hóa, hiệp hội sẽ không còn ai quản trị. Khi người quản trị
+                  cũ không thể tiếp tục, hãy sử dụng tính năng “Bàn giao cho người khác”.
+                </Alert>
+              ) : null}
+              <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
+                <h3 className="text-base font-semibold text-fg mb-3">Thao tác tài khoản</h3>
+                <p className="text-sm text-fg-secondary mb-4">
+                  Mọi thay đổi trạng thái sẽ thu hồi phiên làm việc hiện tại của tài khoản đích để
+                  đảm bảo bảo mật.
+                </p>
 
-          <Panel title="Thông tin chi tiết tài khoản">
-            <Facts
-              values={{
-                'Mã tài khoản': a.accountId,
-                Email: a.email,
-                'Điện thoại': a.phone || 'Chưa cung cấp',
-                'Trạng thái': a.status,
-                'Lý do trạng thái': a.statusReason || 'Không có',
-                'Người đổi trạng thái': a.statusChangedByName || 'Hệ thống',
-                'Đổi trạng thái lúc': a.statusReason ? a.statusChangedAt : null,
-                'Đã xác minh email': a.emailVerified ? 'Đã xác minh' : 'Chưa xác minh',
-                'Nguồn tạo': a.creationSource,
-                Version: a.version,
-                'Bảo mật MFA': a.mfaEnabled ? 'Đã bật' : 'Chưa bật',
-                'Phiên hoạt động': a.activeSessionCount,
-                'Tạo lúc': a.createdAt,
-                'Cập nhật': a.updatedAt,
-                'Đăng nhập thành công gần nhất': a.lastSuccessfulLoginAt,
-                'Vai trò SYSTEM hiệu lực': resource.data?.effectiveSystemRoles,
-                'Số lần đăng nhập lỗi': resource.data?.failedLoginCount,
-                'Khóa tạm thời tới': resource.data?.lockedUntil,
-                'Lần lỗi đăng nhập gần nhất': resource.data?.lastFailedLoginAt,
-                'Lần lỗi MFA gần nhất': resource.data?.lastMfaFailureAt,
-              }}
-            />
-          </Panel>
+                <div className="flex flex-wrap gap-3">
+                  {authority.permissions.includes('iam.accounts.manage')
+                    ? accountActions(a, actor?.id ?? '').map((action) => (
+                        <ConfirmOperation
+                          key={action}
+                          title={accountActionLabels[action]}
+                          variant={
+                            action === 'suspend'
+                              ? 'warning'
+                              : action === 'deactivate'
+                                ? 'danger'
+                                : 'primary'
+                          }
+                          reason
+                          busy={resource.busy}
+                          disabled={!resource.writable}
+                          description={`Thao tác áp dụng cho ${a.email}. Lý do được lưu cùng người thực hiện và thời điểm.${
+                            action !== 'reactivate' &&
+                            resource.data?.soleAdministratorOfTenants?.length
+                              ? ' Cảnh báo: đây là quản trị viên duy nhất của hiệp hội.'
+                              : ''
+                          }`}
+                          onConfirm={async (reason) =>
+                            (
+                              await resource.mutate(iam(`admin/accounts/${id}/${action}`), {
+                                method: 'POST',
+                                body: { reason, version: a.version },
+                              })
+                            ).status === 'success'
+                          }
+                        />
+                      ))
+                    : null}
 
-          {resource.data?.soleAdministratorOfTenants?.length ? (
-            <Alert tone="warning">
-              Đây là quản trị viên duy nhất của{' '}
-              {resource.data.soleAdministratorOfTenants.map((tenant, index) => (
-                <span key={tenant} className="font-semibold">
-                  {index > 0 ? ', ' : ''}
-                  <EntityName kind="tenant" id={tenant} />
-                </span>
-              ))}
-              . Nếu khóa hoặc vô hiệu hóa, hiệp hội sẽ không còn ai quản trị. Khi người quản trị cũ
-              không thể tiếp tục, hãy sử dụng tính năng “Bàn giao cho người khác”.
-            </Alert>
-          ) : null}
+                  {authority.permissions.includes('iam.accounts.manage') &&
+                  actor?.id !== id &&
+                  a.status !== 'DEACTIVATED' &&
+                  !resource.data?.effectiveSystemRoles.includes('SUPER_ADMIN') ? (
+                    <AccountHandover
+                      email={a.email}
+                      pendingVerification={a.status === 'PENDING_VERIFICATION'}
+                      busy={resource.busy}
+                      disabled={!resource.writable}
+                      onConfirm={async (input) => {
+                        const result = await resource.mutate(
+                          iam(`admin/accounts/${id}/handover`),
+                          { method: 'POST', body: { ...input, version: a.version } },
+                          '',
+                        );
+                        if (result.status !== 'success') return false;
+                        const accepted =
+                          (result.value as { emailAccepted?: boolean } | undefined)
+                            ?.emailAccepted === true;
+                        setHandoverNotice(
+                          accepted
+                            ? 'Đã bàn giao tài khoản. Người nhận cần xác minh email mới và đổi mật khẩu tạm trước khi sử dụng.'
+                            : 'Đã cập nhật người nhận, nhưng chưa gửi được mật khẩu tạm. Kiểm tra cấu hình email rồi thực hiện bàn giao lại. Tài khoản chưa được xác minh email.',
+                        );
+                        return true;
+                      }}
+                    />
+                  ) : null}
 
-          <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
-            <h3 className="text-base font-semibold text-fg mb-3">Thao tác tài khoản</h3>
-            <p className="text-sm text-fg-secondary mb-4">
-              Mọi thay đổi trạng thái sẽ thu hồi phiên làm việc hiện tại của tài khoản đích để đảm bảo bảo mật.
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-              {authority.permissions.includes('iam.accounts.manage')
-                ? accountActions(a, actor?.id ?? '').map((action) => (
+                  {authority.permissions.includes('iam.sessions.force_revoke') &&
+                  a.activeSessionCount > 0 ? (
                     <ConfirmOperation
-                      key={action}
-                      title={accountActionLabels[action]}
-                      variant={
-                        action === 'suspend'
-                          ? 'warning'
-                          : action === 'deactivate'
-                            ? 'danger'
-                            : 'primary'
-                      }
+                      title={`Thu hồi phiên của ${a.email}`}
                       reason
                       busy={resource.busy}
                       disabled={!resource.writable}
-                      description={`Thao tác áp dụng cho ${a.email}. Lý do được lưu cùng người thực hiện và thời điểm.${
-                        action !== 'reactivate' && resource.data?.soleAdministratorOfTenants?.length
-                          ? ' Cảnh báo: đây là quản trị viên duy nhất của hiệp hội.'
-                          : ''
-                      }`}
-                      onConfirm={async (reason) =>
-                        (
-                          await resource.mutate(iam(`admin/accounts/${id}/${action}`), {
-                            method: 'POST',
-                            body: { reason, version: a.version },
-                          })
-                        ).status === 'success'
-                      }
+                      description="Tất cả phiên của tài khoản này sẽ kết thúc."
+                      onConfirm={async (reason) => {
+                        const result = await resource.mutate(
+                          iam(`admin/accounts/${id}/sessions/revoke`),
+                          { method: 'POST', body: { reason, version: a.version } },
+                          'Backend đã thu hồi phiên đăng nhập.',
+                        );
+                        if (result.status === 'success' && actor?.id === id)
+                          session.endAfterSecurityChange();
+                        return result.status === 'success';
+                      }}
                     />
-                  ))
-                : null}
-
-              {authority.permissions.includes('iam.accounts.manage') &&
-              actor?.id !== id &&
-              a.status !== 'DEACTIVATED' &&
-              !resource.data?.effectiveSystemRoles.includes('SUPER_ADMIN') ? (
-                <AccountHandover
-                  email={a.email}
-                  pendingVerification={a.status === 'PENDING_VERIFICATION'}
-                  busy={resource.busy}
-                  disabled={!resource.writable}
-                  onConfirm={async (input) => {
-                    const result = await resource.mutate(
-                      iam(`admin/accounts/${id}/handover`),
-                      { method: 'POST', body: { ...input, version: a.version } },
-                      '',
-                    );
-                    if (result.status !== 'success') return false;
-                    const accepted =
-                      (result.value as { emailAccepted?: boolean } | undefined)?.emailAccepted ===
-                      true;
-                    setHandoverNotice(
-                      accepted
-                        ? 'Đã bàn giao tài khoản. Người nhận cần xác minh email mới và đổi mật khẩu tạm trước khi sử dụng.'
-                        : 'Đã cập nhật người nhận, nhưng chưa gửi được mật khẩu tạm. Kiểm tra cấu hình email rồi thực hiện bàn giao lại. Tài khoản chưa được xác minh email.',
-                    );
-                    return true;
-                  }}
-                />
-              ) : null}
-
-              {authority.permissions.includes('iam.sessions.force_revoke') &&
-              a.activeSessionCount > 0 ? (
-                <ConfirmOperation
-                  title={`Thu hồi phiên của ${a.email}`}
-                  reason
-                  busy={resource.busy}
-                  disabled={!resource.writable}
-                  description="Tất cả phiên của tài khoản này sẽ kết thúc."
-                  onConfirm={async (reason) => {
-                    const result = await resource.mutate(
-                      iam(`admin/accounts/${id}/sessions/revoke`),
-                      { method: 'POST', body: { reason, version: a.version } },
-                      'Backend đã thu hồi phiên đăng nhập.',
-                    );
-                    if (result.status === 'success' && actor?.id === id)
-                      session.endAfterSecurityChange();
-                    return result.status === 'success';
-                  }}
-                />
-              ) : null}
+                  ) : null}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }
