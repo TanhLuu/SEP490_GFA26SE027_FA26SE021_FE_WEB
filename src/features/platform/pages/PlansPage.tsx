@@ -64,7 +64,11 @@ export function PlansPage() {
         description="Quản lý biểu phí, chu kỳ thanh toán, danh mục tính năng và hạn mức cho các gói hiệp hội."
         breadcrumbs={[{ label: 'Gói dịch vụ' }]}
         actions={
-          <Button variant="primary" onClick={() => setEditing({ plan: null })} disabled={!catalog.data}>
+          <Button
+            variant="primary"
+            onClick={() => setEditing({ plan: null })}
+            disabled={!catalog.data}
+          >
             <span className="flex items-center gap-1.5 font-medium">
               <Icon name="platform" className="h-4 w-4" />
               <span>Thêm gói mới</span>
@@ -82,12 +86,16 @@ export function PlansPage() {
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-emerald-600">Đang mở bán</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">{plans.data ? stats.active : '—'}</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-600">
+            {plans.data ? stats.active : '—'}
+          </p>
           <p className="mt-1 text-xs text-fg-muted">Hiệp hội có thể đăng ký</p>
         </div>
         <div className="col-span-2 sm:col-span-1 rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-fg-secondary">Ngừng bán</p>
-          <p className="mt-1 text-2xl font-bold text-fg-muted">{plans.data ? stats.inactive : '—'}</p>
+          <p className="mt-1 text-2xl font-bold text-fg-muted">
+            {plans.data ? stats.inactive : '—'}
+          </p>
           <p className="mt-1 text-xs text-fg-muted">Chỉ duy trì kỳ đã mua</p>
         </div>
       </div>
@@ -100,8 +108,12 @@ export function PlansPage() {
               <Icon name="shield" className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-fg">Chức năng cơ bản luôn bao gồm trong mọi gói</h2>
-              <p className="text-xs text-fg-muted">Thông tin hiệp hội, quản trị nhân sự, hội viên, tin tức và thanh toán.</p>
+              <h2 className="text-sm font-bold text-fg">
+                Chức năng cơ bản luôn bao gồm trong mọi gói
+              </h2>
+              <p className="text-xs text-fg-muted">
+                Thông tin hiệp hội, quản trị nhân sự, hội viên, tin tức và thanh toán.
+              </p>
             </div>
           </div>
           <span className="flex items-center gap-1 text-xs font-semibold text-primary">
@@ -112,10 +124,13 @@ export function PlansPage() {
         </summary>
         <div className="mt-3 pt-3 border-t border-border/60 text-xs text-fg-secondary leading-relaxed space-y-2">
           <p>
-            Bao gồm: Thông tin hiệp hội; nhân sự và phân quyền quản trị; tìm kiếm và mời doanh nghiệp; xét duyệt và quản lý hội viên; phân loại nhóm/đơn vị; đăng bài tin tức & thông báo; quản lý hóa đơn gói và thanh toán.
+            Bao gồm: Thông tin hiệp hội; nhân sự và phân quyền quản trị; tìm kiếm và mời doanh
+            nghiệp; xét duyệt và quản lý hội viên; phân loại nhóm/đơn vị; đăng bài tin tức & thông
+            báo; quản lý hóa đơn gói và thanh toán.
           </p>
           <p className="text-fg-muted">
-            Quyền lợi cơ bản được kích hoạt ngay khi hiệp hội thanh toán kỳ đầu. Nếu chưa đăng ký gói, hiệp hội chỉ sử dụng luồng chọn gói để kích hoạt.
+            Quyền lợi cơ bản được kích hoạt ngay khi hiệp hội thanh toán kỳ đầu. Nếu chưa đăng ký
+            gói, hiệp hội chỉ sử dụng luồng chọn gói để kích hoạt.
           </p>
         </div>
       </details>
@@ -127,16 +142,21 @@ export function PlansPage() {
       ) : null}
 
       {/* View Switcher Bar */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-slate-900">Danh sách gói dịch vụ</h2>
-        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-title font-semibold text-fg">Danh sách gói dịch vụ</h2>
+        <div
+          role="group"
+          aria-label="Cách hiển thị gói dịch vụ"
+          className="inline-flex rounded-xl border border-border bg-subtle p-1"
+        >
           <button
             type="button"
             onClick={() => setViewMode('cards')}
+            aria-pressed={viewMode === 'cards'}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               viewMode === 'cards'
-                ? 'bg-white text-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-surface text-primary shadow-xs'
+                : 'text-fg-secondary hover:text-fg'
             }`}
           >
             <Icon name="layout" className="h-3.5 w-3.5" />
@@ -145,10 +165,11 @@ export function PlansPage() {
           <button
             type="button"
             onClick={() => setViewMode('table')}
+            aria-pressed={viewMode === 'table'}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               viewMode === 'table'
-                ? 'bg-white text-blue-600 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-surface text-primary shadow-xs'
+                : 'text-fg-secondary hover:text-fg'
             }`}
           >
             <Icon name="platform" className="h-3.5 w-3.5" />
@@ -173,7 +194,11 @@ export function PlansPage() {
           title="Chưa có gói dịch vụ nào"
           description="Bắt đầu tạo gói dịch vụ nền tảng và thiết lập đầy đủ tính năng trong một lần lưu."
           action={
-            <Button variant="primary" onClick={() => setEditing({ plan: null })} disabled={!catalog.data}>
+            <Button
+              variant="primary"
+              onClick={() => setEditing({ plan: null })}
+              disabled={!catalog.data}
+            >
               Thêm gói đầu tiên
             </Button>
           }
@@ -189,15 +214,16 @@ export function PlansPage() {
               : '';
 
             const coreFeatures = catalog.data?.features.filter((f) => f.isCore) ?? [];
-            const addOnFeatures = row.configuration?.features.filter(
-              (f) => !catalog.data?.features.find((c) => c.code === f.code)?.isCore,
-            ) ?? [];
+            const addOnFeatures =
+              row.configuration?.features.filter(
+                (f) => !catalog.data?.features.find((c) => c.code === f.code)?.isCore,
+              ) ?? [];
 
             return (
               <div
                 key={row.planId}
-                className={`relative flex flex-col justify-between rounded-2xl border bg-surface p-6 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${
-                  isActive ? 'border-primary/40 ring-1 ring-primary/20' : 'border-border opacity-85'
+                className={`relative flex flex-col justify-between rounded-2xl border bg-surface p-6 shadow-card transition-shadow duration-200 hover:shadow-card-hover ${
+                  isActive ? 'border-primary/40 ring-1 ring-primary/10' : 'border-border'
                 }`}
               >
                 <div className="space-y-4">
@@ -243,7 +269,8 @@ export function PlansPage() {
                         </li>
                       ))}
                       {addOnFeatures.map((f) => {
-                        const name = catalog.data?.features.find((c) => c.code === f.code)?.name ?? f.name;
+                        const name =
+                          catalog.data?.features.find((c) => c.code === f.code)?.name ?? f.name;
                         return (
                           <li key={f.code} className="flex items-start gap-2">
                             <span className="mt-0.5 text-emerald-600 font-bold">✓</span>
@@ -252,7 +279,9 @@ export function PlansPage() {
                         );
                       })}
                       {!coreFeatures.length && !addOnFeatures.length && (
-                        <li className="text-xs text-fg-muted italic">Chưa chọn tính năng mở rộng</li>
+                        <li className="text-xs text-fg-muted italic">
+                          Chưa chọn tính năng mở rộng
+                        </li>
                       )}
                     </ul>
                   </div>
@@ -316,13 +345,15 @@ export function PlansPage() {
                 cell: (row) =>
                   (row.configuration
                     ? [
-                        ...(catalog.data?.features.filter((f) => f.isCore).map((f) => f.name) ?? []),
+                        ...(catalog.data?.features.filter((f) => f.isCore).map((f) => f.name) ??
+                          []),
                         ...row.configuration.features
                           .filter(
                             (f) => !catalog.data?.features.find((c) => c.code === f.code)?.isCore,
                           )
                           .map(
-                            (f) => catalog.data?.features.find((c) => c.code === f.code)?.name ?? f.name,
+                            (f) =>
+                              catalog.data?.features.find((c) => c.code === f.code)?.name ?? f.name,
                           ),
                       ]
                     : []

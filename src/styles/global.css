@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './super-admin.css';
 
 /*
  * Tailwind exposes only BizConnect semantic tokens. The default palette is reset so business

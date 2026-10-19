@@ -351,6 +351,13 @@ export function TenantDetailPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-12">
+      <Link
+        to={platformPaths.tenants}
+        className="inline-flex w-fit items-center gap-2 rounded-md text-body font-medium text-fg-secondary transition-colors hover:text-primary"
+      >
+        <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
+        Danh sách hiệp hội
+      </Link>
       <PageHeader
         title={data.legalName}
         meta={
@@ -366,7 +373,7 @@ export function TenantDetailPage() {
         }
         breadcrumbs={[{ label: 'Hiệp hội', to: platformPaths.tenants }, { label: data.legalName }]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="sa-tenant-actions flex flex-wrap items-center gap-2">
             {data.status === 'ACTIVE' || data.status === 'SUSPENDED' ? (
               <ConfirmOperation
                 title={data.status === 'ACTIVE' ? 'Tạm đình chỉ hiệp hội' : 'Khôi phục hoạt động'}
@@ -457,16 +464,41 @@ export function TenantDetailPage() {
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs text-fg-muted font-medium">Trạng thái đóng</p>
           <p className="mt-1 text-sm font-semibold text-fg">
-            {data.closedAt ? formatDateTime(data.closedAt) : 'Đang hoạt động'}
+            {data.closedAt ? formatDateTime(data.closedAt) : 'Chưa đóng'}
           </p>
         </div>
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex border-b border-border gap-2" role="tablist">
+      <div
+        className="flex border-b border-border gap-2"
+        role="tablist"
+        aria-label="Thông tin hiệp hội"
+        onKeyDown={(event) => {
+          const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+          if (!keys.includes(event.key)) return;
+          const tabs = Array.from(
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+          );
+          const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+          if (current < 0) return;
+          event.preventDefault();
+          const next =
+            event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? tabs.length - 1
+                : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+          tabs[next]?.focus();
+          tabs[next]?.click();
+        }}
+      >
         <button
           type="button"
           role="tab"
+          id="sa-tenant-overview-tab"
+          aria-controls="sa-tenant-tab-panel"
+          tabIndex={activeTab === 'overview' ? 0 : -1}
           aria-selected={activeTab === 'overview'}
           onClick={() => setActiveTab('overview')}
           className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
@@ -481,6 +513,9 @@ export function TenantDetailPage() {
         <button
           type="button"
           role="tab"
+          id="sa-tenant-billing-tab"
+          aria-controls="sa-tenant-tab-panel"
+          tabIndex={activeTab === 'billing' ? 0 : -1}
           aria-selected={activeTab === 'billing'}
           onClick={() => setActiveTab('billing')}
           className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
@@ -495,6 +530,9 @@ export function TenantDetailPage() {
         <button
           type="button"
           role="tab"
+          id="sa-tenant-history-tab"
+          aria-controls="sa-tenant-tab-panel"
+          tabIndex={activeTab === 'history' ? 0 : -1}
           aria-selected={activeTab === 'history'}
           onClick={() => setActiveTab('history')}
           className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
@@ -514,7 +552,13 @@ export function TenantDetailPage() {
       </div>
 
       {/* Tab Content */}
-      <div role="tabpanel">
+      <div
+        role="tabpanel"
+        id="sa-tenant-tab-panel"
+        aria-labelledby={`sa-tenant-${activeTab}-tab`}
+        tabIndex={0}
+        className="rounded-xl"
+      >
         {activeTab === 'overview' && (
           <div className="grid gap-6 lg:grid-cols-2">
             <Panel title="Thông tin hiệp hội">

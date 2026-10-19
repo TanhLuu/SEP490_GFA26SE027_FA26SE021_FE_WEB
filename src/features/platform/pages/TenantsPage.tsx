@@ -44,7 +44,7 @@ export function TenantsPage() {
       (item) =>
         item.legalName.toLowerCase().includes(q) || item.tenantCode.toLowerCase().includes(q),
     );
-  }, [tenants.data?.items, search]);
+  }, [tenants.data, search]);
 
   // Derived KPI metrics
   const stats = useMemo(() => {
@@ -52,8 +52,10 @@ export function TenantsPage() {
     return {
       total: tenants.data?.totalCount ?? 0,
       active: items.filter((i) => i.status === 'ACTIVE').length,
-      provisioning: items.filter((i) => i.status === 'PROVISIONING' || i.status === 'PENDING').length,
-      suspendedOrClosed: items.filter((i) => i.status === 'SUSPENDED' || i.status === 'CLOSED').length,
+      provisioning: items.filter((i) => i.status === 'PROVISIONING' || i.status === 'PENDING')
+        .length,
+      suspendedOrClosed: items.filter((i) => i.status === 'SUSPENDED' || i.status === 'CLOSED')
+        .length,
     };
   }, [tenants.data]);
 
@@ -61,7 +63,7 @@ export function TenantsPage() {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-10">
       <PageHeader
         title="Quản lý Hiệp hội"
-        description="Khởi tạo hiệp hội mới, cấp tài khoản quản trị ban đầu và theo dõi chu kỳ gói dịch vụ nền tảng."
+        description="Theo dõi trạng thái hoạt động, kỳ đăng ký và mở chi tiết để quản lý từng hiệp hội."
         breadcrumbs={[{ label: 'Hiệp hội' }]}
         actions={
           <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
@@ -77,82 +79,106 @@ export function TenantsPage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-fg-secondary">Tổng số hiệp hội</p>
-          <p className="mt-1 text-2xl font-bold text-fg">
-            {tenants.data ? stats.total : '—'}
-          </p>
-          <p className="mt-1 text-xs text-fg-muted">Đã đăng ký trên nền tảng</p>
+          <p className="mt-1 text-2xl font-bold text-fg">{tenants.data ? stats.total : '—'}</p>
+          <p className="mt-1 text-xs text-fg-muted">Theo bộ lọc trạng thái hiện tại</p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-emerald-600">Đang hoạt động</p>
           <p className="mt-1 text-2xl font-bold text-emerald-600">
             {tenants.data ? stats.active : '—'}
           </p>
-          <p className="mt-1 text-xs text-fg-muted">Trang hiệp hội đang mở</p>
+          <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-amber-600">Đang khởi tạo / Chờ</p>
           <p className="mt-1 text-2xl font-bold text-amber-600">
             {tenants.data ? stats.provisioning : '—'}
           </p>
-          <p className="mt-1 text-xs text-fg-muted">Chờ thanh toán hoặc kích hoạt</p>
+          <p className="mt-1 text-xs text-fg-muted">
+            Chờ thanh toán hoặc khởi tạo · trang hiện tại
+          </p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-rose-600">Tạm dừng / Đã đóng</p>
           <p className="mt-1 text-2xl font-bold text-rose-600">
             {tenants.data ? stats.suspendedOrClosed : '—'}
           </p>
-          <p className="mt-1 text-xs text-fg-muted">Đã ngừng hoạt động</p>
+          <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
         </div>
       </div>
 
       {/* Main Panel */}
-      <Panel>
+      <Panel flush>
         {/* Filter Toolbar */}
-        <div className="flex flex-col gap-3 p-4 border-b border-border sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:max-w-md">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-fg-muted">
-              <Icon name="search" className="h-4 w-4" />
+        <div className="flex flex-col gap-4 border-b border-border p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-title font-semibold text-fg">Danh sách hiệp hội</h2>
+            <span className="text-caption text-fg-muted">
+              Chọn tên hiệp hội để xem thông tin chi tiết
             </span>
-            <input
-              type="text"
-              placeholder="Tìm theo tên hiệp hội hoặc mã hiệp hội..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
-            />
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-full sm:w-56">
-              <select
-                value={status}
-                onChange={(e) => {
-                  setPage(1);
-                  setStatus(e.target.value);
-                }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition"
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="w-full sm:max-w-md">
+              <label
+                htmlFor="sa-tenant-search"
+                className="mb-1.5 block text-caption font-medium text-fg-secondary"
               >
-                <option value="">Tất cả trạng thái</option>
-                {TENANT_STATUSES.map((val) => (
-                  <option key={val} value={val}>
-                    {tenantStatus(val).label}
-                  </option>
-                ))}
-              </select>
+                Tìm trong trang hiện tại
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-fg-muted">
+                  <Icon name="search" className="h-4 w-4" />
+                </span>
+                <input
+                  id="sa-tenant-search"
+                  type="text"
+                  placeholder="Nhập tên hoặc mã hiệp hội…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full rounded-md border border-border-strong bg-surface py-2 pl-10 pr-3 text-body text-fg transition-colors hover:border-primary/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus/20"
+                />
+              </div>
             </div>
 
-            {(status || search) && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setStatus('');
-                  setSearch('');
-                  setPage(1);
-                }}
-              >
-                Xóa lọc
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-full sm:w-56">
+                <label
+                  htmlFor="sa-tenant-status"
+                  className="mb-1.5 block text-caption font-medium text-fg-secondary"
+                >
+                  Trạng thái hiệp hội
+                </label>
+                <select
+                  id="sa-tenant-status"
+                  value={status}
+                  onChange={(e) => {
+                    setPage(1);
+                    setStatus(e.target.value);
+                  }}
+                  className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body text-fg transition-colors hover:border-primary/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus/20"
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  {TENANT_STATUSES.map((val) => (
+                    <option key={val} value={val}>
+                      {tenantStatus(val).label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {(status || search) && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setStatus('');
+                    setSearch('');
+                    setPage(1);
+                  }}
+                >
+                  Xóa lọc
+                </Button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -237,9 +263,7 @@ export function TenantsPage() {
                   header: 'Ngày tạo',
                   hideOnMobile: true,
                   cell: (row) => (
-                    <span className="text-sm text-fg-secondary">
-                      {formatDate(row.createdAt)}
-                    </span>
+                    <span className="text-sm text-fg-secondary">{formatDate(row.createdAt)}</span>
                   ),
                 },
                 {
