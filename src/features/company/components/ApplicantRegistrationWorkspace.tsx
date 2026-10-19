@@ -1,3 +1,7 @@
+import { apiRequest } from '@/core/api';
+import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
+import type { RegistrationDocumentChecklist } from '../model/documentTypes';
+import { DocumentChecklistNotice } from './DocumentChecklistNotice';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { useResource } from '@/shared/hooks/useResource';
 import { rows, text, version, type Row } from '@/shared/types/records';
@@ -19,10 +23,12 @@ export function RegistrationJourney({
   active,
   onSelect,
   disabled = false,
+  canReview = true,
 }: {
   active: number;
   onSelect?: (step: number) => void;
   disabled?: boolean;
+  canReview?: boolean;
 }) {
   return (
     <ol aria-label="Các bước đăng ký doanh nghiệp" className="grid gap-2 sm:grid-cols-3">
@@ -30,7 +36,7 @@ export function RegistrationJourney({
         <li key={step.title}>
           <button
             type="button"
-            disabled={!onSelect || disabled}
+            disabled={!onSelect || disabled || (index === 2 && !canReview)}
             onClick={() => onSelect?.(index + 1)}
             aria-current={active === index + 1 ? 'step' : undefined}
             aria-label={`Bước ${index + 1}: ${step.title}`}
@@ -117,8 +123,10 @@ export function ApplicantRegistrationWorkspace({
   const [step, setStep] = useState(() => (editable ? 2 : 0));
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [checkError, setCheckError] = useState(false);
+  const checklist = resource.data?.documentChecklist as RegistrationDocumentChecklist | undefined;
   const active = editable
-    ? step === 1 || step === 3
+    ? step === 1 || (step === 3 && checklist?.isComplete === true)
       ? step
       : 2
     : step === 1 || step === 2
@@ -131,12 +139,39 @@ export function ApplicantRegistrationWorkspace({
     heading?.scrollIntoView?.({ block: 'start' });
   }, [active]);
   const documents = evidence.data ?? [];
-  const hasLegal = documents.some(
-    (x) => text(x, 'documentType') === 'BUSINESS_REGISTRATION_CERTIFICATE',
+  const filesReady =
+    !editable ||
+    (!!checklist?.isComplete &&
+      !resource.loading &&
+      !resource.error &&
+      !evidence.loading &&
+      !evidence.error);
+  const check = useSubmitAction((signal: AbortSignal) =>
+    apiRequest<Row>(base, { authenticated: true, signal }),
   );
-  const filesReady = hasLegal && !evidence.loading && !evidence.error;
-  const busy = resource.busy || uploading;
+  async function continueToReview() {
+    if (!filesReady) {
+      setStep(2);
+      return;
+    }
+    setCheckError(false);
+    const result = await check.run();
+    if (result.status === 'success') {
+      const current = result.value.documentChecklist as RegistrationDocumentChecklist | undefined;
+      setStep(current?.isComplete ? 3 : 2);
+      onRefresh();
+    } else if (result.status === 'error') setCheckError(true);
+  }
+  const busy = resource.busy || uploading || check.pending;
   const locked = busy || (editable && editing);
+  useEffect(() => {
+    if (!editable) return;
+    const refresh = () => {
+      if (!busy && !editing) onRefresh();
+    };
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [editable, busy, editing, onRefresh]);
   const card = 'rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-7';
   const statusHint = editable
     ? returned
@@ -198,7 +233,15 @@ export function ApplicantRegistrationWorkspace({
       </section>
 
       {editable ? (
-        <RegistrationJourney active={active} onSelect={setStep} disabled={locked} />
+        <RegistrationJourney
+          active={active}
+          onSelect={(value) => {
+            if (value === 3) void continueToReview();
+            else setStep(value);
+          }}
+          disabled={locked}
+          canReview={filesReady}
+        />
       ) : (
         <nav
           aria-label="Xem hồ sơ đã gửi"
@@ -329,6 +372,14 @@ export function ApplicantRegistrationWorkspace({
                 : 'Mở tài liệu để xem trực tiếp trên BizConnect.'}
             </p>
             <ResourceFeedback {...evidence} />
+            {editable ? (
+              <div className="mt-4">
+                <DocumentChecklistNotice checklist={checklist} />
+              </div>
+            ) : null}
+            {checkError ? (
+              <Alert tone="danger">Chưa kiểm tra được giấy tờ. Vui lòng thử lại.</Alert>
+            ) : null}
             <div className="mt-5 space-y-3">
               {documents.map((document) => (
                 <div
@@ -340,10 +391,7 @@ export function ApplicantRegistrationWorkspace({
                     <div className="min-w-0">
                       <p className="break-words font-semibold">{text(document, 'fileName')}</p>
                       <p className="mt-1 text-caption text-fg-secondary">
-                        Đã tải lên ·{' '}
-                        {text(document, 'documentType') === 'BUSINESS_REGISTRATION_CERTIFICATE'
-                          ? 'Giấy chứng nhận đăng ký doanh nghiệp'
-                          : 'Tài liệu bổ sung'}
+                        Đã tải lên · {text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp'}
                       </p>
                     </div>
                   </div>
@@ -373,10 +421,13 @@ export function ApplicantRegistrationWorkspace({
                 <DocumentUpload
                   key={version(registration)}
                   path={base}
+                  catalogTypes={checklist?.types ?? []}
                   version={version(registration)}
-                  requiredLegal
                   disabled={!resource.writable || evidence.loading || !!evidence.error}
-                  onBusyChange={setUploading}
+                  onBusyChange={(value) => {
+                    setUploading(value);
+                    if (value) setStep(2);
+                  }}
                   onUploaded={onRefresh}
                 />
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
@@ -385,7 +436,7 @@ export function ApplicantRegistrationWorkspace({
                   </Button>
                   <Button
                     disabled={!filesReady || busy || !resource.writable}
-                    onClick={() => setStep(3)}
+                    onClick={() => void continueToReview()}
                   >
                     Tiếp tục: Kiểm tra và gửi
                   </Button>
@@ -432,7 +483,7 @@ export function ApplicantRegistrationWorkspace({
               {!filesReady ? (
                 <div className="mt-4">
                   <Alert tone="warning">
-                    Cần tải giấy chứng nhận đăng ký doanh nghiệp trước khi gửi hồ sơ.
+                    Cần tải đủ các loại giấy tờ bắt buộc trước khi gửi hồ sơ.
                   </Alert>
                 </div>
               ) : null}
@@ -467,7 +518,7 @@ export function ApplicantRegistrationWorkspace({
             <ul className="mt-4 space-y-4">
               {[
                 ['Thông tin doanh nghiệp', true],
-                ['Giấy chứng nhận đăng ký', filesReady],
+                ['Giấy tờ bắt buộc', filesReady],
                 ['Gửi xét duyệt', !editable],
               ].map(([label, complete]) => (
                 <li key={String(label)} className="flex gap-3 text-body">
@@ -486,7 +537,7 @@ export function ApplicantRegistrationWorkspace({
                   : uploading
                     ? 'Đang tải tệp. Vui lòng đợi trước khi chuyển bước.'
                     : !filesReady
-                      ? 'Bước tiếp theo: tải giấy chứng nhận đăng ký doanh nghiệp.'
+                      ? 'Bước tiếp theo: tải đủ các giấy tờ còn thiếu.'
                       : 'Đã có giấy tờ. Bạn có thể kiểm tra và gửi hồ sơ.'}
               </p>
             ) : null}

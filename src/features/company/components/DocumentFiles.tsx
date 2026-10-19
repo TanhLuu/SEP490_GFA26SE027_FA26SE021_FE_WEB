@@ -2,62 +2,53 @@ import { useState } from 'react';
 import { apiDownload, apiRequest } from '@/core/api';
 import { normalizeError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, Icon } from '@/shared/ui';
-import { rows, text, type Row } from '@/shared/types/records';
-
+import { Alert, Button, Icon, SelectField } from '@/shared/ui';
+import type { Row } from '@/shared/types/records';
+import { documentTypeErrors, type RegistrationDocumentType } from '../model/documentTypes';
 import { documentFileError } from './documentFileRules';
-
 export function DocumentUpload({
   path,
   version,
-  requirements = [],
-  requiredLegal = false,
-  documentId,
-  initial,
   disabled,
   onUploaded,
   onBusyChange,
+  catalogTypes,
 }: {
+  catalogTypes: RegistrationDocumentType[];
   path: string;
   version: number;
-  requirements?: Row[];
-  requiredLegal?: boolean;
-  documentId?: string;
-  initial?: Row;
   disabled?: boolean;
   onUploaded: () => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const [selected, setSelected] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [type, setType] = useState(
-    requiredLegal
-      ? 'BUSINESS_REGISTRATION_CERTIFICATE'
-      : text(initial ?? {}, 'documentType') || 'EVIDENCE',
-  );
-  const [requirement, setRequirement] = useState(text(initial ?? {}, 'applicationRequirementId'));
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
-  function chooseFile(candidate?: File) {
-    if (disabled || upload.pending) return;
-    const invalid = candidate ? documentFileError(candidate) : null;
-    setFile(invalid ? null : (candidate ?? null));
-    setError(invalid ?? '');
-  }
+  const options = catalogTypes;
+  const code = options.some((x) => x.code === selected) ? selected : (options[0]?.code ?? '');
   const upload = useSubmitAction((signal: AbortSignal, input: FormData) =>
-    apiRequest<Row>(`${path}/documents${documentId ? `/${documentId}` : ''}/upload`, {
-      method: documentId ? 'PUT' : 'POST',
+    apiRequest<Row>(`${path}/documents/upload`, {
+      method: 'POST',
       body: input,
       authenticated: true,
       replayOnUnauthorized: false,
       signal,
     }),
   );
+  const blocked = !!disabled || upload.pending || !code;
+  function chooseFile(candidate?: File) {
+    if (blocked) return;
+    const invalid = candidate ? documentFileError(candidate) : null;
+    setFile(invalid ? null : (candidate ?? null));
+    setError(invalid ?? '');
+  }
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!file || disabled || upload.pending) return;
+        if (blocked || !file) return;
         const invalid = documentFileError(file);
         if (invalid) {
           setError(invalid);
@@ -65,9 +56,8 @@ export function DocumentUpload({
         }
         const form = new FormData();
         form.set('version', String(version));
-        form.set('documentType', type);
+        form.set('documentType', code);
         form.set('file', file);
-        if (requirement) form.set('applicationRequirementId', requirement);
         onBusyChange?.(true);
         void upload
           .run(form)
@@ -77,10 +67,10 @@ export function DocumentUpload({
               setError('');
               onUploaded();
             } else if (result.status === 'error') {
+              const failure = normalizeError(result.error);
               setError(
-                normalizeError(result.error).status === 403
-                  ? 'Không có quyền tải tài liệu này.'
-                  : 'Chưa tải được tài liệu. Kiểm tra lại hồ sơ trước khi thử lại.',
+                documentTypeErrors[failure.code ?? ''] ??
+                  'Chưa tải được giấy tờ. Kiểm tra hồ sơ rồi thử lại.',
               );
               onUploaded();
             }
@@ -88,49 +78,36 @@ export function DocumentUpload({
           .finally(() => onBusyChange?.(false));
       }}
     >
-      {!requiredLegal ? (
-        <label className="block">
-          Loại tài liệu
-          <input
-            className="block min-h-11 rounded-sm border border-border bg-surface p-2"
-            required
-            maxLength={80}
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            disabled={disabled || upload.pending}
-          />
-        </label>
+      {options.length === 0 ? (
+        <Alert>Chưa có danh mục giấy tờ hợp lệ. Tải lại hồ sơ trước khi tải tệp.</Alert>
       ) : null}
-      {!requiredLegal &&
-      rows(requirements).some((r) => r.requirementTypeSnapshot === 'DOCUMENT') ? (
-        <label className="block">
-          Yêu cầu tài liệu
-          <select
-            className="block min-h-11 border border-border bg-surface p-2"
-            value={requirement}
-            onChange={(e) => setRequirement(e.target.value)}
-            disabled={disabled || upload.pending}
-          >
-            <option value="">Tài liệu bổ sung</option>
-            {requirements
-              .filter((r) => r.requirementTypeSnapshot === 'DOCUMENT')
-              .map((r) => (
-                <option
-                  key={text(r, 'applicationRequirementId')}
-                  value={text(r, 'applicationRequirementId')}
-                >
-                  {text(r, 'requirementNameSnapshot')}
-                  {r.isRequiredSnapshot ? ' (bắt buộc)' : ''}
-                </option>
-              ))}
-          </select>
-        </label>
+      {options.length > 1 ? (
+        <SelectField
+          label="Loại giấy tờ"
+          value={code}
+          disabled={blocked}
+          options={options.map((x) => ({
+            value: x.code,
+            label: x.name + (x.isRequired ? ' (bắt buộc)' : ''),
+          }))}
+          onChange={(e) => setSelected(e.target.value)}
+        />
+      ) : options[0] ? (
+        <p className="font-medium">
+          {options[0].name}
+          {options[0].isRequired ? ' (bắt buộc)' : ''}
+        </p>
+      ) : null}
+      {options.find((x) => x.code === code)?.description ? (
+        <p className="text-caption text-fg-secondary">
+          {options.find((x) => x.code === code)?.description}
+        </p>
       ) : null}
       <label
-        className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors focus-within:ring-2 focus-within:ring-focus ${dragging ? 'border-primary bg-primary-subtle' : 'border-border bg-page'} ${disabled || upload.pending ? 'pointer-events-none opacity-60' : 'hover:border-primary hover:bg-primary-subtle'}`}
+        className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors focus-within:ring-2 focus-within:ring-focus ${dragging ? 'border-primary bg-primary-subtle' : 'border-border bg-page'} ${blocked ? 'pointer-events-none opacity-60' : 'hover:border-primary hover:bg-primary-subtle'}`}
         onDragOver={(event) => {
           event.preventDefault();
-          if (!disabled && !upload.pending) setDragging(true);
+          if (!blocked) setDragging(true);
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={(event) => {
@@ -144,7 +121,7 @@ export function DocumentUpload({
           aria-label="Tệp tài liệu"
           type="file"
           accept="application/pdf,image/png,image/jpeg"
-          disabled={disabled || upload.pending}
+          disabled={blocked}
           onChange={(event) => {
             chooseFile(event.target.files?.[0]);
             event.target.value = '';
@@ -153,29 +130,22 @@ export function DocumentUpload({
         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-subtle text-primary">
           <Icon name={file ? 'document' : 'upload'} className="h-6 w-6" />
         </span>
-        <span className="max-w-full break-words text-body font-semibold text-fg">
+        <span className="max-w-full break-words font-semibold">
           {file ? file.name : 'Chọn tệp hoặc kéo thả vào đây'}
         </span>
         <span className="text-caption text-fg-secondary">
           {file
             ? `${(file.size / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} KB · Chưa tải lên`
-            : requiredLegal
-              ? 'Giấy chứng nhận đăng ký doanh nghiệp · PDF, PNG, JPEG · Tối đa 10 MB'
-              : 'PDF, PNG, JPEG · Tối đa 10 MB'}
+            : 'PDF, PNG, JPEG · Tối đa 10 MB'}
         </span>
-        <span className="rounded-lg border border-border bg-surface px-4 py-2 text-body font-semibold text-primary">
+        <span className="rounded-lg border border-border bg-surface px-4 py-2 font-semibold text-primary">
           {file ? 'Chọn tệp khác' : 'Chọn tệp'}
         </span>
       </label>
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={upload.pending} disabled={disabled || !file}>
-          {documentId ? 'Thay thế tệp' : 'Tải tài liệu lên'}
-        </Button>
-        {file && !upload.pending ? (
-          <span className="text-caption text-fg-secondary">Bấm tải lên để lưu tệp vào hồ sơ.</span>
-        ) : null}
-      </div>
+      <Button type="submit" loading={upload.pending} disabled={blocked || !file}>
+        Tải tài liệu lên
+      </Button>
     </form>
   );
 }

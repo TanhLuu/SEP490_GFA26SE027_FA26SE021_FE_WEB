@@ -44,16 +44,24 @@ export function CompanyPage() {
       {!companyId ? <Alert>Quyền chủ doanh nghiệp chưa được xác nhận.</Alert> : null}
       {company ? (
         <>
-          <header className="rounded-xl border border-border bg-surface p-5 shadow-card md:p-6">
-            <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-              <div className="flex min-w-0 items-start gap-4">
-                <div className="rounded-lg bg-primary-subtle p-3 text-primary">
-                  <Icon name="business" className="h-6 w-6" />
+          <header className="relative overflow-hidden rounded-[1.75rem] bg-primary p-6 text-fg-on-action shadow-card md:p-8">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-24 -top-40 h-96 w-96 rounded-full border border-white/15"
+            />
+            <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+              <div className="flex min-w-0 items-center gap-4">
+                <div className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/30">
+                  <Icon name="business" className="h-7 w-7" />
                 </div>
                 <div className="min-w-0 space-y-2">
-                  <p className="text-caption font-medium text-fg-secondary">Doanh nghiệp của tôi</p>
-                  <h1 className="break-words text-h1 font-bold">{text(company, 'displayName')}</h1>
-                  <p className="text-body text-fg-secondary">
+                  <p className="text-caption font-semibold uppercase tracking-[0.2em] text-white/70">
+                    Doanh nghiệp của tôi
+                  </p>
+                  <h1 className="break-words font-serif text-[2rem] font-medium leading-tight">
+                    {text(company, 'displayName')}
+                  </h1>
+                  <p className="text-body text-white/80">
                     Mã số thuế: <span>{text(company, 'taxId') || 'Không có'}</span>
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
@@ -76,14 +84,14 @@ export function CompanyPage() {
                       }
                     />
                     {company.verifiedAt ? (
-                      <p className="text-caption text-fg-secondary">
+                      <p className="text-caption text-white/70">
                         SA duyệt ngày {registrationDate(company.verifiedAt)}
                       </p>
                     ) : null}
                   </div>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 [&_button]:!border-white/30 [&_button:first-child]:!bg-white [&_button:first-child]:!text-primary [&_button+button]:!bg-transparent [&_button+button]:!text-white">
                 <Button
                   disabled={!writable}
                   onClick={() => {
@@ -107,14 +115,14 @@ export function CompanyPage() {
           </header>
           <nav
             aria-label="Nội dung doanh nghiệp"
-            className="flex gap-1 overflow-x-auto rounded-lg border border-border bg-surface p-1"
+            className="flex gap-1 self-start overflow-x-auto rounded-2xl bg-primary-subtle p-1.5"
           >
             {SECTIONS.map(([key, label]) => (
               <Link
                 key={key}
                 to={`?section=${key}`}
                 aria-current={section === key ? 'page' : undefined}
-                className={`shrink-0 rounded-md px-4 py-3 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${section === key ? 'bg-primary-subtle text-primary' : 'text-fg-secondary hover:bg-page hover:text-fg'}`}
+                className={`shrink-0 rounded-xl px-4 py-2.5 text-body transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${section === key ? 'bg-surface font-semibold text-fg shadow-sm' : 'font-medium text-fg-secondary hover:text-fg'}`}
               >
                 {label}
               </Link>

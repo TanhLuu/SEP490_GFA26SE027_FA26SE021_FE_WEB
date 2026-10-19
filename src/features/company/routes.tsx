@@ -24,6 +24,12 @@ export const companyPublicRoutes: RouteObject[] = [
 ];
 export const companyAdminRoutes: RouteObject[] = [
   {
+    path: 'registration-document-types',
+    lazy: async () => ({
+      Component: (await import('./pages/DocumentTypeCatalogPage')).DocumentTypeCatalogPage,
+    }),
+  },
+  {
     path: 'industries',
     lazy: async () => ({
       Component: (await import('./pages/IndustryCatalogPage')).IndustryCatalogPage,

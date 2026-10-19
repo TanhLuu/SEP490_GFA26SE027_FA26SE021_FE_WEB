@@ -10,7 +10,7 @@ import {
   DetailList,
   PageHeader,
   Panel,
-  SelectField,
+  FilterChips,
   StatusBadge,
   TextAreaField,
   TextField,
@@ -18,6 +18,8 @@ import {
 import { b2bOwnerApi } from '../../api/b2bApi';
 import { IndustryPicker } from '@/features/company/components/IndustryPicker';
 import { PostNavigation } from '../../components/PostNavigation';
+import { TradeDetails } from '../../components/TradeDetails';
+import { OwnPostDetails } from '../../components/OwnPostDetails';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
 import { NEED_TYPES, type ConnectionSourceType, type ConnectionView } from '../../model/contracts';
 import {
@@ -386,15 +388,15 @@ export function NeedDiscoveryPage() {
           placeholder="Tiêu đề, mô tả…"
           onSearch={(keyword) => setQuery((current) => ({ ...current, keyword, page: 1 }))}
         >
-          <div className="w-52">
-            <SelectField
+          <div className="self-end pb-0.5">
+            <FilterChips
               label="Loại bài đăng"
               value={query.needType}
-              placeholder="Tất cả"
-              options={NEED_TYPES.map((value) => ({ value, label: NEED_TYPE_LABELS[value] }))}
-              onChange={(event) =>
-                setQuery((current) => ({ ...current, needType: event.target.value, page: 1 }))
-              }
+              options={[
+                { value: '', label: 'Tất cả' },
+                ...NEED_TYPES.map((value) => ({ value, label: NEED_TYPE_LABELS[value] })),
+              ]}
+              onChange={(needType) => setQuery((current) => ({ ...current, needType, page: 1 }))}
             />
           </div>
         </SearchBar>
@@ -420,12 +422,6 @@ export function NeedDiscoveryPage() {
                           {need.companyId.toLowerCase() === companyId.toLowerCase()
                             ? ' · Bài đăng của bạn'
                             : ''}
-                          {need.validUntil ? (
-                            <>
-                              {' '}
-                              · Hiệu lực đến <When value={need.validUntil} />
-                            </>
-                          ) : null}
                         </p>
                       </div>
                       <Link
@@ -456,10 +452,18 @@ export function NeedDetailPage() {
   );
   const need = useAsyncResource(loader);
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <ResourceView resource={need} describe={describeB2B}>
         {(data) => {
           const own = data.companyId.toLowerCase() === companyId.toLowerCase();
+          if (own)
+            return (
+              <OwnPostDetails
+                need={data}
+                onReload={need.reload}
+                onChanged={(value) => need.setData(() => value)}
+              />
+            );
           return (
             <>
               <PageHeader
@@ -475,16 +479,16 @@ export function NeedDetailPage() {
                 <DetailList
                   items={[
                     {
+                      label: 'Kết thúc hiển thị',
+                      value: <When value={data.expiresAt} />,
+                    },
+                    {
                       label: 'Loại bài đăng',
                       value: NEED_TYPE_LABELS[data.needType] ?? data.needType,
                     },
-                    { label: 'Hiệu lực từ', value: <When value={data.validFrom} /> },
-                    { label: 'Hiệu lực đến', value: <When value={data.validUntil} /> },
                     {
                       label: 'Doanh nghiệp đăng',
-                      value: own ? (
-                        'Doanh nghiệp của bạn'
-                      ) : (
+                      value: (
                         <Link
                           className="text-primary underline"
                           to={networkingPaths.company(data.companyId)}
@@ -501,27 +505,17 @@ export function NeedDetailPage() {
                   ]}
                 />
               </Panel>
-              {own ? (
-                <Link
-                  className="text-primary underline"
-                  to={networkingPaths.myNeed(data.businessNeedId)}
-                >
-                  Quản lý bài đăng này
-                </Link>
-              ) : (
-                <>
-                  <Panel title="Lưu lại">
-                    <SaveButton businessNeedId={data.businessNeedId} />
-                  </Panel>
-                  <Panel title="Kết nối với doanh nghiệp đăng bài đăng">
-                    <ConnectRequest
-                      targetCompanyId={data.companyId}
-                      sourceType="BUSINESS_NEED"
-                      sourceRefId={data.businessNeedId}
-                    />
-                  </Panel>
-                </>
-              )}
+              <TradeDetails need={data} />
+              <Panel title="Lưu lại">
+                <SaveButton businessNeedId={data.businessNeedId} />
+              </Panel>
+              <Panel title="Kết nối với doanh nghiệp đăng bài">
+                <ConnectRequest
+                  targetCompanyId={data.companyId}
+                  sourceType="BUSINESS_NEED"
+                  sourceRefId={data.businessNeedId}
+                />
+              </Panel>
             </>
           );
         }}

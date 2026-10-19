@@ -4,17 +4,14 @@ import { rows, text, type Row } from '@/shared/types/records';
 import { Alert, Button, EmptyBlock, FormDialog, Icon, PageHeader, StatusBadge } from '@/shared/ui';
 import { ResourceFeedback, PageControls, ConfirmAction } from '@/shared/ui/RecordView';
 import { COMPANY_API } from '../model/companyContracts';
-import { IndustryPicker } from '../components/IndustryPicker';
 
 const base = `${COMPANY_API}/admin/industries`;
-const fieldClass = 'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 shadow-xs transition-all duration-150 disabled:bg-slate-50 disabled:text-slate-400';
+const fieldClass =
+  'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 shadow-xs transition-all duration-150 disabled:bg-slate-50 disabled:text-slate-400';
 const errors: Record<string, string> = {
   INDUSTRY_CODE_EXISTS: 'Mã ngành đã tồn tại.',
   INDUSTRY_CODE_IMMUTABLE: 'Không thể đổi mã ngành đã tạo.',
-  INDUSTRY_PARENT_CYCLE: 'Ngành cha không hợp lệ vì tạo vòng lặp phân cấp.',
-  INDUSTRY_PARENT_INACTIVE: 'Ngành cha đã ngừng sử dụng.',
   INDUSTRY_IN_USE: 'Ngành đã được doanh nghiệp sử dụng. Bạn có thể ngừng sử dụng ngành này.',
-  INDUSTRY_HAS_CHILDREN: 'Cần chuyển hoặc xóa các ngành con trước khi xóa ngành này.',
   INDUSTRY_NOT_FOUND: 'Ngành nghề không còn tồn tại.',
   INVALID_INDUSTRY: 'Kiểm tra mã ngành và tên ngành.',
 };
@@ -69,28 +66,36 @@ export function IndustryCatalogPage() {
       {/* KPI Stats Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Tổng ngành nghề</p>
+          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+            Tổng ngành nghề
+          </p>
           <p className="mt-2 text-2xl font-bold text-fg">
             {resource.loading && !resource.data ? '—' : totalCount}
           </p>
           <span className="text-xs text-fg-muted">Đang quản lý trên hệ thống</span>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">Đang sử dụng</p>
+          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
+            Đang sử dụng
+          </p>
           <p className="mt-2 text-2xl font-bold text-emerald-600">
             {resource.loading && !resource.data ? '—' : activeCount}
           </p>
           <span className="text-xs text-fg-muted">Khả dụng cho doanh nghiệp</span>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Ngừng sử dụng</p>
+          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+            Ngừng sử dụng
+          </p>
           <p className="mt-2 text-2xl font-bold text-fg-secondary">
             {resource.loading && !resource.data ? '—' : inactiveCount}
           </p>
           <span className="text-xs text-fg-muted">Đã tạm ngưng áp dụng</span>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">Trang hiện tại</p>
+          <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
+            Trang hiện tại
+          </p>
           <p className="mt-2 text-2xl font-bold text-blue-600">{page}</p>
           <span className="text-xs text-fg-muted">20 ngành nghề/trang</span>
         </div>
@@ -223,7 +228,11 @@ export function IndustryCatalogPage() {
                             onClick={() =>
                               void write(
                                 `${base}/${item.industryId}`,
-                                { ...item, status: isActive ? 'INACTIVE' : 'ACTIVE' },
+                                {
+                                  code: item.code,
+                                  name: item.name,
+                                  status: isActive ? 'INACTIVE' : 'ACTIVE',
+                                },
                                 'PUT',
                               )
                             }
@@ -233,7 +242,9 @@ export function IndustryCatalogPage() {
                           <ConfirmAction
                             title={`Xóa ngành ${iName}`}
                             disabled={!resource.writable}
-                            onConfirm={() => void write(`${base}/${item.industryId}`, undefined, 'DELETE')}
+                            onConfirm={() =>
+                              void write(`${base}/${item.industryId}`, undefined, 'DELETE')
+                            }
                           />
                         </div>
                       </td>
@@ -293,18 +304,6 @@ function IndustryEditor({
 }) {
   const [code, setCode] = useState(text(item ?? {}, 'code'));
   const [name, setName] = useState(text(item ?? {}, 'name'));
-  const [parent, setParent] = useState<{ industryId: string; name: string } | undefined>(() =>
-    item?.parentIndustryId
-      ? { industryId: text(item, 'parentIndustryId'), name: 'Ngành cha hiện tại' }
-      : undefined,
-  );
-  const currentParent = useResource<Row>(
-    item?.parentIndustryId ? `${base}/${text(item, 'parentIndustryId')}` : null,
-  );
-  const displayParent =
-    parent && parent.industryId === item?.parentIndustryId && currentParent.data
-      ? { industryId: parent.industryId, name: text(currentParent.data, 'name') }
-      : parent;
   return (
     <form
       className="space-y-4"
@@ -313,7 +312,6 @@ function IndustryEditor({
         void onSave({
           code,
           name,
-          parentIndustryId: parent?.industryId ?? null,
           status: item?.status ?? 'ACTIVE',
         });
       }}
@@ -341,16 +339,6 @@ function IndustryEditor({
           onChange={(e) => setName(e.target.value)}
         />
       </label>
-      <div className="space-y-1.5 text-xs font-semibold text-slate-700">
-        <p>Ngành cha (không bắt buộc)</p>
-        <IndustryPicker
-          admin
-          value={displayParent}
-          onChange={setParent}
-          excludeId={item ? text(item, 'industryId') : undefined}
-          disabled={busy}
-        />
-      </div>
       <Button type="submit" disabled={busy || !name.trim() || !code.trim()}>
         Lưu ngành nghề
       </Button>

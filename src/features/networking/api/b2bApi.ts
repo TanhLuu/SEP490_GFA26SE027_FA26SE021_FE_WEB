@@ -77,6 +77,13 @@ const remove = <T>(path: `/api/${string}`, signal?: AbortSignal) =>
 const company = (companyId: string) => `/api/companies/${e(companyId)}/b2b` as const;
 const tenant = (tenantId: string) => `/api/tenants/${e(tenantId)}/b2b` as const;
 
+export const recommendationExplanationPath = (
+  companyId: string,
+  needId: string,
+  partnerId: string,
+) =>
+  `${company(companyId)}/needs/${e(needId)}/recommendations/${e(partnerId)}/explanation` as const;
+
 export interface PageQuery {
   page: number;
   pageSize: number;
@@ -120,6 +127,17 @@ export const b2bOwnerApi = {
     input: BusinessNeedInput & { expectedVersion: number },
     signal?: AbortSignal,
   ) => put<BusinessNeedView>(`${company(companyId)}/needs/${e(needId)}`, input, signal),
+  renewDisplay: (
+    companyId: string,
+    needId: string,
+    expectedVersion: number,
+    signal?: AbortSignal,
+  ) =>
+    put<BusinessNeedView>(
+      `${company(companyId)}/needs/${e(needId)}/display-expiry`,
+      { expectedVersion, expiresAt: null },
+      signal,
+    ),
   /** Recomputes AI partner suggestions now (the Backend also stores them). */
   recommendForNeed: (companyId: string, needId: string, tenantId: string, signal?: AbortSignal) =>
     post<RecommendationsView>(

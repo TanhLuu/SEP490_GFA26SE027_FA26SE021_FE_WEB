@@ -149,7 +149,7 @@ describe('Unified association package configuration', () => {
       [`GET ${prefix}/catalog-capabilities`]: () => ({ status: 200, body: catalog }),
       [`POST ${prefix}/plans`]: () => ({ status: 400, body: { code: 'VALIDATION_ERROR' } }),
     });
-    const add = await screen.findByRole('button', { name: 'Thêm gói' });
+    const add = await screen.findByRole('button', { name: 'Thêm gói mới' });
     await waitFor(() => expect(add).toBeEnabled());
     await user.click(add);
     const dialog = await screen.findByRole('dialog');
@@ -302,7 +302,7 @@ describe('Unified association package configuration', () => {
       [`GET ${prefix}/plans`]: () => ({ status: 200, body: [] }),
       [`GET ${prefix}/catalog-capabilities`]: () => ({ status: 200, body: catalog }),
     });
-    await screen.findByRole('button', { name: 'Thêm gói' });
+    await screen.findByRole('button', { name: 'Thêm gói mới' });
     expect(screen.queryByRole('button', { name: 'Thêm hạn mức' })).not.toBeInTheDocument();
   });
   it('shows authoritative occupied memberships and UTC-month events independently of old snapshots', async () => {

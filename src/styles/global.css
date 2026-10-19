@@ -191,3 +191,98 @@
   height: 0 !important;
 }
 
+
+/*
+ * Association Admin workspace (desktop): a calmer page, rounder surfaces and softer depth for every
+ * page under the shell. Brand colors still come from TenantColorScope (the association's choice).
+ */
+/* Shared calm workspace surface; the Business workspace also takes BizConnect navy. */
+.aa-theme,
+.biz-theme {
+  --bc-color-bg-page: #f4f6fa;
+  --bc-color-bg-subtle: #eef2f8;
+  --bc-color-border: #e3e8f0;
+  --bc-color-border-strong: #d6dde8;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+}
+.aa-theme .shadow-card,
+.biz-theme .shadow-card {
+  box-shadow:
+    0 1px 2px rgb(14 35 71 / 0.05),
+    0 8px 24px rgb(14 35 71 / 0.05);
+}
+.aa-theme .shadow-card-hover,
+.aa-theme .hover\:shadow-card-hover:hover,
+.biz-theme .shadow-card-hover,
+.biz-theme .hover\:shadow-card-hover:hover {
+  box-shadow:
+    0 2px 4px rgb(14 35 71 / 0.06),
+    0 16px 36px rgb(14 35 71 / 0.1);
+}
+/* Checkboxes with the bc-switch class render as a switch in the workspace (still a checkbox). */
+.aa-theme input[type='checkbox'].bc-switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.625rem;
+  border-radius: 9999px;
+  background: var(--bc-color-border-strong);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.aa-theme input[type='checkbox'].bc-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  transition: transform 0.2s ease;
+}
+.aa-theme input[type='checkbox'].bc-switch:checked {
+  background: var(--bc-color-action-primary);
+}
+.aa-theme input[type='checkbox'].bc-switch:checked::after {
+  transform: translateX(1.125rem);
+}
+.aa-theme input[type='checkbox'].bc-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Business owner workspace: BizConnect navy brand. An association page inside keeps its own
+   colors, because TenantColorScope sets them closer to the content. */
+.biz-theme {
+  --bc-color-action-primary: #0e2347;
+  --bc-color-action-primary-hover: #0a1a36;
+  --bc-color-action-primary-pressed: #071226;
+  --bc-color-action-primary-subtle: #e8edf7;
+  --bc-color-focus-ring: #2f5bea;
+}
+/* The association switcher sits in the sidebar: open its list toward the content. */
+@media (min-width: 64rem) {
+  .biz-sidebar-switch .absolute.right-0 {
+    left: 0;
+    right: auto;
+  }
+}
+/* The bell sits at the bottom of the desktop sidebar: its inbox opens upward, toward the content. */
+@media (min-width: 64rem) {
+  .biz-bell [role='dialog'] {
+    top: auto;
+    bottom: 100%;
+    left: 0;
+    right: auto;
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+  }
+}

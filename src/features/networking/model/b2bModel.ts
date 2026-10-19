@@ -24,7 +24,6 @@ const NEED_STATUS: Record<NeedStatus, Label> = {
   ACTIVE: { label: 'Đang hiển thị', tone: 'success' },
   PAUSED: { label: 'Tạm dừng', tone: 'warning' },
   CLOSED: { label: 'Đã đóng', tone: 'neutral' },
-  EXPIRED: { label: 'Hết hạn', tone: 'danger' },
 };
 export const needStatus = (value: string) => NEED_STATUS[value as NeedStatus] ?? unknown(value);
 
@@ -114,9 +113,21 @@ const CODE_MESSAGES: Record<string, string> = {
   INTRODUCTION_RECIPIENT_REQUIRED: 'Chỉ doanh nghiệp được giới thiệu mới có thể phản hồi.',
   INVALID_NEED_SCOPES:
     'Chọn ít nhất một hiệp hội mà doanh nghiệp đang là hội viên cho phạm vi hiển thị này.',
-  INVALID_NEED_VALIDITY_WINDOW:
-    'Thời hạn hiệu lực không hợp lệ (ngày kết thúc phải sau ngày bắt đầu).',
-  NEED_VALIDITY_ELAPSED: 'Bài đăng đã quá thời hạn hiệu lực.',
+  INVALID_NEED_TRADE_DETAILS:
+    'Kiểm tra thông tin sản phẩm, ngành nghề, địa điểm và yêu cầu bổ sung.',
+  INVALID_NEED_PRICE: 'Kiểm tra giá/ngân sách, khoảng giá và cách tính giá.',
+  INVALID_NEED_QUANTITY: 'Số lượng phải lớn hơn 0, tối đa 3 số thập phân và phải có đơn vị tính.',
+  INVALID_NEED_DELIVERY_WINDOW: 'Thời gian kết thúc giao/triển khai phải từ ngày bắt đầu trở đi.',
+  MEASUREMENT_UNIT_ADMIN_REQUIRED:
+    'Chỉ quản trị nền tảng đã xác thực MFA được quản lý đơn vị tính.',
+  INVALID_MEASUREMENT_UNIT: 'Kiểm tra tên và phiên bản đơn vị tính.',
+  MEASUREMENT_UNIT_NOT_FOUND: 'Đơn vị tính không còn tồn tại. Vui lòng chọn lại.',
+  MEASUREMENT_UNIT_INACTIVE: 'Đơn vị tính đã ngừng sử dụng. Vui lòng chọn đơn vị khác.',
+  MEASUREMENT_UNIT_VERSION_CONFLICT: 'Đơn vị vừa được thay đổi. Tải lại để tiếp tục.',
+  MEASUREMENT_UNIT_SAVE_CONFLICT: 'Chưa lưu được đơn vị. Vui lòng thử lại.',
+  MEASUREMENT_UNIT_IN_USE:
+    'Đơn vị đã được bài đăng sử dụng nên không thể xóa. Hãy ngừng sử dụng thay thế.',
+  MEASUREMENT_UNIT_CATALOG_UNAVAILABLE: 'Chưa tải được danh mục đơn vị tính. Vui lòng thử lại.',
   AI_MATCHING_NOT_CONFIGURED: 'Gợi ý đối tác bằng AI chưa được cấu hình trên hệ thống.',
   AI_MATCHING_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
   AI_MATCHING_TIMEOUT: 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.',

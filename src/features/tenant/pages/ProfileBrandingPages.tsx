@@ -1,4 +1,5 @@
 import { useRefreshTenantColors } from '../model/tenantColorContext';
+import { useTenantDisplayName, useTenantHomeHref } from '../model/tenantHome';
 import { tenantColorStyle } from '../model/tenantColors';
 import { useTenantPermission } from '../model/useTenantPermission';
 import { useCallback, useState, type FormEvent } from 'react';
@@ -10,7 +11,15 @@ import {
   type TenantProfile,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Button, LoadingBlock, PageHeader, Panel, TextAreaField, TextField } from '@/shared/ui';
+import {
+  Button,
+  Icon,
+  LoadingBlock,
+  PageHeader,
+  Panel,
+  TextAreaField,
+  TextField,
+} from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { LandingSettingsPanel } from '../components/LandingSettingsPanel';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
@@ -367,24 +376,97 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
 }
 
 /** `/association/profile`: everything the association shows publicly — profile, branding and its landing page. */
+const PROFILE_SECTIONS = [
+  { id: 'thong-tin', label: 'Thông tin hiệp hội' },
+  { id: 'nhan-dien', label: 'Nhận diện thương hiệu' },
+  { id: 'trang-gioi-thieu', label: 'Trang giới thiệu' },
+] as const;
+
+/** Side card: how the public page looks with the saved colors, plus jumps to each section. */
+function PublicPagePreview() {
+  const name = useTenantDisplayName();
+  const homeHref = useTenantHomeHref();
+  return (
+    <aside aria-label="Trang giới thiệu" className="flex flex-col gap-4 lg:sticky lg:top-0">
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+        <div className="flex items-center gap-1.5 bg-subtle px-3 py-2.5" aria-hidden="true">
+          <span className="h-2 w-2 rounded-full bg-border-strong" />
+          <span className="h-2 w-2 rounded-full bg-border-strong" />
+          <span className="h-2 w-2 rounded-full bg-border-strong" />
+        </div>
+        <div className="relative overflow-hidden bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] px-5 py-6 text-white">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full border border-white/15"
+          />
+          <p className="relative text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-white/70">
+            Trang giới thiệu
+          </p>
+          <p className="relative mt-2 font-serif text-xl leading-snug">
+            {name ?? 'Hiệp hội của bạn'}
+          </p>
+          <span className="relative mt-4 inline-flex h-8 items-center rounded-lg bg-white px-3 text-caption font-semibold text-primary">
+            Đăng ký gia nhập
+          </span>
+        </div>
+        <div className="flex flex-col gap-3 p-4">
+          <p className="text-caption text-fg-muted">
+            Xem trước theo màu đã lưu; nội dung đổi sau khi bạn lưu từng phần.
+          </p>
+          <a
+            href={homeHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-body font-semibold text-primary hover:underline"
+          >
+            Mở trang giới thiệu
+            <Icon name="arrowRight" className="h-4 w-4 -rotate-45" />
+          </a>
+        </div>
+      </div>
+      <nav aria-label="Các phần hồ sơ" className="rounded-2xl border border-border bg-surface p-2">
+        {PROFILE_SECTIONS.map((section) => (
+          <a
+            key={section.id}
+            href={`#${section.id}`}
+            className="flex items-center justify-between rounded-xl px-3 py-2.5 text-body font-medium text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+          >
+            {section.label}
+            <Icon name="chevron" className="h-4 w-4 -rotate-90 text-fg-muted" />
+          </a>
+        ))}
+      </nav>
+    </aside>
+  );
+}
+
 export function TenantProfilePage() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="Hồ sơ & trang giới thiệu"
         description="Thông tin liên hệ, nhận diện thương hiệu và nội dung trang giới thiệu công khai của hiệp hội."
       />
       <WithTenant>
         {(tenantId) => (
-          <>
-            <Panel title="Thông tin hiệp hội">
-              <ProfileForm tenantId={tenantId} />
-            </Panel>
-            <Panel title="Nhận diện thương hiệu">
-              <BrandingForm tenantId={tenantId} />
-            </Panel>
-            <LandingSettingsPanel tenantId={tenantId} />
-          </>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <div id="thong-tin" className="scroll-mt-6">
+                <Panel title="Thông tin hiệp hội">
+                  <ProfileForm tenantId={tenantId} />
+                </Panel>
+              </div>
+              <div id="nhan-dien" className="scroll-mt-6">
+                <Panel title="Nhận diện thương hiệu">
+                  <BrandingForm tenantId={tenantId} />
+                </Panel>
+              </div>
+              <div id="trang-gioi-thieu" className="scroll-mt-6">
+                <LandingSettingsPanel tenantId={tenantId} />
+              </div>
+            </div>
+            <PublicPagePreview />
+          </div>
         )}
       </WithTenant>
     </div>

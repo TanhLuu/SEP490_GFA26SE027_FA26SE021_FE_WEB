@@ -22,17 +22,24 @@ import {
 const LIMITS = { featured: 12, events: 6, articles: 6 } as const;
 const JOIN_PATH = '/business/membership-applications/new';
 
+/** Deep surface in the association's own color (tenantColorStyle keeps it readable with white). */
+const BRAND_SURFACE = 'bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)]';
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+
 function parseEventDate(dateStr: string): { day: string; month: string } {
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return { day: '--', month: 'Tháng --' };
-    return {
-      day: String(d.getDate()).padStart(2, '0'),
-      month: `Tháng ${d.getMonth() + 1}`,
-    };
-  } catch {
-    return { day: '--', month: 'Tháng --' };
-  }
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return { day: '--', month: 'Th --' };
+  return { day: String(d.getDate()).padStart(2, '0'), month: `Th ${d.getMonth() + 1}` };
+}
+
+function initials(value: string) {
+  const words = value.split(/\s+/).filter((word) => /^\p{L}/u.test(word));
+  // A one-word short name is usually an acronym (HBBA): keep its first two letters.
+  if (words.length === 1) return (words[0] ?? '').slice(0, 2).toUpperCase();
+  return words
+    .slice(-2)
+    .map((word) => word[0]?.toUpperCase())
+    .join('');
 }
 
 function Section({
@@ -41,45 +48,53 @@ function Section({
   title,
   subtitle,
   children,
-  className = '',
+  tinted = false,
 }: {
   id: string;
-  kicker?: string;
+  kicker: string;
   title: string;
   subtitle?: string;
   children: ReactNode;
-  className?: string;
+  tinted?: boolean;
 }) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={`mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20 ${className}`}
+      className={`scroll-mt-20 ${tinted ? 'border-y border-border bg-surface' : ''}`}
     >
-      <div className="mb-10 text-center sm:text-left">
-        {kicker ? (
-          <p className="text-caption font-bold tracking-widest uppercase text-slate-500">
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+        <div className="mb-10 max-w-2xl">
+          <p className="text-caption font-semibold uppercase tracking-[0.2em] text-primary">
             {kicker}
           </p>
-        ) : null}
-        <h2
-          id={`${id}-title`}
-          className="mt-1 font-serif text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl"
-        >
-          {title}
-        </h2>
-        {subtitle ? (
-          <p className="mt-2.5 max-w-2xl text-body-lg text-slate-600 leading-relaxed">{subtitle}</p>
-        ) : null}
+          <h2
+            id={`${id}-title`}
+            className="mt-3 font-serif text-[2rem] font-medium leading-tight text-fg sm:text-[2.5rem]"
+          >
+            {title}
+          </h2>
+          {subtitle ? <p className="mt-3 text-body-lg text-fg-secondary">{subtitle}</p> : null}
+        </div>
+        {children}
       </div>
-      {children}
     </section>
   );
 }
 
+function Notice({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'danger' }) {
+  return (
+    <div
+      className={`rounded-2xl border p-6 text-body ${tone === 'danger' ? 'border-danger/30 bg-danger/5 text-fg' : 'border-border bg-surface text-fg-secondary'}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 /**
- * `/` on an association portal (`<subdomain>.<base domain>`): the association's own public page.
- * Professional, authentic, executive-oriented interface representing business leaders and enterprises.
+ * `/` on an association portal (`<subdomain>.<base domain>`): the association's own public page,
+ * in the association's colors. Everything shown comes from the association's data and settings.
  */
 export function AssociationLandingPage({ site }: { site: TenantSite }) {
   const { status, accessContext } = useAuth();
@@ -141,17 +156,32 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
     : canApply
       ? 'Tìm hiệp hội để tham gia'
       : 'Vào ứng dụng';
-  const monogram = (site.shortName || site.displayName).trim().slice(0, 3).toUpperCase();
+  // Package cards and the phone bar invite to join; signed-in visitors keep their own next step.
+  const joinLabel = signedIn ? registrationLabel : 'Đăng ký gia nhập';
+  const monogram = initials(site.shortName || site.displayName) || 'HH';
 
   const contact = [
-    site.addressText ? ['Trụ sở văn phòng', site.addressText] : null,
-    site.contactPhone ? ['Hotline thường trực', site.contactPhone] : null,
-    site.contactEmail ? ['Email tiếp nhận', site.contactEmail] : null,
+    site.addressText ? ['Địa chỉ', site.addressText] : null,
+    site.contactPhone ? ['Điện thoại', site.contactPhone] : null,
+    site.contactEmail ? ['Email', site.contactEmail] : null,
   ].filter((x): x is [string, string] => x !== null);
+
+  const navItems = [
+    { href: '#about', label: 'Giới thiệu', show: true },
+    { href: '#packages', label: 'Gói hội viên', show: !!landing?.showPackages },
+    { href: '#events', label: 'Sự kiện', show: !!landing?.showEvents },
+    { href: '#news', label: 'Tin tức', show: !!landing?.showNews },
+    { href: '#join', label: 'Quy trình gia nhập', show: true },
+    { href: '#contact', label: 'Liên hệ', show: true },
+  ].filter((item) => item.show);
+  const memberCount =
+    landing?.showMemberCount && membership.data
+      ? `${membership.data.activeMemberCount.toLocaleString('vi-VN')} doanh nghiệp hội viên đang hoạt động`
+      : null;
 
   return (
     <div
-      className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-slate-900 selection:text-white"
+      className="min-h-screen scroll-smooth bg-[#f4f6fa] pb-24 text-fg antialiased md:pb-0"
       style={tenantColorStyle(site)}
     >
       {selectedPackage ? (
@@ -170,808 +200,422 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
         />
       ) : null}
 
-      {/* 1. Institutional Top Bar */}
-      <div className="border-b border-slate-800 bg-slate-950 py-2 text-caption text-slate-300">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 font-medium text-slate-200">
-              <Icon name="shield" className="h-3.5 w-3.5 text-amber-400" />
-              Cổng Thông tin & Dịch vụ Hội viên Trực tuyến
-            </span>
-            <span className="hidden sm:inline text-slate-600">|</span>
-            <span className="hidden sm:inline text-slate-400">
-              Giờ làm việc: T2 – T6 (08:00 – 17:30)
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4 text-slate-300">
-            {site.contactPhone ? (
-              <a
-                href={`tel:${site.contactPhone}`}
-                className="hover:text-white transition flex items-center gap-1"
-              >
-                <span className="text-slate-400">Hotline:</span>
-                <span className="font-semibold text-slate-200">{site.contactPhone}</span>
-              </a>
-            ) : null}
-            {site.contactEmail ? (
-              <a
-                href={`mailto:${site.contactEmail}`}
-                className="hover:text-white transition hidden md:inline text-slate-300"
-              >
-                {site.contactEmail}
-              </a>
-            ) : null}
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Main Executive Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          {/* Association Crest & Name */}
-          <a href="#" className="flex items-center gap-3 group">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-slate-900 text-white font-serif font-bold text-base shadow-sm">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+          <a
+            href="#main-content"
+            className={`flex min-w-0 flex-[1_1_0%] items-center gap-3 rounded-xl xl:flex-none ${FOCUS}`}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary font-serif text-base text-fg-on-action"
+            >
               {monogram}
-            </div>
-            <div>
-              <p className="text-body font-bold text-slate-900 group-hover:text-slate-700 leading-snug">
-                {site.displayName}
-              </p>
-              <p className="text-caption font-medium text-slate-500">
-                {site.shortName ? `${site.shortName} · ` : ''}Tổ chức Hội viên Doanh nghiệp
-              </p>
-            </div>
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-body font-bold text-fg">{site.displayName}</span>
+              {site.shortName ? (
+                <span className="block truncate text-caption text-fg-muted">{site.shortName}</span>
+              ) : null}
+            </span>
           </a>
-
-          {/* Nav links */}
-          <nav aria-label="Mục trang" className="hidden lg:flex items-center gap-6 text-body">
-            <a href="#about" className="font-medium text-slate-600 hover:text-slate-900 transition">
-              Về Hiệp hội
-            </a>
-            {landing?.showPackages ? (
-              <a
-                href="#packages"
-                className="font-medium text-slate-600 hover:text-slate-900 transition"
-              >
-                Gói Hội viên
-              </a>
-            ) : null}
-            {landing?.showEvents ? (
-              <a
-                href="#events"
-                className="font-medium text-slate-600 hover:text-slate-900 transition"
-              >
-                Sự kiện & Diễn đàn
-              </a>
-            ) : null}
-            {landing?.showNews ? (
-              <a
-                href="#news"
-                className="font-medium text-slate-600 hover:text-slate-900 transition"
-              >
-                Bản tin
-              </a>
-            ) : null}
-            <a
-              href="#roadmap"
-              className="font-medium text-slate-600 hover:text-slate-900 transition"
-            >
-              Lộ trình Kết nạp
-            </a>
-            <a
-              href="#contact"
-              className="font-medium text-slate-600 hover:text-slate-900 transition"
-            >
-              Liên hệ
-            </a>
-          </nav>
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-2.5">
-            {signedIn ? (
+          <div className="ml-auto flex items-center gap-2 xl:order-3">
+            {signedIn ? null : (
               <Link
-                to={APP_ENTRY_PATH}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-button text-white hover:bg-slate-800 transition shadow-sm"
+                to={authPaths.login}
+                className={`inline-flex h-10 items-center rounded-xl px-3.5 text-body font-semibold text-fg transition-colors hover:bg-subtle ${FOCUS}`}
               >
-                <span>Vào Không gian làm việc</span>
-                <Icon name="arrowRight" className="h-4 w-4" />
+                Đăng nhập
               </Link>
-            ) : (
-              <>
-                <Link
-                  to={authPaths.login}
-                  className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-button text-slate-700 hover:bg-slate-50 transition"
-                >
-                  Đăng nhập
-                </Link>
-                <Link
-                  to={authPaths.register}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-button text-white hover:bg-slate-800 transition shadow-sm"
-                >
-                  <span>Đăng ký doanh nghiệp</span>
-                </Link>
-              </>
             )}
+            <Link
+              to={registrationPath}
+              className={`hidden h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-body font-semibold text-fg-on-action transition-colors hover:bg-primary-hover sm:inline-flex ${FOCUS}`}
+            >
+              {registrationLabel}
+            </Link>
           </div>
+          <nav
+            aria-label="Mục trang"
+            className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 xl:order-2 xl:mx-0 xl:w-auto xl:flex-1 xl:justify-center xl:px-0"
+          >
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className={`shrink-0 rounded-lg px-3 py-2 text-body font-medium text-fg-secondary transition-colors hover:bg-subtle hover:text-fg ${FOCUS}`}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
         </div>
       </header>
 
       <main id="main-content">
-        {/* 3. Executive Hero Section */}
-        <section className="relative overflow-hidden bg-slate-950 text-white py-16 sm:py-24 lg:py-28">
-          {/* Subtle architectural grid pattern */}
-          <div
-            className="absolute inset-0 opacity-[0.03] pointer-events-none"
-            style={{
-              backgroundImage: `linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)`,
-              backgroundSize: '48px 48px',
-            }}
+        <section className={`relative overflow-hidden text-white ${BRAND_SURFACE}`}>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-48 -top-56 h-[40rem] w-[40rem] rounded-full border border-white/15"
           />
-
-          <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
-            {/* Status Pill */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/90 px-3.5 py-1 text-caption font-semibold tracking-wide uppercase text-amber-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-              Tổ chức Đại diện Doanh nghiệp & Xúc tiến Thương mại
-            </div>
-
-            {/* Title */}
-            <h1 className="mt-6 font-serif text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white max-w-4xl leading-[1.15]">
-              {name}
-            </h1>
-
-            {/* Tagline / Mission */}
-            <p className="mt-6 max-w-3xl text-body-lg sm:text-xl text-slate-300 leading-relaxed font-normal">
-              {landing?.tagline?.trim() ||
-                'Đại diện tiếng nói, bảo vệ quyền lợi hợp pháp và đồng hành cùng cộng đồng doanh nhân hội viên phát triển bền vững, kết nối giao thương đa ngành và nâng tầm thương hiệu.'}
-            </p>
-
-            {/* Call to actions */}
-            <div className="mt-9 flex flex-wrap items-center gap-3.5">
-              <Link
-                to={registrationPath}
-                className="inline-flex items-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3 text-body shadow-lg shadow-amber-500/15 transition"
-              >
-                <span>{registrationLabel}</span>
-                <Icon name="arrowRight" className="h-4 w-4" />
-              </Link>
-              {landing?.showPackages ? (
-                <a
-                  href="#packages"
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/70 hover:bg-slate-800 px-5 py-3 text-body font-medium text-white transition backdrop-blur-sm"
-                >
-                  <span>Chính sách Niên liễm</span>
-                </a>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -top-32 h-[26rem] w-[26rem] rounded-full border border-white/10"
+          />
+          <div className="relative mx-auto flex w-full max-w-6xl flex-wrap items-center gap-10 px-4 py-16 sm:px-6 lg:py-24">
+            <div className="min-w-0 flex-[999_1_32rem]">
+              <p className="flex items-center gap-3 text-caption font-semibold uppercase tracking-[0.24em] text-white/75">
+                <span aria-hidden="true" className="h-px w-8 bg-white/60" />
+                Hiệp hội doanh nghiệp
+              </p>
+              <h1 className="mt-5 font-serif text-[2.25rem] font-medium leading-[1.12] sm:text-[3.25rem] lg:text-[3.75rem]">
+                {name}
+              </h1>
+              {landing?.tagline ? (
+                <p className="mt-5 max-w-2xl text-body-lg text-white/80 sm:text-[1.125rem] sm:leading-8">
+                  {landing.tagline}
+                </p>
               ) : null}
-              <a
-                href="#about"
-                className="inline-flex items-center gap-1.5 px-3 py-3 text-body font-medium text-slate-400 hover:text-slate-200 transition"
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Link
+                  to={registrationPath}
+                  className="inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 text-body-lg font-semibold text-primary shadow-sm transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                >
+                  {registrationLabel}
+                  <Icon name="arrowRight" className="h-4 w-4" />
+                </Link>
+                {landing?.showPackages ? (
+                  <a
+                    href="#packages"
+                    className="inline-flex h-12 items-center rounded-2xl border border-white/30 px-6 text-body-lg font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  >
+                    Xem gói hội viên
+                  </a>
+                ) : null}
+              </div>
+            </div>
+            {memberCount ? (
+              <aside
+                aria-label="Quy mô hội viên"
+                className="flex-[1_1_18rem] rounded-3xl border border-white/15 bg-white/[0.07] p-7"
               >
-                <span>Tôn chỉ hoạt động</span>
-                <span>↓</span>
-              </a>
-            </div>
-
-            {/* Stats Bar */}
-            <div className="mt-14 pt-10 border-t border-slate-800/80 grid grid-cols-2 gap-6 sm:grid-cols-4">
-              <div className="space-y-1">
-                <p className="font-serif text-2xl sm:text-3xl font-bold text-white">
-                  {landing?.showMemberCount && membership.data
-                    ? `${membership.data.activeMemberCount.toLocaleString('vi-VN')}+`
-                    : '100%'}
-                </p>
-                <p className="text-caption text-slate-400 font-medium">
-                  {landing?.showMemberCount && membership.data
-                    ? 'Doanh nghiệp hội viên hoạt động'
-                    : 'Xác minh tư cách pháp nhân'}
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                <p className="font-serif text-2xl sm:text-3xl font-bold text-white">B2B Trade</p>
-                <p className="text-caption text-slate-400 font-medium">
-                  Xúc tiến thương mại liên kết
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                <p className="font-serif text-2xl sm:text-3xl font-bold text-white">Chính sách</p>
-                <p className="text-caption text-slate-400 font-medium">
-                  Cầu nối đối thoại với chính quyền
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                <p className="font-serif text-2xl sm:text-3xl font-bold text-white">Hợp tác</p>
-                <p className="text-caption text-slate-400 font-medium">
-                  Chuỗi cung ứng & mạng lưới chuyên gia
-                </p>
-              </div>
-            </div>
+                <Icon name="members" className="h-7 w-7 text-white/70" />
+                <p className="mt-4 font-serif text-[1.75rem] leading-snug">{memberCount}</p>
+              </aside>
+            ) : null}
           </div>
         </section>
 
-        {/* 4. Section: Về Hiệp hội & Tôn chỉ (About & 4 Strategic Pillars) */}
-        <Section
-          id="about"
-          kicker="TÔN CHỈ & SỨ MỆNH"
-          title="Về Hiệp hội & Tôn chỉ Hoạt động"
-          subtitle="Đồng hành, liên kết và thúc đẩy sức mạnh cộng đồng doanh nghiệp trong kỷ nguyên mới."
-        >
-          <div className="grid gap-10 lg:grid-cols-12 items-start">
-            {/* Left Column: Official Overview */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm">
-                <h3 className="font-serif text-xl font-bold text-slate-900 mb-3">
-                  Thông điệp Thường trực Hiệp hội
-                </h3>
-                {site.description ? (
-                  <p className="whitespace-pre-line text-body text-slate-600 leading-relaxed">
-                    {site.description}
-                  </p>
-                ) : (
-                  <p className="text-body text-slate-600 leading-relaxed">
-                    Hiệp hội là tổ chức xã hội - nghề nghiệp tự nguyện của các doanh nghiệp, tổ chức
-                    và doanh nhân. Hiệp hội đại diện và bảo vệ quyền, lợi ích hợp pháp của hội viên,
-                    làm cầu nối giữa doanh nghiệp với các cơ quan quản lý nhà nước; thúc đẩy quan hệ
-                    hợp tác kinh tế, thương mại và hội nhập quốc tế.
-                  </p>
-                )}
-
-                {landing?.showMemberCount && membership.data ? (
-                  <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-caption font-semibold uppercase tracking-wider text-slate-500">
-                      Quy mô mạng lưới
-                    </p>
-                    <p className="mt-1 font-serif text-2xl font-bold text-slate-900">
-                      {membership.data.activeMemberCount.toLocaleString('vi-VN')} Doanh nghiệp
-                    </p>
-                    <p className="mt-0.5 text-caption text-slate-500">
-                      Đang sinh hoạt và tham gia giao thương thường niên
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Secretariat Box */}
-              <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-3">
-                <p className="text-caption font-bold uppercase tracking-wider text-slate-700">
-                  Thông tin Thường trực Hiệp hội
-                </p>
-                <dl className="space-y-2 text-body">
-                  {site.addressText ? (
-                    <div>
-                      <dt className="text-caption text-slate-500">Văn phòng đặt tại:</dt>
-                      <dd className="font-medium text-slate-800">{site.addressText}</dd>
-                    </div>
-                  ) : null}
-                  {site.contactPhone ? (
-                    <div>
-                      <dt className="text-caption text-slate-500">Điện thoại liên hệ:</dt>
-                      <dd className="font-medium text-slate-800">{site.contactPhone}</dd>
-                    </div>
-                  ) : null}
-                  {site.contactEmail ? (
-                    <div>
-                      <dt className="text-caption text-slate-500">Thư ký tiếp nhận:</dt>
-                      <dd className="font-medium text-slate-800">{site.contactEmail}</dd>
-                    </div>
-                  ) : null}
-                </dl>
-              </div>
-            </div>
-
-            {/* Right Column: 4 Strategic Pillars */}
-            <div className="lg:col-span-7 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm hover:shadow-md transition">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700 font-bold mb-4">
-                  01
-                </div>
-                <h4 className="text-body-lg font-bold text-slate-900">
-                  Đại diện & Bảo vệ Quyền lợi
-                </h4>
-                <p className="mt-2 text-body text-slate-600 leading-relaxed">
-                  Lắng nghe tâm tư, tổng hợp khó khăn và đề xuất chính sách thiết thực tới các cơ
-                  quan quản lý nhà nước, đồng hành cùng doanh nghiệp giải quyết các vướng mắc pháp
-                  lý.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm hover:shadow-md transition">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 font-bold mb-4">
-                  02
-                </div>
-                <h4 className="text-body-lg font-bold text-slate-900">
-                  Xúc tiến Thương mại & Cung - Cầu
-                </h4>
-                <p className="mt-2 text-body text-slate-600 leading-relaxed">
-                  Tổ chức kết nối giao thương B2B chéo ngành, ngày hội xúc tiến bán lẻ và kết nối
-                  chuỗi cung ứng khu vực; tạo đòn bẩy tiếp cận các nhà mua hàng và đối tác chiến
-                  lược.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm hover:shadow-md transition">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-700 font-bold mb-4">
-                  03
-                </div>
-                <h4 className="text-body-lg font-bold text-slate-900">
-                  Đào tạo & Nâng tầm Quản trị
-                </h4>
-                <p className="mt-2 text-body text-slate-600 leading-relaxed">
-                  Cập nhật các chương trình hội thảo chuyên sâu về quản trị điều hành, chuyển đổi
-                  số, tối ưu chi phí thuế - tài chính và sở hữu trí tuệ cho đội ngũ lãnh đạo doanh
-                  nghiệp.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm hover:shadow-md transition">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-50 text-purple-700 font-bold mb-4">
-                  04
-                </div>
-                <h4 className="text-body-lg font-bold text-slate-900">
-                  Văn hóa Doanh nhân & Xã hội
-                </h4>
-                <p className="mt-2 text-body text-slate-600 leading-relaxed">
-                  Gắn kết mạng lưới những người đứng đầu doanh nghiệp, chia sẻ văn hóa kinh doanh
-                  thượng tôn pháp luật, tương thân tương ái và phụng sự sự phát triển của cộng đồng.
-                </p>
-              </div>
-            </div>
+        <Section id="about" kicker="Về hiệp hội" title="Giới thiệu">
+          <div className="max-w-3xl">
+            {site.description ? (
+              <p className="whitespace-pre-line text-body-lg leading-8 text-fg-secondary">
+                {site.description}
+              </p>
+            ) : (
+              <p className="text-fg-secondary">Hiệp hội chưa cập nhật phần giới thiệu.</p>
+            )}
           </div>
         </Section>
 
-        {/* 5. Section: Gói Hội viên & Đặc quyền (Packages) */}
         {landing?.showPackages ? (
-          <div className="bg-slate-100/60 border-y border-slate-200/80">
-            <Section
-              id="packages"
-              kicker="CHÍNH SÁCH HỘI PHÍ & QUYỀN LỢI"
-              title="Gói Hội viên & Đặc quyền Doanh nghiệp"
-              subtitle="Lựa chọn mức niên liễm phù hợp với quy mô và lộ trình mở rộng giao thương của quý công ty."
-            >
-              {membership.status === 'error' ? (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-                  <p className="text-body text-red-700">
-                    Chưa tải được bảng biểu phí hội viên. Vui lòng thử lại sau.
-                  </p>
-                </div>
-              ) : membership.data && membership.data.packages.length === 0 ? (
-                <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-                  <p className="text-body">
-                    Hiệp hội đang hoàn thiện quy chế biểu phí và mở bán đợt kết nạp mới.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {membership.data?.packages.map((p) => (
-                      <div
-                        key={p.packageId}
-                        className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm hover:shadow-md transition hover:border-slate-300"
-                      >
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-between gap-2">
-                            <h3 className="font-serif text-xl font-bold text-slate-900">
-                              {p.name}
-                            </h3>
-                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-caption font-semibold text-slate-700">
-                              Hội viên chính thức
-                            </span>
-                          </div>
-
-                          <div className="border-t border-slate-100 pt-3">
-                            <PublicPackagePrice pkg={p} />
-                          </div>
-
-                          {p.description ? (
-                            <p className="line-clamp-3 text-body text-slate-600 leading-relaxed">
-                              {p.description}
-                            </p>
-                          ) : null}
-
-                          {p.limits.length > 0 ? (
-                            <div className="border-t border-slate-100 pt-3">
-                              <p className="text-caption font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                                Hạn mức đặc quyền
-                              </p>
-                              <PublicPackageBenefits limits={p.limits} preview />
-                            </div>
-                          ) : null}
-                        </div>
-
-                        <div className="mt-6 border-t border-slate-100 pt-4 flex gap-2">
-                          <Button
-                            variant="primary"
-                            className="w-full text-center justify-center font-semibold"
-                            aria-label={`Xem chi tiết gói: ${p.name}`}
-                            onClick={() =>
-                              setPackageSelection({
-                                tenantId: site.tenantId,
-                                packageId: p.packageId,
-                              })
-                            }
-                          >
-                            Xem chi tiết gói
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* VAT / Finance Note */}
-                  <div className="rounded-lg border border-slate-200 bg-white p-4 text-caption text-slate-600 flex items-start gap-3">
-                    <Icon name="document" className="h-5 w-5 shrink-0 text-slate-500 mt-0.5" />
-                    <div>
-                      <p className="font-semibold text-slate-800">
-                        Căn cứ pháp lý & Chứng từ tài chính
-                      </p>
-                      <p className="mt-0.5 text-slate-500">
-                        Hội phí thường niên đóng góp vào hoạt động của Hiệp hội được hạch toán vào
-                        chi phí quản lý hợp lý theo quy định của Luật Thuế Thu nhập Doanh nghiệp.
-                        Hóa đơn điện tử hợp pháp được xuất tự động sau khi thanh toán thành công.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </Section>
-          </div>
-        ) : null}
-
-        {/* 6. Section: Sự kiện & Diễn đàn (Events) */}
-        {landing?.showEvents ? (
           <Section
-            id="events"
-            kicker="LỊCH TRÌNH HOẠT ĐỘNG"
-            title="Sự kiện, Tọa đàm & Diễn đàn Doanh nghiệp"
-            subtitle="Cơ hội cập nhật kiến thức kinh tế, tiếp cận chính sách và giao lưu cùng các nhà lãnh đạo doanh nghiệp."
+            id="packages"
+            tinted
+            kicker="Gói hội viên"
+            title="Gói hội viên & quyền lợi"
+            subtitle="Giá và quyền lợi của từng gói hiệp hội đang mở."
           >
-            {community.data && community.data.events.length === 0 ? (
-              <div className="rounded-xl border border-slate-200/90 bg-white p-8 text-center text-slate-500 shadow-sm space-y-1">
-                <p className="text-body font-medium text-slate-700">
-                  Lịch họp Ban Chấp hành và các Diễn đàn tiếp theo đang được Ban Thư ký tổng hợp.
-                </p>
-                <p className="text-caption text-slate-400">
-                  Thư mời tham dự chính thức sẽ được gửi tới hòm thư của đại diện doanh nghiệp hội
-                  viên.
-                </p>
-              </div>
+            {membership.status === 'error' ? (
+              <Notice tone="danger">Chưa tải được danh sách gói. Vui lòng thử lại sau.</Notice>
+            ) : membership.data && membership.data.packages.length === 0 ? (
+              <Notice>Hiệp hội chưa mở bán gói hội viên.</Notice>
             ) : (
-              <div className="grid gap-5 md:grid-cols-2">
-                {community.data?.events.map((ev) => {
-                  const dateInfo = parseEventDate(ev.startsAt);
-                  return (
-                    <div
-                      key={ev.eventId}
-                      className="flex flex-col sm:flex-row gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm hover:shadow-md transition hover:border-slate-300"
-                    >
-                      {/* Date Badge */}
-                      <div className="flex sm:flex-col items-center justify-center rounded-lg bg-slate-900 text-white p-3 min-w-[76px] text-center shrink-0">
-                        <span className="font-serif text-2xl font-bold leading-none">
-                          {dateInfo.day}
-                        </span>
-                        <span className="text-caption uppercase tracking-wider text-slate-300 font-medium mt-1">
-                          {dateInfo.month}
-                        </span>
+              <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {membership.data?.packages.map((p) => (
+                  <li
+                    key={p.packageId}
+                    className="group flex flex-col gap-4 rounded-3xl border border-border bg-[#f8fafd] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:bg-surface hover:shadow-[0_18px_40px_rgb(14_35_71/0.1)]"
+                  >
+                    <h3 className="font-serif text-[1.5rem] leading-snug text-fg">{p.name}</h3>
+                    <PublicPackagePrice pkg={p} />
+                    {p.description ? (
+                      <p className="line-clamp-3 text-body text-fg-secondary">{p.description}</p>
+                    ) : null}
+                    {p.limits.length > 0 ? (
+                      <div className="border-t border-border pt-4">
+                        <PublicPackageBenefits limits={p.limits} preview />
                       </div>
-
-                      {/* Content */}
-                      <div className="flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded bg-slate-100 px-2 py-0.5 text-caption font-semibold text-slate-700">
-                            {ev.online ? 'Trực tuyến' : 'Trực tiếp'}
-                          </span>
-                          <span
-                            className={`rounded px-2 py-0.5 text-caption font-semibold ${ev.paymentRequired ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}
-                          >
-                            {ev.paymentRequired ? 'Có thu phí' : 'Miễn phí Hội viên'}
-                          </span>
-                          {ev.registrationOpen ? (
-                            <span className="rounded bg-blue-100 text-blue-800 px-2 py-0.5 text-caption font-semibold">
-                              Đang mở đăng ký
-                            </span>
-                          ) : null}
-                        </div>
-
-                        <h3 className="text-body-lg font-bold text-slate-900 leading-snug">
-                          {ev.title}
-                        </h3>
-
-                        <p className="text-caption text-slate-500">
-                          {formatDateTime(ev.startsAt)} – {formatDateTime(ev.endsAt)}
-                        </p>
-
-                        <p className="text-caption text-slate-600">
-                          📍{' '}
-                          {ev.online
-                            ? 'Nền tảng họp trực tuyến bảo mật'
-                            : [ev.venueName, ev.addressText].filter(Boolean).join(', ') ||
-                              'Địa điểm sẽ được gửi trong giấy mời'}
-                        </p>
-
-                        {ev.description ? (
-                          <p className="line-clamp-2 text-body text-slate-600 pt-1 leading-relaxed">
-                            {ev.description}
-                          </p>
-                        ) : null}
-                      </div>
+                    ) : null}
+                    <div className="mt-auto flex flex-col gap-2 pt-2">
+                      <Link
+                        to={registrationPath}
+                        className={`inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-body font-semibold text-fg-on-action transition-colors hover:bg-primary-hover ${FOCUS}`}
+                      >
+                        {joinLabel}
+                      </Link>
+                      <Button
+                        variant="ghost"
+                        aria-label={`Xem chi tiết gói: ${p.name}`}
+                        onClick={() =>
+                          setPackageSelection({ tenantId: site.tenantId, packageId: p.packageId })
+                        }
+                      >
+                        Xem chi tiết
+                      </Button>
                     </div>
-                  );
-                })}
-              </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </Section>
         ) : null}
 
-        {/* 7. Section: Tin tức & Bản tin Doanh nghiệp (News) */}
-        {landing?.showNews ? (
-          <div className="bg-slate-100/60 border-y border-slate-200/80">
-            <Section
-              id="news"
-              kicker="TIẾNG NÓI & HOẠT ĐỘNG"
-              title="Bản tin Hoạt động & Thông tin Kinh tế"
-              subtitle="Cập nhật thông tin hoạt động thường kỳ, chính sách thị trường và tin tức kết nối hội viên."
-            >
-              {community.status === 'error' ? (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
-                  <p className="text-body text-red-700">Chưa tải được danh sách bản tin.</p>
-                  <Button variant="outline" onClick={community.reload}>
-                    Thử lại
-                  </Button>
-                </div>
-              ) : community.status === 'loading' && !community.data ? (
-                <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-                  <p className="text-body">Đang tải bản tin...</p>
-                </div>
-              ) : community.data && community.data.articles.length === 0 ? (
-                <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-                  <p className="text-body">Hiệp hội chưa đăng tải bài viết công khai.</p>
-                </div>
-              ) : (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {community.data?.articles.map((a) => (
-                    <article
-                      key={a.articleId}
-                      className="flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm hover:shadow-md transition hover:border-slate-300"
+        {landing?.showEvents ? (
+          <Section id="events" kicker="Sự kiện" title="Sự kiện sắp tới">
+            {community.data && community.data.events.length === 0 ? (
+              <Notice>Chưa có sự kiện công khai sắp diễn ra.</Notice>
+            ) : (
+              <ul className="grid gap-4 md:grid-cols-2">
+                {community.data?.events.map((ev) => {
+                  const date = parseEventDate(ev.startsAt);
+                  return (
+                    <li
+                      key={ev.eventId}
+                      className="flex gap-5 rounded-3xl border border-border bg-surface p-5 transition-shadow duration-200 hover:shadow-[0_14px_32px_rgb(14_35_71/0.08)]"
                     >
-                      {a.coverObjectKey ? (
-                        <ArticleImage
-                          key={a.coverObjectKey}
-                          path={`/community-event/api/public/tenants/${encodeURIComponent(site.tenantId)}/articles/${encodeURIComponent(a.articleId)}/files/${encodeURIComponent(a.coverObjectKey)}`}
-                          alt={`Ảnh bìa: ${a.title}`}
-                          authenticated={false}
-                          className="aspect-video w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex aspect-video w-full items-center justify-center bg-slate-900 text-slate-400">
-                          <Icon name="document" className="h-10 w-10 opacity-40 text-white" />
-                        </div>
-                      )}
-
-                      <div className="flex flex-1 flex-col justify-between p-5 space-y-3">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between text-caption text-slate-500">
-                            <span className="font-semibold uppercase text-slate-600">
-                              Bản tin Hiệp hội
-                            </span>
-                            <span>{formatDateTime(a.publishedAt)}</span>
-                          </div>
-
-                          <h3 className="font-serif text-lg font-bold text-slate-900 leading-snug hover:text-slate-700 transition">
-                            <button
-                              type="button"
-                              className="text-left font-serif"
-                              onClick={() => setArticleId(a.articleId)}
-                            >
-                              {a.title}
-                            </button>
-                          </h3>
-
-                          {a.summary ? (
-                            <p className="line-clamp-3 text-body text-slate-600 leading-relaxed">
-                              {a.summary}
-                            </p>
-                          ) : null}
-                        </div>
-
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                          <Button
-                            variant="outline"
-                            className="text-caption font-semibold"
-                            onClick={() => setArticleId(a.articleId)}
-                          >
-                            Đọc toàn văn bài viết →
-                          </Button>
-                        </div>
+                      <div
+                        aria-hidden="true"
+                        className={`flex h-20 w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-2xl text-white ${BRAND_SURFACE}`}
+                      >
+                        <span className="text-[0.6875rem] uppercase tracking-widest text-white/70">
+                          {date.month}
+                        </span>
+                        <span className="font-serif text-[1.75rem] leading-none">{date.day}</span>
                       </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </Section>
-          </div>
+                      <div className="min-w-0 space-y-1.5">
+                        <h3 className="text-title text-fg">{ev.title}</h3>
+                        <p className="text-caption text-fg-muted">
+                          {formatDateTime(ev.startsAt)} – {formatDateTime(ev.endsAt)}
+                        </p>
+                        <p className="text-caption text-fg-secondary">
+                          {ev.online
+                            ? 'Trực tuyến'
+                            : [ev.venueName, ev.addressText].filter(Boolean).join(', ') ||
+                              'Địa điểm sẽ thông báo'}
+                          {ev.paymentRequired ? ' · Có thu phí' : ' · Miễn phí'}
+                          {ev.registrationOpen ? ' · Đang mở đăng ký' : ''}
+                        </p>
+                        {ev.description ? (
+                          <p className="line-clamp-2 pt-1 text-body text-fg-secondary">
+                            {ev.description}
+                          </p>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Section>
         ) : null}
 
-        {/* 8. Section: Lộ trình 4 Bước Gia nhập Chuẩn mực */}
+        {landing?.showNews ? (
+          <Section id="news" tinted kicker="Bản tin" title="Tin tức">
+            {community.status === 'error' ? (
+              <div role="alert" className="space-y-3">
+                <Notice tone="danger">Chưa tải được tin tức. Vui lòng thử lại.</Notice>
+                <Button variant="outline" onClick={community.reload}>
+                  Thử lại
+                </Button>
+              </div>
+            ) : community.status === 'loading' && !community.data ? (
+              <p role="status" className="text-fg-secondary">
+                Đang tải tin tức…
+              </p>
+            ) : community.data && community.data.articles.length === 0 ? (
+              <Notice>Chưa có bài viết công khai.</Notice>
+            ) : (
+              <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {community.data?.articles.map((a) => (
+                  <li
+                    key={a.articleId}
+                    className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-[#f8fafd] transition-all duration-200 hover:-translate-y-1 hover:bg-surface hover:shadow-[0_18px_40px_rgb(14_35_71/0.1)]"
+                  >
+                    {a.coverObjectKey ? (
+                      <ArticleImage
+                        key={a.coverObjectKey}
+                        path={`/community-event/api/public/tenants/${encodeURIComponent(site.tenantId)}/articles/${encodeURIComponent(a.articleId)}/files/${encodeURIComponent(a.coverObjectKey)}`}
+                        alt={`Ảnh bìa: ${a.title}`}
+                        authenticated={false}
+                        className="aspect-video w-full object-cover"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="flex aspect-video w-full items-center justify-center bg-primary-subtle text-primary/50"
+                      >
+                        <Icon name="document" className="h-9 w-9" />
+                      </div>
+                    )}
+                    <div className="flex flex-1 flex-col gap-2 p-5">
+                      <p className="text-caption text-fg-muted">{formatDateTime(a.publishedAt)}</p>
+                      <h3 className="font-serif text-[1.3rem] leading-snug text-fg">
+                        <button
+                          type="button"
+                          className={`rounded text-left transition-colors hover:text-primary ${FOCUS}`}
+                          onClick={() => setArticleId(a.articleId)}
+                        >
+                          {a.title}
+                        </button>
+                      </h3>
+                      {a.summary ? (
+                        <p className="line-clamp-3 text-body text-fg-secondary">{a.summary}</p>
+                      ) : null}
+                      <div className="mt-auto pt-3">
+                        <Button
+                          variant="outline"
+                          aria-label={`Đọc bài viết: ${a.title}`}
+                          onClick={() => setArticleId(a.articleId)}
+                        >
+                          Đọc bài viết
+                          <Icon name="arrowRight" className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        ) : null}
+
         <Section
-          id="roadmap"
-          kicker="QUY TRÌNH KẾT NẠP"
-          title="Quy trình 4 Bước Gia nhập Hiệp hội"
+          id="join"
+          kicker="Quy trình gia nhập"
+          title="4 bước trở thành hội viên"
           subtitle="Đăng ký tài khoản chưa tạo tư cách hội viên. Sau khi hồ sơ doanh nghiệp được duyệt, bạn tự chọn hiệp hội để xin gia nhập."
         >
-          <div className="grid gap-5 md:grid-cols-4">
+          <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[
               {
-                step: '01',
                 title: 'Đăng ký tài khoản doanh nghiệp',
                 desc: 'Tạo tài khoản doanh nghiệp và xác thực email. Tài khoản chưa gắn với hiệp hội nào.',
               },
               {
-                step: '02',
                 title: 'Nộp hồ sơ doanh nghiệp',
                 desc: 'Hoàn thiện thông tin và giấy tờ doanh nghiệp để quản trị nền tảng xét duyệt. Nếu được yêu cầu bổ sung, cập nhật và gửi lại hồ sơ.',
               },
               {
-                step: '03',
                 title: 'Chọn hiệp hội và gửi yêu cầu',
                 desc: 'Sau khi hồ sơ được duyệt, tự chọn hiệp hội trong danh sách và gửi yêu cầu gia nhập. Hiệp hội xem hồ sơ đã duyệt để quyết định tiếp nhận.',
               },
               {
-                step: '04',
                 title: 'Chọn gói và thanh toán',
                 desc: 'Khi hiệp hội chấp nhận, chọn gói hội viên và thanh toán. Tư cách hội viên được kích hoạt khi hệ thống xác nhận thanh toán thành công.',
               },
-            ].map((item) => (
-              <div
-                key={item.step}
-                className="relative flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-6 shadow-sm"
-              >
-                <div>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 text-white font-serif font-bold text-base mb-4">
-                    {item.step}
-                  </div>
-                  <h4 className="text-body-lg font-bold text-slate-900">{item.title}</h4>
-                  <p className="mt-2 text-body text-slate-600 leading-relaxed">{item.desc}</p>
-                </div>
-              </div>
+            ].map((item, index) => (
+              <li key={item.title} className="flex flex-col gap-3 rounded-3xl bg-surface p-6 shadow-card">
+                <span
+                  aria-hidden="true"
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full font-serif text-lg text-white ${BRAND_SURFACE}`}
+                >
+                  {index + 1}
+                </span>
+                <h3 className="text-title text-fg">{item.title}</h3>
+                <p className="text-body text-fg-secondary">{item.desc}</p>
+              </li>
             ))}
-          </div>
-
-          <div className="mt-8 rounded-xl border border-slate-200/80 bg-white p-5 text-center text-body text-slate-600 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-            <span className="font-medium text-slate-700">
+          </ol>
+          <div
+            className={`relative mt-10 flex flex-wrap items-center justify-between gap-6 overflow-hidden rounded-[1.75rem] px-8 py-9 text-white ${BRAND_SURFACE}`}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full border border-white/15"
+            />
+            <p className="relative max-w-xl font-serif text-[1.6rem] leading-snug">
               Tạo tài khoản trước, chọn hiệp hội sau khi hồ sơ doanh nghiệp được duyệt.
-            </span>
+            </p>
             <Link
               to={registrationPath}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-5 py-2.5 text-button text-white hover:bg-slate-800 transition shrink-0"
+              className="relative inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 text-body-lg font-semibold text-primary transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             >
-              <span>{registrationLabel}</span>
+              {registrationLabel}
               <Icon name="arrowRight" className="h-4 w-4" />
             </Link>
           </div>
         </Section>
 
-        {/* 9. Section: Danh bạ Hội viên Tiêu biểu */}
         {landing?.showFeaturedMembers &&
         membership.data &&
         membership.data.featuredMembers.length > 0 ? (
-          <Section
-            id="members"
-            kicker="MẠNG LƯỚI DOANH NGHIỆP"
-            title="Hội viên Tiêu biểu"
-            subtitle="Các doanh nghiệp thành viên đang tích cực đồng hành và tham gia chuỗi xúc tiến thương mại."
-          >
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Section id="members" tinted kicker="Mạng lưới" title="Hội viên tiêu biểu">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {membership.data.featuredMembers.map((m) => (
-                <div
+                <li
                   key={m.companyId}
-                  className="flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-sm"
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-[#f8fafd] p-4"
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-800 font-bold text-body">
-                    {m.displayName.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-slate-900 text-body">
-                      {m.displayName}
-                    </p>
-                    <p className="text-caption text-emerald-700 font-medium">
-                      ✓ Đã xác thực pháp lý
-                    </p>
-                  </div>
-                </div>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-body font-bold text-primary"
+                  >
+                    {initials(m.displayName) || 'DN'}
+                  </span>
+                  <span className="min-w-0 truncate font-semibold text-fg">{m.displayName}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </Section>
         ) : null}
       </main>
 
-      {/* 10. Institutional Footer */}
-      <footer id="contact" className="border-t border-slate-800 bg-slate-950 text-slate-300">
-        <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6">
-          <div className="grid gap-10 md:grid-cols-12">
-            {/* Column 1: Association Crest & Mandate */}
-            <div className="md:col-span-5 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 border border-slate-700 text-white font-serif font-bold text-base">
-                  {monogram}
-                </div>
-                <div>
-                  <p className="font-bold text-white text-body-lg leading-snug">
-                    {site.displayName}
-                  </p>
-                  <p className="text-caption text-slate-400">
-                    {site.shortName ? `${site.shortName} · ` : ''}Tổ chức Hội viên chính thức
-                  </p>
-                </div>
-              </div>
-              <p className="text-body text-slate-400 leading-relaxed">
-                Đại diện, bảo vệ quyền lợi hợp pháp của cộng đồng doanh nhân hội viên. Cầu nối tin
-                cậy giữa chính quyền và doanh nghiệp trong các hoạt động xúc tiến giao thương và
-                phát triển kinh tế.
-              </p>
-            </div>
-
-            {/* Column 2: Secretariat Office */}
-            <div className="md:col-span-4 space-y-3">
-              <p className="text-caption font-bold tracking-wider uppercase text-slate-200">
-                Văn phòng Thường trực Hiệp hội
-              </p>
-              {contact.length > 0 ? (
-                <dl className="space-y-2 text-body">
-                  {contact.map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="text-caption text-slate-400">{label}:</dt>
-                      <dd className="font-medium text-slate-200">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <p className="text-caption text-slate-400">
-                  Địa chỉ văn phòng và kênh liên lạc đang được cập nhật bởi Ban Thư ký.
-                </p>
-              )}
-            </div>
-
-            {/* Column 3: Member Services & Legal Trust */}
-            <div className="md:col-span-3 space-y-3">
-              <p className="text-caption font-bold tracking-wider uppercase text-slate-200">
-                Dịch vụ & Pháp lý
-              </p>
-              <ul className="space-y-2 text-body text-slate-400">
-                <li>
-                  <a href="#about" className="hover:text-white transition">
-                    Quy chế hoạt động
-                  </a>
-                </li>
-                <li>
-                  <a href="#packages" className="hover:text-white transition">
-                    Chính sách hội phí niên liễm
-                  </a>
-                </li>
-                <li>
-                  <a href="#roadmap" className="hover:text-white transition">
-                    Quy trình thẩm định hồ sơ
-                  </a>
-                </li>
-                <li className="pt-2 text-caption text-slate-400">
-                  Vận hành trên nền tảng{' '}
-                  <span className="font-semibold text-slate-200">BizConnect</span> theo tiêu chuẩn
-                  an toàn thông tin doanh nghiệp.
-                </li>
-              </ul>
+      <footer id="contact" className={`scroll-mt-20 text-white/80 ${BRAND_SURFACE}`}>
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_2fr]">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/30 font-serif text-white"
+              >
+                {monogram}
+              </span>
+              <p className="text-body-lg font-semibold text-white">{site.displayName}</p>
             </div>
           </div>
-
-          <div className="mt-12 border-t border-slate-900 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-caption text-slate-400">
-            <p>
-              © {new Date().getFullYear()} {site.displayName}. Bản quyền được bảo lưu.
+          <div>
+            <p className="text-caption font-semibold uppercase tracking-[0.2em] text-white/60">
+              Liên hệ
             </p>
-            <p>Hệ thống Quản trị & Kết nối Hội viên Hiệp hội Doanh nghiệp</p>
+            {contact.length > 0 ? (
+              <dl className="mt-4 grid gap-5 sm:grid-cols-3">
+                {contact.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-caption text-white/60">{label}</dt>
+                    <dd className="mt-1 break-words text-body text-white">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-4 text-body text-white/70">Hiệp hội chưa cập nhật thông tin liên hệ.</p>
+            )}
           </div>
         </div>
+        <div className="mx-auto w-full max-w-6xl border-t border-white/10 px-4 py-6 text-caption text-white/60 sm:px-6">
+          Vận hành trên BizConnect.
+        </div>
       </footer>
+
+      {/* Phones keep the next step one tap away while reading. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 pb-5 pt-3 backdrop-blur md:hidden">
+        <Link
+          to={registrationPath}
+          className={`flex h-12 items-center justify-center rounded-2xl bg-primary text-body-lg font-semibold text-fg-on-action ${FOCUS}`}
+        >
+          {joinLabel}
+        </Link>
+      </div>
     </div>
   );
 }

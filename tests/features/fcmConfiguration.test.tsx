@@ -152,7 +152,7 @@ it('shows both choices and saves off and back on while retaining the saved key',
   const { user, server } = setup(stored);
   expect(await screen.findByRole('radio', { name: 'Bật gửi thông báo Android' })).toBeChecked();
   await user.click(screen.getByRole('radio', { name: 'Tắt gửi thông báo Android' }));
-  expect(screen.getByText('Đang bật')).toBeInTheDocument();
+  expect(screen.getByText('Đang bật', { selector: 'strong' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Kiểm tra kết nối' })).toBeDisabled();
   await user.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
   await waitFor(() => expect(server.callsTo(`PUT ${FCM_CONFIGURATION}`)).toHaveLength(1));
@@ -161,7 +161,7 @@ it('shows both choices and saves off and back on while retaining the saved key',
     enabled: false,
     privateKey: null,
   });
-  expect(await screen.findByText('Đang tắt')).toBeInTheDocument();
+  expect(await screen.findByText('Đang tắt', { selector: 'strong' })).toBeInTheDocument();
   expect(screen.getByRole('radio', { name: 'Tắt gửi thông báo Android' })).toBeChecked();
   await user.click(screen.getByRole('radio', { name: 'Bật gửi thông báo Android' }));
   await user.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
@@ -171,7 +171,7 @@ it('shows both choices and saves off and back on while retaining the saved key',
     enabled: true,
     privateKey: null,
   });
-  expect(await screen.findByText('Đang bật')).toBeInTheDocument();
+  expect(await screen.findByText('Đang bật', { selector: 'strong' })).toBeInTheDocument();
 });
 
 it('shows an unsuccessful Google validation without claiming the connection succeeded', async () => {

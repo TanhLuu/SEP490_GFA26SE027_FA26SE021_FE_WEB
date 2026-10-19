@@ -1,3 +1,4 @@
+import { documentChecklist, legalType } from '../mocks/registrationDocuments';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createMemoryStore } from '@/core/storage';
@@ -30,7 +31,9 @@ const registrationPath = '/company-membership/api/business-registrations/' + reg
 const adminPath = '/company-membership/api/admin/business-registrations/' + registrationId;
 let server: ReturnType<typeof installIamServer>;
 let registration: Record<string, unknown>;
+let uploadedCodes: string[];
 beforeEach(() => {
+  uploadedCodes = [];
   registration = { registrationId, status: 'UNDER_REVIEW', version: 7 };
   server = installIamServer({
     ...signedInHandlers(),
@@ -42,10 +45,16 @@ beforeEach(() => {
       status: 200,
       body: { items: [], total: 0 },
     }),
-    ['GET ' + registrationPath]: () => ({ status: 200, body: { registration, company } }),
+    ['GET ' + registrationPath]: () => ({
+      status: 200,
+      body: { registration, company, documentChecklist: documentChecklist(uploadedCodes) },
+    }),
     ['GET ' + registrationPath + '/history']: () => ({ status: 200, body: [] }),
     ['GET ' + registrationPath + '/documents']: () => ({ status: 200, body: [] }),
-    ['GET ' + adminPath]: () => ({ status: 200, body: { registration, company } }),
+    ['GET ' + adminPath]: () => ({
+      status: 200,
+      body: { registration, company, documentChecklist: documentChecklist(uploadedCodes) },
+    }),
     ['GET ' + adminPath + '/history']: () => ({ status: 200, body: [] }),
     ['GET ' + adminPath + '/documents']: () => ({ status: 200, body: [] }),
     ['GET /company-membership/api/companies/' + companyId]: () => ({
@@ -63,7 +72,8 @@ function open(path: string, superAdmin = false) {
 it('provides account access and logout on the first business profile screen without a sidebar', async () => {
   const { user, router, session } = open('/business-registration');
   await screen.findByRole('heading', { name: 'Đăng ký doanh nghiệp' });
-  expect(screen.getByRole('complementary', { name: 'Chuẩn bị hồ sơ' })).toBeInTheDocument();
+  // The checklist renders once the saved registration has loaded, after the heading.
+  expect(await screen.findByRole('complementary', { name: 'Chuẩn bị hồ sơ' })).toBeInTheDocument();
   expect(screen.queryByRole('navigation', { name: /Quản trị/ })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Menu người dùng' }));
   expect(
@@ -223,7 +233,10 @@ it('goes back without a decision and submits only a reasoned supplement request;
       version: 8,
       decisionReason: (request.body as { reason: string }).reason,
     };
-    return { status: 200, body: { registration, company } };
+    return {
+      status: 200,
+      body: { registration, company, documentChecklist: documentChecklist(uploadedCodes) },
+    };
   });
   const { user } = open('/admin/companies/registrations/' + registrationId, true);
   await user.click(await screen.findByRole('tab', { name: 'Hiệp hội tham gia & Đăng ký' }));
@@ -289,16 +302,20 @@ it('shows the latest supplement reason from history for existing returned dossie
 
 it('deletes old evidence only after confirmation and refreshes the dossier version and list', async () => {
   registration = { ...registration, status: 'NEED_MORE_INFO' };
+  uploadedCodes = [legalType.code];
   let documents = [
     {
       documentId: companyId,
       fileName: 'old.pdf',
       documentType: 'BUSINESS_REGISTRATION_CERTIFICATE',
+      documentTypeName: 'Giấy chứng nhận đăng ký doanh nghiệp',
+      isRequired: true,
     },
   ];
   server.on('GET ' + registrationPath + '/documents', () => ({ status: 200, body: documents }));
   server.on('DELETE ' + registrationPath + '/documents/' + companyId, () => {
     documents = [];
+    uploadedCodes = [];
     registration = { ...registration, version: 8 };
     return { status: 204 };
   });
@@ -317,7 +334,8 @@ it('deletes old evidence only after confirmation and refreshes the dossier versi
     { version: 7 },
   );
   await user.click(screen.getByRole('button', { name: 'Bước 3: Kiểm tra và gửi' }));
-  expect(screen.getByRole('button', { name: 'Gửi lại' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Bước 3: Kiểm tra và gửi' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Gửi lại' })).not.toBeInTheDocument();
 });
 
 it.each(['SUBMITTED', 'UNDER_REVIEW', 'APPROVED'])(
@@ -351,6 +369,8 @@ it('keeps an unuploaded file out of the review and submits only after the saved 
             documentId: companyId,
             fileName: 'license.pdf',
             documentType: 'BUSINESS_REGISTRATION_CERTIFICATE',
+            documentTypeName: 'Giấy chứng nhận đăng ký doanh nghiệp',
+            isRequired: true,
           },
         ]
       : [],
@@ -358,6 +378,7 @@ it('keeps an unuploaded file out of the review and submits only after the saved 
   server.on('POST ' + registrationPath + '/documents/upload', async () => {
     await uploadWait;
     saved = true;
+    uploadedCodes = [legalType.code];
     registration = { ...registration, version: 8 };
     return { status: 200, body: {} };
   });
@@ -383,8 +404,10 @@ it('keeps an unuploaded file out of the review and submits only after the saved 
   await waitFor(() => expect(next).toBeEnabled());
   expect(screen.getByText(/Đã tải lên/)).toBeInTheDocument();
   await user.click(next);
-  expect(screen.getByRole('heading', { name: 'Kiểm tra trước khi gửi' })).toHaveFocus();
-  await user.click(screen.getByRole('button', { name: 'Gửi xét duyệt' }));
+  await waitFor(() =>
+    expect(screen.getByRole('heading', { name: 'Kiểm tra trước khi gửi' })).toHaveFocus(),
+  );
+  await user.click(await screen.findByRole('button', { name: 'Gửi xét duyệt' }));
   await screen.findByRole('heading', { name: 'Theo dõi kết quả xét duyệt' });
   expect(server.callsTo('POST ' + registrationPath + '/submit')[0]?.body).toEqual({ version: 8 });
   expect(screen.queryByLabelText('Tệp tài liệu')).not.toBeInTheDocument();
@@ -416,4 +439,66 @@ it('opens a submitted dossier on its status overview and keeps its history colla
   expect(history.closest('details')).not.toHaveAttribute('open');
   await user.click(history);
   expect(history.closest('details')).toHaveAttribute('open');
+});
+
+it('requires every configured type, blocks direct step navigation and rechecks fresh rules before review', async () => {
+  registration = { ...registration, status: 'DRAFT' };
+  const extra = {
+    ...legalType,
+    documentTypeId: 'extra',
+    code: 'EXTRA_REQUIRED',
+    name: 'Giấy phép chuyên ngành',
+    isSystemRequired: false,
+  };
+  let types = [legalType, extra];
+  const codes = [legalType.code];
+  server.on('GET ' + registrationPath, () => ({
+    status: 200,
+    body: { registration, company, documentChecklist: documentChecklist(codes, types) },
+  }));
+  server.on('GET ' + registrationPath + '/documents', () => ({
+    status: 200,
+    body: codes.map((code, index) => ({
+      documentId: String(index),
+      fileName: `proof-${index}.pdf`,
+      documentType: code,
+      documentTypeName: types.find((x) => x.code === code)?.name,
+      isRequired: true,
+    })),
+  }));
+  server.on('POST ' + registrationPath + '/documents/upload', () => {
+    codes.push(extra.code);
+    registration = { ...registration, version: 8 };
+    return { status: 201, body: {} };
+  });
+  const { user } = open('/business-registration/' + registrationId);
+  const next = await screen.findByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' });
+  expect(next).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Bước 3: Kiểm tra và gửi' })).toBeDisabled();
+  const checklist = screen.getByLabelText('Giấy tờ bắt buộc');
+  expect(within(checklist).getByText(extra.name)).toBeInTheDocument();
+  expect(within(checklist).getByText('Chưa tải')).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Loại giấy tờ'), extra.code);
+  await user.upload(
+    screen.getByLabelText('Tệp tài liệu'),
+    new File(['%PDF-proof'], 'permit.pdf', { type: 'application/pdf' }),
+  );
+  expect(next).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Tải tài liệu lên' }));
+  await waitFor(() => expect(next).toBeEnabled());
+  // SA adds another requirement while this tab was already open.
+  const newest = {
+    ...extra,
+    documentTypeId: 'third',
+    code: 'THIRD_REQUIRED',
+    name: 'Giấy xác nhận mới',
+  };
+  types = [...types, newest];
+  await user.click(next);
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' })).toBeDisabled(),
+  );
+  expect(await screen.findByText(newest.name)).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Kiểm tra trước khi gửi' })).not.toBeInTheDocument();
+  expect(server.callsTo('POST ' + registrationPath + '/submit')).toHaveLength(0);
 });

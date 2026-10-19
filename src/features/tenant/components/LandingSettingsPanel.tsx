@@ -123,16 +123,19 @@ export function LandingSettingsPanel({ tenantId }: { tenantId: string }) {
           value={value.tagline}
           onChange={(event) => setDraft({ ...value, tagline: event.target.value })}
         />
-        {SECTIONS.map((section) => (
-          <CheckboxField
-            key={section.key}
-            label={section.label}
-            description={section.description}
-            checked={value[section.key]}
-            onChange={(checked) => setDraft({ ...value, [section.key]: checked })}
-          />
-        ))}
-        <div>
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+          {SECTIONS.map((section) => (
+            <CheckboxField
+              key={section.key}
+              variant="switch"
+              label={section.label}
+              description={section.description}
+              checked={value[section.key]}
+              onChange={(checked) => setDraft({ ...value, [section.key]: checked })}
+            />
+          ))}
+        </div>
+        <div className="flex justify-end">
           <Button loading={save.pending} onClick={() => void submit()}>
             Lưu cài đặt
           </Button>

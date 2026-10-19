@@ -1,3 +1,4 @@
+import { documentChecklist, legalType } from '../mocks/registrationDocuments';
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { apiRequest, registerAuthBridge } from '@/core/api';
@@ -698,7 +699,11 @@ describe('Company and membership product workflows', () => {
   it('applicant submits draft with registration version', async () => {
     server.on(`GET ${regPath}`, () => ({
       status: 200,
-      body: { registration: { status: 'DRAFT', version: 6 }, company: profile().company },
+      body: {
+        registration: { status: 'DRAFT', version: 6 },
+        company: profile().company,
+        documentChecklist: documentChecklist([legalType.code]),
+      },
     }));
     server.on(`GET ${regPath}/history`, () => ({ status: 200, body: [] }));
     server.on(`GET ${regPath}/documents`, () => ({
@@ -707,6 +712,8 @@ describe('Company and membership product workflows', () => {
         {
           documentId: id,
           documentType: 'BUSINESS_REGISTRATION_CERTIFICATE',
+          documentTypeName: 'Giấy chứng nhận đăng ký doanh nghiệp',
+          isRequired: true,
           fileName: 'legal.pdf',
         },
       ],
@@ -716,7 +723,7 @@ describe('Company and membership product workflows', () => {
     const next = await screen.findByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' });
     await waitFor(() => expect(next).toBeEnabled());
     await user.click(next);
-    await user.click(screen.getByRole('button', { name: 'Gửi xét duyệt' }));
+    await user.click(await screen.findByRole('button', { name: 'Gửi xét duyệt' }));
     expect(server.callsTo(`POST ${regPath}/submit`)[0]?.body).toEqual({ version: 6 });
   });
   it('approved applicant stays owner pending without a company route unlock', async () => {
@@ -804,6 +811,8 @@ describe('Company and membership product workflows', () => {
         {
           documentId: id,
           documentType: 'BUSINESS_REGISTRATION_CERTIFICATE',
+          documentTypeName: 'Giấy chứng nhận đăng ký doanh nghiệp',
+          isRequired: true,
           fileName: 'certificate.pdf',
         },
       ],
@@ -1036,7 +1045,11 @@ describe('Business applicant corrections', () => {
       let registration = { status, version: 6, decisionReason: 'Bổ sung giấy tờ hợp lệ' };
       server.on(`GET ${regPath}`, () => ({
         status: 200,
-        body: { registration, company: companyData },
+        body: {
+          registration,
+          company: companyData,
+          documentChecklist: documentChecklist([legalType.code]),
+        },
       }));
       server.on(`GET ${regPath}/history`, () => ({ status: 200, body: [] }));
       server.on(`GET ${regPath}/documents`, () => ({
@@ -1045,6 +1058,8 @@ describe('Business applicant corrections', () => {
           {
             documentId: id,
             documentType: 'BUSINESS_REGISTRATION_CERTIFICATE',
+            documentTypeName: 'Giấy chứng nhận đăng ký doanh nghiệp',
+            isRequired: true,
             fileName: 'legal.pdf',
           },
         ],
@@ -1061,14 +1076,21 @@ describe('Business applicant corrections', () => {
         });
         Object.assign(companyData, request.body);
         registration = { ...registration, version: 7 };
-        return { status: 200, body: { registration, company: companyData } };
+        return {
+          status: 200,
+          body: {
+            registration,
+            company: companyData,
+            documentChecklist: documentChecklist([legalType.code]),
+          },
+        };
       });
       const { user } = session(`/business-registration/${id}`, { status: 'unresolved' });
       expect(await screen.findByText('Bổ sung giấy tờ hợp lệ')).toBeInTheDocument();
       const next = screen.getByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' });
       await waitFor(() => expect(next).toBeEnabled());
       await user.click(next);
-      await user.click(screen.getByRole('button', { name: 'Gửi lại' }));
+      await user.click(await screen.findByRole('button', { name: 'Gửi lại' }));
       expect(
         await screen.findByText(/Bạn cần sửa thông tin doanh nghiệp hoặc bổ sung tài liệu/),
       ).toBeInTheDocument();
@@ -1086,13 +1108,20 @@ describe('Business applicant corrections', () => {
       server.on(`POST ${regPath}/resubmit`, (request) => {
         expect(request.body).toEqual({ version: 7 });
         registration = { ...registration, status: 'SUBMITTED', version: 8 };
-        return { status: 200, body: { registration, company: companyData } };
+        return {
+          status: 200,
+          body: {
+            registration,
+            company: companyData,
+            documentChecklist: documentChecklist([legalType.code]),
+          },
+        };
       });
       await waitFor(() =>
         expect(screen.getByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' })).toBeEnabled(),
       );
       await user.click(screen.getByRole('button', { name: 'Tiếp tục: Kiểm tra và gửi' }));
-      await user.click(screen.getByRole('button', { name: 'Gửi lại' }));
+      await user.click(await screen.findByRole('button', { name: 'Gửi lại' }));
       await waitFor(() =>
         expect(screen.queryByRole('button', { name: 'Gửi lại' })).not.toBeInTheDocument(),
       );

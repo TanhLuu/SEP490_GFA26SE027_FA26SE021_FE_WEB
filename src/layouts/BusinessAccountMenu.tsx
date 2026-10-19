@@ -44,12 +44,12 @@ export function BusinessAccountMenu({ operational }: { operational: boolean }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-body hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-xl px-2 text-body hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:w-full"
       >
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-subtle text-primary">
           <Icon name="user" className="h-4 w-4" />
         </span>
-        <span className="max-w-24 truncate sm:max-w-40">
+        <span className="hidden max-w-40 truncate text-left sm:inline lg:flex-1">
           {account?.displayName || 'Tài khoản của tôi'}
         </span>
         <span aria-hidden="true">▾</span>
@@ -58,7 +58,7 @@ export function BusinessAccountMenu({ operational }: { operational: boolean }) {
         <nav
           id={panelId}
           aria-label="Tùy chọn người dùng"
-          className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-border bg-surface p-2 shadow-card"
+          className="absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-border bg-surface p-2 shadow-overlay lg:bottom-full lg:left-0 lg:right-auto lg:top-auto lg:mb-2 lg:mt-0"
         >
           <Link
             to={accountPaths.home}

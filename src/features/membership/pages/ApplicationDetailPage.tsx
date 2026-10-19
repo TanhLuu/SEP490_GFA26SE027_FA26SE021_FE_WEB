@@ -162,9 +162,7 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                           value={{
                             ...document,
                             documentType:
-                              document.documentType === 'BUSINESS_REGISTRATION_CERTIFICATE'
-                                ? 'Giấy chứng nhận đăng ký doanh nghiệp'
-                                : 'Tài liệu bổ sung',
+                              text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp',
                           }}
                           fields={{ fileName: 'Tên tệp', documentType: 'Loại tài liệu' }}
                         />

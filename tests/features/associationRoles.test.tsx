@@ -119,7 +119,7 @@ it('AA creates a role with its permissions in a popup and follows its associatio
   expect(screen.getAllByRole('button', { name: /^Tải lại/ })).toHaveLength(1);
   await user.click(screen.getByRole('link', { name: role.name }));
   expect(await screen.findByText('Sửa thông tin vai trò')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Vai trò' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Danh sách vai trò' })).toHaveAttribute(
     'href',
     '/association/access/roles',
   );

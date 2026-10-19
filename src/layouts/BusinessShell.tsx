@@ -1,5 +1,5 @@
 import { BusinessAccountMenu } from './BusinessAccountMenu';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
 import {
@@ -9,7 +9,7 @@ import {
 import { accountPaths } from '@/features/account';
 import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
 import { NotificationBell, useUnreadNotifications } from '@/features/notification';
-import { BrandMark, Button, Icon } from '@/shared/ui';
+import { BrandMark, Button, Icon, type IconName } from '@/shared/ui';
 
 const NAVIGATION = [
   { label: 'Trang chủ', items: [{ to: '/business', label: 'Trang chủ', end: true }] },
@@ -29,17 +29,48 @@ const NAVIGATION = [
     label: 'Giao thương',
     items: [
       { to: '/business/networking/needs', label: 'Bài đăng B2B' },
-      { to: '/business/networking/recommendations', label: 'Gợi ý đối tác' },
       { to: '/business/networking/connections', label: 'Kết nối' },
       { to: '/business/networking/meetings', label: 'Lịch hẹn' },
       { to: '/business/ai-assistant', label: 'Trợ lý AI' },
     ],
   },
 ];
-const linkClass =
-  'inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
-const activeClass = 'border-primary text-primary';
-const inactiveClass = 'border-transparent text-fg-secondary hover:border-border hover:text-fg';
+const isPostWorkspace = (path: string) =>
+  /^\/business\/networking\/(needs|my-needs|saved)(\/|$)/.test(path);
+
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
+const groupClass = `flex min-h-10 items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-body transition-colors duration-200 ${FOCUS}`;
+const groupActiveClass = 'bg-primary font-semibold text-fg-on-action shadow-xs';
+const groupOpenClass = 'font-semibold text-fg';
+const groupIdleClass = 'font-medium text-fg-secondary hover:bg-subtle hover:text-fg';
+const itemClass = `block whitespace-nowrap rounded-lg px-3 py-1.5 text-body transition-colors duration-200 ${FOCUS}`;
+const itemActiveClass = 'bg-primary-subtle font-semibold text-primary';
+const itemIdleClass = 'text-fg-secondary hover:bg-subtle hover:text-fg';
+const GROUP_ICONS: Record<string, IconName> = {
+  'Trang chủ': 'home',
+  'Doanh nghiệp': 'business',
+  'Hiệp hội & gói': 'sparkles',
+  'Cộng đồng': 'events',
+  'Giao thương': 'network',
+};
+
+/** Replays a short fade-in on the page at each navigation without remounting it. */
+function usePageEntrance(pathname: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof node.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    node.animate(
+      [
+        { opacity: 0, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 260, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
+    );
+  }, [pathname]);
+  return ref;
+}
 
 function BusinessNotifications() {
   const unread = useUnreadNotifications();
@@ -61,6 +92,7 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
   const session = useAuthSession();
   const { pathname } = useLocation();
   const [signingOut, setSigningOut] = useState(false);
+  const editingPost = /^\/business\/networking\/my-needs\/(new|[^/]+\/edit)\/?$/.test(pathname);
   const operational =
     accessContext.status === 'resolved' && accessContext.role === 'BUSINESS_OWNER';
   const onboardingPage =
@@ -72,11 +104,14 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
       group.items.some(
         (item) =>
           pathname === item.to ||
+          (item.to === '/business/networking/needs' && isPostWorkspace(pathname)) ||
           (item.to === '/business/networking/connections' &&
             pathname.startsWith('/business/networking/companies')) ||
           (!('end' in item && item.end) && pathname.startsWith(item.to + '/')),
       ),
     ) ?? (pathname.startsWith('/business/membership-') ? NAVIGATION[2] : undefined);
+
+  const page = usePageEntrance(pathname);
 
   async function logout() {
     if (signingOut) return;
@@ -84,116 +119,151 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
     await session.logout();
   }
 
+  // One render of every control: a left sidebar on desktop that becomes a top bar on phones.
   return (
-    <div className="min-h-dvh bg-page text-fg">
+    <div className="biz-theme min-h-dvh bg-page text-fg lg:flex">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-surface focus:p-3"
       >
         Bỏ qua đến nội dung chính
       </a>
-      <header className="sticky top-0 z-30 border-b border-border bg-surface shadow-xs">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
-          <Link
-            to={operational ? '/business' : '/business-registration'}
-            aria-label="BizConnect — Doanh nghiệp"
-          >
-            <BrandMark />
-          </Link>
-          <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
-            {operational ? <BusinessNotifications /> : null}
-            <BusinessAccountMenu key={pathname} operational={operational} />
-            <Button variant="outline" loading={signingOut} onClick={() => void logout()}>
-              <Icon name="logout" className="h-4 w-4" />
-              Đăng xuất
-            </Button>
+      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-3 shadow-xs lg:h-dvh lg:w-[17rem] lg:shrink-0 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0 lg:border-b-0 lg:border-r lg:p-0 lg:shadow-none">
+        <Link
+          to={operational ? '/business' : '/business-registration'}
+          aria-label="BizConnect — Doanh nghiệp"
+          className="order-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:mx-5 lg:mb-4 lg:mt-5 lg:self-start"
+        >
+          <BrandMark />
+        </Link>
+        {operational && pathname !== '/business/payments' && !editingPost ? (
+          <div className="biz-sidebar-switch order-3 w-full min-w-0 lg:order-2 lg:mb-3 lg:w-auto lg:px-4 [&_button]:max-w-full">
+            <BusinessAssociationSelector />
           </div>
-        </div>
+        ) : null}
         <nav
           aria-label="Điều hướng Doanh nghiệp"
-          className="mx-auto max-w-7xl overflow-x-auto px-4 md:px-6"
+          className="no-scrollbar order-4 -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 lg:order-3 lg:mx-0 lg:w-auto lg:flex-1 lg:overflow-y-auto lg:px-3 lg:py-1"
         >
-          <div className="flex min-w-max gap-1">
+          <ul className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">
             {operational
-              ? NAVIGATION.map((group) => (
-                  <Link
-                    key={group.label}
-                    to={group.items[0]?.to ?? '/business'}
-                    aria-current={activeGroup === group && !onboardingPage ? 'page' : undefined}
-                    className={
-                      linkClass +
-                      ' ' +
-                      (activeGroup === group && !onboardingPage ? activeClass : inactiveClass)
-                    }
-                  >
-                    {group.label}
-                  </Link>
-                ))
+              ? NAVIGATION.map((group) => {
+                  const active = activeGroup === group && !onboardingPage;
+                  const children = active && group.items.length > 1 ? group.items : [];
+                  return (
+                    <li key={group.label} className="flex items-center gap-1 lg:block">
+                      <Link
+                        to={group.items[0]?.to ?? '/business'}
+                        aria-current={active ? 'page' : undefined}
+                        className={`${groupClass} ${active ? (children.length ? groupOpenClass : groupActiveClass) : groupIdleClass}`}
+                      >
+                        <Icon
+                          name={GROUP_ICONS[group.label] ?? 'layout'}
+                          className="h-[1.125rem] w-[1.125rem] shrink-0"
+                        />
+                        <span className="flex-1">{group.label}</span>
+                        {group.items.length > 1 ? (
+                          <Icon
+                            name="chevron"
+                            className={`hidden h-4 w-4 transition-transform duration-200 lg:block ${active ? '' : '-rotate-90'}`}
+                          />
+                        ) : null}
+                      </Link>
+                      {children.length ? (
+                        <ul
+                          aria-label={group.label}
+                          className="flex gap-1 lg:my-1 lg:ml-[1.3rem] lg:flex-col lg:gap-0.5 lg:border-l lg:border-border lg:pl-3"
+                        >
+                          {children.map((item) => (
+                            <li key={item.to}>
+                              <NavLink
+                                to={item.to}
+                                end={'end' in item && item.end}
+                                className={({ isActive }) =>
+                                  `${itemClass} ${
+                                    isActive ||
+                                    (item.to === '/business/networking/needs' &&
+                                      isPostWorkspace(pathname)) ||
+                                    (item.to === '/business/networking/connections' &&
+                                      pathname.startsWith('/business/networking/companies'))
+                                      ? itemActiveClass
+                                      : itemIdleClass
+                                  }`
+                                }
+                              >
+                                {item.label}
+                              </NavLink>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  );
+                })
               : null}
             {!operational || onboardingPage ? (
-              <Link
-                to="/business-registration"
-                aria-current={onboardingPage ? 'page' : undefined}
-                className={linkClass + ' ' + (onboardingPage ? activeClass : inactiveClass)}
-              >
-                Hồ sơ doanh nghiệp
-              </Link>
+              <li>
+                <Link
+                  to="/business-registration"
+                  aria-current={onboardingPage ? 'page' : undefined}
+                  className={`${groupClass} ${onboardingPage ? groupActiveClass : groupIdleClass}`}
+                >
+                  <Icon name="document" className="h-[1.125rem] w-[1.125rem] shrink-0" />
+                  Hồ sơ doanh nghiệp
+                </Link>
+              </li>
             ) : null}
             {!operational ? (
-              <NavLink
-                to={accountPaths.home}
-                className={({ isActive }) =>
-                  linkClass + ' ' + (isActive ? activeClass : inactiveClass)
-                }
-              >
-                Tài khoản
-              </NavLink>
-            ) : null}
-          </div>
-        </nav>
-        {!onboardingPage && activeGroup && activeGroup.items.length > 1 ? (
-          <nav aria-label={activeGroup.label} className="border-t border-border bg-page">
-            <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 md:px-6">
-              {activeGroup.items.map((item) => (
+              <li>
                 <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={'end' in item && item.end}
+                  to={accountPaths.home}
                   className={({ isActive }) =>
-                    linkClass +
-                    ' ' +
-                    (isActive ||
-                    (item.to === '/business/networking/connections' &&
-                      pathname.startsWith('/business/networking/companies'))
-                      ? activeClass
-                      : inactiveClass)
+                    `${groupClass} ${isActive ? groupActiveClass : groupIdleClass}`
                   }
                 >
-                  {item.label}
+                  <Icon name="user" className="h-[1.125rem] w-[1.125rem] shrink-0" />
+                  Tài khoản
                 </NavLink>
-              ))}
+              </li>
+            ) : null}
+          </ul>
+        </nav>
+        <div className="order-2 ml-auto flex items-center gap-1.5 lg:order-4 lg:ml-0 lg:gap-2 lg:border-t lg:border-border lg:p-3">
+          {operational ? (
+            <div className="biz-bell">
+              <BusinessNotifications />
             </div>
-          </nav>
-        ) : null}
-        {operational && pathname !== '/business/payments' ? (
-          <div className="border-t border-border bg-page">
-            <div className="mx-auto max-w-7xl px-4 py-3 md:px-6">
-              <BusinessAssociationSelector />
-            </div>
+          ) : null}
+          <div className="min-w-0 lg:flex-1">
+            <BusinessAccountMenu key={pathname} operational={operational} />
           </div>
-        ) : null}
+          <Button
+            variant="ghost"
+            loading={signingOut}
+            onClick={() => void logout()}
+            aria-label="Đăng xuất"
+            title="Đăng xuất"
+            className="!min-h-10 !px-2.5"
+          >
+            {signingOut ? null : <Icon name="logout" className="h-4 w-4" />}
+          </Button>
+        </div>
       </header>
-      <main
-        id="main-content"
-        tabIndex={-1}
-        aria-label="Doanh nghiệp"
-        className="mx-auto w-full max-w-7xl px-4 py-6 focus:outline-none md:px-6 md:py-8"
-      >
-        <DisplayNamesProvider>
-          {notice ? <div className="mb-6">{notice}</div> : null}
-          <Outlet />
-        </DisplayNamesProvider>
-      </main>
+      <div className="min-w-0 flex-1">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          aria-label="Doanh nghiệp"
+          className="mx-auto w-full max-w-6xl px-4 py-6 focus:outline-none md:px-8 md:py-8"
+        >
+          <DisplayNamesProvider>
+            {notice ? <div className="mb-6">{notice}</div> : null}
+            <div ref={page}>
+              <Outlet />
+            </div>
+          </DisplayNamesProvider>
+        </main>
+      </div>
     </div>
   );
 }

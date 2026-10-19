@@ -28,7 +28,11 @@ import {
 } from '@/features/company/routes';
 import { eventAssociationRoutes, eventOwnerRoutes } from '@/features/event/routes';
 import { insightsAdminRoutes, insightsAssociationRoutes } from '@/features/insights/routes';
-import { networkingOwnerRoutes, networkingCompanyRoutes } from '@/features/networking/routes';
+import {
+  networkingOwnerRoutes,
+  networkingCompanyRoutes,
+  networkingAdminRoutes,
+} from '@/features/networking/routes';
 import { HomePage } from '@/features/landing';
 import { membershipAssociationRoutes, membershipOwnerRoutes } from '@/features/membership/routes';
 import { paymentAssociationRoutes, paymentOwnerRoutes } from '@/features/payment/routes';
@@ -78,6 +82,7 @@ function applicationArea(
 const superAdminRoutes: RouteObject[] = [
   ...platformAdminRoutes,
   ...companyAdminRoutes,
+  ...networkingAdminRoutes,
   {
     path: 'membership-benefits',
     lazy: async () => ({

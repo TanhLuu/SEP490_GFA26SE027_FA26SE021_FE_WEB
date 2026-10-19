@@ -130,6 +130,8 @@ export interface CheckboxFieldProps {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   description?: ReactNode;
+  /** `switch`: a setting row with the label first and a toggle look (still a checkbox). */
+  variant?: 'checkbox' | 'switch';
 }
 
 export function CheckboxField({
@@ -138,8 +140,29 @@ export function CheckboxField({
   onChange,
   disabled,
   description,
+  variant = 'checkbox',
 }: CheckboxFieldProps) {
   const id = useId();
+  if (variant === 'switch') {
+    return (
+      <div className="flex items-center gap-4 px-4 py-3.5">
+        <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer select-none">
+          <span className="block text-body font-semibold text-fg">{label}</span>
+          {description ? (
+            <span className="mt-0.5 block text-caption text-fg-muted">{description}</span>
+          ) : null}
+        </label>
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.checked)}
+          className="bc-switch h-4 w-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed"
+        />
+      </div>
+    );
+  }
   return (
     <div className="flex items-start gap-2.5">
       <input

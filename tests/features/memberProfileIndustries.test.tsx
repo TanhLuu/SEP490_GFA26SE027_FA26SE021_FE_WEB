@@ -14,7 +14,6 @@ const industry = {
   code: 'TECH',
   name: 'Công nghệ',
   status: 'ACTIVE',
-  parentIndustryId: null,
 };
 let server: ReturnType<typeof installIamServer>;
 beforeEach(() => {
@@ -79,7 +78,6 @@ it('SA creates an industry in a dialog and edits its name without changing the c
     expect(request.body).toEqual({
       code: 'NEW',
       name: 'Ngành mới',
-      parentIndustryId: null,
       status: 'ACTIVE',
     });
     return { status: 201, body: industry };
@@ -87,6 +85,7 @@ it('SA creates an industry in a dialog and edits its name without changing the c
   const { user } = open('/admin/industries');
   await screen.findByText('Công nghệ');
   await user.click(screen.getByRole('button', { name: 'Thêm ngành nghề' }));
+  expect(screen.queryByText(/Ngành cha/)).not.toBeInTheDocument();
   let dialog = screen.getByRole('dialog');
   await user.type(within(dialog).getByLabelText('Mã ngành'), 'NEW');
   await user.type(within(dialog).getByLabelText('Tên ngành nghề'), 'Ngành mới');
@@ -108,14 +107,16 @@ it('SA can disable and reactivate a catalog industry', async () => {
   let current = { ...industry };
   server.on(`GET ${base}`, () => ({ status: 200, body: { items: [current], total: 1 } }));
   server.on(`PUT ${base}/${industryId}`, (request) => {
+    expect(request.body).not.toHaveProperty('industryId');
+    expect(request.body).not.toHaveProperty('parentIndustryId');
     current = { ...current, status: (request.body as typeof industry).status };
     return { status: 200, body: current };
   });
   const { user } = open('/admin/industries');
   await screen.findByText('Công nghệ');
-  await user.click(screen.getByRole('button', { name: 'Ngừng sử dụng' }));
+  await user.click(screen.getByRole('button', { name: 'Ngừng dùng' }));
   await user.click(await screen.findByRole('button', { name: 'Kích hoạt lại' }));
-  await screen.findByRole('button', { name: 'Ngừng sử dụng' });
+  await screen.findByRole('button', { name: 'Ngừng dùng' });
   expect(server.callsTo(`PUT ${base}/${industryId}`)).toHaveLength(2);
 });
 it('shows company tax ID and live Business contact without the retired contact form', async () => {

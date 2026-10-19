@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
 import { useAuth, useAuthSession } from '@/core/auth';
@@ -20,7 +20,15 @@ export interface AreaNavGroup {
   label: string;
   items: readonly AreaNavItem[];
   icon?: IconName;
+  /** Small heading shown above the first group of each section (for example "Vận hành"). */
+  section?: string;
 }
+
+/**
+ * `light` is the neutral workspace; `brand` paints the sidebar in the area's primary color (the
+ * association's chosen color under TenantColorScope) for the desktop Association Admin workspace.
+ */
+export type ShellTone = 'light' | 'brand';
 
 export interface ApplicationShellProps {
   /** Visible name of the application area, also used as the landmark label. */
@@ -29,7 +37,75 @@ export interface ApplicationShellProps {
   navigation?: readonly AreaNavGroup[];
   /** Area-wide message shown above every page of the area (for example an association portal mismatch). */
   notice?: ReactNode;
+  tone?: ShellTone;
+  /** Identity card under the brand mark (for example the association's name and status). */
+  identity?: ReactNode;
+  /** Shortcut in the top bar and sidebar footer, such as the association's public page. */
+  publicLink?: { href: string; label: string };
 }
+
+interface ToneClasses {
+  aside: string;
+  divider: string;
+  section: string;
+  item: string;
+  itemActive: string;
+  icon: string;
+  iconActive: string;
+  groupActive: string;
+  toggle: string;
+  subRail: string;
+  subItem: string;
+  subItemActive: string;
+  footerLink: string;
+  avatar: string;
+  name: string;
+  caption: string;
+  signOut: string;
+}
+
+const LIGHT: ToneClasses = {
+  aside: 'border-r border-border bg-surface',
+  divider: 'border-border',
+  section: 'text-fg-muted',
+  item: 'font-medium text-fg-secondary hover:bg-subtle hover:text-fg',
+  itemActive: 'bg-primary-subtle font-semibold text-primary',
+  icon: 'text-fg-muted',
+  iconActive: 'text-primary',
+  groupActive: 'font-semibold text-fg',
+  toggle: 'text-fg-muted hover:text-fg',
+  subRail: 'border-border',
+  subItem: 'text-fg-secondary hover:bg-subtle hover:text-fg',
+  subItemActive: 'bg-primary-subtle font-semibold text-primary',
+  footerLink: 'text-fg-secondary hover:bg-subtle hover:text-fg',
+  avatar: 'bg-primary-subtle text-primary',
+  name: 'text-fg',
+  caption: 'text-primary',
+  signOut: 'text-fg-secondary hover:text-fg',
+};
+
+// White text on the association color: tenantColorStyle darkens that color to keep 4.5:1.
+const BRAND: ToneClasses = {
+  aside: 'bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] text-white',
+  divider: 'border-white/10',
+  section: 'text-white/55',
+  item: 'font-medium text-white/80 hover:bg-white/10 hover:text-white',
+  itemActive: 'bg-white font-semibold text-primary shadow-sm',
+  icon: 'text-white/60',
+  iconActive: 'text-primary',
+  groupActive: 'font-semibold text-white',
+  toggle: 'text-white/60 hover:text-white',
+  subRail: 'border-white/15',
+  subItem: 'text-white/70 hover:bg-white/10 hover:text-white',
+  subItemActive: 'bg-white font-semibold text-primary',
+  footerLink: 'text-white/80 hover:bg-white/10 hover:text-white',
+  avatar: 'bg-white/15 text-white',
+  name: 'text-white',
+  caption: 'text-white/65',
+  signOut: 'text-white/75 hover:bg-white/10 hover:text-white',
+};
+
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 
 function matchLength(item: AreaNavItem, pathname: string): number {
   if (pathname === item.to) return item.to.length;
@@ -51,10 +127,12 @@ function activeSelection(groups: readonly AreaNavGroup[], pathname: string) {
 function SidebarNav({
   navigation,
   areaLabel,
+  tone,
   onNavigate,
 }: {
   navigation: readonly AreaNavGroup[];
   areaLabel: string;
+  tone: ToneClasses;
   onNavigate?: () => void;
 }) {
   const { pathname } = useLocation();
@@ -70,34 +148,42 @@ function SidebarNav({
   return (
     <nav
       aria-label={`Điều hướng ${areaLabel}`}
-      className="flex-1 min-h-0 space-y-1 overflow-y-auto px-3 py-4"
+      className={`flex-1 min-h-0 space-y-1 overflow-y-auto px-3 py-4 ${tone === BRAND ? 'no-scrollbar' : ''}`}
     >
-      {navigation.map((group) => {
+      {navigation.map((group, index) => {
         const isGroupActive = group.items.some((item) => matchLength(item, pathname) >= 0);
         const isOpen = openGroups[group.label] ?? isGroupActive;
         const first = group.items[0];
         if (!first) return null;
+        const heading =
+          group.section && group.section !== navigation[index - 1]?.section ? (
+            <p
+              className={`px-3 pb-1.5 pt-4 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${tone.section}`}
+            >
+              {group.section}
+            </p>
+          ) : null;
 
         // Group with single item: direct link
         if (group.items.length === 1) {
           const active = matchLength(first, pathname) >= 0;
           return (
             <div key={group.label}>
+              {heading}
               <Link
                 to={first.to}
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
                 className={[
-                  'flex items-center gap-3 rounded-md px-3 py-2 text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-                  active
-                    ? 'bg-primary-subtle font-semibold text-primary'
-                    : 'font-medium text-fg-secondary hover:bg-subtle hover:text-fg',
+                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-body transition-colors duration-200',
+                  FOCUS,
+                  active ? tone.itemActive : tone.item,
                 ].join(' ')}
               >
                 {group.icon && (
                   <Icon
                     name={group.icon}
-                    className={`h-4 w-4 shrink-0 ${active ? 'text-primary' : 'text-fg-muted'}`}
+                    className={`h-[1.125rem] w-[1.125rem] shrink-0 ${active ? tone.iconActive : tone.icon}`}
                   />
                 )}
                 <span className="truncate">{group.label}</span>
@@ -109,26 +195,21 @@ function SidebarNav({
         // Group with multiple sub-items: top link + toggle button + sub-links
         return (
           <div key={group.label} className="space-y-0.5">
-            <div
-              className={[
-                'flex items-center justify-between rounded-md transition-colors',
-                isGroupActive ? 'bg-subtle/70' : 'hover:bg-subtle',
-              ].join(' ')}
-            >
+            {heading}
+            <div className="flex items-center justify-between rounded-xl transition-colors">
               <Link
                 to={first.to}
                 onClick={onNavigate}
                 className={[
-                  'flex min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-2 text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-                  isGroupActive
-                    ? 'font-semibold text-fg'
-                    : 'font-medium text-fg-secondary hover:text-fg',
+                  'flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-body transition-colors duration-200',
+                  FOCUS,
+                  isGroupActive ? tone.groupActive : tone.item,
                 ].join(' ')}
               >
                 {group.icon && (
                   <Icon
                     name={group.icon}
-                    className={`h-4 w-4 shrink-0 ${isGroupActive ? 'text-primary' : 'text-fg-muted'}`}
+                    className={`h-[1.125rem] w-[1.125rem] shrink-0 ${isGroupActive && tone === LIGHT ? tone.iconActive : tone.icon}`}
                   />
                 )}
                 <span className="truncate">{group.label}</span>
@@ -137,7 +218,8 @@ function SidebarNav({
                 type="button"
                 onClick={() => toggleGroup(group.label, isGroupActive)}
                 aria-label={`Mở rộng ${group.label}`}
-                className="mr-1 inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-muted transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                aria-expanded={isOpen}
+                className={`mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${tone.toggle} ${FOCUS}`}
               >
                 <span
                   className={`inline-flex transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
@@ -148,30 +230,34 @@ function SidebarNav({
               </button>
             </div>
 
-            {isOpen ? (
-              <ul className="ml-4 space-y-0.5 border-l border-border py-0.5 pl-4">
-                {group.items.map((item) => {
-                  const active = matchLength(item, pathname) >= 0;
-                  return (
-                    <li key={item.to}>
-                      <Link
-                        to={item.to}
-                        onClick={onNavigate}
-                        aria-current={active ? 'page' : undefined}
-                        className={[
-                          'block rounded-md px-2.5 py-1.5 text-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-                          active
-                            ? 'bg-primary-subtle font-semibold text-primary'
-                            : 'text-fg-secondary hover:bg-subtle hover:text-fg',
-                        ].join(' ')}
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
+            {/* Height animates open and closed; closed links leave the tab order. */}
+            <div
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+            >
+              <div className="overflow-hidden" inert={!isOpen}>
+                <ul className={`ml-[1.3rem] space-y-0.5 border-l py-1 pl-3 ${tone.subRail}`}>
+                  {group.items.map((item) => {
+                    const active = matchLength(item, pathname) >= 0;
+                    return (
+                      <li key={item.to}>
+                        <Link
+                          to={item.to}
+                          onClick={onNavigate}
+                          aria-current={active ? 'page' : undefined}
+                          className={[
+                            'block rounded-lg px-3 py-1.5 text-body transition-colors duration-200',
+                            FOCUS,
+                            active ? tone.subItemActive : tone.subItem,
+                          ].join(' ')}
+                        >
+                          {item.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
           </div>
         );
       })}
@@ -179,7 +265,15 @@ function SidebarNav({
   );
 }
 
-function SidebarFooter({ onNavigate, areaLabel }: { onNavigate?: () => void; areaLabel: string }) {
+function SidebarFooter({
+  onNavigate,
+  areaLabel,
+  tone,
+}: {
+  onNavigate?: () => void;
+  areaLabel: string;
+  tone: ToneClasses;
+}) {
   const homeHref = useTenantHomeHref();
   const session = useAuthSession();
   const { account } = useAuth();
@@ -195,14 +289,14 @@ function SidebarFooter({ onNavigate, areaLabel }: { onNavigate?: () => void; are
   const isAccountActive = pathname.startsWith(accountPaths.home);
 
   return (
-    <div className="shrink-0 border-t border-border p-3">
+    <div className={`shrink-0 border-t p-3 ${tone.divider}`}>
       <nav aria-label="Tài khoản" className="space-y-1">
         <Link
           to={homeHref}
           onClick={onNavigate}
-          className="flex items-center gap-3 rounded-md px-3 py-2 text-body font-medium text-fg-secondary transition-colors hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className={`flex items-center gap-3 rounded-xl px-3 py-2 text-body font-medium transition-colors ${tone.footerLink} ${FOCUS}`}
         >
-          <Icon name="home" className="h-4 w-4 text-fg-muted" />
+          <Icon name="home" className={`h-4 w-4 ${tone.icon}`} />
           <span>Về Trang chủ</span>
         </Link>
         <Link
@@ -210,20 +304,25 @@ function SidebarFooter({ onNavigate, areaLabel }: { onNavigate?: () => void; are
           onClick={onNavigate}
           aria-current={isAccountActive ? 'page' : undefined}
           className={[
-            'flex items-center gap-3 rounded-md p-2 text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
-            isAccountActive
-              ? 'bg-primary-subtle font-semibold text-primary'
-              : 'text-fg hover:bg-subtle',
+            'flex items-center gap-3 rounded-xl p-2 text-body font-medium transition-colors',
+            FOCUS,
+            isAccountActive ? tone.itemActive : tone.footerLink,
           ].join(' ')}
         >
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-primary-subtle text-primary">
+          <span
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-pill ${tone.avatar}`}
+          >
             <Icon name="user" className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-body font-medium leading-tight text-fg">
+            <p
+              className={`truncate text-body font-semibold leading-tight ${isAccountActive ? '' : tone.name}`}
+            >
               {account?.displayName || 'Tài khoản'}
             </p>
-            <p className="truncate text-caption font-medium text-primary leading-tight mt-0.5">
+            <p
+              className={`mt-0.5 truncate text-caption font-medium leading-tight ${isAccountActive ? '' : tone.caption}`}
+            >
               {areaLabel}
             </p>
           </div>
@@ -232,7 +331,7 @@ function SidebarFooter({ onNavigate, areaLabel }: { onNavigate?: () => void; are
           variant="ghost"
           loading={signingOut}
           onClick={() => void signOut()}
-          className="w-full justify-start text-fg-secondary hover:text-fg"
+          className={`w-full justify-start ${tone.signOut}`}
         >
           {signingOut ? null : <Icon name="logout" className="h-4 w-4" />}
           Đăng xuất
@@ -242,19 +341,93 @@ function SidebarFooter({ onNavigate, areaLabel }: { onNavigate?: () => void; are
   );
 }
 
+function SidebarHeader({
+  areaLabel,
+  tone,
+  identity,
+  brand,
+}: {
+  areaLabel: string;
+  tone: ToneClasses;
+  identity?: ReactNode;
+  brand: boolean;
+}) {
+  return (
+    <div className={`flex shrink-0 flex-col gap-3 border-b px-4 py-4 ${tone.divider}`}>
+      <Link
+        to={APP_ENTRY_PATH}
+        className={`inline-flex self-start rounded-md ${FOCUS}`}
+        aria-label={`BizConnect — ${areaLabel}`}
+      >
+        <BrandMark tone={brand ? 'inverse' : 'default'} />
+      </Link>
+      {identity ?? (
+        <div className="flex items-center">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+            <span className="truncate">{areaLabel}</span>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Replays a short fade-in on the page area at each navigation without remounting the page. */
+function usePageEntrance(pathname: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof node.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    node.animate(
+      [
+        { opacity: 0, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 260, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
+    );
+  }, [pathname]);
+  return ref;
+}
+
 /**
- * ApplicationShell redesigned as a modern responsive sidebar layout for the role areas
- * (SuperAdmin / Association / Business).
+ * Responsive sidebar layout for the role areas. The Association Admin workspace uses the `brand`
+ * tone (desktop-first; the association's colors), other areas the neutral `light` tone.
  */
-export function ApplicationShell({ areaLabel, navigation = [], notice }: ApplicationShellProps) {
+export function ApplicationShell({
+  areaLabel,
+  navigation = [],
+  notice,
+  tone: toneName = 'light',
+  identity,
+  publicLink,
+}: ApplicationShellProps) {
   const { pathname } = useLocation();
   const active = activeSelection(navigation, pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
   const unread = useUnreadNotifications();
   const inboxPath = `${areaRootOf(pathname)}/inbox`;
+  const brand = toneName === 'brand';
+  const tone = brand ? BRAND : LIGHT;
+  const page = usePageEntrance(pathname);
+
+  const publicAnchor = publicLink ? (
+    <a
+      href={publicLink.href}
+      target="_blank"
+      rel="noreferrer"
+      className={`hidden h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-body font-semibold text-fg transition-colors hover:border-border-strong hover:bg-subtle sm:inline-flex ${FOCUS}`}
+    >
+      {publicLink.label}
+      <Icon name="arrowRight" className="h-4 w-4 -rotate-45 text-fg-muted" />
+    </a>
+  ) : null;
 
   return (
-    <div className="fixed inset-0 flex h-full w-full overflow-hidden bg-page">
+    <div
+      className={`fixed inset-0 flex h-full w-full overflow-hidden bg-page ${brand ? 'aa-theme' : ''}`}
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-primary focus:shadow-overlay"
@@ -265,27 +438,11 @@ export function ApplicationShell({ areaLabel, navigation = [], notice }: Applica
       {/* Desktop Sidebar (fixed/sticky) */}
       <aside
         aria-label={`Thanh bên ${areaLabel}`}
-        className="hidden lg:flex lg:h-full lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-surface overflow-hidden"
+        className={`hidden overflow-hidden lg:flex lg:h-full lg:shrink-0 lg:flex-col ${brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
       >
-        <div className="flex shrink-0 flex-col gap-2.5 border-b border-border px-5 py-4">
-          <Link
-            to={APP_ENTRY_PATH}
-            className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            aria-label={`BizConnect — ${areaLabel}`}
-          >
-            <BrandMark />
-          </Link>
-          <div className="flex items-center">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-              <span className="truncate">{areaLabel}</span>
-            </span>
-          </div>
-        </div>
-
-        <SidebarNav navigation={navigation} areaLabel={areaLabel} />
-
-        <SidebarFooter areaLabel={areaLabel} />
+        <SidebarHeader areaLabel={areaLabel} tone={tone} identity={identity} brand={brand} />
+        <SidebarNav navigation={navigation} areaLabel={areaLabel} tone={tone} />
+        <SidebarFooter areaLabel={areaLabel} tone={tone} />
       </aside>
 
       {/* Mobile Backdrop & Drawer (only mounted when mobileOpen is true to avoid duplicate DOM landmarks) */}
@@ -298,35 +455,30 @@ export function ApplicationShell({ areaLabel, navigation = [], notice }: Applica
           />
           <aside
             aria-label={`Menu ${areaLabel}`}
-            className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-surface shadow-overlay lg:hidden"
+            className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col shadow-overlay lg:hidden ${tone.aside}`}
           >
-            <div className="flex shrink-0 flex-col gap-2.5 border-b border-border px-4 py-4">
-              <div className="flex items-center justify-between">
-                <BrandMark />
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Đóng menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-fg-secondary hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                >
-                  <Icon name="close" className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="flex items-center">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-                  <span className="truncate">{areaLabel}</span>
-                </span>
-              </div>
+            <div className="flex justify-end px-3 pt-3">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Đóng menu"
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${tone.toggle} ${FOCUS}`}
+              >
+                <Icon name="close" className="h-5 w-5" />
+              </button>
             </div>
-
+            <SidebarHeader areaLabel={areaLabel} tone={tone} identity={identity} brand={brand} />
             <SidebarNav
               navigation={navigation}
               areaLabel={areaLabel}
+              tone={tone}
               onNavigate={() => setMobileOpen(false)}
             />
-
-            <SidebarFooter areaLabel={areaLabel} onNavigate={() => setMobileOpen(false)} />
+            <SidebarFooter
+              areaLabel={areaLabel}
+              tone={tone}
+              onNavigate={() => setMobileOpen(false)}
+            />
           </aside>
         </>
       ) : null}
@@ -340,7 +492,7 @@ export function ApplicationShell({ areaLabel, navigation = [], notice }: Applica
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Mở menu"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-fg-secondary hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-md text-fg-secondary hover:bg-subtle hover:text-fg ${FOCUS}`}
             >
               <Icon name="menu" className="h-5 w-5" />
             </button>
@@ -356,34 +508,35 @@ export function ApplicationShell({ areaLabel, navigation = [], notice }: Applica
         </header>
 
         {/* Desktop Top Header (Breadcrumb / Status bar) - FIXED at top, never moves */}
-        <header className="hidden h-14 shrink-0 items-center border-b border-border bg-surface/95 px-6 backdrop-blur lg:flex">
-          <div className="flex items-center gap-2 text-body">
-            <span className="font-semibold text-fg">{areaLabel}</span>
+        <header
+          className={`hidden shrink-0 items-center gap-4 border-b border-border bg-surface/90 backdrop-blur lg:flex ${brand ? 'h-[4.25rem] px-8' : 'h-14 px-6'}`}
+        >
+          <div className="flex min-w-0 items-center gap-2 text-body">
+            <span className={brand ? 'text-fg-secondary' : 'font-semibold text-fg'}>
+              {areaLabel}
+            </span>
             {active?.group ? (
               <>
-                <span className="text-fg-muted" aria-hidden="true">
-                  /
-                </span>
+                <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
                 <span className="text-fg-secondary">{active.group.label}</span>
               </>
             ) : pathname.startsWith(accountPaths.home) ? (
               <>
-                <span className="text-fg-muted" aria-hidden="true">
-                  /
-                </span>
+                <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
                 <span className="font-semibold text-primary">Cài đặt tài khoản</span>
               </>
             ) : null}
             {active?.item && active.item.label !== active.group.label ? (
               <>
-                <span className="text-fg-muted" aria-hidden="true">
-                  /
+                <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
+                <span className={`font-semibold ${brand ? 'text-fg' : 'text-primary'}`}>
+                  {active.item.label}
                 </span>
-                <span className="font-semibold text-primary">{active.item.label}</span>
               </>
             ) : null}
           </div>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-3">
+            {publicAnchor}
             <NotificationBell to={inboxPath} count={unread} />
           </div>
         </header>
@@ -393,9 +546,9 @@ export function ApplicationShell({ areaLabel, navigation = [], notice }: Applica
           id="main-content"
           tabIndex={-1}
           aria-label={areaLabel}
-          className="flex flex-1 min-h-0 items-start justify-center overflow-y-auto px-4 py-8 focus:outline-none md:px-6 lg:px-8"
+          className={`flex flex-1 min-h-0 items-start justify-center overflow-y-auto focus:outline-none ${brand ? 'px-8 py-8' : 'px-4 py-8 md:px-6 lg:px-8'}`}
         >
-          <div className="w-full max-w-7xl">
+          <div ref={page} className="w-full max-w-7xl">
             <DisplayNamesProvider>
               {notice ? <div className="mb-4">{notice}</div> : null}
               <Outlet />

@@ -1,34 +1,32 @@
+import { legalType } from '../mocks/registrationDocuments';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocumentUpload } from '@/features/company/components/DocumentFiles';
 import { documentFileError } from '@/features/company/components/documentFileRules';
+const types = [
+  { ...legalType, code: 'LEGAL_DYNAMIC', name: 'Giấy đăng ký động' },
+  { ...legalType, code: 'DOC_OPTIONAL', name: 'Giấy phép', isRequired: false },
+];
 const mocks = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('@/core/api', () => ({ apiRequest: mocks.request, apiDownload: vi.fn() }));
 describe('Binary application evidence', () => {
   beforeEach(() => {
     mocks.request.mockReset();
   });
-  it('uploads bytes with the selected requirement and version rather than caller object keys', async () => {
+  it('uploads bytes with the selected catalog type and version rather than caller object keys', async () => {
     mocks.request.mockResolvedValue({});
     const reload = vi.fn();
     const user = userEvent.setup();
     render(
       <DocumentUpload
-        path="/company-membership/api/membership-applications/app"
+        catalogTypes={types}
+        path="/company-membership/api/business-registrations/reg"
         version={7}
-        requirements={[
-          {
-            applicationRequirementId: 'requirement',
-            requirementTypeSnapshot: 'DOCUMENT',
-            requirementNameSnapshot: 'License',
-            isRequiredSnapshot: true,
-          },
-        ]}
         onUploaded={reload}
       />,
     );
-    await user.selectOptions(screen.getByLabelText('Yêu cầu tài liệu'), 'requirement');
+    await user.selectOptions(screen.getByLabelText('Loại giấy tờ'), 'DOC_OPTIONAL');
     await user.upload(
       screen.getByLabelText('Tệp tài liệu'),
       new File(['%PDF-1.7 evidence'], 'evidence.pdf', { type: 'application/pdf' }),
@@ -46,7 +44,8 @@ describe('Binary application evidence', () => {
     expect(options.method).toBe('POST');
     expect(options.replayOnUnauthorized).toBe(false);
     expect(options.body.get('version')).toBe('7');
-    expect(options.body.get('applicationRequirementId')).toBe('requirement');
+    expect(options.body.get('documentType')).toBe('DOC_OPTIONAL');
+    expect(options.body.has('applicationRequirementId')).toBe(false);
     expect(options.body.get('file')).toBeInstanceOf(File);
     expect(options.body.has('objectKey')).toBe(false);
   });
@@ -63,7 +62,12 @@ describe('Binary application evidence', () => {
 it('rejects an unsupported dragged file and leaves uploading disabled', async () => {
   const user = userEvent.setup();
   render(
-    <DocumentUpload path="/registrations/draft" version={3} requiredLegal onUploaded={vi.fn()} />,
+    <DocumentUpload
+      catalogTypes={types}
+      path="/registrations/draft"
+      version={3}
+      onUploaded={vi.fn()}
+    />,
   );
   const dropZone = screen.getByLabelText('Tệp tài liệu').closest('label');
   if (!dropZone) throw new Error('Upload area missing');
@@ -91,9 +95,10 @@ it('uploads a dropped file once, prevents a second request while busy and report
   const user = userEvent.setup();
   render(
     <DocumentUpload
+      catalogTypes={types}
       path="/registrations/draft"
       version={3}
-      requiredLegal
+
       onUploaded={reload}
       onBusyChange={busy}
     />,

@@ -1,3 +1,5 @@
+import type { RegistrationDocumentChecklist } from '../model/documentTypes';
+import { DocumentChecklistNotice } from '../components/DocumentChecklistNotice';
 import {
   ApplicantRegistrationWorkspace,
   RegistrationJourney,
@@ -417,7 +419,16 @@ export function RegistrationDetailPage({
       version: version(reg),
       ...(admin && name === 'request-more-info' ? { reason: decisionReason?.trim() } : {}),
     });
-    if (result.status !== 'success') return false;
+    if (result.status !== 'success') {
+      if (
+        result.status === 'error' &&
+        normalizeError(result.error).code === 'REGISTRATION_DOCUMENTS_REQUIRED'
+      ) {
+        resource.reload();
+        evidence.reload();
+      }
+      return false;
+    }
     setSuccess(
       name === 'approve'
         ? 'Đã duyệt hồ sơ doanh nghiệp.'
@@ -560,6 +571,13 @@ export function RegistrationDetailPage({
             ) : null}
             <RecordPanel title="Tài liệu minh chứng">
               <ResourceFeedback {...evidence} />
+              {status !== 'APPROVED' ? (
+                <DocumentChecklistNotice
+                  checklist={
+                    resource.data?.documentChecklist as RegistrationDocumentChecklist | undefined
+                  }
+                />
+              ) : null}
               <div className="space-y-3">
                 {evidence.data?.map((document) => (
                   <div
@@ -569,9 +587,7 @@ export function RegistrationDetailPage({
                     <div>
                       <p className="font-medium">{text(document, 'fileName')}</p>
                       <p className="text-caption text-fg-muted">
-                        {text(document, 'documentType') === 'BUSINESS_REGISTRATION_CERTIFICATE'
-                          ? 'Giấy chứng nhận đăng ký doanh nghiệp'
-                          : 'Tài liệu bổ sung'}
+                        {text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp'}
                       </p>
                     </div>
                     <DocumentViewButton

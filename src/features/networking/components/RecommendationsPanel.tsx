@@ -1,7 +1,10 @@
+import { RelatedPost } from './RelatedPost';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { HUBS, useHubEvent } from '@/core/realtime';
 import { RecommendationExplanation } from './RecommendationExplanation';
+import { RecommendationScore } from './RecommendationScore';
+import { matchingAssessment } from '../model/recommendationAssessment';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, Panel, StatusBadge } from '@/shared/ui';
@@ -39,9 +42,8 @@ interface RecommendationsPanelProps {
 }
 
 /**
- * AI partner suggestions. The Backend ranks only eligible member companies by keyword relevance
- * (AI Service, no generative model), stores the list and keeps it current when the subject or the
- * association's members change. Results are advisory.
+ * Stored partner rankings from the AI Service, kept current by the Backend and rechecked for
+ * eligibility. Visible cards load their explanation automatically without blocking the list.
  */
 export function RecommendationsPanel(props: RecommendationsPanelProps) {
   const { title, description, unavailableReason, children } = props;
@@ -249,11 +251,23 @@ function StoredRecommendations({
                     ) : null}
                   </span>
                 </div>
+                <RelatedPost item={item} />
+                <RecommendationScore item={item} />
                 {explanation ? (
                   <RecommendationExplanation
                     key={`${explanation.tenantId}:${explanation.path(item.companyId)}:${data?.generatedAt}`}
                     tenantId={explanation.tenantId}
                     path={explanation.path(item.companyId)}
+                    snapshot={JSON.stringify([
+                      data?.generatedAt,
+                      item.scoreKind,
+                      item.lexicalScore,
+                      item.description,
+                      item.rank,
+                      item.relatedPost,
+                    ])}
+                    fallback={matchingAssessment(item)}
+                    enabled={!data?.refreshing}
                   />
                 ) : null}
                 {item.description ? (
@@ -270,8 +284,8 @@ function StoredRecommendations({
         ) : null}
         {data?.status === 'READY' ? (
           <p className="text-caption text-fg-muted">
-            Xếp hạng theo nội dung và hồ sơ doanh nghiệp hội viên bằng model embedding nếu gói hỗ
-            trợ, hoặc từ khóa; tự cập nhật khi nội dung hoặc hội viên thay đổi
+            Gợi ý dựa trên nội dung bài đăng và hồ sơ doanh nghiệp trong hiệp hội; tự cập nhật khi
+            thông tin thay đổi
             {data.generatedAt
               ? ` (lần cập nhật: ${new Date(data.generatedAt).toLocaleString('vi-VN')})`
               : ''}

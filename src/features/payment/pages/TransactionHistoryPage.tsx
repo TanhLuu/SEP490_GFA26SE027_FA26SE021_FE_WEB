@@ -3,7 +3,15 @@ import { apiRequest } from '@/core/api';
 import { useAuth } from '@/core/auth';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, ErrorBlock, LoadingBlock, PageHeader, StatusBadge } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  ErrorBlock,
+  Icon,
+  LoadingBlock,
+  PageHeader,
+  StatusBadge,
+} from '@/shared/ui';
 import { PageControls } from '@/shared/ui/RecordView';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
@@ -60,7 +68,7 @@ export function TransactionHistoryPage() {
           </Button>
         }
       />
-      <div className="grid gap-4 rounded-xl border border-border bg-surface p-5 sm:grid-cols-2">
+      <div className="grid gap-4 rounded-2xl border border-border bg-surface p-4 shadow-card sm:grid-cols-2">
         <label className="text-caption font-medium">
           Trạng thái
           <select
@@ -102,29 +110,27 @@ export function TransactionHistoryPage() {
       {history.status === 'success' && invoices.length === 0 ? (
         <Alert>Chưa có đơn thanh toán phù hợp.</Alert>
       ) : null}
-      <div className="space-y-4">
+      <div className="space-y-3">
         {invoices.map((invoice) => {
           const invoiceId = text(invoice, 'invoiceId');
           const paid = invoice.status === 'PAID';
           return (
             <article
               key={invoiceId}
-              className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-xs"
+              className={`overflow-hidden rounded-2xl border bg-surface shadow-card transition-shadow duration-200 ${selected === invoiceId ? 'border-primary/30 shadow-card-hover' : invoice.status === 'ISSUED' ? 'border-warning/40' : 'border-border'}`}
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-semibold">{text(invoice, 'invoiceNumber')}</h2>
-                  <p className="mt-1 text-caption text-fg-secondary">
+              <div className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
+                <span
+                  aria-hidden="true"
+                  className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${paid ? 'bg-success/10 text-success' : invoice.status === 'ISSUED' ? 'bg-warning/10 text-warning' : 'bg-subtle text-fg-muted'}`}
+                >
+                  <Icon name="document" className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-[1_1_14rem]">
+                  <h2 className="break-all font-semibold">{text(invoice, 'invoiceNumber')}</h2>
+                  <p className="mt-0.5 text-caption text-fg-secondary">
                     {invoice.sourceType === 'EVENT_FEE' ? 'Phí sự kiện' : 'Phí hội viên'} ·{' '}
                     <EntityName kind="tenant" id={text(invoice, 'tenantId')} />
-                  </p>
-                </div>
-                <StatusBadge {...invoiceStatus(text(invoice, 'status'))} />
-              </div>
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="text-title font-semibold">
-                    {formatMoney(Number(invoice.totalAmount))} đ
                   </p>
                   <p className="text-caption text-fg-muted">
                     {paid ? 'Thanh toán lúc' : 'Phát hành lúc'}{' '}
@@ -132,16 +138,24 @@ export function TransactionHistoryPage() {
                       'Chưa có thông tin'}
                   </p>
                 </div>
+                <StatusBadge {...invoiceStatus(text(invoice, 'status'))} />
+                <p className="text-title font-semibold">
+                  {formatMoney(Number(invoice.totalAmount))} đ
+                </p>
                 <Button
                   variant="outline"
                   aria-expanded={selected === invoiceId}
                   onClick={() => setSelected(selected === invoiceId ? undefined : invoiceId)}
                 >
                   {selected === invoiceId ? 'Thu gọn' : 'Xem chi tiết'}
+                  <Icon
+                    name="chevron"
+                    className={`h-4 w-4 transition-transform duration-200 ${selected === invoiceId ? 'rotate-180' : ''}`}
+                  />
                 </Button>
               </div>
               {selected === invoiceId && companyId ? (
-                <div className="border-t border-border pt-4">
+                <div className="border-t border-border bg-subtle/60 p-4 sm:p-5">
                   <PayerInvoiceDetails
                     key={`${companyId}-${invoiceId}`}
                     invoiceId={invoiceId}

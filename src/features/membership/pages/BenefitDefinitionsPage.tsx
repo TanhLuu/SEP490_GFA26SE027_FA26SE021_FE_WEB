@@ -166,9 +166,9 @@ export function BenefitDefinitionsPage() {
           description="Không có quyền lợi nào khớp với từ khóa tìm kiếm hoặc bộ lọc đã chọn."
         />
       ) : (
-        <div className="grid gap-4">
+        <ul className="grid gap-4">
           {filteredItems.map((item) => (
-            <div
+            <li
               key={item.code}
               className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-xs hover:border-primary/30 transition-colors"
             >
@@ -191,7 +191,7 @@ export function BenefitDefinitionsPage() {
                 />
               </div>
 
-              <div className="grid gap-3 rounded-lg border border-border/60 bg-page/50 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <dl className="grid gap-3 rounded-lg border border-border/60 bg-page/50 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 <Fact label="Cách đếm hạn mức" value={measureLabel(item.measureKind)} />
                 <Fact label="Chu kỳ làm mới" value={resetLabel(item.resetPeriod)} />
                 <Fact label="Đơn vị tính" value={item.unit} />
@@ -204,11 +204,11 @@ export function BenefitDefinitionsPage() {
                   label="Thống kê áp dụng"
                   value={
                     item.restrictingPackages > 0
-                      ? `${item.restrictingPackages} gói · ${item.restrictingAssociations} hiệp hội`
+                      ? `${item.restrictingPackages} gói của ${item.restrictingAssociations} hiệp hội`
                       : 'Chưa có gói áp dụng'
                   }
                 />
-              </div>
+              </dl>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted font-medium bg-subtle px-3 py-1.5 rounded-md">
@@ -264,9 +264,9 @@ export function BenefitDefinitionsPage() {
                   />
                 </div>
               ) : null}
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       <ConfirmDialog
         open={!!toggling}

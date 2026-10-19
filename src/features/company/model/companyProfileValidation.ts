@@ -42,6 +42,8 @@ export function companyFailureMessage(code?: string): string | undefined {
     return 'Cần chọn đầy đủ thiết lập công khai trước khi lưu.';
   if (code === 'PUBLIC_PROFILE_FIELD_EMPTY')
     return 'Thông tin được chọn công khai đang trống. Cập nhật thông tin doanh nghiệp rồi thử lại.';
+  if (code === 'REGISTRATION_DOCUMENTS_REQUIRED')
+    return 'Hồ sơ chưa đủ giấy tờ bắt buộc. Tải lại hồ sơ để xem loại còn thiếu.';
   if (code === 'REGISTRATION_ACCOUNT_CONFLICT')
     return 'Tài khoản đang có nhiều hồ sơ doanh nghiệp. Liên hệ quản trị viên để đối soát trước khi nộp hoặc duyệt.';
   if (code === 'REGISTRATION_ALREADY_EXISTS')

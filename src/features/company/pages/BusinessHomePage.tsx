@@ -5,7 +5,7 @@ import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, Icon, PageHeader, Panel, StatusBadge, buttonClassName } from '@/shared/ui';
+import { Alert, Button, Icon, Panel, StatusBadge, buttonClassName } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { EntityName } from '@/features/directory/components/DisplayNames';
@@ -69,46 +69,70 @@ export function BusinessHomePage() {
   }
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <PageHeader
-        title="Trang chủ doanh nghiệp"
-        description={`Xin chào${account?.displayName ? `, ${account.displayName}` : ''}. Đây là những việc cần theo dõi và hoạt động dành cho doanh nghiệp của bạn.`}
-        actions={
-          <Button
-            variant="outline"
-            onClick={reload}
-            disabled={
-              company.loading ||
-              memberships.loading ||
-              drafts.loading ||
-              invitations.loading ||
-              invoices.loading
-            }
-          >
-            Cập nhật dữ liệu
-          </Button>
-        }
-      />
-      <ResourceFeedback {...company} />
-      {profile ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-surface p-5 shadow-card">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="rounded-lg bg-primary-subtle p-3 text-primary">
-              <Icon name="business" />
-            </span>
-            <div className="min-w-0">
-              <p className="break-words text-title font-semibold">
-                {text(profile, 'displayName') || text(profile, 'legalName')}
-              </p>
-              <p className="mt-1 text-body text-fg-secondary">
-                Mã số thuế: {text(profile, 'taxId') || 'Chưa có thông tin'}
-              </p>
-            </div>
+      <section className="relative overflow-hidden rounded-[1.75rem] bg-primary px-6 py-7 text-fg-on-action shadow-card sm:px-9 sm:py-9">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-28 -top-40 h-[26rem] w-[26rem] rounded-full border border-white/15"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-24 h-64 w-64 rounded-full border border-white/10"
+        />
+        <div className="relative flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-2xl">
+            <p className="text-caption font-semibold uppercase tracking-[0.2em] text-white/70">
+              {account?.displayName ? `Xin chào, ${account.displayName}` : 'Xin chào'}
+            </p>
+            <h1 className="mt-3 font-serif text-[2.25rem] font-medium leading-tight sm:text-[2.5rem]">
+              Trang chủ doanh nghiệp
+            </h1>
+            <p className="mt-3 text-body-lg text-white/80">
+              Đây là những việc cần theo dõi và hoạt động dành cho doanh nghiệp của bạn.
+            </p>
           </div>
-          <Link className={buttonClassName('outline')} to="/business/company">
-            Xem hồ sơ doanh nghiệp
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {profile ? (
+              <Link
+                to="/business/company"
+                className="group flex min-w-0 max-w-full items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-3 transition-colors hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/30">
+                  <Icon name="business" className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block break-words font-semibold">
+                    {text(profile, 'displayName') || text(profile, 'legalName')}
+                  </span>
+                  <span className="block text-caption text-white/70">
+                    Mã số thuế: {text(profile, 'taxId') || 'Chưa có thông tin'} · Xem hồ sơ doanh
+                    nghiệp
+                  </span>
+                </span>
+                <Icon
+                  name="chevron"
+                  className="h-4 w-4 shrink-0 -rotate-90 text-white/70 transition-transform group-hover:translate-x-0.5"
+                />
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              onClick={reload}
+              disabled={
+                company.loading ||
+                memberships.loading ||
+                drafts.loading ||
+                invitations.loading ||
+                invoices.loading
+              }
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 px-4 text-body font-semibold transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-50"
+            >
+              <Icon name="refresh" className="h-4 w-4" />
+              Cập nhật dữ liệu
+            </button>
+          </div>
         </div>
-      ) : null}
+      </section>
+      <ResourceFeedback {...company} />
       <section aria-label="Việc cần theo dõi" className="space-y-4">
         <h2 className="text-h3 font-semibold">Việc cần theo dõi</h2>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -135,13 +159,26 @@ export function BusinessHomePage() {
             <Link
               key={item.label}
               to={item.to}
-              className="rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className={`group flex flex-col gap-2 rounded-2xl border bg-surface p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${Number(item.count) > 0 ? 'border-warning/50' : 'border-border hover:border-primary/40'}`}
             >
-              <span className="text-body font-medium">{item.label}</span>
-              <strong className="my-2 block text-h2 text-primary">
-                {item.count === undefined ? '—' : Number(item.count)}
-              </strong>
-              <span className="text-caption text-fg-secondary">{item.hint}</span>
+              <span className="flex items-start justify-between gap-3">
+                <strong className="block font-serif text-[2.25rem] font-medium leading-none text-fg">
+                  {item.count === undefined ? '—' : Number(item.count)}
+                </strong>
+                {Number(item.count) > 0 ? (
+                  <span className="rounded-pill bg-warning/10 px-2.5 py-1 text-caption font-semibold text-fg">
+                    Cần xử lý
+                  </span>
+                ) : null}
+              </span>
+              <span className="text-body font-semibold">{item.label}</span>
+              <span className="mt-auto inline-flex items-center gap-1.5 text-caption font-semibold text-primary">
+                {item.hint}
+                <Icon
+                  name="arrowRight"
+                  className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                />
+              </span>
             </Link>
           ))}
         </div>
@@ -165,7 +202,7 @@ export function BusinessHomePage() {
             return (
               <article
                 key={text(member, 'membershipId')}
-                className="space-y-3 rounded-lg border border-border p-4"
+                className="space-y-3 rounded-2xl bg-subtle p-4"
               >
                 <h3 className="font-semibold">
                   <EntityName kind="tenant" id={text(member, 'tenantId')} />
@@ -241,7 +278,7 @@ export function BusinessHomePage() {
           {outstanding.map((invoice) => (
             <article
               key={text(invoice, 'invoiceId')}
-              className="space-y-2 rounded-lg border border-border p-4"
+              className="space-y-2 rounded-2xl border border-warning/40 bg-warning/5 p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h3 className="break-all font-semibold">{text(invoice, 'invoiceNumber')}</h3>
@@ -329,8 +366,8 @@ function BusinessHomeConnections({ companyId }: { companyId: string }) {
         <Link className={buttonClassName('outline')} to="/business/networking/needs">
           Bài đăng Muốn Mua / Muốn Bán
         </Link>
-        <Link className={buttonClassName('outline')} to="/business/networking/recommendations">
-          Gợi ý đối tác
+        <Link className={buttonClassName('outline')} to="/business/networking/needs/for-you">
+          Bài đăng dành cho bạn
         </Link>
       </div>
     </Panel>

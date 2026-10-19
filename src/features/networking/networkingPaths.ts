@@ -8,7 +8,7 @@ export const networkingPaths = {
   needs: '/business/networking/needs',
   need: (id: string) => `/business/networking/needs/${e(id)}`,
   myNeeds: '/business/networking/my-needs',
-  recommendations: '/business/networking/recommendations',
+  forYou: '/business/networking/needs/for-you',
   newNeed: '/business/networking/my-needs/new',
   myNeed: (id: string) => `/business/networking/my-needs/${e(id)}`,
   editNeed: (id: string) => `/business/networking/my-needs/${e(id)}/edit`,

@@ -44,6 +44,7 @@ export interface CompanyRecommendationView {
   industries: IndustryView[];
   rank: number;
   lexicalScore: number;
+  relatedPost?: { businessNeedId: string; title: string; direction: NeedType } | null;
   scoreKind?: 'LEXICAL_FTS' | 'EMBEDDING_COSINE';
 }
 
@@ -95,20 +96,40 @@ export interface NeedRecommendationsSummary {
 export const NEED_TYPES = ['BUY', 'SELL'] as const;
 export type NeedType = (typeof NEED_TYPES)[number];
 
-export const NEED_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED', 'CLOSED', 'EXPIRED'] as const;
+export const NEED_STATUSES = ['DRAFT', 'ACTIVE', 'PAUSED', 'CLOSED'] as const;
 export type NeedStatus = (typeof NEED_STATUSES)[number];
 
+export interface BusinessNeedTrade {
+  priceBasis: 'TOTAL' | 'PER_UNIT';
+  price?: number | null;
+  quantity?: number | null;
+  unitId?: string | null;
+  location?: string | null;
+  requiredFrom?: string | null;
+  requiredUntil?: string | null;
+}
+export interface MeasurementUnit {
+  measurementUnitId: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+  version: number;
+}
+
 export interface BusinessNeedInput {
+  expiresAt?: string | null;
+  trade?: BusinessNeedTrade;
   title: string;
   description: string;
   needType: NeedType;
-  validFrom?: string | null;
-  validUntil?: string | null;
   /** Required explicit associations; both companies must be eligible members. */
   associationScopeTenantIds?: string[];
 }
 
 export interface BusinessNeedView {
+  expiresAt?: string | null;
+  trade?: BusinessNeedTrade | null;
+  unitName?: string | null;
   businessNeedId: string;
   companyId: string;
   createdByAccountId: string;
@@ -116,8 +137,6 @@ export interface BusinessNeedView {
   description: string;
   needType: NeedType;
   status: NeedStatus;
-  validFrom: string | null;
-  validUntil: string | null;
   createdAt: string;
   updatedAt: string;
   version: number;

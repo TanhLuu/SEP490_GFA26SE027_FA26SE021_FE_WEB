@@ -1,54 +1,86 @@
 import { useEffect, useRef, useState } from 'react';
-import { apiRequest, b2bPath } from '@/core/api';
-import { Alert, Button } from '@/shared/ui';
+import { useAuth, useAuthSession } from '@/core/auth';
+import { Button } from '@/shared/ui';
+import { acquireExplanation } from '../model/automaticExplanations';
+
 export function RecommendationExplanation({
   path,
   tenantId,
+  snapshot,
+  fallback,
+  enabled = true,
 }: {
   path: `/api/${string}`;
   tenantId: string;
+  snapshot: string;
+  fallback: string;
+  enabled?: boolean;
 }) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  const id = useRef<string | null>(null);
-  const controller = useRef<AbortController | null>(null);
-  useEffect(() => () => controller.current?.abort(), []);
-  async function explain() {
-    if (busy || text) return;
-    id.current ??= crypto.randomUUID();
-    controller.current = new AbortController();
-    const signal = controller.current.signal;
-    setBusy(true);
-    setError(false);
-    try {
-      const result = await apiRequest<{ explanationText: string }>(b2bPath(path), {
-        method: 'POST',
-        signal,
-        body: { tenantId, clientRequestId: id.current },
-        authenticated: true,
-        replayOnUnauthorized: false,
-      });
-      if (!signal.aborted) setText(result.explanationText);
-    } catch {
-      if (!signal.aborted) setError(true);
-    } finally {
-      if (!signal.aborted) setBusy(false);
-    }
-  }
+  const session = useAuthSession();
+  const { account } = useAuth();
+  const target = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; text?: string; failed?: boolean } | null>(
+    null,
+  );
+  const key = JSON.stringify([account?.id, tenantId, path, snapshot]);
+  useEffect(() => {
+    if (visible || !target.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '160px' },
+    );
+    observer.observe(target.current);
+    return () => observer.disconnect();
+  }, [visible]);
+  useEffect(() => {
+    if (!visible || !enabled || !account) return;
+    let active = true;
+    const request = acquireExplanation(session, key, path, tenantId);
+    void request.promise.then(
+      (text) => {
+        if (active) setResult({ key, text });
+      },
+      () => {
+        if (active) setResult({ key, failed: true });
+      },
+    );
+    return () => {
+      active = false;
+      request.release();
+    };
+  }, [session, key, path, tenantId, visible, enabled, account, attempt]);
+  const current = result?.key === key ? result : null;
   return (
-    <div className="space-y-2">
-      {!text ? (
-        <Button variant="ghost" loading={busy} onClick={() => void explain()}>
-          AI giải thích mức phù hợp
-        </Button>
-      ) : (
-        <p className="whitespace-pre-wrap text-body">{text}</p>
-      )}
-      {error ? (
-        <Alert tone="warning">
-          Chưa có giải thích. Kiểm tra quyền AI, hạn mức của gói hoặc làm mới gợi ý.
-        </Alert>
+    <div ref={target} className="my-2 space-y-1 rounded-lg bg-page p-3">
+      <p className="text-caption font-semibold text-fg-secondary">
+        {current?.text ? 'Nhận xét AI' : 'Nhận xét từ kết quả matching'}
+      </p>
+      <p className="whitespace-pre-wrap text-body text-fg-secondary">{current?.text ?? fallback}</p>
+      {visible && enabled && !current ? (
+        <p role="status" className="text-caption text-fg-muted">
+          Đang tự động phân tích nhận xét…
+        </p>
+      ) : null}
+      {current?.failed ? (
+        <div className="flex flex-wrap items-center gap-2 text-caption text-fg-muted">
+          <span>Chưa tải được nhận xét AI; nhận xét hiện tại dựa trên cách xếp hạng.</span>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setResult(null);
+              setAttempt((value) => value + 1);
+            }}
+          >
+            Thử lại nhận xét
+          </Button>
+        </div>
       ) : null}
     </div>
   );

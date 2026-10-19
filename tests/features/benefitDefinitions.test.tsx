@@ -57,7 +57,7 @@ it('presents counting rules in Vietnamese with their impact and never offers to 
   expect(within(card).getByText(/3 gói của 2 hiệp hội/)).toBeVisible();
   expect(within(card).getByText('Được dùng, không giới hạn')).toBeVisible();
   expect(screen.queryByRole('button', { name: /Thêm quyền lợi/ })).not.toBeInTheDocument();
-  await userEvent.click(within(card).getByRole('button', { name: 'Sửa thông tin hiển thị' }));
+  await userEvent.click(within(card).getByRole('button', { name: 'Sửa hiển thị' }));
   const form = screen.getByRole('form', { name: 'Sửa Yêu cầu kết nối B2B' });
   expect(
     within(form).queryByLabelText(/Cách đếm|Chu kỳ|Dịch vụ|Mã|hạn mức/),
@@ -68,7 +68,7 @@ it('presents counting rules in Vietnamese with their impact and never offers to 
 it('saves only presentation fields with the current version', async () => {
   const user = userEvent.setup();
   render(<BenefitDefinitionsPage />);
-  await user.click(await screen.findByRole('button', { name: 'Sửa thông tin hiển thị' }));
+  await user.click(await screen.findByRole('button', { name: 'Sửa hiển thị' }));
   const name = screen.getByLabelText(/Tên quyền lợi/);
   await user.clear(name);
   await user.type(name, 'Lượt kết nối');
@@ -92,7 +92,10 @@ it('stops and resumes offering a benefit after confirmation', async () => {
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ngừng bán' }));
   await user.click(await screen.findByRole('button', { name: 'Mở bán lại' }));
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mở bán lại' }));
-  expect(await screen.findByText('Đang mở bán')).toBeVisible();
+  const card = (await screen.findByRole('heading', { name: 'Yêu cầu kết nối B2B' })).closest(
+    'li',
+  ) as HTMLElement;
+  expect(await within(card).findByText('Đang mở bán')).toBeVisible();
   const posts = mock.request.mock.calls.filter(([, o]) => o?.method === 'POST');
   expect(posts.map(([path]) => String(path).split('/').at(-1))).toEqual(['deactivate', 'activate']);
   expect(posts.map(([, o]) => o.body)).toEqual([{ version: 0 }, { version: 1 }]);

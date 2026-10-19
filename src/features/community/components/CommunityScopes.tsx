@@ -280,11 +280,7 @@ export function BusinessAssociationSelector() {
       </div>
     );
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p className="min-w-0 flex-1 text-body text-fg-secondary">
-        Hiệp hội đang xem: <strong className="text-fg">{current.name}</strong> ·{' '}
-        {MEMBERSHIP_STATUS_LABEL[current.membershipStatus]}
-      </p>
+    <div className="min-w-0 max-w-full">
       <AssociationQuickSwitch
         key={pathname}
         items={associations.data}
@@ -310,6 +306,7 @@ function AssociationQuickSwitch({
   currentId: string;
   onSelect: (tenantId: string) => void;
 }) {
+  const selected = items.find((item) => item.tenantId === currentId);
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -346,12 +343,27 @@ function AssociationQuickSwitch({
       <Button
         ref={trigger}
         variant="outline"
+        aria-label="Các hiệp hội của tôi"
+        title={
+          selected
+            ? `${selected.name} · ${MEMBERSHIP_STATUS_LABEL[selected.membershipStatus]}`
+            : undefined
+        }
+        aria-description={
+          selected
+            ? `Đang xem ${selected.name}. ${MEMBERSHIP_STATUS_LABEL[selected.membershipStatus]}`
+            : undefined
+        }
+        className="max-w-full"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
       >
         <Icon name="association" className="h-4 w-4" />
-        Các hiệp hội của tôi
+        <span className="text-fg-secondary">Hiệp hội:</span>
+        <span className="max-w-32 truncate sm:max-w-44">
+          {selected?.shortName || selected?.name || 'Của tôi'}
+        </span>
         <span aria-hidden="true">▾</span>
       </Button>
       {open ? (

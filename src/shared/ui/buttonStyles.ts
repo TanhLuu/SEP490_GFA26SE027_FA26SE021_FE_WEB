@@ -4,8 +4,9 @@ export const BUTTON_BASE_CLASSES =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-sans font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 active:scale-[0.98] select-none shadow-xs';
 
 export const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  // Brand tokens, so an association's chosen color (TenantColorScope) reaches its buttons.
   primary:
-    'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-xs hover:shadow-sm transition-all',
+    'bg-primary hover:bg-primary-hover active:bg-primary-pressed text-fg-on-action shadow-xs hover:shadow-sm transition-all',
   secondary:
     'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/80 shadow-xs transition-all',
   outline:

@@ -10,7 +10,7 @@ import {
   DataTable,
   EmptyBlock,
   PageHeader,
-  SelectField,
+  FilterChips,
   StatusBadge,
   TextField,
   type Column,
@@ -113,7 +113,7 @@ export function AssociationMembersPage() {
 
   if (!tenantId) return <Alert>Chỉ quản trị hiệp hội xem được hội viên của hiệp hội.</Alert>;
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="Hội viên"
         description="Theo dõi doanh nghiệp từ lúc được mời, nộp hồ sơ gia nhập đến khi trở thành hội viên."
@@ -128,18 +128,38 @@ export function AssociationMembersPage() {
           </Button>
         }
       />
-      <div role="tablist" aria-label="Hội viên" className="flex flex-wrap gap-2">
+      <div
+        role="tablist"
+        aria-label="Hội viên"
+        className="flex flex-wrap gap-1 self-start rounded-2xl bg-primary-subtle p-1.5"
+      >
         {TABS.map(({ key, label }) => (
           <button
             key={key}
             role="tab"
             type="button"
             aria-selected={tab === key}
-            className={buttonClassName(tab === key ? 'primary' : 'ghost')}
+            className={[
+              'inline-flex h-10 items-center gap-2 rounded-xl px-4 text-body transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+              tab === key
+                ? 'bg-surface font-semibold text-fg shadow-sm'
+                : 'font-medium text-fg-secondary hover:text-fg',
+            ].join(' ')}
             onClick={() => select(key)}
           >
             {label}
-            {counts[key] ? ` (${counts[key]})` : ''}
+            {counts[key] ? (
+              <>
+                {' '}
+                <span
+                  className={`inline-flex min-w-6 items-center justify-center rounded-pill px-1.5 text-caption font-semibold ${tab === key ? 'bg-primary text-fg-on-action' : 'bg-surface text-fg'}`}
+                >
+                  <span className="sr-only">(</span>
+                  {counts[key]}
+                  <span className="sr-only">)</span>
+                </span>
+              </>
+            ) : null}
           </button>
         ))}
       </div>
@@ -212,17 +232,15 @@ function MembersTab({ tenantId }: { tenantId: string }) {
   return (
     <div className="flex flex-col gap-4">
       {failure(list.error)}
-      <div className="w-full sm:max-w-xs">
-        <SelectField
-          label="Trạng thái"
-          options={filters(MEMBER_STATUS, Object.keys(MEMBER_STATUS))}
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-        />
-      </div>
+      <FilterChips
+        label="Trạng thái"
+        options={filters(MEMBER_STATUS, Object.keys(MEMBER_STATUS))}
+        value={status}
+        onChange={(value) => {
+          setStatus(value);
+          setPage(1);
+        }}
+      />
       {list.data && items.length === 0 ? (
         <EmptyBlock
           icon="members"
@@ -295,8 +313,8 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
     <div className="flex flex-col gap-4">
       {failure(list.error)}
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full sm:max-w-xs">
-          <SelectField
+        <div className="w-full">
+          <FilterChips
             label="Trạng thái"
             options={filters(APPLICATION_STATUS, [
               'SUBMITTED',
@@ -305,8 +323,8 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
               'WITHDRAWN',
             ])}
             value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
+            onChange={(value) => {
+              setStatus(value);
               setPage(1);
             }}
           />

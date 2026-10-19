@@ -54,9 +54,7 @@ export function CompanyDossier({
               <div className="min-w-0">
                 <h3 className="break-words font-semibold">{text(document, 'fileName')}</h3>
                 <p className="mt-1 text-caption text-fg-secondary">
-                  {text(document, 'documentType') === 'BUSINESS_REGISTRATION_CERTIFICATE'
-                    ? 'Giấy chứng nhận đăng ký doanh nghiệp'
-                    : 'Tài liệu bổ sung'}
+                  {text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp'}
                 </p>
                 <p className="mt-1 text-caption text-fg-muted">
                   Ngày nộp: {registrationDate(document.uploadedAt)}
