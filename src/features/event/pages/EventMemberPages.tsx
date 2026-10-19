@@ -178,14 +178,22 @@ function RegistrationPanel({
   const registration = useAsyncResource<EventRegistrationDto | null>(loader);
   const registrationStatusCode = registration.data?.status;
   const reloadRegistration = registration.reload;
+  const awaitingInvoice =
+    registrationStatusCode === 'PENDING_PAYMENT' && !registration.data?.billingInvoiceId;
   useEffect(() => {
-    if (registrationStatusCode !== 'PENDING_PAYMENT' && registrationStatusCode !== 'WAITLISTED')
+    if (
+      registration.status === 'loading' ||
+      (registrationStatusCode !== 'PENDING_PAYMENT' && registrationStatusCode !== 'WAITLISTED')
+    )
       return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') reloadRegistration();
-    }, 15000);
+    const timer = window.setInterval(
+      () => {
+        if (document.visibilityState === 'visible') reloadRegistration();
+      },
+      awaitingInvoice ? 2000 : 15000,
+    );
     return () => window.clearInterval(timer);
-  }, [registrationStatusCode, reloadRegistration]);
+  }, [registrationStatusCode, registration.status, reloadRegistration, awaitingInvoice]);
   const now = useCommunityClock();
   const [failure, setFailure] = useState<string | null>(null);
   const register = useSubmitAction((signal) => eventApi.register(tenantId, event.eventId, signal));
@@ -313,7 +321,7 @@ function ActiveRegistration({
             />
           ) : (
             <p className="text-caption text-fg-muted">
-              Hệ thống đang tạo hóa đơn phí tham dự. Tải lại trang sau ít phút để thanh toán.
+              Hệ thống đang chuẩn bị hóa đơn phí tham dự. Phần thanh toán sẽ tự hiện khi sẵn sàng.
             </p>
           )}
         </>
