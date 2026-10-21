@@ -5,20 +5,12 @@ export interface AiPolicy {
   inherited: boolean;
   version: number | null;
 }
-export interface Citation {
-  sourceType: string;
-  externalSourceId: string;
-  externalDocumentId: string;
-  title: string | null;
-  excerpt: string;
-  score: number;
-  sourceVersion: string;
-}
 export interface KnowledgeDocument {
   documentId: string;
   tenantId: string;
   title: string;
   originalFileName: string;
+  hasOriginalFile: boolean;
   status: string;
   characterCount: number;
   pageCount: number | null;
@@ -32,4 +24,5 @@ export interface KnowledgeLimits {
   allowedFileTypes: string[];
   /** Page budget enforced by the AI service (TXT/DOCX pages are estimated from length). */
   maxPages?: number;
+  charactersPerPage?: number;
 }

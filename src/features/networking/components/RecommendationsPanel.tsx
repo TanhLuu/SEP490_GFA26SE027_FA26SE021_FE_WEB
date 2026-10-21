@@ -1,4 +1,5 @@
 import { RelatedPost } from './RelatedPost';
+import { TradeConditions } from './TradeConditions';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { HUBS, useHubEvent } from '@/core/realtime';
@@ -187,7 +188,8 @@ function StoredRecommendations({
         ) : null}
         {data?.lastErrorCode ? (
           <Alert tone="warning">
-            {b2bCodeMessage(data.lastErrorCode)} Đang hiển thị gợi ý gần nhất.
+            {b2bCodeMessage(data.lastErrorCode)}
+            {items.length > 0 ? ' Đang hiển thị gợi ý gần nhất còn hợp lệ.' : ''}
           </Alert>
         ) : null}
         {data?.status === 'READY' && data.refreshing && !data.lastErrorCode ? (
@@ -207,10 +209,13 @@ function StoredRecommendations({
             Đã ẩn {hidden.displayName} khỏi gợi ý của bài đăng này.
           </Alert>
         ) : null}
-        {data?.status === 'READY' && items.length === 0 ? (
+        {data?.status === 'READY' &&
+        !data.refreshing &&
+        !data.lastErrorCode &&
+        items.length === 0 ? (
           <p className="text-body text-fg-secondary">
-            Chưa tìm thấy doanh nghiệp hội viên phù hợp. Thử bổ sung từ khóa về sản phẩm, dịch vụ
-            hoặc ngành nghề trong mô tả.
+            Chưa tìm thấy bài đăng mua/bán đối ứng phù hợp trong hiệp hội. Bạn có thể bổ sung thông
+            tin sản phẩm hoặc quay lại khi có bài đăng mới.
           </p>
         ) : null}
         {items.length > 0 ? (
@@ -252,6 +257,7 @@ function StoredRecommendations({
                   </span>
                 </div>
                 <RelatedPost item={item} />
+                <TradeConditions conditions={item.conditions} />
                 <RecommendationScore item={item} />
                 {explanation ? (
                   <RecommendationExplanation

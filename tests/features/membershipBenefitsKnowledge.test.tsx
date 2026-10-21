@@ -55,12 +55,13 @@ it('uploads with only a title and a file, loads limits from API and retains the 
   );
   render(<KnowledgeDocumentsPage />);
   await user.click(await screen.findByRole('button', { name: 'Tải tài liệu lên' }));
-  await user.type(screen.getByLabelText('Tên tài liệu'), 'Quy chế hiệp hội');
   expect(screen.queryByLabelText('Loại tài liệu')).not.toBeInTheDocument();
   await user.upload(
     screen.getByLabelText('File tài liệu'),
     new File(['evidence'], 'guide.txt', { type: 'text/plain' }),
   );
+  await user.clear(screen.getByLabelText('Tên tài liệu 1'));
+  await user.type(screen.getByLabelText('Tên tài liệu 1'), 'Quy chế hiệp hội');
   expect((screen.getByLabelText('File tài liệu') as HTMLInputElement).files).toHaveLength(1);
   const form = screen.getByLabelText('File tài liệu').closest('form');
   if (!form) throw new Error('Upload form missing');
@@ -68,7 +69,7 @@ it('uploads with only a title and a file, loads limits from API and retains the 
   await waitFor(() =>
     expect(mock.request.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(true),
   );
-  expect(screen.getByLabelText('Tên tài liệu')).toHaveValue('Quy chế hiệp hội');
+  expect(screen.getByLabelText('Tên tài liệu 1')).toHaveValue('Quy chế hiệp hội');
   const call = mock.request.mock.calls.find(([, options]) => options?.method === 'POST');
   expect(call?.[1].body).toBeInstanceOf(FormData);
   expect([...(call?.[1].body as FormData).keys()].sort()).toEqual(['file', 'title']);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth, useAuthSession } from '@/core/auth';
 import { Button } from '@/shared/ui';
+import { AiMarkdown } from '@/shared/ui/AiMarkdown';
 import { acquireExplanation } from '../model/automaticExplanations';
 
 export function RecommendationExplanation({
@@ -62,7 +63,7 @@ export function RecommendationExplanation({
       <p className="text-caption font-semibold text-fg-secondary">
         {current?.text ? 'Nhận xét AI' : 'Nhận xét từ kết quả matching'}
       </p>
-      <p className="whitespace-pre-wrap text-body text-fg-secondary">{current?.text ?? fallback}</p>
+      <AiMarkdown className="text-fg-secondary">{current?.text ?? fallback}</AiMarkdown>
       {visible && enabled && !current ? (
         <p role="status" className="text-caption text-fg-muted">
           Đang tự động phân tích nhận xét…

@@ -1675,7 +1675,7 @@ describe('AI partner recommendations', () => {
       },
     }));
     open(`/business/networking/my-needs/${id}`, owner);
-    expect(await screen.findByText('Điểm tương đồng: 0,900 / 1')).toBeInTheDocument();
+    expect(await screen.findByText('Độ liên quan nội dung: 0,900 / 1')).toBeInTheDocument();
     expect(screen.getByText('Điểm liên quan từ khóa: 2,350')).toBeInTheDocument();
     expect(
       await screen.findByText(
@@ -1845,10 +1845,29 @@ describe('AI partner recommendations', () => {
     open(`/business/networking/my-needs/${id}`, owner);
     expect(
       await screen.findByText(
-        'Không kết nối được dịch vụ AI. Vui lòng thử lại sau. Đang hiển thị gợi ý gần nhất.',
+        'Không kết nối được dịch vụ AI. Vui lòng thử lại sau. Đang hiển thị gợi ý gần nhất còn hợp lệ.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Công ty Đối Tác' })).toBeInTheDocument();
+  });
+
+  it('does not mistake an incomplete matching index for an empty completed search', async () => {
+    setupOwner();
+    server.on(`GET ${b2bCompany(`/needs/${id}`)}`, () => ({ status: 200, body: need('ACTIVE') }));
+    server.on(`GET ${b2bCompany(recommendations)}`, () => ({
+      status: 200,
+      body: stored('NEED', {
+        refreshing: true,
+        lastErrorCode: 'AI_MATCHING_INDEXING_IN_PROGRESS',
+        items: [],
+      }),
+    }));
+    open(`/business/networking/my-needs/${id}`, owner);
+    expect(
+      await screen.findByText(/Đang chuẩn bị dữ liệu bài đăng để ghép đối tác/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Chưa tìm thấy bài đăng mua\/bán đối ứng/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Đang hiển thị gợi ý gần nhất/)).not.toBeInTheDocument();
   });
 
   it('lists new suggestions per need from the recommendations workspace', async () => {

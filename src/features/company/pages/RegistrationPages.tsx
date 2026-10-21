@@ -212,12 +212,9 @@ export function RegistrationStartPage() {
 }
 
 const queueStatusTones: Record<string, StatusTone> = {
-  APPROVED: 'success',
-  REJECTED: 'danger',
   NEED_MORE_INFO: 'warning',
   SUBMITTED: 'info',
   UNDER_REVIEW: 'info',
-  DRAFT: 'neutral',
 };
 
 export function RegistrationQueuePage() {
@@ -247,14 +244,12 @@ export function RegistrationQueuePage() {
               }}
               className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
             >
-              <option value="">Tất cả trạng thái</option>
-              {['SUBMITTED', 'UNDER_REVIEW', 'NEED_MORE_INFO', 'APPROVED', 'REJECTED', 'DRAFT'].map(
-                (s) => (
-                  <option key={s} value={s}>
-                    {registrationStatusLabels[s]}
-                  </option>
-                ),
-              )}
+              <option value="">Tất cả hồ sơ chờ xử lý</option>
+              {['SUBMITTED', 'UNDER_REVIEW', 'NEED_MORE_INFO'].map((s) => (
+                <option key={s} value={s}>
+                  {registrationStatusLabels[s]}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -282,15 +277,15 @@ export function RegistrationQueuePage() {
       {resource.data ? (
         <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-            <h2 className="text-title font-semibold text-fg">Danh sách hồ sơ đăng ký</h2>
+            <h2 className="text-title font-semibold text-fg">Hồ sơ đăng ký chờ xử lý</h2>
           </div>
 
           {items.length === 0 ? (
             <div className="p-8">
               <EmptyBlock
                 icon="document"
-                title="Không có hồ sơ nào"
-                description="Không tìm thấy hồ sơ đăng ký doanh nghiệp nào theo bộ lọc hiện tại."
+                title="Không có hồ sơ chờ xử lý"
+                description="Không có hồ sơ đã gửi, đang xét duyệt hoặc cần bổ sung theo bộ lọc hiện tại. Doanh nghiệp đã duyệt được quản lý ở tab riêng."
               />
             </div>
           ) : (

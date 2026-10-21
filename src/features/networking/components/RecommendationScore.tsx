@@ -9,7 +9,7 @@ export function RecommendationScore({ item }: { item: CompanyRecommendationView 
     return null;
   return (
     <p className="text-caption font-semibold text-primary">
-      {semantic ? 'Điểm tương đồng: ' : 'Điểm liên quan từ khóa: '}
+      {semantic ? 'Độ liên quan nội dung: ' : 'Điểm liên quan từ khóa: '}
       {score.toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
       {semantic ? ' / 1' : ''}
     </p>

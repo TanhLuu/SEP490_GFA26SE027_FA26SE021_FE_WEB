@@ -1,55 +1,93 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiRequest, apiStream } from '@/core/api';
-import { Alert, Button, PageHeader, Panel } from '@/shared/ui';
-import { useBusinessCommunity } from '@/features/community/model/scopeContext';
+import { Alert, Button, Icon, PageHeader } from '@/shared/ui';
+import { AiMarkdown } from '@/shared/ui/AiMarkdown';
+import {
+  useBusinessCommunity,
+  type BusinessCommunity,
+} from '@/features/community/model/scopeContext';
 
 import { useResource } from '@/shared/hooks/useResource';
 import { normalizeError } from '@/core/errors';
-import type { AiPolicy, Citation } from '../model/knowledgeContracts';
+import type { AiPolicy } from '../model/knowledgeContracts';
 interface ChatMessage {
   role: string;
   text: string;
-  citations?: Citation[];
   disclaimer?: string;
 }
 interface Answer {
   status: string;
   content: string | null;
   duplicate: boolean;
-  citations: Citation[];
   disclaimer: string;
 }
-export function BusinessAiAssistantPage() {
-  const { companyId, current } = useBusinessCommunity();
-  return (
-    <Assistant
-      key={`${companyId}:${current.tenantId}`}
-      tenant={current.tenantId}
-      company={companyId}
-    />
-  );
+interface Benefits {
+  benefits: { code: string; included: boolean; remaining: number | null }[];
 }
-function Assistant({ tenant, company }: { tenant: string; company: string }) {
+const denialMessages: Record<string, string> = {
+  MEMBERSHIP_BENEFIT_LIMIT_REACHED:
+    'Đã hết hạn mức câu hỏi AI. Xem gói hội viên hoặc liên hệ hiệp hội để gia hạn, nâng cấp.',
+  MEMBERSHIP_BENEFIT_NOT_INCLUDED: 'Gói hội viên hiện tại chưa bao gồm trợ lý AI.',
+  MEMBERSHIP_NOT_ACTIVE: 'Bạn cần có tư cách hội viên và gói đang hiệu lực để dùng trợ lý AI.',
+  ACTIVE_MEMBERSHIP_REQUIRED: 'Tư cách hội viên tại hiệp hội này chưa hoạt động.',
+  ACTIVE_COMPANY_REQUIRED: 'Doanh nghiệp cần đang hoạt động để dùng trợ lý AI.',
+};
+export function BusinessAiAssistantPage() {
+  const scope = useBusinessCommunity();
+  return <Assistant key={`${scope.companyId}:${scope.current.tenantId}`} scope={scope} />;
+}
+function Assistant({ scope }: { scope: BusinessCommunity }) {
+  const { companyId: company, current, associations, select } = scope;
+  const tenant = current.tenantId;
   const base = `/company-membership/api/companies/${encodeURIComponent(company)}/tenants/${encodeURIComponent(tenant)}/ai/conversations`;
   const policyPath = `/company-membership/api/companies/${encodeURIComponent(company)}/tenants/${encodeURIComponent(tenant)}/ai/policy`;
   const policy = useResource<AiPolicy>(policyPath);
+  const benefits = useResource<Benefits>(
+    current.membershipStatus === 'ACTIVE'
+      ? `/company-membership/api/companies/${encodeURIComponent(company)}/tenants/${encodeURIComponent(tenant)}/membership-benefits`
+      : null,
+  );
+  const [restriction, setRestriction] = useState('');
+  const benefit = benefits.data?.benefits?.find((item) => item.code === 'AI_ASSISTANT_QUESTION');
+  const accessMessage =
+    current.membershipStatus !== 'ACTIVE'
+      ? denialMessages.ACTIVE_MEMBERSHIP_REQUIRED
+      : restriction ||
+        (benefits.error
+          ? denialMessages[benefits.error.code ?? ''] ||
+            'Chưa kiểm tra được quyền dùng AI. Vui lòng thử lại.'
+          : benefits.loading || !benefits.data
+            ? 'Đang kiểm tra quyền dùng AI…'
+            : !benefit?.included
+              ? denialMessages.MEMBERSHIP_BENEFIT_NOT_INCLUDED
+              : benefit.remaining !== null && benefit.remaining < 1
+                ? denialMessages.MEMBERSHIP_BENEFIT_LIMIT_REACHED
+                : '');
   const [conversation, setConversation] = useState<string>();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  // Question being answered and the text received so far; the validated answer replaces it.
-  const [pending, setPending] = useState<{ question: string; text: string } | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages.length, pending]);
   const [error, setError] = useState('');
   const attempt = useRef<{ text: string; id: string } | null>(null);
   const active = useRef(true);
+  const request = useRef<AbortController | null>(null);
   useEffect(() => {
     active.current = true;
     return () => {
       active.current = false;
+      request.current?.abort();
     };
   }, []);
   async function send() {
-    if (busy || !draft.trim()) return;
+    if (busy || request.current || accessMessage || !draft.trim()) return;
+    const controller = new AbortController();
+    request.current = controller;
     const text = draft.trim();
     if (attempt.current?.text !== text) attempt.current = { text, id: crypto.randomUUID() };
     const requestId = attempt.current.id;
@@ -63,20 +101,21 @@ function Assistant({ tenant, company }: { tenant: string; company: string }) {
           body: {},
           authenticated: true,
           replayOnUnauthorized: false,
+          signal: controller.signal,
         });
         if (!active.current) return;
         id = created.conversationId;
         setConversation(id);
       }
-      setPending({ question: text, text: '' });
+      setPending(text);
       const answer = await apiStream<Answer>(`${base}/${encodeURIComponent(id)}/messages/stream`, {
         method: 'POST',
         body: { message: text, clientRequestId: requestId },
         authenticated: true,
         replayOnUnauthorized: false,
-        onDelta: (piece) => {
-          if (active.current) setPending((old) => (old ? { ...old, text: old.text + piece } : old));
-        },
+        signal: controller.signal,
+        // A provider delta is not an approved answer, including during a rolling backend update.
+        onDelta: () => {},
       });
       if (!active.current) return;
       if (answer.status === 'FAILED' || answer.status === 'CANCELLED') {
@@ -95,36 +134,52 @@ function Assistant({ tenant, company }: { tenant: string; company: string }) {
         {
           role: 'Trợ lý AI',
           text: answerText,
-          citations: answer.citations,
           disclaimer: answer.disclaimer,
         },
       ]);
       setDraft('');
       attempt.current = null;
     } catch (error) {
-      if (
-        [
-          'MEMBERSHIP_BENEFIT_LIMIT_REACHED',
-          'MEMBERSHIP_BENEFIT_NOT_INCLUDED',
-          'MEMBERSHIP_NOT_ACTIVE',
-          'ACTIVE_COMPANY_REQUIRED',
-        ].includes(normalizeError(error).code ?? '')
-      )
+      if (controller.signal.aborted || !active.current) return;
+      const denial = denialMessages[normalizeError(error).code ?? ''];
+      if (denial) {
         attempt.current = null;
-      if (active.current)
+        setRestriction(denial);
+        benefits.reload();
+      }
+      const code = normalizeError(error).code;
+      if (code === 'AI_TOKEN_BUDGET_EXCEEDED') {
+        attempt.current = null;
         setError(
-          normalizeError(error).code === 'MEMBERSHIP_BENEFIT_LIMIT_REACHED'
-            ? 'Đã hết hạn mức câu hỏi AI. Xem gói hội viên hoặc liên hệ hiệp hội để gia hạn, nâng cấp.'
-            : 'Chưa thể trả lời. Kiểm tra quyền AI, hạn mức của gói và dữ liệu hiệp hội rồi thử lại. Nội dung đã nhập được giữ nguyên.',
+          'Hiệp hội đã dùng hết hạn mức token AI trong kỳ hiện tại. Vui lòng liên hệ quản trị hiệp hội hoặc thử lại khi hạn mức được cấp lại. Câu hỏi của bạn vẫn được giữ nguyên.',
         );
+      } else if (code === 'AI_OUTPUT_TRUNCATED') {
+        attempt.current = null;
+        setError(
+          'AI chưa trả lời trọn vẹn trong giới hạn hiện tại. Hãy chia câu hỏi thành từng ý hoặc yêu cầu tóm tắt ngắn hơn. Nội dung bạn nhập vẫn được giữ.',
+        );
+      } else if (
+        code === 'AI_ASSISTANT_INVALID_RESPONSE' ||
+        code === 'ASSISTANT_INVALID_RESPONSE'
+      ) {
+        attempt.current = null;
+        setError('AI chưa tạo được câu trả lời tiếng Việt phù hợp. Bạn có thể gửi lại câu hỏi.');
+      } else if (!denial) {
+        setError('Chưa thể trả lời. Vui lòng thử lại. Nội dung đã nhập được giữ nguyên.');
+      }
     } finally {
+      if (request.current === controller) request.current = null;
       if (active.current) {
         setPending(null);
         setBusy(false);
+        benefits.reload();
       }
     }
   }
   async function reset() {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
     setBusy(true);
     setError('');
     try {
@@ -134,6 +189,7 @@ function Assistant({ tenant, company }: { tenant: string; company: string }) {
           body: {},
           authenticated: true,
           replayOnUnauthorized: false,
+          signal: controller.signal,
         });
       if (!active.current) return;
       setConversation(undefined);
@@ -141,95 +197,226 @@ function Assistant({ tenant, company }: { tenant: string; company: string }) {
       setDraft('');
       attempt.current = null;
     } catch {
-      if (active.current) setError('Chưa kết thúc được cuộc trò chuyện. Vui lòng thử lại.');
+      if (active.current && !controller.signal.aborted)
+        setError('Chưa kết thúc được cuộc trò chuyện. Vui lòng thử lại.');
     } finally {
+      if (request.current === controller) request.current = null;
       if (active.current) setBusy(false);
     }
   }
+  const disclaimer =
+    [...messages].reverse().find((item) => item.disclaimer)?.disclaimer ?? policy.data?.disclaimer;
   return (
-    <div className="space-y-6">
+    <div className="flex h-[calc(100dvh-6rem)] min-h-[32rem] flex-col gap-4">
       <PageHeader
         title="Trợ lý AI"
-        description="Tra cứu thông tin từ dữ liệu và tài liệu của hiệp hội."
-        actions={
-          <Button variant="secondary" disabled={busy || !conversation} onClick={() => void reset()}>
-            Cuộc trò chuyện mới
-          </Button>
-        }
+        description="Giải đáp từ tài liệu của hiệp hội đang chọn; kiểm tra gói và thời hạn hội viên của bạn."
       />
-      {policy.data ? <Alert>{policy.data.disclaimer}</Alert> : null}
-      {policy.error ? (
-        <Alert tone="warning">
-          Chưa tải được thông báo của trợ lý.{' '}
-          <Button variant="outline" onClick={policy.reload}>
-            Tải lại
-          </Button>
-        </Alert>
-      ) : null}
-      {error ? <Alert tone="warning">{error}</Alert> : null}
-      <Panel title="Trao đổi với trợ lý">
-        <div role="log" aria-live="polite" className="space-y-4">
-          {messages.length || pending ? (
-            messages.map((item, i) => (
-              <div key={i}>
-                <strong>{item.role}</strong>
-                <p className="whitespace-pre-wrap break-words">{item.text}</p>
-                {item.citations?.map((citation, index) => (
-                  <details
-                    key={`${citation.externalDocumentId}:${index}`}
-                    className="mt-2 rounded border border-border p-2"
-                  >
-                    <summary className="cursor-pointer">
-                      [{index + 1}] {citation.title ?? 'Nguồn thông tin'}
-                    </summary>
-                    <p className="whitespace-pre-wrap break-words">{citation.excerpt}</p>
-                  </details>
+      <section
+        aria-label="Chat với trợ lý hiệp hội"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-card"
+      >
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
+          <label className="flex min-w-0 flex-1 items-center gap-3" htmlFor="ai-association">
+            <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">
+              <Icon name="association" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="mb-1 block text-caption text-fg-muted">Đang hỏi về</span>
+              <select
+                id="ai-association"
+                className="min-h-10 w-full max-w-sm rounded-lg border border-border bg-surface px-3 text-body font-medium text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                value={tenant}
+                onChange={(event) => select(event.target.value)}
+              >
+                {associations.map((item) => (
+                  <option key={item.tenantId} value={item.tenantId}>
+                    {item.name}
+                  </option>
                 ))}
-                {item.disclaimer ? (
-                  <p className="mt-2 text-caption text-fg-muted">{item.disclaimer}</p>
-                ) : null}
+              </select>
+            </span>
+          </label>
+          <Button variant="outline" disabled={busy || !conversation} onClick={() => void reset()}>
+            <Icon name="sparkles" className="h-4 w-4" /> Cuộc trò chuyện mới
+          </Button>
+        </div>
+        <div
+          ref={log}
+          role="log"
+          aria-label="Nội dung cuộc trò chuyện"
+          aria-live="polite"
+          aria-relevant="additions text"
+          className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain bg-subtle/30 px-4 py-6 sm:px-6"
+        >
+          {!messages.length && !pending ? (
+            <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center gap-4 py-6 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <Icon name="ai" className="h-7 w-7" />
+              </span>
+              <div>
+                <h2 className="text-title font-semibold text-fg">Bạn muốn tìm hiểu điều gì?</h2>
+                <p className="mt-2 text-body text-fg-secondary">
+                  Hỏi về quy định, quyền lợi hoặc chương trình trong tài liệu của {current.name}.
+                </p>
               </div>
-            ))
-          ) : (
-            <p>Nhập câu hỏi về hiệp hội hoặc doanh nghiệp hội viên.</p>
-          )}
+              <div className="flex flex-wrap justify-center gap-2">
+                {(
+                  [
+                    [
+                      'Tóm tắt tài liệu',
+                      'Hãy tóm tắt những nội dung chính trong tài liệu của hiệp hội.',
+                    ],
+                    ['Gói đang dùng', 'Tôi đang sử dụng gói hội viên nào?'],
+                    ['Thời hạn hội viên', 'Tư cách hội viên của tôi có thời hạn đến khi nào?'],
+                  ] as const
+                ).map(([label, question]) => (
+                  <Button
+                    key={label}
+                    variant="outline"
+                    disabled={!!accessMessage}
+                    onClick={() => {
+                      setDraft(question);
+                      input.current?.focus();
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-caption text-fg-muted">
+                Có thể hỏi tiếp “chi tiết”, “bao nhiêu?” hoặc “đến khi nào?” về nội dung vừa trao
+                đổi.
+              </p>
+            </div>
+          ) : null}
+          {messages.map((item, i) => (
+            <article
+              key={i}
+              className={`flex gap-3 ${item.role === 'Bạn' ? 'justify-end' : 'justify-start'}`}
+            >
+              {item.role !== 'Bạn' ? (
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+                >
+                  <Icon name="ai" className="h-4 w-4" />
+                </span>
+              ) : null}
+              <div
+                className={`min-w-0 max-w-[85%] sm:max-w-[78%] ${item.role === 'Bạn' ? 'text-right' : ''}`}
+              >
+                <p className="mb-1.5 text-caption font-medium text-fg-muted">{item.role}</p>
+                <div
+                  className={`rounded-2xl px-4 py-3 text-left ${item.role === 'Bạn' ? 'rounded-tr-sm bg-primary text-white' : 'rounded-tl-sm border border-border bg-surface text-fg shadow-sm'}`}
+                >
+                  {item.role === 'Bạn' ? (
+                    <p className="whitespace-pre-wrap break-words text-body leading-relaxed">
+                      {item.text}
+                    </p>
+                  ) : (
+                    <AiMarkdown>{item.text}</AiMarkdown>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
           {pending ? (
             <>
-              <div>
-                <strong>Bạn</strong>
-                <p className="whitespace-pre-wrap break-words">{pending.question}</p>
-              </div>
-              <div aria-busy="true">
-                <strong>Trợ lý AI</strong>
-                <p className="whitespace-pre-wrap break-words text-fg-muted">
-                  {pending.text || 'Đang soạn câu trả lời…'}
+              <article className="ml-auto max-w-[85%] text-right sm:max-w-[78%]">
+                <p className="mb-1.5 text-caption font-medium text-fg-muted">Bạn</p>
+                <p className="inline-block whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-primary px-4 py-3 text-left text-body leading-relaxed text-white">
+                  {pending}
                 </p>
+              </article>
+              <div role="status" className="flex items-center gap-3 text-body text-fg-secondary">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Icon name="ai" className="h-4 w-4 animate-pulse motion-reduce:animate-none" />
+                </span>
+                Đang trả lời
               </div>
             </>
           ) : null}
         </div>
-        <form
-          className="mt-4 space-y-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void send();
-          }}
-        >
-          <label htmlFor="ai-message">Câu hỏi</label>
-          <textarea
-            id="ai-message"
-            value={draft}
-            maxLength={8000}
-            disabled={busy}
-            onChange={(event) => setDraft(event.target.value)}
-            className="w-full rounded-md border border-border bg-surface p-3"
-            rows={4}
-          />
-          <Button type="submit" loading={busy} disabled={!draft.trim()}>
-            Gửi câu hỏi
-          </Button>
-        </form>
-      </Panel>
+        <div className="shrink-0 space-y-3 border-t border-border bg-surface px-4 py-3 sm:px-6 sm:py-4">
+          {error ? <Alert tone="warning">{error}</Alert> : null}
+          {policy.error ? (
+            <Alert tone="warning">
+              Chưa tải được thông báo của trợ lý.{' '}
+              <Button variant="outline" onClick={policy.reload}>
+                Tải lại
+              </Button>
+            </Alert>
+          ) : null}
+          {accessMessage ? (
+            <Alert tone="warning">
+              {accessMessage}
+              {current.membershipStatus === 'ACTIVE' && !benefits.loading ? (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setRestriction('');
+                    benefits.reload();
+                  }}
+                >
+                  Kiểm tra lại quyền AI
+                </Button>
+              ) : null}
+            </Alert>
+          ) : null}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send();
+            }}
+            className="flex items-end gap-2 rounded-2xl border border-border bg-subtle/40 p-2 focus-within:ring-2 focus-within:ring-focus"
+          >
+            <label htmlFor="ai-message" className="sr-only">
+              Câu hỏi
+            </label>
+            <textarea
+              ref={input}
+              id="ai-message"
+              value={draft}
+              maxLength={8000}
+              disabled={busy || !!accessMessage}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === 'Enter' &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing &&
+                  event.nativeEvent.keyCode !== 229
+                ) {
+                  event.preventDefault();
+                  void send();
+                }
+              }}
+              placeholder="Nhập câu hỏi về hiệp hội…"
+              className="max-h-36 min-h-12 w-full resize-none border-0 bg-transparent px-2 py-2 text-body text-fg placeholder:text-fg-muted focus:outline-none disabled:opacity-60"
+              rows={2}
+            />
+            <Button
+              type="submit"
+              loading={busy}
+              disabled={!!accessMessage || !draft.trim()}
+              aria-label="Gửi câu hỏi"
+              className="!min-h-11 !rounded-xl !px-3"
+            >
+              {!busy ? <Icon name="arrowRight" className="h-5 w-5" /> : null}
+              <span className="hidden sm:inline">Gửi</span>
+            </Button>
+          </form>
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-caption text-fg-muted">
+            <span>
+              Chỉ dùng tài liệu của hiệp hội đang chọn và dữ liệu hội viên được cấp quyền. Đổi hiệp
+              hội sẽ bắt đầu lại.
+            </span>
+            <span className="hidden sm:inline">Enter để gửi · Shift + Enter để xuống dòng</span>
+          </div>
+          {disclaimer ? <p className="text-caption text-fg-muted">{disclaimer}</p> : null}
+        </div>
+      </section>
     </div>
   );
 }

@@ -39,7 +39,6 @@ const ALL_ADMIN = [
   'COMMUNITY_EVENT_MANAGE',
   'COMMUNITY_EVENT_CHECKIN',
   'COMMUNITY_EVENT_ATTENDANCE_READ',
-  'COMMUNITY_EVENT_AI_PLAN',
 ];
 
 function tenantAuthority(permissions: string[]): EffectivePermissionsDto {
@@ -152,6 +151,16 @@ function open(path: string, context: typeof admin | typeof owner) {
 }
 
 describe('Association Community management', () => {
+  it('keeps manual event creation without the retired AI planning entry', async () => {
+    setupAdmin();
+    server.on(`GET ${ce('/events')}`, () => ({ status: 200, body: page([]) }));
+    open('/association/community/events', admin);
+    expect(await screen.findByRole('link', { name: 'Tạo sự kiện' })).toHaveAttribute(
+      'href',
+      '/association/community/events/new',
+    );
+    expect(screen.queryByRole('link', { name: /Lên kế hoạch với AI/ })).not.toBeInTheDocument();
+  });
   beforeEach(() => setupAdmin());
 
   it('has no community overview page and gates management actions by live IAM permissions', async () => {
@@ -262,68 +271,8 @@ describe('Association Community management', () => {
   });
 });
 
-describe('AI event planning', () => {
-  const proposal = {
-    title: 'Hội thảo xuất khẩu',
-    description: 'Gặp gỡ nhà phân phối.',
-    topics: ['Thị trường EU'],
-    agenda: [{ title: 'Khai mạc', description: '(15 minutes)', startsAt: null, endsAt: null }],
-    targetAudience: ['Doanh nghiệp xuất khẩu'],
-    checklist: ['Đặt hội trường'],
-    risks: ['Ít người tham dự'],
-  };
+describe('Voting eligibility', () => {
   beforeEach(() => setupAdmin());
-
-  it('shows the proposal without creating any Event', async () => {
-    server.on(`POST ${ce('/event-planning/proposals')}`, () => ({ status: 200, body: proposal }));
-    const { user } = open('/association/community/events/plan', admin);
-    await user.type(await screen.findByLabelText(/^Mục tiêu \/ chủ đề/), 'Kết nối xuất khẩu');
-    await user.selectOptions(screen.getByLabelText('Hình thức'), 'HYBRID');
-    await user.click(screen.getByRole('button', { name: 'Tạo đề xuất' }));
-    expect(
-      await screen.findByText('Đây là đề xuất từ AI — chưa có gì được lưu'),
-    ).toBeInTheDocument();
-    expect(server.callsTo(`POST ${ce('/event-planning/proposals')}`)[0]?.body).toMatchObject({
-      goal: 'Kết nối xuất khẩu',
-      format: 'HYBRID',
-      constraints: [],
-    });
-    expect(server.callsTo(`POST ${ce('/event-planning/confirm')}`)).toHaveLength(0);
-    expect(server.callsTo(`POST ${ce('/events')}`)).toHaveLength(0);
-  });
-
-  it('creates a DRAFT only after explicit confirmation and opens it', async () => {
-    server.on(`POST ${ce('/event-planning/proposals')}`, () => ({ status: 200, body: proposal }));
-    server.on(`POST ${ce('/event-planning/confirm')}`, () => ({
-      status: 201,
-      body: eventDto({ title: 'Hội thảo xuất khẩu' }),
-    }));
-    server.on(`GET ${ce(`/events/${id}`)}`, () => ({
-      status: 200,
-      body: eventDto({ title: 'Hội thảo xuất khẩu' }),
-    }));
-    const { user, router } = open('/association/community/events/plan', admin);
-    await user.type(await screen.findByLabelText(/^Mục tiêu \/ chủ đề/), 'Kết nối xuất khẩu');
-    await user.click(screen.getByRole('button', { name: 'Tạo đề xuất' }));
-    await user.click(await screen.findByRole('button', { name: 'Dùng đề xuất này' }));
-    expect(screen.getByLabelText(/^Tên sự kiện/)).toHaveValue('Hội thảo xuất khẩu');
-    fireEvent.change(screen.getByLabelText(/^Bắt đầu\s*\*?$/), {
-      target: { value: '2030-05-01T09:00' },
-    });
-    fireEvent.change(screen.getByLabelText(/^Kết thúc\s*\*?$/), {
-      target: { value: '2030-05-01T12:00' },
-    });
-    await user.click(screen.getByRole('button', { name: 'Xác nhận tạo sự kiện nháp' }));
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/association/community/events/${id}`),
-    );
-    expect(await screen.findByText('Bản nháp')).toBeInTheDocument();
-    const confirm = server.callsTo(`POST ${ce('/event-planning/confirm')}`);
-    expect(confirm).toHaveLength(1);
-    expect(confirm[0]?.body).toMatchObject({
-      event: { title: 'Hội thảo xuất khẩu', visibility: 'MEMBERS_ONLY' },
-    });
-  });
 
   it('opens voting for all active members without a membership-package filter', async () => {
     const session = {
@@ -390,20 +339,6 @@ describe('AI event planning', () => {
     const participant = screen.getByText('Doanh nghiệp An Bình').closest('li');
     if (!participant) throw new Error('Participation row missing');
     expect(within(participant).getByText('Đã bỏ phiếu')).toBeVisible();
-  });
-
-  it('explains an AI outage, keeps the request and offers retry', async () => {
-    server.on(`POST ${ce('/event-planning/proposals')}`, () => ({
-      status: 503,
-      body: { status: 503 },
-    }));
-    const { user } = open('/association/community/events/plan', admin);
-    const goal = await screen.findByLabelText(/^Mục tiêu \/ chủ đề/);
-    await user.type(goal, 'Kết nối xuất khẩu');
-    await user.click(screen.getByRole('button', { name: 'Tạo đề xuất' }));
-    expect(await screen.findByText(/Không có sự kiện nào được tạo/)).toBeInTheDocument();
-    expect(goal).toHaveValue('Kết nối xuất khẩu');
-    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
   });
 });
 

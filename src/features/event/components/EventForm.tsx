@@ -1,5 +1,5 @@
 import { normalizeError } from '@/core/errors';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { MutationError } from '@/features/community/components/CommunityUi';
 import {
   communityErrorMessage,
@@ -11,7 +11,7 @@ import { Button, CheckboxField, Panel, SelectField, TextAreaField, TextField } f
 import type { EventConfiguration, EventVisibility } from '../model/contracts';
 import { EVENT_VISIBILITY_LABELS } from '../model/eventModel';
 
-/** Prefill for the form: an existing event, an AI proposal mapped by the caller, or nothing. */
+/** Initial values for a new event or an existing draft. */
 export interface EventFormInitial {
   title?: string;
   description?: string | null;
@@ -168,8 +168,6 @@ export interface EventFormProps<T> {
   initial: EventFormInitial;
   submitLabel: string;
   errorCopy: CommunityErrorCopy;
-  /** Shown above the actions (for example the AI confirmation notice). */
-  notice?: ReactNode;
   onSubmit: (configuration: EventConfiguration, signal: AbortSignal) => Promise<T>;
   onSuccess: (result: T) => void;
   onCancel: () => void;
@@ -179,7 +177,6 @@ export function EventForm<T>({
   initial,
   submitLabel,
   errorCopy,
-  notice,
   onSubmit,
   onSuccess,
   onCancel,
@@ -415,7 +412,6 @@ export function EventForm<T>({
         )}
       </Panel>
 
-      {notice}
       <MutationError message={failure} />
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="outline" disabled={save.pending} onClick={onCancel}>

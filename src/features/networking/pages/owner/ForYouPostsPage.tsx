@@ -1,4 +1,5 @@
 import { RelatedPost } from '../../components/RelatedPost';
+import { TradeConditions } from '../../components/TradeConditions';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { ResourceView } from '@/features/community/components/CommunityUi';
@@ -144,6 +145,7 @@ function NeedSummary({ summary }: { summary: NeedRecommendationsSummary }) {
                   <span className="text-caption text-fg-secondary">Thứ hạng: {item.rank}</span>
                 </div>
                 <RelatedPost item={item} />
+                <TradeConditions conditions={item.conditions} />
                 <RecommendationExplanation
                   tenantId={tenantId}
                   path={recommendationExplanationPath(

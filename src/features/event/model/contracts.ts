@@ -1,5 +1,5 @@
 /**
- * Event, registration, check-in and AI event-planning DTOs (community-event-service, camelCase JSON).
+ * Event, registration, check-in DTOs (community-event-service, camelCase JSON).
  * Event lifecycle and payment truth stay in the Backend: registrations only report the state
  * Community recorded (Billing confirms paid registrations asynchronously).
  */
@@ -36,7 +36,7 @@ export interface EventScheduleInput {
   description?: string | null;
 }
 
-/** `EventConfiguration`: create body, `configuration` of an update and `event` of an AI confirm. */
+/** `EventConfiguration`: create body and `configuration` of an update. */
 export interface EventConfiguration {
   title: string;
   startsAt: string;
@@ -148,33 +148,4 @@ export interface RegistrationCheckInDto {
   checkedIn: boolean;
   checkedInAt: string | null;
   method: string | null;
-}
-
-// ── AI event planning ────────────────────────────────────────────────────────────────────
-
-export interface EventPlanningRequest {
-  goal: string;
-  format?: string | null;
-  preferredStartsAt?: string | null;
-  preferredEndsAt?: string | null;
-  expectedAttendees?: number | null;
-  constraints?: string[];
-}
-
-export interface EventPlanAgendaItem {
-  title: string;
-  description: string | null;
-  startsAt: string | null;
-  endsAt: string | null;
-}
-
-/** Advisory proposal only: nothing is persisted until a human confirms an `EventConfiguration`. */
-export interface EventPlanProposal {
-  title: string;
-  description: string;
-  topics: string[];
-  agenda: EventPlanAgendaItem[];
-  targetAudience: string[];
-  checklist: string[];
-  risks: string[];
 }

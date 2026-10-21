@@ -65,22 +65,12 @@ export function EventListPage() {
   );
   const events = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.eventManage);
-  const canPlan = allows(COMMUNITY_PERMISSIONS.eventAiPlan);
 
-  const createActions = (
-    <>
-      {canPlan ? (
-        <Link className={buttonClassName('outline')} to={communityAdminPaths.planEvent}>
-          Lên kế hoạch với AI
-        </Link>
-      ) : null}
-      {canManage ? (
-        <Link className={buttonClassName('primary')} to={communityAdminPaths.newEvent}>
-          Tạo sự kiện
-        </Link>
-      ) : null}
-    </>
-  );
+  const createActions = canManage ? (
+    <Link className={buttonClassName('primary')} to={communityAdminPaths.newEvent}>
+      Tạo sự kiện
+    </Link>
+  ) : null;
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader
@@ -99,7 +89,8 @@ export function EventListPage() {
               empty={{
                 icon: 'events',
                 title: 'Chưa có sự kiện nào',
-                description: 'Tạo sự kiện thủ công hoặc để AI gợi ý kế hoạch rồi bạn xác nhận.',
+                description:
+                  'Tạo sự kiện đầu tiên, bổ sung lịch trình và kiểm tra thông tin trước khi công bố.',
                 action: <div className="flex flex-wrap justify-center gap-2">{createActions}</div>,
               }}
             >

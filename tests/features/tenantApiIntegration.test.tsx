@@ -7,6 +7,12 @@ import { persistedSession, renderApp } from '@tests/helpers/renderApp';
 import { installIamServer, signedInHandlers } from '@tests/mocks/iamServer';
 import { TENANT_ID, platformProblem } from '@tests/mocks/platformFixtures';
 
+// Portal assertions must not depend on a developer's ignored .env.local file.
+vi.mock('@/app/config/env', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/app/config/env')>();
+  return { ...original, appConfig: { ...original.appConfig, tenantBaseDomains: ['localhost'] } };
+});
+
 const P = `/platform-tenant/api/tenants/${TENANT_ID}`;
 const ID = '66666666-6666-4666-8666-666666666666';
 const PLAN = '44444444-4444-4444-8444-444444444444';

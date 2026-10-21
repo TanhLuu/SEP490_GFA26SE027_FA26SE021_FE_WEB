@@ -9,11 +9,6 @@ const member = () => import('./pages/EventMemberPages');
 export const eventAssociationRoutes: RouteObject[] = [
   gated('community/events', P.eventRead, async () => (await admin()).EventListPage),
   gated('community/events/new', P.eventManage, async () => (await admin()).EventEditorPage),
-  gated(
-    'community/events/plan',
-    P.eventAiPlan,
-    async () => (await import('./pages/EventPlanningPage')).EventPlanningPage,
-  ),
   gated('community/events/:eventId', P.eventRead, async () => (await admin()).EventDetailPage),
   gated(
     'community/events/:eventId/edit',

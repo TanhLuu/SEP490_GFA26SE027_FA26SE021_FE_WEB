@@ -8,6 +8,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, PageHeader, Panel, SelectField, StatusBadge } from '@/shared/ui';
 import { insightsApi } from '../api/insightsApi';
+import { AiMarkdown } from '@/shared/ui/AiMarkdown';
 import { PeriodControls } from '../components/InsightsUi';
 import { EngagementPolicyPanel } from '../components/EngagementPolicyPanel';
 import {
@@ -321,9 +322,7 @@ function RiskRow({
               ))}
             </ul>
           ) : item.explanationSummary ? (
-            <p className="whitespace-pre-line text-body text-fg-secondary">
-              {item.explanationSummary}
-            </p>
+            <AiMarkdown className="text-fg-secondary">{item.explanationSummary}</AiMarkdown>
           ) : null}
           <p className="text-caption text-fg-secondary">
             {scorable
@@ -419,7 +418,7 @@ function NarrativeRequest({
       ) : null}
       {analysis.result ? (
         <>
-          <p className="whitespace-pre-wrap text-body">{analysis.result.rationaleText}</p>
+          <AiMarkdown>{analysis.result.rationaleText}</AiMarkdown>
           {analysis.result.source === 'RULES' ? (
             <p className="text-caption text-fg-muted">
               AI chưa đưa ra được lời giải thích hợp lệ nên hệ thống hiển thị phần tổng hợp từ số

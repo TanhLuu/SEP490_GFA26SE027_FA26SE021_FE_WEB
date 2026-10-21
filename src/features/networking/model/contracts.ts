@@ -46,6 +46,15 @@ export interface CompanyRecommendationView {
   lexicalScore: number;
   relatedPost?: { businessNeedId: string; title: string; direction: NeedType } | null;
   scoreKind?: 'LEXICAL_FTS' | 'EMBEDDING_COSINE';
+  /** Trade terms compared with the related post; separate from the relevance score. */
+  conditions?: TradeCondition[] | null;
+}
+
+/** One trade term compared between the user's post and the partner's related post. */
+export interface TradeCondition {
+  code: 'PRICE' | 'QUANTITY' | 'TIME';
+  status: 'MET' | 'NOT_MET' | 'UNKNOWN';
+  detail: string;
 }
 
 export interface RecommendationsView {

@@ -38,7 +38,7 @@ export function TradeFields({ value: d, onChange, errors, buying, disabled }: Pr
         <div className="mt-5 flex flex-col gap-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
-              label={buying ? 'Số lượng cần mua' : 'Khả năng cung cấp'}
+              label={buying ? 'Số lượng cần mua' : 'Số lượng có thể cung cấp'}
               type="number"
               min="0.001"
               step="0.001"
@@ -56,7 +56,7 @@ export function TradeFields({ value: d, onChange, errors, buying, disabled }: Pr
               onChange={(unitId, unitName) => onChange({ ...d, unitId, unitName })}
             />
             <TextField
-              label={buying ? 'Ngân sách dự kiến (VNĐ)' : 'Giá tham khảo (VNĐ)'}
+              label={buying ? 'Ngân sách tối đa (VNĐ)' : 'Giá bán tham khảo (VNĐ)'}
               type="number"
               min="0.01"
               step="0.01"
@@ -87,7 +87,8 @@ export function TradeFields({ value: d, onChange, errors, buying, disabled }: Pr
             value={d.location}
             disabled={disabled}
             error={errors.location}
-            placeholder="Tỉnh/thành phố hoặc địa chỉ cụ thể"
+            placeholder="Địa chỉ giao nhận nếu có"
+            hint="Thông tin giao nhận, không dùng để chấm điểm ghép đối tác."
             onChange={(event) => onChange({ ...d, location: event.target.value })}
           />
           <details

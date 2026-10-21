@@ -20,6 +20,9 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import type { AppError } from '@/core/errors';
 import { aiApi, aiError, type AiStatistics } from '../model/contracts';
+import { TokenResetControl } from '../components/TokenResetControl';
+import { UsagePolicyPanel } from '../components/UsagePolicyPanel';
+import { CacheManagementPanel } from '../components/CacheManagementPanel';
 
 /* -------------------------------------------------------------------------- */
 /*                          Model Statistics Table Component                  */
@@ -157,19 +160,27 @@ export function AiStatisticsPage() {
             title="Thống kê sử dụng AI"
             description="Theo dõi số yêu cầu, mô hình và token đã sử dụng."
             actions={
-              <Button
-                variant="outline"
-                disabled={statistics.status === 'loading' || tenants.status === 'loading'}
-                onClick={() => {
-                  statistics.reload();
-                  tenants.reload();
-                }}
-              >
-                <span className="flex items-center gap-1.5">
-                  <Icon name="refresh" className="h-4 w-4" />
-                  <span>Tải lại dữ liệu</span>
-                </span>
-              </Button>
+              <div className="flex flex-wrap items-start gap-2">
+                <TokenResetControl
+                  onReset={() => {
+                    statistics.reload();
+                    tenants.reload();
+                  }}
+                />
+                <Button
+                  variant="outline"
+                  disabled={statistics.status === 'loading' || tenants.status === 'loading'}
+                  onClick={() => {
+                    statistics.reload();
+                    tenants.reload();
+                  }}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Icon name="refresh" className="h-4 w-4" />
+                    <span>Tải lại dữ liệu</span>
+                  </span>
+                </Button>
+              </div>
             }
           />
         </>
@@ -237,11 +248,69 @@ export function AiStatisticsPage() {
         <>
           <Alert tone="info">
             <strong>Lưu ý:</strong> Mô hình và hạn mức token của hiệp hội được cấp theo gói dịch vụ.
-            Trang này chỉ hiển thị số liệu sử dụng.
+            Đặt lại token chỉ xóa số đã dùng trong kỳ được chọn; lịch sử tiêu thụ vẫn được giữ.
           </Alert>
         </>
       }
     >
+      <UsagePolicyPanel />
+      <CacheManagementPanel />
+      {stats?.capabilities?.length ? (
+        <Panel
+          title="Hiệu quả theo chức năng"
+          description="Cache và trả lời trực tiếp từ dữ liệu không gọi model. Thời gian là trung bình xử lý execution, chưa gồm mạng và tìm tài liệu."
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-body">
+              <thead>
+                <tr>
+                  {[
+                    'Chức năng',
+                    'Lượt',
+                    'Dùng lại',
+                    'Từ dữ liệu',
+                    'Token vào / ra',
+                    'Lỗi / bị cắt',
+                    'Gọi model',
+                    'Thời gian TB',
+                  ].map((label) => (
+                    <th key={label} className="p-3">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {stats.capabilities.map((c) => (
+                  <tr key={c.capability} className="border-t border-border">
+                    <td className="p-3">
+                      {{
+                        'assistant.grounded': 'Trợ lý hiệp hội',
+                        'recommendation.explanation': 'Giải thích đối tác',
+                        'engagement.analysis': 'Giải thích hoạt động',
+                        'embedding.generate': 'Tạo vector',
+                      }[c.capability] ?? c.capability}
+                    </td>
+                    <td className="p-3">{c.requests}</td>
+                    <td className="p-3">
+                      {c.cacheHits} ({Math.round((c.cacheHits / Math.max(1, c.requests)) * 100)}%)
+                    </td>
+                    <td className="p-3">{c.evidenceAnswers}</td>
+                    <td className="p-3">
+                      {formatMoney(c.inputTokens)} / {formatMoney(c.outputTokens)}
+                    </td>
+                    <td className="p-3">
+                      {c.failed} / {c.truncated}
+                    </td>
+                    <td className="p-3">{c.providerAttempts}</td>
+                    <td className="p-3">{(c.averageLatencyMs / 1000).toFixed(2)} giây</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      ) : null}
       {stats ? <ModelStatistics data={stats} /> : null}
       <Panel
         title="Sử dụng AI theo hiệp hội"
@@ -485,6 +554,63 @@ export function AiTenantStatisticsPage() {
                 </div>
               </div>
             </Panel>
+            {data.policy.effectiveLimits ? (
+              <Panel
+                title="Giới hạn đầu ra áp dụng"
+                description="Đã lấy mức thấp nhất giữa chính sách hệ thống, gói và model. Câu hỏi thực tế còn chịu ngân sách ngày/tháng và độ dài đã chọn."
+              >
+                <p className="mb-3 text-caption text-fg-muted">
+                  Chính sách hệ thống: phiên bản {data.policy.effectiveLimits.policyVersion} · Giới
+                  hạn từ gói:{' '}
+                  {data.policy.effectiveLimits.packageMaxOutputTokens ?? 'Không đặt riêng'}
+                </p>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-body">
+                    <thead>
+                      <tr>
+                        {[
+                          'Model',
+                          'Giới hạn model',
+                          'Chat',
+                          'Tóm tắt',
+                          'Ghép đối tác',
+                          'Hoạt động',
+                        ].map((label) => (
+                          <th className="p-3" key={label}>
+                            {label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.policy.effectiveLimits.models.map((model) => (
+                        <tr
+                          className="border-t border-border"
+                          key={`${model.providerCode}/${model.modelCode}`}
+                        >
+                          <td className="p-3">
+                            {model.providerCode} / {model.modelCode}
+                            <span className="block text-caption text-fg-muted">
+                              {model.inputEstimation === 'MODEL_TOKENIZER_WITH_FRAMING_ESTIMATE'
+                                ? 'Đếm nội dung bằng tokenizer của model; ước lượng phần khung chat'
+                                : 'Ước lượng đầu vào theo UTF-8'}
+                            </span>
+                          </td>
+                          <td className="p-3">{model.modelMaxOutputTokens ?? 'Không đặt riêng'}</td>
+                          {[model.chat, model.summary, model.matching, model.engagement].map(
+                            (value, index) => (
+                              <td key={index} className="p-3">
+                                {value}
+                              </td>
+                            ),
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            ) : null}
             {!data.usage.policyConfigured ? (
               <Alert tone="warning">
                 Chưa có hạn mức token từ gói dịch vụ được đồng bộ; đây không phải quyền sử dụng
@@ -507,6 +633,15 @@ export function AiTenantStatisticsPage() {
                     key={kind}
                     title={isDaily ? 'Token trong ngày (UTC)' : 'Token trong tháng (UTC)'}
                     description={`Chu kỳ: ${formatDateTime(p.periodStart) ?? '—'} đến ${formatDateTime(p.periodEnd) ?? '—'}`}
+                    actions={
+                      <TokenResetControl
+                        key={`${tenantId}:${kind}`}
+                        tenantId={tenantId}
+                        tenantName={tenantName}
+                        kind={isDaily ? 'DAILY' : 'MONTHLY'}
+                        onReset={resource.reload}
+                      />
+                    }
                   >
                     <div className="space-y-4">
                       {/* Visual Meter */}
@@ -581,6 +716,7 @@ export function AiTenantStatisticsPage() {
           <ManagementSection title="Lưu lượng theo mô hình">
             <ModelStatistics data={data.usage} />
           </ManagementSection>
+          <CacheManagementPanel key={tenantId} tenantId={tenantId} />
         </div>
       ) : null}
     </ManagementWorkspace>

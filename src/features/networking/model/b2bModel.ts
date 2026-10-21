@@ -132,6 +132,9 @@ const CODE_MESSAGES: Record<string, string> = {
   MEASUREMENT_UNIT_CATALOG_UNAVAILABLE: 'Chưa tải được danh mục đơn vị tính. Vui lòng thử lại.',
   AI_MATCHING_NOT_CONFIGURED: 'Gợi ý đối tác bằng AI chưa được cấu hình trên hệ thống.',
   AI_MATCHING_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
+  AI_MATCHING_INDEXING_IN_PROGRESS:
+    'Đang chuẩn bị dữ liệu bài đăng để ghép đối tác. Kết quả sẽ tự cập nhật khi hoàn tất.',
+  AI_TOKEN_BUDGET_EXCEEDED: 'Hiệp hội đã dùng hết hạn mức AI. Vui lòng liên hệ quản trị hiệp hội.',
   AI_MATCHING_TIMEOUT: 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.',
   AI_MATCHING_INVALID_RESPONSE: 'Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại.',
   MATCHING_NEED_NOT_EFFECTIVE: 'Chỉ gợi ý cho bài đăng đang hiển thị và còn hiệu lực.',

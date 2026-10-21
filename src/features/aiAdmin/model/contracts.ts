@@ -64,12 +64,61 @@ export interface AiModelUsage {
 export interface AiStatistics {
   models: AiModelUsage[];
   accountedTokensAllTime: number;
+  capabilities?: AiCapabilityUsage[];
+}
+export interface AiCapabilityUsage {
+  capability: string;
+  requests: number;
+  cacheHits: number;
+  evidenceAnswers: number;
+  truncated: number;
+  failed: number;
+  inputTokens: number;
+  outputTokens: number;
+  averageLatencyMs: number;
+  providerAttempts: number;
+}
+export interface AiUsageConfiguration {
+  answerStyle: 'CONCISE' | 'STANDARD' | 'DETAILED';
+  chatOutputTokens: number;
+  summaryOutputTokens: number;
+  matchingOutputTokens: number;
+  engagementOutputTokens: number;
+  contextMaxChars: number;
+  historyMaxChars: number;
+  cacheEnabled: boolean;
+  cacheSeconds: number;
+  maxFailovers: number;
+}
+export interface AiUsageRevision {
+  version: number;
+  configuration: AiUsageConfiguration;
+  actorAccountId: string | null;
+  createdAt: string | null;
+  restoredFrom: number | null;
+}
+export interface AiUsagePolicy {
+  current: AiUsageRevision;
+  history?: AiUsageRevision[];
+  source?: string;
+  limitRule?: string;
+  duplicate?: boolean;
 }
 export interface TokenUsage extends AiStatistics {
   policyConfigured: boolean;
   tenantId: string;
   daily: TokenPeriod;
   monthly: TokenPeriod;
+}
+export type TokenResetKind = 'DAILY' | 'MONTHLY' | 'BOTH';
+export interface TokenResetResult {
+  requestId: string;
+  tenantId: string | null;
+  periodKind: TokenResetKind;
+  affectedTenants: number;
+  clearedTokens: number;
+  resetAt: string;
+  duplicate: boolean;
 }
 export interface AiConnectionResult {
   success: boolean;
@@ -85,8 +134,66 @@ export interface AiTenantModelPolicy {
   aiModels: { providerCode: string; modelCode: string }[] | null;
   sourcePlanVersionId: string | null;
   effectiveUntil: string | null;
+  effectiveLimits?: {
+    policyVersion: number;
+    packageMaxOutputTokens: number | null;
+    models: {
+      providerCode: string;
+      modelCode: string;
+      modelMaxOutputTokens: number | null;
+      chat: number;
+      summary: number;
+      matching: number;
+      engagement: number;
+      inputEstimation?: string;
+    }[];
+  };
+}
+export interface AiCacheStatus {
+  enabled: boolean;
+  available: boolean;
+  hits: number;
+  misses: number;
+  writes: number;
+  errors: number;
+  processErrors: number;
+  statisticsScope: 'all' | 'tenant';
 }
 export const aiApi = {
+  cacheStatus: (signal: AbortSignal, tenant?: string) =>
+    apiRequest<AiCacheStatus>(
+      `${AI_ADMIN}/cache${tenant ? `?tenantId=${encodeURIComponent(tenant)}` : ''}`,
+      { authenticated: true, signal },
+    ),
+  resetCache: (tenant: string | undefined, requestId: string) =>
+    apiRequest<{ cleared: boolean; tenantId: string | null; requestId: string }>(
+      `${AI_ADMIN}/cache/reset${tenant ? `?tenantId=${encodeURIComponent(tenant)}` : ''}`,
+      { authenticated: true, replayOnUnauthorized: false, method: 'POST', body: { requestId } },
+    ),
+  usagePolicy: (signal: AbortSignal) =>
+    apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, { authenticated: true, signal }),
+  updateUsagePolicy: (body: {
+    requestId: string;
+    expectedVersion: number;
+    configuration: AiUsageConfiguration | null;
+    restoreVersion: number | null;
+  }) =>
+    apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, {
+      authenticated: true,
+      replayOnUnauthorized: false,
+      method: 'PUT',
+      body,
+    }),
+  resetTokens: (tenant: string | undefined, periodKind: TokenResetKind, requestId: string) =>
+    apiRequest<TokenResetResult>(
+      `${AI_ADMIN}${tenant ? `/tenants/${encodeURIComponent(tenant)}` : ''}/token-usage/reset`,
+      {
+        authenticated: true,
+        replayOnUnauthorized: false,
+        method: 'POST',
+        body: { periodKind, requestId },
+      },
+    ),
   availableModels: (provider: string, signal: AbortSignal) =>
     apiRequest<{ success: boolean; code: string; models: string[] | null }>(
       `${AI_ADMIN}/providers/${encodeURIComponent(provider)}/available-models`,
@@ -131,6 +238,11 @@ export const aiApi = {
 };
 export function aiError(error: AppError) {
   const messages: Record<string, string> = {
+    AI_USAGE_POLICY_CONFLICT:
+      'Chính sách vừa thay đổi hoặc mã thao tác bị trùng. Tải lại trước khi lưu tiếp.',
+    AI_USAGE_POLICY_NOT_FOUND: 'Phiên bản muốn khôi phục không còn tồn tại. Vui lòng tải lại.',
+    AI_TOKEN_RESET_CONFLICT:
+      'Mã thao tác đã được dùng cho một lần đặt lại khác. Đóng hộp thoại rồi mở lại để tạo thao tác mới.',
     AI_ADMIN_NOT_CONFIGURED: 'Kết nối quản trị AI chưa được cấu hình tại Backend.',
     AI_ADMIN_UNAVAILABLE: 'Không thể kết nối dịch vụ AI. Vui lòng thử lại.',
     AI_ADMIN_DEFAULTS_INVALID: 'Chọn nhà cung cấp và mô hình hội thoại đang bật.',

@@ -10,6 +10,16 @@ in AI_ADMIN_SERVICE_SUBJECTS and pins this subject to AI_PLATFORM_ENTITLEMENT_KE
 
 ## Browser contract
 
+Token counter reset (SA only): `POST /tenants/{tenantId}/token-usage/reset` for one association,
+or `POST /token-usage/reset` for all associations, regardless of list filters/page. Body:
+`{periodKind: "DAILY" | "MONTHLY" | "BOTH", requestId: UUID}`. Response:
+`{requestId, tenantId, periodKind, affectedTenants, clearedTokens, resetAt, duplicate}`.
+The actor comes from the live authenticated SA account, never the browser body. Same operation ID
+retries do not reset again; conflicting reuse returns `409 AI_TOKEN_RESET_CONFLICT`.
+Only current selected UTC period counters are cleared. Preserve reservations in flight, historical
+usage and package limits. Running completions are charged after reset. AI migration `d8a1f203b467`
+adds the transactional audit table. Reset does not change entitlement or grant AI access.
+
 All responses are camelCase. All routes below start with `/platform-tenant/api/admin/platform/ai`.
 GET providers/models return complete arrays; no invented pagination. PUT is create-or-update.
 

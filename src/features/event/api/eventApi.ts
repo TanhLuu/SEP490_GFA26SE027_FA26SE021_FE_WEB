@@ -10,8 +10,6 @@ import type {
   EventCommand,
   EventConfiguration,
   EventDto,
-  EventPlanningRequest,
-  EventPlanProposal,
   EventRegistrationDto,
   EventSummary,
   RegistrationCheckInDto,
@@ -135,12 +133,4 @@ export const checkInApi = {
       `/events/${id(eventId)}/registrations/me/attendance`,
       signal,
     ),
-};
-
-export const eventPlanningApi = {
-  propose: (tenantId: string, body: EventPlanningRequest, signal?: AbortSignal) =>
-    write<EventPlanProposal>(tenantId, '/event-planning/proposals', 'POST', body, signal),
-  /** The only step that persists anything: creates a DRAFT event from the human-reviewed fields. */
-  confirm: (tenantId: string, event: EventConfiguration, signal?: AbortSignal) =>
-    write<EventDto>(tenantId, '/event-planning/confirm', 'POST', { event }, signal),
 };

@@ -5,7 +5,7 @@ import { paymentLifecycleError } from '@/features/payment/model/paymentConfigura
  * Community & Event errors are ProblemDetails with only `status`/`title`, so the HTTP status is the
  * contract: 400 invalid input, 403 not allowed (or VOTING disabled by Platform), 404 not found or
  * hidden by scope, 409 lifecycle/version/duplicate conflict, 503 a dependency (IAM, Company &
- * Membership, Platform, AI) is temporarily unavailable. 401 is resolved by the HTTP client
+ * Membership, Platform) is temporarily unavailable. 401 is resolved by the HTTP client
  * (one refresh, then sign-out).
  */
 export interface CommunityErrorCopy {
