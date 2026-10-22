@@ -2,7 +2,7 @@ name: Web CI
 
 on:
   push:
-    branches: [main, develop, "feature/integration_FrontendCoreExperiences"]
+    branches: [main, develop, "feature/integration_FrontendCoreExperiences", "feature/capstone-completion"]
   pull_request:
   workflow_dispatch:
 

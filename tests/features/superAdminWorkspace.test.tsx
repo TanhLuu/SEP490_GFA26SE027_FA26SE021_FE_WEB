@@ -5,24 +5,33 @@ import { persistedSession, renderApp } from '@tests/helpers/renderApp';
 import { installIamServer, signedInHandlers } from '@tests/mocks/iamServer';
 
 const TENANTS = 'GET /platform-tenant/api/admin/tenants';
+const OVERVIEW = 'GET /platform-tenant/api/admin/platform/overview';
 
 function start(fail = false) {
   let unavailable = fail;
   const server = installIamServer({
     ...signedInHandlers({ roles: ['SUPER_ADMIN'] }),
-    [TENANTS]: (request) =>
+    [OVERVIEW]: () =>
       unavailable
         ? { status: 503, body: { status: 503, title: 'Unavailable' } }
         : {
             status: 200,
             body: {
-              items: [],
-              page: 1,
-              pageSize: 1,
-              totalCount: request.query.get('status') === 'PROVISIONING' ? 3 : 0,
-              totalPages: 0,
+              generatedAt: '2035-04-01T00:00:00Z',
+              totalTenants: 12,
+              activeTenants: 9,
+              expiringWithin30Days: 2,
+              provisioningTenants: 3,
+              statusCounts: [
+                { status: 'ACTIVE', count: 9 },
+                { status: 'PROVISIONING', count: 3 },
+              ],
             },
           },
+    [TENANTS]: () => ({
+      status: 200,
+      body: { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 },
+    }),
   });
   const storage = createMemoryStore();
   persistedSession(storage);
@@ -48,12 +57,14 @@ describe('Super Admin workspace presentation', () => {
   it('labels the existing provisioning count accurately and filters shortcuts without more API calls', async () => {
     const { user, server } = start();
     expect(await screen.findByRole('heading', { name: 'Tổng quan nền tảng' })).toBeInTheDocument();
-    expect(await screen.findByText('3')).toBeInTheDocument();
-    expect(screen.getByText('Hiệp hội đang khởi tạo')).toBeInTheDocument();
+    expect(await screen.findByText('12')).toBeInTheDocument();
+    const provisioningMetric = screen.getByText('Đang khởi tạo', { selector: 'dt' }).parentElement;
+    if (!provisioningMetric) throw new Error('Thiếu thẻ số liệu khởi tạo hiệp hội.');
+    expect(within(provisioningMetric).getByText('3')).toBeInTheDocument();
     expect(screen.queryByText(/Hoạt động ổn định|99\.9%/)).not.toBeInTheDocument();
     const request = server.callsTo(TENANTS)[0];
-    expect(request?.query.get('status')).toBe('PROVISIONING');
-    expect(request?.query.get('pageSize')).toBe('1');
+    expect(request?.query.get('status')).toBeNull();
+    expect(request?.query.get('pageSize')).toBe('20');
     const callsBefore = server.callsTo(TENANTS).length;
     await user.click(screen.getByRole('button', { name: 'Gói & tài chính' }));
     expect(screen.getByRole('button', { name: 'Gói & tài chính' })).toHaveAttribute(
@@ -62,6 +73,7 @@ describe('Super Admin workspace presentation', () => {
     );
     expect(screen.queryByRole('heading', { name: 'Vận hành' })).not.toBeInTheDocument();
     expect(server.callsTo(TENANTS)).toHaveLength(callsBefore);
+    expect(server.callsTo(OVERVIEW)).toHaveLength(1);
     expect(
       server.requests.filter((r) => r.method !== 'GET' && !r.path.endsWith('/auth/refresh')),
     ).toHaveLength(0);
@@ -76,8 +88,9 @@ describe('Super Admin workspace presentation', () => {
     );
     recover();
     await user.click(screen.getByRole('button', { name: 'Thử lại' }));
-    expect(await screen.findByText('3')).toBeInTheDocument();
-    expect(server.callsTo(TENANTS)).toHaveLength(2);
+    expect(await screen.findByText('12')).toBeInTheDocument();
+    expect(server.callsTo(OVERVIEW)).toHaveLength(2);
+    expect(server.callsTo(TENANTS)).toHaveLength(1);
   });
 
   it('closes the mobile drawer after navigating to the unchanged association list route', async () => {

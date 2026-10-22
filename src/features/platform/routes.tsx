@@ -11,6 +11,18 @@ import { TenantsPage } from './pages/TenantsPage';
 
 /** Children of the `/admin` area (SUPER_ADMIN); the app router supplies guard and layout. */
 export const platformAdminRoutes: RouteObject[] = [
+  {
+    path: 'system-health',
+    lazy: async () => ({ Component: (await import('./pages/SystemHealthPage')).SystemHealthPage }),
+  },
+  {
+    path: 'finance/transactions',
+    lazy: async () => {
+      const { PaymentAdministrationPage } =
+        await import('@/features/payment/pages/PaymentAdministrationPages');
+      return { Component: () => <PaymentAdministrationPage /> };
+    },
+  },
   { index: true, element: <AdminHomePage /> },
   { path: 'ai/providers', element: <AiProvidersPage /> },
   { path: 'ai/providers/:providerCode', element: <AiProviderDetailPage /> },

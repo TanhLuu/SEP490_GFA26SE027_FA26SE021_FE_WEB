@@ -108,6 +108,29 @@ it('announces the unread count on the header bell', () => {
   expect(bell).toHaveTextContent('99+');
 });
 
+it('loads the bell on user interaction and replaces an in-flight request when filtering', async () => {
+  const user = userEvent.setup();
+  mock.request.mockResolvedValue(page([item('bell', null)], 1));
+  render(
+    <MemoryRouter>
+      <NotificationBell />
+    </MemoryRouter>,
+  );
+  expect(mock.request).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Thông báo' }));
+  await screen.findByText('Title bell');
+  const firstSignal = mock.request.mock.calls[0]?.[1]?.signal as AbortSignal | undefined;
+  expect(firstSignal).toBeDefined();
+  await user.click(screen.getByRole('button', { name: 'Chưa đọc' }));
+  await waitFor(() =>
+    expect(mock.request).toHaveBeenLastCalledWith(
+      '/notification/api/notifications/me',
+      expect.objectContaining({ query: { page: 1, pageSize: 10, unreadOnly: 'true' } }),
+    ),
+  );
+  expect(firstSignal?.aborted).toBe(true);
+});
+
 it('survey notification keeps the association scope in its link', () => {
   expect(
     notificationTarget('/business', {

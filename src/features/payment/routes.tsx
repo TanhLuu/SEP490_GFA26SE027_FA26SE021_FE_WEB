@@ -22,6 +22,13 @@ export const paymentOwnerRoutes: RouteObject[] = [
 ];
 export const paymentAssociationRoutes: RouteObject[] = [
   {
+    path: 'billing/reconciliation',
+    lazy: async () => ({
+      Component: (await import('./pages/AssociationReconciliationPage'))
+        .AssociationReconciliationPage,
+    }),
+  },
+  {
     path: 'billing/subscription-invoices/:id',
     lazy: async () => {
       const { InvoiceDetailPage } = await import('./pages/BillingPages');

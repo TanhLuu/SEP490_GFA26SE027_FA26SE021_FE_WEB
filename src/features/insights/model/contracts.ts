@@ -125,6 +125,15 @@ export interface AuditEvent {
 }
 
 export interface EngagementRiskProjection {
+  riskProbability?: number | null;
+  mlModelVersion?: string | null;
+  mlStatus?:
+    | 'PREDICTED'
+    | 'DEMO_PREDICTED'
+    | 'RULES_ONLY'
+    | 'MODEL_UNAVAILABLE'
+    | 'INSUFFICIENT_DATA'
+    | null;
   engagementRiskProjectionId: string;
   tenantId: string;
   companyId: string;

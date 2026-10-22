@@ -12,9 +12,14 @@ import { PublicProfileSettings } from '../components/PublicProfileSettings';
 import { COMPANY_API } from '../model/companyContracts';
 import { companyFailureMessage } from '../model/companyProfileValidation';
 import { registrationDate } from '../model/registrationPresentation';
+import {
+  CompanyCatalog,
+  CompanyBusinessPosts,
+} from '@/features/networking/components/CompanyCatalog';
 
 const SECTIONS = [
   ['information', 'Thông tin doanh nghiệp'],
+  ['catalog', 'Sản phẩm & dịch vụ'],
   ['documents', 'Hồ sơ & giấy tờ'],
   ['history', 'Lịch sử hồ sơ'],
   ['public', 'Thông tin công khai'],
@@ -216,6 +221,13 @@ export function CompanyPage() {
                 </div>
               </aside>
             </div>
+          ) : section === 'catalog' ? (
+            companyId ? (
+              <div className="space-y-6">
+                <CompanyCatalog key={companyId} companyId={companyId} owner />
+                <CompanyBusinessPosts key={`posts-${companyId}`} companyId={companyId} owner />
+              </div>
+            ) : null
           ) : section === 'public' ? (
             <RecordPanel title="Thiết lập thông tin công khai">
               <PublicProfileSettings

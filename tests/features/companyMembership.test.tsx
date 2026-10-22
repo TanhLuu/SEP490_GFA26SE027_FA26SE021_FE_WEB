@@ -1271,7 +1271,7 @@ describe('Membership package purchase contract', () => {
       ),
     ).toHaveLength(1);
   });
-  it('allows renewing the current package and blocks switching before the paid term ends', async () => {
+  it('offers a different package for the next paid term without replacing the current one', async () => {
     prepare();
     member = { ...member, status: 'ACTIVE', packageId: 'package', endsAt: '2099-01-01T00:00:00Z' };
     server.on(`GET ${companyPath}/associations/${tenant}/membership-options`, () => ({
@@ -1279,13 +1279,35 @@ describe('Membership package purchase contract', () => {
       body: { packages: [offer, { ...offer, packageId: 'other', currentVersionId: 'other-v1' }] },
     }));
     const { user } = session(`/business/memberships/${id}`);
-    await user.click(await screen.findByRole('button', { name: 'Gia hạn gói' }));
+    await user.click(await screen.findByRole('button', { name: 'Chọn gói cho kỳ tiếp theo' }));
+    const options = await screen.findAllByRole('button', { name: 'Đặt gói cho kỳ tiếp theo' });
+    expect(options).toHaveLength(2);
+    for (const option of options) expect(option).toBeEnabled();
     expect(
-      await screen.findByRole('button', { name: 'Xác nhận tạo yêu cầu gia hạn' }),
-    ).toBeEnabled();
-    expect(
-      screen.queryByRole('button', { name: 'Đổi gói sau khi hết kỳ hiện tại' }),
-    ).not.toBeInTheDocument();
+      within(screen.getByRole('dialog')).getByText(/không hoàn tiền hoặc quy đổi/),
+    ).toBeVisible();
+    expect(server.callsTo(`POST ${memberPath}/package-subscriptions`)).toHaveLength(0);
+  });
+  it('shows the prepaid next term and prevents buying another before it begins', async () => {
+    prepare();
+    member = { ...member, status: 'ACTIVE', packageId: 'package', endsAt: '2099-02-01T00:00:00Z' };
+    server.on(`GET ${memberPath}/package-subscriptions`, () => ({
+      status: 200,
+      body: [
+        {
+          subscription: {
+            subscriptionId: 'future',
+            status: 'PAID',
+            startsAt: '2099-01-01T00:00:00Z',
+            endsAt: '2099-02-01T00:00:00Z',
+          },
+          packageVersion: { ...offer, name: 'Gói tiếp theo' },
+        },
+      ],
+    }));
+    session(`/business/memberships/${id}`);
+    expect(await screen.findByText(/Đã thanh toán gói Gói tiếp theo/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Chọn gói cho kỳ tiếp theo' })).toBeDisabled();
     expect(server.callsTo(`POST ${memberPath}/package-subscriptions`)).toHaveLength(0);
   });
 });
@@ -1366,7 +1388,7 @@ describe('Membership pending purchase presentation', () => {
     );
     expect(member.endsAt).toBe(originalEnd);
     expect(member.status).toBe('ACTIVE');
-    expect(await screen.findByRole('button', { name: 'Gia hạn gói' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Chọn gói cho kỳ tiếp theo' })).toBeVisible();
     expect(server.callsTo(`POST ${memberPath}/package-subscriptions`)).toHaveLength(0);
   });
   it('reconciles a cancelled Billing invoice before presenting it as payable', async () => {
@@ -1390,7 +1412,7 @@ describe('Membership pending purchase presentation', () => {
       return { status: 200, body: pending };
     });
     session(`/business/memberships/${id}`);
-    await screen.findByRole('button', { name: 'Gia hạn gói' });
+    await screen.findByRole('button', { name: 'Chọn gói cho kỳ tiếp theo' });
     expect(screen.queryByRole('link', { name: 'Thanh toán gia hạn' })).not.toBeInTheDocument();
     expect(
       server.callsTo(`POST ${memberPath}/package-subscriptions/renewal/reconcile`),

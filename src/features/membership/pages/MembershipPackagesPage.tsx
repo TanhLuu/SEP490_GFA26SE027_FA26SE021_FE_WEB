@@ -2,8 +2,9 @@ import { useSearchParams } from 'react-router';
 import { Icon, PageHeader } from '@/shared/ui';
 import { PackagesPanel } from './PackagesPanel';
 import { PromotionsPanel } from './PromotionsPage';
+import { MembershipReminderPanel } from '../components/MembershipReminderPanel';
 
-type Tab = 'packages' | 'promotions';
+type Tab = 'packages' | 'promotions' | 'reminders';
 
 interface TabItem {
   key: Tab;
@@ -25,12 +26,13 @@ const TABS: readonly TabItem[] = [
     subLabel: 'Ưu đãi mua mới & gia hạn',
     icon: 'sparkles',
   },
+  { key: 'reminders', label: 'Nhắc gia hạn', subLabel: 'Mốc nhắc cho hội viên', icon: 'payments' },
 ];
 
 /** `/association/membership-packages`: the packages the association sells and the promotions on them. */
 export function MembershipPackagesPage() {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'promotions' ? 'promotions' : 'packages';
+  const tab: Tab = TABS.find((item) => item.key === params.get('tab'))?.key ?? 'packages';
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-2 sm:px-6">
@@ -81,7 +83,13 @@ export function MembershipPackagesPage() {
 
       {/* ACTIVE TAB PANEL */}
       <div role="tabpanel" aria-label={TABS.find((t) => t.key === tab)?.label} className="mt-2">
-        {tab === 'packages' ? <PackagesPanel /> : <PromotionsPanel />}
+        {tab === 'packages' ? (
+          <PackagesPanel />
+        ) : tab === 'reminders' ? (
+          <MembershipReminderPanel />
+        ) : (
+          <PromotionsPanel />
+        )}
       </div>
     </div>
   );

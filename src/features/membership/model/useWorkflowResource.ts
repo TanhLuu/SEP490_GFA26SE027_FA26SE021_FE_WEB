@@ -32,7 +32,8 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
       'Đã đạt hạn mức hội viên của gói, kể cả chỗ giữ cho hồ sơ chờ thanh toán.',
     PLATFORM_QUOTA_UNAVAILABLE: 'Chưa xác minh được hạn mức từ Platform. Vui lòng thử lại sau.',
     PLATFORM_OPERATIONAL_ACCESS_DENIED: 'Hiệp hội hoặc gói dịch vụ chưa hoạt động.',
-    PACKAGE_CHANGE_REQUIRES_TERM_END: 'Chỉ đổi sang gói khác khi kỳ hội viên hiện tại đã kết thúc.',
+    SCHEDULED_PACKAGE_PURCHASE_EXISTS:
+      'Bạn đã thanh toán kỳ tiếp theo. Chờ kỳ đó bắt đầu trước khi mua thêm.',
     BUSINESS_REGISTRATION_NOT_APPROVED:
       'Doanh nghiệp cần được Super Admin duyệt hồ sơ trước khi gia nhập hiệp hội.',
     MEMBERSHIP_FEE_CONFIGURATION_REQUIRED:

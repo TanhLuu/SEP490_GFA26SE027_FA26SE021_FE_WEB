@@ -1,21 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  Button,
-  ErrorBlock,
-  Icon,
-  LoadingBlock,
-  Panel,
-  buttonClassName,
-  type IconName,
-} from '@/shared/ui';
-import { platformApi } from '../api/platformApi';
-import { platformErrorMessage } from '../model/platformErrors';
+import { Button, Icon, buttonClassName, type IconName } from '@/shared/ui';
 import { platformPaths } from '../platformPaths';
 
-const loadProvisioning = (signal: AbortSignal) =>
-  platformApi.adminTenants({ page: 1, pageSize: 1, status: 'PROVISIONING' }, signal);
+import { PlatformOverviewPanel } from '../components/PlatformOverviewPanel';
 
 interface WorkspaceGroup {
   title: string;
@@ -68,6 +56,11 @@ const WORKSPACES: WorkspaceGroup[] = [
         title: 'Kênh thanh toán',
         description: 'Thiết lập tài khoản nhận tiền.',
       },
+      {
+        to: '/admin/finance/transactions',
+        title: 'Nhật ký giao dịch',
+        description: 'Tra cứu giao dịch của toàn hệ thống.',
+      },
     ],
   },
   {
@@ -108,6 +101,11 @@ const WORKSPACES: WorkspaceGroup[] = [
     icon: 'compass',
     items: [
       {
+        to: '/admin/system-health',
+        title: 'Sức khỏe hệ thống',
+        description: 'Thời gian chạy, độ trễ và tỷ lệ lỗi theo dịch vụ.',
+      },
+      {
         to: '/admin/insights',
         title: 'Thống kê nền tảng',
         description: 'Các báo cáo tổng hợp toàn hệ thống.',
@@ -127,7 +125,6 @@ const WORKSPACES: WorkspaceGroup[] = [
 ];
 
 export function AdminHomePage() {
-  const provisioning = useAsyncResource(loadProvisioning);
   const [activeCategory, setActiveCategory] = useState<number | 'all'>('all');
   const visibleGroups =
     activeCategory === 'all'
@@ -160,59 +157,7 @@ export function AdminHomePage() {
         </div>
       </header>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1.5fr_1fr]">
-        <Panel title="Theo dõi khởi tạo" description="Các hiệp hội đang ở bước khởi tạo hệ thống.">
-          {provisioning.status === 'error' ? (
-            <ErrorBlock
-              error={provisioning.error}
-              message={platformErrorMessage(provisioning.error)}
-              onRetry={provisioning.reload}
-            />
-          ) : !provisioning.data ? (
-            <LoadingBlock rows={1} />
-          ) : (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-h2 font-semibold tabular-nums text-primary">
-                  {provisioning.data.totalCount}
-                </span>
-                <div>
-                  <p className="text-body font-semibold text-fg">Hiệp hội đang khởi tạo</p>
-                  <p className="mt-1 text-body text-fg-secondary">
-                    {provisioning.data.totalCount > 0
-                      ? 'Mở danh sách để xem tiến trình của từng hiệp hội.'
-                      : 'Hiện không có hiệp hội nào đang khởi tạo.'}
-                  </p>
-                </div>
-              </div>
-              <Link
-                to={platformPaths.tenants}
-                className="inline-flex shrink-0 items-center gap-2 rounded-md text-body font-semibold text-primary hover:underline"
-              >
-                Xem danh sách <Icon name="arrowRight" className="h-4 w-4" />
-              </Link>
-            </div>
-          )}
-        </Panel>
-        <div className="rounded-xl border border-primary/15 bg-primary-subtle/50 p-5">
-          <div className="flex items-start gap-3">
-            <Icon name="help" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-            <div>
-              <h2 className="text-body font-semibold text-fg">Cần kiểm tra một hiệp hội?</h2>
-              <p className="mt-2 text-body leading-relaxed text-fg-secondary">
-                Mở chi tiết hiệp hội để xem trạng thái hoạt động, kỳ đăng ký, hóa đơn và lịch sử
-                trong cùng một nơi.
-              </p>
-              <Link
-                to={platformPaths.support}
-                className="mt-3 inline-flex items-center gap-2 rounded-md text-body font-semibold text-primary hover:underline"
-              >
-                Mở yêu cầu hỗ trợ <Icon name="arrowRight" className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PlatformOverviewPanel />
 
       <section aria-labelledby="workspace-heading" className="space-y-5">
         <div className="flex flex-col gap-4">

@@ -11,6 +11,7 @@ import { insightsApi } from '../api/insightsApi';
 import { AiMarkdown } from '@/shared/ui/AiMarkdown';
 import { PeriodControls } from '../components/InsightsUi';
 import { EngagementPolicyPanel } from '../components/EngagementPolicyPanel';
+import { EngagementMlEstimate } from '../components/EngagementMlEstimate';
 import {
   RISK_LEVELS,
   type EngagementPolicy,
@@ -281,6 +282,7 @@ function RiskRow({
               {item.score}/100
             </meter>
           ) : null}
+          <EngagementMlEstimate item={item} />
           <p className="text-caption text-fg-secondary">
             Tính lúc <When value={item.sourceCalculatedAt} />
             {item.membershipId ? (

@@ -22,36 +22,43 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
   const [busy, setBusy] = useState(false);
   const [inboxData, setInboxData] = useState<InAppNotificationPage | null>(null);
   const bellRef = useRef<HTMLDivElement>(null);
+  const pendingLoad = useRef<AbortController | null>(null);
 
   const unread = count ?? inboxData?.unreadCount ?? 0;
   const label = unread > 0 ? `Thông báo, ${unread} chưa đọc` : 'Thông báo';
 
-  const loadNotifications = useCallback(async (signal?: AbortSignal) => {
+  const loadNotifications = useCallback(async (onlyUnread: boolean, signal: AbortSignal) => {
     setLoading(true);
     try {
-      const data = await notificationsApi.list({ page: 1, pageSize: 10, unreadOnly }, signal);
-      setInboxData(data);
+      const data = await notificationsApi.list(
+        { page: 1, pageSize: 10, unreadOnly: onlyUnread },
+        signal,
+      );
+      if (!signal.aborted) setInboxData(data);
     } catch {
       // silent catch for dropdown
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [unreadOnly]);
+  }, []);
 
-  // Load when popover opens or filter changes
-  useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    void loadNotifications(controller.signal);
-    return () => controller.abort();
-  }, [open, loadNotifications]);
+  const reload = useCallback(
+    (onlyUnread = unreadOnly) => {
+      pendingLoad.current?.abort();
+      const controller = new AbortController();
+      pendingLoad.current = controller;
+      void loadNotifications(onlyUnread, controller.signal);
+    },
+    [loadNotifications, unreadOnly],
+  );
+  useEffect(() => () => pendingLoad.current?.abort(), []);
 
   // Realtime update
   useHubEvent(
     HUBS.notifications,
     NOTIFICATION_CREATED,
     () => {
-      if (open) void loadNotifications();
+      if (open) reload();
     },
     {},
     'notification-bell-popover',
@@ -60,9 +67,9 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
   // Synchronize on inbox change (from page or other actions)
   useEffect(() => {
     return onInboxChanged(() => {
-      if (open) void loadNotifications();
+      if (open) reload();
     });
-  }, [open, loadNotifications]);
+  }, [open, reload]);
 
   // Handle click outside & escape
   useEffect(() => {
@@ -137,7 +144,11 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
     <div ref={bellRef} className="relative inline-block">
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          if (!open) reload();
+          else pendingLoad.current?.abort();
+          setOpen(!open);
+        }}
         aria-label={label}
         aria-expanded={open}
         title={label}
@@ -209,7 +220,10 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
           >
             <button
               type="button"
-              onClick={() => setUnreadOnly(false)}
+              onClick={() => {
+                setUnreadOnly(false);
+                reload(false);
+              }}
               className={[
                 'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                 !unreadOnly
@@ -221,7 +235,10 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
             </button>
             <button
               type="button"
-              onClick={() => setUnreadOnly(true)}
+              onClick={() => {
+                setUnreadOnly(true);
+                reload(true);
+              }}
               className={[
                 'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
                 unreadOnly
@@ -288,9 +305,7 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
                         {item.body}
                       </p>
                       <div className="flex items-center justify-between mt-1.5 text-[10px] text-slate-400">
-                        <time dateTime={item.createdAt}>
-                          {formatDateTime(item.createdAt)}
-                        </time>
+                        <time dateTime={item.createdAt}>{formatDateTime(item.createdAt)}</time>
                         <div className="flex items-center gap-2">
                           {target && (
                             <Link

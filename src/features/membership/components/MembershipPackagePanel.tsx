@@ -44,6 +44,10 @@ export function MembershipPackagePanel({
   }, []);
   const terms = rows(purchases.data ?? []);
   const pending = terms.find((item) => row(item.subscription).status === 'PENDING');
+  const scheduled = terms.find((item) => {
+    const term = row(item.subscription);
+    return term.status === 'PAID' && Date.parse(text(term, 'startsAt')) > viewTime;
+  });
   const canBuy =
     !suspended && ['PENDING_FEE', 'ACTIVE', 'EXPIRED'].includes(text(membership, 'status'));
   const paidTermOpen =
@@ -51,7 +55,7 @@ export function MembershipPackagePanel({
     typeof membership.endsAt === 'string' &&
     Date.parse(membership.endsAt) > viewTime;
   async function buy(packageVersionId: string) {
-    if (!canBuy || pending) return;
+    if (!canBuy || pending || scheduled) return;
     const payload = request ?? { packageVersionId, clientRequestId: crypto.randomUUID() };
     setRequest(payload);
     const outcome = await purchases.mutate(base, payload);
@@ -73,51 +77,58 @@ export function MembershipPackagePanel({
     purchases.reload();
     onChanged();
   };
-  const available = rows(offers.data?.packages ?? []).filter(
-    (offer) => !paidTermOpen || membership.packageId === offer.packageId,
-  );
+  const available = rows(offers.data?.packages ?? []);
   const choices = (
-    <div className="grid gap-4 md:grid-cols-2">
-      {available.map((offer) => (
-        <div
-          key={text(offer, 'packageId')}
-          className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5"
-        >
-          <h3 className="font-semibold">{text(offer, 'name')}</h3>
-          <p className="text-h2 font-bold text-primary">
-            {formatMoney(Number(offer.price))} đ{' '}
-            <span className="text-body font-normal text-fg-secondary">
-              / {offer.billingCycle === 'YEARLY' ? 'năm' : 'tháng'}
-            </span>
-          </p>
-          {offer.description ? (
-            <p className="text-body text-fg-secondary">{text(offer, 'description')}</p>
-          ) : null}
-          <PackageBenefitPreview
-            limits={(offer.benefitLimits ?? []) as BenefitLimit[]}
-            definitions={definitions.data ?? []}
-          />
-          <PackagePromotionNote
-            pkg={offer}
-            renewal={membership.packageId === offer.packageId && Boolean(membership.endsAt)}
-          />
-          <Button
-            disabled={
-              !canBuy ||
-              !purchases.writable ||
-              !offers.writable ||
-              (!!request && request.packageVersionId !== offer.currentVersionId)
-            }
-            onClick={() => void buy(text(offer, 'currentVersionId'))}
-          >
-            {paidTermOpen ? 'Xác nhận tạo yêu cầu gia hạn' : 'Chọn gói và tạo hóa đơn'}
-          </Button>
-        </div>
-      ))}
-      {!offers.loading && available.length === 0 ? (
-        <Alert>Chưa có gói phù hợp để đăng ký. Vui lòng liên hệ hiệp hội.</Alert>
+    <>
+      {paidTermOpen ? (
+        <Alert>
+          Gói tiếp theo bắt đầu khi kỳ đang dùng kết thúc. Thanh toán trước, không hoàn tiền hoặc
+          quy đổi thời gian còn lại.
+        </Alert>
       ) : null}
-    </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {available.map((offer) => (
+          <div
+            key={text(offer, 'packageId')}
+            className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5"
+          >
+            <h3 className="font-semibold">{text(offer, 'name')}</h3>
+            <p className="text-h2 font-bold text-primary">
+              {formatMoney(Number(offer.price))} đ{' '}
+              <span className="text-body font-normal text-fg-secondary">
+                / {offer.billingCycle === 'YEARLY' ? 'năm' : 'tháng'}
+              </span>
+            </p>
+            {offer.description ? (
+              <p className="text-body text-fg-secondary">{text(offer, 'description')}</p>
+            ) : null}
+            <PackageBenefitPreview
+              limits={(offer.benefitLimits ?? []) as BenefitLimit[]}
+              definitions={definitions.data ?? []}
+            />
+            <PackagePromotionNote
+              pkg={offer}
+              renewal={membership.packageId === offer.packageId && Boolean(membership.endsAt)}
+            />
+            <Button
+              disabled={
+                !canBuy ||
+                !!scheduled ||
+                !purchases.writable ||
+                !offers.writable ||
+                (!!request && request.packageVersionId !== offer.currentVersionId)
+              }
+              onClick={() => void buy(text(offer, 'currentVersionId'))}
+            >
+              {paidTermOpen ? 'Đặt gói cho kỳ tiếp theo' : 'Chọn gói và tạo hóa đơn'}
+            </Button>
+          </div>
+        ))}
+        {!offers.loading && available.length === 0 ? (
+          <Alert>Chưa có gói phù hợp để đăng ký. Vui lòng liên hệ hiệp hội.</Alert>
+        ) : null}
+      </div>
+    </>
   );
   return (
     <RecordPanel
@@ -130,6 +141,13 @@ export function MembershipPackagePanel({
       }
     >
       <ResourceFeedback {...purchases} />
+      {scheduled ? (
+        <Alert tone="success">
+          Đã thanh toán gói {text(row(scheduled.packageVersion), 'name')}. Gói bắt đầu từ{' '}
+          {formatDate(text(row(scheduled.subscription), 'startsAt'))}. Quyền lợi hiện tại được giữ
+          đến thời điểm đó; không cần mua thêm kỳ mới.
+        </Alert>
+      ) : null}
       {pending ? (
         <PendingPackagePurchase
           key={text(row(pending.subscription), 'subscriptionId')}
@@ -144,7 +162,7 @@ export function MembershipPackagePanel({
         <>
           <p className="text-fg-secondary">
             {paidTermOpen
-              ? `Gói hiện tại có hiệu lực đến ${formatDate(text(membership, 'endsAt'))}. Gia hạn sẽ nối tiếp sau kỳ đang dùng.`
+              ? `Bạn có thể trả trước để gia hạn hoặc chọn gói khác cho kỳ tiếp theo. Gói hiện tại giữ nguyên đến khi kỳ mới bắt đầu; không hoàn tiền hoặc quy đổi thời gian còn lại.`
               : 'Chọn gói phù hợp, xem ưu đãi rồi xác nhận tạo yêu cầu thanh toán.'}
           </p>
           {canBuy ? (
@@ -156,10 +174,10 @@ export function MembershipPackagePanel({
             ) : (
               <div className="mt-4">
                 <Button
-                  disabled={purchases.loading || purchases.busy}
+                  disabled={purchases.loading || purchases.busy || !!scheduled}
                   onClick={() => setChoosing(true)}
                 >
-                  {paidTermOpen ? 'Gia hạn gói' : 'Chọn gói hội viên'}
+                  {paidTermOpen ? 'Chọn gói cho kỳ tiếp theo' : 'Chọn gói hội viên'}
                 </Button>
               </div>
             )
@@ -185,11 +203,11 @@ export function MembershipPackagePanel({
         </p>
       ) : null}
       <FormDialog
-        open={choosing && !pending}
-        title={paidTermOpen ? 'Gia hạn gói hội viên' : 'Chọn gói hội viên'}
+        open={choosing && !pending && !scheduled}
+        title={paidTermOpen ? 'Chọn gói cho kỳ tiếp theo' : 'Chọn gói hội viên'}
         description={
           paidTermOpen
-            ? 'Xem lại giá và ưu đãi trước khi tạo yêu cầu gia hạn. Gói hiện tại được giữ nguyên khi chưa thanh toán.'
+            ? 'Xem giá, ưu đãi và quyền lợi của gói cho kỳ tiếp theo.'
             : 'Xem gói và ưu đãi trước khi tạo hóa đơn.'
         }
         busy={purchases.busy}

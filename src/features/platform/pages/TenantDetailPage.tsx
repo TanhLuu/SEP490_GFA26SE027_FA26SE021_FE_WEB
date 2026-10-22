@@ -25,6 +25,7 @@ import { billingApi } from '../api/billingApi';
 import { platformApi } from '../api/platformApi';
 import { ActionFeedbackAlert } from '../components/ActionFeedbackAlert';
 import { TenantSitePanel } from '../components/TenantSitePanel';
+import { TenantStoragePanel } from '../components/TenantStoragePanel';
 import type { BillingInvoice } from '../model/billingContracts';
 import { invoiceStatus } from '../model/billingLabels';
 import type { Subscription, TenantStatus } from '../model/contracts';
@@ -622,6 +623,9 @@ export function TenantDetailPage() {
               />
             </Panel>
             <TenantSitePanel tenantId={tenantId} />
+            <div className="lg:col-span-2">
+              <TenantStoragePanel tenantId={tenantId} />
+            </div>
           </div>
         )}
 

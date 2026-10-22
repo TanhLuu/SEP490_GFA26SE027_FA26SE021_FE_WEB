@@ -54,7 +54,8 @@ export const lookupApi = {
     apiRequest<MembershipPage<PackageOption>>(`${tenantPath(tenantId)}/membership-packages`, {
       authenticated: true,
       signal,
-      query: { status: 'ACTIVE', page, pageSize: 100 },
+      // Omit status: historical audiences can still reference packages no longer on sale.
+      query: { page, pageSize: 100 },
     }),
   /** The authenticated Company's own memberships (Company comes from IAM company-access). */
   myMemberships: (companyId: string, page: number, signal?: AbortSignal) =>

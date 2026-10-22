@@ -355,7 +355,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
         description={
           dialog?.kind === 'renew'
             ? 'Kỳ mới dùng phiên bản của cùng gói và bắt đầu khi kỳ hiện tại kết thúc; nếu đã hết hạn, kỳ mới bắt đầu tại thời điểm đăng ký. Quyền lợi chỉ có hiệu lực sau khi thanh toán được xác nhận.'
-            : 'Kỳ mới theo phiên bản gói đã chọn và bắt đầu khi kỳ hiện tại kết thúc. Quyền lợi chỉ có hiệu lực sau khi thanh toán được xác nhận.'
+            : 'Thanh toán trước cho gói đã chọn. Kỳ mới bắt đầu khi kỳ hiện tại kết thúc và thanh toán đã được xác nhận; không hoàn tiền hoặc quy đổi thời gian còn lại.'
         }
         confirmLabel={dialog?.kind === 'renew' ? 'Tạo kỳ gia hạn' : 'Tạo kỳ đổi gói'}
         confirmVariant="primary"

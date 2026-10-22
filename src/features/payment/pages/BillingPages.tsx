@@ -92,6 +92,7 @@ function BillingNav() {
           ['/association/billing', 'Hóa đơn & thanh toán'],
           ['/association/membership-packages', 'Gói hội viên'],
           ['/association/billing/receiving', 'Cấu hình nhận tiền'],
+          ['/association/billing/reconciliation', 'Đối soát PayOS'],
         ] as const
       ).map(([to, label]) => (
         <NavLink
