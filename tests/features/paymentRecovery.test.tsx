@@ -64,16 +64,19 @@ it('retains failed attempts with provider funds until reconciliation', () => {
   expect(paymentAttemptFinished({ status: 'PENDING' }, 'PAID')).toBe(true);
 });
 
-it.each([
-  'https://evil.test/',
-  '//evil.test',
-  '/admin/accounts',
-  '/business/../admin/accounts',
-  '/business/%2e%2e/admin',
-  '/business/\\evil',
-  '/business/' + 'x'.repeat(301),
-])('rejects unsafe return navigation %s', (path) => {
-  expect(safePaymentReturnPath(path)).toBeNull();
+it('rejects unsafe payment return paths', () => {
+  const paths = [
+    'https://evil.test/',
+    '//evil.test',
+    '/admin/accounts',
+    '/business/../admin/accounts',
+    '/business/%2e%2e/admin',
+    '/business/\\evil',
+    '/business/' + 'x'.repeat(301),
+  ];
+  for (const [index, path] of paths.entries()) {
+    expect.soft(safePaymentReturnPath(path), `unsafe path case ${index + 1}`).toBeNull();
+  }
 });
 
 it('preserves a valid invoice context without treating a redirect as paid', async () => {
@@ -133,14 +136,17 @@ it('routes renewal reminders to the AA subscription workspace', () => {
   ).toBeNull();
 });
 
-it.each([
-  [999, false],
-  [1000, true],
-  [1000.5, false],
-  [50000000, true],
-  [50000001, false],
-])('validates the common payment amount %s', (amount, valid) => {
-  expect(isSupportedPaymentAmount(Number(amount))).toBe(valid);
+it('enforces payment amount boundaries and integer precision', () => {
+  const amounts = [
+    [999, false],
+    [1000, true],
+    [1000.5, false],
+    [50000000, true],
+    [50000001, false],
+  ] as const;
+  for (const [amount, valid] of amounts) {
+    expect.soft(isSupportedPaymentAmount(amount), `amount ${amount}`).toBe(valid);
+  }
 });
 
 it('shows an unpaid invoice on the cancel route without claiming that it was voided', async () => {

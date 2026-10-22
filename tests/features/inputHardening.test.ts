@@ -3,15 +3,20 @@ import { validatePhone, validateDisplayName } from '@/features/auth';
 import { errorFromResponse } from '@/core/errors/normalizeError';
 import { communityErrorMessage } from '@/features/community/model/communityErrors';
 describe('input invariants', () => {
-  it.each([
-    'abc',
-    '9012345678',
-    '090123456',
-    '09012345678',
-    '+84901234567',
-    '090 1234567',
-    '０９０１２３４５６７',
-  ])('rejects invalid optional phone %s', (phone) => expect(validatePhone(phone)).toBeTruthy());
+  it('rejects invalid optional phones', () => {
+    const phones = [
+      'abc',
+      '9012345678',
+      '090123456',
+      '09012345678',
+      '+84901234567',
+      '090 1234567',
+      '０９０１２３４５６７',
+    ];
+    for (const [index, phone] of phones.entries()) {
+      expect.soft(validatePhone(phone), `invalid phone case ${index + 1}`).toBeTruthy();
+    }
+  });
   it('keeps empty phones optional and Vietnamese names valid', () => {
     expect(validatePhone('')).toBeUndefined();
     expect(validatePhone(' 0901234567 ')).toBeUndefined();

@@ -42,6 +42,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: '/admin/finance/invoices', label: 'Hóa đơn & thanh toán' },
       { to: '/admin/finance/payment-channels', label: 'Kênh thanh toán' },
+      { to: '/admin/finance/transactions', label: 'Nhật ký giao dịch' },
     ],
   },
   {
@@ -90,6 +91,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: '/admin/insights', label: 'Thống kê nền tảng', end: true },
       { to: '/admin/insights/audit', label: 'Nhật ký hoạt động' },
+      { to: '/admin/system-health', label: 'Sức khỏe hệ thống' },
     ],
   },
 ];

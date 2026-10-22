@@ -1,16 +1,19 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, platformTenantPath } from '@/core/api';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Button,
   DataTable,
   ErrorBlock,
+  FilterChips,
   LoadingBlock,
   PageHeader,
   Panel,
+  SelectField,
   StatusBadge,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { HealthTrendChart } from '../components/HealthTrendChart';
 import { platformErrorMessage } from '../model/platformErrors';
 
 interface HealthService {
@@ -25,11 +28,33 @@ interface Health {
   checkedAt: string;
   services: HealthService[];
 }
+interface HistoryPoint {
+  at: string;
+  p95Milliseconds: number | null;
+  errorRate: number | null;
+}
+interface HealthHistory {
+  range: string;
+  stepSeconds: number;
+  p95ThresholdMilliseconds: number;
+  errorRateThreshold: number;
+  services: { service: string; points: HistoryPoint[] }[];
+}
+type Range = '1h' | '24h' | '7d';
+const RANGES: { value: Range; label: string }[] = [
+  { value: '1h', label: '1 giờ' },
+  { value: '24h', label: '24 giờ' },
+  { value: '7d', label: '7 ngày' },
+];
 const load = (signal: AbortSignal) =>
   apiRequest<Health>(platformTenantPath('/api/admin/platform/system-health'), {
     authenticated: true,
     signal,
   });
+const milliseconds = (value: number) =>
+  `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ms`;
+const percent = (value: number) =>
+  `${(value * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
 const names: Record<string, string> = {
   gateway: 'Cổng API',
   'iam-service': 'Tài khoản',
@@ -91,16 +116,11 @@ export function SystemHealthPage() {
                 {
                   header: 'Độ trễ P95',
                   cell: (row) =>
-                    row.p95Milliseconds === null
-                      ? '—'
-                      : `${row.p95Milliseconds.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ms`,
+                    row.p95Milliseconds === null ? '—' : milliseconds(row.p95Milliseconds),
                 },
                 {
                   header: 'Tỷ lệ lỗi 5xx',
-                  cell: (row) =>
-                    row.errorRate === null
-                      ? '—'
-                      : `${(row.errorRate * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`,
+                  cell: (row) => (row.errorRate === null ? '—' : percent(row.errorRate)),
                 },
                 {
                   header: 'Nhận lần cuối',
@@ -119,6 +139,84 @@ export function SystemHealthPage() {
           </>
         )}
       </Panel>
+      <HealthTrends services={(health.data?.services ?? []).map((row) => row.service)} />
     </div>
+  );
+}
+
+function HealthTrends({ services }: { services: string[] }) {
+  const [range, setRange] = useState<Range>('24h');
+  const [selected, setSelected] = useState('');
+  const loadHistory = useCallback(
+    (signal: AbortSignal) =>
+      apiRequest<HealthHistory>(platformTenantPath('/api/admin/platform/system-health/history'), {
+        authenticated: true,
+        signal,
+        query: { range },
+      }),
+    [range],
+  );
+  const history = useAsyncResource(loadHistory);
+  const series = history.data?.services ?? [];
+  const limit = history.data?.p95ThresholdMilliseconds ?? 0;
+  // Default to a service that went above the P95 threshold in this range, otherwise the first one.
+  const fallback =
+    series.find((row) => row.points.some((point) => (point.p95Milliseconds ?? 0) > limit)) ??
+    series[0];
+  const current = series.find((row) => row.service === selected) ?? fallback;
+  const options = (series.length ? series.map((row) => row.service) : services).map((service) => ({
+    value: service,
+    label: names[service] ?? service,
+  }));
+  return (
+    <Panel
+      title="Diễn biến theo thời gian"
+      description="Độ trễ P95 và tỷ lệ lỗi 5xx theo từng mốc; đường đứt là ngưỡng, đoạn vượt ngưỡng tô đỏ, chỗ trống là chưa có lượt đo."
+    >
+      <div className="mb-4 flex flex-wrap items-end gap-4">
+        <FilterChips
+          label="Khoảng thời gian"
+          options={RANGES}
+          value={range}
+          onChange={(value) => setRange(value as Range)}
+        />
+        <div className="min-w-56">
+          <SelectField
+            label="Dịch vụ"
+            options={options}
+            value={current?.service ?? ''}
+            onChange={(event) => setSelected(event.target.value)}
+          />
+        </div>
+      </div>
+      {history.error ? (
+        <ErrorBlock
+          error={history.error}
+          message={platformErrorMessage(history.error)}
+          onRetry={history.reload}
+        />
+      ) : !history.data ? (
+        <LoadingBlock rows={3} />
+      ) : !current ? (
+        <p className="text-body text-fg-muted">Chưa có dịch vụ nào được cấu hình giám sát.</p>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <HealthTrendChart
+            title="Độ trễ P95"
+            points={current.points.map((point) => ({ at: point.at, value: point.p95Milliseconds }))}
+            threshold={history.data.p95ThresholdMilliseconds}
+            format={milliseconds}
+            thresholdLabel={`Ngưỡng ${milliseconds(history.data.p95ThresholdMilliseconds)}`}
+          />
+          <HealthTrendChart
+            title="Tỷ lệ lỗi 5xx"
+            points={current.points.map((point) => ({ at: point.at, value: point.errorRate }))}
+            threshold={history.data.errorRateThreshold}
+            format={percent}
+            thresholdLabel={`Ngưỡng ${percent(history.data.errorRateThreshold)}`}
+          />
+        </div>
+      )}
+    </Panel>
   );
 }
