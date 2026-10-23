@@ -11,6 +11,7 @@ import { InvoicePaymentAttempts } from './InvoicePaymentAttempts';
 import { FinancialRecordDetails } from './FinancialRecords';
 import { PageControls } from '@/shared/ui/RecordView';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { ContinueInvoicePayment } from './ContinueInvoicePayment';
 
 export function PayerInvoiceDetails({
   invoiceId,
@@ -54,6 +55,16 @@ export function PayerInvoiceDetails({
         <LoadingBlock rows={2} />
       ) : null}
       {invoice.data ? <InvoicePromotionSummary invoice={invoice.data} /> : null}
+      {invoice.data?.status === 'ISSUED' &&
+      Number(invoice.data.remainingAmount) > 0 &&
+      Number(invoice.data.paidAmount) === 0 ? (
+        <ContinueInvoicePayment
+          invoiceId={invoiceId}
+          companyId={companyId}
+          disabled={invoice.status !== 'success'}
+          onUpdated={invoice.reload}
+        />
+      ) : null}
       <details
         className="rounded-lg border border-border p-4"
         onToggle={(event) => setRecordsOpen(event.currentTarget.open)}
