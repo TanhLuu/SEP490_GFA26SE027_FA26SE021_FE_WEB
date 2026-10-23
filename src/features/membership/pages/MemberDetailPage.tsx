@@ -11,7 +11,7 @@ import { AssociationAvailabilityNotice } from '@/features/tenant/components/Asso
 import { membershipStatus } from '../model/businessMembershipPresentation';
 import { MembershipPackagePanel } from '../components/MembershipPackagePanel';
 import { MemberCompanyProfile } from '../components/MemberCompanyProfile';
-import { MembershipBenefitUsage } from '../components/MembershipBenefitUsage';
+import { MembershipAllowanceUsage } from '../components/MembershipAllowanceUsage';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -295,7 +295,7 @@ export function MemberDetailPage({ association = false }: { association?: boolea
               />
             ) : null}
             {!association && section === 'package' && m.status === 'ACTIVE' ? (
-              <MembershipBenefitUsage
+              <MembershipAllowanceUsage
                 tenantId={text(m, 'tenantId')}
                 companyId={text(m, 'companyId')}
               />

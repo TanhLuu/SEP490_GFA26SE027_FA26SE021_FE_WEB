@@ -53,7 +53,7 @@ const statusErrors: Record<string, string> = {
     'Chưa kiểm tra được hóa đơn đã thanh toán. Doanh nghiệp chưa được khôi phục, vui lòng thử lại.',
 };
 
-const date = (value: unknown) => (value ? new Date(String(value)).toLocaleString('vi-VN') : '—');
+const date = (value: unknown) => (value ? new Date(String(value)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—');
 
 export function AdminCompaniesPage() {
   const [params, setParams] = useSearchParams();
@@ -534,7 +534,7 @@ export function AdminCompanyDetailPage() {
                     : key === 'verifiedAt'
                       ? date(company[key])
                       : key === 'foundedDate'
-                        ? new Date(String(company[key])).toLocaleDateString('vi-VN')
+                        ? new Date(String(company[key])).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
                         : text(company, key) || 'Không có'
                 }
               />

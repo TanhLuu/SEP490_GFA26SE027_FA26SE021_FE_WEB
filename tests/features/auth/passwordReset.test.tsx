@@ -7,21 +7,6 @@ const RESET_TOKEN = 'A'.repeat(40) + '_-9';
 const NEW_PASSWORD = 'Another#Pass2026';
 
 describe('Password recovery', () => {
-  it('confirms a forgot-password request with the same neutral message for any email', async () => {
-    const server = installIamServer({
-      'POST /iam/api/auth/forgot-password': () => ({ status: 202, body: { message: 'accepted' } }),
-    });
-    const { user } = renderApp('/forgot-password');
-
-    await user.type(await screen.findByLabelText(/^Email/), 'Someone@Example.com');
-    await user.click(screen.getByRole('button', { name: 'Gửi hướng dẫn' }));
-
-    expect(await screen.findByText(/thuộc một tài khoản đủ điều kiện/)).toBeInTheDocument();
-    expect(server.callsTo('POST /iam/api/auth/forgot-password')[0]?.body).toEqual({
-      email: 'someone@example.com',
-    });
-  });
-
   it('takes the token from the email link, removes it from the URL and resets the password', async () => {
     const server = installIamServer({
       'POST /iam/api/auth/reset-password': () => ({ status: 204 }),

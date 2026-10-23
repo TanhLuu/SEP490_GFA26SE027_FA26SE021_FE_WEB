@@ -2,26 +2,14 @@ import { useCallback, useState } from 'react';
 import { apiRequest, platformTenantPath } from '@/core/api';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import {
-  Alert,
-  Button,
-  DataTable,
-  ErrorBlock,
-  LoadingBlock,
-  Panel,
-  StatusBadge,
-} from '@/shared/ui';
+import { Alert, Button, ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
 import type { StatusTone } from '@/shared/ui/StatusBadge';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { platformErrorMessage } from '../model/platformErrors';
 
 interface StorageService {
   service: string;
   status: string;
-  schemaVersion: string | null;
-  latestVersion: string | null;
   failureCode: string | null;
-  updatedAt: string | null;
 }
 
 interface TenantStorage {
@@ -38,26 +26,18 @@ const SERVICE_NAMES: Record<string, string> = {
 };
 
 const STATUS: Record<string, { label: string; tone: StatusTone }> = {
-  READY: { label: 'Sẵn sàng', tone: 'success' },
-  SHARED: { label: 'Dùng chung (RLS)', tone: 'info' },
   PROVISIONING: { label: 'Đang khởi tạo', tone: 'warning' },
   MISSING: { label: 'Chưa khởi tạo', tone: 'neutral' },
   FAILED: { label: 'Khởi tạo lỗi', tone: 'danger' },
-  DISABLED: { label: 'Không áp dụng', tone: 'neutral' },
   UNREACHABLE: { label: 'Không kết nối được', tone: 'danger' },
 };
+
+const DONE = new Set(['READY', 'SHARED', 'DISABLED']);
 
 const path = (tenantId: string, suffix = '') =>
   platformTenantPath(`/api/admin/tenants/${encodeURIComponent(tenantId)}/storage${suffix}`);
 
-/** Whether the schema has every migration this build knows (numbers for .NET services, a revision for AI). */
-function versionLabel(row: StorageService): string {
-  if (!row.schemaVersion) return '—';
-  if (!row.latestVersion || row.schemaVersion === row.latestVersion) return row.schemaVersion;
-  return `${row.schemaVersion} (mới nhất ${row.latestVersion})`;
-}
-
-/** Super Admin: where each service keeps this association's data (its own schema) and whether it is ready. */
+/** Super Admin: whether every service keeps this association's data ready; details only when one is not. */
 export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
   const loader = useCallback(
     (signal: AbortSignal) =>
@@ -65,7 +45,7 @@ export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
     [tenantId],
   );
   const storage = useAsyncResource(loader);
-  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const ensure = useSubmitAction((signal) =>
     apiRequest<TenantStorage>(path(tenantId, '/ensure'), {
       method: 'POST',
@@ -79,89 +59,48 @@ export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
     setNotice(null);
     const outcome = await ensure.run();
     if (outcome.status === 'success') {
-      setNotice(
-        outcome.value.ready
-          ? { tone: 'success', text: 'Lưu trữ của hiệp hội đã sẵn sàng ở mọi dịch vụ.' }
-          : {
-              tone: 'danger',
-              text: 'Vẫn còn dịch vụ chưa sẵn sàng. Xem trạng thái bên dưới rồi thử lại sau.',
-            },
-      );
+      if (!outcome.value.ready) setNotice('Vẫn còn dịch vụ chưa sẵn sàng. Vui lòng thử lại sau.');
       storage.reload();
     } else if (outcome.status === 'error') {
-      setNotice({ tone: 'danger', text: platformErrorMessage(outcome.error) });
+      setNotice(platformErrorMessage(outcome.error));
     }
   }
 
-  if (storage.status === 'loading' && !storage.data) return <LoadingBlock rows={2} />;
-  if (!storage.data)
-    return storage.error ? (
+  if (storage.error && !storage.data)
+    return (
       <ErrorBlock
         error={storage.error}
         message={platformErrorMessage(storage.error)}
         onRetry={storage.reload}
       />
-    ) : (
-      <LoadingBlock rows={2} />
     );
-  const data = storage.data;
-  const needsRetry = data.services.some((s) =>
-    ['FAILED', 'MISSING', 'PROVISIONING', 'UNREACHABLE'].includes(s.status),
-  );
+  if (!storage.data) return <LoadingBlock rows={1} />;
+  const pending = storage.data.services.filter((service) => !DONE.has(service.status));
 
   return (
-    <Panel
-      title="Lưu trữ dữ liệu của hiệp hội"
-      description="Mỗi dịch vụ giữ dữ liệu của hiệp hội trong schema riêng. Hiệp hội chỉ được kích hoạt khi mọi dịch vụ đã sẵn sàng."
-      flush
-    >
-      <DataTable<StorageService>
-        caption="Trạng thái lưu trữ theo dịch vụ"
-        rows={data.services}
-        rowKey={(row) => row.service}
-        columns={[
-          {
-            header: 'Dịch vụ',
-            cell: (row) => (
-              <span className="font-medium text-fg">
-                {SERVICE_NAMES[row.service] ?? row.service}
-              </span>
-            ),
-          },
-          {
-            header: 'Trạng thái',
-            cell: (row) => (
-              <div className="flex flex-col gap-1">
-                <StatusBadge {...(STATUS[row.status] ?? { label: row.status, tone: 'neutral' })} />
-                {row.failureCode ? (
-                  <span className="text-xs text-fg-secondary">{row.failureCode}</span>
-                ) : null}
-              </div>
-            ),
-          },
-          { header: 'Phiên bản schema', hideOnMobile: true, cell: (row) => versionLabel(row) },
-          {
-            header: 'Cập nhật',
-            hideOnMobile: true,
-            cell: (row) => (row.updatedAt ? formatDateTime(row.updatedAt) : '—'),
-          },
-        ]}
-      />
-      <div className="flex flex-col gap-3 border-t border-border px-4 py-3">
-        {data.services.length === 0 ? (
-          <p className="text-sm text-fg-secondary">
-            Hệ thống đang dùng lưu trữ chung cho mọi hiệp hội.
-          </p>
-        ) : null}
-        {needsRetry ? (
-          <div className="flex flex-wrap gap-3">
-            <Button variant="outline" loading={ensure.pending} onClick={() => void retry()}>
-              Thử khởi tạo lại
-            </Button>
-          </div>
-        ) : null}
-        {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
-      </div>
+    <Panel title="Lưu trữ dữ liệu">
+      {pending.length === 0 ? (
+        <p className="text-body text-fg-secondary">Dữ liệu của hiệp hội đã sẵn sàng.</p>
+      ) : (
+        <div className="space-y-3">
+          <ul className="space-y-2">
+            {pending.map((service) => (
+              <li key={service.service} className="flex flex-wrap items-center gap-3 text-body">
+                <span className="font-medium text-fg">
+                  {SERVICE_NAMES[service.service] ?? service.service}
+                </span>
+                <StatusBadge
+                  {...(STATUS[service.status] ?? { label: service.status, tone: 'neutral' })}
+                />
+              </li>
+            ))}
+          </ul>
+          <Button variant="outline" loading={ensure.pending} onClick={() => void retry()}>
+            Thử khởi tạo lại
+          </Button>
+          {notice ? <Alert tone="danger">{notice}</Alert> : null}
+        </div>
+      )}
     </Panel>
   );
 }

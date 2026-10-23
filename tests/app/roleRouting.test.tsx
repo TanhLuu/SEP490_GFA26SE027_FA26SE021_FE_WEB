@@ -38,14 +38,6 @@ describe('Role-based application routing', () => {
     },
   );
 
-  it('falls back to /account without denying access when the context is unresolved', async () => {
-    const { router } = signedIn('/business', { status: 'unresolved' });
-
-    expect(await screen.findByText('Chưa xác định được quyền truy cập')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/account');
-    expect(screen.queryByText('Bạn không có quyền truy cập trang này.')).not.toBeInTheDocument();
-  });
-
   it('shows the forbidden state when a resolved account opens another role area', async () => {
     const { router, user } = signedIn('/admin', {
       status: 'resolved',

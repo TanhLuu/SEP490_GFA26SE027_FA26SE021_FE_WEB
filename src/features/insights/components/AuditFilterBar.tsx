@@ -126,8 +126,7 @@ export function AuditFilterBar({
         <div className="flex items-center gap-1.5" role="group" aria-label="Khoảng ngày">
           {presets.map(({ days, label }) => {
             const range = defaultPeriodDays(days);
-            const active =
-              !showCustomDate && draft.from === range.from && draft.to === range.to;
+            const active = !showCustomDate && draft.from === range.from && draft.to === range.to;
             return (
               <button
                 key={days}
@@ -252,8 +251,11 @@ export function AuditFilterBar({
           className="flex flex-wrap items-end gap-2.5 rounded-xl border border-primary/20 bg-primary-subtle/15 p-2.5 text-xs transition-all"
         >
           <div className="flex flex-col gap-1">
-            <label htmlFor="audit-filter-from" className="text-[11px] font-medium text-fg-secondary">
-              Từ ngày (UTC)
+            <label
+              htmlFor="audit-filter-from"
+              className="text-[11px] font-medium text-fg-secondary"
+            >
+              Từ ngày (giờ Việt Nam)
             </label>
             <input
               id="audit-filter-from"
@@ -268,7 +270,7 @@ export function AuditFilterBar({
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="audit-filter-to" className="text-[11px] font-medium text-fg-secondary">
-              Đến ngày (UTC)
+              Đến ngày (giờ Việt Nam)
             </label>
             <input
               id="audit-filter-to"
@@ -313,7 +315,9 @@ export function AuditFilterBar({
 
           {/* Date Chip */}
           <span className="inline-flex items-center gap-1 rounded-md bg-subtle border border-border/60 px-2 py-0.5 text-[11px] text-fg-secondary font-medium">
-            <span>📅 {formatDateDisplay(draft.from)} – {formatDateDisplay(draft.to)}</span>
+            <span>
+              📅 {formatDateDisplay(draft.from)} – {formatDateDisplay(draft.to)}
+            </span>
           </span>
 
           {/* Category Chip */}
@@ -334,7 +338,9 @@ export function AuditFilterBar({
           {/* Result Chip */}
           {draft.result && (
             <span className="inline-flex items-center gap-1 rounded-md bg-subtle border border-border/60 px-2 py-0.5 text-[11px] text-fg-secondary font-medium">
-              <span className={`h-1.5 w-1.5 rounded-full ${RESULT_DOTS[draft.result] ?? 'bg-fg-muted'}`} />
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${RESULT_DOTS[draft.result] ?? 'bg-fg-muted'}`}
+              />
               <span>{RESULT_LABELS[draft.result] ?? draft.result}</span>
               <button
                 type="button"
@@ -373,7 +379,11 @@ export function AuditFilterBar({
               </span>
             ) : (
               <span>
-                Tổng số <strong className="text-fg font-semibold">{totalCount.toLocaleString('vi-VN')}</strong> sự kiện
+                Tổng số{' '}
+                <strong className="text-fg font-semibold">
+                  {totalCount.toLocaleString('vi-VN')}
+                </strong>{' '}
+                sự kiện
               </span>
             )}
           </div>

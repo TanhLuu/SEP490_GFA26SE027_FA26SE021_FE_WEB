@@ -9,10 +9,3 @@ export const insightsPaths = {
   engagement: '/association/insights/engagement',
   audit: '/association/insights/audit',
 } as const;
-
-/** SUPER_ADMIN platform reporting (`/admin/insights/*`). */
-export const adminInsightsPaths = {
-  home: '/admin/insights',
-  audit: '/admin/insights/audit',
-  engagement: '/admin/insights/engagement',
-} as const;

@@ -119,9 +119,9 @@ export function HealthTrendChart({
         })}
       </svg>
       <div className="flex justify-between text-caption text-fg-muted">
-        <span>{points.length ? formatDateTime(points[0].at) : ''}</span>
+        <span>{formatDateTime(points[0]?.at)}</span>
         <span className="text-danger">{thresholdLabel}</span>
-        <span>{points.length ? formatDateTime(points[points.length - 1].at) : ''}</span>
+        <span>{formatDateTime(points[points.length - 1]?.at)}</span>
       </div>
     </figure>
   );

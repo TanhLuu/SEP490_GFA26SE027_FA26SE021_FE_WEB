@@ -32,7 +32,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     category: 'Gói & tài chính',
     items: [
       { to: platformPaths.plans, label: 'Gói nền tảng' },
-      { to: '/admin/membership-benefits', label: 'Quyền lợi gói hội viên' },
     ],
   },
   {
@@ -81,6 +80,8 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     category: 'Quản trị & thiết lập',
     items: [
       { to: '/admin/ai/providers', label: 'Nhà cung cấp và mô hình' },
+      { to: '/admin/ai/policy', label: 'Chính sách AI' },
+      { to: '/admin/insights/engagement', label: 'Điểm hoạt động' },
       { to: '/admin/ai/statistics', label: 'Thống kê sử dụng AI' },
     ],
   },
@@ -89,7 +90,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'compass',
     category: 'Giám sát',
     items: [
-      { to: '/admin/insights', label: 'Thống kê nền tảng', end: true },
       { to: '/admin/insights/audit', label: 'Nhật ký hoạt động' },
       { to: '/admin/system-health', label: 'Sức khỏe hệ thống' },
     ],

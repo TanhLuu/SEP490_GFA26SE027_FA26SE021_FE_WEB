@@ -1,3 +1,4 @@
+import { AnalysisAllowance } from '../components/AnalysisAllowance';
 import { useAuth } from '@/core/auth';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useCallback, useState } from 'react';
@@ -95,6 +96,7 @@ export function EngagementPage() {
           { label: 'Điểm hoạt động' },
         ]}
       />
+      <AnalysisAllowance tenantId={tenantId} />
       <details className="rounded-md border border-border bg-surface p-4 text-body">
         <summary className="cursor-pointer font-medium text-primary">
           Cách đọc điểm hoạt động

@@ -84,13 +84,6 @@ const superAdminRoutes: RouteObject[] = [
   ...companyAdminRoutes,
   ...networkingAdminRoutes,
   {
-    path: 'membership-benefits',
-    lazy: async () => ({
-      Component: (await import('@/features/membership/pages/BenefitDefinitionsPage'))
-        .BenefitDefinitionsPage,
-    }),
-  },
-  {
     element: <GovernanceLayout />,
     children: [
       ...accountAdministrationRoutes,

@@ -9,7 +9,6 @@ export const REPORT_CODES = [
   'TRADE_PROMOTION',
   'PAYMENT',
   'ENGAGEMENT',
-  'PLATFORM',
 ] as const;
 export type ReportCode = (typeof REPORT_CODES)[number];
 
@@ -63,19 +62,6 @@ export interface MetricRow {
 
 export type ReportAvailability = 'OBSERVED_DATA' | 'NOT_AVAILABLE' | 'LATEST_AI_PROJECTION';
 
-export interface TenantReportBreakdown {
-  tenantId: string;
-  metrics: MetricRow[];
-}
-export interface MetricTrendPoint {
-  code: string;
-  semantics: string;
-  start: string;
-  end: string;
-  value: number;
-  capturedAt: string;
-  sourceTenantCount: number;
-}
 export interface ReportResult {
   code: string;
   tenantId: string | null;
@@ -83,11 +69,6 @@ export interface ReportResult {
   current: MetricRow[];
   previous: MetricRow[];
   availability: ReportAvailability;
-  aggregationScope?: string | null;
-  sourceTenantCount?: number | null;
-  /** Admin-only details; no missing days/metrics are filled with zero. */
-  tenantBreakdown?: TenantReportBreakdown[] | null;
-  trend?: MetricTrendPoint[] | null;
 }
 
 /** AuditFilter (POST body) and the GET query fields of the same names (PascalCase as published). */
@@ -256,7 +237,7 @@ export interface ExportStatus {
   checksum: string | null;
 }
 
-/** `{ type: 'tenant', tenantId }` uses `/api/insights/tenants/{id}`; `admin` uses `/api/admin/insights`. */
+/** `{ type: 'tenant', tenantId }` uses `/api/insights/tenants/{id}`; `admin` (audit and engagement settings) uses `/api/admin/insights`. */
 export type InsightsScope = { type: 'tenant'; tenantId: string } | { type: 'admin' };
 
 export const INSIGHTS_PERMISSIONS = {

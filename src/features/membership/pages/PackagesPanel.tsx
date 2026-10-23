@@ -5,7 +5,7 @@ import { rows, text, type Row } from '@/shared/types/records';
 import { Button, ConfirmDialog, EmptyBlock, Icon, Pagination, TextField } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { associationPath } from '../model/membershipContracts';
-import { benefitApi, type BenefitDefinition } from '../model/benefitContracts';
+import { allowanceApi, type AllowanceField } from '../model/allowanceContracts';
 import { MembershipPackageCard } from '../components/MembershipPackageCard';
 import { MembershipPackageEditorDialog } from '../components/MembershipPackageEditorDialog';
 
@@ -26,9 +26,7 @@ export function PackagesPanel() {
   const resource = useResource<Row>(tenantId ? base : null, { page, pageSize: 20 });
   const items = rows(resource.data?.items ?? []);
 
-  const definitions = useResource<BenefitDefinition[]>(
-    benefitApi + '/membership-benefit-definitions',
-  );
+  const fields = useResource<AllowanceField[]>(allowanceApi + '/membership-allowance-fields');
 
   async function handleSave(fields: Row) {
     const id = editing ? text(editing, 'packageId') : null;
@@ -217,7 +215,7 @@ export function PackagesPanel() {
 
       {/* FEEDBACK STATE */}
       {editing === undefined ? <ResourceFeedback {...resource} /> : null}
-      <ResourceFeedback {...definitions} />
+      <ResourceFeedback {...fields} />
 
       {/* EMPTY STATES */}
       {items.length === 0 && !resource.loading ? (
@@ -259,7 +257,7 @@ export function PackagesPanel() {
             <MembershipPackageCard
               key={text(pkg, 'packageId')}
               pkg={pkg}
-              definitions={definitions.data ?? []}
+              fields={fields.data ?? []}
               writable={resource.writable}
               onEdit={(target) => setEditing(target)}
               onToggleStatus={(target, active) => setConfirmToggle({ pkg: target, active })}
@@ -284,9 +282,10 @@ export function PackagesPanel() {
       {/* CREATE / EDIT DIALOG */}
       {editing !== undefined ? (
         <MembershipPackageEditorDialog
+          tenantId={tenantId ?? ''}
           open
           editing={editing}
-          definitions={definitions.data ?? []}
+          fields={fields.data ?? []}
           busy={resource.busy}
           feedback={<ResourceFeedback {...resource} />}
           onClose={() => setEditing(undefined)}

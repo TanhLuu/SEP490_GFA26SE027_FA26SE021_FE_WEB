@@ -78,7 +78,7 @@ function CompanySummary({ company, industries }: { company: Row; industries: Row
         fields={factFields}
         renderValue={(key) =>
           key === 'foundedDate'
-            ? new Date(text(company, key)).toLocaleDateString('vi-VN')
+            ? new Date(text(company, key)).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
             : text(company, key) || 'Chưa có'
         }
       />

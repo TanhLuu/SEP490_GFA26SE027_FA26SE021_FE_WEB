@@ -7,10 +7,9 @@ import { aiApi, aiError, type AiConnectionResult } from '../model/contracts';
 const connectionMessages: Record<string, string> = {
   AI_CONNECTION_OK: 'Kết nối thành công',
   AI_CONNECTION_FAILED: 'Không thể kết nối nhà cung cấp. Kiểm tra địa chỉ API.',
-  AI_CONNECTION_AUTH_REJECTED: 'Nhà cung cấp từ chối khóa truy cập.',
   AI_CONNECTION_MODELS_UNSUPPORTED: 'Nhà cung cấp không hỗ trợ kiểm tra danh sách mô hình.',
   AI_CONNECTION_RATE_LIMITED: 'Nhà cung cấp đang giới hạn yêu cầu. Hãy thử lại sau.',
-  AI_CONNECTION_INVALID_RESPONSE: 'Nhà cung cấp trả dữ liệu không đúng giao thức.',
+  AI_CONNECTION_INVALID_RESPONSE: 'Máy chủ AI trả dữ liệu không đúng định dạng.',
   AI_CONNECTION_MODEL_NOT_FOUND: 'Không tìm thấy mô hình tại nhà cung cấp.',
   AI_CONNECTION_MODEL_KIND_UNSUPPORTED: 'Mô hình không hỗ trợ chức năng đã chọn.',
   AI_CONNECTION_TIMEOUT: 'Kết nối quá thời gian chờ. Hãy thử lại.',

@@ -1,13 +1,13 @@
-import { useState } from 'react';
 import { Button, StatusBadge, Icon } from '@/shared/ui';
 import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
 import { text, type Row } from '@/shared/types/records';
 import { describeDiscount, type PackagePromotionOffer } from '../model/promotionContracts';
-import type { BenefitDefinition, BenefitLimit } from '../model/benefitContracts';
+import type { AllowanceField } from '../model/allowanceContracts';
+import { PackageAllowancePreview } from './MembershipAllowanceUsage';
 
 export interface MembershipPackageCardProps {
   pkg: Row;
-  definitions: BenefitDefinition[];
+  fields: AllowanceField[];
   writable: boolean;
   onEdit: (pkg: Row) => void;
   onToggleStatus: (pkg: Row, active: boolean) => void;
@@ -15,13 +15,11 @@ export interface MembershipPackageCardProps {
 
 export function MembershipPackageCard({
   pkg,
-  definitions,
+  fields,
   writable,
   onEdit,
   onToggleStatus,
 }: MembershipPackageCardProps) {
-  const [showAllBenefits, setShowAllBenefits] = useState(false);
-
   const active = pkg.status === 'ACTIVE';
   const name = text(pkg, 'name');
   const code = text(pkg, 'code');
@@ -33,12 +31,6 @@ export function MembershipPackageCard({
   const promo = pkg.promotion as PackagePromotionOffer | null | undefined;
   const promoDiscount = promo ? (promo.newPurchaseDiscount ?? promo.renewalDiscount ?? null) : null;
   const promoPrice = promoDiscount && price > promoDiscount ? price - promoDiscount : null;
-
-  const limits = (pkg.benefitLimits ?? []) as BenefitLimit[];
-  const includedBenefits = definitions.filter((def) => {
-    const lim = limits.find((l) => l.benefitCode === def.code);
-    return lim ? lim.included : def.defaultWhenUnset === 'UNLIMITED';
-  });
 
   return (
     <div
@@ -133,69 +125,9 @@ export function MembershipPackageCard({
           ) : null}
         </div>
 
-        {/* BENEFITS LIST */}
-        <div className="mt-6">
-          <div className="flex items-center justify-between text-caption font-semibold text-fg-secondary uppercase tracking-wider">
-            <span>
-              Quyền lợi ({includedBenefits.length}/{definitions.length})
-            </span>
-            {definitions.length > 3 ? (
-              <button
-                type="button"
-                onClick={() => setShowAllBenefits(!showAllBenefits)}
-                className="text-xs font-normal text-primary hover:underline lowercase"
-              >
-                {showAllBenefits ? 'Thu gọn' : 'Xem tất cả'}
-              </button>
-            ) : null}
-          </div>
-
-          <ul className="mt-3 space-y-2.5">
-            {(showAllBenefits ? definitions : definitions.slice(0, 4)).map((def) => {
-              const lim = limits.find((l) => l.benefitCode === def.code);
-              const included = lim ? lim.included : def.defaultWhenUnset === 'UNLIMITED';
-              const limitVal = lim ? lim.limitValue : null;
-
-              if (included) {
-                return (
-                  <li key={def.code} className="flex items-start justify-between gap-2 text-body">
-                    <div className="flex items-start gap-2">
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-success/20 text-success">
-                        <Icon name="check" className="h-3 w-3" />
-                      </span>
-                      <span className="font-medium text-fg">{def.name}</span>
-                    </div>
-
-                    <span className="shrink-0 text-xs font-semibold rounded px-2 py-0.5 bg-primary/10 text-primary">
-                      {limitVal === null ? 'Không giới hạn' : `${limitVal} ${def.unit}`}
-                    </span>
-                  </li>
-                );
-              }
-
-              // Excluded benefit (dimmed view)
-              return (
-                <li
-                  key={def.code}
-                  className="flex items-center justify-between gap-2 text-body text-fg-muted opacity-60"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-subtle text-fg-muted">
-                      —
-                    </span>
-                    <span className="line-through">{def.name}</span>
-                  </div>
-                  <span className="text-caption">Không có</span>
-                </li>
-              );
-            })}
-          </ul>
-
-          {!showAllBenefits && definitions.length > 4 ? (
-            <p className="mt-2 text-caption text-fg-muted italic">
-              + {definitions.length - 4} quyền lợi khác trong gói...
-            </p>
-          ) : null}
+        <div className="mt-6 space-y-3">
+          <h3 className="text-caption font-semibold text-fg-secondary">Hạn mức sử dụng</h3>
+          <PackageAllowancePreview pkg={pkg} fields={fields} />
         </div>
       </div>
 

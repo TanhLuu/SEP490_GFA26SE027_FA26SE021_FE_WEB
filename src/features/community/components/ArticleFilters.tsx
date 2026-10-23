@@ -21,8 +21,8 @@ export function ArticleFilters({
         onApply({
           search: search.trim() || undefined,
           categoryId: category || undefined,
-          publishedFrom: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
-          publishedTo: to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
+          publishedFrom: from ? new Date(`${from}T00:00:00+07:00`).toISOString() : undefined,
+          publishedTo: to ? new Date(`${to}T23:59:59.999+07:00`).toISOString() : undefined,
         });
       }}
     >

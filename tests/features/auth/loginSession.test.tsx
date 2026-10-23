@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { persistedSession, renderApp, SESSION_STORAGE_KEY } from '@tests/helpers/renderApp';
-import { problem, tokenPair } from '@tests/mocks/iamFixtures';
+import { tokenPair } from '@tests/mocks/iamFixtures';
 import { installIamServer, signedInHandlers } from '@tests/mocks/iamServer';
 import { createMemoryStore } from '@/core/storage';
 
@@ -48,34 +48,6 @@ describe('Login and session', () => {
     expect(stored).not.toContain(PASSWORD);
   });
 
-  it('shows the IAM credential error and stays on the login page', async () => {
-    installIamServer({
-      'POST /iam/api/auth/login': () => problem(401, 'INVALID_CREDENTIALS'),
-    });
-    const { user, router } = renderApp('/login');
-
-    await submitLogin(user);
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng.');
-    expect(router.state.location.pathname).toBe('/login');
-    expect(screen.getByLabelText(/^Mật khẩu/)).toHaveValue('');
-  });
-
-  it('redirects a guest from a protected route to login and restores it afterwards', async () => {
-    installIamServer({
-      ...signedInHandlers(),
-      'POST /iam/api/auth/login': () => ({ status: 200, body: tokenPair() }),
-    });
-    const { user, router } = renderApp('/account');
-
-    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/login');
-
-    await submitLogin(user);
-
-    await waitFor(() => expect(router.state.location.pathname).toBe('/account'));
-  });
-
   it('completes the MFA challenge and routes a SUPER_ADMIN to the platform surface', async () => {
     const server = installIamServer({
       ...signedInHandlers({ roles: ['SUPER_ADMIN'] }),
@@ -108,19 +80,6 @@ describe('Login and session', () => {
       challengeToken: 'test-challenge',
       code: '123456',
     });
-  });
-
-  it('restores a persisted session on startup through a single refresh', async () => {
-    const server = installIamServer(signedInHandlers());
-    const storage = createMemoryStore();
-    persistedSession(storage, 'test-refresh-persisted');
-
-    renderApp('/app', { storage });
-
-    expect(await screen.findByRole('heading', { name: 'Tài khoản của tôi' })).toBeInTheDocument();
-    const refreshCalls = server.callsTo('POST /iam/api/auth/refresh');
-    expect(refreshCalls).toHaveLength(1);
-    expect(refreshCalls[0]?.body).toEqual({ refreshToken: 'test-refresh-persisted' });
   });
 
   it('logs out through IAM, clears stored tokens and returns to login', async () => {

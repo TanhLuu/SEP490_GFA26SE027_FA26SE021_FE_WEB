@@ -13,7 +13,6 @@ import type {
   SignalDefinitionInput,
 } from '../model/contracts';
 import { insightsErrorMessage } from '../model/insightsModel';
-import { adminInsightsPaths } from '../insightsPaths';
 
 const ADMIN: InsightsScope = { type: 'admin' };
 const describe = (error: unknown) => insightsErrorMessage(error);
@@ -38,10 +37,7 @@ export function AdminEngagementPage() {
           <PageHeader
             title="Cấu hình điểm hoạt động"
             description="Năm tiêu chí hoạt động và chính sách mặc định. Tình trạng gia hạn được theo dõi riêng."
-            breadcrumbs={[
-              { label: 'Thống kê nền tảng', to: adminInsightsPaths.home },
-              { label: 'Cấu hình điểm hoạt động' },
-            ]}
+            breadcrumbs={[{ label: 'Cấu hình điểm hoạt động' }]}
           />
         </>
       }

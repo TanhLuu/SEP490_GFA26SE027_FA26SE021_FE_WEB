@@ -1,5 +1,5 @@
 import { useTenantPermission } from '../model/useTenantPermission';
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback } from 'react';
 import { useAuth } from '@/core/auth';
 import { membershipQuotaApi } from '@/features/membership/api/quotaApi';
 import { eventApi } from '@/features/event/api/eventApi';
@@ -10,18 +10,8 @@ import {
   type TenantUsage,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  Alert,
-  Button,
-  DataTable,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-  SelectField,
-  TextField,
-} from '@/shared/ui';
+import { Alert, Button, DataTable, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate } from '@/shared/utils/formatMoney';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 
 const number = (value: number) => value.toLocaleString('vi-VN');
@@ -57,133 +47,44 @@ function Quotas({ tenantId }: { tenantId: string }) {
 }
 
 function Usage({ tenantId }: { tenantId: string }) {
-  const canReadQuotas = useTenantPermission('TENANT_QUOTA_READ');
-  const loadQuotas = useCallback(
-    (signal: AbortSignal) =>
-      canReadQuotas ? platformApi.quotasForTenant(tenantId, signal) : Promise.resolve(null),
-    [tenantId, canReadQuotas],
-  );
-  const quotas = useAsyncResource(loadQuotas);
-  const [draft, setDraft] = useState({ quotaId: '', start: '', end: '' });
-  const [query, setQuery] = useState<{
-    quotaId?: string;
-    periodStart?: string;
-    periodEnd?: string;
-  }>({});
-  const [error, setError] = useState('');
-  function filter(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (draft.start && draft.end && Date.parse(draft.end) <= Date.parse(draft.start)) {
-      setError('Thời điểm kết thúc phải sau thời điểm bắt đầu.');
-      return;
-    }
-    setError('');
-    setQuery({
-      quotaId: draft.quotaId || undefined,
-      periodStart: draft.start ? new Date(draft.start).toISOString() : undefined,
-      periodEnd: draft.end ? new Date(draft.end).toISOString() : undefined,
-    });
-  }
   const loader = useCallback(
-    (signal: AbortSignal) => platformApi.usage(tenantId, query, signal),
-    [tenantId, query],
+    (signal: AbortSignal) => platformApi.usage(tenantId, {}, signal),
+    [tenantId],
   );
   const usage = useAsyncResource(loader);
-  const result =
-    usage.status === 'error' ? (
-      <WorkspaceError error={usage.error} onRetry={usage.reload} />
-    ) : !usage.data ? (
-      <LoadingBlock rows={2} />
-    ) : usage.data.length === 0 ? (
-      <p className="text-body text-fg-secondary">
-        Chưa có số liệu sử dụng nào được ghi nhận cho hiệp hội.
+  if (usage.status === 'error')
+    return <WorkspaceError error={usage.error} onRetry={usage.reload} />;
+  if (!usage.data) return <LoadingBlock rows={2} />;
+  return (
+    <div className="space-y-4">
+      <p className="text-caption text-fg-secondary">
+        Số liệu hiện tại từ dịch vụ quản lý hội viên và AI. Lượt AI tính theo tháng dương lịch, giờ
+        Việt Nam.
       </p>
-    ) : (
       <DataTable<TenantUsage>
-        caption="Số liệu sử dụng"
+        caption="Mức sử dụng hiện tại"
         rows={usage.data}
-        rowKey={(row) => row.usageSnapshotId}
+        rowKey={(row) => row.quota.quotaId}
         columns={[
+          { header: 'Hạn mức', cell: (row) => row.quota.name },
           {
-            header: 'Hạn mức',
-            cell: (row) => <span className="font-medium">{row.quota.name}</span>,
-          },
-          {
-            header: 'Đã dùng',
-            align: 'right',
+            header: 'Đã dùng / tổng',
             cell: (row) =>
-              `${number(row.usageValue)}${row.effectiveLimit !== null ? ` / ${number(row.effectiveLimit)}` : ''} ${row.quota.unit}`,
+              `${number(row.usageValue)} / ${row.effectiveLimit === null ? 'Chưa cấu hình' : number(row.effectiveLimit)} ${row.quota.unit}`,
           },
           {
-            header: 'Tỷ lệ',
-            align: 'right',
+            header: 'Còn lại',
             cell: (row) =>
-              row.percentageUsed !== null ? `${row.percentageUsed.toLocaleString('vi-VN')}%` : '—',
+              row.effectiveLimit === null
+                ? 'Chưa cấu hình'
+                : number(Math.max(0, row.effectiveLimit - row.usageValue)),
           },
-          {
-            header: 'Kỳ đo',
-            hideOnMobile: true,
-            cell: (row) => `${formatDate(row.periodStart)} – ${formatDate(row.periodEnd)}`,
-          },
-          {
-            header: 'Ghi nhận lúc',
-            hideOnMobile: true,
-            cell: (row) => formatDateTime(row.capturedAt),
-          },
+          { header: 'Cập nhật', cell: (row) => formatDateTime(row.capturedAt) },
         ]}
       />
-    );
-  return (
-    <div className="flex flex-col gap-5">
-      <form onSubmit={filter} className="flex flex-col gap-4">
-        <div className="grid gap-4 md:grid-cols-3">
-          {canReadQuotas ? (
-            <SelectField
-              label="Hạn mức"
-              name="quotaId"
-              placeholder="Tất cả hạn mức"
-              value={draft.quotaId}
-              options={(quotas.data?.quotas ?? []).map((q) => ({
-                value: q.quotaId,
-                label: q.name,
-              }))}
-              onChange={(e) => setDraft({ ...draft, quotaId: e.target.value })}
-            />
-          ) : null}
-          <TextField
-            type="datetime-local"
-            label="Từ thời điểm"
-            name="periodStart"
-            value={draft.start}
-            onChange={(e) => setDraft({ ...draft, start: e.target.value })}
-          />
-          <TextField
-            type="datetime-local"
-            label="Đến thời điểm"
-            name="periodEnd"
-            value={draft.end}
-            onChange={(e) => setDraft({ ...draft, end: e.target.value })}
-          />
-        </div>
-        {error ? <Alert tone="danger">{error}</Alert> : null}
-        {quotas.status === 'error' ? (
-          <WorkspaceError error={quotas.error} onRetry={quotas.reload} />
-        ) : null}
-        <div className="flex gap-3">
-          <Button type="submit">Lọc mức sử dụng</Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setDraft({ quotaId: '', start: '', end: '' });
-              setQuery({});
-              setError('');
-            }}
-          >
-            Xóa bộ lọc
-          </Button>
-        </div>
-      </form>
-      {result}
+      <Button variant="outline" onClick={usage.reload}>
+        Tải số liệu mới
+      </Button>
     </div>
   );
 }
@@ -224,7 +125,7 @@ function CurrentEventUsage({ tenantId }: { tenantId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-body">
-        Sự kiện tháng UTC: {number(d.usageValue)} /{' '}
+        Sự kiện tháng theo giờ Việt Nam: {number(d.usageValue)} /{' '}
         {d.limitValue === null ? 'Chưa cấu hình giới hạn' : number(d.limitValue)}
       </p>
       <p className="text-caption text-fg-secondary">

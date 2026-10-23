@@ -1,3 +1,5 @@
+import { toLocalInput, fromLocalInput } from '@/features/community/model/dateTime';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ManagementFormSection } from '@/shared/ui/ManagementWorkspace';
 import { isSupportedPaymentAmount } from '@/features/payment/model/paymentAttempt';
 import { useCallback, useMemo, useState } from 'react';
@@ -23,8 +25,7 @@ import type {
 
 function localDate(iso: string | null | undefined) {
   if (!iso) return '';
-  const date = new Date(iso);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  return toLocalInput(iso);
 }
 
 export function PlanEditorDialog({
@@ -67,6 +68,16 @@ export function PlanEditorDialog({
   const providers = useAsyncResource(aiApi.providers);
   const models = useAsyncResource(aiApi.models);
   const [aiModels, setAiModels] = useState(baseline?.aiModels ?? []);
+  const needsModels = catalog.features.some((feature) => {
+    const limits = catalog.quotas.filter(
+      (quota) => quota.featureCode === feature.code && quota.required,
+    );
+    return (
+      feature.requiresAiModels &&
+      form.features[feature.code] &&
+      (!limits.length || limits.some((quota) => Number(form.limits[quota.code]) > 0))
+    );
+  });
   const [modelToAdd, setModelToAdd] = useState('');
   const available = useMemo(
     () =>
@@ -102,12 +113,20 @@ export function PlanEditorDialog({
       next.name = 'Nhập tên gói, tối đa 150 ký tự.';
     if (!form.price.trim() || !isSupportedPaymentAmount(price))
       next.price = 'Giá phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
-    const from = form.from ? new Date(form.from).toISOString() : null;
-    const to = form.to ? new Date(form.to).toISOString() : null;
+    const from = fromLocalInput(form.from);
+    const to = fromLocalInput(form.to);
     if (to && Date.parse(to) <= (from ? Date.parse(from) : Date.now()))
       next.to = 'Ngày kết thúc phải sau ngày áp dụng.';
     if (from && baseline && Date.parse(from) <= Date.parse(baseline.effectiveFrom))
       next.from = 'Ngày áp dụng mới phải sau ngày áp dụng cấu hình hiện tại.';
+    for (const quota of catalog.quotas) {
+      if (
+        quota.required &&
+        form.features[quota.featureCode ?? ''] &&
+        !form.limits[quota.code]?.trim()
+      )
+        next[quota.code] = 'Vui lòng nhập số lượt, có thể nhập 0 để tắt.';
+    }
     const features = catalog.features
       .filter((f) => f.isCore || form.features[f.code])
       .map((f) => ({
@@ -116,12 +135,10 @@ export function PlanEditorDialog({
           .filter((q) => q.featureCode === f.code && form.limits[q.code]?.trim())
           .map((q) => {
             const limit = Number(form.limits[q.code]);
-            if (
-              !Number.isSafeInteger(limit) ||
-              limit < 0 ||
-              (q.code === 'AI_OUTPUT_TOKENS' && limit > 2147483647)
-            )
-              next[q.code] = 'Nhập số nguyên không âm hoặc để trống.';
+            if (!Number.isSafeInteger(limit) || limit < 0)
+              next[q.code] = q.required
+                ? 'Nhập số nguyên không âm.'
+                : 'Nhập số nguyên không âm hoặc để trống.';
             return { code: q.code, limitValue: limit };
           }),
       }));
@@ -149,7 +166,7 @@ export function PlanEditorDialog({
       features.flatMap((f) => f.quotas).length === baseline.quotas.length,
     );
     if (
-      form.features.AI_ACCESS &&
+      needsModels &&
       !unchangedLegacy &&
       !aiModels.some((entry) =>
         available.some(
@@ -161,6 +178,22 @@ export function PlanEditorDialog({
       )
     )
       next.aiModels = 'Chọn ít nhất một model CHAT cho gói có AI.';
+    if (
+      form.features.B2B_NETWORKING &&
+      !unchangedLegacy &&
+      !aiModels.some((entry) =>
+        available.some(
+          (model) =>
+            model.code === entry.modelCode &&
+            model.modelKind === 'EMBEDDING' &&
+            providers.data?.some(
+              (provider) =>
+                provider.id === model.providerId && provider.code === entry.providerCode,
+            ),
+        ),
+      )
+    )
+      next.aiModels = 'Gói có kết nối B2B cần model CHAT và EMBEDDING.';
     const unchangedPackage = Boolean(
       baseline &&
       price === baseline.priceAmount &&
@@ -183,7 +216,7 @@ export function PlanEditorDialog({
       features.flatMap((f) => f.quotas).length === baseline.quotas.length,
     );
     if (
-      form.features.AI_ACCESS &&
+      needsModels &&
       !unchangedPackage &&
       aiModels.some(
         (entry) =>
@@ -207,11 +240,11 @@ export function PlanEditorDialog({
         effectiveFrom: from,
         effectiveTo: to,
         features,
-        aiModels: unchangedLegacy ? null : form.features.AI_ACCESS ? aiModels : [],
+        aiModels: unchangedLegacy ? null : needsModels ? aiModels : [],
         expectedPlanVersionId: baseline?.planVersionId ?? null,
       },
     });
-  }, [form, baseline, aiModels, plan, catalog, available, providers.data, onSave]);
+  }, [form, baseline, aiModels, plan, catalog, available, providers.data, onSave, needsModels]);
 
   return (
     <ConfirmDialog
@@ -283,7 +316,7 @@ export function PlanEditorDialog({
           value={form.from}
           hint={
             baseline
-              ? `Cấu hình hiện tại bắt đầu ${new Date(baseline.effectiveFrom).toLocaleString('vi-VN')}. Để trống: thay đổi áp dụng khi lưu; chỉ sửa tên/trạng thái sẽ giữ ngày cũ.`
+              ? `Cấu hình hiện tại bắt đầu ${formatDateTime(baseline.effectiveFrom)}. Để trống: thay đổi áp dụng khi lưu; chỉ sửa tên/trạng thái sẽ giữ ngày cũ.`
               : 'Để trống: bắt đầu nhận đăng ký khi lưu.'
           }
           onChange={(e) => setForm((prev) => ({ ...prev, from: e.target.value }))}
@@ -330,14 +363,22 @@ export function PlanEditorDialog({
               ? catalog.quotas
                   .filter((q) => q.featureCode === feature.code)
                   .map((quota) => (
-                    <div key={quota.code} className="mt-3">
+                    <div key={quota.code} className="mt-3 rounded-lg border border-border p-3">
+                      {quota.groupTitle ? (
+                        <h4 className="mb-2 font-semibold">{quota.groupTitle}</h4>
+                      ) : null}
                       <TextField
-                        label={quota.name}
+                        label={quota.inputLabel ?? quota.name}
+                        required={quota.required}
                         type="number"
                         min={0}
                         step="1"
                         value={form.limits[quota.code] ?? ''}
-                        hint={`${quota.description} Để trống: không giới hạn tại gói; 0: không cho sử dụng thêm.`}
+                        hint={
+                          quota.required
+                            ? quota.description
+                            : `${quota.description} Để trống: không giới hạn tại gói; 0: không cho sử dụng thêm.`
+                        }
                         onChange={(e) =>
                           setForm((prev) => ({
                             ...prev,
@@ -352,14 +393,14 @@ export function PlanEditorDialog({
           </div>
         ))}
       </fieldset>
-      {form.features.AI_ACCESS ? (
+      {needsModels ? (
         <fieldset className="space-y-3">
           <legend className="text-body font-semibold">
             Model AI trong gói (theo thứ tự ưu tiên)
           </legend>
           <p className="text-caption text-fg-secondary">
-            Chọn ít nhất một model hội thoại; thêm embedding nếu cần tìm kiếm ngữ nghĩa. Mỗi loại
-            dùng thứ tự ưu tiên riêng trong danh sách; tự chuyển khi provider lỗi nếu còn hạn mức.
+            Chọn ít nhất một model hội thoại. Gói có kết nối B2B cần thêm model embedding. Mỗi loại
+            dùng thứ tự ưu tiên riêng; chuyển model khi provider lỗi theo chính sách hệ thống.
           </p>
           {providers.status === 'error' ? (
             <ErrorBlock

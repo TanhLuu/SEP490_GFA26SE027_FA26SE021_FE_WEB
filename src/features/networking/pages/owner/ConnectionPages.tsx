@@ -654,12 +654,16 @@ function MessageThread({
           const sent = new Date(message.sentAt);
           const previous = ordered[index - 1];
           const dayChanged =
-            !previous || new Date(previous.sentAt).toDateString() !== sent.toDateString();
+            !previous ||
+            new Date(previous.sentAt).toLocaleDateString('en-CA', {
+              timeZone: 'Asia/Ho_Chi_Minh',
+            }) !== sent.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
           return (
             <li key={message.messageId}>
               {dayChanged ? (
                 <p className="my-3 text-center text-caption text-fg-muted">
                   {sent.toLocaleDateString('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
                     day: 'numeric',
                     month: 'long',
                     year: 'numeric',
@@ -681,8 +685,15 @@ function MessageThread({
                   <p
                     className={`mt-1 text-right text-[11px] ${mine ? 'text-white/80' : 'text-fg-muted'}`}
                   >
-                    <time dateTime={message.sentAt} title={sent.toLocaleString('vi-VN')}>
-                      {sent.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+                    <time
+                      dateTime={message.sentAt}
+                      title={sent.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+                    >
+                      {sent.toLocaleTimeString('vi-VN', {
+                        timeZone: 'Asia/Ho_Chi_Minh',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </time>
                     {mine && message.partnerReceipt?.readAt
                       ? ' · Đối tác đã đọc'

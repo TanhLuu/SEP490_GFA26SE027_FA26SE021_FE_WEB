@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
-import { Button, Icon, buttonClassName, type IconName } from '@/shared/ui';
+import { Icon, buttonClassName, type IconName } from '@/shared/ui';
 import { platformPaths } from '../platformPaths';
 
 import { PlatformOverviewPanel } from '../components/PlatformOverviewPanel';
@@ -40,11 +39,6 @@ const WORKSPACES: WorkspaceGroup[] = [
         to: platformPaths.plans,
         title: 'Gói nền tảng',
         description: 'Giá, chu kỳ, tính năng và hạn mức.',
-      },
-      {
-        to: '/admin/membership-benefits',
-        title: 'Quyền lợi gói hội viên',
-        description: 'Danh mục quyền lợi dùng chung.',
       },
       {
         to: '/admin/finance/invoices',
@@ -106,11 +100,6 @@ const WORKSPACES: WorkspaceGroup[] = [
         description: 'Thời gian chạy, độ trễ và tỷ lệ lỗi theo dịch vụ.',
       },
       {
-        to: '/admin/insights',
-        title: 'Thống kê nền tảng',
-        description: 'Các báo cáo tổng hợp toàn hệ thống.',
-      },
-      {
         to: '/admin/insights/audit',
         title: 'Nhật ký hoạt động',
         description: 'Tìm hoạt động theo người dùng và thời gian.',
@@ -125,12 +114,6 @@ const WORKSPACES: WorkspaceGroup[] = [
 ];
 
 export function AdminHomePage() {
-  const [activeCategory, setActiveCategory] = useState<number | 'all'>('all');
-  const visibleGroups =
-    activeCategory === 'all'
-      ? WORKSPACES
-      : WORKSPACES.filter((_, index) => index === activeCategory);
-
   return (
     <div className="flex flex-col gap-7 pb-6">
       <header className="sa-welcome grid gap-6 overflow-hidden rounded-2xl border border-border bg-surface p-6 shadow-card md:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
@@ -165,33 +148,12 @@ export function AdminHomePage() {
             <h2 id="workspace-heading" className="text-title font-semibold text-fg">
               Bạn muốn làm gì?
             </h2>
-            <p className="mt-1 text-body text-fg-secondary">
-              Chọn nhóm công việc để đi đến đúng chức năng.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm công việc">
-            <Button
-              variant={activeCategory === 'all' ? 'primary' : 'outline'}
-              aria-pressed={activeCategory === 'all'}
-              onClick={() => setActiveCategory('all')}
-            >
-              Tất cả
-            </Button>
-            {WORKSPACES.map((group, index) => (
-              <Button
-                key={group.title}
-                variant={activeCategory === index ? 'primary' : 'outline'}
-                aria-pressed={activeCategory === index}
-                onClick={() => setActiveCategory(index)}
-              >
-                {group.title}
-              </Button>
-            ))}
+            <p className="mt-1 text-body text-fg-secondary">Chọn chức năng cần làm.</p>
           </div>
         </div>
 
         <div className="grid items-start gap-5 lg:grid-cols-2">
-          {visibleGroups.map((group) => (
+          {WORKSPACES.map((group) => (
             <section
               key={group.title}
               className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"

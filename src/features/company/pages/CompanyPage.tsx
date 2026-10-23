@@ -141,9 +141,9 @@ export function CompanyPage() {
                     value={{
                       ...company,
                       foundedDate: company.foundedDate
-                        ? new Date(`${text(company, 'foundedDate')}T00:00:00`).toLocaleDateString(
-                            'vi-VN',
-                          )
+                        ? new Date(
+                            `${text(company, 'foundedDate')}T00:00:00+07:00`,
+                          ).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
                         : 'Không có',
                       email: company.email || 'Không có',
                       phone: company.phone || 'Không có',
@@ -431,7 +431,9 @@ function PublicCompanyContent({
             }}
             renderValue={(key) =>
               key === 'foundedDate' ? (
-                new Date(`${text(company, key)}T00:00:00`).toLocaleDateString('vi-VN')
+                new Date(`${text(company, key)}T00:00:00+07:00`).toLocaleDateString('vi-VN', {
+                  timeZone: 'Asia/Ho_Chi_Minh',
+                })
               ) : key === 'email' ? (
                 <a
                   className="text-primary underline"

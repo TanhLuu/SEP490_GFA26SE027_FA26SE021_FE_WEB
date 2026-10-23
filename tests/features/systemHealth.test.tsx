@@ -88,6 +88,11 @@ describe('Sức khỏe hệ thống SA', () => {
                 point('2035-04-01T00:00:00Z', 110, 0),
               ],
             },
+            {
+              service: 'iam-service',
+              points: [point('2035-04-01T00:00:00Z', 75, 0)],
+            },
+            { service: 'notification-service', points: [] },
           ],
         },
       }),
@@ -122,6 +127,18 @@ describe('Sức khỏe hệ thống SA', () => {
     expect(
       await screen.findByRole('img', { name: /Độ trễ P95: cao nhất 110 ms/ }),
     ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Dịch vụ'), { target: { value: 'iam-service' } });
+    const single = await screen.findByRole('img', { name: /Độ trễ P95: cao nhất 75 ms/ });
+    expect(single.querySelectorAll('[data-segment="true"]')).toHaveLength(0);
+    expect(single.querySelectorAll('[data-point="isolated"]')).toHaveLength(1);
+
+    fireEvent.change(screen.getByLabelText('Dịch vụ'), {
+      target: { value: 'notification-service' },
+    });
+    const empty = await screen.findByRole('img', { name: /Độ trễ P95: chưa có số liệu/ });
+    expect(empty.querySelectorAll('[data-segment="true"]')).toHaveLength(0);
+    expect(empty.querySelectorAll('[data-point="isolated"]')).toHaveLength(0);
 
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Khoảng thời gian' })).getByText('7 ngày'),

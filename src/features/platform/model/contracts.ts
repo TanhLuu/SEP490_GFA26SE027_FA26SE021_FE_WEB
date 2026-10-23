@@ -81,6 +81,9 @@ export interface PlatformPlanDetail {
 }
 
 export interface CatalogCapability {
+  required?: boolean;
+  groupTitle?: string | null;
+  inputLabel?: string | null;
   code: string;
   name: string;
   description: string;
@@ -88,6 +91,7 @@ export interface CatalogCapability {
   consumer: string;
   featureCode?: string | null;
   isCore?: boolean;
+  requiresAiModels?: boolean;
 }
 export interface ImplementedCatalog {
   features: CatalogCapability[];
@@ -390,7 +394,6 @@ export interface QuotaSummary {
 }
 
 export interface TenantUsage {
-  usageSnapshotId: string;
   quota: QuotaSummary;
   usageValue: number;
   effectiveLimit: number | null;

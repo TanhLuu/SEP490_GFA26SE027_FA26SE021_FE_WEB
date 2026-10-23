@@ -7,4 +7,4 @@ export const registrationStatusLabels: Record<string, string> = {
   REJECTED: 'Từ chối hồ sơ',
 };
 export const registrationDate = (value: unknown) =>
-  value ? new Date(String(value)).toLocaleString('vi-VN') : 'Không có';
+  value ? new Date(String(value)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : 'Không có';

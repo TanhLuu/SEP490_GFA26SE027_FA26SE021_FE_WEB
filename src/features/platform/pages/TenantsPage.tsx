@@ -1,6 +1,6 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Button,
@@ -25,7 +25,11 @@ import { platformPaths } from '../platformPaths';
 const PAGE_SIZE = 20;
 
 export function TenantsPage() {
-  const [status, setStatus] = useState('');
+  const [searchParams] = useSearchParams();
+  const [status, setStatus] = useState(() => {
+    const requested = searchParams.get('status') ?? '';
+    return (TENANT_STATUSES as readonly string[]).includes(requested) ? requested : '';
+  });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [isCreateOpen, setIsCreateOpen] = useState(false);

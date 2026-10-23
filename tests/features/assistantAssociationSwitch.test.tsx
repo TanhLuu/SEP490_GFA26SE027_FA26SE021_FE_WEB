@@ -44,9 +44,12 @@ it('synchronizes chat selection with the real sidebar in both directions and sen
   });
   for (const tenant of [tenantA, tenantB]) {
     const base = companyPath + `/tenants/${tenant}`;
-    server.on('GET ' + base + '/membership-benefits', () => ({
+    server.on('GET ' + base + '/membership-allowances', () => ({
       status: 200,
-      body: { benefits: [{ code: 'AI_ASSISTANT_QUESTION', included: true, remaining: 10 }] },
+      body: {
+        maxQuestionChars: 1000,
+        allowances: [{ fieldName: 'aiQuestionsPerMonth', limit: 10, remaining: 10 }],
+      },
     }));
     server.on('GET ' + base + '/ai/policy', () => ({
       status: 200,

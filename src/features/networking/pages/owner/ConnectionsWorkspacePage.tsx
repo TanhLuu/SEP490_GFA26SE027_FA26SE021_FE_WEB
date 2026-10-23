@@ -353,9 +353,12 @@ function ConnectionCard({
           {connection.lastMessageAt ? (
             <span
               className="shrink-0 text-[11px] text-fg-muted"
-              title={new Date(connection.lastMessageAt).toLocaleString('vi-VN')}
+              title={new Date(connection.lastMessageAt).toLocaleString('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+              })}
             >
               {new Date(connection.lastMessageAt).toLocaleDateString('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh',
                 day: 'numeric',
                 month: 'numeric',
               })}

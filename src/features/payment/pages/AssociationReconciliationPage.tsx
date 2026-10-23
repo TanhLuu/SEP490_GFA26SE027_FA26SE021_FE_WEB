@@ -53,10 +53,10 @@ export function AssociationReconciliationPage() {
   );
   function apply(event: FormEvent) {
     event.preventDefault();
-    const to = dates.to ? new Date(`${dates.to}T00:00:00`) : new Date();
+    const to = dates.to ? new Date(`${dates.to}T00:00:00+07:00`) : new Date();
     if (dates.to) to.setDate(to.getDate() + 1);
     const from = dates.from
-      ? new Date(`${dates.from}T00:00:00`)
+      ? new Date(`${dates.from}T00:00:00+07:00`)
       : new Date(to.getTime() - 30 * 86400000);
     const range = to.getTime() - from.getTime();
     if (!Number.isFinite(range) || range <= 0 || range > 366 * 86400000) {

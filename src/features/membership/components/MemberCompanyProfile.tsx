@@ -79,7 +79,9 @@ export function MemberCompanyProfile({ base }: { base: string }) {
                 <RecordFacts
                   value={{
                     reviewedAt: registration.reviewedAt
-                      ? new Date(String(registration.reviewedAt)).toLocaleString('vi-VN')
+                      ? new Date(String(registration.reviewedAt)).toLocaleString('vi-VN', {
+                          timeZone: 'Asia/Ho_Chi_Minh',
+                        })
                       : '',
                   }}
                   fields={{ reviewedAt: 'Ngày duyệt' }}

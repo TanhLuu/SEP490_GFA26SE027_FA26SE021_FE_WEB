@@ -22,7 +22,8 @@ interface Answer {
   disclaimer: string;
 }
 interface Benefits {
-  benefits: { code: string; included: boolean; remaining: number | null }[];
+  maxQuestionChars: number;
+  allowances: { fieldName: string; limit: number | null; remaining: number | null }[];
 }
 const denialMessages: Record<string, string> = {
   MEMBERSHIP_BENEFIT_LIMIT_REACHED:
@@ -44,11 +45,11 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
   const policy = useResource<AiPolicy>(policyPath);
   const benefits = useResource<Benefits>(
     current.membershipStatus === 'ACTIVE'
-      ? `/company-membership/api/companies/${encodeURIComponent(company)}/tenants/${encodeURIComponent(tenant)}/membership-benefits`
+      ? `/company-membership/api/companies/${encodeURIComponent(company)}/tenants/${encodeURIComponent(tenant)}/membership-allowances`
       : null,
   );
   const [restriction, setRestriction] = useState('');
-  const benefit = benefits.data?.benefits?.find((item) => item.code === 'AI_ASSISTANT_QUESTION');
+  const benefit = benefits.data?.allowances?.find((item) => item.fieldName === 'aiQuestionsPerMonth');
   const accessMessage =
     current.membershipStatus !== 'ACTIVE'
       ? denialMessages.ACTIVE_MEMBERSHIP_REQUIRED
@@ -58,14 +59,16 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
             'Chưa kiểm tra được quyền dùng AI. Vui lòng thử lại.'
           : benefits.loading || !benefits.data
             ? 'Đang kiểm tra quyền dùng AI…'
-            : !benefit?.included
+            : !benefit || benefit.limit === 0
               ? denialMessages.MEMBERSHIP_BENEFIT_NOT_INCLUDED
               : benefit.remaining !== null && benefit.remaining < 1
                 ? denialMessages.MEMBERSHIP_BENEFIT_LIMIT_REACHED
                 : '');
+  const maximum = benefits.data?.maxQuestionChars;
   const [conversation, setConversation] = useState<string>();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const tooLong = maximum !== undefined && draft.length > maximum;
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -85,7 +88,7 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
     };
   }, []);
   async function send() {
-    if (busy || request.current || accessMessage || !draft.trim()) return;
+    if (busy || request.current || accessMessage || tooLong || !maximum || !draft.trim()) return;
     const controller = new AbortController();
     request.current = controller;
     const text = draft.trim();
@@ -148,10 +151,16 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
         benefits.reload();
       }
       const code = normalizeError(error).code;
-      if (code === 'AI_TOKEN_BUDGET_EXCEEDED') {
+      if (code === 'AI_QUESTION_TOO_LONG') {
+        attempt.current = null;
+        benefits.reload();
+        setError('AI_QUESTION_TOO_LONG');
+      } else if (code === 'AI_BUSY' || code === 'AI_RATE_LIMITED') {
         attempt.current = null;
         setError(
-          'Hiệp hội đã dùng hết hạn mức token AI trong kỳ hiện tại. Vui lòng liên hệ quản trị hiệp hội hoặc thử lại khi hạn mức được cấp lại. Câu hỏi của bạn vẫn được giữ nguyên.',
+          code === 'AI_BUSY'
+            ? 'Hệ thống AI đang bận, vui lòng thử lại sau.'
+            : 'Thao tác quá nhanh, vui lòng thử lại sau ít phút.',
         );
       } else if (code === 'AI_OUTPUT_TRUNCATED') {
         attempt.current = null;
@@ -339,7 +348,15 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
           ) : null}
         </div>
         <div className="shrink-0 space-y-3 border-t border-border bg-surface px-4 py-3 sm:px-6 sm:py-4">
-          {error ? <Alert tone="warning">{error}</Alert> : null}
+          {error ? (
+            <Alert tone="warning">
+              {error === 'AI_QUESTION_TOO_LONG'
+                ? maximum
+                  ? `Câu hỏi tối đa ${maximum} ký tự, vui lòng viết ngắn hơn.`
+                  : 'Câu hỏi quá dài. Vui lòng viết ngắn hơn.'
+                : error}
+            </Alert>
+          ) : null}
           {policy.error ? (
             <Alert tone="warning">
               Chưa tải được thông báo của trợ lý.{' '}
@@ -364,6 +381,20 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
               ) : null}
             </Alert>
           ) : null}
+          {benefit?.limit !== null && benefit?.remaining !== null && benefit ? (
+            <p className="text-caption text-fg-secondary">
+              Còn {benefit.remaining}/{benefit.limit} lượt hỏi tháng này
+            </p>
+          ) : null}
+          {maximum ? (
+            <p
+              className={`text-caption ${tooLong ? 'text-danger' : 'text-fg-muted'}`}
+              aria-live="polite"
+            >
+              {draft.length}/{maximum} ký tự
+              {tooLong ? ` · Câu hỏi tối đa ${maximum} ký tự, vui lòng viết ngắn hơn.` : ''}
+            </p>
+          ) : null}
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -378,7 +409,6 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
               ref={input}
               id="ai-message"
               value={draft}
-              maxLength={8000}
               disabled={busy || !!accessMessage}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => {
@@ -399,7 +429,7 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
             <Button
               type="submit"
               loading={busy}
-              disabled={!!accessMessage || !draft.trim()}
+              disabled={!!accessMessage || tooLong || !maximum || !draft.trim()}
               aria-label="Gửi câu hỏi"
               className="!min-h-11 !rounded-xl !px-3"
             >

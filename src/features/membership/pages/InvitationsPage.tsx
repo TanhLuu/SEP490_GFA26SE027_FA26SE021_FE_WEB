@@ -392,7 +392,7 @@ function InviteForm({
           companyId: company.companyId,
           proposedPackageId: packageId || null,
           // End of the chosen day in the administrator's time zone.
-          expiresAt: expiresOn ? new Date(`${expiresOn}T23:59:59`).toISOString() : null,
+          expiresAt: expiresOn ? new Date(`${expiresOn}T23:59:59+07:00`).toISOString() : null,
         },
         company.displayName,
       ),

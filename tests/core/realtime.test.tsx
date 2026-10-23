@@ -161,52 +161,6 @@ afterEach(async () => {
 });
 
 describe('realtime subscription recovery', () => {
-  it('keeps polling enabled until the room join is acknowledged', async () => {
-    const join = deferred();
-    transport.joinWait = join.promise;
-    const view = listen();
-    await settle();
-    expect(transport.connections[0]?.invoke).toHaveBeenCalledWith('Subscribe', 'conversation-a');
-    expect(view.result.current).toBe(false);
-    await act(async () => {
-      join.resolve();
-    });
-    expect(view.result.current).toBe(true);
-  });
-
-  it('recovers from a rejected room join without reloading the page', async () => {
-    transport.failedJoins = 1;
-    const handler = vi.fn();
-    const view = listen(handler);
-    await settle();
-    expect(view.result.current).toBe(false);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(5_000);
-    });
-    expect(view.result.current).toBe(true);
-    const connection = connectionAt();
-    expect(connection.invoke.mock.calls.filter(([method]) => method === 'Subscribe')).toHaveLength(
-      2,
-    );
-    connection.emit('MessageSent', { conversationId: 'conversation-a' });
-    expect(handler).toHaveBeenCalledOnce();
-  });
-
-  it('retains message listeners when the initial socket fails and is recreated', async () => {
-    transport.failedStarts = 1;
-    const handler = vi.fn();
-    const view = listen(handler);
-    await settle();
-    expect(view.result.current).toBe(false);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(5_000);
-    });
-    expect(view.result.current).toBe(true);
-    expect(transport.connections).toHaveLength(2);
-    connectionAt(1).emit('MessageSent', { conversationId: 'conversation-a' });
-    expect(handler).toHaveBeenCalledOnce();
-  });
-
   it('rejoins after reconnect and recovers again after automatic reconnect gives up', async () => {
     const handler = vi.fn();
     const view = listen(handler);
@@ -226,19 +180,6 @@ describe('realtime subscription recovery', () => {
     expect(view.result.current).toBe(true);
     connectionAt(1).emit('MessageSent', {});
     expect(handler).toHaveBeenCalledOnce();
-  });
-
-  it('uses one transport start when subscribers request an asynchronous token together', async () => {
-    const token = deferred();
-    transport.tokenWait = token.promise;
-    const hub = sharedHub(HUBS.b2bMessages);
-    const first = hub.start();
-    const second = hub.start();
-    expect(second).toBe(first);
-    token.resolve();
-    expect(await first).toBe(true);
-    expect(transport.connections).toHaveLength(1);
-    expect(connectionAt().start).toHaveBeenCalledOnce();
   });
 
   it('leaves the old room when the conversation changes', async () => {

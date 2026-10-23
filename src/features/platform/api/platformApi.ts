@@ -51,12 +51,11 @@ export interface PageQuery {
 export const platformApi = {
   overview(signal?: AbortSignal) {
     return call<{
-      generatedAt: string;
       totalTenants: number;
       activeTenants: number;
       expiringWithin30Days: number;
       provisioningTenants: number;
-      statusCounts: { status: string; count: number }[];
+      suspendedTenants: number;
     }>('/api/admin/platform/overview', { signal });
   },
   catalogCapabilities(signal?: AbortSignal) {

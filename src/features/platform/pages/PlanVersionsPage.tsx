@@ -163,7 +163,7 @@ export function PlanVersionsPage() {
               </li>
             ))}
           </ul>
-          {version.features.some((f) => f.code === 'AI_ACCESS') ? (
+          {(version.aiModels?.length ?? 0) > 0 ? (
             <div className="mt-3 space-y-2">
               <p className="font-semibold">Model AI theo thứ tự ưu tiên</p>
               {version.aiModels == null ? (

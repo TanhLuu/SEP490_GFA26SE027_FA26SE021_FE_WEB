@@ -2,11 +2,12 @@ import { apiRequest } from '@/core/api';
 import type { PackagePromotionOffer } from '@/features/membership/model/promotionContracts';
 
 /** A benefit a package includes; `limit` null = unlimited. Names and units are catalog data. */
-export interface PublicBenefitLimit {
+export interface PublicPackageLimit {
   name: string;
   unit: string;
   limit: number | null;
-  resetPeriod: 'NONE' | 'MONTH' | 'TERM' | string;
+  fieldName: string;
+  periodLabel: string;
 }
 
 export interface PublicPackage {
@@ -15,7 +16,7 @@ export interface PublicPackage {
   description: string | null;
   price: number | null;
   billingCycle: string | null;
-  limits: PublicBenefitLimit[];
+  limits: PublicPackageLimit[];
   promotion?: PackagePromotionOffer | null;
 }
 

@@ -8,13 +8,11 @@ export const REPORT_LABELS: Record<ReportCode, string> = {
   TRADE_PROMOTION: 'Xúc tiến thương mại (B2B)',
   PAYMENT: 'Thanh toán',
   ENGAGEMENT: 'Điểm hoạt động hội viên',
-  PLATFORM: 'Nền tảng',
 };
 
 /** Names for the fixed Backend metric catalog (no catalog endpoint exists). Unknown codes show raw. */
 export const METRIC_LABELS: Record<string, string> = {
   EVENT_TOTAL: 'Tổng số sự kiện',
-  TENANTS_TOTAL: 'Tổng số hiệp hội',
   MEMBERSHIP_ACTIVE: 'Hội viên đang hoạt động',
   MEMBERSHIP_SUSPENDED: 'Hội viên tạm ngưng',
   MEMBERSHIP_CREATED: 'Quan hệ hội viên tạo trong kỳ',
@@ -29,8 +27,6 @@ export const METRIC_LABELS: Record<string, string> = {
   INVOICE_PAID: 'Hóa đơn đã thanh toán',
   INVOICE_UNPAID: 'Hóa đơn chưa thanh toán',
   PAYMENT_COLLECTED: 'Tổng thu thành công (gộp, không phải doanh thu)',
-  TENANTS_ACTIVE: 'Hiệp hội đang hoạt động',
-  SUBSCRIPTIONS_ACTIVE: 'Gói đăng ký đang hiệu lực',
   ENGAGEMENT_SCORE: 'Điểm hoạt động',
 };
 
@@ -115,7 +111,9 @@ const CODE_MESSAGES: Record<string, string> = {
   AI_ENGAGEMENT_INVALID_RESPONSE: 'AI trả kết quả chưa hợp lệ. Vui lòng thử lại.',
   AI_CONTEXT_PERSISTENCE_UNAVAILABLE:
     'Chưa đọc được dữ liệu tham chiếu của AI. Vui lòng thử lại sau.',
-  AI_TOKEN_BUDGET_EXCEEDED: 'Hiệp hội đã hết hạn mức token AI của gói trong kỳ hiện tại.',
+  AI_BUSY: 'Hệ thống AI đang bận, vui lòng thử lại sau.',
+  AI_RATE_LIMITED: 'Thao tác quá nhanh, vui lòng thử lại sau ít phút.',
+  AI_ANALYSIS_LIMIT_REACHED: 'Hiệp hội đã dùng hết lượt AI phân tích của tháng này.',
   AI_ENTITLEMENT_DENIED: 'Quyền sử dụng AI của hiệp hội chưa có hiệu lực. Vui lòng kiểm tra gói.',
   AI_DEPENDENCY_UNAVAILABLE:
     'Dịch vụ tính mức độ gắn kết đang gián đoạn. Kết quả cũ vẫn được giữ nguyên.',
@@ -161,20 +159,20 @@ export function insightsErrorMessage(error: unknown, forbidden?: string): string
   return getErrorMessage(appError);
 }
 
-// ── Periods: inclusive local date inputs → half-open UTC [start, end) at UTC midnight ──────
+// ── Periods: inclusive local date inputs → half-open UTC [start, end) at Vietnam midnight ──────
 
 const DAY = 86_400_000;
-const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
+const isoDay = (time: number) => new Date(time + 7 * 3_600_000).toISOString().slice(0, 10);
 
 export function defaultPeriodDays(days = 30): { from: string; to: string } {
-  const today = Date.parse(`${isoDay(Date.now())}T00:00:00Z`);
+  const today = Date.parse(`${isoDay(Date.now())}T00:00:00+07:00`);
   return { from: isoDay(today - (days - 1) * DAY), to: isoDay(today) };
 }
 
-/** `from`/`to` are `YYYY-MM-DD` (inclusive); the Backend period is `[from 00:00Z, to+1 00:00Z)`. */
+/** `from`/`to` are `YYYY-MM-DD` (inclusive); the Backend period is `[from 00:00+07:00, to+1 00:00+07:00)`. */
 export function toPeriod(from: string, to: string): { start: string; end: string } | null {
-  const start = Date.parse(`${from}T00:00:00Z`);
-  const last = Date.parse(`${to}T00:00:00Z`);
+  const start = Date.parse(`${from}T00:00:00+07:00`);
+  const last = Date.parse(`${to}T00:00:00+07:00`);
   if (!Number.isFinite(start) || !Number.isFinite(last) || last < start) return null;
   const end = last + DAY;
   if ((end - start) / DAY > 366) return null;

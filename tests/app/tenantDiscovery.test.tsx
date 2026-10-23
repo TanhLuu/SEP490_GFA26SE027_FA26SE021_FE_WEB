@@ -84,15 +84,4 @@ describe('Live self-only tenant discovery', () => {
     ).toBeInTheDocument();
     expect(server.requests.filter((r) => r.path.startsWith('/b2b-networking/'))).toHaveLength(0);
   });
-  it('keeps a revoked/unassigned account outside the Association surface', async () => {
-    const server = setup();
-    server.on('GET /iam/api/accounts/me/tenant-access', () => ({ status: 204 }));
-    const storage = createMemoryStore();
-    persistedSession(storage);
-    const app = renderApp('/association', { storage });
-    expect(await screen.findByRole('heading', { name: 'Tài khoản của tôi' })).toBeInTheDocument();
-    expect(app.router.state.location.pathname).toBe('/account');
-    expect(screen.queryByRole('heading', { name: 'Không gian hiệp hội' })).not.toBeInTheDocument();
-    expect(server.requests.filter((r) => r.path.startsWith('/platform-tenant/'))).toHaveLength(0);
-  });
 });

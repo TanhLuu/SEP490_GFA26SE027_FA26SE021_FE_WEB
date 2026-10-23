@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 import { AdminHomePage } from './pages/AdminHomePage';
 import { AiProviderDetailPage, AiProvidersPage } from '@/features/aiAdmin/pages/AiMetadataPages';
 import { AiStatisticsPage, AiTenantStatisticsPage } from '@/features/aiAdmin/pages/AiTenantPages';
+import { AiPolicyPage } from '@/features/aiAdmin/pages/AiPolicyPage';
 import { Navigate } from 'react-router';
 import { PlansPage } from './pages/PlansPage';
 import { PlanVersionsPage } from './pages/PlanVersionsPage';
@@ -27,6 +28,7 @@ export const platformAdminRoutes: RouteObject[] = [
   { path: 'ai/providers', element: <AiProvidersPage /> },
   { path: 'ai/providers/:providerCode', element: <AiProviderDetailPage /> },
   { path: 'ai/models', element: <Navigate to="/admin/ai/providers" replace /> },
+  { path: 'ai/policy', element: <AiPolicyPage /> },
   { path: 'ai/statistics', element: <AiStatisticsPage /> },
   { path: 'ai/tenants', element: <Navigate to="/admin/ai/statistics" replace /> },
   { path: 'ai/statistics/:tenantId', element: <AiTenantStatisticsPage /> },

@@ -267,7 +267,7 @@ export function EventForm<T>({
         />
       </Panel>
 
-      <Panel title="Thời gian" description="Giờ hiển thị và nhập theo múi giờ của trình duyệt.">
+      <Panel title="Thời gian" description="Giờ hiển thị và nhập theo giờ Việt Nam (UTC+7).">
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label="Bắt đầu"

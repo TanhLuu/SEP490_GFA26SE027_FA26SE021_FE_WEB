@@ -94,7 +94,7 @@ interface Filters {
 const emptyFilters: Filters = { tenantId: '', sourceType: '', status: '', from: '', to: '' };
 function dateBoundary(value: string, end = false) {
   if (!value) return undefined;
-  const date = new Date(`${value}T00:00:00`);
+  const date = new Date(`${value}T00:00:00+07:00`);
   if (end) date.setDate(date.getDate() + 1);
   return date.toISOString();
 }

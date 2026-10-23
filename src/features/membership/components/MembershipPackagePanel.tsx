@@ -9,9 +9,9 @@ import { Alert, Button, FormDialog } from '@/shared/ui';
 import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
 import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
-import { PackageBenefitPreview } from './MembershipBenefitUsage';
+import { PackageAllowancePreview } from './MembershipAllowanceUsage';
 import { PackagePromotionNote } from './PackagePromotionNote';
-import { benefitApi, type BenefitDefinition, type BenefitLimit } from '../model/benefitContracts';
+import { allowanceApi, type AllowanceField } from '../model/allowanceContracts';
 
 export function MembershipPackagePanel({
   companyId,
@@ -31,9 +31,7 @@ export function MembershipPackagePanel({
     `${ownerPath(companyId)}/associations/${membership.tenantId}/membership-options`,
   );
   const purchases = useResource<Row[]>(base);
-  const definitions = useResource<BenefitDefinition[]>(
-    benefitApi + '/membership-benefit-definitions',
-  );
+  const fields = useResource<AllowanceField[]>(allowanceApi + '/membership-allowance-fields');
   const [request, setRequest] = useState<{ packageVersionId: string; clientRequestId: string }>();
   const [result, setResult] = useState<string>();
   const [choosing, setChoosing] = useState(false);
@@ -102,10 +100,7 @@ export function MembershipPackagePanel({
             {offer.description ? (
               <p className="text-body text-fg-secondary">{text(offer, 'description')}</p>
             ) : null}
-            <PackageBenefitPreview
-              limits={(offer.benefitLimits ?? []) as BenefitLimit[]}
-              definitions={definitions.data ?? []}
-            />
+            <PackageAllowancePreview pkg={offer} fields={fields.data ?? []} />
             <PackagePromotionNote
               pkg={offer}
               renewal={membership.packageId === offer.packageId && Boolean(membership.endsAt)}

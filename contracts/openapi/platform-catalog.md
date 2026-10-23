@@ -20,7 +20,8 @@ GET `/api/admin/platform/plans/{planId}` returns all versions for reference, inc
     "features": [
       {"code": "MEMBERSHIP_ACTIVATION", "quotas": [{"code": "ACTIVE_MEMBERS", "limitValue": 100}]},
       {"code": "EVENT_CREATION", "quotas": [{"code": "EVENTS_PER_MONTH", "limitValue": 5}]},
-      {"code": "AI_ACCESS", "quotas": []}
+      {"code": "AI_ACCESS", "quotas": [{"code": "AI_QUESTIONS_PER_MEMBER_MONTH", "limitValue": 0}]},
+      {"code": "ADVANCED_ANALYTICS", "quotas": [{"code": "AI_ANALYSES_PER_MONTH", "limitValue": 0}]}
     ]
   }
 }
@@ -52,17 +53,18 @@ their own PlanVersion, price, benefits and StartsAt/EndsAt until their cycle exp
 | Feature | Enforced operation | Allowed quota |
 | --- | --- | --- |
 | MEMBERSHIP_ACTIVATION (isCore=true) | Basic membership in every operational subscription | ACTIVE_MEMBERS |
-| EVENT_CREATION | Events, registrations, attendance, QR/offline check-in, human-confirmed AI drafts | EVENTS_PER_MONTH |
-| AI_ACCESS | AI provider-backed execution | none; operational AI budgets remain separate |
+| EVENT_CREATION | Events, registrations, attendance, QR/offline check-in | EVENTS_PER_MONTH |
+| AI_ACCESS | Member assistant chat | AI_QUESTIONS_PER_MEMBER_MONTH (required; 0 disables chat) |
 | VOTING | Community voting capability | none |
 | SURVEYS | Survey lifecycle, audience, responses and results | none |
-| B2B_NETWORKING | Needs, opportunities, introductions, connections, chat, meetings | none |
-| ADVANCED_ANALYTICS | Tenant engagement reports, risk projections and AI engagement analysis | none |
+| B2B_NETWORKING | Needs, opportunities, introductions, connections, chat, meetings and AI matching | none; per-company frequency and shared model concurrency still apply |
+| ADVANCED_ANALYTICS | Tenant engagement reports, risk projections and AI explanation | AI_ANALYSES_PER_MONTH (required; 0 disables explanation, not deterministic scoring) |
 | REPORT_EXPORT | Tenant report/audit CSV, XLSX and PDF exports | none |
 
 ACTIVE_MEMBERS counts ACTIVE plus reserved PENDING_FEE memberships per association.
-EVENTS_PER_MONTH counts all creations in the calendar UTC month, including drafts/cancellations.
-An enabled feature with no quota entry is unlimited; zero blocks new increases. Deselecting a
+EVENTS_PER_MONTH counts all creations in the Vietnam calendar month (UTC+7), including drafts/cancellations.
+AI required allowances must be explicit; omission is rejected, not treated as unlimited. Other optional
+quotas may be omitted for unlimited access; zero blocks new increases. Deselecting a
 feature removes its quota entries and denies that feature's enforced operations in new terms.
 The catalog has one core feature and seven optional groups. Core membership is always selected
 and cannot be disabled; ACTIVE_MEMBERS is still configurable. Other basic association workflows
@@ -71,7 +73,7 @@ B2B workflows and tenant Insights engagement/exports enforce their groups in the
 Basic tenant MEMBERSHIP, EVENT_AND_COMMUNICATION, TRADE_PROMOTION and PAYMENT reports
 require their existing read permissions, not ADVANCED_ANALYTICS. Engagement requires ADVANCED_ANALYTICS.
 Basic report exports need REPORT_EXPORT plus read permission; engagement exports additionally
-need ADVANCED_ANALYTICS. Audit exports need REPORT_EXPORT and the existing audit permission. AI engagement analysis additionally meets AI_ACCESS downstream.
+need ADVANCED_ANALYTICS. Audit exports need REPORT_EXPORT and the existing audit permission. AI engagement explanation uses ADVANCED_ANALYTICS and its monthly analysis allowance; AI_ACCESS only controls member chat.
 Unavailable/trust-invalid policy responses fail closed (503); disabled groups deny access (403).
 Core effective feature responses use source=BASIC; Web hides their disable/override controls.
 
@@ -84,6 +86,9 @@ Data-only migration PreserveExistingGroupedPackageAccess adds SURVEYS, B2B_NETWO
 ADVANCED_ANALYTICS and REPORT_EXPORT mappings to historical versions before the new gates deploy.
 No table/column changes; existing prices, terms, quotas and AI/Voting mappings are unchanged.
 Legacy MEMBER_REFERRAL is not selectable; referrals now belong to B2B_NETWORKING.
+Catalog features expose `requiresAiModels`. Selected features with a positive required AI allowance
+require CHAT models; B2B requires CHAT and EMBEDDING even without AI_ACCESS. Explicit zero AI
+allowances do not require a model solely to keep deterministic reporting/scoring available.
 Catalog declarations are embedded from five service-owned manifests at Platform build time,
 not loaded from IAM permissions or live service discovery. Rebuild Platform after declarations change.
 Private GET /api/internal/package-capabilities/tenants/{tenantId}/{code} is for RS256 machine callers
