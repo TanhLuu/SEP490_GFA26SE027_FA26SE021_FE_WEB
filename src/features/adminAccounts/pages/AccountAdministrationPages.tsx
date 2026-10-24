@@ -1,3 +1,5 @@
+import { StatusBadge as AccountBadge } from '@/shared/ui';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -9,7 +11,6 @@ import {
   Panel,
   Pagination,
   ResourceStatus,
-  StatusBadge,
   ConfirmOperation,
 } from '@/shared/ui/ManagementControls';
 import type { ServerPage } from '@/shared/types/serverRecords';
@@ -24,6 +25,24 @@ import {
   type AdminAccount,
   type AdminAccountDetail,
 } from '../model/accountAdministration';
+
+const accountStatuses: Record<
+  string,
+  { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }
+> = {
+  ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
+  PENDING_VERIFICATION: { label: 'Chờ xác minh email', tone: 'warning' },
+  SUSPENDED: { label: 'Tạm ngưng', tone: 'warning' },
+  DEACTIVATED: { label: 'Đã vô hiệu hóa', tone: 'danger' },
+};
+const accountSources: Record<string, string> = {
+  SELF_REGISTRATION: 'Tự đăng ký',
+  INVITATION: 'Được mời',
+  BOOTSTRAP: 'Hệ thống khởi tạo',
+};
+function AccountStatus({ value }: { value: string }) {
+  return <AccountBadge {...(accountStatuses[value] ?? { label: value, tone: 'neutral' })} />;
+}
 
 export function AccountListPage() {
   const [search, setSearch] = useState('');
@@ -209,6 +228,7 @@ function AccountTable({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
+                <caption className="sr-only">Danh sách tài khoản người dùng</caption>
                 <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
                   <tr>
                     <th className="px-5 py-3.5">Tài khoản</th>
@@ -235,11 +255,7 @@ function AccountTable({
                               {a.displayName}
                             </Link>
                             <span className="text-xs text-fg-muted">
-                              {a.creationSource === 'SELF_REGISTRATION'
-                                ? 'Tự đăng ký'
-                                : a.creationSource === 'INVITATION'
-                                  ? 'Được mời'
-                                  : a.creationSource}
+                              {accountSources[a.creationSource] ?? a.creationSource}
                             </span>
                           </div>
                         </div>
@@ -255,7 +271,7 @@ function AccountTable({
                         </div>
                       </td>
                       <td className="px-4 py-4">
-                        <StatusBadge value={a.status} />
+                        <AccountStatus value={a.status} />
                       </td>
                       <td className="px-4 py-4 text-center">
                         <span
@@ -291,7 +307,10 @@ function AccountTable({
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
                           to={`/admin/accounts/${a.accountId}`}
                         >
-                          <span>Chi tiết</span>
+                          <span>
+                            Chi tiết
+                            <span className="sr-only"> tài khoản {a.displayName || a.email}</span>
+                          </span>
                           <Icon name="arrowRight" className="h-3.5 w-3.5" />
                         </Link>
                       </td>
@@ -362,10 +381,10 @@ function AccountDetail({ id }: { id: string }) {
             title={a?.displayName || 'Chi tiết tài khoản'}
             description={
               a
-                ? `Email: ${a.email} · Nguồn: ${a.creationSource}`
+                ? `Email: ${a.email} · Nguồn: ${accountSources[a.creationSource] ?? a.creationSource}`
                 : 'Đang tải thông tin tài khoản...'
             }
-            meta={a ? <StatusBadge value={a.status} /> : undefined}
+            meta={a ? <AccountStatus value={a.status} /> : undefined}
           />
         </>
       }
@@ -421,23 +440,23 @@ function AccountDetail({ id }: { id: string }) {
                   'Mã tài khoản': a.accountId,
                   Email: a.email,
                   'Điện thoại': a.phone || 'Chưa cung cấp',
-                  'Trạng thái': a.status,
+                  'Trạng thái': <AccountStatus value={a.status} />,
                   'Lý do trạng thái': a.statusReason || 'Không có',
                   'Người đổi trạng thái': a.statusChangedByName || 'Hệ thống',
-                  'Đổi trạng thái lúc': a.statusReason ? a.statusChangedAt : null,
+                  'Đổi trạng thái lúc': a.statusReason ? formatDateTime(a.statusChangedAt) : null,
                   'Đã xác minh email': a.emailVerified ? 'Đã xác minh' : 'Chưa xác minh',
-                  'Nguồn tạo': a.creationSource,
+                  'Nguồn tạo': accountSources[a.creationSource] ?? a.creationSource,
                   Version: a.version,
                   'Bảo mật MFA': a.mfaEnabled ? 'Đã bật' : 'Chưa bật',
                   'Phiên hoạt động': a.activeSessionCount,
-                  'Tạo lúc': a.createdAt,
-                  'Cập nhật': a.updatedAt,
-                  'Đăng nhập thành công gần nhất': a.lastSuccessfulLoginAt,
+                  'Tạo lúc': formatDateTime(a.createdAt),
+                  'Cập nhật': formatDateTime(a.updatedAt),
+                  'Đăng nhập thành công gần nhất': formatDateTime(a.lastSuccessfulLoginAt),
                   'Vai trò SYSTEM hiệu lực': resource.data?.effectiveSystemRoles,
                   'Số lần đăng nhập lỗi': resource.data?.failedLoginCount,
-                  'Khóa tạm thời tới': resource.data?.lockedUntil,
-                  'Lần lỗi đăng nhập gần nhất': resource.data?.lastFailedLoginAt,
-                  'Lần lỗi MFA gần nhất': resource.data?.lastMfaFailureAt,
+                  'Khóa tạm thời tới': formatDateTime(resource.data?.lockedUntil),
+                  'Lần lỗi đăng nhập gần nhất': formatDateTime(resource.data?.lastFailedLoginAt),
+                  'Lần lỗi MFA gần nhất': formatDateTime(resource.data?.lastMfaFailureAt),
                 }}
               />
             </Panel>

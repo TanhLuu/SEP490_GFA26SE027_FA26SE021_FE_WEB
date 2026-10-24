@@ -2,17 +2,67 @@
    No body class or shared AA/Business token needs to be changed for compact SA pages. */
 .sa-theme {
   --bc-color-bg-page: var(--bc-navy-50);
+  --sa-sidebar-width: 17.5rem;
+  --sa-content-max-width: 96rem;
 }
 
 .sa-theme aside:not(.management-context) {
-  background: var(--bc-color-bg-inverse);
+  background: linear-gradient(
+    180deg,
+    var(--bc-color-bg-inverse) 0%,
+    color-mix(in srgb, var(--bc-color-bg-inverse) 88%, var(--bc-color-action-primary)) 100%
+  );
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+.sa-theme aside[aria-label^='Thanh bên'] {
+  width: var(--sa-sidebar-width);
+}
+
+.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] {
+  padding-inline: 0.875rem;
+}
+
+.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] > div {
+  margin-block: 0.125rem;
+}
+
+.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] a {
+  min-height: 2.625rem;
+  border-radius: 0.625rem;
+}
+
+.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] p {
+  padding-inline: 0.75rem;
+  color: rgb(191 205 230 / 0.62);
+  font-size: 0.625rem;
+  letter-spacing: 0.16em;
+}
+
+.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] ul {
+  margin-left: 1.1rem;
+  border-color: rgb(255 255 255 / 0.14);
+}
+
+.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] a[aria-current='page'] {
+  box-shadow: inset 3px 0 0 var(--bc-color-action-primary);
+}
+
+.sa-theme aside[aria-label^='Thanh bên'] > div:first-child {
+  padding: 1.25rem 1rem;
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+.sa-theme aside[aria-label^='Thanh bên'] > div:last-child {
+  padding: 1rem;
+  border-color: rgb(255 255 255 / 0.1);
 }
 
 .sa-theme .management-workspace {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  max-width: 90rem;
+  max-width: var(--sa-content-max-width);
   margin-inline: auto;
 }
 
@@ -305,9 +355,24 @@ body:has(.sa-theme) .management-form-dialog-body {
 }
 
 .sa-theme main {
-  padding: 1.5rem;
+  padding: 1.75rem 2rem 2.5rem;
   scrollbar-gutter: stable;
   scroll-padding-top: 1.5rem;
+  /* A quiet branded canvas; surface cards retain their solid, readable background. */
+  background-color: var(--bc-color-bg-page);
+  background-image:
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in srgb, var(--bc-color-action-primary) 12%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 0% 100%,
+      color-mix(in srgb, var(--bc-color-action-primary) 6%, transparent),
+      transparent 50%
+    ),
+    linear-gradient(135deg, var(--bc-color-bg-page), var(--bc-color-bg-subtle));
+  background-repeat: no-repeat;
 }
 
 .sa-theme main > div {
@@ -447,11 +512,93 @@ body:has(.sa-theme) .management-form-dialog-body {
 }
 
 .sa-theme .sa-welcome {
-  background-image: linear-gradient(
-    110deg,
-    var(--bc-color-bg-surface) 55%,
-    var(--bc-color-action-primary-subtle)
-  );
+  position: relative;
+  border-color: var(--bc-color-border-strong);
+  background:
+    radial-gradient(circle at 92% 15%, rgb(37 99 235 / 0.12), transparent 28%),
+    var(--bc-color-bg-surface);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.06);
+}
+
+.sa-theme .sa-welcome::after {
+  position: absolute;
+  right: 2rem;
+  bottom: 0;
+  width: 10rem;
+  height: 0.2rem;
+  border-radius: var(--radius-pill);
+  background: var(--bc-color-action-primary);
+  content: '';
+  opacity: 0.8;
+}
+
+.sa-theme .sa-welcome > * {
+  position: relative;
+  z-index: 1;
+}
+
+.sa-theme main > div > .flex.flex-col {
+  gap: 1.5rem;
+}
+
+.sa-theme main > div > .flex.flex-col > section[aria-labelledby='workspace-heading'] {
+  padding-top: 0.5rem;
+}
+
+.sa-theme
+  main
+  > div
+  > .flex.flex-col
+  > section[aria-labelledby='workspace-heading']
+  > div:first-child {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+
+.sa-theme main > div > .flex.flex-col > section[aria-labelledby='workspace-heading'] section {
+  border-color: var(--bc-color-border-strong);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.04);
+}
+
+.sa-theme
+  main
+  > div
+  > .flex.flex-col
+  > section[aria-labelledby='workspace-heading']
+  section
+  > div:first-child {
+  background: var(--bc-color-bg-subtle);
+}
+
+.sa-theme
+  main
+  > div
+  > .flex.flex-col
+  > section[aria-labelledby='workspace-heading']
+  section
+  a:focus-visible,
+.sa-theme
+  main
+  > div
+  > .flex.flex-col
+  > section[aria-labelledby='workspace-heading']
+  button:focus-visible {
+  position: relative;
+  z-index: 2;
+}
+
+.sa-theme main .shadow-card {
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.04);
+}
+
+.sa-theme main .management-toolbar,
+.sa-theme main .management-guide,
+.sa-theme main .management-saved-details {
+  box-shadow: 0 2px 8px rgb(15 23 42 / 0.03);
 }
 
 .sa-theme .sa-tenant-actions .bg-rose-600 {
@@ -495,7 +642,22 @@ body:has(.sa-theme) .management-form-dialog-body {
 
 @media (max-width: 40rem) {
   .sa-theme main {
-    padding: 1rem;
+    padding: 1rem 0.875rem 1.5rem;
+  }
+
+  .sa-theme .sa-welcome::after {
+    right: 1rem;
+    width: 6rem;
+  }
+
+  .sa-theme
+    main
+    > div
+    > .flex.flex-col
+    > section[aria-labelledby='workspace-heading']
+    > div:first-child {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   :is(.sa-theme main, body:has(.sa-theme) [role='dialog']) {
