@@ -1,16 +1,13 @@
 import { useState } from 'react';
-import { Button, SelectField, TextField } from '@/shared/ui';
-import type { CategoryResponse, ContentQuery } from '../model/contracts';
+import { Button, TextField } from '@/shared/ui';
+import type { ContentQuery } from '../model/contracts';
 
 export function ArticleFilters({
-  categories,
   onApply,
 }: {
-  categories: CategoryResponse[];
   onApply: (query: Omit<ContentQuery, 'page' | 'pageSize'>) => void;
 }) {
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   return (
@@ -20,7 +17,6 @@ export function ArticleFilters({
         e.preventDefault();
         onApply({
           search: search.trim() || undefined,
-          categoryId: category || undefined,
           publishedFrom: from ? new Date(`${from}T00:00:00+07:00`).toISOString() : undefined,
           publishedTo: to ? new Date(`${to}T23:59:59.999+07:00`).toISOString() : undefined,
         });
@@ -31,13 +27,6 @@ export function ArticleFilters({
         value={search}
         maxLength={200}
         onChange={(e) => setSearch(e.target.value)}
-      />
-      <SelectField
-        label="Danh mục"
-        placeholder="Tất cả"
-        value={category}
-        options={categories.map((c) => ({ value: c.categoryId, label: c.name }))}
-        onChange={(e) => setCategory(e.target.value)}
       />
       <details className="w-full">
         <summary className="cursor-pointer text-body text-fg-secondary">Lọc theo ngày đăng</summary>
@@ -63,7 +52,6 @@ export function ArticleFilters({
         variant="ghost"
         onClick={() => {
           setSearch('');
-          setCategory('');
           setFrom('');
           setTo('');
           onApply({});

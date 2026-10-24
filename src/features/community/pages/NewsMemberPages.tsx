@@ -4,8 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { PageHeader, Panel } from '@/shared/ui';
 import { contentApi } from '../api/contentApi';
-import { communityRead } from '../api/communityHttp';
-import type { CategoryResponse, ContentQuery } from '../model/contracts';
+import type { ContentQuery } from '../model/contracts';
 import { ArticleFilters } from '../components/ArticleFilters';
 import { ArticleReadReceipt } from '../components/ArticleReadReceipt';
 import { communityMemberPaths } from '../communityPaths';
@@ -24,12 +23,6 @@ export function NewsFeedPage() {
   const { current } = useBusinessCommunity();
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<Omit<ContentQuery, 'page' | 'pageSize'>>({});
-  const categoryLoader = useCallback(
-    (signal: AbortSignal) =>
-      communityRead<CategoryResponse[]>(current.tenantId, '/content/feed/categories', signal),
-    [current.tenantId],
-  );
-  const categories = useAsyncResource(categoryLoader);
   const loader = useCallback(
     (signal: AbortSignal) =>
       contentApi.feed(current.tenantId, { ...filters, page, pageSize: 10 }, signal),
@@ -45,7 +38,6 @@ export function NewsFeedPage() {
       />
       <Panel title="Tìm tin tức">
         <ArticleFilters
-          categories={categories.data ?? []}
           onApply={(query) => {
             setFilters(query);
             setPage(1);
@@ -111,7 +103,6 @@ export function NewsArticlePage() {
               description={
                 <>
                   <When value={data.publishedAt} />
-                  {data.category ? ` · ${data.category.name}` : ''}
                 </>
               }
               breadcrumbs={[

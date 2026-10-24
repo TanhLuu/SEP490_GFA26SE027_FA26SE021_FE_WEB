@@ -17,7 +17,6 @@ import {
   TextField,
 } from '@/shared/ui';
 import { contentApi } from '../api/contentApi';
-import { loadAllPages } from '../api/lookupApi';
 import { communityAdminPaths } from '../communityPaths';
 import { ArticleBody } from '../components/ArticleBody';
 import { ArticleUnsavedGuard } from '../components/ArticleUnsavedGuard';
@@ -45,7 +44,6 @@ import {
   type ArticleSummary,
   type ArticleVisibility,
   type ArticleWriteRequest,
-  type CategoryResponse,
 } from '../model/contracts';
 import { articleStatus, VISIBILITY_LABELS, visibilityLabel } from '../model/labels';
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
@@ -56,21 +54,9 @@ const PAGE_SIZE = 20;
 const ARTICLE_ERRORS: CommunityErrorCopy = {
   conflict:
     'Bài viết đã được người khác cập nhật hoặc không còn ở trạng thái cho phép thao tác này. Hãy tải lại để xem phiên bản mới nhất.',
-  validation: 'Bài viết chưa hợp lệ: kiểm tra tiêu đề, nội dung, danh mục đang hoạt động.',
+  validation: 'Bài viết chưa hợp lệ: kiểm tra tiêu đề và nội dung.',
   forbidden: 'Bạn không có quyền quản lý tin tức của hiệp hội.',
 };
-
-function useCategories(tenantId: string) {
-  const loader = useCallback(
-    (signal: AbortSignal) =>
-      loadAllPages(async (page) => {
-        const result = await contentApi.categories(tenantId, { page, pageSize: 100 }, signal);
-        return { ...result, total: result.totalCount };
-      }),
-    [tenantId],
-  );
-  return useAsyncResource<CategoryResponse[]>(loader);
-}
 
 /** `/association/community/content`: server-filtered article list. */
 export function ArticleListPage() {
@@ -79,7 +65,6 @@ export function ArticleListPage() {
   const [status, setStatus] = useState<ArticleStatus | ''>('');
   const [visibility, setVisibility] = useState<ArticleVisibility | ''>('');
   const [filters, setFilters] = useState<Omit<ContentQuery, 'page' | 'pageSize'>>({});
-  const categories = useCategories(tenantId);
   const loader = useCallback(
     (signal: AbortSignal) =>
       contentApi.articles(
@@ -107,9 +92,6 @@ export function ArticleListPage() {
         breadcrumbs={[{ label: 'Cộng đồng' }, { label: 'Tin tức' }]}
         actions={
           <>
-            <Link className={buttonClassName('outline')} to={communityAdminPaths.categories}>
-              Danh mục
-            </Link>
             {canManage ? (
               <Link className={buttonClassName('primary')} to={communityAdminPaths.newArticle}>
                 Viết bài mới
@@ -120,7 +102,6 @@ export function ArticleListPage() {
       />
       <Panel title="Tìm bài viết">
         <ArticleFilters
-          categories={categories.data ?? []}
           onApply={(query) => {
             setFilters(query);
             setPage(1);
@@ -207,11 +188,6 @@ export function ArticleListPage() {
                           ) : null}
                         </div>
                       ),
-                    },
-                    {
-                      header: 'Danh mục',
-                      hideOnMobile: true,
-                      cell: (row) => row.categoryName ?? <span className="text-fg-muted">—</span>,
                     },
                     { header: 'Hiển thị', cell: (row) => visibilityLabel(row.visibility) },
                     {
@@ -310,7 +286,6 @@ export function ArticleDetailPage() {
                 <DetailList
                   items={[
                     { label: 'Hiển thị', value: visibilityLabel(data.visibility) },
-                    { label: 'Danh mục', value: data.category?.name },
                     { label: 'Xuất bản lúc', value: <When value={data.publishedAt} /> },
                     { label: 'Cập nhật lúc', value: <When value={data.updatedAt} /> },
                   ]}
@@ -332,7 +307,6 @@ interface ArticleDraft {
   title: string;
   summary: string;
   body: string;
-  categoryId: string;
   visibility: ArticleVisibility;
   media: ArticleMediaDraft[];
 }
@@ -346,7 +320,6 @@ function draftFrom(article: ArticleResponse | null): ArticleDraft {
     title: article?.title ?? '',
     summary: article?.summary ?? '',
     body: article?.body ?? '',
-    categoryId: article?.category?.categoryId ?? '',
     visibility: article?.visibility ?? 'MEMBERS_ONLY',
     media: (article?.media ?? []).map((media) => ({
       key: media.articleMediaId,
@@ -385,7 +358,6 @@ function requestFrom(draft: ArticleDraft): ArticleWriteRequest {
     title: draft.title.trim(),
     body: draft.body,
     summary: draft.summary.trim() || null,
-    categoryId: draft.categoryId || null,
     visibility: draft.visibility,
     media: draft.media.map((media, index) =>
       media.mediaType === 'VIDEO_LINK'
@@ -460,7 +432,6 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
   const [errors, setErrors] = useState<DraftErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [uncertainSave, setUncertainSave] = useState(false);
-  const categories = useCategories(tenantId);
   const save = useSubmitAction(async (signal, request: ArticleWriteRequest) => {
     try {
       return article
@@ -560,10 +531,6 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
     }
   }
 
-  const categoryOptions = (categories.data ?? [])
-    .filter((category) => category.status === 'ACTIVE' || category.categoryId === draft.categoryId)
-    .map((category) => ({ value: category.categoryId, label: category.name }));
-
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
       <ArticleUnsavedGuard
@@ -600,18 +567,6 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
             onUploaded: uploaded,
             onBusy: setUploading,
           }}
-        />
-        <SelectField
-          label="Danh mục"
-          placeholder="Không phân loại"
-          value={draft.categoryId}
-          options={categoryOptions}
-          hint={
-            categories.status === 'error'
-              ? 'Không tải được danh mục; có thể lưu bài viết không phân loại.'
-              : undefined
-          }
-          onChange={(event) => set('categoryId', event.target.value)}
         />
       </Panel>
 
@@ -669,7 +624,6 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
             ...requestFrom(draft),
             articleId: article?.articleId ?? '',
             tenantId,
-            category: null,
             status: 'DRAFT',
             media: draft.media.map((m, i) => ({
               articleMediaId: m.key,
@@ -725,210 +679,5 @@ function ArticleForm({ tenantId, article }: { tenantId: string; article: Article
         </Button>
       </div>
     </form>
-  );
-}
-
-/** `/association/community/content/categories`. */
-export function CategoriesPage() {
-  const { tenantId, allows } = useCommunityAuthority();
-  const [page, setPage] = useState(1);
-  const loader = useCallback(
-    (signal: AbortSignal) => contentApi.categories(tenantId, { page, pageSize: PAGE_SIZE }, signal),
-    [tenantId, page],
-  );
-  const categories = useAsyncResource(loader);
-  const canManage = allows(COMMUNITY_PERMISSIONS.contentManage);
-  const [editing, setEditing] = useState<CategoryResponse | 'new' | null>(null);
-
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader
-        title="Danh mục tin tức"
-        breadcrumbs={[
-          { label: 'Cộng đồng' },
-          { label: 'Tin tức', to: communityAdminPaths.content },
-          { label: 'Danh mục' },
-        ]}
-        actions={
-          canManage ? <Button onClick={() => setEditing('new')}>Thêm danh mục</Button> : undefined
-        }
-      />
-      {editing ? (
-        <CategoryForm
-          tenantId={tenantId}
-          category={editing === 'new' ? null : editing}
-          onClose={(changed) => {
-            setEditing(null);
-            if (changed) categories.reload();
-          }}
-        />
-      ) : null}
-      <Panel title="Danh mục" flush>
-        <ResourceView resource={categories}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={categories.status === 'loading'}
-              onPage={setPage}
-              empty={{
-                icon: 'layout',
-                title: 'Chưa có danh mục',
-                description: 'Danh mục giúp hội viên lọc tin tức theo chủ đề.',
-              }}
-            >
-              {(items) => (
-                <DataTable<CategoryResponse>
-                  caption="Danh mục"
-                  rows={items}
-                  rowKey={(row) => row.categoryId}
-                  columns={[
-                    {
-                      header: 'Tên',
-                      cell: (row) => (
-                        <div>
-                          <p className="font-semibold">{row.name}</p>
-                          {row.description ? (
-                            <p className="text-caption text-fg-secondary">{row.description}</p>
-                          ) : null}
-                        </div>
-                      ),
-                    },
-                    {
-                      header: 'Trạng thái',
-                      cell: (row) => (
-                        <StatusBadge
-                          label={row.status === 'ACTIVE' ? 'Đang dùng' : 'Ngừng dùng'}
-                          tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}
-                        />
-                      ),
-                    },
-                    {
-                      header: 'Thao tác',
-                      align: 'right',
-                      cell: (row) =>
-                        canManage ? (
-                          <CategoryActions
-                            tenantId={tenantId}
-                            category={row}
-                            onEdit={() => setEditing(row)}
-                            onChanged={categories.reload}
-                          />
-                        ) : null,
-                    },
-                  ]}
-                />
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
-    </div>
-  );
-}
-
-function CategoryActions({
-  tenantId,
-  category,
-  onEdit,
-  onChanged,
-}: {
-  tenantId: string;
-  category: CategoryResponse;
-  onEdit: () => void;
-  onChanged: () => void;
-}) {
-  return (
-    <div className="flex flex-col items-end gap-2">
-      <Button variant="ghost" onClick={onEdit}>
-        Sửa
-      </Button>
-      {category.status === 'ACTIVE' ? (
-        <LifecycleActions
-          actions={[
-            {
-              key: 'deactivate',
-              label: 'Ngừng dùng',
-              confirm: {
-                title: `Ngừng dùng danh mục “${category.name}”?`,
-                description: 'Bài viết mới sẽ không thể chọn danh mục này nữa.',
-                confirmLabel: 'Ngừng dùng',
-                danger: true,
-              },
-              run: (signal) => contentApi.deactivateCategory(tenantId, category.categoryId, signal),
-            },
-          ]}
-          onDone={onChanged}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-function CategoryForm({
-  tenantId,
-  category,
-  onClose,
-}: {
-  tenantId: string;
-  category: CategoryResponse | null;
-  onClose: (changed: boolean) => void;
-}) {
-  const [name, setName] = useState(category?.name ?? '');
-  const [description, setDescription] = useState(category?.description ?? '');
-  const [error, setError] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const save = useSubmitAction((signal) => {
-    const body = { name: name.trim(), description: description.trim() || null };
-    return category
-      ? contentApi.updateCategory(tenantId, category.categoryId, body, signal)
-      : contentApi.createCategory(tenantId, body, signal);
-  });
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const invalid = !name.trim()
-      ? 'Nhập tên danh mục.'
-      : name.length > 150
-        ? 'Tên tối đa 150 ký tự.'
-        : null;
-    setError(invalid);
-    setFailure(null);
-    if (invalid) return;
-    const outcome = await save.run();
-    if (outcome.status === 'success') onClose(true);
-    else if (outcome.status === 'error')
-      setFailure(
-        communityErrorMessage(outcome.error, {
-          conflict: 'Tên danh mục đã tồn tại trong hiệp hội.',
-        }),
-      );
-  }
-  return (
-    <Panel title={category ? `Sửa danh mục “${category.name}”` : 'Thêm danh mục'}>
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-        <TextField
-          label="Tên danh mục"
-          required
-          maxLength={150}
-          value={name}
-          error={error ?? undefined}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <TextAreaField
-          label="Mô tả"
-          rows={3}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-        <MutationError message={failure} />
-        <div className="flex justify-end gap-3">
-          <Button variant="outline" disabled={save.pending} onClick={() => onClose(false)}>
-            Hủy
-          </Button>
-          <Button type="submit" loading={save.pending}>
-            Lưu danh mục
-          </Button>
-        </div>
-      </form>
-    </Panel>
   );
 }

@@ -28,20 +28,6 @@ export type ArticleVisibility = (typeof ARTICLE_VISIBILITIES)[number];
 export const MEDIA_TYPES = ['IMAGE', 'FILE', 'VIDEO_LINK'] as const;
 export type MediaType = (typeof MEDIA_TYPES)[number];
 
-export interface CategoryWriteRequest {
-  name: string;
-  description?: string | null;
-}
-
-export interface CategoryResponse {
-  categoryId: string;
-  tenantId: string;
-  name: string;
-  description: string | null;
-  status: 'ACTIVE' | 'INACTIVE';
-  createdAt: string;
-}
-
 export interface MediaMetadata {
   mediaType: MediaType;
   fileName?: string | null;
@@ -56,7 +42,6 @@ export interface ArticleWriteRequest {
   title: string;
   body: string;
   visibility: ArticleVisibility;
-  categoryId?: string | null;
   summary?: string | null;
   media?: MediaMetadata[];
 }
@@ -80,7 +65,6 @@ export interface ArticleResponse {
   coverObjectKey?: string | null;
   articleId: string;
   tenantId: string;
-  category: CategoryResponse | null;
   title: string;
   summary: string | null;
   body: string;
@@ -98,8 +82,6 @@ export interface ArticleSummary {
   coverObjectKey?: string | null;
   articleId: string;
   tenantId: string;
-  categoryId: string | null;
-  categoryName: string | null;
   title: string;
   summary: string | null;
   status: ArticleStatus;
@@ -114,7 +96,6 @@ export interface ContentQuery extends PageQuery {
   search?: string;
   status?: ArticleStatus;
   visibility?: ArticleVisibility;
-  categoryId?: string;
   publishedFrom?: string;
   publishedTo?: string;
 }
