@@ -116,7 +116,6 @@ it('renders management cards and the compact news table; status filters are sent
       },
     ]),
   }));
-  server.on(`GET ${ce}/content/categories`, () => ({ status: 200, body: page([]) }));
   server.on(`GET ${ce}/articles`, (request) => ({
     status: 200,
     body: page([
@@ -125,8 +124,6 @@ it('renders management cards and the compact news table; status filters are sent
         tenantId: tenant,
         title: 'Thông báo hội viên',
         summary: 'Nội dung tóm tắt',
-        categoryId: null,
-        categoryName: 'Thông báo',
         publishedAt: null,
         createdAt: dates.startsAt,
         visibility: 'MEMBERS_ONLY',
