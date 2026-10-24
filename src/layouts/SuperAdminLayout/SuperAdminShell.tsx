@@ -2,6 +2,7 @@ import { useLayoutEffect, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { ApplicationShell, type AreaNavGroup as ShellNavGroup } from '../ApplicationShell';
 import { Icon } from '@/shared/ui';
+import { SuperAdminBrand } from './SuperAdminBrand';
 
 export interface AreaNavGroup extends ShellNavGroup {
   category?: string;
@@ -26,6 +27,8 @@ export function SuperAdminShell({ areaLabel, navigation, notice }: SuperAdminShe
       <ApplicationShell
         areaLabel={areaLabel}
         tone="brand"
+        brandMark={<SuperAdminBrand />}
+        compactBrandMark={<SuperAdminBrand compact />}
         navigation={navigation.map((group) => ({ ...group, section: group.category }))}
         notice={notice}
         identity={

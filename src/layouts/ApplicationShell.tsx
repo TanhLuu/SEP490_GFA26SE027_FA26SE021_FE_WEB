@@ -40,6 +40,9 @@ export interface ApplicationShellProps {
   tone?: ShellTone;
   /** Identity card under the brand mark (for example the association's name and status). */
   identity?: ReactNode;
+  /** Optional presentation slots; other areas retain the default BizConnect mark. */
+  brandMark?: ReactNode;
+  compactBrandMark?: ReactNode;
   /** Shortcut in the top bar and sidebar footer, such as the association's public page. */
   publicLink?: { href: string; label: string };
 }
@@ -346,11 +349,13 @@ function SidebarHeader({
   tone,
   identity,
   brand,
+  brandMark,
 }: {
   areaLabel: string;
   tone: ToneClasses;
   identity?: ReactNode;
   brand: boolean;
+  brandMark?: ReactNode;
 }) {
   return (
     <div className={`flex shrink-0 flex-col gap-3 border-b px-4 py-4 ${tone.divider}`}>
@@ -359,7 +364,7 @@ function SidebarHeader({
         className={`inline-flex self-start rounded-md ${FOCUS}`}
         aria-label={`BizConnect — ${areaLabel}`}
       >
-        <BrandMark tone={brand ? 'inverse' : 'default'} />
+        {brandMark ?? <BrandMark tone={brand ? 'inverse' : 'default'} />}
       </Link>
       {identity ?? (
         <div className="flex items-center">
@@ -402,6 +407,8 @@ export function ApplicationShell({
   tone: toneName = 'light',
   identity,
   publicLink,
+  brandMark,
+  compactBrandMark,
 }: ApplicationShellProps) {
   const { pathname } = useLocation();
   const active = activeSelection(navigation, pathname);
@@ -440,7 +447,13 @@ export function ApplicationShell({
         aria-label={`Thanh bên ${areaLabel}`}
         className={`hidden overflow-hidden lg:flex lg:h-full lg:shrink-0 lg:flex-col ${brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
       >
-        <SidebarHeader areaLabel={areaLabel} tone={tone} identity={identity} brand={brand} />
+        <SidebarHeader
+          areaLabel={areaLabel}
+          tone={tone}
+          identity={identity}
+          brand={brand}
+          brandMark={brandMark}
+        />
         <SidebarNav navigation={navigation} areaLabel={areaLabel} tone={tone} />
         <SidebarFooter areaLabel={areaLabel} tone={tone} />
       </aside>
@@ -467,7 +480,13 @@ export function ApplicationShell({
                 <Icon name="close" className="h-5 w-5" />
               </button>
             </div>
-            <SidebarHeader areaLabel={areaLabel} tone={tone} identity={identity} brand={brand} />
+            <SidebarHeader
+              areaLabel={areaLabel}
+              tone={tone}
+              identity={identity}
+              brand={brand}
+              brandMark={brandMark}
+            />
             <SidebarNav
               navigation={navigation}
               areaLabel={areaLabel}
@@ -497,7 +516,7 @@ export function ApplicationShell({
               <Icon name="menu" className="h-5 w-5" />
             </button>
             <Link to={APP_ENTRY_PATH} aria-label={`BizConnect — ${areaLabel}`}>
-              <BrandMark compact />
+              {compactBrandMark ?? <BrandMark compact />}
             </Link>
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
               <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />

@@ -6,6 +6,83 @@
   --sa-content-max-width: 96rem;
 }
 
+/* The reference uses a clear sans-serif face, a connection mark and soft blue light.
+   Keep this treatment within SA, including its portaled dialogs. */
+:is(.sa-theme, body:has(.sa-theme) [role='dialog']) {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+:is(.sa-theme, body:has(.sa-theme) [role='dialog']) .font-serif {
+  font-family: var(--font-sans);
+}
+
+.sa-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: inherit;
+}
+
+.sa-brand-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: var(--bc-color-bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.sa-brand-symbol img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sa-brand-wordmark {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']) :is(h1, h2, h3) {
+  font-family: var(--font-sans);
+  font-style: normal;
+  text-wrap: balance;
+}
+
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']) :is(input, select, textarea, button) {
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+}
+
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog'])
+  :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--bc-color-focus-ring);
+  outline-offset: 2px;
+}
+
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']) :is(button, a).bg-primary {
+  border-radius: var(--radius-pill);
+  background-image: linear-gradient(
+    110deg,
+    var(--bc-color-action-primary-hover),
+    var(--bc-color-action-primary)
+  );
+}
+
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog'])
+  :is(button, a).bg-primary:hover:not(:disabled) {
+  background-image: none;
+}
+
 .sa-theme aside:not(.management-context) {
   background: linear-gradient(
     180deg,
@@ -363,12 +440,12 @@ body:has(.sa-theme) .management-form-dialog-body {
   background-image:
     radial-gradient(
       ellipse at 100% 0%,
-      color-mix(in srgb, var(--bc-color-action-primary) 12%, transparent),
+      color-mix(in srgb, var(--color-indigo-600) 9%, transparent),
       transparent 55%
     ),
     radial-gradient(
-      ellipse at 0% 100%,
-      color-mix(in srgb, var(--bc-color-action-primary) 6%, transparent),
+      ellipse at 0% 0%,
+      color-mix(in srgb, var(--color-blue-500) 12%, transparent),
       transparent 50%
     ),
     linear-gradient(135deg, var(--bc-color-bg-page), var(--bc-color-bg-subtle));
