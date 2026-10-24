@@ -622,7 +622,7 @@ export function TenantDetailPage() {
                 ]}
               />
             </Panel>
-            <TenantSitePanel tenantId={tenantId} />
+            <TenantSitePanel key={`${tenantId}:${data.status}`} tenantId={tenantId} />
             <div className="lg:col-span-2">
               <TenantStoragePanel tenantId={tenantId} />
             </div>
