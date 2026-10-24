@@ -1,18 +1,17 @@
 # Insights & Audit — current Web contract
 
-Verified from Backend ReportingController, ReportingService and PackageAccess (2026-10-11).
+Verified from Backend ReportingController, ReportingService and PackageAccess (2026-10-24).
 
 Tenant base is `/api/insights/tenants/{tenantId}`: reports, report exports, audit and
 audit exports. Admin base `/api/admin/insights` serves platform-wide audit, audit exports and
-engagement settings only; there are no admin report or report-export routes. Web calls Gateway
+member-support model information only; there are no admin report or report-export routes. Web calls Gateway
 prefix `/insights-audit`. The SA tenant-monitoring dashboard reads Platform
 `GET /api/admin/platform/overview` live instead of Insights snapshots.
 
-- Report families: MEMBERSHIP, EVENT_AND_COMMUNICATION, TRADE_PROMOTION, PAYMENT, ENGAGEMENT.
+- Report families: MEMBERSHIP, EVENT_AND_COMMUNICATION, TRADE_PROMOTION, PAYMENT.
   `ReportResult` is `{ code, tenantId, period, current, previous, availability }`.
-- Basic tenant reports require read permission. Engagement requires ADVANCED_ANALYTICS.
-- All tenant export queue/status/download operations require REPORT_EXPORT. Engagement
-  creation/download additionally require ADVANCED_ANALYTICS. Audit read is basic.
+- Basic tenant reports require read permission. AI member support requires ADVANCED_ANALYTICS.
+- All tenant export queue/status/download operations require REPORT_EXPORT. Audit read is basic.
 - Daily snapshots are pulled per association from Company, Community, B2B and Billing only.
   Platform and IAM contribute audit evidence, not snapshots.
 - POST report-exports returns 409 REPORT_DATA_UNAVAILABLE when no real report rows exist,
@@ -48,69 +47,15 @@ action/resource type/category/result/IP before counting or pagination; an exact
 UUID also matches event/actor/resource/correlation IDs. Actor display names are
 resolved separately by IAM and are not keyword-searchable. No schema change.
 
-## AA: asynchronous AI explanation of engagement
+## AA: member support (current)
 
-POST `/api/insights/tenants/{tenantId}/engagement/{companyId}/ai-analysis` takes
-`{clientRequestId: UUID}`. It durably queues work without waiting for source analysis,
-retrieval or a provider response. Returns 202 for QUEUED/RUNNING and 200 for a terminal
-idempotent replay. The response is:
+The overview page /association/insights has been removed. AA retains member support and audit navigation; individual basic reports remain available by their authorized routes.
 
-`{jobId,tenantId,companyId,status,requestedAt,startedAt,completedAt,retryAfterSeconds,result,errorCode}`
+GET /api/insights/tenants/{tenantId}/engagement returns the member roster and the latest authorized AI observations/support suggestions. No score, risk level, summary counters or risk filter.
+POST /api/insights/tenants/{tenantId}/engagement/{companyId}/ai-analysis takes {clientRequestId}; returns a durable job (202 pending, 200 terminal replay). GET /engagement/ai-analysis/jobs/{jobId} reads the requesting account's job only. Source data, tenant/membership/financial scopes and package rights are checked by BE. Opening/reloading/paging does not create model calls.
 
-- status is QUEUED, RUNNING, SUCCEEDED or FAILED.
-- requestedAt is ISO UTC; startedAt/completedAt are nullable ISO UTC.
-- result is null until successful, then `{analysisId,engagementLevel,rationaleText,duplicate}`.
-- errorCode is null except an allowlisted terminal failure.
-- GET `/api/insights/tenants/{tenantId}/engagement/ai-analysis/jobs/{jobId}` reads the same
-  response. Both endpoints require matching tenant, requesting account and INSIGHTS_REPORT_READ;
-  the worker rechecks ADVANCED_ANALYTICS before source preparation/provider execution.
-  Completed result reads recheck those capabilities before revealing cached output. A job belonging
-  to another tenant/account is not visible. Backend authorization remains authoritative.
+Only observations and suggestedActions are model assessment fields. UI uses “AI phân tích”; no scoring algorithm, risk cards or score details. A successful job returns assessment + frozen facts; UNKNOWN in the legacy envelope is a compatibility value, never a rating.
 
-Web saves only request/job IDs in tab session storage, scoped by account+tenant+company;
-it never stores the AI explanation. Stored IDs are matched to the displayed projection version,
-so recalculated activity does not silently reuse an older explanation. Remounts restore
-the same job via GET. The first POST response immediately shows **Đang phân tích. Bạn có thể tiếp tục sử dụng trang.** Other
-controls remain usable. Pending jobs poll with the server delay (minimum two seconds),
-stop on terminal status/error and abort requests/timers on unmount. No automatic POST or
-automatic new inference retry. A lost POST response preserves clientRequestId for the next
-explicit click. A failed status check offers **Kiểm tra kết quả**, retaining the same job.
-A permission failure stops polling and does not submit another job.
-Only a confirmed FAILED job enables an explicit new attempt with a new clientRequestId.
-An immediate SUCCEEDED replay renders the result without polling. Mismatched job IDs or
-success responses missing explanation text pause safely without displaying another result.
-Provider failure details
-are mapped to safe Vietnamese copy, never raw downstream messages.
+ENGAGEMENT report/read/export is retired. Creation/read returns REPORT_NOT_SUPPORTED; status/download for old ENGAGEMENT export jobs returns 410, even if a file still exists. Migration RetireMemberScore removes exactly score/risk_level from EngagementRiskProjection after SQL approval; it does not remove member data or AI support JSON.
 
-The API latency target below 500 ms concerns queue acceptance and status reads, not completion
-of a new model inference. Actual latency must be measured; a 202 status alone does not prove
-that target. The provider still follows the purchased package, token budget and model order.
-
-## Activity scoring and renewal status (engagement-risk-v3, 30-day model)
-
-- Engagement projections use exactly five supported positive criteria: OWNER_SIGNED_IN
-  (+15, cap 1), EVENTS_ATTENDED (+10, cap 3), COMMUNITY_PARTICIPATIONS (+5, cap 2),
-  B2B_POSTS_PUBLISHED (+5, cap 3), B2B_CONNECTIONS_MADE (+10, cap 3). These are platform
-  defaults; authorized policy edits can change weights/caps/thresholds/automation.
-  Count caps are integers from 1 to 1,000,000; weights use at most two decimal places.
-- windowDays is fixed at 30 and baseScore at 0. Owner sign-in means application use,
-  not a visit to a specific association. Survey/voting counts participation only,
-  never anonymous answers or ballot contents. B2B counts published posts and accepted
-  connections; private messages/meetings and invoice due dates do not score.
-- Projection score is nullable. availablePoints is the configured maximum for eligible
-  criteria, and score is earned / availablePoints * 100. An unavailable feature or no
-  qualifying opportunity is excluded instead of treated as zero activity. A measurement
-  failure remains an error. If only login is eligible, score=null and riskLevel=UNKNOWN.
-- LOW/MEDIUM/HIGH remain wire values and label high/medium/low activity respectively.
-  UNKNOWN labels insufficient data. These are business thresholds, not a validated
-  prediction of churn or a probability. Web displays the received score; it does not
-  recompute scoring or aggregate incomplete data.
-- contributionsJson contains [{code,value,points,available}]. available=false labels
-  a criterion not applicable in the window; measured zero remains visible as zero.
-- Renewal is separate: renewalStatus ACTIVE/EXPIRING/EXPIRED/NONE,
-  membershipEndsAt ISO UTC or null, renewed boolean (paid next period). It never reduces
-  the activity score. expiringWithinDays configures the reminder horizon only.
-- SA may PUT metadata on the five source-backed definitions. Arbitrary signal creation
-  is removed; there is no POST engagement-signals endpoint. Source/direction are fixed.
-- AI explanation is unavailable when meaningful activity data is insufficient. Existing
-  clientRequestId retry rules and paid feature authorization remain unchanged.
+Full contract: [Hỗ trợ hội viên bằng AI](../api/insights-engagement-dashboard.md).

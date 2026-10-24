@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
 import { AccountAreaLayout } from '@/features/account/pages/AccountAreaLayout';
@@ -108,10 +108,7 @@ const associationRoutes: RouteObject[] = [
       ...membershipAssociationRoutes,
       {
         path: 'ai-documents',
-        lazy: async () => ({
-          Component: (await import('@/features/aiAssistant/pages/KnowledgeDocumentsPage'))
-            .KnowledgeDocumentsPage,
-        }),
+        element: <Navigate to="/association/settings?tab=documents" replace />,
       },
       ...paymentAssociationRoutes,
       {

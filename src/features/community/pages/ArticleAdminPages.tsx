@@ -1,3 +1,4 @@
+import { StatusTabs } from '@/shared/ui/SectionTabs';
 import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { normalizeError } from '@/core/errors';
@@ -8,6 +9,7 @@ import {
   Button,
   buttonClassName,
   DataTable,
+  Icon,
   DetailList,
   PageHeader,
   Panel,
@@ -98,56 +100,47 @@ export function ArticleListPage() {
   const articles = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.contentManage);
   const filtered = !!(status || visibility || Object.values(filters).some(Boolean));
-
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <PageHeader
-        title="Tin tức & bài viết"
-        description="Bài viết nháp chỉ hiển thị trong khu vực quản trị. Sau khi xuất bản, hội viên đọc được theo phạm vi hiển thị."
-        breadcrumbs={[{ label: 'Cộng đồng' }, { label: 'Tin tức' }]}
-        actions={
-          <>
-            <Link className={buttonClassName('outline')} to={communityAdminPaths.categories}>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+      <PageHeader title="Tin tức & Thông báo" />
+      <Panel flush>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+          <StatusTabs<ArticleStatus | ''>
+            label="Trạng thái bài viết"
+            value={status}
+            options={[
+              { value: '', label: 'Tất cả' },
+              ...ARTICLE_STATUSES.map((value) => ({ value, label: articleStatus(value).label })),
+            ]}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+          <div className="flex items-center gap-2">
+            <Link className={buttonClassName('ghost')} to={communityAdminPaths.categories}>
               Danh mục
             </Link>
             {canManage ? (
               <Link className={buttonClassName('primary')} to={communityAdminPaths.newArticle}>
-                Viết bài mới
+                <span aria-hidden>+</span> Soạn bài
               </Link>
             ) : null}
-          </>
-        }
-      />
-      <Panel title="Tìm bài viết">
-        <ArticleFilters
-          categories={categories.data ?? []}
-          onApply={(query) => {
-            setFilters(query);
-            setPage(1);
-          }}
-        />
-      </Panel>
-      <Panel
-        title="Danh sách bài viết"
-        flush
-        actions={
-          <div className="flex flex-wrap gap-3">
-            <div className="w-44">
-              <SelectField
-                label="Trạng thái"
-                placeholder="Tất cả"
-                value={status}
-                options={ARTICLE_STATUSES.map((value) => ({
-                  value,
-                  label: articleStatus(value).label,
-                }))}
-                onChange={(event) => {
-                  setPage(1);
-                  setStatus(event.target.value as ArticleStatus | '');
-                }}
-              />
-            </div>
-            <div className="w-44">
+          </div>
+        </div>
+        <details className="border-b border-border px-4 py-3">
+          <summary className="cursor-pointer text-body text-fg-secondary">
+            Tìm kiếm & bộ lọc{filtered ? ' · đang áp dụng' : ''}
+          </summary>
+          <div className="mt-4 space-y-3">
+            <ArticleFilters
+              categories={categories.data ?? []}
+              onApply={(query) => {
+                setFilters(query);
+                setPage(1);
+              }}
+            />
+            <div className="max-w-xs">
               <SelectField
                 label="Hiển thị"
                 placeholder="Tất cả"
@@ -163,8 +156,7 @@ export function ArticleListPage() {
               />
             </div>
           </div>
-        }
-      >
+        </details>
         <ResourceView resource={articles} errorCopy={ARTICLE_ERRORS}>
           {(data) => (
             <PagedList
@@ -172,16 +164,11 @@ export function ArticleListPage() {
               loading={articles.status === 'loading'}
               onPage={setPage}
               empty={{
-                icon: 'layout',
+                icon: 'document',
                 title: filtered ? 'Không có bài viết khớp bộ lọc' : 'Chưa có bài viết nào',
                 description: filtered
                   ? 'Thử bỏ bớt điều kiện lọc.'
-                  : 'Bài viết mới được tạo ở trạng thái nháp và chỉ xuất bản khi bạn xác nhận.',
-                action: canManage ? (
-                  <Link className={buttonClassName('primary')} to={communityAdminPaths.newArticle}>
-                    Viết bài mới
-                  </Link>
-                ) : undefined,
+                  : 'Soạn bài đầu tiên để chia sẻ thông tin với hội viên.',
               }}
             >
               {(items) => (
@@ -193,35 +180,63 @@ export function ArticleListPage() {
                     {
                       header: 'Tiêu đề',
                       cell: (row) => (
-                        <div className="min-w-0">
-                          <Link
-                            to={communityAdminPaths.article(row.articleId)}
-                            className="font-semibold text-primary hover:underline"
-                          >
-                            {row.title}
-                          </Link>
-                          {row.summary ? (
-                            <p className="line-clamp-2 text-caption text-fg-secondary">
-                              {row.summary}
-                            </p>
-                          ) : null}
+                        <div className="flex items-start gap-3">
+                          <span className="rounded-lg bg-primary-subtle p-2 text-primary">
+                            <Icon name="document" className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <Link
+                              to={communityAdminPaths.article(row.articleId)}
+                              className="line-clamp-1 font-medium hover:text-primary hover:underline"
+                            >
+                              {row.title}
+                            </Link>
+                            {row.summary ? (
+                              <p className="line-clamp-1 text-caption text-fg-muted">
+                                {row.summary}
+                              </p>
+                            ) : null}
+                          </div>
                         </div>
                       ),
                     },
                     {
                       header: 'Danh mục',
-                      hideOnMobile: true,
-                      cell: (row) => row.categoryName ?? <span className="text-fg-muted">—</span>,
+                      cell: (row) => (
+                        <span className="rounded-pill bg-subtle px-2 py-1 text-caption text-fg-secondary">
+                          {row.categoryName ?? 'Chưa phân loại'}
+                        </span>
+                      ),
                     },
-                    { header: 'Hiển thị', cell: (row) => visibilityLabel(row.visibility) },
                     {
                       header: 'Trạng thái',
                       cell: (row) => <StatusBadge {...articleStatus(row.status)} />,
                     },
+                    { header: 'Ngày công bố', cell: (row) => <When value={row.publishedAt} /> },
+                    { header: 'Hiển thị', cell: (row) => visibilityLabel(row.visibility) },
                     {
-                      header: 'Xuất bản',
-                      hideOnMobile: true,
-                      cell: (row) => <When value={row.publishedAt} />,
+                      header: 'Thao tác',
+                      align: 'right',
+                      cell: (row) => (
+                        <div className="flex justify-end gap-3">
+                          <Link
+                            to={communityAdminPaths.article(row.articleId)}
+                            className="text-primary hover:underline"
+                            aria-label={`Xem bài ${row.title}`}
+                          >
+                            Xem
+                          </Link>
+                          {canManage && row.status !== 'ARCHIVED' ? (
+                            <Link
+                              to={communityAdminPaths.editArticle(row.articleId)}
+                              className="text-fg-secondary hover:text-primary hover:underline"
+                              aria-label={`Chỉnh sửa ${row.title}`}
+                            >
+                              Sửa
+                            </Link>
+                          ) : null}
+                        </div>
+                      ),
                     },
                   ]}
                 />
@@ -234,7 +249,6 @@ export function ArticleListPage() {
   );
 }
 
-/** `/association/community/content/:articleId`: article with the lifecycle commands its state allows. */
 export function ArticleDetailPage() {
   const { articleId = '' } = useParams();
   const { tenantId, allows } = useCommunityAuthority();

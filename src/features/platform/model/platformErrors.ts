@@ -21,6 +21,9 @@ const DEFAULT_CONFLICT =
 
 export function platformErrorMessage(error: unknown, context: PlatformErrorContext = {}): string {
   const appError: AppError = normalizeError(error);
+  if (appError.code === 'SUBSCRIPTION_RENEWAL_UNAVAILABLE') {
+    return 'Gói hiện tại đã ngừng bán hoặc chưa có cấu hình được phép gia hạn. Vui lòng chọn Đổi gói.';
+  }
   if (appError.code === 'PROFILE_FIELD_INVALID') {
     const fields: Record<string, string> = {
       contactEmail: 'Email liên hệ',

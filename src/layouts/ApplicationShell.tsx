@@ -11,6 +11,8 @@ import { BrandMark, Button, Icon, type IconName } from '@/shared/ui';
 export interface AreaNavItem {
   to: string;
   label: string;
+  /** Related detail/legacy paths that belong to the same workspace. Does not grant access. */
+  activePaths?: readonly string[];
   /** Match the path exactly (area home, or a parent page whose children have their own items). */
   end?: boolean;
 }
@@ -108,8 +110,13 @@ const BRAND: ToneClasses = {
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 
 function matchLength(item: AreaNavItem, pathname: string): number {
-  if (pathname === item.to) return item.to.length;
-  return !item.end && pathname.startsWith(`${item.to}/`) ? item.to.length : -1;
+  return [item.to, ...(item.activePaths ?? [])].reduce(
+    (best, path) =>
+      pathname === path || (!item.end && pathname.startsWith(`${path}/`))
+        ? Math.max(best, path.length)
+        : best,
+    -1,
+  );
 }
 
 /** The group and item that best match the current path (longest matching item wins). */

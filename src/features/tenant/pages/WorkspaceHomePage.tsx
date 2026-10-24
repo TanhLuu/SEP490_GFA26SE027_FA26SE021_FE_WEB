@@ -40,10 +40,10 @@ const WORK: { to: string; icon: IconName; title: string; description: string }[]
     description: 'Soạn bài viết và đăng thông báo.',
   },
   {
-    to: '/association/insights',
+    to: '/association/insights/engagement',
     icon: 'compass',
-    title: 'Báo cáo hoạt động',
-    description: 'Xem số liệu và mức tham gia của hội viên.',
+    title: 'Gợi ý chăm sóc hội viên',
+    description: 'Xem hoạt động được ghi nhận và gợi ý chăm sóc từ AI.',
   },
 ];
 
@@ -55,15 +55,11 @@ const SETTINGS: { to: string; title: string }[] = [
   },
   {
     to: tenantPaths.settings,
-    title: 'Tính năng',
+    title: 'Cấu hình',
   },
   {
-    to: tenantPaths.subscription,
-    title: 'Gói nền tảng',
-  },
-  {
-    to: tenantPaths.usage,
-    title: 'Hạn mức',
+    to: '/association/billing',
+    title: 'Phí & thanh toán',
   },
   {
     to: tenantPaths.support,
@@ -143,7 +139,15 @@ function Overview({ tenantId }: { tenantId: string }) {
               items={[
                 {
                   label: 'Trạng thái',
-                  value: <StatusBadge {...subscriptionStatus(current.data.status)} />,
+                  value: (
+                    <StatusBadge
+                      {...subscriptionStatus(
+                        current.data.status,
+                        current.data.paymentVerified,
+                        current.data.operation,
+                      )}
+                    />
+                  ),
                 },
                 {
                   label: 'Giá',

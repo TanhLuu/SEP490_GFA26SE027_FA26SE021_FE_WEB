@@ -52,13 +52,13 @@ it('edits four explicit allowances, keeps zero distinct from blank, and rejects 
   fireEvent.change(screen.getByLabelText('Câu hỏi AI mỗi tháng'), { target: { value: '' } });
   fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
-  expect(save.mock.calls[0]![0]).toMatchObject({
+  expect(save.mock.calls[0]?.[0]).toMatchObject({
     maxOpenBusinessNeeds: 0,
     connectionRequestsPerMonth: 2,
     meetingRequestsPerMonth: null,
     aiQuestionsPerMonth: null,
   });
-  expect(save.mock.calls[0]![0]).not.toHaveProperty('benefitLimits');
+  expect(save.mock.calls[0]?.[0]).not.toHaveProperty('benefitLimits');
 });
 
 it('does not allow publishing a package when the descriptor contract is unavailable', () => {
@@ -101,7 +101,7 @@ it('preserves purchased limits when metadata arrives after the editor has opened
   expect(screen.getByLabelText('Bài B2B đang mở')).toHaveValue(2);
   fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
   await waitFor(() => expect(save).toHaveBeenCalledOnce());
-  expect(save.mock.calls[0]![0]).toMatchObject({
+  expect(save.mock.calls[0]?.[0]).toMatchObject({
     maxOpenBusinessNeeds: 2,
     connectionRequestsPerMonth: 3,
     meetingRequestsPerMonth: 4,

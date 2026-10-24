@@ -74,7 +74,7 @@ BO/AA không gọi S2S hoặc truyền các giá trị này từ giao diện.
 
 Chỉ SYSTEM ASSOCIATION_ADMIN trong đúng tenant quản lý tài liệu/thông báo của hiệp hội. SA không có trang hoặc API CRUD danh mục tài liệu/policy toàn hệ thống. Các loại tài liệu và policy PLATFORM đã có vẫn là dữ liệu tham chiếu/mặc định, không xóa schema hay lịch sử. BO tiếp tục đọc policy hiệu lực để hiển thị trong chat; không được sửa.
 
-Web AA tại `/association/ai-documents`: tải lên/thay thế bằng popup; ACTIVE → Ngừng sử dụng → INACTIVE → Kích hoạt lại → ACTIVE. Số tài liệu lưu ở mọi trạng thái không vượt giới hạn từ API. Thay file tăng sourceVersion, bật/tắt không tăng sourceVersion.
+Web AA tại **Hiệp hội → Cấu hình → Tài liệu cho AI** (`/association/settings?tab=documents`); URL cũ `/association/ai-documents` chuyển hướng bằng replace. Tài liệu nằm trong bảng gọn, giới hạn đọc từ API, hướng dẫn và thông báo chat được thu gọn; chỉ tải cấu hình thông báo khi mở mục đó. Tải lên/thay thế bằng popup; ACTIVE → Ngừng sử dụng → INACTIVE → Kích hoạt lại → ACTIVE. Số tài liệu lưu ở mọi trạng thái không vượt giới hạn từ API. Thay file tăng sourceVersion, bật/tắt không tăng sourceVersion.
 
 Nếu đồng bộ bật/tắt sang AI lỗi, Company giữ trạng thái đã xác nhận trước đó, ghi failureCode an toàn. Tải lại metadata/version và thử lại; không chuyển tài liệu đã xử lý thành FAILED chỉ vì lỗi bật/tắt. Lỗi upload vẫn là FAILED và cần thay file hợp lệ. Không thay DB/schema/migration trong cập nhật này.
 

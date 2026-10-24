@@ -86,6 +86,8 @@ export interface EventDto {
 }
 
 export interface EventSummary {
+  capacity?: number | null;
+  registeredCount?: number;
   venueName?: string | null;
   addressText?: string | null;
   registrationStatus?: RegistrationStatus | null;

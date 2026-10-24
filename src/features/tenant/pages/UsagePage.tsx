@@ -1,5 +1,5 @@
 import { useTenantPermission } from '../model/useTenantPermission';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { membershipQuotaApi } from '@/features/membership/api/quotaApi';
 import { eventApi } from '@/features/event/api/eventApi';
@@ -82,9 +82,6 @@ function Usage({ tenantId }: { tenantId: string }) {
           { header: 'Cập nhật', cell: (row) => formatDateTime(row.capturedAt) },
         ]}
       />
-      <Button variant="outline" onClick={usage.reload}>
-        Tải số liệu mới
-      </Button>
     </div>
   );
 }
@@ -102,12 +99,12 @@ function CurrentMembershipUsage({ tenantId }: { tenantId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-body">
-        Hội viên: {number(d.active)} ACTIVE + {number(d.reserved)} chờ thanh toán ={' '}
+        Hội viên: {number(d.active)} đang hoạt động + {number(d.reserved)} chờ thanh toán ={' '}
         {number(d.usageValue)} /{' '}
         {d.limitValue === null ? 'Chưa cấu hình giới hạn' : number(d.limitValue)}
       </p>
       <p className="text-caption text-fg-secondary">
-        Hồ sơ PENDING_FEE giữ chỗ trước khi phát hành hóa đơn.
+        Hội viên đang chờ thanh toán được giữ chỗ trong hạn mức.
       </p>
     </div>
   );
@@ -137,22 +134,30 @@ function CurrentEventUsage({ tenantId }: { tenantId: string }) {
 }
 
 /** `/association/usage`: effective quotas and the usage snapshots recorded by the platform. */
-export function UsagePage() {
+export function UsagePage({ embedded = false }: { embedded?: boolean } = {}) {
+  const [revision, setRevision] = useState(0);
   const canReadQuotas = useTenantPermission('TENANT_QUOTA_READ');
   const canReadUsage = useTenantPermission('TENANT_USAGE_READ');
   const { accessContext } = useAuth();
   const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader
-        title="Hạn mức & mức sử dụng"
-        description="Giới hạn theo gói hiện tại và số liệu sử dụng đã được ghi nhận."
-      />
+      {!embedded ? (
+        <PageHeader
+          title="Hạn mức & mức sử dụng"
+          description="Giới hạn theo gói hiện tại và số liệu sử dụng đã được ghi nhận."
+        />
+      ) : null}
       <Alert tone="info">
-        Mức sử dụng hiện tại được đếm từ Company và Community. Bảng lịch sử bên dưới là các snapshot
-        đã ghi nhận.
+        Theo dõi hạn mức của gói đang có hiệu lực. Số liệu đã ghi nhận có kèm thời điểm cập nhật để
+        bạn đối chiếu.
       </Alert>
-      <WithTenant>
+      <div className="flex justify-end">
+        <Button variant="outline" onClick={() => setRevision((value) => value + 1)}>
+          Tải lại hạn mức
+        </Button>
+      </div>
+      <WithTenant key={revision}>
         {(tenantId) => (
           <>
             {admin ? (

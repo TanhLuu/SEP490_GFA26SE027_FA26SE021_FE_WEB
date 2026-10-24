@@ -1,3 +1,5 @@
+import { StatusTabs } from '@/shared/ui/SectionTabs';
+import { ActivityCard } from '@/features/community/components/ActivityCard';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { communityAdminPaths } from '@/features/community/communityPaths';
@@ -31,7 +33,8 @@ import {
   REGISTRATION_STATUSES,
   type EventDto,
   type EventRegistrationDto,
-  type EventSummary,
+  EVENT_STATUSES,
+  type EventStatus,
   type RegistrationCheckInDto,
   type RegistrationStatus,
 } from '../model/contracts';
@@ -59,81 +62,104 @@ const EVENT_ERRORS: CommunityErrorCopy = {
 export function EventListPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<EventStatus | ''>('');
   const loader = useCallback(
-    (signal: AbortSignal) => eventApi.list(tenantId, { page, pageSize: PAGE_SIZE }, signal),
-    [tenantId, page],
+    (signal: AbortSignal) =>
+      eventApi.list(tenantId, { page, pageSize: PAGE_SIZE, status: status || undefined }, signal),
+    [tenantId, page, status],
   );
   const events = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.eventManage);
-
-  const createActions = canManage ? (
-    <Link className={buttonClassName('primary')} to={communityAdminPaths.newEvent}>
-      Tạo sự kiện
-    </Link>
-  ) : null;
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title="Sự kiện"
-        description="Sự kiện mới luôn ở trạng thái nháp. Công bố, mở và đóng đăng ký là các bước riêng."
-        breadcrumbs={[{ label: 'Cộng đồng' }, { label: 'Sự kiện' }]}
-        actions={createActions}
+        actions={
+          canManage ? (
+            <Link className={buttonClassName('primary')} to={communityAdminPaths.newEvent}>
+              <span aria-hidden>+</span> Tạo sự kiện
+            </Link>
+          ) : undefined
+        }
       />
-      <Panel title="Danh sách sự kiện" flush>
-        <ResourceView resource={events} errorCopy={EVENT_ERRORS}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={events.status === 'loading'}
-              onPage={setPage}
-              empty={{
-                icon: 'events',
-                title: 'Chưa có sự kiện nào',
-                description:
-                  'Tạo sự kiện đầu tiên, bổ sung lịch trình và kiểm tra thông tin trước khi công bố.',
-                action: <div className="flex flex-wrap justify-center gap-2">{createActions}</div>,
-              }}
-            >
-              {(items) => (
-                <DataTable<EventSummary>
-                  caption="Sự kiện"
-                  rows={items}
-                  rowKey={(row) => row.eventId}
-                  columns={[
-                    {
-                      header: 'Sự kiện',
-                      cell: (row) => (
-                        <div>
-                          <Link
-                            to={communityAdminPaths.event(row.eventId)}
-                            className="font-semibold text-primary hover:underline"
-                          >
-                            {row.title}
-                          </Link>
-                          <p className="text-caption text-fg-secondary">
-                            {EVENT_VISIBILITY_LABELS[row.visibility]}
-                            {row.paymentRequired ? ' · Có thu phí' : ''}
-                          </p>
+      <StatusTabs<EventStatus | ''>
+        label="Trạng thái sự kiện"
+        value={status}
+        options={[
+          { value: '', label: 'Tất cả' },
+          ...EVENT_STATUSES.map((value) => ({ value, label: eventStatus(value).label })),
+        ]}
+        onChange={(value) => {
+          setStatus(value);
+          setPage(1);
+        }}
+      />
+      <ResourceView resource={events} errorCopy={EVENT_ERRORS}>
+        {(data) => (
+          <PagedList
+            page={data}
+            loading={events.status === 'loading'}
+            onPage={setPage}
+            empty={{
+              icon: 'events',
+              title: status ? 'Không có sự kiện ở trạng thái này' : 'Chưa có sự kiện nào',
+              description:
+                'Tạo sự kiện, bổ sung lịch trình và kiểm tra thông tin trước khi công bố.',
+            }}
+          >
+            {(items) => (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {items.map((item) => {
+                  const percent =
+                    item.capacity && item.registeredCount !== undefined
+                      ? Math.min(100, Math.round((item.registeredCount * 100) / item.capacity))
+                      : null;
+                  return (
+                    <ActivityCard
+                      key={item.eventId}
+                      title={item.title}
+                      to={communityAdminPaths.event(item.eventId)}
+                      status={eventStatus(item.status)}
+                      eyebrow={<When value={item.startsAt} />}
+                    >
+                      <p>
+                        {item.venueName || item.addressText || 'Xem địa điểm trong chi tiết'}
+                        {item.venueName && item.addressText ? ` · ${item.addressText}` : ''}
+                      </p>
+                      <p>
+                        {EVENT_VISIBILITY_LABELS[item.visibility]} ·{' '}
+                        {item.paymentRequired ? 'Có thu phí' : 'Miễn phí'}
+                      </p>
+                      {item.registeredCount !== undefined ? (
+                        <div className="pt-2">
+                          <div className="mb-2 flex justify-between gap-2">
+                            <span>
+                              {item.registeredCount.toLocaleString('vi-VN')}
+                              {item.capacity
+                                ? `/${item.capacity.toLocaleString('vi-VN')}`
+                                : ''}{' '}
+                              đăng ký đã xác nhận
+                            </span>
+                            {percent !== null ? <span>{percent}%</span> : null}
+                          </div>
+                          {item.capacity ? (
+                            <progress
+                              className="h-1.5 w-full overflow-hidden rounded-pill accent-primary"
+                              value={Math.min(item.registeredCount, item.capacity)}
+                              max={item.capacity}
+                              aria-label={`Đăng ký ${item.title}`}
+                            />
+                          ) : null}
                         </div>
-                      ),
-                    },
-                    {
-                      header: 'Trạng thái',
-                      cell: (row) => <StatusBadge {...eventStatus(row.status)} />,
-                    },
-                    { header: 'Bắt đầu', cell: (row) => <When value={row.startsAt} /> },
-                    {
-                      header: 'Kết thúc',
-                      hideOnMobile: true,
-                      cell: (row) => <When value={row.endsAt} />,
-                    },
-                  ]}
-                />
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
+                      ) : null}
+                    </ActivityCard>
+                  );
+                })}
+              </div>
+            )}
+          </PagedList>
+        )}
+      </ResourceView>
     </div>
   );
 }

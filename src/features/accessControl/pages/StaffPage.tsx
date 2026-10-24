@@ -48,7 +48,7 @@ const STATUS_FILTERS = [
 ];
 
 /** `/association/access/staff`: Association Staff accounts and their CUSTOM roles. */
-export function StaffPage() {
+export function StaffPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { accessContext } = useAuth();
   if (
     accessContext.status !== 'resolved' ||
@@ -58,11 +58,15 @@ export function StaffPage() {
   )
     return <Alert>Chỉ quản trị hiệp hội được quản lý nhân sự của hiệp hội mình.</Alert>;
   return (
-    <Staff key={accessContext.scopeId} scope={{ type: 'TENANT', id: accessContext.scopeId }} />
+    <Staff
+      key={accessContext.scopeId}
+      embedded={embedded}
+      scope={{ type: 'TENANT', id: accessContext.scopeId }}
+    />
   );
 }
 
-function Staff({ scope }: { scope: Scope }) {
+function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
   const authority = useScopedAuthority(scope, 'ASSOCIATION_ADMIN');
   const canRead = authority.allows('iam.role_assignments.read');
   const canManage = authority.allows('iam.role_assignments.manage');
@@ -96,22 +100,35 @@ function Staff({ scope }: { scope: Scope }) {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader
-        title="Nhân sự hiệp hội"
-        description="Tạo tài khoản cho nhân sự với vai trò phù hợp. Hệ thống gửi mật khẩu tạm qua email và yêu cầu đổi mật khẩu ở lần đăng nhập đầu tiên."
-        actions={
-          canManage ? (
+      {embedded ? (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-body text-fg-secondary">
+            Tạo tài khoản, gán vai trò và quản lý quyền truy cập của từng nhân sự.
+          </p>
+          {canManage ? (
             <Button disabled={!roles.data} onClick={() => setAdding(true)}>
               Thêm nhân sự
             </Button>
-          ) : undefined
-        }
-      />
+          ) : null}
+        </div>
+      ) : (
+        <PageHeader
+          title="Nhân sự hiệp hội"
+          description="Tạo tài khoản cho nhân sự với vai trò phù hợp. Hệ thống gửi mật khẩu tạm qua email và yêu cầu đổi mật khẩu ở lần đăng nhập đầu tiên."
+          actions={
+            canManage ? (
+              <Button disabled={!roles.data} onClick={() => setAdding(true)}>
+                Thêm nhân sự
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
       {canManage && roles.data && customRoles.length === 0 ? (
         <Alert>
           Hiệp hội chưa có vai trò nhân sự nào.{' '}
-          <Link to="/association/access/roles" className="text-primary underline">
+          <Link to="/association/access/staff?tab=roles" className="text-primary underline">
             Tạo vai trò
           </Link>{' '}
           trước khi thêm nhân sự.

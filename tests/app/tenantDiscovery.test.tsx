@@ -45,9 +45,9 @@ describe('Live self-only tenant discovery', () => {
       'href',
       '/association/memberships',
     );
-    expect(shortcuts.getByRole('link', { name: /Báo cáo hoạt động/ })).toHaveAttribute(
+    expect(shortcuts.getByRole('link', { name: /Gợi ý chăm sóc hội viên/ })).toHaveAttribute(
       'href',
-      '/association/insights',
+      '/association/insights/engagement',
     );
     first.unmount();
     const reload = renderApp('/association', { storage });
@@ -68,7 +68,9 @@ describe('Live self-only tenant discovery', () => {
     const shortcuts = within(screen.getByRole('region', { name: 'Công việc thường dùng' }));
     expect(shortcuts.getByRole('link', { name: /Sự kiện/ })).toBeInTheDocument();
     expect(shortcuts.queryByRole('link', { name: /Quản lý hội viên/ })).not.toBeInTheDocument();
-    expect(shortcuts.queryByRole('link', { name: /Báo cáo hoạt động/ })).not.toBeInTheDocument();
+    expect(
+      shortcuts.queryByRole('link', { name: /Gợi ý chăm sóc hội viên/ }),
+    ).not.toBeInTheDocument();
     expect(app.session.getSnapshot().accessContext).toMatchObject({
       role: 'CUSTOM',
       scopeId: tenant,

@@ -67,6 +67,11 @@ export function useEngagementNarrative(
         (requestRef.current?.jobId && requestRef.current.jobId !== next.jobId) ||
         (next.status === 'SUCCEEDED' &&
           (!next.result ||
+            next.result.source === 'RULES' ||
+            !next.result.assessment ||
+            !next.result.facts ||
+            next.result.facts.tenantId !== tenantId ||
+            next.result.facts.companyId !== companyId ||
             typeof next.result.rationaleText !== 'string' ||
             !next.result.rationaleText.trim()))
       )
@@ -117,7 +122,7 @@ export function useEngagementNarrative(
   async function explain() {
     if (inFlight.current) return;
     // Checking a known job must never create another provider execution.
-    if (requestRef.current?.jobId && job?.status !== 'FAILED') {
+    if (requestRef.current?.jobId && job?.status !== 'FAILED' && job?.status !== 'SUCCEEDED') {
       setError(null);
       setPollVersion((version) => version + 1);
       return;
@@ -128,7 +133,7 @@ export function useEngagementNarrative(
     setSubmitting(true);
     setError(null);
     const next =
-      job?.status === 'FAILED' || !requestRef.current
+      job?.status === 'FAILED' || job?.status === 'SUCCEEDED' || !requestRef.current
         ? { clientRequestId: crypto.randomUUID(), jobId: null, sourceVersion }
         : requestRef.current;
     remember(next);

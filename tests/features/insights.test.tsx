@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { EffectivePermissionsDto } from '@/core/auth';
 import { createMemoryStore } from '@/core/storage';
 import { persistedSession, renderApp } from '../helpers/renderApp';
-import { problem } from '../mocks/iamFixtures';
 import { installIamServer, signedInHandlers } from '../mocks/iamServer';
 
 const tenant = '22222222-2222-4222-8222-222222222222';
@@ -72,29 +71,31 @@ function open(path: string, context: typeof admin) {
 describe('Association Insights', () => {
   beforeEach(() => setup(tenantAuthority(['INSIGHTS_REPORT_READ'])));
 
-  it('composes the dashboard from the permitted families only and never shows NOT_AVAILABLE as zero', async () => {
+  it('removes the overview route and navigation without fetching its report families', async () => {
+    open('/association/insights', admin);
+    expect(
+      await screen.findByRole('heading', { name: 'Không tìm thấy trang' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Tổng quan báo cáo' })).not.toBeInTheDocument();
+    expect(
+      server.requests.filter((request) => request.path.startsWith(tenantPath('/reports/'))),
+    ).toHaveLength(0);
+  });
+  it('keeps the authorized individual report and its comparison without an overview backlink', async () => {
     server.on(`GET ${tenantPath('/reports/MEMBERSHIP')}`, () => ({
       status: 200,
       body: report('MEMBERSHIP', [row('MEMBERSHIP_ACTIVE', 42)], [row('MEMBERSHIP_ACTIVE', 37)]),
     }));
-    server.on(`GET ${tenantPath('/reports/EVENT_AND_COMMUNICATION')}`, () => ({
-      status: 200,
-      body: report('EVENT_AND_COMMUNICATION', [], [], 'NOT_AVAILABLE'),
-    }));
-    server.on(`GET ${tenantPath('/reports/TRADE_PROMOTION')}`, () =>
-      problem(503, 'SOURCE_B2B_UNAVAILABLE'),
-    );
-    open('/association/insights', admin);
+    open('/association/insights/reports/MEMBERSHIP', admin);
     expect(await screen.findByText('Hội viên đang hoạt động')).toBeInTheDocument();
     expect(screen.getByText('42')).toBeInTheDocument();
     expect(screen.getByText('37')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Tổng quan báo cáo' })).not.toBeInTheDocument();
     expect(
-      await screen.findByText(/Điều này không có nghĩa là giá trị bằng 0/),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText('Nguồn số liệu đang gián đoạn. Vui lòng thử lại sau.'),
-    ).toBeInTheDocument();
-    // Without INSIGHTS_FINANCIAL_READ the PAYMENT family is not requested at all.
+      screen
+        .queryAllByRole('link')
+        .some((link) => link.getAttribute('href') === '/association/insights'),
+    ).toBe(false);
     expect(server.callsTo(`GET ${tenantPath('/reports/PAYMENT')}`)).toHaveLength(0);
   });
 });

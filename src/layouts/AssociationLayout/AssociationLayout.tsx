@@ -50,9 +50,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'compass',
     section: 'Vận hành',
     items: [
-      { to: '/association/ai-documents', label: 'Tài liệu trợ lý AI' },
-      { to: '/association/insights', label: 'Tổng quan báo cáo', end: true },
-      { to: '/association/insights/engagement', label: 'Điểm hoạt động' },
+      { to: '/association/insights/engagement', label: 'Gợi ý chăm sóc hội viên' },
       { to: '/association/insights/audit', label: 'Lịch sử hoạt động' },
     ],
   },
@@ -62,20 +60,24 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     section: 'Thiết lập',
     items: [
       { to: tenantPaths.profile, label: 'Hồ sơ & trang giới thiệu' },
-      { to: tenantPaths.settings, label: 'Tính năng' },
-      { to: '/association/access/staff', label: 'Nhân sự' },
-      { to: '/association/access/roles', label: 'Vai trò nhân sự' },
-      { to: tenantPaths.usage, label: 'Hạn mức' },
+      { to: tenantPaths.settings, label: 'Cấu hình' },
+      {
+        to: '/association/access/staff',
+        label: 'Nhân sự & phân quyền',
+        activePaths: ['/association/access/roles'],
+      },
     ],
   },
   {
-    label: 'Gói & thanh toán',
+    label: 'Phí & thanh toán',
     icon: 'payments',
     section: 'Thiết lập',
     items: [
-      { to: tenantPaths.subscription, label: 'Gói nền tảng' },
-      { to: '/association/billing', label: 'Hóa đơn & thanh toán', end: true },
-      { to: '/association/billing/receiving', label: 'Tài khoản nhận tiền' },
+      {
+        to: '/association/billing',
+        label: 'Phí & thanh toán',
+        activePaths: ['/association/subscription', '/association/usage'],
+      },
     ],
   },
   {

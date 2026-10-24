@@ -84,7 +84,7 @@ Business tự xác nhận rời; AA tạm ngưng/khôi phục/chấm dứt tại
 
 - Authorized AA/owner membership list/detail GET responses retain all existing fields and add nullable `companyName`, `packageName`.
 - AA membership-application list GET adds nullable `companyName`.
-- Membership invitation list/detail GET retains `{ invitation, effectiveStatus }` and adds nullable `companyName`, `proposedPackageName` at the envelope level.
+- Membership invitation list/detail GET retains `{ invitation, effectiveStatus }` and adds nullable `companyName` at the envelope level.
 - Names are read projections, not IDs for mutation, price snapshots or authorization evidence. Missing/deleted references remain null.
 - Platform's authenticated ACTIVE association colors GET adds nullable `displayName`; its existing ACTIVE-only visibility is unchanged.
 - IAM assignment list GET adds `accountName`, `roleName`, `revokedByAccountName`; staff invitation list/detail GET adds `roleName`.
@@ -94,3 +94,10 @@ Business tự xác nhận rời; AA tạm ngưng/khôi phục/chấm dứt tại
 B2B authorized connection history, conversation messages and meeting participants also add nullable display names from existing Company-scoped active business cards (`changedByAccountName`, `senderName`, `accountName` / `companyName`). No IAM account-directory privileges are added.
 
 Quy ước và API hạn mức 23/10/2026: xem [hợp đồng hạn mức](membership-benefits-knowledge.md). Không còn API danh mục SA. Payload cũ bị từ chối, không được dùng để ghi gói sau nâng cấp.
+
+## Lời mời hội viên không đề xuất gói (24/10/2026)
+
+- AA tạo lời mời với `{clientRequestId?,companyId,expiresAt?}`; không nhận `proposedPackageId`. Trường cũ được BE từ chối như thuộc tính không hỗ trợ.
+- GET giữ `{invitation,effectiveStatus,companyName}`; không trả ID/tên gói đề xuất. Không truy vấn gói khi tạo/hiển thị lời mời. Web bỏ ô/cột/nhãn này; Mobile Business bỏ phần hiển thị tương ứng.
+- Nhận lời mời chỉ tạo hồ sơ gia nhập SUBMITTED. Sau khi AA duyệt, doanh nghiệp tự chọn gói đang bán và thanh toán; không tự mua gói, không kế thừa một gói từ lời mời.
+- Migration public Company `20261024181000_RemoveInvitationPackage` và association `20261024181010_RemoveInvitationPackage` bỏ `MembershipInvitation.proposed_package_id`, FK và index liên quan. Áp cho public/các schema hiệp hội hiện có; schema tạo mới cũng dùng hợp đồng mới. Lịch sử/trạng thái/ID/hạn phản hồi lời mời giữ nguyên. Down phục hồi cột nullable, không phục hồi gói từng được đề xuất.

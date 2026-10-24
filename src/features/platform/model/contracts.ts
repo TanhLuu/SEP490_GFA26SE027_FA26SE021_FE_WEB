@@ -332,10 +332,21 @@ export interface Subscription {
   createdAt: string;
   updatedAt: string;
   operation: SubscriptionOperation;
-  cancelAtPeriodEnd: boolean;
   cancelledAt: string | null;
   paymentVerified: boolean;
   tenantOperational: boolean;
+  activatesImmediatelyOnPayment?: boolean;
+}
+
+export interface SubscriptionRenewalPreview {
+  subscriptionId: string;
+  planName: string;
+  currentConfiguration: PlanVersionDetail;
+  renewalConfiguration: PlanVersionDetail;
+  startsAt: string;
+  endsAt: string;
+  priceChanged: boolean;
+  benefitsChanged: boolean;
 }
 
 export interface QuotaChangeWarning {

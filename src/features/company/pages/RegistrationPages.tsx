@@ -9,6 +9,8 @@ import { companyFailureMessage } from '../model/companyProfileValidation';
 import { RegistrationTimeline } from '../components/RegistrationTimeline';
 import { registrationStatusLabels, registrationDate } from '../model/registrationPresentation';
 import { useState } from 'react';
+import { RecordPreviewLayout } from '@/shared/ui/RecordPreview';
+import { AdminCompanyPreview } from '../components/AdminCompanyPreview';
 import { BusinessRegistrationForm } from '../components/BusinessRegistrationForm';
 import { RegistrationReviewActions } from '../components/RegistrationReviewActions';
 import { DocumentViewButton } from '../components/DocumentPreview';
@@ -218,6 +220,7 @@ const queueStatusTones: Record<string, StatusTone> = {
 };
 
 export function RegistrationQueuePage() {
+  const [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const resource = useResource<Row>(`${COMPANY_API}/admin/business-registrations`, {
@@ -230,149 +233,178 @@ export function RegistrationQueuePage() {
   const total = Number(resource.data?.total ?? 0);
 
   return (
-    <div className="space-y-5">
-      {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
-        <div className="flex items-center gap-3">
-          <label className="text-sm font-medium text-fg flex items-center gap-2">
-            <span>Trạng thái hồ sơ:</span>
-            <select
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
-            >
-              <option value="">Tất cả hồ sơ chờ xử lý</option>
-              {['SUBMITTED', 'UNDER_REVIEW', 'NEED_MORE_INFO'].map((s) => (
-                <option key={s} value={s}>
-                  {registrationStatusLabels[s]}
-                </option>
-              ))}
-            </select>
-          </label>
+    <RecordPreviewLayout
+      preview={
+        selected ? (
+          <AdminCompanyPreview
+            key={selected}
+            id={selected}
+            kind="registration"
+            onClose={() => setSelected(null)}
+          />
+        ) : null
+      }
+    >
+      <div className="space-y-5">
+        {/* Filter Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <div className="flex items-center gap-3">
+            <label className="text-sm font-medium text-fg flex items-center gap-2">
+              <span>Trạng thái hồ sơ:</span>
+              <select
+                value={status}
+                onChange={(e) => {
+                  setSelected(null);
+                  setStatus(e.target.value);
+                  setPage(1);
+                }}
+                className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
+              >
+                <option value="">Tất cả hồ sơ chờ xử lý</option>
+                {['SUBMITTED', 'UNDER_REVIEW', 'NEED_MORE_INFO'].map((s) => (
+                  <option key={s} value={s}>
+                    {registrationStatusLabels[s]}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          {status ? (
-            <Button
-              variant="ghost"
-              className="text-xs"
-              onClick={() => {
-                setStatus('');
-                setPage(1);
-              }}
-            >
-              Xóa bộ lọc
-            </Button>
-          ) : null}
-        </div>
-
-        <div className="text-xs text-fg-muted font-medium">
-          Tìm thấy <span className="font-bold text-fg">{total}</span> hồ sơ
-        </div>
-      </div>
-
-      <ResourceFeedback {...resource} />
-
-      {resource.data ? (
-        <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-            <h2 className="text-title font-semibold text-fg">Hồ sơ đăng ký chờ xử lý</h2>
+            {status ? (
+              <Button
+                variant="ghost"
+                className="text-xs"
+                onClick={() => {
+                  setSelected(null);
+                  setStatus('');
+                  setPage(1);
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            ) : null}
           </div>
 
-          {items.length === 0 ? (
-            <div className="p-8">
-              <EmptyBlock
-                icon="document"
-                title="Không có hồ sơ chờ xử lý"
-                description="Không có hồ sơ đã gửi, đang xét duyệt hoặc cần bổ sung theo bộ lọc hiện tại. Doanh nghiệp đã duyệt được quản lý ở tab riêng."
+          <div className="text-xs text-fg-muted font-medium">
+            Tìm thấy <span className="font-bold text-fg">{total}</span> hồ sơ
+          </div>
+        </div>
+
+        <ResourceFeedback {...resource} />
+
+        {resource.data ? (
+          <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+              <h2 className="text-title font-semibold text-fg">Hồ sơ đăng ký chờ xử lý</h2>
+            </div>
+
+            {items.length === 0 ? (
+              <div className="p-8">
+                <EmptyBlock
+                  icon="document"
+                  title="Không có hồ sơ chờ xử lý"
+                  description="Không có hồ sơ đã gửi, đang xét duyệt hoặc cần bổ sung theo bộ lọc hiện tại. Doanh nghiệp đã duyệt được quản lý ở tab riêng."
+                />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
+                    <tr>
+                      <th className="px-5 py-3.5">Doanh nghiệp</th>
+                      <th className="px-4 py-3.5">Mã số thuế</th>
+                      <th className="px-4 py-3.5">Trạng thái</th>
+                      <th className="px-4 py-3.5">Ngày gửi</th>
+                      <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {items.map((r) => {
+                      const rName =
+                        text(r, 'displayName') || text(r, 'legalName') || 'Hồ sơ doanh nghiệp';
+                      const rTax = text(r, 'taxId');
+                      const rStatus = text(r, 'status');
+                      const rId = text(r, 'registrationId');
+
+                      return (
+                        <tr
+                          key={rId}
+                          aria-selected={selected === rId}
+                          className={
+                            selected === rId
+                              ? 'bg-primary-subtle'
+                              : 'hover:bg-subtle/50 transition-colors'
+                          }
+                        >
+                          <td className="px-5 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
+                                {rName.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <button
+                                  type="button"
+                                  aria-expanded={selected === rId}
+                                  onClick={() => setSelected(rId)}
+                                  className="font-semibold text-fg hover:text-primary transition-colors line-clamp-1"
+                                >
+                                  {rName}
+                                </button>
+                                {text(r, 'legalName') &&
+                                text(r, 'displayName') !== text(r, 'legalName') ? (
+                                  <p className="text-xs text-fg-muted line-clamp-1">
+                                    {text(r, 'legalName')}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-4">
+                            <span className="font-mono text-xs px-2 py-1 rounded bg-subtle border border-border text-fg font-medium">
+                              {rTax || '—'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4">
+                            <StatusBadge
+                              label={registrationStatusLabels[rStatus] ?? 'Chưa xác định'}
+                              tone={queueStatusTones[rStatus] ?? 'neutral'}
+                            />
+                          </td>
+                          <td className="px-4 py-4 text-xs text-fg-secondary">
+                            {registrationDate(r.submittedAt)}
+                          </td>
+                          <td className="px-5 py-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setSelected(rId)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                            >
+                              <span>Xem xét hồ sơ</span>
+                              <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="p-4 border-t border-border">
+              <PageControls
+                page={page}
+                total={total}
+                onPage={(value) => {
+                  setSelected(null);
+                  setPage(value);
+                }}
+                disabled={resource.loading || resource.busy}
               />
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
-                  <tr>
-                    <th className="px-5 py-3.5">Doanh nghiệp</th>
-                    <th className="px-4 py-3.5">Mã số thuế</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5">Ngày gửi</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {items.map((r) => {
-                    const rName =
-                      text(r, 'displayName') || text(r, 'legalName') || 'Hồ sơ doanh nghiệp';
-                    const rTax = text(r, 'taxId');
-                    const rStatus = text(r, 'status');
-                    const rId = text(r, 'registrationId');
-
-                    return (
-                      <tr key={rId} className="hover:bg-subtle/50 transition-colors">
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
-                              {rName.charAt(0).toUpperCase()}
-                            </div>
-                            <div className="min-w-0">
-                              <Link
-                                to={`/admin/companies/registrations/${rId}`}
-                                className="font-semibold text-fg hover:text-primary transition-colors line-clamp-1"
-                              >
-                                {rName}
-                              </Link>
-                              {text(r, 'legalName') &&
-                              text(r, 'displayName') !== text(r, 'legalName') ? (
-                                <p className="text-xs text-fg-muted line-clamp-1">
-                                  {text(r, 'legalName')}
-                                </p>
-                              ) : null}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span className="font-mono text-xs px-2 py-1 rounded bg-subtle border border-border text-fg font-medium">
-                            {rTax || '—'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <StatusBadge
-                            label={registrationStatusLabels[rStatus] ?? 'Chưa xác định'}
-                            tone={queueStatusTones[rStatus] ?? 'neutral'}
-                          />
-                        </td>
-                        <td className="px-4 py-4 text-xs text-fg-secondary">
-                          {registrationDate(r.submittedAt)}
-                        </td>
-                        <td className="px-5 py-4 text-right">
-                          <Link
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
-                            to={`/admin/companies/registrations/${rId}`}
-                          >
-                            <span>Xem xét hồ sơ</span>
-                            <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="p-4 border-t border-border">
-            <PageControls
-              page={page}
-              total={total}
-              onPage={setPage}
-              disabled={resource.loading || resource.busy}
-            />
           </div>
-        </div>
-      ) : null}
-    </div>
+        ) : null}
+      </div>
+    </RecordPreviewLayout>
   );
 }
 

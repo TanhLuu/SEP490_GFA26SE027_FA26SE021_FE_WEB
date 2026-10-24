@@ -29,12 +29,7 @@ import { TenantStoragePanel } from '../components/TenantStoragePanel';
 import type { BillingInvoice } from '../model/billingContracts';
 import { invoiceStatus } from '../model/billingLabels';
 import type { Subscription, TenantStatus } from '../model/contracts';
-import {
-  billingPeriodLabel,
-  subscriptionOperationLabel,
-  subscriptionStatus,
-  tenantStatus,
-} from '../model/labels';
+import { billingPeriodLabel, subscriptionStatus, tenantStatus } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
 import { useResourceAction } from '../model/useResourceAction';
 import { platformPaths } from '../platformPaths';
@@ -116,8 +111,7 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
                       {formatDate(row.startsAt)} – {formatDate(row.endsAt)}
                     </p>
                     <p className="text-xs text-fg-secondary mt-0.5">
-                      {subscriptionOperationLabel(row.operation)} · Phiên bản v
-                      {row.planVersion.versionNo} ·{' '}
+                      Phiên bản v{row.planVersion.versionNo} ·{' '}
                       <span className="font-medium text-fg">
                         {formatMoney(row.planVersion.priceAmount)}
                       </span>{' '}
@@ -130,10 +124,9 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
                 header: 'Trạng thái',
                 cell: (row) => (
                   <div className="flex flex-col gap-1">
-                    <StatusBadge {...subscriptionStatus(row.status)} />
-                    {row.cancelAtPeriodEnd ? (
-                      <span className="text-xs text-amber-600 font-medium">Hủy khi hết kỳ</span>
-                    ) : null}
+                    <StatusBadge
+                      {...subscriptionStatus(row.status, row.paymentVerified, row.operation)}
+                    />
                   </div>
                 ),
               },

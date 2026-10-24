@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import type { AppError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
 import {
   Alert,
   Button,
-  buttonClassName,
   DataTable,
   EmptyBlock,
   PageHeader,
@@ -20,6 +19,8 @@ import { PageControls } from '@/shared/ui/RecordView';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { associationPath } from '../model/membershipContracts';
 import { InvitationsPanel } from './InvitationsPage';
+import { RecordPreviewLayout } from '@/shared/ui/RecordPreview';
+import { MemberRecordPreview } from '../components/MemberRecordPreview';
 
 type Tab = 'members' | 'applications' | 'invitations';
 const TABS: readonly { key: Tab; label: string }[] = [
@@ -79,7 +80,7 @@ const failure = (error: AppError | undefined) =>
 
 /**
  * `/association/memberships`: one place for the membership lifecycle of the association: invitations, join
- * applications awaiting review and members. Each stage keeps its own table; detail pages stay separate.
+ * applications awaiting review and members. Each stage keeps its own table; selected records open beside their list; full management links remain available.
  */
 export function AssociationMembersPage() {
   const { accessContext } = useAuth();
@@ -113,7 +114,7 @@ export function AssociationMembersPage() {
 
   if (!tenantId) return <Alert>Chỉ quản trị hiệp hội xem được hội viên của hiệp hội.</Alert>;
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-5">
       <PageHeader
         title="Hội viên"
         description="Theo dõi doanh nghiệp từ lúc được mời, nộp hồ sơ gia nhập đến khi trở thành hội viên."
@@ -164,8 +165,8 @@ export function AssociationMembersPage() {
         ))}
       </div>
       <div role="tabpanel" aria-label={TABS.find((t) => t.key === tab)?.label}>
-        {tab === 'members' ? <MembersTab tenantId={tenantId} /> : null}
-        {tab === 'applications' ? <ApplicationsTab tenantId={tenantId} /> : null}
+        {tab === 'members' ? <MembersTab key={tenantId} tenantId={tenantId} /> : null}
+        {tab === 'applications' ? <ApplicationsTab key={tenantId} tenantId={tenantId} /> : null}
         {tab === 'invitations' ? (
           <InvitationsPanel
             association
@@ -182,6 +183,7 @@ export function AssociationMembersPage() {
 }
 
 function MembersTab({ tenantId }: { tenantId: string }) {
+  const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const list = useResource<Page<MemberRow>>(`${associationPath(tenantId)}/memberships`, {
@@ -194,12 +196,14 @@ function MembersTab({ tenantId }: { tenantId: string }) {
     {
       header: 'Doanh nghiệp',
       cell: (m) => (
-        <Link
-          className="font-medium text-primary hover:underline"
-          to={`/association/memberships/${m.membershipId}`}
+        <button
+          type="button"
+          className="text-left font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          aria-expanded={selected === m.membershipId}
+          onClick={() => setSelected(m.membershipId)}
         >
           {m.companyName ?? 'Doanh nghiệp'}
-        </Link>
+        </button>
       ),
     },
     {
@@ -220,56 +224,73 @@ function MembersTab({ tenantId }: { tenantId: string }) {
       header: 'Thao tác',
       align: 'right',
       cell: (m) => (
-        <Link
-          className={buttonClassName('ghost')}
-          to={`/association/memberships/${m.membershipId}`}
-        >
-          Chi tiết
-        </Link>
+        <Button variant="ghost" onClick={() => setSelected(m.membershipId)}>
+          Xem hồ sơ
+        </Button>
       ),
     },
   ];
   return (
-    <div className="flex flex-col gap-4">
-      {failure(list.error)}
-      <FilterChips
-        label="Trạng thái"
-        options={filters(MEMBER_STATUS, Object.keys(MEMBER_STATUS))}
-        value={status}
-        onChange={(value) => {
-          setStatus(value);
-          setPage(1);
-        }}
-      />
-      {list.data && items.length === 0 ? (
-        <EmptyBlock
-          icon="members"
-          title={status ? 'Không có hội viên ở trạng thái này.' : 'Chưa có hội viên nào.'}
-        />
-      ) : null}
-      {items.length > 0 ? (
-        <div className="rounded-xl border border-border bg-surface shadow-card">
-          <DataTable
-            caption="Hội viên"
-            columns={columns}
-            rows={items}
-            rowKey={(m) => m.membershipId}
+    <RecordPreviewLayout
+      preview={
+        selected ? (
+          <MemberRecordPreview
+            key={`${tenantId}:${selected}`}
+            tenantId={tenantId}
+            id={selected}
+            kind="member"
+            onClose={() => setSelected(null)}
           />
-        </div>
-      ) : null}
-      {list.data && list.data.total > 20 ? (
-        <PageControls
-          page={page}
-          total={list.data.total}
-          onPage={setPage}
-          disabled={list.loading}
+        ) : null
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {failure(list.error)}
+        <FilterChips
+          label="Trạng thái"
+          options={filters(MEMBER_STATUS, Object.keys(MEMBER_STATUS))}
+          value={status}
+          onChange={(value) => {
+            setSelected(null);
+            setStatus(value);
+            setPage(1);
+          }}
         />
-      ) : null}
-    </div>
+        {list.data && items.length === 0 ? (
+          <EmptyBlock
+            icon="members"
+            title={status ? 'Không có hội viên ở trạng thái này.' : 'Chưa có hội viên nào.'}
+          />
+        ) : null}
+        {items.length > 0 ? (
+          <div className="rounded-xl border border-border bg-surface shadow-card">
+            <DataTable
+              caption="Hội viên"
+              selectedRowKey={selected}
+              columns={columns}
+              rows={items}
+              rowKey={(m) => m.membershipId}
+            />
+          </div>
+        ) : null}
+        {list.data && list.data.total > 20 ? (
+          <PageControls
+            page={page}
+            total={list.data.total}
+            onPage={(value) => {
+              setSelected(null);
+              setPage(value);
+            }}
+            disabled={list.loading}
+          />
+        ) : null}
+      </div>
+    </RecordPreviewLayout>
   );
 }
 
 function ApplicationsTab({ tenantId }: { tenantId: string }) {
+  const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState('SUBMITTED');
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
@@ -287,7 +308,16 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
   const columns: Column<ApplicationRow>[] = [
     {
       header: 'Doanh nghiệp',
-      cell: (a) => <span className="font-medium">{a.companyName ?? 'Doanh nghiệp'}</span>,
+      cell: (a) => (
+        <button
+          type="button"
+          className="text-left font-medium text-primary hover:underline"
+          aria-expanded={selected === a.applicationId}
+          onClick={() => setSelected(a.applicationId)}
+        >
+          {a.companyName ?? 'Doanh nghiệp'}
+        </button>
+      ),
     },
     {
       header: 'Nguồn',
@@ -300,84 +330,104 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
       header: 'Thao tác',
       align: 'right',
       cell: (a) => (
-        <Link
-          className={buttonClassName(a.status === 'SUBMITTED' ? 'primary' : 'ghost')}
-          to={`/association/membership-applications/${a.applicationId}`}
+        <Button
+          variant={a.status === 'SUBMITTED' ? 'primary' : 'ghost'}
+          onClick={() => setSelected(a.applicationId)}
         >
           {a.status === 'SUBMITTED' ? 'Xem và duyệt' : 'Chi tiết'}
-        </Link>
+        </Button>
       ),
     },
   ];
   return (
-    <div className="flex flex-col gap-4">
-      {failure(list.error)}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full">
-          <FilterChips
-            label="Trạng thái"
-            options={filters(APPLICATION_STATUS, [
-              'SUBMITTED',
-              'APPROVED',
-              'REJECTED',
-              'WITHDRAWN',
-            ])}
-            value={status}
-            onChange={(value) => {
-              setStatus(value);
-              setPage(1);
-            }}
+    <RecordPreviewLayout
+      preview={
+        selected ? (
+          <MemberRecordPreview
+            key={`${tenantId}:${selected}`}
+            tenantId={tenantId}
+            id={selected}
+            kind="application"
+            onClose={() => setSelected(null)}
           />
-        </div>
-        <form
-          className="flex flex-1 flex-wrap items-end gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSearch(draft.trim());
-            setPage(1);
-          }}
-        >
-          <div className="min-w-[14rem] flex-1">
-            <TextField
-              label="Tìm doanh nghiệp"
-              maxLength={200}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+        ) : null
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {failure(list.error)}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full">
+            <FilterChips
+              label="Trạng thái"
+              options={filters(APPLICATION_STATUS, [
+                'SUBMITTED',
+                'APPROVED',
+                'REJECTED',
+                'WITHDRAWN',
+              ])}
+              value={status}
+              onChange={(value) => {
+                setSelected(null);
+                setStatus(value);
+                setPage(1);
+              }}
             />
           </div>
-          <Button type="submit" variant="outline">
-            Tìm
-          </Button>
-        </form>
-      </div>
-      {list.data && items.length === 0 ? (
-        <EmptyBlock
-          icon="members"
-          title={
-            status === 'SUBMITTED' && !search
-              ? 'Không có hồ sơ chờ duyệt.'
-              : 'Không có hồ sơ phù hợp.'
-          }
-        />
-      ) : null}
-      {items.length > 0 ? (
-        <div className="rounded-xl border border-border bg-surface shadow-card">
-          <DataTable
-            caption="Hồ sơ gia nhập"
-            columns={columns}
-            rows={items}
-            rowKey={(a) => a.applicationId}
-          />
+          <form
+            className="flex flex-1 flex-wrap items-end gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setSelected(null);
+              setSearch(draft.trim());
+              setPage(1);
+            }}
+          >
+            <div className="min-w-[14rem] flex-1">
+              <TextField
+                label="Tìm doanh nghiệp"
+                maxLength={200}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+            </div>
+            <Button type="submit" variant="outline">
+              Tìm
+            </Button>
+          </form>
         </div>
-      ) : null}
-      {list.data && list.data.total > 20 ? (
-        <PageControls
-          page={page}
-          total={list.data.total}
-          onPage={setPage}
-          disabled={list.loading}
-        />
-      ) : null}
-    </div>
+        {list.data && items.length === 0 ? (
+          <EmptyBlock
+            icon="members"
+            title={
+              status === 'SUBMITTED' && !search
+                ? 'Không có hồ sơ chờ duyệt.'
+                : 'Không có hồ sơ phù hợp.'
+            }
+          />
+        ) : null}
+        {items.length > 0 ? (
+          <div className="rounded-xl border border-border bg-surface shadow-card">
+            <DataTable
+              caption="Hồ sơ gia nhập"
+              selectedRowKey={selected}
+              columns={columns}
+              rows={items}
+              rowKey={(a) => a.applicationId}
+            />
+          </div>
+        ) : null}
+        {list.data && list.data.total > 20 ? (
+          <PageControls
+            page={page}
+            total={list.data.total}
+            onPage={(value) => {
+              setSelected(null);
+              setPage(value);
+            }}
+            disabled={list.loading}
+          />
+        ) : null}
+      </div>
+    </RecordPreviewLayout>
   );
 }

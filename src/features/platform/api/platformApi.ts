@@ -20,6 +20,7 @@ import type {
   QuotaRequest,
   Subscription,
   SubscriptionChangeResult,
+  SubscriptionRenewalPreview,
   SupportAccessGrant,
   SupportRequest,
   SupportRequestListItem,
@@ -393,22 +394,55 @@ export const platformApi = {
   currentSubscription(tenantId: string, signal?: AbortSignal) {
     return call<Subscription>(`/api/tenants/${id(tenantId)}/subscriptions/current`, { signal });
   },
-  changeSubscription(
+  renewalPreview(tenantId: string, signal?: AbortSignal) {
+    return call<SubscriptionRenewalPreview>(
+      `/api/tenants/${id(tenantId)}/subscriptions/renewal-preview`,
+      { signal },
+    );
+  },
+  renewSubscription(
     tenantId: string,
-    action: 'renew' | 'change-plan',
-    targetPlanVersionId: string,
+    expectedPlanVersionId: string,
+    expectedSubscriptionId: string,
     signal?: AbortSignal,
   ) {
-    return call<SubscriptionChangeResult>(`/api/tenants/${id(tenantId)}/subscriptions/${action}`, {
+    return call<SubscriptionChangeResult>(`/api/tenants/${id(tenantId)}/subscriptions/renew`, {
       method: 'POST',
-      body: { targetPlanVersionId },
+      body: { expectedPlanVersionId, expectedSubscriptionId },
       signal,
+      replayOnUnauthorized: false,
     });
+  },
+  changeSubscription(
+    tenantId: string,
+    targetPlanVersionId: string,
+    signal?: AbortSignal,
+    acceptRemainingTimeLoss = false,
+  ) {
+    return call<SubscriptionChangeResult>(
+      `/api/tenants/${id(tenantId)}/subscriptions/change-plan`,
+      {
+        method: 'POST',
+        body: { targetPlanVersionId, acceptRemainingTimeLoss },
+        signal,
+      },
+    );
   },
   cancelSubscription(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
     return call<Subscription>(
       `/api/tenants/${id(tenantId)}/subscriptions/${id(subscriptionId)}/cancel`,
-      { method: 'POST', body: { effectiveMode: 'END_OF_TERM' }, signal },
+      { method: 'POST', signal },
+    );
+  },
+  activateSubscriptionNow(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
+    return call<Subscription>(
+      `/api/tenants/${id(tenantId)}/subscriptions/${id(subscriptionId)}/activate-now`,
+      {
+        method: 'POST',
+        body: { acceptRemainingTimeLoss: true },
+        signal,
+        replayOnUnauthorized: false,
+      },
     );
   },
   tenantSupportRequests(tenantId: string, query: PageQuery, signal?: AbortSignal) {

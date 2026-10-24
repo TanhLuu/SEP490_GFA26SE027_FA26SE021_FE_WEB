@@ -74,8 +74,14 @@ function useRoleArea() {
   return null;
 }
 
-export function RoleListPage() {
+export function RoleListPage({ embedded = false }: { embedded?: boolean } = {}) {
   const area = useRoleArea();
+  if (embedded)
+    return area ? (
+      <RoleList key={`${area.scope.type}.${area.scope.id}`} {...area} />
+    ) : (
+      <Alert>Chưa xác nhận quyền quản trị vai trò.</Alert>
+    );
   return (
     <ManagementWorkspace
       category="Vai trò & quyền hệ thống"

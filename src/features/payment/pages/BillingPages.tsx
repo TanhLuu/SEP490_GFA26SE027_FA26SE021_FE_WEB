@@ -1,3 +1,8 @@
+import { StatusTabs } from '@/shared/ui/SectionTabs';
+import {
+  AssociationBillingSummary,
+  type BillingOverview,
+} from '../components/AssociationBillingSummary';
 import { InvoicePromotionSummary } from '../components/InvoicePromotionSummary';
 import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import {
@@ -9,8 +14,8 @@ import {
   type MerchantChannel,
 } from '../components/MerchantConfigurationCard';
 import { EntityName } from '@/features/directory/components/DisplayNames';
-import { useState } from 'react';
-import { Link, NavLink, useParams } from 'react-router';
+import { useCallback, useState } from 'react';
+import { Link, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, row, text, version, type Row } from '@/shared/types/records';
@@ -30,7 +35,7 @@ import {
   Timeline,
   type Column,
 } from '@/shared/ui';
-import { invoiceStatus, invoiceStatusOptions } from '@/features/platform/model/billingLabels';
+import { invoiceStatus } from '@/features/platform/model/billingLabels';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
@@ -38,7 +43,7 @@ import { FinancialRecordDetails } from '../components/FinancialRecords';
 import { InvoicePaymentAttempts } from '../components/InvoicePaymentAttempts';
 import { BILLING_API, billingScope } from '../model/paymentExperience';
 
-export function BillingCatalogPage() {
+export function BillingCatalogPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
   const selector = { ...billingScope('TENANT', tenantId), tenantId };
@@ -49,10 +54,16 @@ export function BillingCatalogPage() {
   const channels = (channel.data ?? []).filter((item) => item.providerCode === 'PAYOS');
   return (
     <div className="w-full max-w-4xl space-y-5">
-      <PageHeader
-        title="Tài khoản nhận tiền"
-        description="Thiết lập PayOS để nhận phí gói hội viên và sự kiện từ doanh nghiệp."
-      />
+      {!embedded ? (
+        <PageHeader
+          title="Tài khoản nhận tiền"
+          description="Thiết lập PayOS để nhận phí gói hội viên và sự kiện từ doanh nghiệp."
+        />
+      ) : (
+        <p className="text-body text-fg-secondary">
+          Thiết lập PayOS để nhận phí gói hội viên và sự kiện từ doanh nghiệp.
+        </p>
+      )}
       {channel.error ? (
         <ErrorBlock
           error={channel.error}
@@ -81,35 +92,6 @@ export function BillingCatalogPage() {
   );
 }
 
-function BillingNav() {
-  return (
-    <nav
-      aria-label="Tài chính hiệp hội"
-      className="flex flex-wrap gap-2 border-b border-border pb-3"
-    >
-      {(
-        [
-          ['/association/billing', 'Hóa đơn & thanh toán'],
-          ['/association/membership-packages', 'Gói hội viên'],
-          ['/association/billing/receiving', 'Cấu hình nhận tiền'],
-          ['/association/billing/reconciliation', 'Đối soát PayOS'],
-        ] as const
-      ).map(([to, label]) => (
-        <NavLink
-          key={to}
-          to={to}
-          end
-          className={({ isActive }) =>
-            `rounded-lg px-4 py-2 text-body font-medium transition-colors ${isActive ? 'bg-primary-subtle text-primary' : 'text-fg-secondary hover:bg-subtle hover:text-fg'}`
-          }
-        >
-          {label}
-        </NavLink>
-      ))}
-    </nav>
-  );
-}
-
 const SOURCE_FILTERS = [
   { value: '', label: 'Tất cả khoản thu' },
   { value: 'MEMBERSHIP_FEE', label: 'Phí gói hội viên' },
@@ -125,7 +107,7 @@ function remainingAmount(invoice: Row) {
   return Math.max(0, Number(invoice.totalAmount ?? 0) - Number(invoice.paidAmount ?? 0));
 }
 
-export function InvoiceListPage() {
+export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
   const [page, setPage] = useState(1);
@@ -138,9 +120,20 @@ export function InvoiceListPage() {
     sourceType: sourceType || null,
     page,
     pageSize: 20,
-    status: status || null,
+    status: status && status !== 'OVERDUE' ? status : null,
+    overdueOnly: status === 'OVERDUE' ? 'true' : null,
   });
-  usePaymentAutoRefresh(resource.reload, { busy: resource.loading || resource.busy });
+  const overview = useResource<BillingOverview>(
+    tenantId ? `${BILLING_API}/invoices/overview` : null,
+    { ...billingScope('TENANT', tenantId), tenantId },
+  );
+  const reloadInvoices = resource.reload;
+  const reloadOverview = overview.reload;
+  const reload = useCallback(() => {
+    reloadInvoices();
+    reloadOverview();
+  }, [reloadInvoices, reloadOverview]);
+  usePaymentAutoRefresh(reload, { busy: resource.loading || resource.busy || overview.loading });
   const items = rows(resource.data?.items ?? []);
   const columns: Column<Row>[] = [
     {
@@ -182,7 +175,21 @@ export function InvoiceListPage() {
       hideOnMobile: true,
       cell: (i) => formatDateTime(text(i, 'issuedAt')) ?? 'Chưa phát hành',
     },
-    { header: 'Trạng thái', cell: (i) => <StatusBadge {...invoiceStatus(text(i, 'status'))} /> },
+    { header: 'Hạn thanh toán', cell: (i) => formatDateTime(text(i, 'dueAt')) ?? '—' },
+    {
+      header: 'Trạng thái',
+      cell: (i) => (
+        <StatusBadge
+          {...(text(i, 'status') === 'ISSUED' &&
+          remainingAmount(i) > 0 &&
+          text(i, 'dueAt') &&
+          Date.parse(text(i, 'dueAt')) <
+            Date.parse(overview.data?.evaluatedAt ?? new Date().toISOString())
+            ? { label: 'Quá hạn', tone: 'danger' as const }
+            : invoiceStatus(text(i, 'status')))}
+        />
+      ),
+    },
     {
       header: 'Chi tiết',
       align: 'right',
@@ -199,50 +206,59 @@ export function InvoiceListPage() {
   ];
   return (
     <div className="w-full max-w-6xl space-y-5">
-      <PageHeader
-        title="Hóa đơn & thanh toán"
-        description="Theo dõi tiền mua gói hội viên và phí sự kiện của doanh nghiệp."
-        actions={
-          <Button variant="outline" disabled={resource.loading} onClick={resource.reload}>
-            Tải lại
-          </Button>
-        }
+      {!embedded ? (
+        <PageHeader
+          title="Hóa đơn & thanh toán"
+          description="Theo dõi tiền mua gói hội viên và phí sự kiện của doanh nghiệp."
+          actions={
+            <Button variant="outline" disabled={resource.loading} onClick={resource.reload}>
+              Tải lại
+            </Button>
+          }
+        />
+      ) : null}
+      <AssociationBillingSummary
+        data={overview.data}
+        loading={overview.loading}
+        error={overview.error}
+        onRetry={overview.reload}
       />
-      <BillingNav />
-      <Panel>
-        <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <StatusTabs
+          label="Trạng thái hóa đơn"
+          value={status}
+          options={[
+            { value: '', label: 'Tất cả' },
+            { value: 'ISSUED', label: 'Chưa thanh toán' },
+            { value: 'OVERDUE', label: 'Quá hạn' },
+            { value: 'PAID', label: 'Đã thanh toán' },
+            { value: 'DRAFT', label: 'Bản nháp' },
+            { value: 'VOID', label: 'Đã hủy' },
+          ]}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
+        <div className="flex items-end gap-3">
           <SelectField
             label="Loại khoản thu"
             options={SOURCE_FILTERS}
             value={sourceType}
-            onChange={(e) => {
-              setSourceType(e.target.value);
+            onChange={(event) => {
+              setSourceType(event.target.value);
               setPage(1);
             }}
           />
-          <SelectField
-            label="Trạng thái hóa đơn"
-            options={[{ value: '', label: 'Tất cả trạng thái' }, ...invoiceStatusOptions]}
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-          />
-          {status || sourceType ? (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setStatus('');
-                setSourceType('');
-                setPage(1);
-              }}
-            >
-              Xóa lọc
-            </Button>
-          ) : null}
+          <Button
+            variant="outline"
+            disabled={resource.loading || overview.loading}
+            onClick={reload}
+          >
+            Tải lại
+          </Button>
         </div>
-      </Panel>
+      </div>
       <Panel
         title="Danh sách hóa đơn"
         description={
@@ -354,7 +370,11 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
           { label: 'Chi tiết' },
         ]}
       />
-      {!payer ? <BillingNav /> : null}
+      {!payer ? (
+        <Link className="text-primary hover:underline" to="/association/billing">
+          Về Phí & thanh toán
+        </Link>
+      ) : null}
       {invoice.error ? <ErrorBlock error={invoice.error} onRetry={invoice.reload} /> : null}
       {!invoice.data && invoice.loading ? <LoadingBlock /> : null}
       {i ? (

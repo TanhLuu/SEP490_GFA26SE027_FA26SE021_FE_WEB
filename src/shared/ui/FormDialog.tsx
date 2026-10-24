@@ -101,7 +101,7 @@ export function FormDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className={`flex max-h-[calc(100dvh-2rem)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xl`}
+        className={`flex w-full ${maxWidthClass} flex-col overflow-hidden border border-border bg-surface shadow-2xl max-h-[calc(100dvh-2rem)] rounded-2xl`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 px-6 py-4 bg-slate-50/50">
           <div className="flex-1 min-w-0">

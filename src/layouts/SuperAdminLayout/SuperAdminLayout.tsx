@@ -30,9 +30,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Gói dịch vụ',
     icon: 'sparkles',
     category: 'Gói & tài chính',
-    items: [
-      { to: platformPaths.plans, label: 'Gói nền tảng' },
-    ],
+    items: [{ to: platformPaths.plans, label: 'Gói nền tảng' }],
   },
   {
     label: 'Tài chính',
@@ -81,7 +79,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: '/admin/ai/providers', label: 'Nhà cung cấp và mô hình' },
       { to: '/admin/ai/policy', label: 'Chính sách AI' },
-      { to: '/admin/insights/engagement', label: 'Điểm hoạt động' },
+      { to: '/admin/insights/engagement', label: 'Gợi ý chăm sóc hội viên' },
       { to: '/admin/ai/statistics', label: 'Thống kê sử dụng AI' },
     ],
   },

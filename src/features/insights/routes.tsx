@@ -9,7 +9,6 @@ const reports = () => import('./pages/ReportPages');
  * permissions. Insights re-checks the same live authority (and MFA) on every request.
  */
 export const insightsAssociationRoutes: RouteObject[] = [
-  { path: 'insights', lazy: async () => ({ Component: (await reports()).InsightsDashboardPage }) },
   {
     path: 'insights/reports/:code',
     lazy: async () => ({ Component: (await reports()).InsightsReportPage }),

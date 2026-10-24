@@ -19,6 +19,8 @@ import {
 import { ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { RecordFacts, RecordPanel, ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 import { COMPANY_API } from '../model/companyContracts';
+import { RecordPreviewLayout } from '@/shared/ui/RecordPreview';
+import { AdminCompanyPreview } from '../components/AdminCompanyPreview';
 
 const statuses: Record<string, string> = {
   ACTIVE: 'Đang hoạt động',
@@ -53,7 +55,8 @@ const statusErrors: Record<string, string> = {
     'Chưa kiểm tra được hóa đơn đã thanh toán. Doanh nghiệp chưa được khôi phục, vui lòng thử lại.',
 };
 
-const date = (value: unknown) => (value ? new Date(String(value)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—');
+const date = (value: unknown) =>
+  value ? new Date(String(value)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—';
 
 export function AdminCompaniesPage() {
   const [params, setParams] = useSearchParams();
@@ -122,6 +125,7 @@ export function AdminCompaniesPage() {
 }
 
 function CompanyDirectory() {
+  const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [filters, setFilters] = useState({ search: '', status: '' });
@@ -135,227 +139,220 @@ function CompanyDirectory() {
 
   const items = resource.data ? rows(resource.data.items) : [];
   const totalCount = Number(resource.data?.total ?? 0);
-  const activeCount = items.filter((c) => text(c, 'status') === 'ACTIVE').length;
-  const suspendedCount = items.filter((c) => text(c, 'status') === 'SUSPENDED').length;
 
   return (
-    <div className="space-y-6">
-      {/* KPI Stats Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <RecordPreviewLayout
+      preview={
+        selected ? (
+          <AdminCompanyPreview
+            key={selected}
+            id={selected}
+            kind="company"
+            onClose={() => setSelected(null)}
+          />
+        ) : null
+      }
+    >
+      <div className="space-y-6">
+        {/* Search & Filter Toolbar */}
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-            Tổng doanh nghiệp
-          </p>
-          <p className="mt-2 text-2xl font-bold text-fg">
-            {resource.loading && !resource.data ? '—' : totalCount}
-          </p>
-          <span className="text-xs text-fg-muted">Đã định danh trên nền tảng</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
-            Đang hoạt động
-          </p>
-          <p className="mt-2 text-2xl font-bold text-emerald-600">
-            {resource.loading && !resource.data ? '—' : activeCount}
-          </p>
-          <span className="text-xs text-fg-muted">Trạng thái bình thường</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">Tạm ngưng</p>
-          <p className="mt-2 text-2xl font-bold text-amber-600">
-            {resource.loading && !resource.data ? '—' : suspendedCount}
-          </p>
-          <span className="text-xs text-fg-muted">Đang bị đình chỉ</span>
-        </div>
-        <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
-            Trang hiện tại
-          </p>
-          <p className="mt-2 text-2xl font-bold text-blue-600">{page}</p>
-          <span className="text-xs text-fg-muted">20 doanh nghiệp/trang</span>
-        </div>
-      </div>
-
-      {/* Search & Filter Toolbar */}
-      <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-        <form
-          className="flex flex-col md:flex-row items-stretch md:items-center gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setFilters({ search: search.trim(), status });
-            setPage(1);
-          }}
-        >
-          <div className="relative flex-1">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
-              <Icon name="search" className="h-4 w-4" />
-            </span>
-            <input
-              type="text"
-              className="w-full min-h-10 rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition-colors"
-              placeholder="Tìm theo tên doanh nghiệp hoặc mã số thuế..."
-              maxLength={255}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">Tất cả trạng thái</option>
-              {['ACTIVE', 'SUSPENDED', 'DEACTIVATED'].map((value) => (
-                <option key={value} value={value}>
-                  {statuses[value]}
-                </option>
-              ))}
-            </select>
-
-            <Button type="submit" variant="primary" className="min-h-10">
-              <Icon name="search" className="h-4 w-4 mr-1.5" />
-              <span>Tìm kiếm</span>
-            </Button>
-
-            {(filters.search || filters.status || search || status) && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="min-h-10"
-                onClick={() => {
-                  setSearch('');
-                  setStatus('');
-                  setFilters({ search: '', status: '' });
-                  setPage(1);
-                }}
-              >
-                Đặt lại
-              </Button>
-            )}
-          </div>
-        </form>
-      </div>
-
-      <ResourceFeedback {...resource} />
-
-      {resource.data ? (
-        <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-            <h2 className="text-title font-semibold text-fg">Danh sách doanh nghiệp</h2>
-            <span className="text-xs text-fg-muted font-medium">Tổng cộng: {totalCount}</span>
-          </div>
-
-          {items.length === 0 ? (
-            <div className="p-8">
-              <EmptyBlock
-                icon="business"
-                title="Không tìm thấy doanh nghiệp"
-                description="Không có doanh nghiệp nào khớp với tiêu chí tìm kiếm hoặc bộ lọc đã chọn."
+          <form
+            className="flex flex-col md:flex-row items-stretch md:items-center gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSelected(null);
+              setFilters({ search: search.trim(), status });
+              setPage(1);
+            }}
+          >
+            <div className="relative flex-1">
+              <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
+                <Icon name="search" className="h-4 w-4" />
+              </span>
+              <input
+                type="text"
+                className="w-full min-h-10 rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition-colors"
+                placeholder="Tìm theo tên doanh nghiệp hoặc mã số thuế..."
+                maxLength={255}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
               />
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
-                  <tr>
-                    <th className="px-5 py-3.5">Doanh nghiệp</th>
-                    <th className="px-4 py-3.5">Mã số thuế</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5">Ngày duyệt</th>
-                    <th className="px-4 py-3.5 text-center">Hiệp hội</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {items.map((company) => {
-                    const cName =
-                      text(company, 'displayName') || text(company, 'legalName') || 'Chưa đặt tên';
-                    const cInitial = cName.charAt(0).toUpperCase();
-                    const cStatus = text(company, 'status');
-                    const cId = text(company, 'companyId');
-                    const cTax = text(company, 'taxId');
-                    const memberships = Number(company.activeMemberships ?? 0);
 
-                    return (
-                      <tr key={cId} className="hover:bg-subtle/50 transition-colors">
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-base">
-                              {cInitial}
-                            </div>
-                            <div className="min-w-0">
-                              <Link
-                                to={`/admin/companies/${cId}`}
-                                className="font-semibold text-fg hover:text-primary transition-colors line-clamp-1"
-                              >
-                                {cName}
-                              </Link>
-                              {text(company, 'displayName') &&
-                              text(company, 'legalName') &&
-                              text(company, 'displayName') !== text(company, 'legalName') ? (
-                                <p className="text-xs text-fg-muted line-clamp-1">
-                                  {text(company, 'legalName')}
-                                </p>
-                              ) : null}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span className="font-mono text-xs px-2 py-1 rounded bg-subtle border border-border text-fg font-medium">
-                            {cTax || '—'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <StatusBadge
-                            label={statuses[cStatus] ?? 'Chưa xác định'}
-                            tone={statusTones[cStatus] ?? 'neutral'}
-                          />
-                        </td>
-                        <td className="px-4 py-4 text-fg-secondary text-xs">
-                          {date(company.verifiedAt)}
-                        </td>
-                        <td className="px-4 py-4 text-center">
-                          <span
-                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                              memberships > 0
-                                ? 'bg-primary/10 text-primary'
-                                : 'bg-subtle text-fg-muted'
-                            }`}
-                          >
-                            {memberships}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4 text-right">
-                          <Link
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
-                            aria-label={`Xem ${cName}`}
-                            to={`/admin/companies/${cId}`}
-                          >
-                            <span>Chi tiết</span>
-                            <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                <option value="">Tất cả trạng thái</option>
+                {['ACTIVE', 'SUSPENDED', 'DEACTIVATED'].map((value) => (
+                  <option key={value} value={value}>
+                    {statuses[value]}
+                  </option>
+                ))}
+              </select>
+
+              <Button type="submit" variant="primary" className="min-h-10">
+                <Icon name="search" className="h-4 w-4 mr-1.5" />
+                <span>Tìm kiếm</span>
+              </Button>
+
+              {(filters.search || filters.status || search || status) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-10"
+                  onClick={() => {
+                    setSearch('');
+                    setStatus('');
+                    setSelected(null);
+                    setFilters({ search: '', status: '' });
+                    setPage(1);
+                  }}
+                >
+                  Đặt lại
+                </Button>
+              )}
             </div>
-          )}
-
-          <div className="p-4 border-t border-border">
-            <PageControls
-              page={page}
-              total={totalCount}
-              onPage={setPage}
-              disabled={resource.loading || !!resource.error}
-            />
-          </div>
+          </form>
         </div>
-      ) : null}
-    </div>
+
+        <ResourceFeedback {...resource} />
+
+        {resource.data ? (
+          <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+              <h2 className="text-title font-semibold text-fg">Danh sách doanh nghiệp</h2>
+              <span className="text-xs text-fg-muted font-medium">Tổng cộng: {totalCount}</span>
+            </div>
+
+            {items.length === 0 ? (
+              <div className="p-8">
+                <EmptyBlock
+                  icon="business"
+                  title="Không tìm thấy doanh nghiệp"
+                  description="Không có doanh nghiệp nào khớp với tiêu chí tìm kiếm hoặc bộ lọc đã chọn."
+                />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
+                    <tr>
+                      <th className="px-5 py-3.5">Doanh nghiệp</th>
+                      <th className="px-4 py-3.5">Mã số thuế</th>
+                      <th className="px-4 py-3.5">Trạng thái</th>
+                      <th className="px-4 py-3.5">Ngày duyệt</th>
+                      <th className="px-4 py-3.5 text-center">Hiệp hội</th>
+                      <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {items.map((company) => {
+                      const cName =
+                        text(company, 'displayName') ||
+                        text(company, 'legalName') ||
+                        'Chưa đặt tên';
+                      const cInitial = cName.charAt(0).toUpperCase();
+                      const cStatus = text(company, 'status');
+                      const cId = text(company, 'companyId');
+                      const cTax = text(company, 'taxId');
+                      const memberships = Number(company.activeMemberships ?? 0);
+
+                      return (
+                        <tr
+                          key={cId}
+                          aria-selected={selected === cId}
+                          className={
+                            selected === cId
+                              ? 'bg-primary-subtle'
+                              : 'hover:bg-subtle/50 transition-colors'
+                          }
+                        >
+                          <td className="px-5 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-base">
+                                {cInitial}
+                              </div>
+                              <div className="min-w-0">
+                                <button
+                                  type="button"
+                                  aria-expanded={selected === cId}
+                                  onClick={() => setSelected(cId)}
+                                  className="font-semibold text-fg hover:text-primary transition-colors line-clamp-1"
+                                >
+                                  {cName}
+                                </button>
+                                {text(company, 'displayName') &&
+                                text(company, 'legalName') &&
+                                text(company, 'displayName') !== text(company, 'legalName') ? (
+                                  <p className="text-xs text-fg-muted line-clamp-1">
+                                    {text(company, 'legalName')}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-4">
+                            <span className="font-mono text-xs px-2 py-1 rounded bg-subtle border border-border text-fg font-medium">
+                              {cTax || '—'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4">
+                            <StatusBadge
+                              label={statuses[cStatus] ?? 'Chưa xác định'}
+                              tone={statusTones[cStatus] ?? 'neutral'}
+                            />
+                          </td>
+                          <td className="px-4 py-4 text-fg-secondary text-xs">
+                            {date(company.verifiedAt)}
+                          </td>
+                          <td className="px-4 py-4 text-center">
+                            <span
+                              className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                memberships > 0
+                                  ? 'bg-primary/10 text-primary'
+                                  : 'bg-subtle text-fg-muted'
+                              }`}
+                            >
+                              {memberships}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setSelected(cId)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                              aria-label={`Xem ${cName}`}
+                            >
+                              <span>Chi tiết</span>
+                              <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="p-4 border-t border-border">
+              <PageControls
+                page={page}
+                total={totalCount}
+                onPage={(value) => {
+                  setSelected(null);
+                  setPage(value);
+                }}
+                disabled={resource.loading || !!resource.error}
+              />
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </RecordPreviewLayout>
   );
 }
 
@@ -534,7 +531,9 @@ export function AdminCompanyDetailPage() {
                     : key === 'verifiedAt'
                       ? date(company[key])
                       : key === 'foundedDate'
-                        ? new Date(String(company[key])).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+                        ? new Date(String(company[key])).toLocaleDateString('vi-VN', {
+                            timeZone: 'Asia/Ho_Chi_Minh',
+                          })
                         : text(company, key) || 'Không có'
                 }
               />
