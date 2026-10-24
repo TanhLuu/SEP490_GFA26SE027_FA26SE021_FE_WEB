@@ -3,36 +3,13 @@ import type {
   ArticleSummary,
   ArticleUpdateRequest,
   ArticleWriteRequest,
-  CategoryResponse,
-  CategoryWriteRequest,
   CommunityPage,
   ContentQuery,
-  PageQuery,
 } from '../model/contracts';
 import { communityRead as read, communityWrite as write, segment as id } from './communityHttp';
 
 /** Association management (COMMUNITY_CONTENT_READ / _MANAGE) and the eligible-reader feed. */
 export const contentApi = {
-  categories: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<CategoryResponse>>(tenantId, '/content/categories', signal, query),
-  createCategory: (tenantId: string, body: CategoryWriteRequest, signal?: AbortSignal) =>
-    write<CategoryResponse>(tenantId, '/content/categories', 'POST', body, signal),
-  updateCategory: (
-    tenantId: string,
-    categoryId: string,
-    body: CategoryWriteRequest,
-    signal?: AbortSignal,
-  ) =>
-    write<CategoryResponse>(tenantId, `/content/categories/${id(categoryId)}`, 'PUT', body, signal),
-  deactivateCategory: (tenantId: string, categoryId: string, signal?: AbortSignal) =>
-    write<CategoryResponse>(
-      tenantId,
-      `/content/categories/${id(categoryId)}/deactivate`,
-      'POST',
-      undefined,
-      signal,
-    ),
-
   articles: (tenantId: string, query: ContentQuery, signal?: AbortSignal) =>
     read<CommunityPage<ArticleSummary>>(tenantId, '/articles', signal, query),
   article: (tenantId: string, articleId: string, signal?: AbortSignal) =>

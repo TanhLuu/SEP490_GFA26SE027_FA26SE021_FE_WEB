@@ -19,6 +19,7 @@ interface TenantSubdomain {
   tenantCode: string;
   subdomain: string | null;
   version: number;
+  canManageSubdomain: boolean;
   shortName?: string | null;
   /** Only while no subdomain is set: from the short name, else the tenant code; free and not reserved. */
   suggestedSubdomain?: string | null;
@@ -51,9 +52,11 @@ export function TenantSitePanel({ tenantId }: { tenantId: string }) {
   if (!site.data)
     return site.error ? <ErrorBlock error={site.error} onRetry={site.reload} /> : <LoadingBlock />;
   const current = site.data;
+  const canManage = current.canManageSubdomain === true;
   const value = draft ?? current.subdomain ?? '';
 
   async function submit(subdomain: string | null) {
+    if (!canManage) return;
     setNotice(null);
     const outcome = await save.run({ subdomain, expectedVersion: current.version });
     if (outcome.status === 'success') {
@@ -76,10 +79,16 @@ export function TenantSitePanel({ tenantId }: { tenantId: string }) {
       description="Hội viên mở địa chỉ riêng để đăng nhập trên trang mang tên hiệp hội. Chỉ hiệp hội đang hoạt động mới mở được cổng."
     >
       <div className="flex flex-col gap-3">
+        {!canManage ? (
+          <Alert>
+            Chỉ được tạo và lưu subdomain khi hiệp hội đã hoàn tất khởi tạo và đang hoạt động.
+          </Alert>
+        ) : null}
         <TextField
           label="Subdomain"
           hint="Chữ thường, số và dấu gạch ngang; 3–63 ký tự. Để trống rồi lưu để gỡ."
           value={value}
+          disabled={!canManage || save.pending}
           placeholder={current.suggestedSubdomain ?? undefined}
           onChange={(event) => setDraft(event.target.value.toLowerCase())}
         />
@@ -87,16 +96,20 @@ export function TenantSitePanel({ tenantId }: { tenantId: string }) {
           <ul className="text-body">
             {portalUrls(current.subdomain).map((url) => (
               <li key={url}>
-                <a className={TEXT_LINK_CLASS} href={url} target="_blank" rel="noreferrer">
-                  {url}
-                </a>
+                {canManage ? (
+                  <a className={TEXT_LINK_CLASS} href={url} target="_blank" rel="noreferrer">
+                    {url}
+                  </a>
+                ) : (
+                  <span>{url}</span>
+                )}
               </li>
             ))}
           </ul>
         ) : (
           <div className="flex flex-wrap items-center gap-2 text-caption text-fg-secondary">
             <span>Hiệp hội chưa có cổng riêng.</span>
-            {current.suggestedSubdomain ? (
+            {canManage && current.suggestedSubdomain ? (
               <>
                 <span>
                   Gợi ý{' '}
@@ -116,7 +129,9 @@ export function TenantSitePanel({ tenantId }: { tenantId: string }) {
         <div className="flex flex-wrap gap-3">
           <Button
             loading={save.pending}
-            disabled={value.trim() === (current.subdomain ?? '')}
+            disabled={
+              !canManage || site.status !== 'success' || value.trim() === (current.subdomain ?? '')
+            }
             onClick={() => void submit(value.trim() || null)}
           >
             Lưu subdomain

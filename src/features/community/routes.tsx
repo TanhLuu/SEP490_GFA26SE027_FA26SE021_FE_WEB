@@ -31,11 +31,6 @@ const voting = () => import('./pages/VotingAdminPages');
 /** Children of `/association` rendered inside CommunityAuthorityScope. */
 export const communityAssociationRoutes: RouteObject[] = [
   gated('community/content', P.contentRead, async () => (await articles()).ArticleListPage),
-  gated(
-    'community/content/categories',
-    P.contentRead,
-    async () => (await articles()).CategoriesPage,
-  ),
   gated('community/content/new', P.contentManage, async () => (await articles()).ArticleEditorPage),
   gated(
     'community/content/:articleId',
