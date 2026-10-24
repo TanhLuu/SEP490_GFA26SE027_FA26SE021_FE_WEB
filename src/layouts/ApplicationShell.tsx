@@ -43,6 +43,9 @@ export interface ApplicationShellProps {
   /** Optional presentation slots; other areas retain the default BizConnect mark. */
   brandMark?: ReactNode;
   compactBrandMark?: ReactNode;
+  /** Optional desktop presentation controls; supplied only by the SA shell. */
+  desktopSidebarCollapsed?: boolean;
+  sidebarControl?: ReactNode;
   /** Shortcut in the top bar and sidebar footer, such as the association's public page. */
   publicLink?: { href: string; label: string };
 }
@@ -132,11 +135,13 @@ function SidebarNav({
   areaLabel,
   tone,
   onNavigate,
+  compact = false,
 }: {
   navigation: readonly AreaNavGroup[];
   areaLabel: string;
   tone: ToneClasses;
   onNavigate?: () => void;
+  compact?: boolean;
 }) {
   const { pathname } = useLocation();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -151,7 +156,7 @@ function SidebarNav({
   return (
     <nav
       aria-label={`Điều hướng ${areaLabel}`}
-      className={`flex-1 min-h-0 space-y-1 overflow-y-auto px-3 py-4 ${tone === BRAND ? 'no-scrollbar' : ''}`}
+      className={`application-navigation flex-1 min-h-0 space-y-1 overflow-y-auto px-3 py-4 ${tone === BRAND ? 'no-scrollbar' : ''}`}
     >
       {navigation.map((group, index) => {
         const isGroupActive = group.items.some((item) => matchLength(item, pathname) >= 0);
@@ -161,7 +166,7 @@ function SidebarNav({
         const heading =
           group.section && group.section !== navigation[index - 1]?.section ? (
             <p
-              className={`px-3 pb-1.5 pt-4 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${tone.section}`}
+              className={`application-navigation-section px-3 pb-1.5 pt-4 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${tone.section}`}
             >
               {group.section}
             </p>
@@ -171,10 +176,11 @@ function SidebarNav({
         if (group.items.length === 1) {
           const active = matchLength(first, pathname) >= 0;
           return (
-            <div key={group.label}>
+            <div key={group.label} className="application-navigation-group">
               {heading}
               <Link
                 to={first.to}
+                title={compact ? group.label : undefined}
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
                 className={[
@@ -197,11 +203,12 @@ function SidebarNav({
 
         // Group with multiple sub-items: top link + toggle button + sub-links
         return (
-          <div key={group.label} className="space-y-0.5">
+          <div key={group.label} className="application-navigation-group space-y-0.5">
             {heading}
-            <div className="flex items-center justify-between rounded-xl transition-colors">
+            <div className="application-navigation-row flex items-center justify-between rounded-xl transition-colors">
               <Link
                 to={first.to}
+                title={compact ? group.label : undefined}
                 onClick={onNavigate}
                 className={[
                   'flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-body transition-colors duration-200',
@@ -245,6 +252,7 @@ function SidebarNav({
                       <li key={item.to}>
                         <Link
                           to={item.to}
+                          title={compact ? item.label : undefined}
                           onClick={onNavigate}
                           aria-current={active ? 'page' : undefined}
                           className={[
@@ -272,10 +280,14 @@ function SidebarFooter({
   onNavigate,
   areaLabel,
   tone,
+  sidebarControl,
+  compact = false,
 }: {
   onNavigate?: () => void;
   areaLabel: string;
   tone: ToneClasses;
+  sidebarControl?: ReactNode;
+  compact?: boolean;
 }) {
   const homeHref = useTenantHomeHref();
   const session = useAuthSession();
@@ -290,12 +302,26 @@ function SidebarFooter({
   }
 
   const isAccountActive = pathname.startsWith(accountPaths.home);
+  const logoutButton = (
+    <Button
+      variant="ghost"
+      loading={signingOut}
+      onClick={() => void signOut()}
+      aria-label="Đăng xuất"
+      title={compact ? 'Đăng xuất' : undefined}
+      className={`application-sidebar-logout w-full justify-start ${tone.signOut}`}
+    >
+      {signingOut ? null : <Icon name="logout" className="h-4 w-4" />}
+      Đăng xuất
+    </Button>
+  );
 
   return (
-    <div className={`shrink-0 border-t p-3 ${tone.divider}`}>
+    <div className={`application-sidebar-footer shrink-0 border-t p-3 ${tone.divider}`}>
       <nav aria-label="Tài khoản" className="space-y-1">
         <Link
           to={homeHref}
+          title={compact ? 'Về Trang chủ' : undefined}
           onClick={onNavigate}
           className={`flex items-center gap-3 rounded-xl px-3 py-2 text-body font-medium transition-colors ${tone.footerLink} ${FOCUS}`}
         >
@@ -304,6 +330,7 @@ function SidebarFooter({
         </Link>
         <Link
           to={accountPaths.home}
+          title={compact ? account?.displayName || 'Tài khoản' : undefined}
           onClick={onNavigate}
           aria-current={isAccountActive ? 'page' : undefined}
           className={[
@@ -313,7 +340,7 @@ function SidebarFooter({
           ].join(' ')}
         >
           <span
-            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-pill ${tone.avatar}`}
+            className={`application-sidebar-avatar inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-pill ${tone.avatar}`}
           >
             <Icon name="user" className="h-4 w-4" />
           </span>
@@ -330,15 +357,14 @@ function SidebarFooter({
             </p>
           </div>
         </Link>
-        <Button
-          variant="ghost"
-          loading={signingOut}
-          onClick={() => void signOut()}
-          className={`w-full justify-start ${tone.signOut}`}
-        >
-          {signingOut ? null : <Icon name="logout" className="h-4 w-4" />}
-          Đăng xuất
-        </Button>
+        {sidebarControl ? (
+          <div className="application-sidebar-actions">
+            {logoutButton}
+            {sidebarControl}
+          </div>
+        ) : (
+          logoutButton
+        )}
       </nav>
     </div>
   );
@@ -358,7 +384,9 @@ function SidebarHeader({
   brandMark?: ReactNode;
 }) {
   return (
-    <div className={`flex shrink-0 flex-col gap-3 border-b px-4 py-4 ${tone.divider}`}>
+    <div
+      className={`application-sidebar-header flex shrink-0 flex-col gap-3 border-b px-4 py-4 ${tone.divider}`}
+    >
       <Link
         to={APP_ENTRY_PATH}
         className={`inline-flex self-start rounded-md ${FOCUS}`}
@@ -409,6 +437,8 @@ export function ApplicationShell({
   publicLink,
   brandMark,
   compactBrandMark,
+  desktopSidebarCollapsed = false,
+  sidebarControl,
 }: ApplicationShellProps) {
   const { pathname } = useLocation();
   const active = activeSelection(navigation, pathname);
@@ -444,8 +474,10 @@ export function ApplicationShell({
 
       {/* Desktop Sidebar (fixed/sticky) */}
       <aside
+        id="application-desktop-sidebar"
+        data-collapsed={desktopSidebarCollapsed ? 'true' : undefined}
         aria-label={`Thanh bên ${areaLabel}`}
-        className={`hidden overflow-hidden lg:flex lg:h-full lg:shrink-0 lg:flex-col ${brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
+        className={`application-sidebar hidden overflow-hidden lg:flex lg:h-full lg:shrink-0 lg:flex-col ${brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
       >
         <SidebarHeader
           areaLabel={areaLabel}
@@ -454,8 +486,18 @@ export function ApplicationShell({
           brand={brand}
           brandMark={brandMark}
         />
-        <SidebarNav navigation={navigation} areaLabel={areaLabel} tone={tone} />
-        <SidebarFooter areaLabel={areaLabel} tone={tone} />
+        <SidebarNav
+          navigation={navigation}
+          areaLabel={areaLabel}
+          tone={tone}
+          compact={desktopSidebarCollapsed}
+        />
+        <SidebarFooter
+          areaLabel={areaLabel}
+          tone={tone}
+          sidebarControl={sidebarControl}
+          compact={desktopSidebarCollapsed}
+        />
       </aside>
 
       {/* Mobile Backdrop & Drawer (only mounted when mobileOpen is true to avoid duplicate DOM landmarks) */}
@@ -468,7 +510,7 @@ export function ApplicationShell({
           />
           <aside
             aria-label={`Menu ${areaLabel}`}
-            className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col shadow-overlay lg:hidden ${tone.aside}`}
+            className={`application-sidebar fixed inset-y-0 left-0 z-50 flex w-72 flex-col shadow-overlay lg:hidden ${tone.aside}`}
           >
             <div className="flex justify-end px-3 pt-3">
               <button

@@ -45,6 +45,38 @@ function start(fail = false) {
 }
 
 describe('Super Admin workspace presentation', () => {
+  it('collapses and restores desktop navigation without calling logout or changing requests', async () => {
+    const { user, server } = start();
+    await screen.findByText('3');
+    const sidebar = screen.getByRole('complementary', { name: 'Thanh bên Quản trị nền tảng' });
+    const financeToggle = within(sidebar).getByRole('button', { name: 'Mở rộng Tài chính' });
+    await user.click(financeToggle);
+    expect(financeToggle).toHaveAttribute('aria-expanded', 'true');
+    const requestsBefore = server.requests.length;
+
+    await user.click(within(sidebar).getByRole('button', { name: 'Thu gọn thanh bên' }));
+    expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+    expect(within(sidebar).getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(
+      'title',
+      'Tổng quan',
+    );
+    const expand = within(sidebar).getByRole('button', { name: 'Mở rộng thanh bên' });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(expand).toHaveAttribute('aria-controls', sidebar.id);
+    expect(within(sidebar).getByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument();
+
+    expand.focus();
+    await user.keyboard('{Enter}');
+    expect(sidebar).not.toHaveAttribute('data-collapsed');
+    expect(financeToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(sidebar).getByRole('button', { name: 'Thu gọn thanh bên' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(server.requests).toHaveLength(requestsBefore);
+    expect(server.callsTo('POST /iam/api/auth/logout')).toHaveLength(0);
+  });
+
   it('labels the existing provisioning count accurately and filters shortcuts without more API calls', async () => {
     const { user, server } = start();
     expect(await screen.findByRole('heading', { name: 'Tổng quan nền tảng' })).toBeInTheDocument();

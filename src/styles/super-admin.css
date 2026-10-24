@@ -92,47 +92,279 @@
   border-color: rgb(255 255 255 / 0.1);
 }
 
-.sa-theme aside[aria-label^='Thanh bên'] {
-  width: var(--sa-sidebar-width);
+/* Navigation review, phase 2: these class hooks are inert outside the SA shell. */
+.sa-theme aside.application-sidebar {
+  --bc-color-text-primary: #ffffff;
+  --bc-color-text-secondary: #e2edfc;
+  --bc-color-border: rgb(255 255 255 / 0.18);
+  --bc-color-border-strong: rgb(255 255 255 / 0.28);
+  --bc-color-bg-surface: rgb(255 255 255 / 0.08);
+  --bc-color-bg-subtle: rgb(255 255 255 / 0.12);
+  --bc-color-focus-ring: #b8e8ff;
+  width: min(var(--sa-sidebar-width), calc(100vw - 3.5rem));
+  color: var(--bc-color-text-primary);
+  background:
+    radial-gradient(ellipse at 0% 0%, rgb(255 255 255 / 0.16), transparent 60%),
+    linear-gradient(
+      170deg,
+      var(--bc-color-bg-inverse),
+      color-mix(in srgb, var(--bc-color-action-primary) 35%, var(--bc-color-bg-inverse))
+    );
+  border-right: 1px solid var(--bc-color-border-strong);
+  box-shadow: 2px 0 12px rgb(15 23 42 / 0.025);
 }
 
-.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] {
-  padding-inline: 0.875rem;
+.sa-theme .application-sidebar-header {
+  gap: 1rem;
+  padding: 1.125rem 1rem 1rem;
+  border-color: var(--bc-color-border);
 }
 
-.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] > div {
+.sa-theme .application-sidebar .sa-brand {
+  color: var(--bc-color-text-primary);
+}
+
+.sa-theme .sa-navigation-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: var(--bc-color-bg-surface);
+}
+
+.sa-theme .sa-navigation-identity-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--bc-color-action-primary-subtle);
+  color: var(--bc-color-action-primary);
+}
+
+.sa-theme .application-navigation {
+  padding: 0.75rem;
+  /* Override the shared no-scrollbar utility only in the SA navigation. */
+  scrollbar-width: thin !important;
+  scrollbar-color: var(--bc-color-border-strong) transparent;
+  scrollbar-gutter: stable;
+}
+
+.sa-theme .application-navigation::-webkit-scrollbar {
+  display: block !important;
+  width: 5px !important;
+}
+
+.sa-theme .application-navigation::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--bc-color-border-strong);
+}
+
+.sa-theme .application-navigation-group {
   margin-block: 0.125rem;
 }
 
-.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] a {
+.sa-theme .application-navigation-section {
+  padding: 1.125rem 0.75rem 0.5rem;
+  color: var(--bc-color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.sa-theme .application-sidebar :is(a, button) {
+  color: var(--bc-color-text-secondary);
+}
+
+.sa-theme .application-sidebar :is(a, button) svg {
+  color: inherit;
+}
+
+.sa-theme .application-navigation a {
+  display: flex;
+  align-items: center;
   min-height: 2.625rem;
-  border-radius: 0.625rem;
+  border-radius: var(--radius-md);
 }
 
-.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] p {
-  padding-inline: 0.75rem;
-  color: rgb(191 205 230 / 0.62);
-  font-size: 0.625rem;
-  letter-spacing: 0.16em;
+.sa-theme .application-sidebar :is(a, button):hover {
+  color: var(--bc-color-text-primary);
+  background-color: var(--bc-color-bg-subtle);
 }
 
-.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] ul {
-  margin-left: 1.1rem;
-  border-color: rgb(255 255 255 / 0.14);
-}
-
-.sa-theme aside[aria-label^='Thanh bên'] nav[aria-label^='Điều hướng'] a[aria-current='page'] {
+.sa-theme .application-navigation a[aria-current='page'],
+.sa-theme .application-sidebar-footer a[aria-current='page'] {
+  background: var(--bc-color-action-primary-subtle);
+  color: var(--bc-color-action-primary);
+  font-weight: 650;
   box-shadow: inset 3px 0 0 var(--bc-color-action-primary);
 }
 
-.sa-theme aside[aria-label^='Thanh bên'] > div:first-child {
-  padding: 1.25rem 1rem;
-  border-color: rgb(255 255 255 / 0.1);
+.sa-theme .application-navigation-row {
+  border: 1px solid transparent;
 }
 
-.sa-theme aside[aria-label^='Thanh bên'] > div:last-child {
-  padding: 1rem;
-  border-color: rgb(255 255 255 / 0.1);
+.sa-theme .application-navigation-group:has(a[aria-current='page']) > .application-navigation-row {
+  border-color: var(--bc-color-border);
+  background: var(--bc-color-bg-subtle);
+}
+
+.sa-theme
+  .application-navigation-group:has(a[aria-current='page'])
+  > .application-navigation-row
+  > a {
+  color: var(--bc-color-text-primary);
+  font-weight: 650;
+}
+
+.sa-theme .application-navigation button[aria-expanded] {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  margin-right: 0.25rem;
+  border: 1px solid var(--bc-color-border);
+  background: var(--bc-color-bg-surface);
+  color: var(--bc-color-text-secondary);
+}
+
+.sa-theme .application-navigation button[aria-expanded='true'] {
+  background: var(--bc-color-action-primary-subtle);
+  color: var(--bc-color-action-primary);
+}
+
+.sa-theme .application-navigation ul {
+  margin-left: 1.1rem;
+  padding-left: 0.75rem;
+  border-color: var(--bc-color-border-strong);
+}
+
+.sa-theme .application-navigation ul a {
+  min-height: 2.375rem;
+  font-size: 0.8125rem;
+}
+
+.sa-theme .application-sidebar-footer {
+  padding: 0.75rem;
+  border-color: var(--bc-color-border);
+  background: var(--bc-color-bg-surface);
+}
+
+.sa-theme .application-sidebar-footer a p:first-child {
+  color: var(--bc-color-text-primary);
+}
+
+.sa-theme .application-sidebar-footer a p:last-child {
+  color: var(--bc-color-text-secondary);
+}
+
+.sa-theme .application-sidebar-avatar {
+  background: var(--bc-color-action-primary-subtle);
+  color: var(--bc-color-action-primary);
+}
+
+.sa-theme .application-sidebar-footer a[aria-current='page'] p {
+  color: var(--bc-color-action-primary);
+}
+
+.sa-theme .application-sidebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sa-theme .application-sidebar-actions .application-sidebar-logout {
+  flex: 1;
+  min-width: 0;
+}
+
+.sa-theme .sa-sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border: 1px solid var(--bc-color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bc-color-bg-surface);
+}
+
+.sa-theme aside.application-sidebar[data-collapsed='true'] {
+  width: 6rem;
+}
+
+.sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-header {
+  align-items: center;
+  padding-inline: 0.5rem;
+}
+
+.sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-header > a {
+  align-self: center;
+}
+
+.sa-theme .application-sidebar[data-collapsed='true'] .sa-navigation-identity,
+.sa-theme .application-sidebar[data-collapsed='true'] .application-navigation-section,
+.sa-theme .application-sidebar[data-collapsed='true'] .application-navigation-row > button,
+.sa-theme .application-sidebar[data-collapsed='true'] .application-navigation-row + div {
+  display: none;
+}
+
+/* Preserve accessible link names while the desktop rail shows only icons. */
+.sa-theme .application-sidebar[data-collapsed='true'] .sa-brand-wordmark,
+.sa-theme .application-sidebar[data-collapsed='true'] .application-navigation a > span,
+.sa-theme
+  .application-sidebar[data-collapsed='true']
+  .application-sidebar-footer
+  nav
+  > a
+  > span:not(.application-sidebar-avatar),
+.sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-footer nav > a > div {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sa-theme .application-sidebar[data-collapsed='true'] .application-navigation a,
+.sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-footer nav > a {
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+
+.sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-footer {
+  padding-inline: 0.5rem;
+}
+
+.sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-logout {
+  justify-content: center;
+  padding-inline: 0;
+  font-size: 0;
+  gap: 0;
+}
+
+.sa-theme .application-sidebar :is(a, button):focus-visible {
+  outline: 2px solid var(--bc-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 64rem) {
+  .sa-theme .application-navigation a,
+  .sa-theme .application-navigation button[aria-expanded],
+  .sa-theme .application-sidebar-footer :is(a, button) {
+    min-height: 2.75rem;
+  }
+
+  .sa-theme .application-navigation button[aria-expanded] {
+    min-width: 2.75rem;
+  }
 }
 
 .sa-theme .management-workspace {

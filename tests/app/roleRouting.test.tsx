@@ -35,6 +35,10 @@ describe('Role-based application routing', () => {
 
       expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(path);
+      if (role !== 'SUPER_ADMIN') {
+        expect(screen.queryByRole('button', { name: 'Thu gọn thanh bên' })).not.toBeInTheDocument();
+        expect(document.querySelector('.sa-theme')).toBeNull();
+      }
     },
   );
 
