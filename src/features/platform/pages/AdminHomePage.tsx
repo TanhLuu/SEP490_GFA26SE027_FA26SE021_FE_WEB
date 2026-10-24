@@ -135,20 +135,21 @@ export function AdminHomePage() {
       : WORKSPACES.filter((_, index) => index === activeCategory);
 
   return (
-    <div className="flex flex-col gap-7 pb-6">
-      <header className="sa-welcome grid gap-6 overflow-hidden rounded-2xl border border-border bg-surface p-6 shadow-card md:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+    <div className="sa-dashboard">
+      <header className="sa-dashboard-header">
         <div>
-          <p className="mb-3 flex items-center gap-2 text-caption font-semibold uppercase tracking-widest text-primary">
-            <span className="h-1.5 w-5 rounded-pill bg-primary" aria-hidden="true" />
-            Không gian quản trị
+          <p className="sa-dashboard-eyebrow">
+            <Icon name="layout" className="h-4 w-4" />
+            Không gian Super Admin
           </p>
-          <h1 className="text-h1 font-semibold tracking-tight text-fg">Tổng quan nền tảng</h1>
-          <p className="mt-3 max-w-2xl text-body-lg leading-relaxed text-fg-secondary">
-            Chào mừng bạn trở lại. Quản lý hiệp hội, theo dõi thanh toán và tìm nhanh công việc cần
-            thực hiện.
+          <h1 className="text-h1 font-semibold tracking-tight text-fg">
+            Tổng quan <span className="sa-dashboard-title-accent">nền tảng</span>
+          </h1>
+          <p className="sa-dashboard-description">
+            Theo dõi hiệp hội đang khởi tạo và truy cập nhanh các công việc quản trị.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="sa-dashboard-header-actions">
           <Link to={platformPaths.tenants} className={buttonClassName('primary')}>
             <Icon name="association" className="h-4 w-4" />
             Quản lý hiệp hội
@@ -160,8 +161,8 @@ export function AdminHomePage() {
         </div>
       </header>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1.5fr_1fr]">
-        <Panel title="Theo dõi khởi tạo" description="Các hiệp hội đang ở bước khởi tạo hệ thống.">
+      <div className="sa-dashboard-top">
+        <Panel title="Cần theo dõi" description="Tiến trình khởi tạo hiệp hội trên toàn nền tảng.">
           {provisioning.status === 'error' ? (
             <ErrorBlock
               error={provisioning.error}
@@ -171,63 +172,75 @@ export function AdminHomePage() {
           ) : !provisioning.data ? (
             <LoadingBlock rows={1} />
           ) : (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="sa-dashboard-metric" aria-live="polite">
               <div className="flex items-center gap-4">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-h2 font-semibold tabular-nums text-primary">
+                <span className="sa-dashboard-metric-value">
                   {provisioning.data.totalCount}
+                  <span>hiệp hội</span>
                 </span>
                 <div>
                   <p className="text-body font-semibold text-fg">Hiệp hội đang khởi tạo</p>
                   <p className="mt-1 text-body text-fg-secondary">
                     {provisioning.data.totalCount > 0
-                      ? 'Mở danh sách để xem tiến trình của từng hiệp hội.'
-                      : 'Hiện không có hiệp hội nào đang khởi tạo.'}
+                      ? 'Mở danh sách hiệp hội để kiểm tra tiến trình khởi tạo.'
+                      : 'Không có hiệp hội đang khởi tạo trong lần tải dữ liệu này.'}
                   </p>
                 </div>
               </div>
-              <Link
-                to={platformPaths.tenants}
-                className="inline-flex shrink-0 items-center gap-2 rounded-md text-body font-semibold text-primary hover:underline"
-              >
+              <Link to={platformPaths.tenants} className={buttonClassName('outline')}>
                 Xem danh sách <Icon name="arrowRight" className="h-4 w-4" />
               </Link>
             </div>
           )}
-        </Panel>
-        <div className="rounded-xl border border-primary/15 bg-primary-subtle/50 p-5">
-          <div className="flex items-start gap-3">
-            <Icon name="help" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-            <div>
-              <h2 className="text-body font-semibold text-fg">Cần kiểm tra một hiệp hội?</h2>
-              <p className="mt-2 text-body leading-relaxed text-fg-secondary">
-                Mở chi tiết hiệp hội để xem trạng thái hoạt động, kỳ đăng ký, hóa đơn và lịch sử
-                trong cùng một nơi.
-              </p>
-              <Link
-                to={platformPaths.support}
-                className="mt-3 inline-flex items-center gap-2 rounded-md text-body font-semibold text-primary hover:underline"
-              >
-                Mở yêu cầu hỗ trợ <Icon name="arrowRight" className="h-4 w-4" />
-              </Link>
-            </div>
+          <div className="sa-dashboard-data-note">
+            <Icon name="help" className="h-4 w-4 shrink-0" />
+            <p>
+              Chỉ tính trạng thái <strong>Đang khởi tạo</strong>, không phải tổng số hiệp hội. Số
+              liệu từ lần tải gần nhất; trạng thái này không đồng nghĩa với lỗi.
+            </p>
           </div>
-        </div>
+        </Panel>
+        <Panel title="Truy cập nhanh" description="Đi thẳng đến công việc bạn cần thực hiện.">
+          <div className="sa-dashboard-shortcuts">
+            <Link to={platformPaths.support} className="sa-dashboard-shortcut">
+              <Icon name="help" className="h-4 w-4" />
+              <span>Yêu cầu hỗ trợ</span>
+              <Icon name="arrowRight" className="h-4 w-4" />
+            </Link>
+            <Link to="/admin/accounts" className="sa-dashboard-shortcut">
+              <Icon name="members" className="h-4 w-4" />
+              <span>Quản lý tài khoản</span>
+              <Icon name="arrowRight" className="h-4 w-4" />
+            </Link>
+            <Link to="/admin/insights/audit" className="sa-dashboard-shortcut">
+              <Icon name="compass" className="h-4 w-4" />
+              <span>Nhật ký hoạt động</span>
+              <Icon name="arrowRight" className="h-4 w-4" />
+            </Link>
+            <Link to="/admin/ai/providers" className="sa-dashboard-shortcut">
+              <Icon name="ai" className="h-4 w-4" />
+              <span>Cấu hình AI</span>
+              <Icon name="arrowRight" className="h-4 w-4" />
+            </Link>
+          </div>
+        </Panel>
       </div>
 
       <section aria-labelledby="workspace-heading" className="space-y-5">
-        <div className="flex flex-col gap-4">
+        <div className="sa-dashboard-directory-heading">
           <div>
             <h2 id="workspace-heading" className="text-title font-semibold text-fg">
-              Bạn muốn làm gì?
+              Danh mục quản trị
             </h2>
             <p className="mt-1 text-body text-fg-secondary">
-              Chọn nhóm công việc để đi đến đúng chức năng.
+              Chọn nhóm để thu gọn các lối tắt bên dưới. Dữ liệu trong các trang không bị lọc.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm công việc">
+          <div className="sa-dashboard-categories" role="group" aria-label="Nhóm công việc">
             <Button
               variant={activeCategory === 'all' ? 'primary' : 'outline'}
               aria-pressed={activeCategory === 'all'}
+              aria-controls="sa-workspace-groups"
               onClick={() => setActiveCategory('all')}
             >
               Tất cả
@@ -237,6 +250,7 @@ export function AdminHomePage() {
                 key={group.title}
                 variant={activeCategory === index ? 'primary' : 'outline'}
                 aria-pressed={activeCategory === index}
+                aria-controls="sa-workspace-groups"
                 onClick={() => setActiveCategory(index)}
               >
                 {group.title}
@@ -245,13 +259,10 @@ export function AdminHomePage() {
           </div>
         </div>
 
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="sa-dashboard-groups" id="sa-workspace-groups">
           {visibleGroups.map((group) => (
-            <section
-              key={group.title}
-              className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
-            >
-              <div className="flex items-start gap-3 border-b border-border p-5">
+            <section key={group.title} className="sa-dashboard-group">
+              <div className="sa-dashboard-group-heading">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle text-primary">
                   <Icon name={group.icon} className="h-5 w-5" />
                 </span>
@@ -271,7 +282,7 @@ export function AdminHomePage() {
                       <p className="text-body font-semibold text-fg transition-colors group-hover:text-primary">
                         {item.title}
                       </p>
-                      <p className="mt-1 text-body text-fg-muted">{item.description}</p>
+                      <p className="mt-1 text-body text-fg-secondary">{item.description}</p>
                     </div>
                     <Icon
                       name="arrowRight"

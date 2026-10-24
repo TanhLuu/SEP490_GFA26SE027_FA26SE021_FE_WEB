@@ -757,3 +757,340 @@ body:has(.sa-theme) .management-form-dialog-body {
     transition: none;
   }
 }
+
+/* Dashboard review, phase 1: scoped to the SA overview, with no shared-role overrides. */
+/* ==========================================================
+   Super Admin dashboard (AdminHomePage)
+   Chỉ style các class sa-dashboard-*. Không đụng TSX/logic.
+   Đổi các biến --sa-* bên dưới để khớp design token của dự án.
+   ========================================================== */
+
+.sa-theme .sa-dashboard {
+  --sa-primary: var(--bc-color-action-primary);
+  --sa-primary-subtle: var(--bc-color-action-primary-subtle);
+  --sa-surface: var(--bc-color-bg-surface);
+  --sa-subtle: var(--bc-color-bg-subtle);
+  --sa-border: var(--bc-color-border);
+  --sa-fg: var(--bc-color-text-primary);
+  --sa-fg-secondary: var(--bc-color-text-secondary);
+  --sa-fg-muted: var(--bc-color-text-muted);
+  --sa-radius: 16px;
+  --sa-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.04);
+
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+/* ---------- Header ---------- */
+.sa-theme .sa-dashboard-header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px 32px;
+  overflow: hidden;
+  border: 1px solid var(--sa-border);
+  border-radius: calc(var(--sa-radius) + 4px);
+  background:
+    radial-gradient(
+      600px 220px at 100% 0%,
+      color-mix(in srgb, var(--sa-primary) 14%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--sa-surface), var(--sa-subtle));
+  box-shadow: var(--sa-shadow);
+}
+
+.sa-theme .sa-dashboard-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--sa-primary-subtle);
+  color: var(--sa-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sa-theme .sa-dashboard-title-accent {
+  background: linear-gradient(
+    90deg,
+    var(--sa-primary),
+    color-mix(in srgb, var(--sa-primary) 55%, #8b5cf6)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.sa-theme .sa-dashboard-description {
+  max-width: 56ch;
+  margin-top: 8px;
+  color: var(--sa-fg-secondary);
+  line-height: 1.6;
+}
+
+.sa-theme .sa-dashboard-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- Top row ---------- */
+.sa-theme .sa-dashboard-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .sa-theme .sa-dashboard-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Metric */
+.sa-theme .sa-dashboard-metric {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--sa-border);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--sa-primary-subtle), var(--sa-surface) 70%);
+}
+
+.sa-theme .sa-dashboard-metric-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--sa-primary);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sa-theme .sa-dashboard-metric-value > span {
+  color: var(--sa-fg-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.sa-theme .sa-dashboard-data-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--sa-subtle);
+  color: var(--sa-fg-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.sa-theme .sa-dashboard-data-note > svg {
+  margin-top: 2px;
+  color: var(--sa-fg-muted);
+}
+
+.sa-theme .sa-dashboard-data-note strong {
+  color: var(--sa-fg);
+  font-weight: 600;
+}
+
+/* Shortcuts */
+.sa-theme .sa-dashboard-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .sa-theme .sa-dashboard-shortcuts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sa-theme .sa-dashboard-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--sa-border);
+  border-radius: 12px;
+  background: var(--sa-surface);
+  color: var(--sa-fg);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.sa-theme .sa-dashboard-shortcut > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.sa-theme .sa-dashboard-shortcut > svg:first-child {
+  color: var(--sa-primary);
+}
+
+.sa-theme .sa-dashboard-shortcut > svg:last-child {
+  color: var(--sa-fg-muted);
+  transition:
+    transform 0.15s,
+    color 0.15s;
+}
+
+.sa-theme .sa-dashboard-shortcut:hover {
+  border-color: color-mix(in srgb, var(--sa-primary) 40%, var(--sa-border));
+  background: var(--sa-primary-subtle);
+  box-shadow: var(--sa-shadow);
+  transform: translateY(-1px);
+}
+
+.sa-theme .sa-dashboard-shortcut:hover > svg:last-child {
+  color: var(--sa-primary);
+  transform: translateX(3px);
+}
+
+.sa-theme .sa-dashboard-shortcut:focus-visible {
+  outline: 2px solid var(--sa-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Directory ---------- */
+.sa-theme .sa-dashboard-directory-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sa-theme .sa-dashboard-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sa-theme .sa-dashboard-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.sa-theme .sa-dashboard-group {
+  overflow: hidden;
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
+  background: var(--sa-surface);
+  box-shadow: var(--sa-shadow);
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+
+.sa-theme .sa-dashboard-group:hover {
+  border-color: color-mix(in srgb, var(--sa-primary) 25%, var(--sa-border));
+  box-shadow:
+    0 2px 4px rgb(15 23 42 / 0.05),
+    0 10px 28px rgb(15 23 42 / 0.07);
+}
+
+.sa-theme .sa-dashboard-group-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--sa-border);
+  background: linear-gradient(180deg, var(--sa-subtle), var(--sa-surface));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-theme .sa-dashboard-shortcut,
+  .sa-theme .sa-dashboard-shortcut > svg,
+  .sa-theme .sa-dashboard-group {
+    transition: none;
+  }
+  .sa-theme .sa-dashboard-shortcut:hover {
+    transform: none;
+  }
+}
+/* Layout guards for the existing sidebar and narrow dashboard content. */
+.sa-theme .sa-dashboard-header {
+  text-align: left;
+}
+
+.sa-theme .sa-dashboard-metric > div {
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+
+.sa-theme .sa-dashboard-metric-value {
+  flex-shrink: 0;
+}
+
+.sa-theme .sa-dashboard-shortcut {
+  min-height: 44px;
+}
+
+@container (max-width: 760px) {
+  .sa-theme .sa-dashboard-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .sa-theme .sa-dashboard-header {
+    padding: 18px 20px;
+    gap: 14px;
+  }
+
+  .sa-theme .sa-dashboard-header-actions {
+    width: 100%;
+  }
+
+  .sa-theme .sa-dashboard-header-actions > a {
+    flex: 1 1 9rem;
+    min-height: 44px;
+  }
+
+  .sa-theme .sa-dashboard-metric {
+    padding: 14px;
+  }
+
+  .sa-theme .sa-dashboard-metric > div {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (forced-colors: active) {
+  .sa-theme .sa-dashboard-title-accent {
+    background: none;
+    color: CanvasText;
+  }
+}
