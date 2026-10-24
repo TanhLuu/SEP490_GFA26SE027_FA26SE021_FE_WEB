@@ -21,6 +21,7 @@ import { b2bErrorMessage, connectionStatus, counterpartOf } from '../../model/b2
 import type { ConnectionCommand, ConnectionView } from '../../model/contracts';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
 import { networkingPaths } from '../../networkingPaths';
+import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 
 export function ConnectionListPage() {
   const { companyId, tenantId } = useOwnerScope();
@@ -117,21 +118,23 @@ export function ConnectionListPage() {
     );
   }
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-      <PageHeader
-        title="Kết nối"
-        description="Nhắn tin với đối tác, quản lý danh bạ và phản hồi lời mời."
-        breadcrumbs={[{ label: 'Giao thương', to: networkingPaths.home }, { label: 'Kết nối' }]}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            {tenantId ? (
-              <Link className={buttonClassName('primary')} to={networkingPaths.directory}>
-                Tìm doanh nghiệp
-              </Link>
-            ) : null}
-          </div>
-        }
-      />
+    <div className="biz-trade-page biz-trade-connections mx-auto flex w-full max-w-7xl flex-col gap-5">
+      <BusinessWorkspaceHero icon="members" label="Kết nối doanh nghiệp">
+        <PageHeader
+          title="Kết nối"
+          description="Nhắn tin với đối tác, quản lý danh bạ và phản hồi lời mời."
+          breadcrumbs={[{ label: 'Giao thương', to: networkingPaths.home }, { label: 'Kết nối' }]}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              {tenantId ? (
+                <Link className={buttonClassName('primary')} to={networkingPaths.directory}>
+                  Tìm doanh nghiệp
+                </Link>
+              ) : null}
+            </div>
+          }
+        />
+      </BusinessWorkspaceHero>
       {feedback ? <Alert tone="success">{feedback}</Alert> : null}
       {
         <div
@@ -147,6 +150,7 @@ export function ConnectionListPage() {
 
             onClick={() => setParams({})}
           >
+            <Icon name="mail" className="h-4 w-4" />
             Tin nhắn
           </Button>
           <Button
@@ -157,6 +161,7 @@ export function ConnectionListPage() {
 
             onClick={() => setParams({ view: 'contacts' })}
           >
+            <Icon name="members" className="h-4 w-4" />
             Danh bạ
           </Button>
           <Button
@@ -167,6 +172,7 @@ export function ConnectionListPage() {
 
             onClick={() => setParams({ view: 'invitations' })}
           >
+            <Icon name="network" className="h-4 w-4" />
             Lời mời{received.data?.totalCount ? ` · ${received.data.totalCount}` : ''}
           </Button>
         </div>
@@ -175,7 +181,7 @@ export function ConnectionListPage() {
         <div
           className={
             messaging
-              ? 'grid overflow-hidden rounded-2xl border border-border bg-surface md:grid-cols-[22rem_minmax(0,1fr)] [&>section]:rounded-none [&>section]:border-0 [&>section]:shadow-none'
+              ? 'biz-connection-workspace grid overflow-hidden rounded-2xl border border-border bg-surface md:grid-cols-[22rem_minmax(0,1fr)] [&>section]:rounded-none [&>section]:border-0 [&>section]:shadow-none'
               : ''
           }
         >
@@ -225,7 +231,7 @@ export function ConnectionListPage() {
             </ResourceView>
           </Panel>
           {messaging ? (
-            <section className="hidden min-h-[30rem] flex-col items-center justify-center gap-4 border-l border-border bg-surface-muted/40 p-8 text-center md:flex">
+            <section className="biz-connection-welcome hidden min-h-[30rem] flex-col items-center justify-center gap-4 border-l border-border bg-surface-muted/40 p-8 text-center md:flex">
               <span className="rounded-full bg-primary-subtle p-6 text-primary">
                 <Icon name="mail" className="size-10" />
               </span>

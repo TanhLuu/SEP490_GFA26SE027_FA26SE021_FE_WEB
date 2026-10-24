@@ -29,6 +29,7 @@ import {
   needStatus,
 } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
+import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 
 const PAGE_SIZE = 20;
 const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths.home }, { label }];
@@ -370,17 +371,19 @@ export function NeedDiscoveryPage() {
   );
   const needs = useAsyncResource(loader);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Bài đăng B2B"
-        description={`Bài đăng đang hiển thị với doanh nghiệp của bạn trong ${tenantName}.`}
-        breadcrumbs={crumbs('Bài đăng')}
-        actions={
-          <Link className={buttonClassName('primary')} to={networkingPaths.newNeed}>
-            Đăng bài
-          </Link>
-        }
-      />
+    <div className="biz-trade-page biz-trade-posts flex flex-col gap-6">
+      <BusinessWorkspaceHero icon="network" label="Không gian giao thương">
+        <PageHeader
+          title="Bài đăng B2B"
+          description={`Bài đăng đang hiển thị với doanh nghiệp của bạn trong ${tenantName}.`}
+          breadcrumbs={crumbs('Bài đăng')}
+          actions={
+            <Link className={buttonClassName('primary')} to={networkingPaths.newNeed}>
+              Đăng bài
+            </Link>
+          }
+        />
+      </BusinessWorkspaceHero>
       <PostNavigation />
       <Panel flush>
         <SearchBar

@@ -9,7 +9,9 @@ import {
 import { accountPaths } from '@/features/account';
 import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
 import { NotificationBell, useUnreadNotifications } from '@/features/notification';
-import { BrandMark, Button, Icon, type IconName } from '@/shared/ui';
+import { Button, Icon, type IconName } from '@/shared/ui';
+import '@/styles/business.css';
+import '@/styles/business-motion.css';
 
 const NAVIGATION = [
   { label: 'Trang chủ', items: [{ to: '/business', label: 'Trang chủ', end: true }] },
@@ -121,20 +123,25 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
 
   // One render of every control: a left sidebar on desktop that becomes a top bar on phones.
   return (
-    <div className="biz-theme min-h-dvh bg-page text-fg lg:flex">
+    <div className="biz-theme biz-dashboard-theme min-h-dvh bg-page text-fg lg:flex">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-surface focus:p-3"
       >
         Bỏ qua đến nội dung chính
       </a>
-      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-3 shadow-xs lg:h-dvh lg:w-[17rem] lg:shrink-0 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0 lg:border-b-0 lg:border-r lg:p-0 lg:shadow-none">
+      <header className="biz-sidebar sticky top-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-3 shadow-xs lg:h-dvh lg:w-[17rem] lg:shrink-0 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0 lg:border-b-0 lg:border-r lg:p-0 lg:shadow-none">
         <Link
           to={operational ? '/business' : '/business-registration'}
           aria-label="BizConnect — Doanh nghiệp"
           className="order-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:mx-5 lg:mb-4 lg:mt-5 lg:self-start"
         >
-          <BrandMark />
+          <span className="biz-brand inline-flex items-center gap-2.5">
+            <span className="biz-brand-symbol" aria-hidden="true">
+              <Icon name="network" className="h-5 w-5" />
+            </span>
+            <span className="text-title font-bold tracking-tight">BizConnect</span>
+          </span>
         </Link>
         {operational && pathname !== '/business/payments' && !editingPost ? (
           <div className="biz-sidebar-switch order-3 w-full min-w-0 lg:order-2 lg:mb-3 lg:w-auto lg:px-4 [&_button]:max-w-full">
@@ -228,7 +235,7 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
             ) : null}
           </ul>
         </nav>
-        <div className="order-2 ml-auto flex items-center gap-1.5 lg:order-4 lg:ml-0 lg:gap-2 lg:border-t lg:border-border lg:p-3">
+        <div className="biz-sidebar-footer order-2 ml-auto flex items-center gap-1.5 lg:order-4 lg:ml-0 lg:gap-2 lg:border-t lg:border-border lg:p-3">
           {operational ? (
             <div className="biz-bell">
               <BusinessNotifications />

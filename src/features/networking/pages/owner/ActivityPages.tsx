@@ -31,6 +31,7 @@ import type {
 import { b2bErrorMessage, connectionStatus, introductionStatus } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 import { PostNavigation } from '../../components/PostNavigation';
+import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 
 const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths.home }, { label }];
 
@@ -54,8 +55,10 @@ export function SavedItemsPage() {
     else if (result.status === 'error') setError(b2bErrorMessage(result.error));
   }
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Bài đăng đã lưu" breadcrumbs={crumbs('Đã lưu')} />
+    <div className="biz-trade-page biz-trade-posts flex flex-col gap-6">
+      <BusinessWorkspaceHero icon="compass" label="Bài đăng đã lưu">
+        <PageHeader title="Bài đăng đã lưu" breadcrumbs={crumbs('Đã lưu')} />
+      </BusinessWorkspaceHero>
       <PostNavigation />
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <Panel flush>

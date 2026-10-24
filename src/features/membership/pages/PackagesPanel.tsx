@@ -5,7 +5,11 @@ import { rows, text, type Row } from '@/shared/types/records';
 import { Button, ConfirmDialog, EmptyBlock, Icon, Pagination, TextField } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { associationPath } from '../model/membershipContracts';
-import { benefitApi, type BenefitDefinition } from '../model/benefitContracts';
+import {
+  allowanceFieldsPath,
+  hasPackageAllowanceFields,
+  type AllowanceField,
+} from '../model/packageAllowances';
 import { MembershipPackageCard } from '../components/MembershipPackageCard';
 import { MembershipPackageEditorDialog } from '../components/MembershipPackageEditorDialog';
 
@@ -26,9 +30,15 @@ export function PackagesPanel() {
   const resource = useResource<Row>(tenantId ? base : null, { page, pageSize: 20 });
   const items = rows(resource.data?.items ?? []);
 
-  const definitions = useResource<BenefitDefinition[]>(
-    benefitApi + '/membership-benefit-definitions',
+  const definitions = useResource<AllowanceField[]>(tenantId ? allowanceFieldsPath : null);
+  const aiQuestionLimit = useResource<{ maxQuestionsPerMemberMonth: number }>(
+    tenantId ? `${associationPath(tenantId)}/ai-question-limit` : null,
   );
+  const canEdit =
+    resource.writable &&
+    definitions.writable &&
+    aiQuestionLimit.writable &&
+    hasPackageAllowanceFields(definitions.data ?? []);
 
   async function handleSave(fields: Row) {
     const id = editing ? text(editing, 'packageId') : null;
@@ -210,7 +220,7 @@ export function PackagesPanel() {
           </div>
         </div>
 
-        <Button disabled={!resource.writable} onClick={() => setEditing(null)} className="shrink-0">
+        <Button disabled={!canEdit} onClick={() => setEditing(null)} className="shrink-0">
           + Thêm gói hội viên
         </Button>
       </div>
@@ -218,6 +228,7 @@ export function PackagesPanel() {
       {/* FEEDBACK STATE */}
       {editing === undefined ? <ResourceFeedback {...resource} /> : null}
       <ResourceFeedback {...definitions} />
+      <ResourceFeedback {...aiQuestionLimit} />
 
       {/* EMPTY STATES */}
       {items.length === 0 && !resource.loading ? (
@@ -226,7 +237,7 @@ export function PackagesPanel() {
           title="Chưa có gói hội viên nào"
           description="Hiệp hội chưa tạo gói hội viên. Hãy tạo gói đầu tiên để các doanh nghiệp có thể đăng ký gia nhập và tham gia các hoạt động kết nối."
           action={
-            <Button disabled={!resource.writable} onClick={() => setEditing(null)}>
+            <Button disabled={!canEdit} onClick={() => setEditing(null)}>
               Tạo gói hội viên đầu tiên
             </Button>
           }
@@ -261,6 +272,7 @@ export function PackagesPanel() {
               pkg={pkg}
               definitions={definitions.data ?? []}
               writable={resource.writable}
+              editable={canEdit}
               onEdit={(target) => setEditing(target)}
               onToggleStatus={(target, active) => setConfirmToggle({ pkg: target, active })}
             />
@@ -287,6 +299,7 @@ export function PackagesPanel() {
           open
           editing={editing}
           definitions={definitions.data ?? []}
+          aiQuestionLimit={aiQuestionLimit.data?.maxQuestionsPerMemberMonth}
           busy={resource.busy}
           feedback={<ResourceFeedback {...resource} />}
           onClose={() => setEditing(undefined)}

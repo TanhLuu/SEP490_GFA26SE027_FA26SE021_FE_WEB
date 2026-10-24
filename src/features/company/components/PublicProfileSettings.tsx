@@ -57,7 +57,7 @@ export function PublicProfileSettings({
     values.showRepresentative !== initial.showRepresentative;
   return (
     <form
-      className="space-y-5"
+      className="biz-public-settings space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
         if (!writable || !changed) return;
@@ -71,11 +71,11 @@ export function PublicProfileSettings({
         Tên doanh nghiệp và ngành nghề luôn hiển thị để nhận diện. Chọn thêm những thông tin bạn
         đồng ý công khai cho khách chưa đăng nhập.
       </Alert>
-      <div className="divide-y divide-border rounded-lg border border-border px-4">
+      <div className="biz-public-options grid gap-3 sm:grid-cols-2">
         {FIELDS.map(({ field, input, label }) => {
           const value = text(company, field);
           return (
-            <div key={field} className="py-4">
+            <div key={field} className="biz-public-option rounded-2xl border border-border p-4">
               <CheckboxField
                 label={`Công khai ${label.toLocaleLowerCase('vi-VN')}`}
                 checked={values[input] ?? false}

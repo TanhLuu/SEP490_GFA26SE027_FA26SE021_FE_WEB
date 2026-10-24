@@ -38,6 +38,7 @@ import {
   needStatus,
 } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
+import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 
 /** `/business/networking/my-needs`: the Company's own needs in every status. */
 export function MyNeedsPage() {
@@ -54,20 +55,22 @@ export function MyNeedsPage() {
   );
   const needs = useAsyncResource(loader);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Bài đăng của doanh nghiệp"
-        description="Tất cả bài muốn mua, muốn bán của doanh nghiệp. Mỗi bài chỉ hiển thị trong các hiệp hội áp dụng."
-        breadcrumbs={[
-          { label: 'Giao thương', to: networkingPaths.home },
-          { label: 'Bài đăng của tôi' },
-        ]}
-        actions={
-          <Link className={buttonClassName('primary')} to={networkingPaths.newNeed}>
-            Đăng bài
-          </Link>
-        }
-      />
+    <div className="biz-trade-page biz-trade-posts flex flex-col gap-6">
+      <BusinessWorkspaceHero icon="document" label="Bài đăng của doanh nghiệp">
+        <PageHeader
+          title="Bài đăng của doanh nghiệp"
+          description="Tất cả bài muốn mua, muốn bán của doanh nghiệp. Mỗi bài chỉ hiển thị trong các hiệp hội áp dụng."
+          breadcrumbs={[
+            { label: 'Giao thương', to: networkingPaths.home },
+            { label: 'Bài đăng của tôi' },
+          ]}
+          actions={
+            <Link className={buttonClassName('primary')} to={networkingPaths.newNeed}>
+              Đăng bài
+            </Link>
+          }
+        />
+      </BusinessWorkspaceHero>
       <PostNavigation />
       <Panel flush>
         <div className="max-w-xs p-5 pb-0">

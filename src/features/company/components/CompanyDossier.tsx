@@ -7,6 +7,7 @@ import { COMPANY_API } from '../model/companyContracts';
 import { registrationDate } from '../model/registrationPresentation';
 import { DocumentViewButton } from './DocumentPreview';
 import { RegistrationTimeline } from './RegistrationTimeline';
+import { CompanySectionHeading } from './CompanySectionHeading';
 
 export function CompanyDossier({
   registrationId,
@@ -34,7 +35,7 @@ export function CompanyDossier({
       </RecordPanel>
     );
   return section === 'documents' ? (
-    <RecordPanel title="Hồ sơ & giấy tờ đã nộp">
+    <RecordPanel title={<CompanySectionHeading icon="shield" title="Hồ sơ & giấy tờ đã nộp" />}>
       <p className="mb-5 text-body text-fg-secondary">
         Giấy tờ thuộc hồ sơ đã được SA duyệt. Bạn có thể xem trực tiếp; hồ sơ đã duyệt không cho
         thay hoặc xóa tệp.
@@ -43,14 +44,16 @@ export function CompanyDossier({
       {!documents.loading && !documents.error && documents.data?.length === 0 ? (
         <p>Chưa có tài liệu trong hồ sơ này.</p>
       ) : null}
-      <ul className="space-y-3">
+      <ul className="biz-company-documents space-y-3">
         {documents.data?.map((document) => (
           <li
             key={text(document, 'documentId')}
             className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4"
           >
             <div className="flex min-w-0 items-start gap-3">
-              <Icon name="shield" className="mt-1 h-5 w-5 shrink-0 text-primary" />
+              <span className="biz-document-icon" aria-hidden="true">
+                <Icon name="document" className="h-6 w-6" />
+              </span>
               <div className="min-w-0">
                 <h3 className="break-words font-semibold">{text(document, 'fileName')}</h3>
                 <p className="mt-1 text-caption text-fg-secondary">
@@ -70,7 +73,7 @@ export function CompanyDossier({
       </ul>
     </RecordPanel>
   ) : (
-    <RecordPanel title="Lịch sử hồ sơ">
+    <RecordPanel title={<CompanySectionHeading icon="clock" title="Lịch sử hồ sơ" />}>
       <p className="mb-5 text-body text-fg-secondary">
         Các mốc nộp, bổ sung và xét duyệt hồ sơ doanh nghiệp.
       </p>

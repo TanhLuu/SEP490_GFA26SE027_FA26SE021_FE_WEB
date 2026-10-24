@@ -5,13 +5,14 @@ import { Link } from 'react-router';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { ownerPath } from '../model/membershipContracts';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, FormDialog } from '@/shared/ui';
+import { Alert, Button, FormDialog, Icon } from '@/shared/ui';
 import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
 import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { PackageBenefitPreview } from './MembershipBenefitUsage';
 import { PackagePromotionNote } from './PackagePromotionNote';
 import { benefitApi, type BenefitDefinition, type BenefitLimit } from '../model/benefitContracts';
+import { MembershipSectionHeading } from './MembershipSectionHeading';
 
 export function MembershipPackagePanel({
   companyId,
@@ -81,7 +82,7 @@ export function MembershipPackagePanel({
       {available.map((offer) => (
         <div
           key={text(offer, 'packageId')}
-          className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5"
+          className="biz-package-choice flex flex-col gap-4 rounded-xl border border-border bg-surface p-5"
         >
           <h3 className="font-semibold">{text(offer, 'name')}</h3>
           <p className="text-h2 font-bold text-primary">
@@ -122,11 +123,13 @@ export function MembershipPackagePanel({
   return (
     <RecordPanel
       title={
-        pending
-          ? 'Yêu cầu mua hoặc gia hạn'
-          : checkout
-            ? 'Chọn gói hội viên'
-            : 'Mua hoặc gia hạn gói'
+        <MembershipSectionHeading icon="sparkles">
+          {pending
+            ? 'Yêu cầu mua hoặc gia hạn'
+            : checkout
+              ? 'Chọn gói hội viên'
+              : 'Mua hoặc gia hạn gói'}
+        </MembershipSectionHeading>
       }
     >
       <ResourceFeedback {...purchases} />
@@ -142,7 +145,7 @@ export function MembershipPackagePanel({
         />
       ) : (
         <>
-          <p className="text-fg-secondary">
+          <p className="biz-renewal-note text-fg-secondary">
             {paidTermOpen
               ? `Gói hiện tại có hiệu lực đến ${formatDate(text(membership, 'endsAt'))}. Gia hạn sẽ nối tiếp sau kỳ đang dùng.`
               : 'Chọn gói phù hợp, xem ưu đãi rồi xác nhận tạo yêu cầu thanh toán.'}
@@ -156,10 +159,13 @@ export function MembershipPackagePanel({
             ) : (
               <div className="mt-4">
                 <Button
+                  className="biz-renewal-button"
                   disabled={purchases.loading || purchases.busy}
                   onClick={() => setChoosing(true)}
                 >
+                  <Icon name="refresh" className="h-4 w-4" />
                   {paidTermOpen ? 'Gia hạn gói' : 'Chọn gói hội viên'}
+                  <Icon name="arrowRight" className="h-4 w-4" />
                 </Button>
               </div>
             )

@@ -2,19 +2,18 @@ import { isSupportedPaymentAmount } from '@/features/payment/model/paymentAttemp
 import { useState, useId, type ReactNode } from 'react';
 import { Alert, Button, FormDialog, TextField, TextAreaField, Icon } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { rows, text, type Row } from '@/shared/types/records';
-import type { BenefitDefinition, BenefitLimit } from '../model/benefitContracts';
-
-interface BenefitChoice {
-  included: boolean;
-  unlimited: boolean;
-  limit: string;
-}
+import { text, type Row } from '@/shared/types/records';
+import {
+  PACKAGE_ALLOWANCE_FIELDS,
+  hasPackageAllowanceFields,
+  type AllowanceField,
+} from '../model/packageAllowances';
 
 export interface MembershipPackageEditorDialogProps {
   open: boolean;
   editing: Row | null | undefined; // null = new, Row = edit, undefined = closed
-  definitions: BenefitDefinition[];
+  definitions: AllowanceField[];
+  aiQuestionLimit?: number;
   busy?: boolean;
   feedback?: ReactNode;
   onClose: () => void;
@@ -36,6 +35,7 @@ export function MembershipPackageEditorDialog({
   open,
   editing,
   definitions,
+  aiQuestionLimit,
   busy = false,
   feedback,
   onClose,
@@ -56,32 +56,14 @@ export function MembershipPackageEditorDialog({
     editing?.billingCycle === 'MONTHLY' ? 'MONTHLY' : 'YEARLY',
   );
 
-  // Benefits state
-  const [benefitChoices, setBenefitChoices] = useState<Record<string, BenefitChoice>>(() => {
-    const existingLimits = rows(editing?.benefitLimits ?? []) as unknown as BenefitLimit[];
-    const map: Record<string, BenefitChoice> = {};
-
-    definitions.forEach((def) => {
-      const existing = existingLimits.find((l) => l.benefitCode === def.code);
-      if (existing) {
-        map[def.code] = {
-          included: existing.included === true,
-          unlimited: existing.limitValue === null,
-          limit: existing.limitValue == null ? '' : String(existing.limitValue),
-        };
-      } else {
-        // Defaults when creating new
-        const isUnlimited = def.defaultWhenUnset === 'UNLIMITED';
-        map[def.code] = {
-          included: isUnlimited,
-          unlimited: true,
-          limit: '',
-        };
-      }
-    });
-
-    return map;
-  });
+  const [allowances, setAllowances] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      PACKAGE_ALLOWANCE_FIELDS.map((field) => [
+        field,
+        editing?.[field] == null ? '' : String(editing[field]),
+      ]),
+    ),
+  );
 
   const [validationError, setValidationError] = useState<string>();
 
@@ -117,32 +99,35 @@ export function MembershipPackageEditorDialog({
       return;
     }
 
-    // Validate benefit limits
+    if (!hasPackageAllowanceFields(definitions)) {
+      setValidationError('Chưa tải đủ thông tin hạn mức. Vui lòng tải lại trước khi lưu.');
+      return;
+    }
     for (const def of definitions) {
-      const choice = benefitChoices[def.code];
-      if (choice?.included && !choice.unlimited) {
-        const val = Number(choice.limit);
-        if (choice.limit.trim() === '' || isNaN(val) || !Number.isSafeInteger(val) || val < 0) {
-          setValidationError(`Hạn mức của "${def.name}" phải là số nguyên không âm hợp lệ.`);
-          return;
-        }
+      const value = allowances[def.fieldName]?.trim() ?? '';
+      if (value !== '' && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) {
+        setValidationError(`Hạn mức của "${def.name}" phải là số nguyên không âm hợp lệ.`);
+        return;
+      }
+      if (
+        def.fieldName === 'aiQuestionsPerMonth' &&
+        value !== '' &&
+        aiQuestionLimit !== undefined &&
+        Number(value) > aiQuestionLimit
+      ) {
+        setValidationError(
+          `Hạn mức câu hỏi AI không được vượt ${aiQuestionLimit} câu hỏi mỗi hội viên/tháng của gói hiệp hội.`,
+        );
+        return;
       }
     }
-
     setValidationError(undefined);
-
-    const benefitLimits = definitions.map((def) => {
-      const choice = benefitChoices[def.code] ?? {
-        included: def.defaultWhenUnset === 'UNLIMITED',
-        unlimited: true,
-        limit: '',
-      };
-      return {
-        benefitCode: def.code,
-        included: choice.included,
-        limitValue: !choice.included || choice.unlimited ? null : Number(choice.limit),
-      };
-    });
+    const limits = Object.fromEntries(
+      PACKAGE_ALLOWANCE_FIELDS.map((field) => [
+        field,
+        allowances[field]?.trim() ? Number(allowances[field]) : null,
+      ]),
+    );
 
     const payload: Row = {
       code: code.trim(),
@@ -150,7 +135,7 @@ export function MembershipPackageEditorDialog({
       description: description.trim() || null,
       price: numericPrice,
       billingCycle,
-      benefitLimits,
+      ...limits,
     };
 
     await onSave(payload);
@@ -277,7 +262,6 @@ export function MembershipPackageEditorDialog({
           </div>
         </div>
 
-        {/* SECTION 2: QUYỀN LỢI & HẠN MỨC */}
         <div className="rounded-xl border border-border bg-subtle/50 p-4 sm:p-5">
           <div className="mb-4">
             <h3 className="flex items-center gap-2 text-h4 font-semibold text-fg">
@@ -285,136 +269,48 @@ export function MembershipPackageEditorDialog({
               2. Quyền lợi & Hạn mức của gói
             </h3>
             <p className="mt-1 text-caption text-fg-secondary">
-              Tích chọn các quyền lợi doanh nghiệp được hưởng khi mua gói. Với mỗi quyền lợi, bạn có
-              thể thiết lập không giới hạn hoặc chỉ định số lượng tối đa mỗi kỳ.
+              Nhập 0 để tắt quyền lợi. Hạn mức theo tháng được đặt lại theo tháng dương lịch, độc
+              lập chu kỳ thu phí tháng/năm.
             </p>
           </div>
-
-          {definitions.length === 0 ? (
-            <Alert>Hệ thống hiện chưa có danh mục quyền lợi nào được định nghĩa.</Alert>
+          {!hasPackageAllowanceFields(definitions) ? (
+            <Alert>Chưa tải đủ thông tin hạn mức. Vui lòng tải lại trước khi lưu.</Alert>
           ) : (
-            <div className="flex flex-col gap-3">
-              {definitions.map((def) => {
-                const choice = benefitChoices[def.code] ?? {
-                  included: def.defaultWhenUnset === 'UNLIMITED',
-                  unlimited: true,
-                  limit: '',
-                };
-                const isOffered = def.status === 'ACTIVE';
-
-                return (
-                  <div
-                    key={def.code}
-                    className={`rounded-lg border p-3.5 transition-all ${
-                      choice.included
-                        ? 'border-primary/40 bg-surface shadow-xs'
-                        : 'border-border bg-surface/60 opacity-80'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <label className="flex items-start gap-3 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          className="mt-1 h-4 w-4 rounded border-border text-primary focus:ring-primary"
-                          checked={choice.included}
-                          disabled={!isOffered || busy}
-                          onChange={(e) => {
-                            setBenefitChoices((prev) => ({
-                              ...prev,
-                              [def.code]: { ...choice, included: e.target.checked },
-                            }));
-                          }}
-                        />
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-fg">{def.name}</span>
-                            <span className="rounded bg-subtle px-1.5 py-0.5 text-xs text-fg-secondary font-mono">
-                              Đơn vị: {def.unit}
-                            </span>
-                          </div>
-                          {def.description ? (
-                            <p className="mt-0.5 text-caption text-fg-secondary">
-                              {def.description}
-                            </p>
-                          ) : null}
-                          {!isOffered ? (
-                            <p className="mt-1 text-caption text-warning font-medium">
-                              ⚠️ Quyền lợi này đã ngừng mở rộng từ catalog hệ thống.
-                            </p>
-                          ) : null}
-                        </div>
-                      </label>
-                    </div>
-
-                    {choice.included ? (
-                      <div className="mt-3 ml-7 flex flex-wrap items-center gap-4 border-t border-border/60 pt-3">
-                        <span className="text-caption font-semibold text-fg-secondary">
-                          Hạn mức kỳ:
-                        </span>
-                        <label className="flex items-center gap-1.5 text-body text-fg cursor-pointer">
-                          <input
-                            type="radio"
-                            name={`limit-mode-${def.code}`}
-                            checked={choice.unlimited}
-                            disabled={!isOffered || busy}
-                            onChange={() => {
-                              setBenefitChoices((prev) => ({
-                                ...prev,
-                                [def.code]: { ...choice, unlimited: true, limit: '' },
-                              }));
-                            }}
-                          />
-                          <span>Không giới hạn</span>
-                        </label>
-
-                        <label className="flex items-center gap-1.5 text-body text-fg cursor-pointer">
-                          <input
-                            type="radio"
-                            name={`limit-mode-${def.code}`}
-                            checked={!choice.unlimited}
-                            disabled={!isOffered || busy}
-                            onChange={() => {
-                              setBenefitChoices((prev) => ({
-                                ...prev,
-                                [def.code]: {
-                                  ...choice,
-                                  unlimited: false,
-                                  limit: choice.limit || '10',
-                                },
-                              }));
-                            }}
-                          />
-                          <span>Giới hạn số lượng</span>
-                        </label>
-
-                        {!choice.unlimited ? (
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="number"
-                              aria-label={`Hạn mức ${def.name}`}
-                              min="0"
-                              step="1"
-                              disabled={!isOffered || busy}
-                              placeholder="Nhập số"
-                              value={choice.limit}
-                              onChange={(e) => {
-                                setBenefitChoices((prev) => ({
-                                  ...prev,
-                                  [def.code]: { ...choice, limit: e.target.value },
-                                }));
-                              }}
-                              className="w-24 rounded-md border border-border bg-surface px-2.5 py-1 text-body text-fg focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary"
-                            />
-                            <span className="text-body text-fg-muted">
-                              {def.unit} / {billingCycle === 'YEARLY' ? 'năm' : 'tháng'}
-                            </span>
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {definitions.map((def) => (
+                <div
+                  key={def.fieldName}
+                  className="rounded-lg border border-border bg-surface p-3.5"
+                >
+                  <TextField
+                    label={`Hạn mức ${def.name}`}
+                    type="number"
+                    min={0}
+                    max={
+                      def.fieldName === 'aiQuestionsPerMonth'
+                        ? aiQuestionLimit
+                        : Number.MAX_SAFE_INTEGER
+                    }
+                    step={1}
+                    disabled={busy}
+                    value={allowances[def.fieldName] ?? ''}
+                    onChange={(e) =>
+                      setAllowances((previous) => ({
+                        ...previous,
+                        [def.fieldName]: e.target.value,
+                      }))
+                    }
+                    hint={def.hint}
+                  />
+                  <p className="mt-2 text-caption text-fg-secondary">{def.description}</p>
+                  <p className="mt-1 text-caption text-fg-muted">Đơn vị: {def.unit}</p>
+                  {def.fieldName === 'aiQuestionsPerMonth' && aiQuestionLimit !== undefined ? (
+                    <p className="mt-1 text-caption text-primary">
+                      Trần gói hiệp hội: {aiQuestionLimit} câu hỏi/hội viên/tháng.
+                    </p>
+                  ) : null}
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -424,7 +320,11 @@ export function MembershipPackageEditorDialog({
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             Hủy
           </Button>
-          <Button type="submit" loading={busy} disabled={busy}>
+          <Button
+            type="submit"
+            loading={busy}
+            disabled={busy || !hasPackageAllowanceFields(definitions)}
+          >
             {isEdit ? 'Lưu thay đổi' : 'Tạo gói hội viên'}
           </Button>
         </div>

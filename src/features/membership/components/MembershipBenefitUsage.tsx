@@ -5,7 +5,8 @@ import {
   type BenefitLimit,
   type MembershipBenefitsView,
 } from '../model/benefitContracts';
-import { Alert } from '@/shared/ui';
+import { Alert, Icon } from '@/shared/ui';
+import { MembershipSectionHeading } from './MembershipSectionHeading';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 
 export function PackageBenefitPreview({
@@ -54,7 +55,17 @@ export function MembershipBenefitUsage({
     : benefitApi + '/companies/' + companyId + '/tenants/' + tenantId + '/membership-benefits';
   const resource = useResource<MembershipBenefitsView>(tenantId && companyId ? path : null);
   return (
-    <RecordPanel title="Quyền lợi và mức sử dụng">
+    <RecordPanel
+      title={
+        association ? (
+          'Quyền lợi và mức sử dụng'
+        ) : (
+          <MembershipSectionHeading icon="sparkles">
+            Quyền lợi và mức sử dụng
+          </MembershipSectionHeading>
+        )
+      }
+    >
       {resource.error?.code === 'MEMBERSHIP_NOT_ACTIVE' ? (
         <Alert>Chưa có kỳ gói hội viên có hiệu lực.</Alert>
       ) : (
@@ -65,9 +76,16 @@ export function MembershipBenefitUsage({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         {resource.data?.benefits.map((benefit) => (
-          <div key={benefit.code} className="space-y-2 rounded-lg border border-border p-4">
-            <h3 className="font-semibold">{benefit.name}</h3>
-            <p>
+          <div
+            key={benefit.code}
+            className="biz-benefit-card space-y-2 rounded-lg border border-border p-4"
+            data-included={benefit.included}
+          >
+            <h3 className="flex items-start gap-2 font-semibold">
+              <Icon name="sparkles" className="h-4 w-4 shrink-0" />
+              {benefit.name}
+            </h3>
+            <p className="biz-benefit-usage">
               {!benefit.included
                 ? 'Không có trong gói'
                 : 'Đã dùng ' +
