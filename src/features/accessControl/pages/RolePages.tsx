@@ -115,7 +115,7 @@ function RoleList({ scope, actor, base }: { scope: Scope; actor: GovernanceRole;
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   return (
-    <div className="space-y-6">
+    <div className={scope.type === 'PLATFORM' ? 'sa-role-list space-y-6' : 'space-y-6'}>
       {!authority.allows('iam.roles.read') ? <ScopeAuthorityStatus authority={authority} /> : null}
       {authority.allows('iam.roles.read') ? (
         <RolesTable
@@ -189,9 +189,16 @@ function RolesTable({
         <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-title font-semibold text-fg">Danh sách vai trò</h2>
-            <span className="text-xs text-fg-muted font-medium">
-              Tổng số: {resource.data.total}
-            </span>
+            {scope.type === 'PLATFORM' ? (
+              <span className="sa-list-count" aria-live="polite">
+                Trang {page}: {items.length} vai trò · Tổng trong phạm vi nền tảng:{' '}
+                {resource.data.total}
+              </span>
+            ) : (
+              <span className="text-xs text-fg-muted font-medium">
+                Tổng số: {resource.data.total}
+              </span>
+            )}
           </div>
 
           {!items.length ? (
@@ -205,6 +212,11 @@ function RolesTable({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
+                {scope.type === 'PLATFORM' && (
+                  <caption className="sr-only">
+                    Danh sách vai trò hệ thống trong phạm vi nền tảng
+                  </caption>
+                )}
                 <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
                   <tr>
                     <th className="px-5 py-3.5">Tên vai trò</th>
@@ -224,6 +236,7 @@ function RolesTable({
                           <div>
                             <Link
                               to={`${base}/roles/${r.roleId}`}
+                              title={scope.type === 'PLATFORM' ? r.name : undefined}
                               className="font-semibold text-fg hover:text-primary transition-colors"
                             >
                               {r.name}
@@ -239,6 +252,11 @@ function RolesTable({
                       <td className="px-5 py-4 text-right">
                         <Link
                           to={`${base}/roles/${r.roleId}`}
+                          title={
+                            scope.type === 'PLATFORM'
+                              ? `Xem quyền của vai trò ${r.name}`
+                              : undefined
+                          }
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
                         >
                           <span>Chi tiết</span>

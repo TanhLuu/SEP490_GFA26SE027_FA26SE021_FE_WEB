@@ -314,7 +314,21 @@ export function AiStatisticsPage() {
       {stats ? <ModelStatistics data={stats} /> : null}
       <Panel
         title="Sử dụng AI theo hiệp hội"
-        description="Xem mô hình theo gói và hạn mức token của từng hiệp hội."
+        description={
+          <div className="sa-ai-list sa-list-scope-note">
+            <p>
+              Danh sách hiệp hội theo trạng thái. Mở từng hiệp hội để xem mô hình trong gói và hạn
+              mức token.
+            </p>
+            <p className="sa-list-count mt-2">
+              Trang {page}: {tenants.data ? tenantItems.length : '—'} hiệp hội · Tổng theo trạng
+              thái: {tenants.data ? tenants.data.totalCount : '—'}
+            </p>
+            {status && (
+              <span className="sa-list-filter-chip">Trạng thái: {tenantStatus(status).label}</span>
+            )}
+          </div>
+        }
         flush
         actions={
           <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
@@ -353,12 +367,23 @@ export function AiStatisticsPage() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-body">
+                <caption className="sr-only">
+                  Hiệp hội theo bộ lọc trạng thái, mở chi tiết để xem sử dụng AI
+                </caption>
                 <thead>
                   <tr className="border-b border-border bg-subtle/50 text-caption font-semibold text-fg-muted uppercase tracking-wider">
-                    <th className="py-3.5 px-4">Tên hiệp hội</th>
-                    <th className="py-3.5 px-4">Mã hiệp hội</th>
-                    <th className="py-3.5 px-4 text-center">Trạng thái</th>
-                    <th className="py-3.5 px-4 text-right">Thao tác</th>
+                    <th scope="col" className="py-3.5 px-4">
+                      Tên hiệp hội
+                    </th>
+                    <th scope="col" className="py-3.5 px-4">
+                      Mã hiệp hội
+                    </th>
+                    <th scope="col" className="py-3.5 px-4 text-center">
+                      Trạng thái
+                    </th>
+                    <th scope="col" className="py-3.5 px-4 text-right">
+                      Thao tác
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -376,6 +401,7 @@ export function AiStatisticsPage() {
                       <td className="py-3.5 px-4 align-middle text-right">
                         <Link
                           to={`/admin/ai/statistics/${t.tenantId}`}
+                          title={`Xem sử dụng AI của ${t.legalName}`}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-caption font-medium text-primary hover:bg-subtle hover:border-primary/50 transition-all shadow-xs"
                         >
                           <span>Xem chi tiết token</span>

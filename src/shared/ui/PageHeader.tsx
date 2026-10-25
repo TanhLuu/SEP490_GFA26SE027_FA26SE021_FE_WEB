@@ -18,9 +18,9 @@ export interface PageHeaderProps {
 /** Page title block with optional breadcrumbs for nested administrative workflows. */
 export function PageHeader({ title, description, meta, actions, breadcrumbs }: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-3">
+    <header className="page-header flex flex-col gap-3">
       {breadcrumbs && breadcrumbs.length > 0 ? (
-        <nav aria-label="Đường dẫn">
+        <nav className="page-header-breadcrumbs" aria-label="Đường dẫn">
           <ol className="flex flex-wrap items-center gap-1 text-caption text-fg-secondary">
             {breadcrumbs.map((crumb, index) => (
               <li key={`${crumb.label}-${index}`} className="flex items-center gap-1">
@@ -37,14 +37,16 @@ export function PageHeader({ title, description, meta, actions, breadcrumbs }: P
           </ol>
         </nav>
       ) : null}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="page-header-content flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="page-header-title flex flex-wrap items-center gap-3">
             <h1 className="text-h2 text-balance break-words text-fg">{title}</h1>
             {meta}
           </div>
           {description ? (
-            <div className="mt-1 max-w-3xl text-body text-fg-secondary">{description}</div>
+            <div className="page-header-description mt-1 max-w-3xl text-body text-fg-secondary">
+              {description}
+            </div>
           ) : null}
         </div>
         {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}

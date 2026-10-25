@@ -148,6 +148,7 @@ export function DataForm({
   preservePasswordsOnFailure = false,
   onDirtyChange,
   onValuesChange,
+  onCancel,
 }: {
   fields: FormField[];
   initial?: Record<string, unknown>;
@@ -158,6 +159,7 @@ export function DataForm({
   preservePasswordsOnFailure?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
   onValuesChange?: (values: Record<string, string>) => void;
+  onCancel?: () => void;
 }) {
   const id = useId();
   const [submitting, setSubmitting] = useState(false);
@@ -335,6 +337,11 @@ export function DataForm({
         })}
       </div>
       <div className="management-form-actions">
+        {onCancel ? (
+          <Button type="button" variant="outline" disabled={isFormBusy} onClick={onCancel}>
+            Hủy
+          </Button>
+        ) : null}
         <Button type="submit" disabled={isFormBusy} loading={submitting}>
           {label}
         </Button>

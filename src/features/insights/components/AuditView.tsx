@@ -233,6 +233,11 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
           />
         ) : (
           <>
+            {scope.type === 'admin' && (
+              <p className="sa-list-count" aria-live="polite">
+                Trang {page.page}: {page.items.length} hoạt động · Tổng theo bộ lọc: {page.total}
+              </p>
+            )}
             <DataTable<AuditEvent>
               caption={scope.type === 'admin' ? 'Nhật ký hoạt động' : 'Lịch sử hoạt động'}
               rows={page.items}

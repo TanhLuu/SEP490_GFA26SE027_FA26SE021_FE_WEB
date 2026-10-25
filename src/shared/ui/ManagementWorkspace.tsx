@@ -59,10 +59,12 @@ function WorkspaceContent({
     <div className="management-workspace">
       <div className="management-page-heading">
         {back ? <div className="management-back">{back}</div> : null}
-        <p className="management-category">
-          <Icon name={icon} className="h-3.5 w-3.5" />
-          {category}
-        </p>
+        {category ? (
+          <p className="management-category">
+            <Icon name={icon} className="h-3.5 w-3.5" />
+            {category}
+          </p>
+        ) : null}
         {header}
       </div>
       {feedback ? (

@@ -41,7 +41,7 @@ export function SupportQueuePage() {
   );
   const requests = useAsyncResource(loader);
 
-  const allItems = requests.data?.items ?? [];
+  const allItems = useMemo(() => requests.data?.items ?? [], [requests.data?.items]);
   const totalCount = requests.data?.totalCount ?? 0;
   const openCount = allItems.filter((i) => i.status === 'OPEN').length;
   const inProgressCount = allItems.filter((i) => i.status === 'IN_PROGRESS').length;

@@ -64,70 +64,78 @@ function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, '
           </div>
         </div>
       ) : (
-        <DataForm
-          busy={pending}
-          label="Tạo hiệp hội"
-          fields={[
-            {
-              section: 'Thông tin hiệp hội',
-              key: 'legalName',
-              label: 'Tên hiệp hội',
-              required: true,
-              max: 255,
-            },
-            { key: 'shortName', label: 'Tên viết tắt', max: 100 },
-            {
-              key: 'contactEmail',
-              label: 'Email liên hệ',
-              kind: 'email',
-              required: true,
-              max: 320,
-            },
-            { key: 'contactPhone', label: 'Số điện thoại', max: 10 },
-            { key: 'addressText', label: 'Địa chỉ', max: 500 },
-            {
-              section: 'Quản trị viên ban đầu',
-              key: 'administratorName',
-              label: 'Tên quản trị hiệp hội',
-              required: true,
-              max: 150,
-            },
-            {
-              key: 'administratorEmail',
-              label: 'Email tài khoản quản trị mới',
-              kind: 'email',
-              required: true,
-              max: 320,
-            },
-          ]}
-          onSave={async (values) => {
-            setError('');
-            const phone = String(values.contactPhone ?? '').trim();
-            if (phone && !/^0[0-9]{9}$/.test(phone)) {
-              setError('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.');
+        <div className="sa-create-tenant-form">
+          <DataForm
+            busy={pending}
+            onCancel={onClose}
+            label={pending ? 'Đang tạo…' : 'Tạo hiệp hội'}
+            fields={[
+              {
+                section: 'Thông tin hiệp hội',
+                key: 'legalName',
+                label: 'Tên hiệp hội',
+                required: true,
+                max: 255,
+              },
+              { key: 'shortName', label: 'Tên viết tắt', max: 100 },
+              {
+                key: 'contactEmail',
+                label: 'Email liên hệ',
+                kind: 'email',
+                required: true,
+                max: 320,
+              },
+              { key: 'contactPhone', label: 'Số điện thoại', max: 10 },
+              { key: 'addressText', label: 'Địa chỉ', max: 500 },
+              {
+                section: 'Quản trị viên ban đầu',
+                key: 'administratorName',
+                label: 'Tên quản trị hiệp hội',
+                required: true,
+                max: 150,
+              },
+              {
+                key: 'administratorEmail',
+                label: 'Email tài khoản quản trị mới',
+                kind: 'email',
+                required: true,
+                max: 320,
+              },
+            ]}
+            onSave={async (values) => {
+              setError('');
+              const phone = String(values.contactPhone ?? '').trim();
+              if (phone && !/^0[0-9]{9}$/.test(phone)) {
+                setError('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.');
+                return false;
+              }
+              const result = await run({
+                clientRequestId,
+                legalName: String(values.legalName),
+                shortName: values.shortName ? String(values.shortName) : null,
+                contactEmail: String(values.contactEmail),
+                contactPhone: values.contactPhone ? String(values.contactPhone) : null,
+                addressText: values.addressText ? String(values.addressText) : null,
+                administratorName: String(values.administratorName),
+                administratorEmail: String(values.administratorEmail),
+              });
+              if (result.status === 'success') {
+                setCreated(result.value);
+                onSuccess?.(result.value);
+                return true;
+              }
+              if (result.status === 'error') {
+                setError(
+                  platformErrorMessage(result.error, {
+                    conflict:
+                      'Email quản trị hoặc mã yêu cầu tạo hiệp hội đã được sử dụng. Hãy kiểm tra tài khoản và danh sách hiệp hội đã có; dùng email quản trị chưa đăng ký nếu muốn tạo mới.',
+                  }),
+                );
+              }
               return false;
-            }
-            const result = await run({
-              clientRequestId,
-              legalName: String(values.legalName),
-              shortName: values.shortName ? String(values.shortName) : null,
-              contactEmail: String(values.contactEmail),
-              contactPhone: values.contactPhone ? String(values.contactPhone) : null,
-              addressText: values.addressText ? String(values.addressText) : null,
-              administratorName: String(values.administratorName),
-              administratorEmail: String(values.administratorEmail),
-            });
-            if (result.status === 'success') {
-              setCreated(result.value);
-              onSuccess?.(result.value);
-              return true;
-            }
-            if (result.status === 'error') {
-              setError(platformErrorMessage(result.error));
-            }
-            return false;
-          }}
-        />
+            }}
+          />
+        </div>
       )}
     </FormDialog>
   );

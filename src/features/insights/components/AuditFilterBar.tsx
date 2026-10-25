@@ -157,7 +157,7 @@ export function AuditFilterBar({
     draft.to !== defaultPeriodDays(7).to;
 
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-xs">
+    <div className="sa-audit-filters flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-xs">
       {/* 1. Header Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
         <div className="flex items-center gap-3">
@@ -445,7 +445,7 @@ export function AuditFilterBar({
 
           {/* Date Chip */}
           <span className="inline-flex items-center gap-1 rounded-md bg-subtle border border-border/70 px-2.5 py-1 text-[11px] text-fg font-medium">
-            <span className="text-primary font-bold">📅</span>
+            <Icon name="events" className="h-3.5 w-3.5 text-primary" />
             <span>
               {formatDateDisplay(draft.from)} – {formatDateDisplay(draft.to)}
             </span>
@@ -454,12 +454,13 @@ export function AuditFilterBar({
           {/* Category Chip */}
           {draft.category && (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-primary-subtle border border-primary/30 px-2.5 py-1 text-[11px] text-primary font-medium">
-              <span>🏷️ {AUDIT_CATEGORY_CONFIG[draft.category as AuditCategory]?.label}</span>
+              <span>{AUDIT_CATEGORY_CONFIG[draft.category as AuditCategory]?.label}</span>
               <button
                 type="button"
                 onClick={() => handleToggleCategory(draft.category)}
                 className="hover:opacity-75 cursor-pointer"
                 title="Bỏ lọc nhóm này"
+                aria-label="Bỏ lọc nhóm này"
               >
                 <Icon name="close" className="h-2.5 w-2.5" />
               </button>
@@ -478,6 +479,7 @@ export function AuditFilterBar({
                 onClick={() => handleToggleResult(draft.result)}
                 className="hover:opacity-75 cursor-pointer"
                 title="Bỏ lọc kết quả này"
+                aria-label="Bỏ lọc kết quả này"
               >
                 <Icon name="close" className="h-2.5 w-2.5" />
               </button>
@@ -487,12 +489,14 @@ export function AuditFilterBar({
           {/* Search Query Chip */}
           {searchQuery.trim() && (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-subtle border border-border px-2.5 py-1 text-[11px] text-fg font-medium">
-              <span>🔍 &ldquo;{searchQuery}&rdquo;</span>
+              <Icon name="search" className="h-3 w-3" />
+              <span>&ldquo;{searchQuery}&rdquo;</span>
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
                 className="hover:opacity-75 cursor-pointer"
                 title="Bỏ tìm kiếm"
+                aria-label="Bỏ tìm kiếm"
               >
                 <Icon name="close" className="h-2.5 w-2.5" />
               </button>
@@ -510,7 +514,8 @@ export function AuditFilterBar({
               </span>
             ) : (
               <span>
-                Tổng số <strong className="text-fg font-semibold">{totalCount}</strong> sự kiện
+                Tổng theo bộ lọc: <strong className="text-fg font-semibold">{totalCount}</strong>{' '}
+                hoạt động
               </span>
             )}
           </div>

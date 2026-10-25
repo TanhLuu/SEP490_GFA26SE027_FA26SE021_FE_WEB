@@ -147,7 +147,9 @@ export function AdminAuditPage() {
       }
     >
       {allows(INSIGHTS_PERMISSIONS.audit) ? (
-        <AuditView scope={ADMIN_SCOPE} canExport={allows(INSIGHTS_PERMISSIONS.export)} />
+        <div className="sa-audit-list">
+          <AuditView scope={ADMIN_SCOPE} canExport={allows(INSIGHTS_PERMISSIONS.export)} />
+        </div>
       ) : (
         <StatusPanel
           icon="lock"

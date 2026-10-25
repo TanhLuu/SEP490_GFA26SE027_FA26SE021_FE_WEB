@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,32 @@ import { TenantSitePanel } from '@/features/platform/components/TenantSitePanel'
 
 const tenant = '22222222-2222-4222-8222-222222222222';
 afterEach(() => mock.request.mockReset());
+
+it('blocks duplicate saves and resets busy state after a failed subdomain request', async () => {
+  let rejectSave!: (error: Error) => void;
+  mock.request.mockImplementation((_path: string, options?: { method?: string }) =>
+    options?.method === 'PUT'
+      ? new Promise((_, reject) => {
+          rejectSave = reject;
+        })
+      : Promise.resolve({ tenantId: tenant, tenantCode: 'HB-01', subdomain: null, version: 1 }),
+  );
+  const user = userEvent.setup();
+  render(<TenantSitePanel tenantId={tenant} />);
+  await user.type(await screen.findByLabelText(/Subdomain/), 'new-portal');
+  const save = screen.getByRole('button', { name: 'Lưu subdomain' });
+  await user.dblClick(save);
+  expect(mock.request.mock.calls.filter(([, options]) => options?.method === 'PUT')).toHaveLength(
+    1,
+  );
+  expect(save).toBeDisabled();
+  expect(save).toHaveAttribute('aria-busy', 'true');
+  expect(save.querySelector('.animate-spin')).toBeInTheDocument();
+  await act(async () => rejectSave(new Error('Unavailable')));
+  await waitFor(() => expect(save).toBeEnabled());
+  expect(save).not.toHaveAttribute('aria-busy');
+  expect(screen.getByLabelText(/Subdomain/)).toHaveValue('new-portal');
+});
 
 it('offers the short-name suggestion and saves it only when Super Admin confirms', async () => {
   mock.request.mockImplementation(

@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { platformApi } from '@/features/platform/api/platformApi';
 import { CreateTenantModal } from '@/features/platform/components/CreateTenantModal';
+import { AppError } from '@/core/errors';
 
 const created = {
   tenantId: '11111111-1111-4111-8111-111111111111',
@@ -43,6 +44,93 @@ function CreateFromList({ revision = 0 }: { revision?: number }) {
 }
 
 describe('CreateTenantModal request lifecycle', () => {
+  it('explains creation conflicts without claiming that data was reloaded or clearing the draft', async () => {
+    vi.spyOn(platformApi, 'createManagedTenant').mockRejectedValue(
+      new AppError({ category: 'conflict', status: 409 }),
+    );
+    const user = userEvent.setup();
+    render(modal(true));
+    await fill(user);
+    await user.click(screen.getByRole('button', { name: 'Tạo hiệp hội' }));
+    expect(
+      await screen.findByText(/Email quản trị hoặc mã yêu cầu tạo hiệp hội đã được sử dụng/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Dữ liệu mới nhất đã được tải lại/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Email tài khoản quản trị mới/)).toHaveValue(
+      'admin@example.test',
+    );
+    expect(screen.getByRole('button', { name: 'Tạo hiệp hội' })).toBeEnabled();
+  });
+  it('announces loading, blocks duplicate submission and dismissal, then recovers after failure', async () => {
+    let rejectRequest!: (error: Error) => void;
+    const api = vi
+      .spyOn(platformApi, 'createManagedTenant')
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectRequest = reject;
+          }),
+      )
+      .mockResolvedValue(created);
+    const user = userEvent.setup();
+    render(<CreateFromList />);
+    await user.click(screen.getByRole('button', { name: 'Tạo hiệp hội mới' }));
+    await fill(user);
+    const submit = screen.getByRole('button', { name: 'Tạo hiệp hội' });
+    expect(submit).toBeEnabled();
+    expect(submit).not.toHaveAttribute('aria-busy');
+    expect(submit.querySelector('.animate-spin')).not.toBeInTheDocument();
+    await user.dblClick(submit);
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(submit).toHaveAttribute('aria-busy', 'true');
+    expect(submit).toHaveTextContent('Đang tạo…');
+    expect(submit).toBeDisabled();
+    expect(submit.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hủy' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Đóng' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await act(async () => rejectRequest(new Error('Unavailable')));
+    await waitFor(() => expect(submit).toBeEnabled());
+    expect(submit).not.toHaveAttribute('aria-busy');
+    expect(submit).toHaveTextContent('Tạo hiệp hội');
+    expect(submit.querySelector('.animate-spin')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Tên hiệp hội/)).toHaveValue('Hiệp hội thử nghiệm');
+    await user.click(submit);
+    expect(await screen.findByText('Hiệp hội đã được tạo')).toBeInTheDocument();
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('dialog').querySelector('.animate-spin')).not.toBeInTheDocument();
+  });
+
+  it('clears the pending spinner when a deferred creation succeeds', async () => {
+    let resolveRequest!: (value: typeof created) => void;
+    const api = vi.spyOn(platformApi, 'createManagedTenant').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+    const user = userEvent.setup();
+    render(modal(true));
+    await fill(user);
+    const submit = screen.getByRole('button', { name: 'Tạo hiệp hội' });
+    await user.dblClick(submit);
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(submit).toHaveAttribute('aria-busy', 'true');
+    expect(submit).toHaveTextContent('Đang tạo…');
+    expect(submit).toBeDisabled();
+    expect(submit.querySelector('.animate-spin')).toBeInTheDocument();
+    await act(async () => resolveRequest(created));
+    expect(await screen.findByText('Hiệp hội đã được tạo')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tạo hiệp hội' })).not.toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('[aria-busy="true"]')).not.toBeInTheDocument();
+    expect(dialog.querySelector('.animate-spin')).not.toBeInTheDocument();
+    for (const close of screen.getAllByRole('button', { name: 'Đóng' })) {
+      expect(close).toBeEnabled();
+    }
+  });
+
   it('keeps field limits and rejects an invalid contact phone before calling the API', async () => {
     const api = vi.spyOn(platformApi, 'createManagedTenant');
     const user = userEvent.setup();

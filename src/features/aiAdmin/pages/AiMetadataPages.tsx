@@ -13,6 +13,7 @@ import {
   ConfirmDialog,
   FormDialog,
   DetailList,
+  StatusBadge,
 } from '@/shared/ui';
 import { DataForm, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
@@ -408,7 +409,21 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
       {resource.status === 'success' ? (
         <>
           {!isDetail ? (
-            <Panel title="Danh sách nhà cung cấp" flush>
+            <Panel
+              title="Danh sách nhà cung cấp"
+              description={
+                <div className="sa-ai-list sa-list-scope-note">
+                  <p className="sa-list-count">
+                    {providers.length} nhà cung cấp · Toàn bộ cấu hình đã tải
+                  </p>
+                  <p className="mt-2">
+                    Bật/tắt là trạng thái cho phép sử dụng, không phải kết quả kết nối. Chọn “Kiểm
+                    tra kết nối” để kiểm tra phản hồi hiện tại.
+                  </p>
+                </div>
+              }
+              flush
+            >
               {providers.length === 0 ? (
                 <EmptyBlock
                   title="Chưa có nhà cung cấp AI"
@@ -417,13 +432,26 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-body">
+                    <caption className="sr-only">
+                      Nhà cung cấp AI, trạng thái cấu hình và số mô hình đã khai báo
+                    </caption>
                     <thead>
                       <tr className="border-b border-border bg-subtle text-caption text-fg-muted">
-                        <th className="p-4">Nhà cung cấp</th>
-                        <th className="p-4">Địa chỉ API</th>
-                        <th className="p-4">Trạng thái</th>
-                        <th className="p-4">Mô hình</th>
-                        <th className="p-4">Thao tác</th>
+                        <th scope="col" className="p-4">
+                          Nhà cung cấp
+                        </th>
+                        <th scope="col" className="p-4">
+                          Địa chỉ API
+                        </th>
+                        <th scope="col" className="p-4">
+                          Trạng thái
+                        </th>
+                        <th scope="col" className="p-4">
+                          Mô hình
+                        </th>
+                        <th scope="col" className="p-4">
+                          Thao tác
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -432,6 +460,7 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
                           <td className="p-4">
                             <Link
                               to={`/admin/ai/providers/${encodeURIComponent(provider.code)}`}
+                              title={`Xem nhà cung cấp ${provider.displayName}`}
                               className="text-left font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             >
                               {provider.displayName}
@@ -442,12 +471,17 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
                             </div>
                           </td>
                           <td className="p-4 break-all">{provider.baseUrl}</td>
-                          <td className="p-4">{provider.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
+                          <td className="p-4">
+                            <StatusBadge
+                              label={provider.isEnabled ? 'Đang bật' : 'Đang tắt'}
+                              tone={provider.isEnabled ? 'success' : 'neutral'}
+                            />
+                          </td>
                           <td className="p-4">
                             {models.filter((model) => model.providerId === provider.id).length}
                           </td>
                           <td className="p-4">
-                            <div className="flex flex-wrap gap-2">
+                            <div className="sa-ai-row-actions flex flex-wrap gap-2">
                               <ConnectionCheck kind="providers" code={provider.code} />
                               <Button
                                 variant="outline"
@@ -458,6 +492,7 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
                               </Button>
                               <Button
                                 variant="danger"
+                                className="sa-ai-delete"
                                 disabled={!resource.writable}
                                 aria-label={`Xóa nhà cung cấp ${provider.displayName}`}
                                 onClick={() =>
@@ -542,6 +577,17 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
           {selected ? (
             <Panel
               title={`Mô hình của ${selected.displayName}`}
+              description={
+                <div className="sa-ai-list sa-list-scope-note">
+                  <p className="sa-list-count">
+                    {selectedModels.length} mô hình · Chỉ thuộc nhà cung cấp {selected.displayName}
+                  </p>
+                  <p className="mt-2">
+                    Số lượng mô hình được khai báo trong hệ thống; không phải toàn bộ mô hình đang
+                    có trên máy chủ AI.
+                  </p>
+                </div>
+              }
               flush
               actions={
                 <Button
@@ -560,13 +606,26 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-body">
+                    <caption className="sr-only">
+                      Danh sách mô hình đã khai báo của {selected.displayName}
+                    </caption>
                     <thead>
                       <tr className="border-b border-border bg-subtle text-caption text-fg-muted">
-                        <th className="p-4">Mô hình</th>
-                        <th className="p-4">Loại</th>
-                        <th className="p-4">Giới hạn token</th>
-                        <th className="p-4">Trạng thái</th>
-                        <th className="p-4">Thao tác</th>
+                        <th scope="col" className="p-4">
+                          Mô hình
+                        </th>
+                        <th scope="col" className="p-4">
+                          Loại
+                        </th>
+                        <th scope="col" className="p-4">
+                          Giới hạn token
+                        </th>
+                        <th scope="col" className="p-4">
+                          Trạng thái
+                        </th>
+                        <th scope="col" className="p-4">
+                          Thao tác
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -593,9 +652,14 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
                                 : formatMoney(model.maxOutputTokens)}
                             </div>
                           </td>
-                          <td className="p-4">{model.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
                           <td className="p-4">
-                            <div className="flex flex-wrap gap-2">
+                            <StatusBadge
+                              label={model.isEnabled ? 'Đang bật' : 'Đang tắt'}
+                              tone={model.isEnabled ? 'success' : 'neutral'}
+                            />
+                          </td>
+                          <td className="p-4">
+                            <div className="sa-ai-row-actions flex flex-wrap gap-2">
                               <ConnectionCheck
                                 kind="models"
                                 code={model.code}
@@ -610,6 +674,7 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
                               </Button>
                               <Button
                                 variant="danger"
+                                className="sa-ai-delete"
                                 disabled={!resource.writable}
                                 aria-label={`Xóa mô hình ${model.displayName}`}
                                 onClick={() =>
