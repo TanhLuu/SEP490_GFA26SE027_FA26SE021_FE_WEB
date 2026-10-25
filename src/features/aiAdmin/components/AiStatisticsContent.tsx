@@ -80,4 +80,3 @@ export function AiStatisticsContent() {
     </div>
   );
 }
-

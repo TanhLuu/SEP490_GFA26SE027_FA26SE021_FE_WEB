@@ -39,7 +39,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: '/admin/finance/invoices', label: 'Hóa đơn & thanh toán' },
       { to: '/admin/finance/payment-channels', label: 'Kênh thanh toán' },
-      { to: '/admin/finance/transactions', label: 'Nhật ký giao dịch' },
     ],
   },
   {

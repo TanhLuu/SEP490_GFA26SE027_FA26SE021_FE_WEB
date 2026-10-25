@@ -117,7 +117,8 @@ describe('Business Owner B2B', () => {
       body: connection({ requestedByCompanyId: company }),
     }));
     const { user } = open('/business/networking/companies', owner);
-    await user.click(await screen.findByRole('link', { name: 'Xem hồ sơ' }));
+    // The first route imports its page lazily; allow cold transforms on a busy test worker.
+    await user.click(await screen.findByRole('link', { name: 'Xem hồ sơ' }, { timeout: 5000 }));
     await screen.findByRole('heading', { name: 'Công ty Đối Tác' });
     await user.type(screen.getByLabelText(/Lời nhắn/), 'Xin chào');
     await user.click(screen.getByRole('button', { name: 'Gửi lời mời kết nối' }));

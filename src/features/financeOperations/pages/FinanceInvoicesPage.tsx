@@ -1,11 +1,12 @@
-import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { invoiceStatus, invoiceStatusOptions } from '@/features/platform/model/billingLabels';
 import { useResource } from '@/shared/hooks/useResource';
-import { rows, text, type Row } from '@/shared/types/records';
+import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import {
+  Alert,
   Button,
   DataTable,
   EmptyBlock,
@@ -14,133 +15,380 @@ import {
   PageHeader,
   Pagination,
   Panel,
-  SelectField,
   StatusBadge,
   type Column,
 } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { BILLING_API } from '@/features/payment/model/paymentExperience';
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import { AssociationRevenuePanel } from '../components/AssociationRevenuePanel';
+import { FinanceTenantFilter } from '../components/FinanceTenantFilter';
+import {
+  FINANCE_API,
+  financeSourceName,
+  financeTransactionStatus,
+  type FinanceInvoicePage,
+  type FinanceInvoiceRow,
+} from '../model/financeContracts';
+import { revenuePage } from '../model/associationRevenueNavigation';
 
-const PAGE_SIZE = 20;
+const inputClass = 'block min-h-10 w-full rounded-lg border border-border bg-surface px-3 py-2';
+const keys = [
+  'tenantId',
+  'sourceType',
+  'status',
+  'search',
+  'fromDate',
+  'toDate',
+  'dateField',
+] as const;
+type FilterKey = (typeof keys)[number];
+
 export function FinanceInvoicesPage() {
   const [search, setSearch] = useSearchParams();
-  const association = search.get('tab') === 'associations';
+  const report = search.get('tab') === 'associations';
   return (
     <ManagementWorkspace
-      category="Tài chính nền tảng"
+      category="Tài chính"
       icon="payments"
       header={
-        <>
-          <PageHeader
-            title="Hóa đơn & thanh toán"
-            description="Theo dõi khoản thu nền tảng và khoản thu của từng hiệp hội; mở hóa đơn để xem chi tiết."
-          />
-        </>
+        <PageHeader
+          title="Hóa đơn & thanh toán"
+          description="Mỗi khoản phải thu có một hồ sơ: hóa đơn, các lần thanh toán, giao dịch đã ghi nhận và biên nhận."
+        />
       }
       toolbar={
-        <>
-          <nav aria-label="Phạm vi khoản thu" className="flex flex-wrap gap-3">
-            <Button variant={association ? 'outline' : 'primary'} onClick={() => setSearch({})}>
-              Khoản thu nền tảng
-            </Button>
-            <Button
-              variant={association ? 'primary' : 'outline'}
-              onClick={() => setSearch({ tab: 'associations' })}
-            >
-              Khoản thu hiệp hội
-            </Button>
-          </nav>
-        </>
+        <nav aria-label="Nội dung tài chính" className="flex flex-wrap gap-3">
+          <Button variant={report ? 'outline' : 'primary'} onClick={() => setSearch({})}>
+            Hóa đơn & giao dịch
+          </Button>
+          <Button
+            variant={report ? 'primary' : 'outline'}
+            onClick={() => setSearch({ tab: 'associations' })}
+          >
+            Tổng thu hiệp hội
+          </Button>
+        </nav>
       }
-      toolbarLabel="Phạm vi khoản thu"
+      toolbarLabel="Nội dung tài chính"
     >
-      {association ? <AssociationRevenuePanel /> : <PlatformInvoiceList />}
+      {report ? <AssociationRevenuePanel /> : <InvoiceList key={search.toString()} />}
     </ManagementWorkspace>
   );
 }
-function PlatformInvoiceList() {
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState('');
-  const resource = useResource<Row>(`${BILLING_API}/invoices`, {
+
+function InvoiceList() {
+  const [search, setSearch] = useSearchParams();
+  const page = revenuePage(search.get('page'));
+  const [draft, setDraft] = useState<Record<FilterKey, string>>(
+    () =>
+      Object.fromEntries(
+        keys.map((key) => [key, search.get(key) ?? (key === 'dateField' ? 'CREATED' : '')]),
+      ) as Record<FilterKey, string>,
+  );
+  const [error, setError] = useState('');
+  const query = Object.fromEntries(keys.map((key) => [key, search.get(key) || undefined]));
+  const data = useResource<FinanceInvoicePage>(FINANCE_API, {
+    ...query,
     iamScopeType: 'PLATFORM',
-    sourceType: 'PLATFORM_SUBSCRIPTION',
     page,
-    pageSize: PAGE_SIZE,
-    status: status || null,
+    pageSize: 20,
+    unlinkedPage: revenuePage(search.get('unlinkedPage')),
   });
-  usePaymentAutoRefresh(resource.reload, { busy: resource.loading || resource.busy });
-  const items = rows(resource.data?.items ?? []);
-  const columns: Column<Row>[] = [
+  usePaymentAutoRefresh(data.reload, { busy: data.loading || data.busy });
+  const change = (key: FilterKey, value: string) => setDraft((old) => ({ ...old, [key]: value }));
+  const apply = (event: FormEvent) => {
+    event.preventDefault();
+    if (
+      Boolean(draft.fromDate) !== Boolean(draft.toDate) ||
+      (draft.fromDate &&
+        (draft.fromDate > draft.toDate ||
+          Date.parse(draft.toDate) - Date.parse(draft.fromDate) >= 366 * 86400000))
+    ) {
+      setError('Chọn đủ ngày bắt đầu và kết thúc, tối đa 366 ngày.');
+      return;
+    }
+    setError('');
+    setSearch(
+      Object.fromEntries(
+        keys.filter((key) => draft[key].trim()).map((key) => [key, draft[key].trim()]),
+      ),
+    );
+  };
+  const detailLink = (id: string) =>
+    `/admin/finance/invoices/${encodeURIComponent(id)}${search.size ? '?' + search.toString() : ''}`;
+  const columns: Column<FinanceInvoiceRow>[] = [
     {
       header: 'Hóa đơn',
-      cell: (r) => (
-        <Link
-          className="font-semibold text-primary hover:underline"
-          to={`/admin/finance/invoices/${text(r, 'invoiceId')}`}
-        >
-          {text(r, 'invoiceNumber')}
-        </Link>
+      cell: ({ invoice, createdAt }) => (
+        <div>
+          <Link className="font-semibold text-primary" to={detailLink(invoice.invoiceId)}>
+            {invoice.invoiceNumber}
+          </Link>
+          <p className="text-caption text-fg-muted">{formatDateTime(createdAt)}</p>
+        </div>
       ),
     },
     {
-      header: 'Hiệp hội chi trả',
-      cell: (r) => <EntityName kind="tenant" id={text(r, 'payerId')} />,
+      header: 'Khoản thu / Bên nhận',
+      cell: ({ invoice }) => (
+        <div>
+          <p className="font-medium">{financeSourceName(invoice.sourceType)}</p>
+          <p className="text-caption text-fg-muted">
+            {invoice.payeeType === 'PLATFORM' ? (
+              'Nền tảng nhận tiền'
+            ) : (
+              <EntityName kind="tenant" id={invoice.tenantId} />
+            )}
+          </p>
+        </div>
+      ),
     },
-    { header: 'Tổng tiền', align: 'right', cell: (r) => formatMoney(Number(r.totalAmount)) },
-    { header: 'Trạng thái', cell: (r) => <StatusBadge {...invoiceStatus(text(r, 'status'))} /> },
-    { header: 'Thanh toán lúc', cell: (r) => formatDateTime(text(r, 'paidAt')) ?? '—' },
+    {
+      header: 'Bên trả',
+      cell: ({ invoice }) => (
+        <EntityName
+          kind={invoice.payerType === 'COMPANY' ? 'company' : 'tenant'}
+          id={invoice.payerId}
+        />
+      ),
+    },
+    {
+      header: 'Số tiền',
+      align: 'right',
+      cell: (item) => (
+        <div>
+          <strong>{formatMoney(item.invoice.totalAmount)}</strong>
+          <p className="text-caption text-fg-muted">
+            Đã trả: {formatMoney(item.invoice.paidAmount)}
+          </p>
+          <p className="text-caption">Còn thu: {formatMoney(item.remainingAmount)}</p>
+        </div>
+      ),
+    },
+    {
+      header: 'Tình trạng',
+      cell: (item) => (
+        <div className="space-y-1">
+          <StatusBadge {...invoiceStatus(item.invoice.status)} />
+          <p className="text-caption text-fg-muted">
+            {item.attemptCount} lần thanh toán · {item.verifiedTransactionCount} giao dịch xác minh
+          </p>
+        </div>
+      ),
+    },
     {
       header: 'Chi tiết',
-      cell: (r) => (
+      cell: ({ invoice }) => (
         <Link
-          className="text-primary hover:underline"
-          to={`/admin/finance/invoices/${text(r, 'invoiceId')}`}
+          className="font-medium text-primary"
+          to={detailLink(invoice.invoiceId)}
+          aria-label={`Xem chi tiết ${invoice.invoiceNumber}`}
         >
-          Xem
+          Xem hồ sơ
         </Link>
       ),
     },
   ];
+  const summary = data.data?.summary;
   return (
-    <Panel title="Khoản thu gói nền tảng">
-      <div className="flex flex-wrap items-end gap-4">
-        <SelectField
-          label="Trạng thái hóa đơn"
-          value={status}
-          options={[{ value: '', label: 'Tất cả trạng thái' }, ...invoiceStatusOptions]}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-        />
-        <Button variant="outline" onClick={resource.reload} disabled={resource.loading}>
-          Tải lại
-        </Button>
-      </div>
-      {resource.error ? (
-        <ErrorBlock error={resource.error} onRetry={resource.reload} />
-      ) : !resource.data ? (
-        <LoadingBlock label="Đang tải hóa đơn..." />
-      ) : items.length ? (
-        <DataTable
-          caption="Danh sách hóa đơn"
-          columns={columns}
-          rows={items}
-          rowKey={(r) => text(r, 'invoiceId')}
-        />
+    <div className="space-y-5">
+      {data.data?.unlinkedTransactions.total ? (
+        <Panel title="Giao dịch chưa liên kết hóa đơn">
+          <Alert tone="warning">
+            Có {data.data.unlinkedTransactions.total} giao dịch lịch sử chưa xác định được hóa đơn.
+            Danh sách ngoại lệ này lấy toàn hệ thống, không áp dụng bộ lọc hóa đơn và không cộng vào
+            tổng thu bên dưới.
+          </Alert>
+          <DataTable
+            caption="Giao dịch chưa liên kết"
+            rows={data.data.unlinkedTransactions.items}
+            rowKey={(r) => r.paymentTransactionId}
+            columns={[
+              {
+                header: 'Mã giao dịch',
+                cell: (r) => r.providerTransactionId ?? r.paymentTransactionId,
+              },
+              { header: 'Thời điểm', cell: (r) => formatDateTime(r.occurredAt ?? r.createdAt) },
+              { header: 'Số tiền', align: 'right', cell: (r) => formatMoney(r.amount) },
+              {
+                header: 'Trạng thái',
+                cell: (r) => <StatusBadge {...financeTransactionStatus(r)} />,
+              },
+            ]}
+          />
+          <Pagination
+            page={data.data.unlinkedTransactions.pageNumber}
+            totalPages={Math.ceil(
+              data.data.unlinkedTransactions.total / data.data.unlinkedTransactions.pageSize,
+            )}
+            totalCount={data.data.unlinkedTransactions.total}
+            disabled={data.loading}
+            onPageChange={(next) => {
+              const q = new URLSearchParams(search);
+              q.set('unlinkedPage', String(next));
+              setSearch(q);
+            }}
+          />
+        </Panel>
+      ) : null}
+      {summary ? (
+        <section
+          aria-label="Tổng hợp tài chính"
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          {[
+            [
+              'Hóa đơn',
+              String(summary.invoiceCount),
+              `${summary.unpaidInvoiceCount} chờ thanh toán · ${summary.paidInvoiceCount} đã thanh toán`,
+            ],
+            [
+              'Còn phải thu',
+              formatMoney(summary.remainingAmount),
+              'Các hóa đơn đã phát hành, chưa hủy',
+            ],
+            [
+              'Nền tảng đã nhận',
+              formatMoney(summary.platformReceivedAmount),
+              'Khoản thanh toán gói nền tảng',
+            ],
+            [
+              'Hiệp hội đã nhận',
+              formatMoney(summary.associationReceivedAmount),
+              'Hội phí và phí sự kiện',
+            ],
+          ].map(([label, value, caption]) => (
+            <div key={label} className="rounded-xl border border-border bg-surface p-4">
+              <p className="text-sm text-fg-muted">{label}</p>
+              <p className="mt-2 text-xl font-semibold">{value}</p>
+              <p className="mt-1 text-caption text-fg-muted">{caption}</p>
+            </div>
+          ))}
+        </section>
+      ) : null}
+      <Panel title="Tra cứu khoản thu">
+        <form onSubmit={apply} className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <FinanceTenantFilter value={draft.tenantId} onChange={(v) => change('tenantId', v)} />
+          <label className="space-y-1 text-sm">
+            Loại khoản thu
+            <select
+              className={inputClass}
+              value={draft.sourceType}
+              onChange={(e) => change('sourceType', e.target.value)}
+            >
+              <option value="">Tất cả khoản thu</option>
+              {['PLATFORM_SUBSCRIPTION', 'MEMBERSHIP_FEE', 'EVENT_FEE'].map((s) => (
+                <option key={s} value={s}>
+                  {financeSourceName(s)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm">
+            Trạng thái hóa đơn
+            <select
+              className={inputClass}
+              value={draft.status}
+              onChange={(e) => change('status', e.target.value)}
+            >
+              <option value="">Tất cả trạng thái</option>
+              {invoiceStatusOptions.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm">
+            Mã hóa đơn / đơn PayOS / giao dịch
+            <input
+              className={inputClass}
+              value={draft.search}
+              maxLength={100}
+              onChange={(e) => change('search', e.target.value)}
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            Lọc thời gian theo
+            <select
+              className={inputClass}
+              value={draft.dateField}
+              onChange={(e) => change('dateField', e.target.value)}
+            >
+              <option value="CREATED">Ngày tạo hóa đơn</option>
+              <option value="PAID">Ngày thanh toán đủ</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-sm">
+            Từ ngày
+            <input
+              className={inputClass}
+              type="date"
+              value={draft.fromDate}
+              onChange={(e) => change('fromDate', e.target.value)}
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            Đến hết ngày
+            <input
+              className={inputClass}
+              type="date"
+              value={draft.toDate}
+              onChange={(e) => change('toDate', e.target.value)}
+            />
+          </label>
+          <div className="flex gap-2">
+            <Button type="submit">Áp dụng</Button>
+            <Button variant="outline" type="button" onClick={() => setSearch({})}>
+              Xóa bộ lọc
+            </Button>
+          </div>
+        </form>
+        <p className="mt-3 text-caption text-fg-muted">
+          Không chọn ngày sẽ lấy toàn bộ lịch sử. Khoảng ngày tính theo giờ Việt Nam. Tổng hợp áp
+          dụng cho toàn bộ kết quả lọc.
+        </p>
+        {error ? <Alert tone="danger">{error}</Alert> : null}
+      </Panel>
+      {data.error ? (
+        <ErrorBlock error={data.error} onRetry={data.reload} />
+      ) : !data.data ? (
+        <LoadingBlock label="Đang tải hồ sơ thanh toán..." />
       ) : (
-        <EmptyBlock title="Chưa có hóa đơn phù hợp" />
+        <Panel
+          title="Hóa đơn và tình trạng thanh toán"
+          actions={
+            <Button variant="outline" onClick={data.reload} disabled={data.loading}>
+              Tải lại
+            </Button>
+          }
+        >
+          {data.data.items.length ? (
+            <DataTable
+              caption="Hóa đơn và thanh toán"
+              columns={columns}
+              rows={data.data.items}
+              rowKey={(r) => r.invoice.invoiceId}
+            />
+          ) : (
+            <EmptyBlock
+              title="Chưa có hóa đơn phù hợp"
+              description="Thử thay đổi hiệp hội, loại khoản thu hoặc khoảng thời gian."
+            />
+          )}
+          <Pagination
+            page={page}
+            totalPages={Math.ceil(data.data.total / 20)}
+            totalCount={data.data.total}
+            disabled={data.loading}
+            onPageChange={(next) => {
+              const q = new URLSearchParams(search);
+              q.set('page', String(next));
+              setSearch(q);
+            }}
+          />
+        </Panel>
       )}
-      <Pagination
-        page={page}
-        totalPages={Math.ceil(Number(resource.data?.total ?? 0) / PAGE_SIZE)}
-        totalCount={Number(resource.data?.total ?? 0)}
-        disabled={resource.loading}
-        onPageChange={setPage}
-      />
-    </Panel>
+    </div>
   );
 }
