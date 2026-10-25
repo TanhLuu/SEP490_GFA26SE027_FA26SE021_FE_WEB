@@ -110,13 +110,6 @@ export const checkInApi = {
       signal,
       query,
     ),
-  attendance: (tenantId: string, eventId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<AttendanceDto>>(
-      tenantId,
-      `/events/${id(eventId)}/attendance`,
-      signal,
-      query,
-    ),
   /** Staff manual check-in (COMMUNITY_EVENT_CHECKIN). */
   manual: (tenantId: string, eventId: string, registrationId: string, signal?: AbortSignal) =>
     write<CheckInReceipt>(

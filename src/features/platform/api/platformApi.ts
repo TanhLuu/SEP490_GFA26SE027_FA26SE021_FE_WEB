@@ -5,23 +5,16 @@ import type {
   AssociationRegistration,
   AssociationRegistrationListItem,
   CatalogStatus,
-  CreatePlanVersionRequest,
   EffectiveEntitlements,
   EffectiveFeature,
   EffectiveQuotas,
-  FeatureDefinition,
-  FeatureRequest,
   PagedResponse,
   PlanRequest,
-  PlanVersionDetail,
   PlatformPlanDetail,
   PlatformPlanListItem,
-  QuotaDefinition,
-  QuotaRequest,
   Subscription,
   SubscriptionChangeResult,
   SubscriptionRenewalPreview,
-  SupportAccessGrant,
   SupportRequest,
   SupportRequestListItem,
   TenantActivationResult,
@@ -64,18 +57,6 @@ export const platformApi = {
   },
   adminPlanDetail(planId: string, signal?: AbortSignal) {
     return call<PlatformPlanDetail>(`/api/admin/platform/plans/${id(planId)}`, { signal });
-  },
-  deleteFeature(featureId: string, signal?: AbortSignal) {
-    return call<undefined>(`/api/admin/platform/features/${id(featureId)}`, {
-      method: 'DELETE',
-      signal,
-    });
-  },
-  deleteQuota(quotaId: string, signal?: AbortSignal) {
-    return call<undefined>(`/api/admin/platform/quotas/${id(quotaId)}`, {
-      method: 'DELETE',
-      signal,
-    });
   },
   createManagedTenant(
     body: {
@@ -184,46 +165,6 @@ export const platformApi = {
       signal,
     });
   },
-  createPlanVersion(planId: string, body: CreatePlanVersionRequest, signal?: AbortSignal) {
-    return call<PlanVersionDetail>(`/api/admin/platform/plans/${id(planId)}/versions`, {
-      method: 'POST',
-      body,
-      signal,
-    });
-  },
-  features(status: CatalogStatus | undefined, signal?: AbortSignal) {
-    return call<FeatureDefinition[]>('/api/admin/platform/features', {
-      query: { status },
-      signal,
-    });
-  },
-  createFeature(body: FeatureRequest, signal?: AbortSignal) {
-    return call<FeatureDefinition>('/api/admin/platform/features', {
-      method: 'POST',
-      body,
-      signal,
-    });
-  },
-  updateFeature(featureId: string, body: FeatureRequest, signal?: AbortSignal) {
-    return call<FeatureDefinition>(`/api/admin/platform/features/${id(featureId)}`, {
-      method: 'PUT',
-      body,
-      signal,
-    });
-  },
-  quotas(signal?: AbortSignal) {
-    return call<QuotaDefinition[]>('/api/admin/platform/quotas', { signal });
-  },
-  createQuota(body: QuotaRequest, signal?: AbortSignal) {
-    return call<QuotaDefinition>('/api/admin/platform/quotas', { method: 'POST', body, signal });
-  },
-  updateQuota(quotaId: string, body: QuotaRequest, signal?: AbortSignal) {
-    return call<QuotaDefinition>(`/api/admin/platform/quotas/${id(quotaId)}`, {
-      method: 'PUT',
-      body,
-      signal,
-    });
-  },
 
   // ---- SUPER_ADMIN: tenants ----
   adminTenants(query: PageQuery & { status?: string }, signal?: AbortSignal) {
@@ -285,23 +226,6 @@ export const platformApi = {
       method: 'POST',
       signal,
     });
-  },
-  grantSupportAccess(
-    requestId: string,
-    body: { grantedToAccountId: string; scopeCode: string; reason: string; expiresAt: string },
-    signal?: AbortSignal,
-  ) {
-    return call<SupportAccessGrant>(`/api/admin/support-requests/${id(requestId)}/access-grants`, {
-      method: 'POST',
-      body,
-      signal,
-    });
-  },
-  revokeSupportAccess(requestId: string, grantId: string, signal?: AbortSignal) {
-    return call<SupportAccessGrant>(
-      `/api/admin/support-requests/${id(requestId)}/access-grants/${id(grantId)}/revoke`,
-      { method: 'POST', signal },
-    );
   },
 
   // ---- Tenant workspace (ASSOCIATION_ADMIN / permitted tenant operator) ----

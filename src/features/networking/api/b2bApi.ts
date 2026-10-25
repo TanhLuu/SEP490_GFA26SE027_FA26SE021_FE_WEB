@@ -26,7 +26,6 @@ import type {
   StoredRecommendationsView,
   SavedPostView,
   RecommendedPostView,
-  UnreadCountView,
 } from '../model/contracts';
 
 type Query = Record<string, string | number | null | undefined>;
@@ -346,8 +345,6 @@ export const b2bOwnerApi = {
       undefined,
       signal,
     ),
-  unreadCount: (companyId: string, signal?: AbortSignal) =>
-    get<UnreadCountView>(`${company(companyId)}/messages/unread-count`, signal),
 
   // Meetings
   meetings: (companyId: string, query: PageQuery & { status?: string }, signal?: AbortSignal) =>

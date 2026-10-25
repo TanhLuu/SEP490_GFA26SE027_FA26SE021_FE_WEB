@@ -99,22 +99,6 @@ export interface ImplementedCatalog {
   billingPeriods: { code: BillingPeriod; name: string }[];
 }
 
-export interface FeatureDefinition {
-  featureId: string;
-  code: string;
-  name: string;
-  description: string | null;
-  status: CatalogStatus;
-}
-
-export interface QuotaDefinition {
-  quotaId: string;
-  code: string;
-  name: string;
-  unit: string;
-  description: string | null;
-}
-
 export interface AdminPlan {
   planId: string;
   code: string;
@@ -139,31 +123,6 @@ export interface PlanRequest {
   name: string;
   description: string | null;
   status: CatalogStatus;
-}
-
-export interface FeatureRequest {
-  code?: string;
-  name: string;
-  description: string | null;
-  status: CatalogStatus;
-}
-
-export interface QuotaRequest {
-  code?: string;
-  name: string;
-  unit: string;
-  description: string | null;
-}
-
-export interface CreatePlanVersionRequest {
-  aiModels?: PlanAiModel[] | null;
-  versionNo?: number;
-  priceAmount: number;
-  billingPeriod: BillingPeriod;
-  effectiveFrom: string;
-  effectiveTo: string | null;
-  features: { featureId: string }[];
-  quotas: { quotaId: string; limitValue: number }[];
 }
 
 // ---- Association registration ----

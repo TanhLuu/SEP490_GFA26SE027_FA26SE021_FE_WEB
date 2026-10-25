@@ -16,10 +16,10 @@ export interface CommunityErrorCopy {
   unavailable?: string;
 }
 
-export const UNAVAILABLE_MESSAGE =
+const UNAVAILABLE_MESSAGE =
   'Dịch vụ liên quan đang tạm thời gián đoạn. Dữ liệu chưa bị thay đổi — vui lòng thử lại sau ít phút.';
 
-export function isDependencyUnavailable(error: AppError): boolean {
+function isDependencyUnavailable(error: AppError): boolean {
   return error.status === 503;
 }
 

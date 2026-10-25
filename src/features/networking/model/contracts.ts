@@ -292,10 +292,6 @@ export interface MessageView {
   partnerReceipt: ReceiptView | null;
 }
 
-export interface UnreadCountView {
-  count: number;
-}
-
 // ── Meetings ─────────────────────────────────────────────────────────────────────────────
 
 export type MeetingType = 'ONLINE' | 'OFFLINE';

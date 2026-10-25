@@ -121,11 +121,6 @@ export const aiApi = {
       body: providerCode ? { providerCode } : {},
       signal,
     }),
-  syncEntitlements: (tenant?: string) =>
-    apiRequest<{ sent: number; failed?: number }>(
-      `${AI_ADMIN}/entitlements/sync${tenant ? `?tenantId=${encodeURIComponent(tenant)}` : ''}`,
-      { authenticated: true, replayOnUnauthorized: false, method: 'POST' },
-    ),
   providers: (signal: AbortSignal) =>
     apiRequest<AiProvider[]>(`${AI_ADMIN}/providers`, { authenticated: true, signal }),
   models: (signal: AbortSignal) =>

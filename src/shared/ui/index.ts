@@ -26,4 +26,3 @@ export { StatusBadge, type StatusTone } from './StatusBadge';
 export { StatusPanel, type StatusPanelProps } from './StatusPanel';
 export { TEXT_LINK_CLASS } from './styles';
 export { TextField, type TextFieldProps } from './TextField';
-export { ExpandableText, SmartText, type ExpandableTextProps } from './ExpandableText';

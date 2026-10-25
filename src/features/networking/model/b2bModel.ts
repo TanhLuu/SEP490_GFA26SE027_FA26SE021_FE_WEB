@@ -216,7 +216,7 @@ export function b2bErrorMessage(
 }
 
 /** Stable ProblemDetails `code` of a failed B2B call, when the Backend supplied one. */
-export const errorCode = (error: unknown) => normalizeError(error).code;
+const errorCode = (error: unknown) => normalizeError(error).code;
 
 /** Version conflicts mean another participant changed the record: the caller reloads it. */
 export const isVersionConflict = (error: unknown) =>

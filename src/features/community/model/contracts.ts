@@ -25,8 +25,7 @@ export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
 export const ARTICLE_VISIBILITIES = ['PUBLIC', 'MEMBERS_ONLY'] as const;
 export type ArticleVisibility = (typeof ARTICLE_VISIBILITIES)[number];
 
-export const MEDIA_TYPES = ['IMAGE', 'FILE', 'VIDEO_LINK'] as const;
-export type MediaType = (typeof MEDIA_TYPES)[number];
+export type MediaType = 'IMAGE' | 'FILE' | 'VIDEO_LINK';
 
 export interface MediaMetadata {
   mediaType: MediaType;

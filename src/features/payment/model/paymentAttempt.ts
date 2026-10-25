@@ -6,7 +6,7 @@ export interface PaymentAttemptReference {
   startedAt?: string;
 }
 
-export const PAYMENT_STORAGE_ERROR =
+const PAYMENT_STORAGE_ERROR =
   'Không thể lưu mã yêu cầu thanh toán. Cho phép lưu trữ trên trình duyệt trước khi tiếp tục.';
 
 /** Reference-only storage; retry always keeps the id of the unresolved logical payment. */
