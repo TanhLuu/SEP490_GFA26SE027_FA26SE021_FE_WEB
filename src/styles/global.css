@@ -1,6 +1,77 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+.association-workspace {
+  min-height: 100vh;
+  background: var(--bc-color-bg-page);
+  color: var(--bc-color-text-primary);
+  color-scheme: light;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --primary: #1a56db;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f4f8;
+  --secondary-foreground: #0f1d30;
+  --muted-foreground: #647890;
+  --border: #e2e7ed;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.association-workspace[data-theme='dark'] {
+  color-scheme: dark;
+  --bc-color-bg-page: #080b14;
+  --bc-color-bg-surface: #111827;
+  --bc-color-bg-subtle: #1a2435;
+  --bc-color-text-primary: #f1f5f9;
+  --bc-color-text-secondary: #cbd5e1;
+  --bc-color-text-muted: #94a3b8;
+  --bc-color-text-placeholder: #64748b;
+  --bc-color-text-on-action: #ffffff;
+  --bc-color-border: #293548;
+  --bc-color-border-strong: #3a4960;
+  --bc-color-action-primary: #60a5fa;
+  --bc-color-action-primary-hover: #3b82f6;
+  --bc-color-action-primary-pressed: #2563eb;
+  --bc-color-action-primary-subtle: #1e3353;
+  --bc-color-action-secondary: #1a2435;
+  --bc-color-action-secondary-text: #e2e8f0;
+  --bc-color-focus-ring: #38bdf8;
+  --surface: #111827;
+  --card: #111827;
+  --primary: #60a5fa;
+  --primary-foreground: #080b14;
+  --secondary: #1a2435;
+  --secondary-foreground: #e2e8f0;
+  --muted-foreground: #94a3b8;
+  --border: #293548;
+}
+.association-dashboard-hero {
+  background:
+    radial-gradient(ellipse at 88% 15%, rgb(139 92 246 / 36%), transparent 36%),
+    radial-gradient(ellipse at 12% 100%, rgb(56 189 248 / 25%), transparent 45%),
+    linear-gradient(118deg, #123b72, #1d4ed8 54%, #4338ca);
+}
+.association-hero-orbit {
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.association-hero-orbit-one {
+  top: -11rem;
+  right: -5rem;
+  width: 25rem;
+  height: 25rem;
+}
+.association-hero-orbit-two {
+  top: -7rem;
+  right: -1rem;
+  width: 17rem;
+  height: 17rem;
+}
+
 /*
  * BizConnect Semantic Tokens & Mockup-Matchmaker-Magic Theme
  */

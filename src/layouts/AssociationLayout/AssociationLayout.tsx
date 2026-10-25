@@ -1,6 +1,7 @@
 import { useAuth } from '@/core/auth';
 import { staffCanOpen } from '@/features/tenant/model/staffAccess';
 import { tenantPaths } from '@/features/tenant';
+import { AssociationThemeProvider } from '@/features/tenant/components/AssociationThemeProvider';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 
 /** ASSOCIATION_ADMIN area navigation (presentation only; services authorize every request). */
@@ -101,5 +102,9 @@ export function AssociationLayout() {
           items: group.items.filter((item) => staffCanOpen(item.to, accessContext.permissions)),
         })).filter((group) => group.items.length > 0)
       : NAVIGATION;
-  return <ApplicationShell areaLabel="Hiệp hội" navigation={navigation} />;
+  return (
+    <AssociationThemeProvider>
+      <ApplicationShell areaLabel="Hiệp hội" navigation={navigation} />
+    </AssociationThemeProvider>
+  );
 }
