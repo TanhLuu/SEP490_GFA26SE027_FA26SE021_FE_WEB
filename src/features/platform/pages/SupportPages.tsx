@@ -25,6 +25,7 @@ import { supportStatus } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
 import { useResourceAction } from '../model/useResourceAction';
 import { platformPaths } from '../platformPaths';
+import '../styles/adminSupportDetail.css';
 
 const PAGE_SIZE = 20;
 
@@ -324,88 +325,90 @@ export function SupportDetailPage() {
     return <ErrorBlock error={request.error} onRetry={request.reload} />;
   if (!data) return <LoadingBlock />;
   return (
-    <ManagementWorkspace
-      category="Xử lý yêu cầu"
-      icon="help"
-      contextFirstOnMobile
-      back={
-        <>
-          <div className="flex items-center gap-2 text-sm text-fg-muted">
-            <Link
-              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-              to={platformPaths.support}
-            >
-              <Icon name="arrowLeft" className="h-4 w-4" />
-              <span>Danh sách yêu cầu</span>
-            </Link>
-            <span>/</span>
-            <span className="text-fg font-medium truncate max-w-md">{data.subject}</span>
-          </div>
-        </>
-      }
-      header={
-        <>
-          <PageHeader
-            title={data.subject}
-            meta={<StatusBadge {...supportStatus(data.status)} />}
-            description={`Phân loại: ${data.category} · Gửi lúc: ${formatDateTime(data.createdAt)}`}
-            actions={
-              data.status === 'OPEN' ? (
-                <Button
-                  loading={action.pending}
-                  onClick={() =>
-                    void action.execute(
-                      (signal) => platformApi.supportTransition(id, 'start', signal),
-                      {
-                        success: 'Đã tiếp nhận yêu cầu.',
-                        onSuccess: (value) => request.setData(() => value),
-                        reloadOnSuccess: false,
-                      },
-                    )
-                  }
-                >
-                  Tiếp nhận
-                </Button>
-              ) : null
-            }
-          />
-        </>
-      }
-      feedback={
-        <>
-          <ActionFeedbackAlert feedback={action.feedback} />
-        </>
-      }
-      aside={
-        <>
-          <Panel title="Nội dung yêu cầu">
-            <DetailList
-              items={[
-                { label: 'Phân loại', value: data.category },
-                {
-                  label: data.tenantId ? 'Hiệp hội' : 'Doanh nghiệp',
-                  value: <Requester tenantId={data.tenantId} companyId={data.requesterCompanyId} />,
-                },
-                { label: 'Gửi lúc', value: formatDateTime(data.createdAt) },
-                {
-                  label: 'Mô tả',
-                  value: <span className="whitespace-pre-line">{data.description}</span>,
-                  wide: true,
-                },
-              ]}
+    <div className="sa-support-detail">
+      <ManagementWorkspace
+        category=""
+        icon="help"
+        contextFirstOnMobile
+        back={
+          <>
+            <div className="flex items-center gap-2 text-sm text-fg-muted">
+              <Link
+                className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
+                to={platformPaths.support}
+              >
+                <Icon name="arrowLeft" className="h-4 w-4" />
+                <span>Danh sách yêu cầu</span>
+              </Link>
+            </div>
+          </>
+        }
+        header={
+          <>
+            <PageHeader
+              title={data.subject}
+              meta={<StatusBadge {...supportStatus(data.status)} />}
+              description={`Phân loại: ${data.category} · Gửi lúc: ${formatDateTime(data.createdAt)}`}
+              actions={
+                data.status === 'OPEN' ? (
+                  <Button
+                    loading={action.pending}
+                    onClick={() =>
+                      void action.execute(
+                        (signal) => platformApi.supportTransition(id, 'start', signal),
+                        {
+                          success: 'Đã tiếp nhận yêu cầu.',
+                          onSuccess: (value) => request.setData(() => value),
+                          reloadOnSuccess: false,
+                        },
+                      )
+                    }
+                  >
+                    Tiếp nhận
+                  </Button>
+                ) : null
+              }
             />
-          </Panel>
-        </>
-      }
-    >
-      <div className="sa-support-conversation">
-        <SupportConversation
-          key={id}
-          data={data}
-          onChange={(value) => request.setData(() => value)}
-          onRefresh={request.reload}
-        />
-      </div>
-    </ManagementWorkspace>
+          </>
+        }
+        feedback={
+          <>
+            <ActionFeedbackAlert feedback={action.feedback} />
+          </>
+        }
+        aside={
+          <>
+            <Panel title="Thông tin yêu cầu">
+              <DetailList
+                items={[
+                  { label: 'Phân loại', value: data.category },
+                  {
+                    label: data.tenantId ? 'Hiệp hội' : 'Doanh nghiệp',
+                    value: (
+                      <Requester tenantId={data.tenantId} companyId={data.requesterCompanyId} />
+                    ),
+                  },
+                  { label: 'Gửi lúc', value: formatDateTime(data.createdAt) },
+                  {
+                    label: 'Mô tả',
+                    value: <span className="whitespace-pre-line">{data.description}</span>,
+                    wide: true,
+                  },
+                ]}
+              />
+            </Panel>
+          </>
+        }
+      >
+        <div className="sa-support-conversation">
+          <SupportConversation
+            key={id}
+            data={data}
+            onChange={(value) => request.setData(() => value)}
+            onRefresh={request.reload}
+          />
+        </div>
+      </ManagementWorkspace>
+    </div>
   );
 }

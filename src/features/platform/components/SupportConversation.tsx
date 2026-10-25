@@ -232,7 +232,7 @@ export function SupportConversation({
         </Button>
       ) : null}
       {canCompose ? (
-        <div className="mt-4 space-y-4">
+        <div className="support-composer mt-4 space-y-4">
           {!requester && data.status === 'IN_PROGRESS' ? (
             <SelectField
               label="Nội dung gửi"
@@ -259,7 +259,7 @@ export function SupportConversation({
             onChange={(e) => setBody(e.target.value)}
             disabled={busy || uncertain}
           />
-          <label className="block text-body">
+          <label className="support-upload block text-body">
             Ảnh đính kèm (tối đa 3 ảnh, 2 MB/ảnh)
             <input
               className="mt-2 block"
@@ -274,7 +274,10 @@ export function SupportConversation({
             />
           </label>
           {files.map((file) => (
-            <div key={file.attachmentId} className="flex items-center gap-2 text-body">
+            <div
+              key={file.attachmentId}
+              className="support-draft-file flex items-center gap-2 text-body"
+            >
               <span>{file.fileName}</span>
               <Button
                 variant="ghost"
@@ -293,7 +296,7 @@ export function SupportConversation({
               tránh trùng.
             </Alert>
           ) : null}
-          <div className="flex flex-wrap gap-3">
+          <div className="support-composer-actions flex flex-wrap gap-3">
             <Button
               loading={busy}
               onClick={() =>
@@ -326,9 +329,13 @@ export function SupportConversation({
       ) : null}
       {messages.data ? (
         <>
-          <ol className="mt-4 divide-y divide-border">
+          <ol className="support-message-list mt-4 divide-y divide-border">
             {messages.data.items.map((message) => (
-              <li key={message.messageId} className="py-4">
+              <li
+                key={message.messageId}
+                className="support-message py-4"
+                data-author-role={message.authorRole}
+              >
                 <p className="text-caption text-fg-secondary">
                   {message.authorRole === 'SA'
                     ? 'Quản trị nền tảng'
