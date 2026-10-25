@@ -85,7 +85,7 @@ export function LoginPage() {
 
   return (
     <AuthCard
-      title="Chào mừng trở lại"
+      title="Đăng nhập"
       description="Đăng nhập để tiếp tục kết nối và mở rộng cơ hội kinh doanh."
       footer={
         <>
@@ -154,3 +154,4 @@ export function LoginPage() {
     </AuthCard>
   );
 }
+

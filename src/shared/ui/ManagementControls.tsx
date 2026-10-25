@@ -7,7 +7,7 @@ import { hasControlCharacters } from '@/shared/validation/controlCharacters';
 
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-5 space-y-4">
+    <section className="w-full min-w-0 rounded-lg border border-border bg-surface p-5 space-y-4">
       <h2 className="text-title font-semibold">{title}</h2>
       {children}
     </section>
@@ -48,6 +48,7 @@ export function ResourceStatus({
   mutationError,
   notice,
   reload,
+  showReload = true,
   errorMessage,
 }: {
   status: string;
@@ -55,6 +56,7 @@ export function ResourceStatus({
   mutationError?: AppError | null;
   notice?: string | null;
   reload: () => void;
+  showReload?: boolean;
   errorMessage?: (error: AppError) => string;
 }) {
   const problem = mutationError ?? error;
@@ -74,9 +76,11 @@ export function ResourceStatus({
         </Alert>
       ) : null}
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <Button variant="outline" onClick={reload} disabled={status === 'loading'}>
-        {problem ? 'Tải lại và xem dữ liệu mới' : 'Tải lại'}
-      </Button>
+      {showReload ? (
+        <Button variant="outline" onClick={reload} disabled={status === 'loading'}>
+          {problem ? 'Tải lại và xem dữ liệu mới' : 'Tải lại'}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -139,6 +143,7 @@ export function DataForm({
   initial = {},
   busy = false,
   label = 'Lưu thay đổi',
+  actions,
   onSave,
   validate,
   preservePasswordsOnFailure = false,
@@ -148,6 +153,7 @@ export function DataForm({
   initial?: Record<string, unknown>;
   busy?: boolean;
   label?: string;
+  actions?: ReactNode;
   onSave: (values: Record<string, string | number | null>) => Promise<boolean> | Promise<void>;
   validate?: (values: Record<string, string | number | null>) => string | undefined;
   preservePasswordsOnFailure?: boolean;
@@ -316,9 +322,12 @@ export function DataForm({
           );
         })}
       </div>
-      <Button type="submit" disabled={isFormBusy} loading={submitting}>
-        {label}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" disabled={isFormBusy} loading={submitting}>
+          {label}
+        </Button>
+        {actions}
+      </div>
     </form>
   );
 }

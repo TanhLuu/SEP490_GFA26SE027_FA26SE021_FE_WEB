@@ -69,8 +69,11 @@ function useRoleArea() {
 export function RoleListPage() {
   const area = useRoleArea();
   return (
-    <div className="space-y-5">
-      <h1 className="text-h1 font-bold">Vai trò và quyền</h1>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
+      <PageHeader
+        title="Vai trò và quyền"
+        description="Quản lý vai trò tùy biến và quyền được áp dụng trong phạm vi hiệp hội."
+      />
       {area ? (
         <RoleList key={`${area.scope.type}.${area.scope.id}`} {...area} />
       ) : (
@@ -84,8 +87,8 @@ function RoleList({ scope, actor, base }: { scope: Scope; actor: GovernanceRole;
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   return (
-    <div className="space-y-5">
-      <ScopeAuthorityStatus authority={authority} />
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
+      <ScopeAuthorityStatus authority={authority} showReload={false} />
       {authority.allows('iam.roles.read') ? (
         <RolesTable
           key={`${page}.${size}`}
@@ -127,14 +130,27 @@ function RolesTable({
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <ResourceStatus {...resource} errorMessage={governanceError} />
-      {canCreate ? (
-        <Button disabled={!resource.writable} onClick={() => setCreating(!creating)}>
-          {creating ? 'Đóng biểu mẫu' : 'Tạo CUSTOM role'}
+      <ResourceStatus {...resource} errorMessage={governanceError} showReload={false} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="outline"
+          disabled={resource.status === 'loading'}
+          onClick={resource.reload}
+        >
+          Tải lại
         </Button>
-      ) : (
-        <Alert>Vai trò SYSTEM chỉ xem; CUSTOM role chỉ thuộc TENANT.</Alert>
-      )}
+        {canCreate ? (
+          <Button
+            className="min-h-10 px-3 text-[11px] tracking-[0.08em]"
+            disabled={!resource.writable}
+            onClick={() => setCreating(!creating)}
+          >
+            {creating ? 'Đóng biểu mẫu' : 'Tạo CUSTOM role'}
+          </Button>
+        ) : (
+          <Alert>Vai trò SYSTEM chỉ xem; CUSTOM role chỉ thuộc TENANT.</Alert>
+        )}
+      </div>
       {creating && canCreate ? (
         <Panel title="Vai trò mới của TENANT">
           <DataForm
@@ -246,11 +262,11 @@ function RoleDetail({
         candidate.ownerScopeId?.toLowerCase() === area.scope.id?.toLowerCase());
   const r = belongsToArea ? candidate : undefined;
   return (
-    <div className="space-y-5">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
       <Link to={`${area.base}/roles`} className="text-primary underline">
         Vai trò
       </Link>
-      <h1 className="text-h1 font-bold">Chi tiết vai trò</h1>
+      <PageHeader title="Chi tiết vai trò" />
       <ResourceStatus {...resource} errorMessage={governanceError} />
       {candidate && !belongsToArea ? (
         <Alert tone="danger">Vai trò không thuộc khu vực quản trị hiện tại.</Alert>
@@ -509,12 +525,7 @@ function PermissionCatalogView({ scope, actor }: { scope: Scope; actor: Governan
         title="Danh mục quyền hệ thống"
         description="Tra cứu danh mục quyền hạn, phân bổ phạm vi áp dụng và tính tương thích với vai trò tùy biến."
         actions={
-          <Button
-            variant="outline"
-            onClick={handleReload}
-            loading={isBusy}
-            disabled={isBusy}
-          >
+          <Button variant="outline" onClick={handleReload} loading={isBusy} disabled={isBusy}>
             <span className="flex items-center gap-1.5">
               <Icon name="refresh" className="h-4 w-4" />
               <span>Tải lại</span>
@@ -593,7 +604,8 @@ function PermissionCatalogView({ scope, actor }: { scope: Scope; actor: Governan
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-caption text-fg-secondary">
               <span>
-                Hiển thị <strong>{filteredPermissions.length}</strong> / {allPermissions.length} quyền
+                Hiển thị <strong>{filteredPermissions.length}</strong> / {allPermissions.length}{' '}
+                quyền
               </span>
               {hasActiveFilters ? (
                 <button
@@ -675,7 +687,7 @@ function PermissionCatalogView({ scope, actor }: { scope: Scope; actor: Governan
                           </td>
                           <td className="py-3.5 px-4 align-top text-center">
                             {isEligibleCustom ? (
-                              <span className="inline-flex items-center gap-1 rounded-pill border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-caption font-medium text-emerald-700">
+                              <span className="inline-flex items-center gap-1 rounded-pill border border-success/30 bg-success/10 px-2.5 py-0.5 text-caption font-medium text-success">
                                 <Icon name="check" className="h-3 w-3" />
                                 <span>Có</span>
                               </span>
@@ -686,7 +698,7 @@ function PermissionCatalogView({ scope, actor }: { scope: Scope; actor: Governan
                             )}
                           </td>
                           <td className="py-3.5 px-4 align-top text-center">
-                            <span className="inline-flex rounded-pill border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-caption font-medium text-emerald-700">
+                            <span className="inline-flex rounded-pill border border-success/30 bg-success/10 px-2.5 py-0.5 text-caption font-medium text-success">
                               {p.status}
                             </span>
                           </td>

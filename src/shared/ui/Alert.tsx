@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 export type AlertTone = 'info' | 'success' | 'warning' | 'danger';
 
 const TONE_CLASSES: Record<AlertTone, string> = {
-  info: 'border-l-[#0F1D30] border-[#E2E7ED] text-[#0F1D30]',
-  success: 'border-l-success border-[#E2E7ED] text-[#0F1D30]',
-  warning: 'border-l-warning border-[#E2E7ED] text-[#0F1D30]',
-  danger: 'border-l-danger border-[#E2E7ED] text-[#0F1D30]',
+  info: 'border-l-fg border-border',
+  success: 'border-l-success border-border',
+  warning: 'border-l-warning border-border',
+  danger: 'border-l-danger border-border',
 };
 
 const TONE_ICON_CLASSES: Record<AlertTone, string> = {
@@ -37,7 +37,8 @@ export function Alert({ tone = 'info', title, children, action }: AlertProps) {
   return (
     <div
       role={role}
-      className={`flex gap-3 rounded-none border border-l-4 bg-[#FFFFFF] p-3.5 text-xs font-sans leading-relaxed ${TONE_CLASSES[tone]}`}
+      data-tone={tone}
+      className={`flex gap-3 rounded-none border border-l-4 bg-surface p-3.5 text-xs font-sans leading-relaxed text-fg ${TONE_CLASSES[tone]}`}
     >
       <span
         aria-hidden="true"
@@ -46,8 +47,8 @@ export function Alert({ tone = 'info', title, children, action }: AlertProps) {
         {TONE_GLYPH[tone]}
       </span>
       <div className="min-w-0 flex-1">
-        {title ? <p className="font-semibold text-[#0F1D30]">{title}</p> : null}
-        {children ? <div className="text-[#3E526A]">{children}</div> : null}
+        {title ? <p className="font-semibold text-fg">{title}</p> : null}
+        {children ? <div className="text-fg-secondary">{children}</div> : null}
         {action ? <div className="mt-2">{action}</div> : null}
       </div>
     </div>

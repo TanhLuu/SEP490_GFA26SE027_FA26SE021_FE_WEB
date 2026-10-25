@@ -3,7 +3,7 @@ import { AppError } from '@/core/errors';
 import { useScopedAuthority } from '@/features/accessControl/hooks/useScopedAuthority';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Alert } from '@/shared/ui';
+import { Alert, Button } from '@/shared/ui';
 import {
   ConfirmOperation,
   DataForm,
@@ -37,8 +37,8 @@ export function AssignmentPage() {
   )
     return <Alert>Chỉ quản trị hiệp hội được gán quyền cho nhân sự của hiệp hội mình.</Alert>;
   return (
-    <div className="space-y-5">
-      <h1 className="text-h1 font-bold">Gán quyền nhân sự hiệp hội</h1>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+      <h1 className="text-h1 font-bold text-fg">Gán quyền nhân sự hiệp hội</h1>
       <Link to="/association/access/roles" className="text-primary underline">
         Quản lý vai trò nhân sự
       </Link>
@@ -48,10 +48,20 @@ export function AssignmentPage() {
 }
 function AssociationAssignmentScope({ tenantId }: { tenantId: string }) {
   const [scope, setScope] = useState<Scope>({ type: 'TENANT', id: tenantId });
+  const authority = useScopedAuthority(scope, 'ASSOCIATION_ADMIN');
   return (
     <>
       <DataForm
         label="Chọn phạm vi nhân sự"
+        actions={
+          <Button
+            variant="outline"
+            disabled={authority.status === 'loading'}
+            onClick={authority.reload}
+          >
+            Tải lại
+          </Button>
+        }
         busy={false}
         fields={[
           {
@@ -69,18 +79,23 @@ function AssociationAssignmentScope({ tenantId }: { tenantId: string }) {
           return true;
         }}
       />
-      <Assignments key={`${scope.type}.${scope.id}`} scope={scope} />
+      <Assignments key={`${scope.type}.${scope.id}`} scope={scope} authority={authority} />
     </>
   );
 }
-function Assignments({ scope }: { scope: Scope }) {
-  const authority = useScopedAuthority(scope, 'ASSOCIATION_ADMIN');
+function Assignments({
+  scope,
+  authority,
+}: {
+  scope: Scope;
+  authority: ReturnType<typeof useScopedAuthority>;
+}) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   const [filters, setFilters] = useState<Record<string, string | number | null>>({});
   return (
     <div className="space-y-5">
-      <ScopeAuthorityStatus authority={authority} />
+      <ScopeAuthorityStatus authority={authority} showReload={false} />
       <DataForm
         busy={false}
         label="Lọc danh sách"

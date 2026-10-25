@@ -51,13 +51,17 @@ export function ResourceFeedback({
       ) : null}
       {error ? (
         <Alert tone="danger">
-          {message ??
-            (error.code === 'CONCURRENCY_CONFLICT'
-              ? 'Dữ liệu đã thay đổi. Tải lại, kiểm tra và thực hiện lại thao tác.'
-              : getErrorMessage(error))}
-          <Button variant="outline" onClick={reload}>
-            Tải lại dữ liệu
-          </Button>
+          <div className="flex w-full flex-wrap items-center gap-3">
+            <span className="min-w-0 flex-1">
+              {message ??
+                (error.code === 'CONCURRENCY_CONFLICT'
+                  ? 'Dữ liệu đã thay đổi. Tải lại, kiểm tra và thực hiện lại thao tác.'
+                  : getErrorMessage(error))}
+            </span>
+            <Button className="ml-auto" variant="outline" onClick={reload}>
+              Tải lại dữ liệu
+            </Button>
+          </div>
         </Alert>
       ) : null}
     </>

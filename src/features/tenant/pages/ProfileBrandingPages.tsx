@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   ActionFeedbackAlert,
   platformApi,
@@ -19,6 +19,7 @@ import {
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { WORKSPACE_ERRORS } from '../model/tenantScope';
+import { useAssociationTheme } from '../components/AssociationThemeContext';
 
 const optional = (value: string) => (value.trim() ? value.trim() : null);
 
@@ -101,6 +102,7 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
             contactEmail: optional(current.contactEmail),
             contactPhone: optional(current.contactPhone),
             addressText: optional(current.addressText),
+            expectedUpdatedAt: profile.data?.updatedAt ?? '',
           },
           signal,
         ),
@@ -260,6 +262,7 @@ function ColorField({
 }
 
 function BrandingForm({ tenantId }: { tenantId: string }) {
+  const { setBrandColors } = useAssociationTheme();
   const loader = useCallback(
     (signal: AbortSignal) => platformApi.tenantBranding(tenantId, signal),
     [tenantId],
@@ -268,6 +271,14 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
   const action = useResourceAction(branding.reload);
   const [values, setValues] = useState<BrandingValues | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof BrandingValues, string>>>({});
+
+  useEffect(() => {
+    if (!branding.data) return;
+    setBrandColors({
+      primaryColor: branding.data.primaryColor,
+      secondaryColor: branding.data.secondaryColor,
+    });
+  }, [branding.data, setBrandColors]);
 
   if (branding.status === 'error' && !branding.data) {
     return <WorkspaceError error={branding.error} onRetry={branding.reload} />;
@@ -297,6 +308,7 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
             faviconObjectKey: optional(current.faviconObjectKey),
             primaryColor: optional(current.primaryColor),
             secondaryColor: optional(current.secondaryColor),
+            expectedUpdatedAt: branding.data?.updatedAt ?? '',
           },
           signal,
         ),
@@ -304,6 +316,10 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
         success: 'Đã lưu nhận diện thương hiệu.',
         errors: WORKSPACE_ERRORS,
         onSuccess: (value) => {
+          setBrandColors({
+            primaryColor: value.primaryColor,
+            secondaryColor: value.secondaryColor,
+          });
           branding.setData(() => value);
           setValues(null);
         },

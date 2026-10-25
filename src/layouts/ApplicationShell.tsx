@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
 import { accountPaths } from '@/features/account';
@@ -24,6 +24,11 @@ export interface ApplicationShellProps {
   areaLabel: string;
   /** Grouped section navigation of the area, composed by the area layout. */
   navigation?: readonly AreaNavGroup[];
+  /**
+   * Optional extra actions rendered in the top header bar, between the "Trang chủ" link and the
+   * account link. Used by area-specific layouts (e.g. AssociationLayout injects the theme toggle).
+   */
+  headerActions?: ReactNode;
 }
 
 function matchLength(item: AreaNavItem, pathname: string): number {
@@ -238,7 +243,7 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
  * ApplicationShell redesigned as a modern responsive sidebar layout for the role areas
  * (SuperAdmin / Association / Business).
  */
-export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShellProps) {
+export function ApplicationShell({ areaLabel, navigation = [], headerActions }: ApplicationShellProps) {
   const { pathname } = useLocation();
   const active = activeSelection(navigation, pathname);
   const { account } = useAuth();
@@ -344,6 +349,7 @@ export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShel
             >
               <Icon name="home" className="h-4 w-4" />
             </Link>
+            {headerActions}
             <Link
               to={accountPaths.home}
               className="inline-flex h-9 w-9 items-center justify-center rounded-pill bg-primary-subtle text-primary"
@@ -390,6 +396,7 @@ export function ApplicationShell({ areaLabel, navigation = [] }: ApplicationShel
               <Icon name="home" className="h-3.5 w-3.5 text-primary" />
               <span>Trang chủ</span>
             </Link>
+            {headerActions}
             <Link
               to={accountPaths.home}
               className={[

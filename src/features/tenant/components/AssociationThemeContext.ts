@@ -2,9 +2,16 @@ import { createContext, useContext } from 'react';
 
 export type AssociationTheme = 'light' | 'dark';
 
+export interface AssociationBrandColors {
+  primaryColor: string | null;
+  secondaryColor: string | null;
+}
+
 export interface AssociationThemeContextValue {
   theme: AssociationTheme;
   toggleTheme: () => void;
+  brandColors: AssociationBrandColors;
+  setBrandColors: (colors: AssociationBrandColors) => void;
 }
 
 export const AssociationThemeContext = createContext<AssociationThemeContextValue | null>(null);
