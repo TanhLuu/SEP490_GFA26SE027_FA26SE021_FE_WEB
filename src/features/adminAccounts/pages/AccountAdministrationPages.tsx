@@ -90,10 +90,11 @@ export function AccountListPage() {
       }
       toolbar={
         <>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <div className="sa-list-toolbar rounded-xl border border-border bg-surface p-4 shadow-xs">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <TextField
                 label="Tìm email / họ tên"
+                placeholder="Tìm tài khoản trên toàn hệ thống…"
                 value={search}
                 maxLength={320}
                 onChange={(e) => setSearch(e.target.value)}
@@ -152,7 +153,26 @@ export function AccountListPage() {
             </div>
 
             {hasFilter && (
-              <div className="mt-3 pt-3 border-t border-border flex justify-end">
+              <div
+                className="sa-list-active-filters mt-3 pt-3 border-t border-border"
+                aria-label="Bộ lọc đang áp dụng"
+              >
+                {debounced && <span className="sa-list-filter-chip">Từ khóa: “{debounced}”</span>}
+                {status && (
+                  <span className="sa-list-filter-chip">
+                    Trạng thái: {accountStatuses[status]?.label ?? status}
+                  </span>
+                )}
+                {source && (
+                  <span className="sa-list-filter-chip">
+                    Nguồn: {accountSources[source] ?? source}
+                  </span>
+                )}
+                {verified && (
+                  <span className="sa-list-filter-chip">
+                    Email: {verified === 'true' ? 'Đã xác minh' : 'Chưa xác minh'}
+                  </span>
+                )}
                 <Button
                   variant="ghost"
                   className="text-xs"
@@ -212,8 +232,9 @@ function AccountTable({
         <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-title font-semibold text-fg">Danh sách tài khoản</h2>
-            <span className="text-xs text-fg-muted font-medium">
-              Tổng số: {resource.data.total}
+            <span className="sa-list-count" aria-live="polite">
+              Trang {page}: {resource.data.items.length} tài khoản · Tổng theo bộ lọc:{' '}
+              {resource.data.total}
             </span>
           </div>
 
@@ -231,12 +252,24 @@ function AccountTable({
                 <caption className="sr-only">Danh sách tài khoản người dùng</caption>
                 <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
                   <tr>
-                    <th className="px-5 py-3.5">Tài khoản</th>
-                    <th className="px-4 py-3.5">Email</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5 text-center">MFA</th>
-                    <th className="px-4 py-3.5 text-center">Phiên hoạt động</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Tài khoản
+                    </th>
+                    <th scope="col" className="px-4 py-3.5">
+                      Email
+                    </th>
+                    <th scope="col" className="px-4 py-3.5">
+                      Trạng thái
+                    </th>
+                    <th scope="col" className="px-4 py-3.5 text-center">
+                      MFA
+                    </th>
+                    <th scope="col" className="px-4 py-3.5 text-center">
+                      Phiên hoạt động
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 text-right">
+                      Thao tác
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

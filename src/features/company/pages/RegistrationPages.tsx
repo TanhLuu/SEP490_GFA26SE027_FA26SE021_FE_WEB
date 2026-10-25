@@ -230,9 +230,9 @@ export function RegistrationQueuePage() {
   const total = Number(resource.data?.total ?? 0);
 
   return (
-    <div className="space-y-5">
+    <div className="sa-list space-y-5">
       {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
+      <div className="sa-list-toolbar flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
         <div className="flex items-center gap-3">
           <label className="text-sm font-medium text-fg flex items-center gap-2">
             <span>Trạng thái hồ sơ:</span>
@@ -268,8 +268,16 @@ export function RegistrationQueuePage() {
         </div>
 
         <div className="text-xs text-fg-muted font-medium">
-          Tìm thấy <span className="font-bold text-fg">{total}</span> hồ sơ
+          Tổng theo bộ lọc: <span className="font-bold text-fg">{resource.data ? total : '—'}</span>{' '}
+          hồ sơ · Trang {page}: {resource.data ? items.length : '—'} hồ sơ
         </div>
+        {status && (
+          <div className="sa-list-active-filters" aria-label="Bộ lọc hồ sơ đang áp dụng">
+            <span className="sa-list-filter-chip">
+              Trạng thái: {registrationStatusLabels[status]}
+            </span>
+          </div>
+        )}
       </div>
 
       <ResourceFeedback {...resource} />
@@ -291,13 +299,26 @@ export function RegistrationQueuePage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
+                <caption className="sr-only">
+                  Hồ sơ đăng ký doanh nghiệp chờ xử lý theo bộ lọc
+                </caption>
                 <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
                   <tr>
-                    <th className="px-5 py-3.5">Doanh nghiệp</th>
-                    <th className="px-4 py-3.5">Mã số thuế</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5">Ngày gửi</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Doanh nghiệp
+                    </th>
+                    <th scope="col" className="px-4 py-3.5">
+                      Mã số thuế
+                    </th>
+                    <th scope="col" className="px-4 py-3.5">
+                      Trạng thái
+                    </th>
+                    <th scope="col" className="px-4 py-3.5">
+                      Ngày gửi
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 text-right">
+                      Thao tác
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

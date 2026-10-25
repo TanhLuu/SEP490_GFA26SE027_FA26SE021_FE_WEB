@@ -72,7 +72,7 @@ export function SupportQueuePage() {
       }
       summary={
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="sa-list-metrics grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
                 Tổng yêu cầu
@@ -87,7 +87,7 @@ export function SupportQueuePage() {
               <p className="mt-2 text-2xl font-bold text-amber-600">
                 {!requests.data ? '—' : openCount}
               </p>
-              <span className="text-xs text-fg-muted">Trạng thái OPEN mới gửi</span>
+              <span className="text-xs text-fg-muted">Yêu cầu · trong trang hiện tại</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
@@ -96,7 +96,7 @@ export function SupportQueuePage() {
               <p className="mt-2 text-2xl font-bold text-blue-600">
                 {!requests.data ? '—' : inProgressCount}
               </p>
-              <span className="text-xs text-fg-muted">Đang trao đổi hỗ trợ</span>
+              <span className="text-xs text-fg-muted">Yêu cầu · trong trang hiện tại</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
@@ -105,40 +105,53 @@ export function SupportQueuePage() {
               <p className="mt-2 text-2xl font-bold text-emerald-600">
                 {!requests.data ? '—' : resolvedCount}
               </p>
-              <span className="text-xs text-fg-muted">Hoàn tất hỗ trợ</span>
+              <span className="text-xs text-fg-muted">Yêu cầu · trong trang hiện tại</span>
             </div>
           </div>
         </>
       }
       toolbar={
         <>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+          <div className="sa-list-toolbar rounded-xl border border-border bg-surface p-4 shadow-xs">
+            <p className="sa-list-help">
+              Tìm kiếm và lọc trạng thái chỉ áp dụng cho trang {page}, tối đa {PAGE_SIZE} yêu cầu đã
+              tải. Các chỉ số trạng thái phía trên chưa áp dụng các bộ lọc này.
+            </p>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-md">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
-                  <Icon name="search" className="h-4 w-4" />
-                </span>
-                <input
-                  type="text"
-                  className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Tìm theo tiêu đề yêu cầu hoặc phân loại..."
-                />
+              <div className="flex-1 max-w-md">
+                <label htmlFor="sa-support-search" className="sa-list-field-label">
+                  Tìm trong trang hiện tại
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
+                    <Icon name="search" className="h-4 w-4" />
+                  </span>
+                  <input
+                    id="sa-support-search"
+                    type="text"
+                    className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Tìm theo tiêu đề yêu cầu hoặc phân loại..."
+                  />
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  <option value="">Tất cả trạng thái</option>
-                  <option value="OPEN">Chờ tiếp nhận (OPEN)</option>
-                  <option value="IN_PROGRESS">Đang xử lý (IN_PROGRESS)</option>
-                  <option value="RESOLVED">Đã giải quyết (RESOLVED)</option>
-                  <option value="CLOSED">Đã đóng (CLOSED)</option>
-                </select>
+              <div className="sa-list-filter-controls flex flex-wrap items-center gap-2">
+                <label className="sa-list-field">
+                  <span className="sa-list-field-label">Trạng thái trong trang hiện tại</span>
+                  <select
+                    className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                  >
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="OPEN">Chờ tiếp nhận (OPEN)</option>
+                    <option value="IN_PROGRESS">Đang xử lý (IN_PROGRESS)</option>
+                    <option value="RESOLVED">Đã giải quyết (RESOLVED)</option>
+                    <option value="CLOSED">Đã đóng (CLOSED)</option>
+                  </select>
+                </label>
 
                 {(search || statusFilter) && (
                   <Button
@@ -153,6 +166,16 @@ export function SupportQueuePage() {
                 )}
               </div>
             </div>
+            {(search || statusFilter) && (
+              <div className="sa-list-active-filters" aria-label="Bộ lọc đang áp dụng trong trang">
+                {search && <span className="sa-list-filter-chip">Trong trang: “{search}”</span>}
+                {statusFilter && (
+                  <span className="sa-list-filter-chip">
+                    Trạng thái: {supportStatus(statusFilter).label}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </>
       }
@@ -160,7 +183,11 @@ export function SupportQueuePage() {
       <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <h2 className="text-title font-semibold text-fg">Danh sách yêu cầu</h2>
-          <span className="text-xs text-fg-muted font-medium">Tổng cộng: {totalCount}</span>
+          <span className="sa-list-count" aria-live="polite">
+            Trang {page}: {requests.data ? filteredItems.length : '—'} /{' '}
+            {requests.data ? allItems.length : '—'} yêu cầu · Tổng toàn hệ thống:{' '}
+            {requests.data ? totalCount : '—'}
+          </span>
         </div>
 
         {requests.status === 'error' && !requests.data ? (
@@ -180,7 +207,7 @@ export function SupportQueuePage() {
             <EmptyBlock
               icon="help"
               title="Không tìm thấy yêu cầu hỗ trợ"
-              description="Không có yêu cầu hỗ trợ nào khớp với bộ lọc đã chọn."
+              description="Không có yêu cầu phù hợp trong trang hiện tại. Thử bỏ từ khóa hoặc đặt lại bộ lọc để xem các yêu cầu đã tải."
             />
           </div>
         ) : (
@@ -227,11 +254,12 @@ export function SupportQueuePage() {
                   cell: (row) => <StatusBadge {...supportStatus(row.status)} />,
                 },
                 {
-                  header: '',
+                  header: 'Thao tác',
                   align: 'right',
                   cell: (row) => (
                     <Link
                       to={platformPaths.supportRequest(row.supportRequestId)}
+                      title={`Xem yêu cầu ${row.subject}`}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
                     >
                       <span>Xem</span>

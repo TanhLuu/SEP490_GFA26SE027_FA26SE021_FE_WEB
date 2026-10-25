@@ -72,7 +72,11 @@ export function AdminCompaniesPage() {
       }
       toolbar={
         <>
-          <div className="flex border-b border-border gap-2">
+          <div
+            className="sa-list-tabs flex border-b border-border gap-2"
+            role="tablist"
+            aria-label="Danh sách doanh nghiệp"
+          >
             <button
               id="company-tab-verified"
               aria-controls="company-tab-panel"
@@ -139,9 +143,9 @@ function CompanyDirectory() {
   const suspendedCount = items.filter((c) => text(c, 'status') === 'SUSPENDED').length;
 
   return (
-    <div className="space-y-6">
+    <div className="sa-list space-y-6">
       {/* KPI Stats Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="sa-list-metrics grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
             Tổng doanh nghiệp
@@ -149,7 +153,7 @@ function CompanyDirectory() {
           <p className="mt-2 text-2xl font-bold text-fg">
             {resource.loading && !resource.data ? '—' : totalCount}
           </p>
-          <span className="text-xs text-fg-muted">Đã định danh trên nền tảng</span>
+          <span className="text-xs text-fg-muted">Doanh nghiệp · tổng theo bộ lọc đã áp dụng</span>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
@@ -158,14 +162,14 @@ function CompanyDirectory() {
           <p className="mt-2 text-2xl font-bold text-emerald-600">
             {resource.loading && !resource.data ? '—' : activeCount}
           </p>
-          <span className="text-xs text-fg-muted">Trạng thái bình thường</span>
+          <span className="text-xs text-fg-muted">Doanh nghiệp · trong trang hiện tại</span>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">Tạm ngưng</p>
           <p className="mt-2 text-2xl font-bold text-amber-600">
             {resource.loading && !resource.data ? '—' : suspendedCount}
           </p>
-          <span className="text-xs text-fg-muted">Đang bị đình chỉ</span>
+          <span className="text-xs text-fg-muted">Doanh nghiệp · trong trang hiện tại</span>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
           <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
@@ -177,42 +181,56 @@ function CompanyDirectory() {
       </div>
 
       {/* Search & Filter Toolbar */}
-      <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+      <div className="sa-list-toolbar rounded-xl border border-border bg-surface p-4 shadow-xs">
+        <p className="sa-list-help">
+          Tìm trên toàn hệ thống. Nhấn “Tìm kiếm” để áp dụng tên, mã số thuế và trạng thái đã chọn.
+        </p>
         <form
-          className="flex flex-col md:flex-row items-stretch md:items-center gap-3"
+          className="flex flex-col md:flex-row items-stretch md:items-end gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             setFilters({ search: search.trim(), status });
             setPage(1);
           }}
         >
-          <div className="relative flex-1">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
-              <Icon name="search" className="h-4 w-4" />
-            </span>
-            <input
-              type="text"
-              className="w-full min-h-10 rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition-colors"
-              placeholder="Tìm theo tên doanh nghiệp hoặc mã số thuế..."
-              maxLength={255}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
+          <div className="flex-1">
+            <label htmlFor="sa-company-search" className="sa-list-field-label">
+              Tên doanh nghiệp hoặc mã số thuế
+            </label>
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
+                <Icon name="search" className="h-4 w-4" />
+              </span>
+              <input
+                aria-label="Tìm doanh nghiệp theo tên hoặc mã số thuế"
+                id="sa-company-search"
+                type="text"
+                className="w-full min-h-10 rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition-colors"
+                placeholder="Tìm theo tên doanh nghiệp hoặc mã số thuế..."
+                maxLength={255}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">Tất cả trạng thái</option>
-              {['ACTIVE', 'SUSPENDED', 'DEACTIVATED'].map((value) => (
-                <option key={value} value={value}>
-                  {statuses[value]}
-                </option>
-              ))}
-            </select>
+          <div className="sa-list-filter-controls flex flex-wrap items-center gap-2">
+            <label className="sa-list-field">
+              <span className="sa-list-field-label">Trạng thái doanh nghiệp</span>
+              <select
+                aria-label="Trạng thái doanh nghiệp"
+                className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                <option value="">Tất cả trạng thái</option>
+                {['ACTIVE', 'SUSPENDED', 'DEACTIVATED'].map((value) => (
+                  <option key={value} value={value}>
+                    {statuses[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <Button type="submit" variant="primary" className="min-h-10">
               <Icon name="search" className="h-4 w-4 mr-1.5" />
@@ -236,6 +254,18 @@ function CompanyDirectory() {
             )}
           </div>
         </form>
+        {(filters.search || filters.status) && (
+          <div className="sa-list-active-filters" aria-label="Bộ lọc đã áp dụng">
+            {filters.search && (
+              <span className="sa-list-filter-chip">Từ khóa: “{filters.search}”</span>
+            )}
+            {filters.status && (
+              <span className="sa-list-filter-chip">
+                Trạng thái: {statuses[filters.status] ?? filters.status}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       <ResourceFeedback {...resource} />
@@ -244,7 +274,9 @@ function CompanyDirectory() {
         <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-title font-semibold text-fg">Danh sách doanh nghiệp</h2>
-            <span className="text-xs text-fg-muted font-medium">Tổng cộng: {totalCount}</span>
+            <span className="sa-list-count" aria-live="polite">
+              Trang {page}: {items.length} doanh nghiệp · Tổng theo bộ lọc: {totalCount}
+            </span>
           </div>
 
           {items.length === 0 ? (
@@ -258,14 +290,27 @@ function CompanyDirectory() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
+                <caption className="sr-only">Danh sách doanh nghiệp theo bộ lọc đã áp dụng</caption>
                 <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
                   <tr>
-                    <th className="px-5 py-3.5">Doanh nghiệp</th>
-                    <th className="px-4 py-3.5">Mã số thuế</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5">Ngày duyệt</th>
-                    <th className="px-4 py-3.5 text-center">Hiệp hội</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Doanh nghiệp
+                    </th>
+                    <th scope="col" className="px-4 py-3.5">
+                      Mã số thuế
+                    </th>
+                    <th scope="col" className="px-4 py-3.5">
+                      Trạng thái
+                    </th>
+                    <th scope="col" className="px-4 py-3.5">
+                      Ngày duyệt
+                    </th>
+                    <th scope="col" className="px-4 py-3.5 text-center">
+                      Hiệp hội
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 text-right">
+                      Thao tác
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

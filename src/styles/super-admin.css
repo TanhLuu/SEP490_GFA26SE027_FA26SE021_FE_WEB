@@ -1326,3 +1326,176 @@ body:has(.sa-theme) .management-form-dialog-body {
     color: CanvasText;
   }
 }
+
+/* List review, phase 3.1: only SA pages carrying the list-toolbar marker. */
+.sa-theme .sa-list-toolbar {
+  min-width: 0;
+  border-color: var(--bc-color-border-strong);
+  background: var(--bc-color-bg-surface);
+  border-radius: var(--radius-lg);
+}
+
+.sa-theme .management-toolbar:has(.sa-list-toolbar) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sa-theme .sa-list-help,
+.sa-theme .sa-list-scope-note {
+  margin-block: 0.5rem 0.75rem;
+  color: var(--bc-color-text-secondary);
+  font-size: var(--text-caption);
+  line-height: 1.6;
+}
+
+.sa-theme .sa-list-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sa-theme .sa-list-field-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  color: var(--bc-color-text-secondary);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.sa-theme .sa-list-filter-controls {
+  align-items: flex-end;
+}
+
+.sa-theme .sa-list-metrics > div {
+  min-width: 0;
+  border-color: var(--bc-color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+
+.sa-theme .sa-list-metrics > div > p:first-child {
+  color: var(--bc-color-text-secondary);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.sa-theme .sa-list-metrics > div > :last-child {
+  color: var(--bc-color-text-secondary);
+  line-height: 1.5;
+}
+
+.sa-theme .sa-list-count {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-md);
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) div:has(> .sa-list-count) {
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.sa-theme .sa-list-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.sa-theme .sa-list-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--bc-color-action-primary) 20%, white);
+  border-radius: var(--radius-pill);
+  background: var(--bc-color-action-primary-subtle);
+  color: var(--bc-color-action-primary-hover);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sa-theme .sa-list-active-filters > button {
+  margin-inline-start: auto;
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) .overflow-x-auto {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) table {
+  min-width: 38rem;
+  border-collapse: collapse;
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) thead th {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--bc-color-border-strong);
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) :is(th, td):last-child {
+  text-align: end;
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) tbody td {
+  max-width: 26rem;
+  vertical-align: middle;
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) tbody td:first-child {
+  min-width: 13rem;
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) tbody tr:hover,
+.sa-theme .management-workspace:has(.sa-list-toolbar) tbody tr:focus-within {
+  background: var(--bc-color-action-primary-subtle);
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) td:last-child a {
+  min-height: 2.25rem;
+  white-space: nowrap;
+}
+
+.sa-theme .management-workspace:has(.sa-list-toolbar) nav[aria-label='Phân trang'] {
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  color: var(--bc-color-text-secondary);
+}
+
+@media (max-width: 40rem) {
+  .sa-theme .sa-list-filter-controls,
+  .sa-theme .sa-list-filter-controls > label {
+    width: 100%;
+  }
+
+  .sa-theme .sa-list-filter-controls > button {
+    flex: 1;
+  }
+
+  .sa-theme .management-workspace:has(.sa-list-toolbar) td:last-child a {
+    min-height: 2.75rem;
+  }
+}

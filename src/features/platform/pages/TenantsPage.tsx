@@ -83,11 +83,11 @@ export function TenantsPage() {
       }
       summary={
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="sa-list-metrics grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-secondary">Tổng số hiệp hội</p>
+              <p className="text-xs font-medium text-fg-secondary">Tổng theo trạng thái</p>
               <p className="mt-1 text-2xl font-bold text-fg">{tenants.data ? stats.total : '—'}</p>
-              <p className="mt-1 text-xs text-fg-muted">Theo bộ lọc trạng thái hiện tại</p>
+              <p className="mt-1 text-xs text-fg-muted">Hiệp hội · toàn bộ các trang theo bộ lọc</p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-emerald-600">Đang hoạt động</p>
@@ -113,6 +113,10 @@ export function TenantsPage() {
               <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
             </div>
           </div>
+          <p className="sa-list-scope-note">
+            Ba chỉ số trạng thái chỉ tính hiệp hội trong trang hiện tại, chưa áp dụng từ khóa tìm
+            kiếm.
+          </p>
         </>
       }
       dialogs={
@@ -129,11 +133,12 @@ export function TenantsPage() {
     >
       <Panel flush>
         {/* Filter Toolbar */}
-        <div className="flex flex-col gap-4 border-b border-border p-5">
+        <div className="sa-list-toolbar flex flex-col gap-4 border-b border-border p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-title font-semibold text-fg">Danh sách hiệp hội</h2>
-            <span className="text-caption text-fg-muted">
-              Chọn tên hiệp hội để xem thông tin chi tiết
+            <span className="sa-list-count" aria-live="polite">
+              Trang {page}: {tenants.data ? filteredItems.length : '—'} /{' '}
+              {tenants.data ? tenants.data.items.length : '—'} hiệp hội được hiển thị
             </span>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -199,6 +204,16 @@ export function TenantsPage() {
               )}
             </div>
           </div>
+          {(status || search) && (
+            <div className="sa-list-active-filters" aria-label="Bộ lọc đang áp dụng">
+              {search && <span className="sa-list-filter-chip">Trong trang: “{search}”</span>}
+              {status && (
+                <span className="sa-list-filter-chip">
+                  Trạng thái: {tenantStatus(status).label}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Content */}
@@ -248,6 +263,7 @@ export function TenantsPage() {
                         <Link
                           to={platformPaths.tenant(row.tenantId)}
                           className="font-semibold text-fg hover:text-primary hover:underline line-clamp-1"
+                          title={row.legalName}
                         >
                           {row.legalName}
                         </Link>
@@ -286,11 +302,12 @@ export function TenantsPage() {
                   ),
                 },
                 {
-                  header: '',
+                  header: 'Thao tác',
                   align: 'right',
                   cell: (row) => (
                     <Link
                       to={platformPaths.tenant(row.tenantId)}
+                      title={`Xem chi tiết hiệp hội ${row.legalName}`}
                       className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
                     >
                       <span>Chi tiết</span>
