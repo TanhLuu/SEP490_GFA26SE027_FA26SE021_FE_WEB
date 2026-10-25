@@ -76,12 +76,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Quản trị AI',
     icon: 'ai',
     category: 'Quản trị & thiết lập',
-    items: [
-      { to: '/admin/ai/providers', label: 'Nhà cung cấp và mô hình' },
-      { to: '/admin/ai/policy', label: 'Chính sách AI' },
-      { to: '/admin/insights/engagement', label: 'Gợi ý chăm sóc hội viên' },
-      { to: '/admin/ai/statistics', label: 'Thống kê sử dụng AI' },
-    ],
+    items: [{ to: '/admin/ai/providers', label: 'Quản trị AI' }],
   },
   {
     label: 'Báo cáo & nhật ký',

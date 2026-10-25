@@ -185,7 +185,7 @@ export interface ExportStatus {
   checksum: string | null;
 }
 
-/** `{ type: 'tenant', tenantId }` uses `/api/insights/tenants/{id}`; `admin` (audit and engagement settings) uses `/api/admin/insights`. */
+/** `{ type: 'tenant', tenantId }` uses `/api/insights/tenants/{id}`; `admin` (audit) uses `/api/admin/insights`. */
 export type InsightsScope = { type: 'tenant'; tenantId: string } | { type: 'admin' };
 
 export const INSIGHTS_PERMISSIONS = {
