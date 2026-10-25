@@ -152,7 +152,14 @@ describe('Critical admin governance workflows', () => {
       },
     });
     await user.click(await screen.findByRole('button', { name: 'Kích hoạt lại' }));
-    expect(screen.getByText(/Thao tác áp dụng cho target@example.com/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Thao tác áp dụng cho Tài khoản đích \(target@example\.com\)/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Các phiên làm việc hiện tại của tài khoản sẽ bị thu hồi khi đổi trạng thái/,
+      ),
+    ).toBeInTheDocument();
     await user.type(screen.getByLabelText(/Lý do/), 'Đã xác minh chủ tài khoản');
     await user.click(confirmationButton('Kích hoạt lại'));
     expect(await screen.findByRole('button', { name: 'Tạm ngưng' })).toBeInTheDocument();
