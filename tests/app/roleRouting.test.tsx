@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { insightsApi } from '@/features/insights/api/insightsApi';
 import type { AccessContext } from '@/core/auth';
 import { persistedSession, renderApp } from '@tests/helpers/renderApp';
 import { installIamServer, signedInHandlers } from '@tests/mocks/iamServer';
@@ -24,6 +25,41 @@ function signedIn(path: string, accessContext?: AccessContext) {
 }
 
 describe('Role-based application routing', () => {
+  it('keeps member support out of Super Admin navigation while retaining AI management', async () => {
+    signedIn('/admin', {
+      status: 'resolved',
+      role: 'SUPER_ADMIN',
+      scopeType: 'PLATFORM',
+      scopeId: null,
+    });
+    await screen.findByRole('heading', { name: 'Tổng quan nền tảng' });
+    expect(screen.queryByRole('link', { name: 'Gợi ý chăm sóc hội viên' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Quản trị AI' })).toHaveAttribute(
+      'href',
+      '/admin/ai/providers',
+    );
+  });
+
+  it.each([
+    ['/admin/insights/engagement', 'Không tìm thấy trang'],
+    ['/association/insights/engagement', 'Bạn không có quyền truy cập trang này.'],
+  ])(
+    'blocks member support at %s for Super Admin without loading member data',
+    async (path, title) => {
+      const load = vi.spyOn(insightsApi, 'engagement');
+      const queue = vi.spyOn(insightsApi, 'queueNarrative');
+      signedIn(path, {
+        status: 'resolved',
+        role: 'SUPER_ADMIN',
+        scopeType: 'PLATFORM',
+        scopeId: null,
+      });
+      expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+      expect(load).not.toHaveBeenCalled();
+      expect(queue).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([
     ['SUPER_ADMIN', 'PLATFORM', null, '/admin', 'Tổng quan nền tảng'],
     ['ASSOCIATION_ADMIN', 'TENANT', TEST_SCOPE_ID, '/association', 'Không gian hiệp hội'],

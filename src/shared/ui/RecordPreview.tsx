@@ -14,7 +14,7 @@ export function RecordPreviewLayout({
     <div className={preview ? 'grid items-start gap-5 xl:grid-cols-3' : 'min-w-0'}>
       <div className={preview ? 'min-w-0 xl:col-span-2' : 'min-w-0'}>{children}</div>
       {preview ? (
-        <div className="min-w-0 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto">
+        <div className="min-w-0 xl:sticky xl:top-2 xl:max-h-[calc(100dvh-5rem)] xl:overflow-y-auto">
           {preview}
         </div>
       ) : null}
@@ -56,12 +56,12 @@ export function RecordPreview({
       className="rounded-xl border border-border bg-surface shadow-card"
     >
       <header className="sticky top-0 z-10 flex items-start justify-between gap-3 rounded-t-xl border-b border-border bg-surface p-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 id={titleId} className="text-title font-semibold text-fg">
             {title}
           </h2>
           {subtitle ? (
-            <p className="mt-1 break-words text-caption text-fg-muted">{subtitle}</p>
+            <p className="mt-1 break-words text-sm font-medium text-fg-secondary">{subtitle}</p>
           ) : null}
         </div>
         <Button ref={close} variant="ghost" aria-label="Đóng hồ sơ chi tiết" onClick={onClose}>

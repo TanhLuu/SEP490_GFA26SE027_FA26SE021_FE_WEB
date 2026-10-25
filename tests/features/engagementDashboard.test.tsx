@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { expect, it, vi } from 'vitest';
 import { EngagementPage } from '@/features/insights/pages/EngagementPage';
-import { AdminEngagementPage } from '@/features/insights/pages/AdminEngagementPage';
 import { insightsApi } from '@/features/insights/api/insightsApi';
 import type {
   EngagementDashboardPage,
@@ -181,17 +180,4 @@ it('uses only the AI analysis action and refreshes the entire model result toget
   );
   await waitFor(() => expect(load.mock.calls.length).toBeGreaterThan(1));
   expect(screen.queryByRole('button', { name: 'Tính lại' })).not.toBeInTheDocument();
-});
-it('SA sees AI management instead of editable score weights', () => {
-  render(
-    <MemoryRouter>
-      <AdminEngagementPage />
-    </MemoryRouter>,
-  );
-  expect(screen.getByRole('link', { name: 'Mở quản lý AI' })).toHaveAttribute(
-    'href',
-    '/admin/ai/providers',
-  );
-  expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Lưu/ })).not.toBeInTheDocument();
 });

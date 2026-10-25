@@ -2,8 +2,10 @@ import { withFormSections } from '@/shared/ui/formSections';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useEffect, useState } from 'react';
 
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ConnectionCheck } from '../components/ConnectionCheck';
+import { UsagePolicyPanel } from '../components/UsagePolicyPanel';
+import { AiStatisticsContent } from '../components/AiStatisticsContent';
 import {
   Button,
   Alert,
@@ -13,6 +15,7 @@ import {
   ConfirmDialog,
   FormDialog,
   DetailList,
+  Icon,
 } from '@/shared/ui';
 import { DataForm, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
@@ -210,7 +213,7 @@ async function loadAiCatalog(signal: AbortSignal) {
 type Deletion = { kind: 'providers' | 'models'; code: string; name: string; providerCode: string };
 
 export function AiProvidersPage() {
-  return <AiProviderWorkspace />;
+  return <AiProviderWorkspace initialTab="providers" />;
 }
 
 export function AiProviderDetailPage() {
@@ -218,9 +221,25 @@ export function AiProviderDetailPage() {
   return <AiProviderWorkspace key={providerCode} providerCode={providerCode} />;
 }
 
-function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
+export function AiProviderWorkspace({
+  providerCode,
+  initialTab,
+}: {
+  providerCode?: string;
+  initialTab?: 'providers' | 'policy' | 'statistics';
+}) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [params] = useSearchParams();
+
   const isDetail = providerCode !== undefined;
+  const activeTab: 'providers' | 'policy' | 'statistics' = initialTab ?? (
+    location.pathname.endsWith('/policy')
+      ? 'policy'
+      : location.pathname.endsWith('/statistics')
+        ? 'statistics'
+        : (params.get('tab') as 'providers' | 'policy' | 'statistics') || 'providers'
+  );
   const resource = useManagedResource(loadAiCatalog);
   const [editingProvider, setEditingProvider] = useState<{ value: AiProvider | null } | null>(null);
   const [editingModel, setEditingModel] = useState<{ value: AiModel | null } | null>(null);
@@ -252,45 +271,100 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
 
   return (
     <ManagementWorkspace
-      category="Kết nối & mô hình AI"
+      category="Quản trị AI"
       icon="ai"
       header={
-        <>
-          <PageHeader
-            title={
-              isDetail
-                ? (selected?.displayName ?? 'Chi tiết nhà cung cấp')
-                : 'Nhà cung cấp và mô hình AI'
-            }
-            description={
-              isDetail
-                ? 'Thông tin kết nối và các mô hình của nhà cung cấp.'
-                : 'Quản lý nhà cung cấp và mô hình AI của hệ thống.'
-            }
-            actions={
-              isDetail ? (
-                <Link
-                  to="/admin/ai/providers"
-                  className="text-body font-medium text-primary hover:underline"
-                >
-                  Quay lại danh sách nhà cung cấp
-                </Link>
-              ) : (
-                <Button
-                  disabled={!resource.writable}
-                  onClick={() => setEditingProvider({ value: null })}
-                >
-                  Thêm nhà cung cấp
-                </Button>
-              )
-            }
-          />
-        </>
+        <PageHeader
+          title={
+            isDetail
+              ? (selected?.displayName ?? 'Chi tiết nhà cung cấp')
+              : activeTab === 'policy'
+                ? 'Chính sách AI'
+                : activeTab === 'statistics'
+                  ? 'Thống kê sử dụng AI'
+                  : 'Nhà cung cấp và mô hình AI'
+          }
+          description={
+            isDetail
+              ? 'Thông tin kết nối và các mô hình của nhà cung cấp.'
+              : activeTab === 'policy'
+                ? 'Cách trả lời, độ dài câu trả lời, trí nhớ hội thoại, dùng lại câu trả lời và chuyển mô hình khi lỗi.'
+                : activeTab === 'statistics'
+                  ? 'Theo dõi yêu cầu thành công, lỗi và lượt sử dụng theo hiệp hội.'
+                  : 'Quản lý nhà cung cấp và mô hình AI của hệ thống.'
+          }
+          actions={
+            isDetail ? (
+              <Link
+                to="/admin/ai/providers"
+                className="text-body font-medium text-primary hover:underline"
+              >
+                Quay lại danh sách nhà cung cấp
+              </Link>
+            ) : activeTab === 'providers' ? (
+              <Button
+                disabled={!resource.writable}
+                onClick={() => setEditingProvider({ value: null })}
+              >
+                Thêm nhà cung cấp
+              </Button>
+            ) : null
+          }
+        />
       }
+      toolbar={
+        !isDetail ? (
+          <div className="flex border-b border-border gap-2" role="tablist">
+            <Link
+              id="ai-tab-providers"
+              to="/admin/ai/providers"
+              role="tab"
+              aria-selected={activeTab === 'providers'}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                activeTab === 'providers'
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="ai" className="h-4 w-4" />
+              <span>Nhà cung cấp và mô hình</span>
+            </Link>
+            <Link
+              id="ai-tab-policy"
+              to="/admin/ai/policy"
+              role="tab"
+              aria-selected={activeTab === 'policy'}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                activeTab === 'policy'
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="shield" className="h-4 w-4" />
+              <span>Chính sách AI</span>
+            </Link>
+            <Link
+              id="ai-tab-statistics"
+              to="/admin/ai/statistics"
+              role="tab"
+              aria-selected={activeTab === 'statistics'}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                activeTab === 'statistics'
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="compass" className="h-4 w-4" />
+              <span>Thống kê sử dụng</span>
+            </Link>
+          </div>
+        ) : null
+      }
+      toolbarLabel="Phân hệ Quản trị AI"
       feedback={
-        <>
+        !isDetail && activeTab !== 'providers' ? null : (
           <ResourceStatus {...resource} errorMessage={aiError} />
-        </>
+        )
       }
       dialogs={
         <>
@@ -349,79 +423,85 @@ function AiProviderWorkspace({ providerCode }: { providerCode?: string }) {
         </>
       }
     >
-      {resource.status === 'success' ? (
-        <>
-          {!isDetail ? (
-            <Panel title="Danh sách nhà cung cấp" flush>
-              {providers.length === 0 ? (
-                <EmptyBlock
-                  title="Chưa có nhà cung cấp AI"
-                  description="Thêm nhà cung cấp trước khi tạo mô hình."
-                />
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-body">
-                    <thead>
-                      <tr className="border-b border-border bg-subtle text-caption text-fg-muted">
-                        <th className="p-4">Nhà cung cấp</th>
-                        <th className="p-4">Địa chỉ API</th>
-                        <th className="p-4">Trạng thái</th>
-                        <th className="p-4">Mô hình</th>
-                        <th className="p-4">Thao tác</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {providers.map((provider) => (
-                        <tr key={provider.id}>
-                          <td className="p-4">
-                            <Link
-                              to={`/admin/ai/providers/${encodeURIComponent(provider.code)}`}
-                              className="text-left font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      {!isDetail ? (
+        activeTab === 'policy' ? (
+          <UsagePolicyPanel />
+        ) : activeTab === 'statistics' ? (
+          <AiStatisticsContent />
+        ) : resource.status === 'success' ? (
+          <Panel title="Danh sách nhà cung cấp" flush>
+            {providers.length === 0 ? (
+              <EmptyBlock
+                title="Chưa có nhà cung cấp AI"
+                description="Thêm nhà cung cấp trước khi tạo mô hình."
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-body">
+                  <thead>
+                    <tr className="border-b border-border bg-subtle text-caption text-fg-muted">
+                      <th className="p-4">Nhà cung cấp</th>
+                      <th className="p-4">Địa chỉ API</th>
+                      <th className="p-4">Trạng thái</th>
+                      <th className="p-4">Mô hình</th>
+                      <th className="p-4">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {providers.map((provider) => (
+                      <tr key={provider.id}>
+                        <td className="p-4">
+                          <Link
+                            to={`/admin/ai/providers/${encodeURIComponent(provider.code)}`}
+                            className="text-left font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          >
+                            {provider.displayName}
+                          </Link>
+                          <div className="text-caption text-fg-muted">{provider.code}</div>
+                        </td>
+                        <td className="p-4 break-all">{provider.baseUrl}</td>
+                        <td className="p-4">{provider.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
+                        <td className="p-4">
+                          {models.filter((model) => model.providerId === provider.id).length}
+                        </td>
+                        <td className="p-4">
+                          <div className="flex flex-wrap gap-2">
+                            <ConnectionCheck kind="providers" code={provider.code} />
+                            <Button
+                              variant="outline"
+                              disabled={!resource.writable}
+                              onClick={() => setEditingProvider({ value: provider })}
                             >
-                              {provider.displayName}
-                            </Link>
-                            <div className="text-caption text-fg-muted">{provider.code}</div>
-                          </td>
-                          <td className="p-4 break-all">{provider.baseUrl}</td>
-                          <td className="p-4">{provider.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
-                          <td className="p-4">
-                            {models.filter((model) => model.providerId === provider.id).length}
-                          </td>
-                          <td className="p-4">
-                            <div className="flex flex-wrap gap-2">
-                              <ConnectionCheck kind="providers" code={provider.code} />
-                              <Button
-                                variant="outline"
-                                disabled={!resource.writable}
-                                onClick={() => setEditingProvider({ value: provider })}
-                              >
-                                Sửa nhà cung cấp
-                              </Button>
-                              <Button
-                                variant="danger"
-                                disabled={!resource.writable}
-                                aria-label={`Xóa nhà cung cấp ${provider.displayName}`}
-                                onClick={() =>
-                                  setDeletion({
-                                    kind: 'providers',
-                                    code: provider.code,
-                                    name: provider.displayName,
-                                    providerCode: provider.code,
-                                  })
-                                }
-                              >
-                                Xóa
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </Panel>
-          ) : selected ? (
+                              Sửa nhà cung cấp
+                            </Button>
+                            <Button
+                              variant="danger"
+                              disabled={!resource.writable}
+                              aria-label={`Xóa nhà cung cấp ${provider.displayName}`}
+                              onClick={() =>
+                                setDeletion({
+                                  kind: 'providers',
+                                  code: provider.code,
+                                  name: provider.displayName,
+                                  providerCode: provider.code,
+                                })
+                              }
+                            >
+                              Xóa
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        ) : null
+      ) : resource.status === 'success' ? (
+        <>
+          {selected ? (
             <Panel
               title="Thông tin nhà cung cấp"
               actions={

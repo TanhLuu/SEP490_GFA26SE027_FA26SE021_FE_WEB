@@ -1,86 +1,16 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { Link, useParams } from 'react-router';
-import { platformApi } from '@/features/platform/api/platformApi';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Button, DataTable, LoadingBlock, PageHeader, Pagination, Panel } from '@/shared/ui';
+import { Button, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { aiApi, aiError } from '../model/contracts';
+import { AiProviderWorkspace } from './AiMetadataPages';
 
 const number = (n: number | null) => (n === null ? 'Chưa có số liệu' : n.toLocaleString('vi-VN'));
 
 export function AiStatisticsPage() {
-  const [page, setPage] = useState(1);
-  const loader = useCallback(
-    (signal: AbortSignal) => platformApi.adminTenants({ page, pageSize: 20 }, signal),
-    [page],
-  );
-  const tenants = useAsyncResource(loader);
-  const stats = useAsyncResource(aiApi.statistics);
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Thống kê sử dụng AI"
-        description="Theo dõi yêu cầu thành công, lỗi và lượt sử dụng theo hiệp hội."
-        actions={
-          <Button
-            variant="outline"
-            onClick={() => {
-              tenants.reload();
-              stats.reload();
-            }}
-          >
-            Tải lại
-          </Button>
-        }
-      />
-      <ResourceStatus {...stats} errorMessage={aiError} />
-      {stats.data ? (
-        <Panel title="Sử dụng mô hình">
-          <DataTable
-            caption="Yêu cầu theo mô hình"
-            rows={stats.data.models}
-            rowKey={(r) => `${r.providerCode}/${r.modelCode}`}
-            columns={[
-              { header: 'Mô hình', cell: (r) => `${r.providerCode} / ${r.modelCode}` },
-              { header: 'Yêu cầu', cell: (r) => number(r.requests) },
-              { header: 'Thành công', cell: (r) => number(r.succeeded) },
-              { header: 'Lỗi', cell: (r) => number(r.failed) },
-            ]}
-          />
-        </Panel>
-      ) : null}
-      <ResourceStatus {...tenants} errorMessage={aiError} />
-      {tenants.data ? (
-        <Panel title="Hiệp hội">
-          <DataTable
-            caption="Sử dụng theo hiệp hội"
-            rows={tenants.data.items}
-            rowKey={(r) => r.tenantId}
-            columns={[
-              {
-                header: 'Hiệp hội',
-                cell: (r) => (
-                  <Link
-                    className="text-primary underline"
-                    to={`/admin/ai/statistics/${r.tenantId}`}
-                  >
-                    {r.legalName}
-                  </Link>
-                ),
-              },
-            ]}
-          />
-          <Pagination
-            page={page}
-            totalPages={Math.ceil(tenants.data.totalCount / 20)}
-            totalCount={tenants.data.totalCount}
-            onPageChange={setPage}
-          />
-        </Panel>
-      ) : null}
-    </div>
-  );
+  return <AiProviderWorkspace initialTab="statistics" />;
 }
 
 export function AiTenantStatisticsPage() {

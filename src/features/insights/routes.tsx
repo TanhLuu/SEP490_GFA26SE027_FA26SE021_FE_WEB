@@ -47,10 +47,4 @@ const admin = () => import('./pages/AdminInsightsPages');
 export const insightsAdminRoutes: RouteObject[] = [
   { path: 'insights', element: <Navigate to="/admin" replace /> },
   { path: 'insights/audit', lazy: async () => ({ Component: (await admin()).AdminAuditPage }) },
-  {
-    path: 'insights/engagement',
-    lazy: async () => ({
-      Component: (await import('./pages/AdminEngagementPage')).AdminEngagementPage,
-    }),
-  },
 ];

@@ -50,11 +50,6 @@ const WORKSPACES: WorkspaceGroup[] = [
         title: 'Kênh thanh toán',
         description: 'Thiết lập tài khoản nhận tiền.',
       },
-      {
-        to: '/admin/finance/transactions',
-        title: 'Nhật ký giao dịch',
-        description: 'Tra cứu giao dịch của toàn hệ thống.',
-      },
     ],
   },
   {

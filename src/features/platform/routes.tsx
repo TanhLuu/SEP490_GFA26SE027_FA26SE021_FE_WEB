@@ -18,13 +18,10 @@ export const platformAdminRoutes: RouteObject[] = [
   },
   {
     path: 'finance/transactions',
-    lazy: async () => {
-      const { PaymentAdministrationPage } =
-        await import('@/features/payment/pages/PaymentAdministrationPages');
-      return { Component: () => <PaymentAdministrationPage /> };
-    },
+    element: <Navigate to="/admin/finance/invoices" replace />,
   },
   { index: true, element: <AdminHomePage /> },
+  { path: 'ai', element: <Navigate to="/admin/ai/providers" replace /> },
   { path: 'ai/providers', element: <AiProvidersPage /> },
   { path: 'ai/providers/:providerCode', element: <AiProviderDetailPage /> },
   { path: 'ai/models', element: <Navigate to="/admin/ai/providers" replace /> },

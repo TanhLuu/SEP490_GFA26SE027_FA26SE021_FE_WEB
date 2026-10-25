@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { registerAuthBridge } from '@/core/api';
 import { AssociationMembersPage } from '@/features/membership/pages/AssociationMembersPage';
-import { AdminCompaniesPage } from '@/features/company/pages/AdminCompaniesPage';
+import {
+  AdminCompaniesPage,
+  AdminCompanyDetailPage,
+} from '@/features/company/pages/AdminCompaniesPage';
 import { installIamServer } from '../mocks/iamServer';
 const tenant = '22222222-2222-4222-8222-222222222222';
 const member = '33333333-3333-4333-8333-333333333333';
@@ -166,7 +169,15 @@ function open(association = false, tab = '') {
     <MemoryRouter
       initialEntries={[association ? `/association/memberships${tab}` : `/admin/companies${tab}`]}
     >
-      {association ? <AssociationMembersPage /> : <AdminCompaniesPage />}
+      {association ? (
+        <AssociationMembersPage />
+      ) : (
+        <Routes>
+          <Route path="/admin/companies" element={<AdminCompaniesPage />} />
+          <Route path="/admin/companies/:companyId" element={<AdminCompanyDetailPage />} />
+          <Route path="/admin/companies/registrations/:id" element={<AdminCompanyDetailPage />} />
+        </Routes>
+      )}
     </MemoryRouter>,
   );
 }
@@ -212,37 +223,39 @@ it('AA application preview uses the authorized approved-document route and clear
   fireEvent.click(screen.getByRole('tab', { name: /^Hội viên/ }));
   expect(screen.queryByRole('region', { name: 'Hồ sơ gia nhập' })).not.toBeInTheDocument();
 });
-it('SA sees the private company profile and documents beside its directory without using public endpoints', async () => {
+it('SA opens the private company detail and its registration documents without using public endpoints', async () => {
   open();
-  fireEvent.click(await screen.findByRole('button', { name: 'Doanh nghiệp A' }));
-  const panel = await screen.findByRole('region', { name: 'Hồ sơ doanh nghiệp' });
-  expect(await within(panel).findByText('0123456789')).toBeInTheDocument();
-  expect(await within(panel).findByText('Giấy đăng ký.pdf')).toBeInTheDocument();
-  expect(within(panel).getByRole('link', { name: 'Quản lý doanh nghiệp' })).toHaveAttribute(
-    'href',
-    `/admin/companies/${company}`,
-  );
-  expect(screen.getByRole('table')).toBeInTheDocument();
+  const link = await screen.findByRole('link', { name: 'Doanh nghiệp A' });
+  expect(link).toHaveAttribute('href', `/admin/companies/${company}`);
+  expect(server.callsTo(`GET ${admin}/companies/${company}`)).toHaveLength(0);
+  fireEvent.click(link);
+  expect(
+    await screen.findByRole('heading', { name: 'Doanh nghiệp A', level: 1 }),
+  ).toBeInTheDocument();
+  expect((await screen.findAllByText('0123456789')).length).toBeGreaterThan(0);
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Hiệp hội tham gia & Đăng ký' }));
+  expect(await screen.findByText('Giấy đăng ký.pdf')).toBeInTheDocument();
   expect(server.callsTo(`GET ${admin}/companies/${company}`)).toHaveLength(1);
   expect(server.requests.filter((r) => r.path.includes('/public-profile'))).toHaveLength(0);
+  fireEvent.click(screen.getByRole('link', { name: 'Danh sách doanh nghiệp' }));
+  expect(await screen.findByRole('table')).toBeInTheDocument();
 });
-it('SA registration preview keeps the pending queue and clears earlier private data on a denied selection', async () => {
+it('SA returns to the registration queue and does not retain private data when the next detail is denied', async () => {
   open(false, '?tab=registrations');
-  fireEvent.click(await screen.findByRole('button', { name: 'Doanh nghiệp A' }));
-  let panel = await screen.findByRole('region', { name: 'Hồ sơ đăng ký' });
-  await within(panel).findByText('0123456789');
-  expect(within(panel).getByRole('link', { name: 'Xem xét hồ sơ' })).toHaveAttribute(
-    'href',
-    `/admin/companies/registrations/${registration}`,
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Doanh nghiệp B' }));
-  panel = await screen.findByRole('region', { name: 'Hồ sơ đăng ký' });
+  const first = await screen.findByRole('link', { name: 'Doanh nghiệp A' });
+  expect(first).toHaveAttribute('href', `/admin/companies/registrations/${registration}`);
+  fireEvent.click(first);
+  await screen.findAllByText('0123456789');
+  fireEvent.click(screen.getByRole('link', { name: 'Hồ sơ đăng ký' }));
+  expect(await screen.findByRole('table')).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('link', { name: 'Doanh nghiệp B' }));
   await waitFor(() =>
     expect(server.callsTo(`GET ${admin}/business-registrations/${second}`)).toHaveLength(1),
   );
-  expect(within(panel).queryByText('0123456789')).not.toBeInTheDocument();
-  expect(within(panel).queryByRole('link', { name: 'Xem xét hồ sơ' })).not.toBeInTheDocument();
-  expect(screen.getByRole('table')).toBeInTheDocument();
+  expect(screen.queryByText('0123456789')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Doanh nghiệp A' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Giấy đăng ký.pdf')).not.toBeInTheDocument();
 });
 
 it('AA sends an invitation without a proposed package and never fetches package options', async () => {
