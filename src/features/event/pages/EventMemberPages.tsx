@@ -124,14 +124,7 @@ export function EventParticipationPage() {
         {(data) => (
           <>
             <PageHeader
-              actions={
-                <ReportSupportProblem
-                  area="business"
-                  category="ASSOCIATION_EVENT"
-                  relatedId={eventId}
-                  tenantId={tenantId}
-                />
-              }
+              actions={<ReportSupportProblem area="business" tenantId={tenantId} />}
               title={data.title}
               meta={<StatusBadge {...eventStatus(data.status)} />}
               breadcrumbs={[

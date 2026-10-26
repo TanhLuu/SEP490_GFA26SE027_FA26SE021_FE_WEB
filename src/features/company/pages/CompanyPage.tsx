@@ -58,7 +58,7 @@ export function CompanyPage() {
       {!companyId ? (
         <Alert>Quyền chủ doanh nghiệp chưa được xác nhận.</Alert>
       ) : (
-        <ReportSupportProblem area="business" category="COMPANY_PROFILE" />
+        <ReportSupportProblem area="business" />
       )}
       {company ? (
         <>

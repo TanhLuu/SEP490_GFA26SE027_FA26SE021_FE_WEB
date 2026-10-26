@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { apiRequest, apiDownload } from '@/core/api';
+import { apiRequest } from '@/core/api';
 import { normalizeError, getErrorMessage } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -7,13 +7,18 @@ import {
   Button,
   Panel,
   TextAreaField,
-  SelectField,
   ErrorBlock,
   LoadingBlock,
   Pagination,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { SupportRequest } from '../model/contracts';
+import { SupportImageAttachment } from './SupportImageAttachment';
+import {
+  SUPPORT_FILE_ACCEPT,
+  supportFileContentType,
+  supportFileError,
+} from '../model/supportFiles';
 
 interface Attachment {
   attachmentId: string;
@@ -61,9 +66,8 @@ export function SupportConversation({
         ? `companies/${encodeURIComponent(companyId)}`
         : 'admin';
   const base = `/platform-tenant/api/${scope}/${inboxTenantId ? 'support-inbox' : 'support-requests'}/${encodeURIComponent(data.supportRequestId)}`;
-  // The requester side (association or business) confirms or reopens; the platform side answers and resolves.
+  // Requesters reopen; receivers answer and resolve in their own workspace.
   const requester = !inboxTenantId && Boolean(tenantId || companyId);
-  const requesterName = companyId || data.requesterCompanyId ? 'Doanh nghiệp' : 'Hiệp hội';
   const [page, setPage] = useState(1);
   const loader = useCallback(
     (signal: AbortSignal) =>
@@ -76,7 +80,6 @@ export function SupportConversation({
   );
   const messages = useAsyncResource(loader);
   const [body, setBody] = useState('');
-  const [action, setAction] = useState('messages');
   const [files, setFiles] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
@@ -84,20 +87,12 @@ export function SupportConversation({
   const requestKey = useRef({ id: crypto.randomUUID(), fingerprint: '' });
   const [uncertain, setUncertain] = useState(false);
   const pendingAction = useRef<string | null>(null);
-  const terminal = ['CLOSED', 'CANCELLED'].includes(data.status);
-  const canCompose = canWrite && !terminal && !(data.status === 'RESOLVED' && !requester);
-  const selectedAction =
-    !requester && data.status !== 'IN_PROGRESS' && !uncertain ? 'messages' : action;
+  const canCompose = canWrite && (data.status !== 'RESOLVED' || requester);
 
   async function send(nextAction: string) {
     if (sending.current || !canWrite) return;
     if (uncertain && pendingAction.current) nextAction = pendingAction.current;
-    const content =
-      nextAction === 'start'
-        ? 'Hiệp hội đã tiếp nhận yêu cầu.'
-        : nextAction === 'confirm'
-          ? `${requesterName} xác nhận vấn đề đã được giải quyết.`
-          : body.trim();
+    const content = body.trim();
     if (!content) {
       setError('Vui lòng nhập nội dung phản hồi hoặc kết quả xử lý.');
       return;
@@ -117,9 +112,8 @@ export function SupportConversation({
         body: {
           clientRequestId: requestKey.current.id,
           version: data.version,
-          ...(nextAction === 'confirm'
-            ? {}
-            : { body: content, attachmentIds: files.map((x) => x.attachmentId) }),
+          body: content,
+          attachmentIds: files.map((x) => x.attachmentId),
         },
       });
       onChange(result);
@@ -128,7 +122,6 @@ export function SupportConversation({
       setUncertain(false);
       pendingAction.current = null;
       requestKey.current = { id: crypto.randomUUID(), fingerprint: '' };
-      setAction('messages');
       setPage(1);
       messages.reload();
     } catch (cause) {
@@ -151,12 +144,9 @@ export function SupportConversation({
       return;
     }
     const incoming = Array.from(selected);
-    if (
-      incoming.some(
-        (f) => f.size > 2097152 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type),
-      )
-    ) {
-      setError('Chọn ảnh PNG, JPEG hoặc WebP không quá 2 MB.');
+    const invalid = supportFileError(incoming);
+    if (invalid) {
+      setError(invalid);
       return;
     }
     sending.current = true;
@@ -165,7 +155,7 @@ export function SupportConversation({
     try {
       for (const file of incoming) {
         const form = new FormData();
-        form.append('file', file);
+        form.append('file', new File([file], file.name, { type: supportFileContentType(file) }));
         const result = await apiRequest<Attachment>(`${base}/attachments`, {
           method: 'POST',
           body: form,
@@ -181,40 +171,9 @@ export function SupportConversation({
       setBusy(false);
     }
   }
-  async function download(file: Attachment) {
-    try {
-      const value = await apiDownload(
-        `${base}/attachments/${encodeURIComponent(file.attachmentId)}/download`,
-        { authenticated: true },
-      );
-      const url = URL.createObjectURL(value.blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = value.fileName ?? file.fileName;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (cause) {
-      setError(getErrorMessage(normalizeError(cause)));
-    }
-  }
   return (
     <Panel title="Trao đổi và kết quả xử lý">
       {data.resolutionText ? <Alert tone="success">{data.resolutionText}</Alert> : null}
-      {data.status === 'RESOLVED' && data.autoCloseAt ? (
-        <Alert>
-          Vui lòng xác nhận hoặc báo còn vấn đề trước {formatDateTime(data.autoCloseAt)}. Hệ thống
-          tự đóng nếu không có phản hồi trong 7 ngày.
-        </Alert>
-      ) : null}
-      {data.status === 'CLOSED' ? (
-        <Alert>
-          {data.closureReason === 'NO_RESPONSE'
-            ? `Hệ thống tự đóng do không có phản hồi trong 7 ngày; đây không phải xác nhận hài lòng của ${requesterName.toLowerCase()}.`
-            : data.closureReason === 'AA_CONFIRMED' || data.closureReason === 'BUSINESS_CONFIRMED'
-              ? `${requesterName} đã xác nhận vấn đề được giải quyết.`
-              : 'Yêu cầu đã đóng theo luồng hỗ trợ trước đây.'}
-        </Alert>
-      ) : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <Button
         variant="outline"
@@ -226,33 +185,13 @@ export function SupportConversation({
       >
         Cập nhật trao đổi
       </Button>
-      {inboxTenantId && canWrite && data.status === 'OPEN' ? (
-        <Button disabled={busy} onClick={() => void send('start')}>
-          Tiếp nhận yêu cầu
-        </Button>
-      ) : null}
       {canCompose ? (
         <div className="mt-4 space-y-4">
-          {!requester && data.status === 'IN_PROGRESS' ? (
-            <SelectField
-              label="Nội dung gửi"
-              value={action}
-              onChange={(e) => setAction(e.target.value)}
-              disabled={busy || uncertain}
-              options={[
-                { value: 'messages', label: 'Phản hồi' },
-                { value: 'request-info', label: 'Yêu cầu bổ sung' },
-                { value: 'resolve', label: 'Thông báo đã giải quyết' },
-              ]}
-            />
-          ) : null}
           <TextAreaField
             label={
               requester && data.status === 'RESOLVED'
                 ? 'Vấn đề vẫn còn'
-                : selectedAction === 'resolve'
-                  ? 'Kết quả xử lý'
-                  : 'Nội dung phản hồi'
+                : 'Nội dung phản hồi hoặc kết quả xử lý'
             }
             value={body}
             maxLength={8000}
@@ -260,11 +199,11 @@ export function SupportConversation({
             disabled={busy || uncertain}
           />
           <label className="block text-body">
-            Ảnh đính kèm (tối đa 3 ảnh, 2 MB/ảnh)
+            Hình ảnh đính kèm (tối đa 3 ảnh, 2 MB/ảnh)
             <input
               className="mt-2 block"
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept={SUPPORT_FILE_ACCEPT}
               multiple
               disabled={busy || uncertain}
               onChange={(e) => {
@@ -297,24 +236,22 @@ export function SupportConversation({
             <Button
               loading={busy}
               onClick={() =>
-                void send(requester && data.status === 'RESOLVED' ? 'reopen' : selectedAction)
+                void send(requester && data.status === 'RESOLVED' ? 'reopen' : 'messages')
               }
             >
               {uncertain
                 ? 'Kiểm tra và gửi lại'
                 : requester && data.status === 'RESOLVED'
-                  ? 'Vẫn còn vấn đề'
-                  : selectedAction === 'resolve'
-                    ? 'Gửi kết quả và đánh dấu đã giải quyết'
-                    : 'Gửi phản hồi'}
+                  ? 'Vẫn cần hỗ trợ'
+                  : 'Gửi phản hồi'}
             </Button>
-            {requester && data.status === 'RESOLVED' ? (
+            {!requester && data.status === 'IN_PROGRESS' ? (
               <Button
                 variant="outline"
                 disabled={busy || uncertain}
-                onClick={() => void send('confirm')}
+                onClick={() => void send('resolve')}
               >
-                Đã giải quyết được
+                Đánh dấu đã giải quyết
               </Button>
             ) : null}
           </div>
@@ -341,13 +278,11 @@ export function SupportConversation({
                 </p>
                 <p className="mt-2 whitespace-pre-wrap break-words text-body">{message.body}</p>
                 {message.attachments.map((file) => (
-                  <Button
-                    key={file.attachmentId}
-                    variant="ghost"
-                    onClick={() => void download(file)}
-                  >
-                    Tải ảnh: {file.fileName}
-                  </Button>
+                  <SupportImageAttachment
+                    key={`${base}/${file.attachmentId}`}
+                    source={`${base}/attachments/${encodeURIComponent(file.attachmentId)}/download`}
+                    fileName={file.fileName}
+                  />
                 ))}
               </li>
             ))}

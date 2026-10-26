@@ -1,4 +1,5 @@
-import type { CreateSupportInput } from '../model/supportRouting';
+import type { CreateSupportInput } from '../model/support';
+import { supportFileContentType } from '../model/supportFiles';
 import { apiRequest, platformTenantPath, type ApiRequestOptions } from '@/core/api';
 import type {
   AdminPlan,
@@ -33,6 +34,33 @@ function call<T>(path: `/api/${string}`, options: Omit<ApiRequestOptions, 'authe
 }
 
 const id = encodeURIComponent;
+
+function submitSupportRequest(
+  path: `/api/${string}`,
+  input: CreateSupportInput,
+  signal?: AbortSignal,
+  files: readonly File[] = [],
+) {
+  if (files.length === 0)
+    return call<SupportRequest>(path, {
+      method: 'POST',
+      body: input,
+      signal,
+      replayOnUnauthorized: false,
+    });
+  const form = new FormData();
+  form.append('subject', input.subject);
+  form.append('description', input.description);
+  if (input.recipientTenantId) form.append('recipientTenantId', input.recipientTenantId);
+  for (const file of files)
+    form.append('files', new File([file], file.name, { type: supportFileContentType(file) }));
+  return call<SupportRequest>(`${path}/with-files`, {
+    method: 'POST',
+    body: form,
+    signal,
+    replayOnUnauthorized: false,
+  });
+}
 
 export interface PageQuery {
   page: number;
@@ -214,7 +242,7 @@ export const platformApi = {
   },
   // ---- SUPER_ADMIN: support review ----
   adminSupportRequests(
-    query: PageQuery & { category?: string; search?: string; status?: string; channel?: string },
+    query: PageQuery & { search?: string; status?: string; channel?: string },
     signal?: AbortSignal,
   ) {
     return call<PagedResponse<SupportRequestListItem>>('/api/admin/support-requests/page', {
@@ -225,13 +253,6 @@ export const platformApi = {
   adminSupportRequest(requestId: string, signal?: AbortSignal) {
     return call<SupportRequest>(`/api/admin/support-requests/${id(requestId)}`, { signal });
   },
-  supportTransition(requestId: string, action: 'start', signal?: AbortSignal) {
-    return call<SupportRequest>(`/api/admin/support-requests/${id(requestId)}/${action}`, {
-      method: 'POST',
-      signal,
-    });
-  },
-
   // ---- Tenant workspace (ASSOCIATION_ADMIN / permitted tenant operator) ----
   tenantProfile(tenantId: string, signal?: AbortSignal) {
     return call<TenantProfile>(`/api/tenants/${id(tenantId)}/profile`, { signal });
@@ -385,17 +406,17 @@ export const platformApi = {
       signal,
     });
   },
-  createSupportRequest(tenantId: string, body: CreateSupportInput, signal?: AbortSignal) {
-    return call<SupportRequest>(`/api/tenants/${id(tenantId)}/support-requests`, {
-      method: 'POST',
+  createSupportRequest(
+    tenantId: string,
+    body: CreateSupportInput,
+    signal?: AbortSignal,
+    files: readonly File[] = [],
+  ) {
+    return submitSupportRequest(
+      `/api/tenants/${id(tenantId)}/support-requests`,
       body,
       signal,
-    });
-  },
-  cancelSupportRequest(tenantId: string, requestId: string, signal?: AbortSignal) {
-    return call<SupportRequest>(
-      `/api/tenants/${id(tenantId)}/support-requests/${id(requestId)}/cancel`,
-      { method: 'POST', signal },
+      files,
     );
   },
   // ---- BUSINESS_OWNER: the company's own support channel to the platform ----
@@ -428,17 +449,17 @@ export const platformApi = {
       { signal },
     );
   },
-  createCompanySupportRequest(companyId: string, body: CreateSupportInput, signal?: AbortSignal) {
-    return call<SupportRequest>(`/api/companies/${id(companyId)}/support-requests`, {
-      method: 'POST',
+  createCompanySupportRequest(
+    companyId: string,
+    body: CreateSupportInput,
+    signal?: AbortSignal,
+    files: readonly File[] = [],
+  ) {
+    return submitSupportRequest(
+      `/api/companies/${id(companyId)}/support-requests`,
       body,
       signal,
-    });
-  },
-  cancelCompanySupportRequest(companyId: string, requestId: string, signal?: AbortSignal) {
-    return call<SupportRequest>(
-      `/api/companies/${id(companyId)}/support-requests/${id(requestId)}/cancel`,
-      { method: 'POST', signal },
+      files,
     );
   },
   associationColors(tenantId: string, signal?: AbortSignal) {

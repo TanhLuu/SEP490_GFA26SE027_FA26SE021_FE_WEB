@@ -370,7 +370,7 @@ export function TenantProfilePage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
-        actions={<ReportSupportProblem area="association" category="ASSOCIATION_PROFILE" />}
+        actions={<ReportSupportProblem area="association" />}
         title="Hồ sơ & trang giới thiệu"
         description="Thông tin đã xác minh, nhận diện thương hiệu và nội dung trang giới thiệu công khai của hiệp hội."
       />

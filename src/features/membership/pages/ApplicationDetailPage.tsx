@@ -41,12 +41,7 @@ export function ApplicationDetailPage({ association = false }: { association?: b
         <PageHeader
           actions={
             !association && app ? (
-              <ReportSupportProblem
-                area="business"
-                category="MEMBERSHIP_APPLICATION"
-                relatedId={id}
-                tenantId={text(app, 'tenantId')}
-              />
+              <ReportSupportProblem area="business" tenantId={text(app, 'tenantId')} />
             ) : undefined
           }
           title="Yêu cầu gia nhập hiệp hội"

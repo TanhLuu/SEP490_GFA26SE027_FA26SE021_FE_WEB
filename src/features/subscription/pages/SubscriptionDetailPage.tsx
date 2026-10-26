@@ -42,11 +42,7 @@ function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId
         ) : (
           <>
             <TermSummary term={term.data} />
-            <ReportSupportProblem
-              area="association"
-              category="PLATFORM_SUBSCRIPTION"
-              relatedId={subscriptionId}
-            />
+            <ReportSupportProblem area="association" />
             {term.data.billingInvoiceId &&
             accessContext.status === 'resolved' &&
             accessContext.role === 'ASSOCIATION_ADMIN' ? (

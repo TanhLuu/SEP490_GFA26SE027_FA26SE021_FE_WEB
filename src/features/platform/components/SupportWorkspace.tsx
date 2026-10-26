@@ -1,12 +1,9 @@
 import { SupportCreateForm } from './SupportCreateForm';
-import { SupportRelatedContext } from './SupportRelatedContext';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
-  Button,
-  ConfirmDialog,
   DataTable,
   DetailList,
   EmptyBlock,
@@ -22,8 +19,6 @@ import { platformApi } from '../api/platformApi';
 import type { SupportRequestListItem } from '../model/contracts';
 import { supportStatus } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
-import { useResourceAction } from '../model/useResourceAction';
-import { ActionFeedbackAlert } from './ActionFeedbackAlert';
 import { SupportConversation } from './SupportConversation';
 
 /** Who asks the platform: an association (AA channel) or a company (business owner channel). */
@@ -43,10 +38,6 @@ const api = {
       : owner.kind === 'tenant'
         ? platformApi.tenantSupportRequest(owner.id, requestId, signal)
         : platformApi.companySupportRequest(owner.id, requestId, signal),
-  cancel: (owner: SupportOwner, requestId: string, signal: AbortSignal) =>
-    owner.kind === 'tenant'
-      ? platformApi.cancelSupportRequest(owner.id, requestId, signal)
-      : platformApi.cancelCompanySupportRequest(owner.id, requestId, signal),
 };
 
 export function SupportRequestList({
@@ -95,9 +86,6 @@ export function SupportRequestList({
                       >
                         {row.subject}
                       </Link>
-                      <p className="text-caption text-fg-secondary">
-                        {row.categoryLabel ?? row.category}
-                      </p>
                       {owner.kind === 'company' ? (
                         <p className="text-caption text-fg-secondary">
                           Nơi nhận:{' '}
@@ -146,13 +134,11 @@ export function SupportRequestList({
 export function SupportRequestDetail({
   owner,
   requestId,
-  canCancel,
   canReply,
   listPath,
 }: {
   owner: SupportOwner;
   requestId: string;
-  canCancel: boolean;
   canReply: boolean;
   listPath: string;
 }) {
@@ -161,8 +147,6 @@ export function SupportRequestDetail({
     [owner, requestId],
   );
   const request = useAsyncResource(loader);
-  const action = useResourceAction(request.reload);
-  const [confirming, setConfirming] = useState(false);
 
   if (request.status === 'error' && !request.data) {
     return (
@@ -178,31 +162,13 @@ export function SupportRequestDetail({
   if (!request.data) return <LoadingBlock />;
   const data = request.data;
 
-  async function cancel() {
-    if (!canCancel) return;
-    await action.execute((signal) => api.cancel(owner, requestId, signal), {
-      success: 'Đã hủy yêu cầu.',
-      onSuccess: (value) => request.setData(() => value),
-      reloadOnSuccess: false,
-    });
-    setConfirming(false);
-  }
-
   return (
     <>
       <PageHeader
         title={data.subject}
         meta={<StatusBadge {...supportStatus(data.status)} />}
         breadcrumbs={[{ label: 'Hỗ trợ', to: listPath }, { label: data.subject }]}
-        actions={
-          canCancel && data.status === 'OPEN' ? (
-            <Button variant="outline" onClick={() => setConfirming(true)}>
-              Hủy yêu cầu
-            </Button>
-          ) : null
-        }
       />
-      <ActionFeedbackAlert feedback={action.feedback} />
       <Panel title="Nội dung">
         <DetailList
           items={[
@@ -220,7 +186,6 @@ export function SupportRequestDetail({
                 ? data.recipientName || 'Hiệp hội'
                 : 'BizConnect — Quản trị nền tảng',
             },
-            { label: 'Phân loại', value: data.categoryLabel ?? data.category },
             { label: 'Gửi lúc', value: formatDateTime(data.createdAt) },
             { label: 'Giải quyết lúc', value: formatDateTime(data.resolvedAt) },
             {
@@ -231,9 +196,6 @@ export function SupportRequestDetail({
           ]}
         />
       </Panel>
-      {owner.kind === 'inbox' ? (
-        <SupportRelatedContext requestId={requestId} inboxTenantId={owner.id} />
-      ) : null}
       <SupportConversation
         key={requestId}
         data={data}
@@ -248,16 +210,6 @@ export function SupportRequestDetail({
           }))
         }
         onRefresh={request.reload}
-      />
-      <ConfirmDialog
-        open={confirming}
-        title="Hủy yêu cầu hỗ trợ?"
-        description={`Yêu cầu “${data.subject}” sẽ bị hủy và không được xử lý tiếp.`}
-        confirmLabel="Hủy yêu cầu"
-        cancelLabel="Giữ lại"
-        busy={action.pending}
-        onCancel={() => setConfirming(false)}
-        onConfirm={() => void cancel()}
       />
     </>
   );

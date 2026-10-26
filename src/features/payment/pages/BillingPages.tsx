@@ -361,13 +361,7 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
   ];
   return (
     <div className="w-full max-w-6xl space-y-5">
-      {payer ? (
-        <ReportSupportProblem
-          area="association"
-          category="PLATFORM_SUBSCRIPTION_PAYMENT"
-          relatedId={id}
-        />
-      ) : null}
+      {payer ? <ReportSupportProblem area="association" /> : null}
       <PageHeader
         title="Chi tiết hóa đơn"
         breadcrumbs={[

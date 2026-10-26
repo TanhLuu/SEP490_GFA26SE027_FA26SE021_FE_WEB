@@ -1,5 +1,3 @@
-import { supportRoutingApi } from '../api/supportRoutingApi';
-import { SupportRelatedContext } from '../components/SupportRelatedContext';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -20,12 +18,10 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { platformApi } from '../api/platformApi';
-import { ActionFeedbackAlert } from '../components/ActionFeedbackAlert';
 import { SupportConversation } from '../components/SupportConversation';
 import type { SupportRequestListItem } from '../model/contracts';
 import { supportStatus } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
-import { useResourceAction } from '../model/useResourceAction';
 import { platformPaths } from '../platformPaths';
 
 const PAGE_SIZE = 20;
@@ -35,9 +31,7 @@ export function SupportQueuePage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
   const [channelFilter, setChannelFilter] = useState('');
-  const categories = useAsyncResource(supportRoutingApi.adminOptions);
 
   const loader = useCallback(
     (signal: AbortSignal) =>
@@ -47,12 +41,11 @@ export function SupportQueuePage() {
           pageSize: PAGE_SIZE,
           search: search || undefined,
           status: statusFilter || undefined,
-          category: categoryFilter || undefined,
           channel: channelFilter || undefined,
         },
         signal,
       ),
-    [page, search, statusFilter, categoryFilter, channelFilter],
+    [page, search, statusFilter, channelFilter],
   );
   const requests = useAsyncResource(loader);
 
@@ -60,9 +53,7 @@ export function SupportQueuePage() {
   const totalCount = requests.data?.totalCount ?? 0;
   const openCount = allItems.filter((i) => i.status === 'OPEN').length;
   const inProgressCount = allItems.filter((i) => i.status === 'IN_PROGRESS').length;
-  const resolvedCount = allItems.filter(
-    (i) => i.status === 'RESOLVED' || i.status === 'CLOSED',
-  ).length;
+  const resolvedCount = allItems.filter((i) => i.status === 'RESOLVED').length;
 
   const filteredItems = allItems;
 
@@ -90,7 +81,7 @@ export function SupportQueuePage() {
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">
-                Chờ tiếp nhận
+                Chờ xử lý
               </p>
               <p className="mt-2 text-2xl font-bold text-amber-600">
                 {!requests.data ? '—' : openCount}
@@ -134,7 +125,7 @@ export function SupportQueuePage() {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Tìm theo tiêu đề yêu cầu hoặc phân loại..."
+                  placeholder="Tìm theo tiêu đề yêu cầu..."
                 />
               </div>
 
@@ -148,30 +139,11 @@ export function SupportQueuePage() {
                   }}
                 >
                   <option value="">Tất cả trạng thái</option>
-                  <option value="OPEN">Chờ tiếp nhận (OPEN)</option>
-                  <option value="IN_PROGRESS">Đang xử lý (IN_PROGRESS)</option>
-                  <option value="RESOLVED">Đã giải quyết (RESOLVED)</option>
-                  <option value="CLOSED">Đã đóng (CLOSED)</option>
-                  <option value="WAITING_FOR_AA">Chờ người gửi phản hồi</option>
-                  <option value="CANCELLED">Đã hủy</option>
+                  <option value="OPEN">Chờ xử lý</option>
+                  <option value="IN_PROGRESS">Đang xử lý</option>
+                  <option value="RESOLVED">Đã giải quyết</option>
                 </select>
 
-                <select
-                  aria-label="Lọc loại vấn đề"
-                  value={categoryFilter}
-                  onChange={(event) => {
-                    setCategoryFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2"
-                >
-                  <option value="">Tất cả loại vấn đề</option>
-                  {(categories.data ?? []).map((item) => (
-                    <option key={item.code} value={item.code}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
                 <select
                   aria-label="Lọc luồng hỗ trợ"
                   value={channelFilter}
@@ -185,13 +157,12 @@ export function SupportQueuePage() {
                   <option value="AA_TO_SA">Hiệp hội → BizConnect</option>
                   <option value="BUSINESS_TO_SA">Doanh nghiệp → BizConnect</option>
                 </select>
-                {(search || statusFilter || categoryFilter || channelFilter) && (
+                {(search || statusFilter || channelFilter) && (
                   <Button
                     variant="ghost"
                     onClick={() => {
                       setSearch('');
                       setStatusFilter('');
-                      setCategoryFilter('');
                       setChannelFilter('');
                       setPage(1);
                     }}
@@ -248,9 +219,6 @@ export function SupportQueuePage() {
                       >
                         {row.subject}
                       </Link>
-                      <span className="inline-block mt-1 text-xs px-2 py-0.5 rounded bg-subtle text-fg-secondary font-medium">
-                        {row.categoryLabel ?? row.category}
-                      </span>
                     </div>
                   ),
                 },
@@ -338,7 +306,6 @@ export function SupportDetailPage() {
     [id],
   );
   const request = useAsyncResource(loader);
-  const action = useResourceAction(request.reload);
   const data = request.data;
   if (request.status === 'error' && !data)
     return <ErrorBlock error={request.error} onRetry={request.reload} />;
@@ -368,32 +335,8 @@ export function SupportDetailPage() {
           <PageHeader
             title={data.subject}
             meta={<StatusBadge {...supportStatus(data.status)} />}
-            description={`Phân loại: ${data.categoryLabel ?? data.category} · Gửi lúc: ${formatDateTime(data.createdAt)}`}
-            actions={
-              data.status === 'OPEN' ? (
-                <Button
-                  loading={action.pending}
-                  onClick={() =>
-                    void action.execute(
-                      (signal) => platformApi.supportTransition(id, 'start', signal),
-                      {
-                        success: 'Đã tiếp nhận yêu cầu.',
-                        onSuccess: (value) => request.setData(() => value),
-                        reloadOnSuccess: false,
-                      },
-                    )
-                  }
-                >
-                  Tiếp nhận
-                </Button>
-              ) : null
-            }
+            description={`Gửi lúc: ${formatDateTime(data.createdAt)}`}
           />
-        </>
-      }
-      feedback={
-        <>
-          <ActionFeedbackAlert feedback={action.feedback} />
         </>
       }
       aside={
@@ -401,7 +344,6 @@ export function SupportDetailPage() {
           <Panel title="Nội dung yêu cầu">
             <DetailList
               items={[
-                { label: 'Phân loại', value: data.categoryLabel ?? data.category },
                 {
                   label: data.tenantId ? 'Hiệp hội' : 'Doanh nghiệp',
                   value: <Requester tenantId={data.tenantId} companyId={data.requesterCompanyId} />,
@@ -418,7 +360,6 @@ export function SupportDetailPage() {
         </>
       }
     >
-      <SupportRelatedContext requestId={id} />
       <div className="sa-support-conversation">
         <SupportConversation
           key={id}

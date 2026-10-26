@@ -161,12 +161,7 @@ export function MemberDetailPage({ association = false }: { association?: boolea
             {!association ? (
               <>
                 <AssociationAvailabilityNotice tenantId={text(m, 'tenantId')} />
-                <ReportSupportProblem
-                  area="business"
-                  category="MEMBERSHIP_RENEWAL"
-                  relatedId={id}
-                  tenantId={text(m, 'tenantId')}
-                />
+                <ReportSupportProblem area="business" tenantId={text(m, 'tenantId')} />
               </>
             ) : null}
             <RecordPanel

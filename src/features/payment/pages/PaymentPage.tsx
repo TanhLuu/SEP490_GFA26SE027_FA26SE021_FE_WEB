@@ -75,14 +75,7 @@ export function PaymentPage() {
           </Button>
         }
       />
-      {member ? (
-        <ReportSupportProblem
-          area="business"
-          category={text(invoice, 'invoiceId') ? 'MEMBERSHIP_FEE_PAYMENT' : 'MEMBERSHIP_RENEWAL'}
-          relatedId={text(invoice, 'invoiceId') || id}
-          tenantId={text(member, 'tenantId')}
-        />
-      ) : null}
+      {member ? <ReportSupportProblem area="business" tenantId={text(member, 'tenantId')} /> : null}
       <ol aria-label="Các bước thanh toán" className="grid grid-cols-3 gap-3 text-caption">
         {['Chọn gói', 'Thanh toán', 'Kích hoạt'].map((label, index) => (
           <li

@@ -11,8 +11,7 @@ export type TenantStatus =
 export type TenantSubscriptionStatus =
   'PENDING_PAYMENT' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELLED' | 'EXPIRED';
 export type SubscriptionOperation = 'INITIAL' | 'RENEW' | 'CHANGE_PLAN';
-export type SupportRequestStatus =
-  'OPEN' | 'IN_PROGRESS' | 'WAITING_FOR_AA' | 'RESOLVED' | 'CLOSED' | 'CANCELLED';
+export type SupportRequestStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
 
 export interface PagedResponse<T> {
   items: T[];
@@ -377,17 +376,6 @@ export interface TenantUsage {
 
 // ---- Support ----
 
-export interface SupportAccessGrant {
-  grantId: string;
-  supportRequestId: string;
-  grantedToAccountId: string;
-  scopeCode: string;
-  reason: string;
-  grantedAt: string;
-  expiresAt: string;
-  revokedAt: string | null;
-}
-
 export interface SupportRequest {
   supportRequestId: string;
   /** Null for a business owner's request to the platform. */
@@ -396,24 +384,14 @@ export interface SupportRequest {
   recipientTenantId?: string | null;
   recipientName?: string | null;
   requesterAccountId: string;
-  category: string;
-  categoryLabel?: string;
   channel?: 'AA_TO_SA' | 'BUSINESS_TO_AA' | 'BUSINESS_TO_SA';
-  relatedObjectId?: string | null;
-  sourceScreen?: string | null;
-  occurredAt?: string | null;
   subject: string;
   description: string;
   status: SupportRequestStatus;
   createdAt: string;
   resolvedAt: string | null;
-  accessGrants: SupportAccessGrant[];
   version: number;
   resolutionText: string | null;
-  autoCloseAt: string | null;
-  reminderSentAt: string | null;
-  closedAt: string | null;
-  closureReason: 'AA_CONFIRMED' | 'BUSINESS_CONFIRMED' | 'NO_RESPONSE' | null;
 }
 
 export interface SupportRequestListItem {
@@ -422,16 +400,9 @@ export interface SupportRequestListItem {
   requesterCompanyId?: string | null;
   recipientTenantId?: string | null;
   recipientName?: string | null;
-  category: string;
-  categoryLabel?: string;
   channel?: 'AA_TO_SA' | 'BUSINESS_TO_AA' | 'BUSINESS_TO_SA';
-  relatedObjectId?: string | null;
-  sourceScreen?: string | null;
-  occurredAt?: string | null;
   subject: string;
   status: SupportRequestStatus;
   createdAt: string;
   resolvedAt: string | null;
 }
-
-/** Scope codes accepted by `POST …/access-grants` (SupportAccessScopes). */

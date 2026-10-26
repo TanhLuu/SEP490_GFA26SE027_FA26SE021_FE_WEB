@@ -1,19 +1,13 @@
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
-import { reportProblemHref } from '../model/supportRouting';
 
 export function ReportSupportProblem({
   area,
-  category,
-  relatedId,
   tenantId,
 }: {
   area: 'association' | 'business';
-  category: string;
-  relatedId?: string;
   tenantId?: string;
 }) {
-  const location = useLocation();
   const { accessContext } = useAuth();
   if (accessContext.status !== 'resolved') return null;
   if (
@@ -32,7 +26,7 @@ export function ReportSupportProblem({
   return (
     <Link
       className="text-primary underline"
-      to={reportProblemHref(area, category, relatedId, tenantId, location.pathname)}
+      to={`${area === 'business' ? '/business/support' : '/association/support'}${area === 'business' && tenantId ? `?associationId=${encodeURIComponent(tenantId)}` : ''}`}
     >
       Báo vấn đề
     </Link>
