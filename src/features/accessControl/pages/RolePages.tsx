@@ -37,6 +37,7 @@ import {
   type GovernanceRole,
 } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
+import '../styles/adminRoleDetail.css';
 
 const ROLE_STATUS: Record<string, { label: string; tone: StatusTone }> = {
   ACTIVE: { label: 'Đang sử dụng', tone: 'success' },
@@ -318,10 +319,23 @@ function RoleDetail({
         candidate.ownerScopeType === 'TENANT' &&
         candidate.ownerScopeId?.toLowerCase() === area.scope.id?.toLowerCase());
   const r = belongsToArea ? candidate : undefined;
+  const roleHeader = (
+    <PageHeader
+      title={r?.name ?? 'Chi tiết vai trò'}
+      description={
+        r
+          ? r.roleType === 'SYSTEM'
+            ? 'Vai trò cấp hệ thống được cấu hình sẵn.'
+            : 'Vai trò tùy chỉnh của hiệp hội.'
+          : 'Đang tải thông tin...'
+      }
+      meta={r ? roleStatus(r.status) : undefined}
+    />
+  );
 
   return (
     <ManagementWorkspace
-      category="Chi tiết vai trò"
+      category={area.actor === 'SUPER_ADMIN' ? '' : 'Chi tiết vai trò'}
       icon="shield"
       back={
         <>
@@ -333,27 +347,23 @@ function RoleDetail({
               <Icon name="arrowLeft" className="h-4 w-4" />
               <span>Danh sách vai trò</span>
             </Link>
-            <span>/</span>
-            <span className="text-fg font-medium truncate max-w-md">
-              {r?.name ?? 'Chi tiết vai trò'}
-            </span>
+            {area.actor !== 'SUPER_ADMIN' ? (
+              <>
+                <span>/</span>
+                <span className="text-fg font-medium truncate max-w-md">
+                  {r?.name ?? 'Chi tiết vai trò'}
+                </span>
+              </>
+            ) : null}
           </div>
         </>
       }
       header={
-        <>
-          <PageHeader
-            title={r?.name ?? 'Chi tiết vai trò'}
-            description={
-              r
-                ? r.roleType === 'SYSTEM'
-                  ? 'Vai trò cấp hệ thống được cấu hình sẵn.'
-                  : 'Vai trò tùy chỉnh của hiệp hội.'
-                : 'Đang tải thông tin...'
-            }
-            meta={r ? roleStatus(r.status) : undefined}
-          />
-        </>
+        area.actor === 'SUPER_ADMIN' ? (
+          <div className="sa-role-detail-heading">{roleHeader}</div>
+        ) : (
+          roleHeader
+        )
       }
       feedback={
         <>
@@ -377,6 +387,7 @@ function RoleDetail({
           <Panel title="Thông tin vai trò">
             <Facts
               values={{
+                ...(area.actor === 'SUPER_ADMIN' ? { 'Mã vai trò': r.code } : {}),
                 Loại: r.roleType === 'SYSTEM' ? 'Vai trò hệ thống' : 'Vai trò của hiệp hội',
                 ...(r.ownerScopeId
                   ? { 'Hiệp hội': <EntityName kind="tenant" id={r.ownerScopeId} /> }
@@ -386,7 +397,10 @@ function RoleDetail({
               }}
             />
           </Panel>
-          <PermissionTable permissions={resource.data?.permissions ?? []} />
+          <PermissionTable
+            permissions={resource.data?.permissions ?? []}
+            showMetadata={area.actor === 'SUPER_ADMIN'}
+          />
           {r.roleType === 'CUSTOM' && r.ownerScopeType === 'TENANT' ? (
             <RoleEditor
               key={`${r.roleId}.${r.version}`}
@@ -524,16 +538,32 @@ function RoleEditor({
     </div>
   );
 }
-function PermissionTable({ permissions }: { permissions: Permission[] }) {
+function PermissionTable({
+  permissions,
+  showMetadata = false,
+}: {
+  permissions: Permission[];
+  showMetadata?: boolean;
+}) {
   return (
     <Panel title={`Quyền hiện có (${permissions.length})`}>
+      {showMetadata ? (
+        <p className="sa-role-permission-note">
+          Danh sách quyền được cấp cho vai trò này. Quyền truy cập thực tế của tài khoản còn phụ
+          thuộc phạm vi và trạng thái do IAM kiểm tra.
+        </p>
+      ) : null}
       {permissions.length ? (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="sa-role-permissions grid gap-3 md:grid-cols-2">
           {permissions.map((p) => (
             <li key={p.code} className="rounded-md border border-border p-3">
               <p className="font-medium text-fg">{p.name}</p>
+              {showMetadata ? <code className="sa-role-permission-code">{p.code}</code> : null}
               {p.description ? (
                 <p className="text-caption text-fg-secondary">{p.description}</p>
+              ) : null}
+              {showMetadata && p.serviceName ? (
+                <p className="sa-role-permission-service">Dịch vụ: {p.serviceName}</p>
               ) : null}
             </li>
           ))}
