@@ -127,7 +127,6 @@ function detail(paid = false): FinanceInvoiceDetail {
             paymentTransactionId: transaction,
             receiptNumber: 'RC-UNIFIED',
             issuedAt: now,
-            objectKey: null,
           },
         ]
       : [],

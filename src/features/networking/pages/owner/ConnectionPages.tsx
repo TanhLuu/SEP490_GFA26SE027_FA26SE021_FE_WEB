@@ -495,6 +495,7 @@ function MessageThread({
   const page = useAsyncResource(loader);
   const { reload } = page;
   const acknowledged = useRef(new Set<string>());
+  const clearRequestId = useRef<string | null>(null);
   const [draft, setDraft] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const listRef = useRef<HTMLOListElement>(null);
@@ -614,6 +615,49 @@ function MessageThread({
   const ordered = [...(items ?? [])].reverse();
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      {items?.length ? (
+        <div className="shrink-0 border-b border-border px-4 py-2">
+          <LifecycleActions
+            describe={describeB2B}
+            actions={[
+              {
+                key: 'clear-history',
+                label: 'Xóa lịch sử trò chuyện',
+                variant: 'outline',
+                confirm: {
+                  title: 'Xóa lịch sử trò chuyện ở phía bạn?',
+                  description:
+                    'Toàn bộ lịch sử hiện có sẽ không còn hiển thị với tài khoản của bạn. Đối tác vẫn giữ lịch sử. Kết nối được giữ nguyên và bạn vẫn nhận tin nhắn mới.',
+                  confirmLabel: 'Xóa lịch sử',
+                  danger: true,
+                },
+                run: (signal) => {
+                  clearRequestId.current ??= crypto.randomUUID();
+                  return b2bOwnerApi.clearConversationHistory(
+                    companyId,
+                    conversationId,
+                    clearRequestId.current,
+                    signal,
+                  );
+                },
+              },
+            ]}
+            onDone={() => {
+              clearRequestId.current = null;
+              acknowledged.current.clear();
+              setHasNewMessages(false);
+              nearBottom.current = true;
+              page.setData((current) => ({
+                items: [],
+                page: 1,
+                pageSize: current?.pageSize ?? limit,
+                totalCount: 0,
+              }));
+              reload();
+            }}
+          />
+        </div>
+      ) : null}
       {page.status === 'error' ? (
         <div className="p-3">
           <Alert tone="danger">{b2bErrorMessage(page.error)}</Alert>
@@ -674,12 +718,10 @@ function MessageThread({
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-2.5 sm:max-w-[75%] ${mine ? 'rounded-br-sm bg-primary text-white' : 'rounded-bl-sm border border-border bg-surface text-fg'}`}
                 >
-                  <p
-                    className={`whitespace-pre-wrap break-words text-body [overflow-wrap:anywhere] ${message.deletedAt ? 'italic opacity-70' : ''}`}
-                  >
-                    {message.deletedAt ? 'Tin nhắn đã bị xóa.' : message.content}
+                  <p className="whitespace-pre-wrap break-words text-body [overflow-wrap:anywhere]">
+                    {message.content}
                   </p>
-                  {!message.deletedAt && message.attachments.length ? (
+                  {message.attachments.length ? (
                     <ChatMessageAttachments companyId={companyId} files={message.attachments} />
                   ) : null}
                   <p

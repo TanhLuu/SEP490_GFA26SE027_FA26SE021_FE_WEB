@@ -78,7 +78,6 @@ export interface FinanceReceipt {
   paymentTransactionId: string;
   receiptNumber: string;
   issuedAt: string;
-  objectKey: string | null;
 }
 export interface FinanceInvoiceDetail {
   invoice: {

@@ -177,8 +177,7 @@ const CODE_MESSAGES: Record<string, string> = {
   INVALID_MEETING_URL: 'Đường dẫn họp trực tuyến không hợp lệ.',
   BUSINESS_CARD_PROFILE_UNAVAILABLE:
     'Chưa tải được thông tin danh thiếp từ tài khoản. Vui lòng thử lại.',
-  BUSINESS_CARD_NOT_FOUND: 'Mã danh thiếp không hợp lệ, đã bị thu hồi hoặc đã hết hạn.',
-  INVALID_BUSINESS_CARD_EXPIRY: 'Thời hạn danh thiếp phải ở tương lai.',
+  BUSINESS_CARD_QR_NOT_FOUND: 'QR không hợp lệ hoặc doanh nghiệp hiện không khả dụng.',
 };
 
 /** B2B ProblemDetails carry a stable `code`; fall back to status-based copy. */

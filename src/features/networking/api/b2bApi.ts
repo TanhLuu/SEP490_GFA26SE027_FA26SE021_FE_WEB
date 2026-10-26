@@ -2,7 +2,6 @@ import type { PersonalBusinessCardView } from '../model/contracts';
 import { apiDownload, apiRequest, b2bPath } from '@/core/api';
 import type {
   B2BPage,
-  BusinessCardQrView,
   BusinessIntroductionInput,
   BusinessNeedInput,
   BusinessNeedView,
@@ -284,6 +283,17 @@ export const b2bOwnerApi = {
     ),
 
   // Private conversation (participants only)
+  clearConversationHistory: (
+    companyId: string,
+    conversationId: string,
+    clientRequestId: string,
+    signal?: AbortSignal,
+  ) =>
+    post<{ conversationId: string; clearedAt: string }>(
+      `${company(companyId)}/conversations/${e(conversationId)}/clear-history`,
+      { clientRequestId },
+      signal,
+    ),
   conversation: (companyId: string, connectionId: string, signal?: AbortSignal) =>
     get<ConversationView>(
       `${company(companyId)}/connections/${e(connectionId)}/conversation`,
@@ -403,26 +413,7 @@ export const b2bOwnerApi = {
 
   // Business cards
   personalCard: (companyId: string, signal?: AbortSignal) =>
-    post<PersonalBusinessCardView>(
-      `${company(companyId)}/business-cards/personal`,
-      undefined,
-      signal,
-    ),
-  rotatePersonalCard: (companyId: string, signal?: AbortSignal) =>
-    post<PersonalBusinessCardView>(
-      `${company(companyId)}/business-cards/personal/rotate`,
-      undefined,
-      signal,
-    ),
-  /** QR token goes in the body, never the URL. */
-  resolveCard: (qrToken: string, signal?: AbortSignal) =>
-    post<BusinessCardQrView>('/api/b2b/business-cards/resolve', { qrToken }, signal),
-  connectFromCard: (
-    companyId: string,
-    input: { qrToken: string; tenantId: string; reason?: string | null },
-    signal?: AbortSignal,
-  ) =>
-    post<ConnectionView>(`${company(companyId)}/business-cards/connection-requests`, input, signal),
+    get<PersonalBusinessCardView>(`${company(companyId)}/business-cards/personal`, signal),
 };
 
 /** ASSOCIATION_ADMIN / CUSTOM staff with B2B_* tenant permissions (live IAM). */

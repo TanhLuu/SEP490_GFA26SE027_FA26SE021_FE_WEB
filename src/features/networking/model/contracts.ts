@@ -283,10 +283,7 @@ export interface MessageView {
   senderCompanyId: string;
   messageType: 'TEXT' | 'SYSTEM' | 'FILE';
   content: string | null;
-  replyToMessageId: string | null;
   sentAt: string;
-  editedAt: string | null;
-  deletedAt: string | null;
   attachments: AttachmentView[];
   ownReceipt: ReceiptView | null;
   partnerReceipt: ReceiptView | null;
@@ -364,24 +361,7 @@ export interface MeetingDetailView {
 
 // ── Business cards ───────────────────────────────────────────────────────────────────────
 
-export interface BusinessCardView {
-  businessCardId: string;
-  companyId: string;
-  displayName: string;
-  positionTitle: string | null;
-  status: 'ACTIVE' | 'REVOKED';
-  issuedAt: string;
-  expiresAt: string | null;
-}
-
 /** Returned once at issuance; the QR token is never readable again afterwards. */
-export interface BusinessCardQrView {
-  businessCardId: string;
-  companyId: string;
-  displayName: string;
-  positionTitle: string | null;
-  companyDisplayName: string;
-}
 
 // ── Interaction history (own Company, read-only) ─────────────────────────────────────────
 
@@ -414,8 +394,21 @@ export interface RecommendedPostView {
   recommendedAt: string | null;
 }
 
-export interface PersonalBusinessCardView {
-  card: BusinessCardView;
+export interface BusinessCardDetails {
+  companyId: string;
   companyDisplayName: string;
-  qrToken: string | null;
+  representativeName: string | null;
+  legalName: string | null;
+  taxId: string | null;
+  description: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  foundedDate: string | null;
+  verified: boolean;
+  industries: { industryId: string; name: string }[];
+}
+export interface PersonalBusinessCardView {
+  details: BusinessCardDetails;
+  qrData: string;
 }

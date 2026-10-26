@@ -6,6 +6,10 @@ import { persistedSession, renderApp } from '../helpers/renderApp';
 import { accountProfile, problem } from '../mocks/iamFixtures';
 import { installIamServer, signedInHandlers } from '../mocks/iamServer';
 
+vi.mock('qrcode', () => ({
+  default: { toDataURL: vi.fn(async () => 'data:image/png;base64,cXI=') },
+}));
+
 const tenant = '22222222-2222-4222-8222-222222222222';
 const company = '11111111-1111-4111-8111-111111111111';
 const partner = '55555555-5555-4555-8555-555555555555';
@@ -105,6 +109,80 @@ describe('Business Owner B2B', () => {
   beforeEach(() => {
     clearCompanyNames();
     setupOwner();
+  });
+
+  it('opens the personal card only from its button without manual-code or rotation controls', async () => {
+    const route = `GET ${b2bCompany('/business-cards/personal')}`;
+    server.on(route, () => ({
+      status: 200,
+      body: {
+        details: {
+          companyId: company,
+          representativeName: 'Đại diện của tôi',
+          companyDisplayName: 'Doanh nghiệp của tôi',
+          legalName: 'Công ty pháp lý',
+          taxId: '1234567890',
+          email: 'contact@example.test',
+          phone: '0901234567',
+          address: 'Địa chỉ doanh nghiệp',
+          foundedDate: '2020-01-02',
+          description: 'Giới thiệu doanh nghiệp',
+          verified: true,
+          industries: [{ industryId: id, name: 'Cơ khí' }],
+        },
+        qrData: `bizconnect:company:v1:${company}`,
+      },
+    }));
+    const { user } = open('/business/networking/cards', owner);
+    const button = await screen.findByRole('button', { name: 'Danh thiếp của tôi' });
+    expect(server.callsTo(route)).toHaveLength(0);
+    expect(screen.queryByLabelText('Mã danh thiếp')).not.toBeInTheDocument();
+    await user.click(button);
+    const dialog = await screen.findByRole('dialog', { name: 'Danh thiếp của tôi' });
+    expect(await within(dialog).findByText('Đại diện của tôi')).toBeInTheDocument();
+    expect(within(dialog).getByText('Doanh nghiệp của tôi')).toBeInTheDocument();
+    expect(within(dialog).getByText('contact@example.test')).toBeInTheDocument();
+    expect(within(dialog).getByText('0901234567')).toBeInTheDocument();
+    expect(within(dialog).getByText('Cơ khí')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole('img', { name: 'Mã QR danh thiếp' }),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Đổi mã QR' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByText('bc1.synthetic-share')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    await user.click(button);
+    await within(await screen.findByRole('dialog')).findByText('Đại diện của tôi');
+    expect(server.callsTo(route)).toHaveLength(2);
+  });
+
+  it('can close a failed personal-card detail and open it again to retry', async () => {
+    const route = `GET ${b2bCompany('/business-cards/personal')}`;
+    server.on(route, () => problem(503, 'BUSINESS_CARD_PROFILE_UNAVAILABLE'));
+    const { user } = open('/business/networking/cards', owner);
+    await user.click(await screen.findByRole('button', { name: 'Danh thiếp của tôi' }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('alert');
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }));
+    server.on(route, () => ({
+      status: 200,
+      body: {
+        details: {
+          companyId: company,
+          representativeName: 'Đại diện đã tải lại',
+          companyDisplayName: 'Doanh nghiệp',
+          industries: [],
+          verified: false,
+        },
+        qrData: `bizconnect:company:v1:${company}`,
+      },
+    }));
+    await user.click(screen.getByRole('button', { name: 'Danh thiếp của tôi' }));
+    expect(
+      await within(await screen.findByRole('dialog')).findByText('Đại diện đã tải lại'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Đổi mã QR/)).not.toBeInTheDocument();
   });
 
   it('requests a DIRECT connection in the association chosen from the Company memberships', async () => {
@@ -327,6 +405,53 @@ describe('Business Owner B2B', () => {
       body: page(items),
     }));
   }
+
+  it.each([false, true])(
+    'confirms a personal clear and hides old messages even if refresh fails (%s)',
+    async (refreshFails) => {
+      const old = {
+        messageId: id,
+        conversationId,
+        senderAccountId: me,
+        senderCompanyId: company,
+        messageType: 'TEXT',
+        content: 'Lịch sử riêng cần xóa',
+        sentAt: future(-1),
+        attachments: [],
+        ownReceipt: null,
+      };
+      chatForAttachments([old]);
+      const clearPath = b2bCompany(`/conversations/${conversationId}/clear-history`);
+      server.on(`POST ${clearPath}`, () => {
+        server.on(`GET ${b2bCompany(`/conversations/${conversationId}/messages`)}`, () =>
+          refreshFails ? problem(503, 'SERVICE_UNAVAILABLE') : { status: 200, body: page([]) },
+        );
+        return { status: 200, body: { conversationId, clearedAt: future(0) } };
+      });
+      const { user } = open(`/business/networking/connections/${connectionId}?tab=messages`, owner);
+      await screen.findByText('Lịch sử riêng cần xóa');
+      await user.click(screen.getByRole('button', { name: 'Xóa lịch sử trò chuyện' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText(/Đối tác vẫn giữ lịch sử/)).toBeInTheDocument();
+      expect(server.callsTo(`POST ${clearPath}`)).toHaveLength(0);
+      await user.click(within(dialog).getByRole('button', { name: 'Xóa lịch sử' }));
+      await waitFor(() =>
+        expect(screen.queryByText('Lịch sử riêng cần xóa')).not.toBeInTheDocument(),
+      );
+      expect(server.callsTo(`POST ${clearPath}`)).toHaveLength(1);
+      expect(server.callsTo(`POST ${clearPath}`)[0]?.body).toMatchObject({
+        clientRequestId: expect.any(String),
+      });
+      if (refreshFails) {
+        await screen.findByRole('alert');
+        expect(screen.queryByText('Lịch sử riêng cần xóa')).not.toBeInTheDocument();
+      }
+      expect(screen.getByRole('textbox', { name: 'Tin nhắn' })).toBeEnabled();
+      expect(
+        server.callsTo(`POST ${b2bCompany(`/connections/${connectionId}/close`)}`),
+      ).toHaveLength(0);
+    },
+  );
 
   it('sends Word/PDF as multipart and preserves files/caption on failure', async () => {
     chatForAttachments();
