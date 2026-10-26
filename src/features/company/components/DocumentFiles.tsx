@@ -15,9 +15,11 @@ export function DocumentUpload({
   onBusyChange,
   catalogTypes,
   documentCount = 0,
+  uploadedTypes = [],
 }: {
   catalogTypes: RegistrationDocumentType[];
   documentCount?: number;
+  uploadedTypes?: string[];
   path: string;
   version: number;
   disabled?: boolean;
@@ -28,7 +30,7 @@ export function DocumentUpload({
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
-  const options = catalogTypes;
+  const options = catalogTypes.filter((type) => !uploadedTypes.includes(type.code));
   const code = options.some((x) => x.code === selected) ? selected : (options[0]?.code ?? '');
   const upload = useSubmitAction((signal: AbortSignal, input: FormData) =>
     apiRequest<Row>(`${path}/documents/upload`, {
@@ -83,16 +85,20 @@ export function DocumentUpload({
       }}
     >
       <p className="text-caption text-fg-secondary">
-        Tối đa 20 tệp, tổng 50 MB; mỗi tệp tối đa 10 MB. PDF tối đa 200 trang, ảnh tối đa 20 triệu
-        điểm ảnh.
+        Mỗi loại giấy tờ chỉ được tải 1 file. Muốn thay file, hãy xóa file cũ rồi tải lại. Tối đa 20
+        tệp, tổng 50 MB; mỗi tệp tối đa 10 MB. PDF tối đa 200 trang, ảnh tối đa 20 triệu điểm ảnh.
       </p>
       {documentCount >= 20 ? (
         <Alert>Đã đủ 20 tệp. Xóa tệp không còn sử dụng trước khi tải thêm.</Alert>
       ) : null}
       {options.length === 0 ? (
-        <Alert>Hiện không có loại giấy tờ đang sử dụng để tải tệp.</Alert>
+        <Alert>
+          {catalogTypes.length > 0 || uploadedTypes.length > 0
+            ? 'Các loại giấy tờ hiện có đã được tải đủ. Xóa file cũ nếu muốn thay file.'
+            : 'Hiện không có loại giấy tờ đang sử dụng để tải tệp.'}
+        </Alert>
       ) : null}
-      {options.length > 1 ? (
+      {options.length > 0 ? (
         <SelectField
           label="Loại giấy tờ"
           value={code}
@@ -103,11 +109,6 @@ export function DocumentUpload({
           }))}
           onChange={(e) => setSelected(e.target.value)}
         />
-      ) : options[0] ? (
-        <p className="font-medium">
-          {options[0].name}
-          {options[0].isRequired ? ' (bắt buộc)' : ''}
-        </p>
       ) : null}
       {options.find((x) => x.code === code)?.description ? (
         <p className="text-caption text-fg-secondary">

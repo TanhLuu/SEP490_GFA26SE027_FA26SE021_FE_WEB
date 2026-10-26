@@ -192,8 +192,13 @@ export function MeetingDetailPage() {
       <ResourceView resource={resource} describe={describeB2B}>
         {(data) => {
           const { meeting } = data;
-          const isCreator =
-            !!account && meeting.createdByAccountId.toLowerCase() === account.id.toLowerCase();
+          const isParticipant =
+            !!account &&
+            data.participants.some(
+              (participant) =>
+                participant.accountId.toLowerCase() === account.id.toLowerCase() &&
+                participant.companyId.toLowerCase() === companyId.toLowerCase(),
+            );
           return (
             <>
               <PageHeader
@@ -287,12 +292,13 @@ export function MeetingDetailPage() {
                   </p>
                 ) : null}
               </Panel>
-              {isCreator && (meeting.status === 'PROPOSED' || meeting.status === 'CONFIRMED') ? (
+              {isParticipant &&
+              (meeting.status === 'PROPOSED' || meeting.status === 'CONFIRMED') ? (
                 <Panel
                   title="Đổi thời gian"
-                  description="Đổi thời gian sẽ đưa lịch hẹn về trạng thái đề xuất để các bên xác nhận lại."
+                  description="Cả hai bên đều có thể đổi thời gian. Bên đổi đồng ý với giờ mới; bên còn lại cần xác nhận lại."
                 >
-                  <Reschedule meeting={meeting} onDone={resource.reload} />
+                  <Reschedule key={meeting.version} meeting={meeting} onDone={resource.reload} />
                 </Panel>
               ) : null}
               <Panel title="Lịch sử">

@@ -1,5 +1,15 @@
 # Kết nối và tin nhắn B2B
 
+## Đổi thời gian lịch hẹn từ cả hai phía
+
+- Chủ doanh nghiệp là người tham gia lịch hẹn của một trong hai bên đều được đổi thời gian khi lịch còn PROPOSED hoặc CONFIRMED. Người ngoài cuộc, AA và SA không được dùng thao tác Business này.
+- API giữ nguyên `POST /api/companies/{companyId}/b2b/meetings/{meetingId}/reschedule` với `{expectedVersion, startsAt, endsAt}`. Giờ mới phải ở tương lai và bắt đầu trước kết thúc. Version cũ trả 409, không ghi đè đề xuất mới hơn.
+- Sau đổi giờ, lịch trở về PROPOSED; xóa đồng ý/từ chối của đề xuất trước. Người vừa đổi giờ được ghi ACCEPTED tại thời điểm đổi, các đại diện còn lại về PENDING với respondedAt=null. Điều này áp dụng cả khi người đổi là bên được mời ban đầu.
+- Bên đối tác phải xác nhận giờ mới. Lịch chỉ trở lại CONFIRMED khi có đại diện đồng ý của cả hai doanh nghiệp. Nếu bên kia đổi giờ tiếp, sự đồng ý lại được tính theo đề xuất mới nhất; người tạo gốc cũng phải xác nhận nếu giờ do đối tác đổi.
+- CreatedByAccountId không bị đổi. Quyền thêm người tham gia hiện có vẫn thuộc người tạo; quyền đổi giờ được kiểm tra riêng theo tài khoản tham gia và doanh nghiệp IAM xác nhận.
+- Thời gian cũ/mới, tài khoản đổi, history RESCHEDULED và outbox cập nhật lịch hẹn được lưu cùng transaction. Không tạo lịch mới hoặc tính thêm lượt tạo lịch cho thao tác đổi giờ.
+- Web và Mobile đều hiển thị phần Đổi thời gian cho cả hai phía. Không đổi schema và không cần migration; cập nhật đồng thời BE/Web/Mobile rồi khởi động lại B2B Networking.
+
 ## Giao diện
 
 Business dùng mục Kết nối với ba tab **Tin nhắn – Danh bạ – Lời mời**. Tin nhắn là tab mặc định; các hàng mở thẳng cuộc trò chuyện. Danh bạ chỉ gồm quan hệ CONNECTED. Lời mời có hai nhóm nhận/gửi; huy hiệu chỉ đếm lời mời nhận.
@@ -36,20 +46,10 @@ Không thêm/xóa bảng hoặc cột, không có migration trong đợt thay đ
 
 ## Thao tác trực tiếp trong chat và tương thích dữ liệu cũ
 
-- Màn hình chat có Bỏ chặn; sau bỏ chặn hiện Gửi lại lời mời. Khi PENDING, người nhận có Chấp nhận/Bỏ qua, người gửi có Rút lời mời. Thao tác ngay trong chat, không cần mở phần thông tin kết nối. Chưa chấp nhận thì khung gửi tin vẫn đóng.
+- Màn hình chat có Bỏ chặn; sau bỏ chặn hiện Gửi lại lời mời. Khi PENDING, người nhận có Chấp nhận/Bỏ qua, người gửi có Rút lời mời. Không cần chuyển sang tab Tổng quan. Chưa chấp nhận thì khung gửi tin vẫn đóng.
 - Backend chấp nhận sai lệch thời gian giữa ClosedAt và lịch sử CLOSED trong dữ liệu cũ, nhưng không miễn chờ cho một lần kết thúc thông thường sau đó.
 - Bản code đã nghỉ từng ghi BLOCKED → CONNECTED khi bỏ chặn. Nếu ngay sau đó chuyển CONNECTED → CLOSED, không có tin nhắn/lịch hẹn mới trong khoảng giữa, bên đã thực hiện lần bỏ chặn cũ vẫn được gửi lời mời ngay. Phía khác không được hưởng ngoại lệ, kể cả đã bấm kết thúc kết nối.
 - Nếu có tương tác mới sau lần khôi phục cũ hoặc một lần chấp nhận lời mời mới, áp dụng thời gian chờ như kết thúc kết nối thông thường. Không thay đổi hoặc xóa lịch sử DB để cấp ngoại lệ.
-
-## Bố cục chat (18/10/2026)
-
-- Mở một kết nối là vào cuộc trò chuyện; bỏ ba tab Tổng quan/Tin nhắn/Lịch hẹn trong trang chi tiết.
-- Web: danh sách hội thoại có tìm kiếm và phân trang bên trái; khung chat bên phải. Trên màn hình hẹp chỉ hiện cuộc trò chuyện và nút quay lại. Đổi đối tác sẽ bỏ bản nháp của cuộc trò chuyện trước để tránh gửi nhầm.
-- Đầu chat có hai nút: Đặt lịch hẹn và Thông tin kết nối. Thông tin, hồ sơ đối tác và chặn/kết thúc kết nối mở trong hộp thoại Web hoặc bảng trượt Mobile. Thông tin không còn đẩy khung chat xuống cuối trang.
-- Ô nhập nằm dưới khung tin nhắn. Enter gửi, Shift+Enter xuống dòng khi dùng bàn phím vật lý; không gửi khi IME đang ghép dấu. Mobile hỗ trợ nút Gửi trên bàn phím. Chặn tin rỗng và gửi lặp khi yêu cầu trước chưa xong; gửi lỗi giữ nội dung, không xóa phần đang soạn thêm trong lúc gửi.
-- Tin nhắn chia theo ngày, mỗi tin chỉ hiện giờ ngắn. Tự cuộn khi mở chat, gửi hoặc đang xem tin mới nhất. Đang đọc tin cũ thì giữ vị trí và có nút Tin nhắn mới để xuống cuối.
-- URL cũ `?tab=messages` vẫn mở chat; `?tab=meetings` mở phần đặt lịch. Web `?tab=overview` mở hộp thông tin.
-- Không thay đổi hợp đồng HTTP, quyền, trạng thái quan hệ, cơ chế realtime hoặc schema DB.
 
 ## Ảnh và tài liệu trong chat (18/10/2026)
 

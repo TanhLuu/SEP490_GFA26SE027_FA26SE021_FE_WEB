@@ -13,6 +13,23 @@ describe('Binary application evidence', () => {
   beforeEach(() => {
     mocks.request.mockReset();
   });
+  it('offers only document types that do not already have a file and re-enables a type after deletion', () => {
+    const props = {
+      catalogTypes: types,
+      path: '/company-membership/api/business-registrations/reg',
+      version: 1,
+      onUploaded: vi.fn(),
+    };
+    const view = render(<DocumentUpload {...props} uploadedTypes={['LEGAL_DYNAMIC']} />);
+    expect(screen.queryByRole('option', { name: /Giấy đăng ký động/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Giấy phép')).toBeInTheDocument();
+    view.rerender(<DocumentUpload {...props} uploadedTypes={['LEGAL_DYNAMIC', 'DOC_OPTIONAL']} />);
+    expect(screen.getByLabelText('Tệp tài liệu')).toBeDisabled();
+    expect(screen.getByText(/Các loại giấy tờ hiện có đã được tải đủ/)).toBeInTheDocument();
+    view.rerender(<DocumentUpload {...props} uploadedTypes={['DOC_OPTIONAL']} />);
+    expect(screen.getByText(/Giấy đăng ký động/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Tệp tài liệu')).toBeEnabled();
+  });
   it('uploads bytes with the selected catalog type and version rather than caller object keys', async () => {
     mocks.request.mockResolvedValue({});
     const reload = vi.fn();

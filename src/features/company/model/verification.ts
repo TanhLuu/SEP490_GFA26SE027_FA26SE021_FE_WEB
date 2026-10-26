@@ -75,6 +75,8 @@ const verificationErrors: Record<string, string> = {
   REQUESTED_DOCUMENTS_MISSING: 'Chưa nộp đủ các loại giấy tờ được yêu cầu.',
   VERIFICATION_SUPPLEMENT_REQUIRED: 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
   DOCUMENT_ALREADY_SUBMITTED: 'Giấy tờ đã nộp để xét duyệt được giữ lại làm bằng chứng.',
+  DOCUMENT_TYPE_ALREADY_UPLOADED:
+    'Loại giấy tờ này đã có 1 file trong lần nộp hiện tại. Xóa file mới trước khi tải lại.',
   DOCUMENT_TYPE_NOT_REQUESTED: 'Chỉ nộp các loại giấy tờ được yêu cầu.',
   DOCUMENT_LIMIT_REACHED: 'Mỗi hồ sơ được tải tối đa 20 tệp.',
   VERIFICATION_REASON_REQUIRED: 'Cần nhập lý do (ít nhất 5 ký tự).',

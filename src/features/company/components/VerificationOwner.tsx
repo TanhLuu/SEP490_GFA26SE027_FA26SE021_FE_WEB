@@ -169,7 +169,12 @@ function AttachmentPicker({
                 label="Loại giấy tờ"
                 value={item.type}
                 disabled={disabled}
-                options={types.map((type) => ({ value: type.code, label: type.name }))}
+                options={types
+                  .filter(
+                    (type) =>
+                      type.code === item.type || !files.some((other) => other.type === type.code),
+                  )
+                  .map((type) => ({ value: type.code, label: type.name }))}
                 onChange={(event) =>
                   onChange(
                     files.map((x) => (x.id === item.id ? { ...x, type: event.target.value } : x)),
@@ -189,7 +194,7 @@ function AttachmentPicker({
       ) : null}
       <label
         className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border-strong px-4 py-2 text-sm font-semibold ${
-          disabled || types.length === 0 || files.length >= 20
+          disabled || types.length === 0 || files.length >= Math.min(20, types.length)
             ? 'pointer-events-none opacity-50'
             : 'hover:bg-subtle'
         }`}
@@ -201,20 +206,27 @@ function AttachmentPicker({
           multiple
           className="sr-only"
           accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-          disabled={disabled || types.length === 0}
+          disabled={disabled || types.length === 0 || files.length >= Math.min(20, types.length)}
           onChange={(event) => {
             const chosen = Array.from(event.target.files ?? []);
             event.target.value = '';
             const invalid = chosen.map(documentFileError).find(Boolean);
             setError(invalid ?? '');
             const valid = chosen.filter((file) => !documentFileError(file));
+            const available = types.filter(
+              (type) => !files.some((item) => item.type === type.code),
+            );
+            if (valid.length > available.length) {
+              setError('Mỗi loại giấy tờ chỉ được chọn 1 file. Bỏ file cũ nếu muốn thay file.');
+              return;
+            }
             onChange(
               [
                 ...files,
-                ...valid.map((file) => ({
+                ...valid.map((file, index) => ({
                   id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`,
                   file,
-                  type: types[0]?.code ?? '',
+                  type: available[index]?.code ?? '',
                 })),
               ].slice(0, 20),
             );
@@ -467,6 +479,9 @@ function OwnerCaseCard({
             version={version(item)}
             catalogTypes={uploadTypes(view)}
             documentCount={documents.length}
+            uploadedTypes={documents
+              .filter((doc) => doc.submitted !== true)
+              .map((doc) => text(doc, 'documentType'))}
             disabled={busy}
             onUploaded={reload}
           />

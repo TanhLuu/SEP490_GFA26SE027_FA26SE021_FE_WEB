@@ -78,7 +78,9 @@ function CompanySummary({ company, industries }: { company: Row; industries: Row
         fields={factFields}
         renderValue={(key) =>
           key === 'foundedDate'
-            ? new Date(text(company, key)).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+            ? new Date(text(company, key)).toLocaleDateString('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+              })
             : text(company, key) || 'Chưa có'
         }
       />
@@ -422,6 +424,7 @@ export function ApplicantRegistrationWorkspace({
                   key={version(registration)}
                   path={base}
                   documentCount={documents.length}
+                  uploadedTypes={documents.map((document) => text(document, 'documentType'))}
                   catalogTypes={checklist?.types ?? []}
                   version={version(registration)}
                   disabled={!resource.writable || evidence.loading || !!evidence.error}
