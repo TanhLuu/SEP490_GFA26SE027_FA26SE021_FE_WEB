@@ -1,3 +1,4 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { useCommunityClock } from '@/features/community/model/useCommunityClock';
 import {
   EventCard,
@@ -123,6 +124,14 @@ export function EventParticipationPage() {
         {(data) => (
           <>
             <PageHeader
+              actions={
+                <ReportSupportProblem
+                  area="business"
+                  category="ASSOCIATION_EVENT"
+                  relatedId={eventId}
+                  tenantId={tenantId}
+                />
+              }
               title={data.title}
               meta={<StatusBadge {...eventStatus(data.status)} />}
               breadcrumbs={[

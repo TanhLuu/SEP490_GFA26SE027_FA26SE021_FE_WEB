@@ -1,3 +1,4 @@
+import type { CreateSupportInput } from '../model/supportRouting';
 import { apiRequest, platformTenantPath, type ApiRequestOptions } from '@/core/api';
 import type {
   AdminPlan,
@@ -212,7 +213,10 @@ export const platformApi = {
     });
   },
   // ---- SUPER_ADMIN: support review ----
-  adminSupportRequests(query: PageQuery, signal?: AbortSignal) {
+  adminSupportRequests(
+    query: PageQuery & { category?: string; search?: string; status?: string; channel?: string },
+    signal?: AbortSignal,
+  ) {
     return call<PagedResponse<SupportRequestListItem>>('/api/admin/support-requests/page', {
       query: { ...query },
       signal,
@@ -234,7 +238,8 @@ export const platformApi = {
   },
   updateTenantProfile(
     tenantId: string,
-    body: Omit<TenantProfile, 'updatedAt' | 'subdomain'> & { expectedUpdatedAt: string },
+    // Only the description is free; identity and contacts change through an approved change request.
+    body: { description: string | null; expectedUpdatedAt: string },
     signal?: AbortSignal,
   ) {
     return call<TenantProfile>(`/api/tenants/${id(tenantId)}/profile`, {
@@ -380,11 +385,7 @@ export const platformApi = {
       signal,
     });
   },
-  createSupportRequest(
-    tenantId: string,
-    body: { category: string; subject: string; description: string },
-    signal?: AbortSignal,
-  ) {
+  createSupportRequest(tenantId: string, body: CreateSupportInput, signal?: AbortSignal) {
     return call<SupportRequest>(`/api/tenants/${id(tenantId)}/support-requests`, {
       method: 'POST',
       body,
@@ -427,16 +428,7 @@ export const platformApi = {
       { signal },
     );
   },
-  createCompanySupportRequest(
-    companyId: string,
-    body: {
-      category: string;
-      subject: string;
-      description: string;
-      recipientTenantId?: string | null;
-    },
-    signal?: AbortSignal,
-  ) {
+  createCompanySupportRequest(companyId: string, body: CreateSupportInput, signal?: AbortSignal) {
     return call<SupportRequest>(`/api/companies/${id(companyId)}/support-requests`, {
       method: 'POST',
       body,

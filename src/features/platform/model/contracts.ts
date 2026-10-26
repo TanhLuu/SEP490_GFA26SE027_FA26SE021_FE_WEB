@@ -212,6 +212,8 @@ export interface TenantProfile {
   updatedAt: string;
   /** Portal address on BizConnect, assigned by Super Admin; read-only for the association. */
   subdomain: string | null;
+  /** Verified legal name; changes only through an approved change request. */
+  legalName?: string | null;
 }
 
 export interface TenantBranding {
@@ -395,6 +397,11 @@ export interface SupportRequest {
   recipientName?: string | null;
   requesterAccountId: string;
   category: string;
+  categoryLabel?: string;
+  channel?: 'AA_TO_SA' | 'BUSINESS_TO_AA' | 'BUSINESS_TO_SA';
+  relatedObjectId?: string | null;
+  sourceScreen?: string | null;
+  occurredAt?: string | null;
   subject: string;
   description: string;
   status: SupportRequestStatus;
@@ -416,6 +423,11 @@ export interface SupportRequestListItem {
   recipientTenantId?: string | null;
   recipientName?: string | null;
   category: string;
+  categoryLabel?: string;
+  channel?: 'AA_TO_SA' | 'BUSINESS_TO_AA' | 'BUSINESS_TO_SA';
+  relatedObjectId?: string | null;
+  sourceScreen?: string | null;
+  occurredAt?: string | null;
   subject: string;
   status: SupportRequestStatus;
   createdAt: string;

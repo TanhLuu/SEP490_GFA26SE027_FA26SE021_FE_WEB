@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Icon, buttonClassName, type IconName } from '@/shared/ui';
 import { platformPaths } from '../platformPaths';
 
+import { PendingApprovalsPanel } from '../components/PendingApprovalsPanel';
 import { PlatformOverviewPanel } from '../components/PlatformOverviewPanel';
 
 interface WorkspaceGroup {
@@ -134,6 +135,8 @@ export function AdminHomePage() {
           </Link>
         </div>
       </header>
+
+      <PendingApprovalsPanel />
 
       <PlatformOverviewPanel />
 

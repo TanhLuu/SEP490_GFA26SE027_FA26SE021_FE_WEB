@@ -1,5 +1,7 @@
+import { supportRoutingApi } from '../api/supportRoutingApi';
+import { SupportRelatedContext } from '../components/SupportRelatedContext';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { useCallback, useState, useMemo } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -33,11 +35,24 @@ export function SupportQueuePage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [channelFilter, setChannelFilter] = useState('');
+  const categories = useAsyncResource(supportRoutingApi.adminOptions);
 
   const loader = useCallback(
     (signal: AbortSignal) =>
-      platformApi.adminSupportRequests({ page, pageSize: PAGE_SIZE }, signal),
-    [page],
+      platformApi.adminSupportRequests(
+        {
+          page,
+          pageSize: PAGE_SIZE,
+          search: search || undefined,
+          status: statusFilter || undefined,
+          category: categoryFilter || undefined,
+          channel: channelFilter || undefined,
+        },
+        signal,
+      ),
+    [page, search, statusFilter, categoryFilter, channelFilter],
   );
   const requests = useAsyncResource(loader);
 
@@ -49,14 +64,7 @@ export function SupportQueuePage() {
     (i) => i.status === 'RESOLVED' || i.status === 'CLOSED',
   ).length;
 
-  const filteredItems = useMemo(() => {
-    return allItems.filter((item) => {
-      if (statusFilter && item.status !== statusFilter) return false;
-      if (!search.trim()) return true;
-      const q = search.trim().toLowerCase();
-      return item.subject.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
-    });
-  }, [allItems, search, statusFilter]);
+  const filteredItems = allItems;
 
   return (
     <ManagementWorkspace
@@ -66,7 +74,7 @@ export function SupportQueuePage() {
         <>
           <PageHeader
             title="Yêu cầu hỗ trợ"
-            description="Tổng hợp và xử lý các yêu cầu hỗ trợ vận hành, kỹ thuật từ Hiệp hội và Doanh nghiệp trên toàn nền tảng."
+            description="Xử lý các yêu cầu thuộc trách nhiệm BizConnect từ hiệp hội và doanh nghiệp."
           />
         </>
       }
@@ -78,7 +86,7 @@ export function SupportQueuePage() {
                 Tổng yêu cầu
               </p>
               <p className="mt-2 text-2xl font-bold text-fg">{!requests.data ? '—' : totalCount}</p>
-              <span className="text-xs text-fg-muted">Đã ghi nhận trên hệ thống</span>
+              <span className="text-xs text-fg-muted">Khớp bộ lọc hiện tại</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">
@@ -87,7 +95,7 @@ export function SupportQueuePage() {
               <p className="mt-2 text-2xl font-bold text-amber-600">
                 {!requests.data ? '—' : openCount}
               </p>
-              <span className="text-xs text-fg-muted">Trạng thái OPEN mới gửi</span>
+              <span className="text-xs text-fg-muted">Trong trang hiện tại</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
@@ -96,7 +104,7 @@ export function SupportQueuePage() {
               <p className="mt-2 text-2xl font-bold text-blue-600">
                 {!requests.data ? '—' : inProgressCount}
               </p>
-              <span className="text-xs text-fg-muted">Đang trao đổi hỗ trợ</span>
+              <span className="text-xs text-fg-muted">Trong trang hiện tại</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
@@ -122,7 +130,10 @@ export function SupportQueuePage() {
                   type="text"
                   className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                   placeholder="Tìm theo tiêu đề yêu cầu hoặc phân loại..."
                 />
               </div>
@@ -131,21 +142,58 @@ export function SupportQueuePage() {
                 <select
                   className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setPage(1);
+                  }}
                 >
                   <option value="">Tất cả trạng thái</option>
                   <option value="OPEN">Chờ tiếp nhận (OPEN)</option>
                   <option value="IN_PROGRESS">Đang xử lý (IN_PROGRESS)</option>
                   <option value="RESOLVED">Đã giải quyết (RESOLVED)</option>
                   <option value="CLOSED">Đã đóng (CLOSED)</option>
+                  <option value="WAITING_FOR_AA">Chờ người gửi phản hồi</option>
+                  <option value="CANCELLED">Đã hủy</option>
                 </select>
 
-                {(search || statusFilter) && (
+                <select
+                  aria-label="Lọc loại vấn đề"
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setCategoryFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2"
+                >
+                  <option value="">Tất cả loại vấn đề</option>
+                  {(categories.data ?? []).map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Lọc luồng hỗ trợ"
+                  value={channelFilter}
+                  onChange={(event) => {
+                    setChannelFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2"
+                >
+                  <option value="">Tất cả luồng gửi BizConnect</option>
+                  <option value="AA_TO_SA">Hiệp hội → BizConnect</option>
+                  <option value="BUSINESS_TO_SA">Doanh nghiệp → BizConnect</option>
+                </select>
+                {(search || statusFilter || categoryFilter || channelFilter) && (
                   <Button
                     variant="ghost"
                     onClick={() => {
                       setSearch('');
                       setStatusFilter('');
+                      setCategoryFilter('');
+                      setChannelFilter('');
+                      setPage(1);
                     }}
                   >
                     Đặt lại
@@ -201,7 +249,7 @@ export function SupportQueuePage() {
                         {row.subject}
                       </Link>
                       <span className="inline-block mt-1 text-xs px-2 py-0.5 rounded bg-subtle text-fg-secondary font-medium">
-                        {row.category}
+                        {row.categoryLabel ?? row.category}
                       </span>
                     </div>
                   ),
@@ -320,7 +368,7 @@ export function SupportDetailPage() {
           <PageHeader
             title={data.subject}
             meta={<StatusBadge {...supportStatus(data.status)} />}
-            description={`Phân loại: ${data.category} · Gửi lúc: ${formatDateTime(data.createdAt)}`}
+            description={`Phân loại: ${data.categoryLabel ?? data.category} · Gửi lúc: ${formatDateTime(data.createdAt)}`}
             actions={
               data.status === 'OPEN' ? (
                 <Button
@@ -353,7 +401,7 @@ export function SupportDetailPage() {
           <Panel title="Nội dung yêu cầu">
             <DetailList
               items={[
-                { label: 'Phân loại', value: data.category },
+                { label: 'Phân loại', value: data.categoryLabel ?? data.category },
                 {
                   label: data.tenantId ? 'Hiệp hội' : 'Doanh nghiệp',
                   value: <Requester tenantId={data.tenantId} companyId={data.requesterCompanyId} />,
@@ -370,6 +418,7 @@ export function SupportDetailPage() {
         </>
       }
     >
+      <SupportRelatedContext requestId={id} />
       <div className="sa-support-conversation">
         <SupportConversation
           key={id}

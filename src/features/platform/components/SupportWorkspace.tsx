@@ -1,10 +1,10 @@
-import { useCallback, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { SupportCreateForm } from './SupportCreateForm';
+import { SupportRelatedContext } from './SupportRelatedContext';
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
-  Alert,
-  SelectField,
   Button,
   ConfirmDialog,
   DataTable,
@@ -16,8 +16,6 @@ import {
   Pagination,
   Panel,
   StatusBadge,
-  TextAreaField,
-  TextField,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { platformApi } from '../api/platformApi';
@@ -45,19 +43,6 @@ const api = {
       : owner.kind === 'tenant'
         ? platformApi.tenantSupportRequest(owner.id, requestId, signal)
         : platformApi.companySupportRequest(owner.id, requestId, signal),
-  create: (
-    owner: SupportOwner,
-    body: {
-      category: string;
-      subject: string;
-      description: string;
-      recipientTenantId?: string | null;
-    },
-    signal: AbortSignal,
-  ) =>
-    owner.kind === 'tenant'
-      ? platformApi.createSupportRequest(owner.id, body, signal)
-      : platformApi.createCompanySupportRequest(owner.id, body, signal),
   cancel: (owner: SupportOwner, requestId: string, signal: AbortSignal) =>
     owner.kind === 'tenant'
       ? platformApi.cancelSupportRequest(owner.id, requestId, signal)
@@ -73,145 +58,14 @@ export function SupportRequestList({
   canCreate: boolean;
   requestPath: (requestId: string) => string;
 }) {
-  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const loader = useCallback((signal: AbortSignal) => api.list(owner, page, signal), [owner, page]);
   const requests = useAsyncResource(loader);
-  const action = useResourceAction(requests.reload);
-  const [recipient, setRecipient] = useState('');
-  const recipientLoader = useCallback(
-    (signal: AbortSignal) =>
-      owner.kind === 'company'
-        ? platformApi.companySupportRecipients(owner.id, signal)
-        : Promise.resolve([]),
-    [owner],
-  );
-  const recipients = useAsyncResource(recipientLoader);
-  const recipientName = recipient
-    ? recipients.data?.find((x) => x.tenantId === recipient)?.displayName
-    : 'BizConnect — Quản trị nền tảng';
-  const [form, setForm] = useState({ category: '', subject: '', description: '' });
-  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canCreate) return;
-    const next = {
-      category: !form.category.trim()
-        ? 'Vui lòng nhập phân loại.'
-        : form.category.trim().length > 80
-          ? 'Phân loại tối đa 80 ký tự.'
-          : undefined,
-      subject: !form.subject.trim()
-        ? 'Vui lòng nhập tiêu đề.'
-        : form.subject.trim().length > 200
-          ? 'Tiêu đề tối đa 200 ký tự.'
-          : undefined,
-      description: !form.description.trim()
-        ? 'Vui lòng mô tả vấn đề.'
-        : form.description.trim().length > 8000
-          ? 'Mô tả tối đa 8.000 ký tự.'
-          : undefined,
-    };
-    setErrors(next);
-    if (Object.values(next).some(Boolean)) return;
-    const result = await action.execute(
-      (signal) =>
-        api.create(
-          owner,
-          {
-            ...(owner.kind === 'company' ? { recipientTenantId: recipient || null } : {}),
-            category: form.category.trim(),
-            subject: form.subject.trim(),
-            description: form.description.trim(),
-          },
-          signal,
-        ),
-      { success: 'Đã gửi yêu cầu hỗ trợ.' },
-    );
-    if (result) {
-      setForm({ category: '', subject: '', description: '' });
-      void navigate(requestPath(result.supportRequestId));
-    }
-  }
 
   return (
     <>
-      {canCreate ? (
-        <Panel title="Gửi yêu cầu mới">
-          <ActionFeedbackAlert feedback={action.feedback} />
-          <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {owner.kind === 'company' ? (
-              <>
-                <SelectField
-                  label="Nơi nhận hỗ trợ"
-                  value={recipient}
-                  onChange={(e) => setRecipient(e.target.value)}
-                  disabled={action.pending}
-                  options={[
-                    { value: '', label: 'BizConnect — Quản trị nền tảng' },
-                    ...(recipients.data ?? []).map((x) => ({
-                      value: x.tenantId,
-                      label: x.displayName,
-                    })),
-                  ]}
-                />
-                {recipients.status === 'loading' ? (
-                  <p className="text-caption text-fg-secondary">
-                    Đang tải các hiệp hội có liên quan…
-                  </p>
-                ) : null}
-                {recipients.status === 'error' ? (
-                  <Alert tone="warning">
-                    Chưa tải được danh sách hiệp hội. Bạn vẫn có thể gửi BizConnect.{' '}
-                    <Button variant="ghost" onClick={recipients.reload}>
-                      Thử lại danh sách
-                    </Button>
-                  </Alert>
-                ) : null}
-                <Alert>
-                  Yêu cầu này sẽ được gửi tới:{' '}
-                  <strong>{recipientName || 'Hiệp hội đã chọn'}</strong>.
-                </Alert>
-              </>
-            ) : null}
-            <div className="grid gap-4 md:grid-cols-2">
-              <TextField
-                label="Phân loại"
-                name="category"
-                required
-                maxLength={80}
-                value={form.category}
-                onChange={(event) => setForm({ ...form, category: event.target.value })}
-                error={errors.category}
-                hint="Ví dụ: Thanh toán, Tài khoản, Kỹ thuật."
-              />
-              <TextField
-                label="Tiêu đề"
-                name="subject"
-                required
-                maxLength={200}
-                value={form.subject}
-                onChange={(event) => setForm({ ...form, subject: event.target.value })}
-                error={errors.subject}
-              />
-            </div>
-            <TextAreaField
-              label="Mô tả"
-              name="description"
-              required
-              rows={4}
-              value={form.description}
-              onChange={(event) => setForm({ ...form, description: event.target.value })}
-              error={errors.description}
-            />
-            <div>
-              <Button type="submit" loading={action.pending}>
-                Gửi yêu cầu
-              </Button>
-            </div>
-          </form>
-        </Panel>
+      {canCreate && owner.kind !== 'inbox' ? (
+        <SupportCreateForm owner={owner} requestPath={requestPath} onCreated={requests.reload} />
       ) : null}
       <Panel title={owner.kind === 'inbox' ? 'Yêu cầu từ doanh nghiệp' : 'Yêu cầu đã gửi'} flush>
         {requests.status === 'error' && !requests.data ? (
@@ -241,7 +95,9 @@ export function SupportRequestList({
                       >
                         {row.subject}
                       </Link>
-                      <p className="text-caption text-fg-secondary">{row.category}</p>
+                      <p className="text-caption text-fg-secondary">
+                        {row.categoryLabel ?? row.category}
+                      </p>
                       {owner.kind === 'company' ? (
                         <p className="text-caption text-fg-secondary">
                           Nơi nhận:{' '}
@@ -364,7 +220,7 @@ export function SupportRequestDetail({
                 ? data.recipientName || 'Hiệp hội'
                 : 'BizConnect — Quản trị nền tảng',
             },
-            { label: 'Phân loại', value: data.category },
+            { label: 'Phân loại', value: data.categoryLabel ?? data.category },
             { label: 'Gửi lúc', value: formatDateTime(data.createdAt) },
             { label: 'Giải quyết lúc', value: formatDateTime(data.resolvedAt) },
             {
@@ -375,6 +231,9 @@ export function SupportRequestDetail({
           ]}
         />
       </Panel>
+      {owner.kind === 'inbox' ? (
+        <SupportRelatedContext requestId={requestId} inboxTenantId={owner.id} />
+      ) : null}
       <SupportConversation
         key={requestId}
         data={data}

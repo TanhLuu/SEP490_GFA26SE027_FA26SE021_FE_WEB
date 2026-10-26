@@ -42,6 +42,8 @@ interface MemberRow {
   status: string;
   startsAt: string | null;
   endsAt: string | null;
+  /** The platform asked the company for documents again (no details are shared with the association). */
+  underReverification?: boolean;
 }
 interface ApplicationRow {
   applicationId: string;
@@ -205,6 +207,18 @@ function MembersTab({ tenantId }: { tenantId: string }) {
           {m.companyName ?? 'Doanh nghiệp'}
         </button>
       ),
+    },
+    {
+      header: 'Xác minh',
+      hideOnMobile: true,
+      cell: (m) =>
+        m.underReverification ? (
+          <span title="Quản trị nền tảng đang yêu cầu doanh nghiệp nộp lại giấy tờ.">
+            <StatusBadge label="Đang xác minh lại" tone="warning" />
+          </span>
+        ) : (
+          <span className="text-fg-muted">—</span>
+        ),
     },
     {
       header: 'Gói',

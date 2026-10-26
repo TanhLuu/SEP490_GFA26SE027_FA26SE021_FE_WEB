@@ -1,3 +1,4 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { useCallback } from 'react';
 import { useAuth } from '@/core/auth';
 import { Link, useParams } from 'react-router';
@@ -41,6 +42,11 @@ function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId
         ) : (
           <>
             <TermSummary term={term.data} />
+            <ReportSupportProblem
+              area="association"
+              category="PLATFORM_SUBSCRIPTION"
+              relatedId={subscriptionId}
+            />
             {term.data.billingInvoiceId &&
             accessContext.status === 'resolved' &&
             accessContext.role === 'ASSOCIATION_ADMIN' ? (

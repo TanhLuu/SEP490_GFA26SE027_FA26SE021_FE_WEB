@@ -1,8 +1,9 @@
+import { SupportSubscriptionDetail } from '../components/SupportSubscriptionDetail';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { InvoicePaymentAttempts } from '@/features/payment/components/InvoicePaymentAttempts';
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
@@ -24,6 +25,7 @@ import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { billingApi } from '../api/billingApi';
 import { platformApi } from '../api/platformApi';
 import { ActionFeedbackAlert } from '../components/ActionFeedbackAlert';
+import { TenantChangeRequestsTab } from '../components/TenantChangeReview';
 import { TenantSitePanel } from '../components/TenantSitePanel';
 import { TenantStoragePanel } from '../components/TenantStoragePanel';
 import type { BillingInvoice } from '../model/billingContracts';
@@ -271,7 +273,11 @@ export function TenantDetailPage() {
   const tenant = useAsyncResource(loader);
   const action = useResourceAction(tenant.reload);
   const [pending, setPending] = useState<LifecycleAction | 'provision' | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'billing' | 'history'>('overview');
+  const [supportQuery] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'overview' | 'billing' | 'changes' | 'history'>(() => {
+    const requested = supportQuery.get('tab');
+    return requested === 'billing' || requested === 'changes' ? requested : 'overview';
+  });
 
   const data = tenant.data;
 
@@ -545,6 +551,23 @@ export function TenantDetailPage() {
             <button
               type="button"
               role="tab"
+              id="sa-tenant-changes-tab"
+              aria-controls="sa-tenant-tab-panel"
+              tabIndex={activeTab === 'changes' ? 0 : -1}
+              aria-selected={activeTab === 'changes'}
+              onClick={() => setActiveTab('changes')}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                activeTab === 'changes'
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="shield" className="h-4 w-4" />
+              <span>Thay đổi thông tin</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
               id="sa-tenant-history-tab"
               aria-controls="sa-tenant-tab-panel"
               tabIndex={activeTab === 'history' ? 0 : -1}
@@ -609,8 +632,11 @@ export function TenantDetailPage() {
                 items={[
                   { label: 'Tên pháp lý', value: data.legalName },
                   { label: 'Tên hiển thị', value: data.profile?.displayName },
+                  { label: 'Tên viết tắt', value: data.profile?.shortName },
                   { label: 'Mã hiệp hội', value: data.tenantCode },
                   { label: 'Email liên hệ', value: data.profile?.contactEmail },
+                  { label: 'Số điện thoại', value: data.profile?.contactPhone },
+                  { label: 'Địa chỉ', value: data.profile?.addressText },
                   { label: 'Ngày tạo hệ thống', value: formatDateTime(data.createdAt) },
                 ]}
               />
@@ -624,9 +650,19 @@ export function TenantDetailPage() {
 
         {activeTab === 'billing' && (
           <div className="flex flex-col gap-6">
+            {supportQuery.get('subscriptionId') ? (
+              <SupportSubscriptionDetail
+                tenantId={tenantId}
+                subscriptionId={supportQuery.get('subscriptionId') ?? ''}
+              />
+            ) : null}
             <SubscriptionsPanel tenantId={tenantId} />
             <PlatformInvoicesPanel tenantId={tenantId} />
           </div>
+        )}
+
+        {activeTab === 'changes' && (
+          <TenantChangeRequestsTab tenantId={tenantId} onApplied={tenant.reload} />
         )}
 
         {activeTab === 'history' && (

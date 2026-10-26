@@ -1,3 +1,4 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { StatusTabs } from '@/shared/ui/SectionTabs';
 import {
   AssociationBillingSummary,
@@ -360,6 +361,13 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
   ];
   return (
     <div className="w-full max-w-6xl space-y-5">
+      {payer ? (
+        <ReportSupportProblem
+          area="association"
+          category="PLATFORM_SUBSCRIPTION_PAYMENT"
+          relatedId={id}
+        />
+      ) : null}
       <PageHeader
         title="Chi tiết hóa đơn"
         breadcrumbs={[

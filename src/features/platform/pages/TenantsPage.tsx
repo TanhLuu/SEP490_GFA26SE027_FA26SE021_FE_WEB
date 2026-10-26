@@ -17,6 +17,7 @@ import {
 import { formatDate } from '@/shared/utils/formatMoney';
 import { platformApi } from '../api/platformApi';
 import { CreateTenantModal } from '../components/CreateTenantModal';
+import { TenantChangeQueue } from '../components/TenantChangeReview';
 import type { TenantSummary } from '../model/contracts';
 import { subscriptionStatus, TENANT_STATUSES, tenantStatus } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
@@ -117,6 +118,7 @@ export function TenantsPage() {
               <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
             </div>
           </div>
+          <TenantChangeQueue />
         </>
       }
       dialogs={

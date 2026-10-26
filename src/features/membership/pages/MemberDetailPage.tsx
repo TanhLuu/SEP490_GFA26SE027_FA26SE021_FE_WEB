@@ -1,3 +1,4 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { historyNames, historicalReason } from '../model/membershipHistory';
 import { MembershipHistoryTimeline } from '../components/MembershipHistoryTimeline';
 import { MembershipTabs } from '../components/MembershipTabs';
@@ -157,7 +158,17 @@ export function MemberDetailPage({ association = false }: { association?: boolea
         <ResourceFeedback {...member} />
         {m ? (
           <>
-            {!association ? <AssociationAvailabilityNotice tenantId={text(m, 'tenantId')} /> : null}
+            {!association ? (
+              <>
+                <AssociationAvailabilityNotice tenantId={text(m, 'tenantId')} />
+                <ReportSupportProblem
+                  area="business"
+                  category="MEMBERSHIP_RENEWAL"
+                  relatedId={id}
+                  tenantId={text(m, 'tenantId')}
+                />
+              </>
+            ) : null}
             <RecordPanel
               title={
                 <EntityName
