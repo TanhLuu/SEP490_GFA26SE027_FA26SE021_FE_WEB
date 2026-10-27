@@ -6,6 +6,7 @@ import { useAuth } from '@/core/auth';
 import { Alert, Button, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import { ConfirmOperation } from '@/shared/ui/ManagementControls';
+import '../styles/adminPaymentChannels.css';
 
 interface PaymentChannel {
   paymentChannelId: string;
@@ -30,76 +31,79 @@ function Channels() {
   const payOsChannels = (resource.data ?? []).filter((channel) => channel.providerCode === 'PAYOS');
 
   return (
-    <ManagementWorkspace
-      category="Cấu hình nhận thanh toán"
-      icon="payments"
-      header={
-        <>
-          <PageHeader
-            title="Kênh thanh toán"
-            description="Cấu hình cổng PayOS để nhận thanh toán phí gói nền tảng từ các Hiệp hội qua VietQR."
-          />
-        </>
-      }
-      feedback={
-        <>
-          {resource.error ? (
-            <ErrorBlock
-              error={resource.error}
-              message={paymentConfigurationError(resource.error)}
-              onRetry={resource.reload}
+    <div className="sa-payment-channels">
+      <ManagementWorkspace
+        category=""
+        icon="payments"
+        header={
+          <>
+            <PageHeader
+              title="Kênh thanh toán"
+              description="Cấu hình cổng PayOS để nhận thanh toán phí gói nền tảng từ các Hiệp hội qua VietQR."
             />
-          ) : null}
-          {resource.status === 'loading' && !resource.data ? <LoadingBlock rows={2} /> : null}
-          {resource.mutationError ? (
-            <Alert tone="danger">{paymentConfigurationError(resource.mutationError)}</Alert>
-          ) : null}
-          {resource.notice ? <Alert tone="success">{resource.notice}</Alert> : null}
-        </>
-      }
-    >
-      {payOsChannels.map((channel) => {
-        const isActive = channel.status === 'ACTIVE';
+          </>
+        }
+        feedback={
+          <>
+            {resource.error ? (
+              <ErrorBlock
+                error={resource.error}
+                message={paymentConfigurationError(resource.error)}
+                onRetry={resource.reload}
+              />
+            ) : null}
+            {resource.status === 'loading' && !resource.data ? <LoadingBlock rows={2} /> : null}
+            {resource.mutationError ? (
+              <Alert tone="danger">{paymentConfigurationError(resource.mutationError)}</Alert>
+            ) : null}
+            {resource.notice ? <Alert tone="success">{resource.notice}</Alert> : null}
+          </>
+        }
+      >
+        {payOsChannels.map((channel) => {
+          const isActive = channel.status === 'ACTIVE';
 
-        return (
-          <MerchantConfigurationCard
-            key={channel.paymentChannelId}
-            channel={channel}
-            onReload={resource.reload}
-            channelAction={
-              <ConfirmOperation
-                title={isActive ? 'Tạm dừng' : 'Kích hoạt'}
-                description={
-                  isActive
-                    ? 'Tạm dừng nhận thanh toán mới qua kênh này?'
-                    : 'Kích hoạt kênh này để bắt đầu nhận thanh toán?'
-                }
-                disabled={!resource.writable}
-                busy={resource.busy}
-                onConfirm={async () =>
-                  (
-                    await resource.mutate(
-                      `${path}/${encodeURIComponent(channel.paymentChannelId)}/${isActive ? 'deactivate' : 'activate'}`,
-                      { method: 'POST', query },
-                      'Đã cập nhật trạng thái kênh.',
-                    )
-                  ).status === 'success'
+          return (
+            <div key={channel.paymentChannelId} className="sa-payment-channel">
+              <MerchantConfigurationCard
+                channel={channel}
+                onReload={resource.reload}
+                channelAction={
+                  <ConfirmOperation
+                    title={isActive ? 'Tạm dừng' : 'Kích hoạt'}
+                    description={
+                      isActive
+                        ? `Tạm dừng nhận thanh toán mới qua kênh ${channel.displayName || 'PayOS (VietQR)'}?`
+                        : `Kích hoạt kênh ${channel.displayName || 'PayOS (VietQR)'} để bắt đầu nhận thanh toán?`
+                    }
+                    disabled={!resource.writable}
+                    busy={resource.busy}
+                    onConfirm={async () =>
+                      (
+                        await resource.mutate(
+                          `${path}/${encodeURIComponent(channel.paymentChannelId)}/${isActive ? 'deactivate' : 'activate'}`,
+                          { method: 'POST', query },
+                          'Đã cập nhật trạng thái kênh.',
+                        )
+                      ).status === 'success'
+                    }
+                  />
                 }
               />
-            }
-          />
-        );
-      })}
-      {payOsChannels.length === 0 && !resource.busy && !resource.error && (
-        <Panel>
-          <div className="p-8 text-center text-fg-muted">
-            <p className="font-medium text-fg">Chưa có kênh thanh toán PayOS nào.</p>
-            <Button variant="outline" onClick={resource.reload}>
-              Tải lại
-            </Button>
-          </div>
-        </Panel>
-      )}
-    </ManagementWorkspace>
+            </div>
+          );
+        })}
+        {payOsChannels.length === 0 && !resource.busy && !resource.error && (
+          <Panel>
+            <div className="p-8 text-center text-fg-muted">
+              <p className="font-medium text-fg">Chưa có kênh thanh toán PayOS nào.</p>
+              <Button variant="outline" onClick={resource.reload}>
+                Tải lại
+              </Button>
+            </div>
+          </Panel>
+        )}
+      </ManagementWorkspace>
+    </div>
   );
 }

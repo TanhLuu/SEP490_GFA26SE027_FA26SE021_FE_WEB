@@ -321,6 +321,7 @@ function PayOsMerchantConfigurationCard({
                 })}
                 initial={{ merchantId: draft.merchantId ?? '' }}
                 busy={!resource.writable}
+                onCancel={tenantId ? undefined : () => setDraft(undefined)}
                 preservePasswordsOnFailure
                 label="Lưu cấu hình tài khoản"
                 validate={(values) => {
@@ -351,9 +352,15 @@ function PayOsMerchantConfigurationCard({
                   return false;
                 }}
               />
-              <Button variant="ghost" disabled={resource.busy} onClick={() => setDraft(undefined)}>
-                Hủy bỏ
-              </Button>
+              {tenantId ? (
+                <Button
+                  variant="ghost"
+                  disabled={resource.busy}
+                  onClick={() => setDraft(undefined)}
+                >
+                  Hủy bỏ
+                </Button>
+              ) : null}
             </FormDialog>
           ) : null}
           {webhookNotice ? <Alert tone={webhookNotice.tone}>{webhookNotice.message}</Alert> : null}
