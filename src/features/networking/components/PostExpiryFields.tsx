@@ -1,7 +1,8 @@
-import { useCallback } from 'react';
-import { Button, SelectField, TextField } from '@/shared/ui';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { postPolicyApi } from '../api/postPolicyApi';
+import { SelectField, TextField } from '@/shared/ui';
+
+/** Matches `BusinessNeed.DefaultLifetimeDays` on the Backend. */
+const DEFAULT_LIFETIME_DAYS = 30;
+
 export function PostExpiryFields({
   custom,
   value,
@@ -17,9 +18,6 @@ export function PostExpiryFields({
   disabled: boolean;
   published: boolean;
 }) {
-  const load = useCallback((signal: AbortSignal) => postPolicyApi.read(false, signal), []);
-  const policy = useAsyncResource(load);
-  const days = policy.data?.defaultLifetimeDays;
   return (
     <section id="display-expiry" className="space-y-4 rounded-xl border border-border p-4 sm:p-5">
       <h2 className="text-body-lg font-semibold text-fg">Thời hạn hiển thị</h2>
@@ -30,7 +28,7 @@ export function PostExpiryFields({
         options={[
           {
             value: 'DEFAULT',
-            label: days ? `Theo mặc định (${days} ngày)` : 'Theo mặc định của hệ thống',
+            label: `Theo mặc định (${DEFAULT_LIFETIME_DAYS} ngày)`,
           },
           { value: 'CUSTOM', label: 'Chọn ngày kết thúc' },
         ]}
@@ -56,16 +54,6 @@ export function PostExpiryFields({
       <p className="text-caption text-fg-secondary">
         Đến hạn, bài tự đóng và ngừng được giới thiệu. Bạn vẫn xem được bài cũ và có thể đăng lại.
       </p>
-      {policy.error ? (
-        <div className="space-y-2">
-          <p role="status" className="text-caption text-fg-secondary">
-            Chưa tải được thời hạn mặc định.
-          </p>
-          <Button type="button" variant="ghost" onClick={policy.reload}>
-            Thử lại
-          </Button>
-        </div>
-      ) : null}
     </section>
   );
 }

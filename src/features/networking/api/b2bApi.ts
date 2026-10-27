@@ -23,7 +23,6 @@ import type {
   NeedRecommendationsSummary,
   RecommendationsView,
   StoredRecommendationsView,
-  SavedPostView,
   RecommendedPostView,
 } from '../model/contracts';
 
@@ -211,20 +210,6 @@ export const b2bOwnerApi = {
       { expectedVersion },
       signal,
     ),
-
-  saved: (companyId: string, query: PageQuery & { tenantId: string }, signal?: AbortSignal) =>
-    get<B2BPage<SavedPostView>>(`${company(companyId)}/saved-posts`, signal, {
-      ...query,
-    }),
-  save: (companyId: string, businessNeedId: string, signal?: AbortSignal) =>
-    post<SavedPostView>(`${company(companyId)}/saved-posts`, { businessNeedId }, signal),
-  unsave: (companyId: string, savedId: string, signal?: AbortSignal) =>
-    apiRequest<unknown>(b2bPath(`${company(companyId)}/saved-posts/${e(savedId)}`), {
-      method: 'DELETE',
-      authenticated: true,
-      signal,
-      replayOnUnauthorized: false,
-    }),
 
   // Introductions
   introductions: (

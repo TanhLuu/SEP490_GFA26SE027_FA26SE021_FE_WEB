@@ -60,10 +60,6 @@ let server: ReturnType<typeof installIamServer>;
 function setupOwner() {
   server = installIamServer({
     ...signedInHandlers(),
-    'GET /b2b-networking/api/b2b/post-display-policy': () => ({
-      status: 200,
-      body: { defaultLifetimeDays: 30, version: 0 },
-    }),
     [`GET ${b2bCompany('/connections')}`]: () => ({ status: 200, body: page([]) }),
     [`GET ${b2bCompany(`/connections/${connectionId}/conversation`)}`]: () =>
       problem(404, 'CONVERSATION_NOT_FOUND'),

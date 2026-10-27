@@ -12,7 +12,6 @@ export const networkingPaths = {
   newNeed: '/business/networking/my-needs/new',
   myNeed: (id: string) => `/business/networking/my-needs/${e(id)}`,
   editNeed: (id: string) => `/business/networking/my-needs/${e(id)}/edit`,
-  saved: '/business/networking/saved',
   introductions: '/business/networking/introductions',
   connections: '/business/networking/connections',
   connection: (id: string) => `/business/networking/connections/${e(id)}`,

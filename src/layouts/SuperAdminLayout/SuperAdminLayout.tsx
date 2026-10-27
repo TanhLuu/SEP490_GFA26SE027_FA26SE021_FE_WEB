@@ -58,7 +58,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/admin/industries', label: 'Ngành nghề' },
       { to: '/admin/registration-document-types', label: 'Loại giấy tờ doanh nghiệp' },
       { to: '/admin/measurement-units', label: 'Đơn vị tính' },
-      { to: '/admin/b2b-post-settings', label: 'Thời hạn bài B2B' },
     ],
   },
   {

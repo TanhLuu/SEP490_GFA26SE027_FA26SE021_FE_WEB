@@ -75,7 +75,7 @@ function needActions(companyId: string, need: BusinessNeedView): LifecycleAction
   return actions;
 }
 
-/** The same owner detail from discovery, own posts and saved links. */
+/** The same owner detail from discovery and own posts. */
 export function OwnPostDetails({
   need: storedNeed,
   onChanged,

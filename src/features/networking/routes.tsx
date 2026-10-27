@@ -40,7 +40,6 @@ export const networkingOwnerRoutes: RouteObject[] = [
   page('networking/my-needs/new', async () => (await needs()).NeedEditorPage),
   page('networking/my-needs/:needId', async () => (await needs()).MyNeedDetailPage),
   page('networking/my-needs/:needId/edit', async () => (await needs()).NeedEditorPage),
-  page('networking/saved', async () => (await activity()).SavedItemsPage),
   page('networking/introductions', async () => (await activity()).IntroductionsPage),
   page('networking/history', async () => (await activity()).InteractionHistoryPage),
   page('networking/meetings', async () => (await meetings()).MeetingListPage),
@@ -61,10 +60,6 @@ export const networkingCompanyRoutes: RouteObject[] = [
 ];
 
 export const networkingAdminRoutes: RouteObject[] = [
-  page(
-    'b2b-post-settings',
-    async () => (await import('./pages/admin/PostDisplayPolicyPage')).PostDisplayPolicyPage,
-  ),
   page(
     'measurement-units',
     async () => (await import('./pages/admin/MeasurementUnitsPage')).MeasurementUnitsPage,

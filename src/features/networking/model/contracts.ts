@@ -152,13 +152,6 @@ export interface BusinessNeedView {
   associationScopeTenantIds: string[];
 }
 
-export interface SavedPostView {
-  savedPostId: string;
-  businessNeedId: string;
-  savedAt: string;
-  title: string;
-}
-
 // ── Introductions and connections ────────────────────────────────────────────────────────
 
 export type IntroducerType = 'BUSINESS';

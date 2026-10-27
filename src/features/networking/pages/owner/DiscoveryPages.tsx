@@ -330,40 +330,6 @@ export function ConnectRequest({
   );
 }
 
-/** Save a discoverable business post to the Company's shortlist. */
-function SaveButton({ businessNeedId }: { businessNeedId: string }) {
-  const { companyId } = useOwnerScope();
-  const [state, setState] = useState<'idle' | 'saved'>('idle');
-  const [error, setError] = useState<string | null>(null);
-  const save = useSubmitAction((signal) => b2bOwnerApi.save(companyId, businessNeedId, signal));
-  async function run() {
-    setError(null);
-    const outcome = await save.run();
-    if (outcome.status === 'success') setState('saved');
-    else if (outcome.status === 'error') setError(b2bErrorMessage(outcome.error));
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="outline"
-          loading={save.pending}
-          disabled={state === 'saved'}
-          onClick={() => void run()}
-        >
-          {state === 'saved' ? 'Đã lưu' : 'Lưu lại'}
-        </Button>
-        {state === 'saved' ? (
-          <Link className="text-primary underline" to={networkingPaths.saved}>
-            Xem danh sách đã lưu
-          </Link>
-        ) : null}
-      </div>
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-    </div>
-  );
-}
-
 // ── Need discovery ────────────────────────────────────────────────────────────────────────
 
 /** `/business/networking/needs`: needs of other companies the Backend lets this Company discover. */
@@ -517,9 +483,6 @@ export function NeedDetailPage() {
                 />
               </Panel>
               <TradeDetails need={data} />
-              <Panel title="Lưu lại">
-                <SaveButton businessNeedId={data.businessNeedId} />
-              </Panel>
               <Panel title="Kết nối với doanh nghiệp đăng bài">
                 <ConnectRequest
                   targetCompanyId={data.companyId}

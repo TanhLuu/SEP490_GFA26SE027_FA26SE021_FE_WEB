@@ -30,79 +30,8 @@ import type {
 } from '../../model/contracts';
 import { b2bErrorMessage, connectionStatus, introductionStatus } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
-import { PostNavigation } from '../../components/PostNavigation';
 
 const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths.home }, { label }];
-
-// ── Saved items ──────────────────────────────────────────────────────────────────────────
-
-/** `/business/networking/saved`: visible business posts saved by this owner. */
-export function SavedItemsPage() {
-  const { companyId, tenantId } = useOwnerScope();
-  const [page, setPage] = useState(1);
-  const loader = useCallback(
-    (signal: AbortSignal) => b2bOwnerApi.saved(companyId, { page, pageSize: 20, tenantId }, signal),
-    [companyId, tenantId, page],
-  );
-  const saved = useAsyncResource(loader);
-  const remove = useSubmitAction((signal, id: string) => b2bOwnerApi.unsave(companyId, id, signal));
-  const [error, setError] = useState<string | null>(null);
-  async function unsave(id: string) {
-    setError(null);
-    const result = await remove.run(id);
-    if (result.status === 'success') saved.reload();
-    else if (result.status === 'error') setError(b2bErrorMessage(result.error));
-  }
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Bài đăng đã lưu" breadcrumbs={crumbs('Đã lưu')} />
-      <PostNavigation />
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-      <Panel flush>
-        <ResourceView resource={saved} describe={describeB2B}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={saved.status === 'loading'}
-              onPage={setPage}
-              empty={{ icon: 'compass', title: 'Chưa lưu bài đăng nào' }}
-            >
-              {(items) => (
-                <ul className="divide-y divide-border">
-                  {items.map((item) => (
-                    <li
-                      key={item.savedPostId}
-                      className="flex items-center justify-between gap-3 px-5 py-4"
-                    >
-                      <div>
-                        <Link
-                          className="text-primary underline"
-                          to={networkingPaths.need(item.businessNeedId)}
-                        >
-                          {item.title}
-                        </Link>
-                        <p className="text-caption text-fg-secondary">
-                          Lưu lúc <When value={item.savedAt} />
-                        </p>
-                      </div>
-                      <Button
-                        variant="outline"
-                        loading={remove.pending}
-                        onClick={() => void unsave(item.savedPostId)}
-                      >
-                        Bỏ lưu
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
-    </div>
-  );
-}
 
 // ── Introductions ────────────────────────────────────────────────────────────────────────
 
