@@ -23,42 +23,50 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { BILLING_API } from '@/features/payment/model/paymentExperience';
 import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import { AssociationRevenuePanel } from '../components/AssociationRevenuePanel';
+import '../styles/adminFinanceInvoices.css';
 
 const PAGE_SIZE = 20;
 export function FinanceInvoicesPage() {
   const [search, setSearch] = useSearchParams();
   const association = search.get('tab') === 'associations';
   return (
-    <ManagementWorkspace
-      category="Tài chính nền tảng"
-      icon="payments"
-      header={
-        <>
-          <PageHeader
-            title="Hóa đơn & thanh toán"
-            description="Theo dõi khoản thu nền tảng và khoản thu của từng hiệp hội; mở hóa đơn để xem chi tiết."
-          />
-        </>
-      }
-      toolbar={
-        <>
-          <nav aria-label="Phạm vi khoản thu" className="flex flex-wrap gap-3">
-            <Button variant={association ? 'outline' : 'primary'} onClick={() => setSearch({})}>
-              Khoản thu nền tảng
-            </Button>
-            <Button
-              variant={association ? 'primary' : 'outline'}
-              onClick={() => setSearch({ tab: 'associations' })}
-            >
-              Khoản thu hiệp hội
-            </Button>
-          </nav>
-        </>
-      }
-      toolbarLabel="Phạm vi khoản thu"
-    >
-      {association ? <AssociationRevenuePanel /> : <PlatformInvoiceList />}
-    </ManagementWorkspace>
+    <div className="sa-finance-invoices">
+      <ManagementWorkspace
+        category=""
+        icon="payments"
+        header={
+          <>
+            <PageHeader
+              title="Hóa đơn & thanh toán"
+              description="Theo dõi khoản thu nền tảng và khoản thu của từng hiệp hội; mở hóa đơn để xem chi tiết."
+            />
+          </>
+        }
+        toolbar={
+          <>
+            <nav aria-label="Phạm vi khoản thu" className="flex flex-wrap gap-3">
+              <Button
+                variant={association ? 'outline' : 'primary'}
+                aria-pressed={!association}
+                onClick={() => setSearch({})}
+              >
+                Khoản thu nền tảng
+              </Button>
+              <Button
+                variant={association ? 'primary' : 'outline'}
+                aria-pressed={association}
+                onClick={() => setSearch({ tab: 'associations' })}
+              >
+                Khoản thu hiệp hội
+              </Button>
+            </nav>
+          </>
+        }
+        toolbarLabel="Phạm vi khoản thu"
+      >
+        {association ? <AssociationRevenuePanel /> : <PlatformInvoiceList />}
+      </ManagementWorkspace>
+    </div>
   );
 }
 function PlatformInvoiceList() {
@@ -106,6 +114,10 @@ function PlatformInvoiceList() {
   ];
   return (
     <Panel title="Khoản thu gói nền tảng">
+      <p className="sa-finance-list-count" aria-live="polite">
+        Trang {page} · Hiển thị {resource.data ? items.length : '—'} hóa đơn trên trang hiện tại.
+        Tổng theo bộ lọc: {resource.data ? Number(resource.data.total ?? 0) : '—'}.
+      </p>
       <div className="flex flex-wrap items-end gap-4">
         <SelectField
           label="Trạng thái hóa đơn"
