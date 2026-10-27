@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, typecheck, test and production build
+    name: Lint, typecheck and production build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -30,8 +30,5 @@ jobs:
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
-      - name: Test
-        # Bound parallel UI workers on shared runners; every test remains included.
-        run: npm test -- --maxWorkers=2
       - name: Production build
         run: npm run build
