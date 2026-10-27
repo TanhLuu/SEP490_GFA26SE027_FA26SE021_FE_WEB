@@ -85,6 +85,13 @@ body:has(.sa-theme .sa-payment-channels) .management-data-fields > * {
   min-width: 0;
 }
 
+/* TextField owns the focus frame around both the input and visibility toggle.
+   Suppress the generic SA outline on the nested input to avoid a second frame. */
+body:has(.sa-theme .sa-payment-channels) [role='dialog'] .management-data-fields input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 body:has(.sa-theme .sa-payment-channels) .management-form-actions {
   display: flex;
   flex-wrap: wrap;
