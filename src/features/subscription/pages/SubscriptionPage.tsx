@@ -313,8 +313,8 @@ function SubscriptionWorkspace({
         </div>
         <p className="text-caption text-fg-muted">
           Gói không tự động gia hạn hoặc thu tiền. Kỳ gia hạn giữ ngày bắt đầu và kết thúc đã đăng
-          ký. Thanh toán trễ không dời thời hạn sử dụng; kỳ chưa thanh toán sẽ được hủy sau 14 ngày
-          khi hệ thống xác nhận chưa thu tiền.
+          ký. Thanh toán trễ không dời thời hạn sử dụng; yêu cầu mới có hạn thanh toán 1 ngày khi hệ
+          thống xác nhận chưa thu tiền.
         </p>
         {pendingTerm ? (
           <p className="text-caption text-fg-muted">

@@ -23,6 +23,8 @@ export async function resumeInvoiceCheckout(
   signal?: AbortSignal,
   transport: PaymentRequest = apiRequest,
   references: KeyValueStore = storage,
+  returnPath = '/business/payments',
+  restartClosed = false,
 ): Promise<string | null> {
   const attempts = new PaymentAttemptStore(
     references,
@@ -40,13 +42,34 @@ export async function resumeInvoiceCheckout(
       body: {
         clientRequestId: attempt.clientRequestId,
         returnOrigin: window.location.origin,
-        returnPath: '/business/payments',
+        returnPath,
       },
     },
   );
   attempts.recordIntent(invoiceId, result.intent.paymentIntentId, result.intent.clientRequestId);
   if (result.intent.status === 'SUCCEEDED' || paymentAttemptFinished(result.intent)) {
     attempts.finish(invoiceId);
+    if (restartClosed && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(result.intent.status)) {
+      const invoice = await transport<{ status: string; paidAmount?: number }>(
+        `${BILLING_API}/invoices/${encodeURIComponent(invoiceId)}/checkout-summary`,
+        {
+          authenticated: true,
+          signal,
+          query: billingScope('COMPANY', companyId),
+        },
+      );
+      if (invoice.status === 'ISSUED' && Number(invoice.paidAmount ?? 0) === 0)
+        return resumeInvoiceCheckout(
+          accountId,
+          companyId,
+          invoiceId,
+          signal,
+          transport,
+          references,
+          returnPath,
+          false,
+        );
+    }
     return null;
   }
   if (Number(result.intent.providerAmountPaid) > 0)
