@@ -48,6 +48,8 @@ export interface ApplicationShellProps {
   /** Optional desktop presentation controls; supplied only by the SA shell. */
   desktopSidebarCollapsed?: boolean;
   sidebarControl?: ReactNode;
+  /** Optional SA navigation presentation. Other workspaces retain SidebarNav. */
+  renderSidebarNavigation?: (options: { compact: boolean; onNavigate?: () => void }) => ReactNode;
   /** Shortcut in the top bar and sidebar footer, such as the association's public page. */
   publicLink?: { href: string; label: string };
 }
@@ -446,15 +448,64 @@ export function ApplicationShell({
   compactBrandMark,
   desktopSidebarCollapsed = false,
   sidebarControl,
+  renderSidebarNavigation,
 }: ApplicationShellProps) {
   const { pathname } = useLocation();
   const active = activeSelection(navigation, pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileSidebar = useRef<HTMLElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const unread = useUnreadNotifications();
   const inboxPath = `${areaRootOf(pathname)}/inbox`;
   const brand = toneName === 'brand';
   const tone = brand ? BRAND : LIGHT;
   const page = usePageEntrance(pathname);
+
+  // SA's modal drawer contains keyboard focus and returns it to the trigger on close.
+  // The default sidebar implementation in the other workspaces is unchanged.
+  const customNavigation = Boolean(renderSidebarNavigation);
+  useEffect(() => {
+    if (!customNavigation || !mobileOpen) return;
+    const drawer = mobileSidebar.current;
+    const trigger = menuTrigger.current;
+    if (!drawer) return;
+    const focusable = () =>
+      Array.from(
+        drawer.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]',
+        ),
+      ).filter((element) => element.getClientRects().length > 0);
+    focusable()[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileOpen(false);
+      } else if (event.key === 'Tab') {
+        const elements = focusable();
+        const first = elements[0];
+        const last = elements[elements.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    desktop.addEventListener('change', closeOnDesktop);
+    closeOnDesktop();
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      desktop.removeEventListener('change', closeOnDesktop);
+      trigger?.focus();
+    };
+  }, [customNavigation, mobileOpen]);
 
   const publicAnchor = publicLink ? (
     <a
@@ -493,12 +544,16 @@ export function ApplicationShell({
           brand={brand}
           brandMark={brandMark}
         />
-        <SidebarNav
-          navigation={navigation}
-          areaLabel={areaLabel}
-          tone={tone}
-          compact={desktopSidebarCollapsed}
-        />
+        {renderSidebarNavigation ? (
+          renderSidebarNavigation({ compact: desktopSidebarCollapsed })
+        ) : (
+          <SidebarNav
+            navigation={navigation}
+            areaLabel={areaLabel}
+            tone={tone}
+            compact={desktopSidebarCollapsed}
+          />
+        )}
         <SidebarFooter
           areaLabel={areaLabel}
           tone={tone}
@@ -516,6 +571,10 @@ export function ApplicationShell({
             aria-hidden="true"
           />
           <aside
+            ref={mobileSidebar}
+            id="application-mobile-sidebar"
+            role={customNavigation ? 'dialog' : undefined}
+            aria-modal={customNavigation ? true : undefined}
             aria-label={`Menu ${areaLabel}`}
             className={`application-sidebar fixed inset-y-0 left-0 z-50 flex w-72 flex-col shadow-overlay lg:hidden ${tone.aside}`}
           >
@@ -536,12 +595,16 @@ export function ApplicationShell({
               brand={brand}
               brandMark={brandMark}
             />
-            <SidebarNav
-              navigation={navigation}
-              areaLabel={areaLabel}
-              tone={tone}
-              onNavigate={() => setMobileOpen(false)}
-            />
+            {renderSidebarNavigation ? (
+              renderSidebarNavigation({ compact: false, onNavigate: () => setMobileOpen(false) })
+            ) : (
+              <SidebarNav
+                navigation={navigation}
+                areaLabel={areaLabel}
+                tone={tone}
+                onNavigate={() => setMobileOpen(false)}
+              />
+            )}
             <SidebarFooter
               areaLabel={areaLabel}
               tone={tone}
@@ -552,14 +615,20 @@ export function ApplicationShell({
       ) : null}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col h-full min-h-0 overflow-hidden">
+      <div
+        className="flex min-w-0 flex-1 flex-col h-full min-h-0 overflow-hidden"
+        inert={customNavigation && mobileOpen ? true : undefined}
+      >
         {/* Mobile Top Header */}
         <header className="flex h-16 shrink-0 w-full items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
           <div className="flex items-center gap-3">
             <button
+              ref={menuTrigger}
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Mở menu"
+              aria-expanded={customNavigation ? mobileOpen : undefined}
+              aria-controls={customNavigation ? 'application-mobile-sidebar' : undefined}
               className={`inline-flex h-10 w-10 items-center justify-center rounded-md text-fg-secondary hover:bg-subtle hover:text-fg ${FOCUS}`}
             >
               <Icon name="menu" className="h-5 w-5" />

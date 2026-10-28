@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 import { ApplicationShell, type AreaNavGroup as ShellNavGroup } from '../ApplicationShell';
 import { Icon } from '@/shared/ui';
 import { SuperAdminBrand } from './SuperAdminBrand';
+import { SuperAdminNavigation } from './SuperAdminNavigation';
 
 export interface AreaNavGroup extends ShellNavGroup {
   category?: string;
@@ -31,6 +32,14 @@ export function SuperAdminShell({ areaLabel, navigation, notice }: SuperAdminShe
         brandMark={<SuperAdminBrand />}
         compactBrandMark={<SuperAdminBrand compact />}
         desktopSidebarCollapsed={sidebarCollapsed}
+        renderSidebarNavigation={({ compact, onNavigate }) => (
+          <SuperAdminNavigation
+            navigation={navigation.map((group) => ({ ...group, section: group.category }))}
+            compact={compact}
+            onExpand={() => setSidebarCollapsed(false)}
+            onNavigate={onNavigate}
+          />
+        )}
         sidebarControl={
           <button
             type="button"
