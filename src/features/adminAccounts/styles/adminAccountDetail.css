@@ -1,0 +1,131 @@
+/* Platform account detail and its dialogs only. No shared button/form overrides
+   apply to AA, Business, role administration or the account list. */
+.sa-theme .sa-account-detail .management-page-heading h1 {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  background: linear-gradient(
+    90deg,
+    var(--bc-color-action-primary),
+    var(--color-indigo-600, var(--bc-color-action-primary-hover))
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.sa-theme .sa-account-detail .page-header-description {
+  overflow-wrap: anywhere;
+}
+
+.sa-theme .sa-account-detail .sa-account-summary > div,
+.sa-theme .sa-account-detail dl > div {
+  min-width: 0;
+}
+
+.sa-theme .sa-account-detail .sa-account-summary p:first-child {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.sa-theme .sa-account-detail .sa-account-fact-section + .sa-account-fact-section {
+  padding-top: 1rem;
+  border-top: 1px solid var(--bc-color-border);
+}
+
+.sa-theme .sa-account-detail .sa-account-fact-section h3 {
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--bc-color-text-primary);
+}
+
+.sa-theme .sa-account-detail .sa-account-fact-section dd {
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.sa-theme .sa-account-detail .sa-account-actions {
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--bc-color-border);
+}
+
+.sa-theme .sa-account-detail .sa-account-actions button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+:is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+  :is(button, a) {
+  transition:
+    transform 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+@media (hover: hover) {
+  :is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+    :is(button, a):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+
+:is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+  :is(button, a):not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+}
+
+:is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+  :is(button, a):focus-visible {
+  outline: 2px solid var(--bc-color-focus-ring);
+  outline-offset: 3px;
+}
+
+:is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+  button:disabled {
+  transform: none;
+  cursor: not-allowed;
+}
+
+body:has(.sa-theme .sa-account-detail) [role='dialog'] :is(h2, p, button) {
+  overflow-wrap: anywhere;
+}
+
+body:has(.sa-theme .sa-account-detail) .management-dialog-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+body:has(.sa-theme .sa-account-detail) .management-dialog-body > div {
+  min-width: 0;
+}
+
+/* Leave a slot for the existing ConfirmDialog.busy spinner in both states. */
+body:has(.sa-theme .sa-account-detail) .management-dialog-footer button[type='submit'] {
+  position: relative;
+  padding-inline: 2.5rem;
+}
+
+body:has(.sa-theme .sa-account-detail)
+  .management-dialog-footer
+  button[type='submit'][aria-busy='true']
+  > .animate-spin {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: calc(50% - 0.5rem);
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+    :is(button, a) {
+    transition: none;
+    transform: none !important;
+    scale: 1;
+  }
+}

@@ -1,8 +1,8 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, platformTenantPath } from '@/core/api';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
-  Button,
   DataTable,
   ErrorBlock,
   FilterChips,
@@ -132,9 +132,14 @@ export function SystemHealthPage() {
               <p className="text-caption text-fg-muted">
                 Kiểm tra lúc {formatDateTime(health.data.checkedAt)}
               </p>
-              <Button variant="outline" disabled={health.status === 'loading'} onClick={reload}>
+              <ReloadButton
+                variant="outline"
+                disabled={health.status === 'loading'}
+                onClick={reload}
+                refreshing={health.status === 'loading'}
+              >
                 Cập nhật
-              </Button>
+              </ReloadButton>
             </div>
           </>
         )}

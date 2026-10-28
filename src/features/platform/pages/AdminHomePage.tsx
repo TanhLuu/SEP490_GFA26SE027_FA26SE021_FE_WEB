@@ -111,20 +111,22 @@ const WORKSPACES: WorkspaceGroup[] = [
 
 export function AdminHomePage() {
   return (
-    <div className="flex flex-col gap-7 pb-6">
-      <header className="sa-welcome grid gap-6 overflow-hidden rounded-2xl border border-border bg-surface p-6 shadow-card md:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+    <div className="sa-dashboard pb-6">
+      <header className="sa-dashboard-header">
         <div>
-          <p className="mb-3 flex items-center gap-2 text-caption font-semibold uppercase tracking-widest text-primary">
+          <p className="sa-dashboard-eyebrow">
             <span className="h-1.5 w-5 rounded-pill bg-primary" aria-hidden="true" />
             Không gian quản trị
           </p>
-          <h1 className="text-h1 font-semibold tracking-tight text-fg">Tổng quan nền tảng</h1>
-          <p className="mt-3 max-w-2xl text-body-lg leading-relaxed text-fg-secondary">
+          <h1 className="text-h1 font-semibold tracking-tight text-fg">
+            Tổng quan <span className="sa-dashboard-title-accent">nền tảng</span>
+          </h1>
+          <p className="sa-dashboard-description">
             Chào mừng bạn trở lại. Quản lý hiệp hội, theo dõi thanh toán và tìm nhanh công việc cần
             thực hiện.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="sa-dashboard-header-actions">
           <Link to={platformPaths.tenants} className={buttonClassName('primary')}>
             <Icon name="association" className="h-4 w-4" />
             Quản lý hiệp hội
@@ -150,13 +152,10 @@ export function AdminHomePage() {
           </div>
         </div>
 
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="sa-dashboard-groups">
           {WORKSPACES.map((group) => (
-            <section
-              key={group.title}
-              className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
-            >
-              <div className="flex items-start gap-3 border-b border-border p-5">
+            <section key={group.title} className="sa-dashboard-group">
+              <div className="sa-dashboard-group-heading">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle text-primary">
                   <Icon name={group.icon} className="h-5 w-5" />
                 </span>

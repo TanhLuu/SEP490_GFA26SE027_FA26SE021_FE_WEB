@@ -67,6 +67,7 @@ export function TenantsPage() {
 
   return (
     <ManagementWorkspace
+      className="sa-tenant-workspace sa-tenant-list-heading"
       category="Vận hành hiệp hội"
       icon="association"
       header={
@@ -76,7 +77,11 @@ export function TenantsPage() {
             description="Theo dõi trạng thái hoạt động, kỳ đăng ký và mở chi tiết để quản lý từng hiệp hội."
             breadcrumbs={[{ label: 'Hiệp hội' }]}
             actions={
-              <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+              <Button
+                className="sa-create-tenant-trigger"
+                variant="primary"
+                onClick={() => setIsCreateOpen(true)}
+              >
                 <span className="flex items-center gap-1.5 font-medium">
                   <Icon name="association" className="h-4 w-4" />
                   <span>Tạo hiệp hội mới</span>

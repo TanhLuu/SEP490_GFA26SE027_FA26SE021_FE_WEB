@@ -1,3 +1,4 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { withFormSections } from '@/shared/ui/formSections';
 import { useState, type ReactNode } from 'react';
 import { apiRequest, billingPath } from '@/core/api';
@@ -191,7 +192,7 @@ function PayOsMerchantConfigurationCard({
                 : 'neutral'
             }
           />
-          <Button
+          <ReloadButton
             variant="outline"
             disabled={resource.busy || receivingAction.pending}
             onClick={() => {
@@ -200,9 +201,10 @@ function PayOsMerchantConfigurationCard({
               resource.reload();
               onReload?.();
             }}
+            refreshing={resource.status === 'loading'}
           >
             Tải lại
-          </Button>
+          </ReloadButton>
           {channelAction}
         </>
       }
@@ -321,6 +323,7 @@ function PayOsMerchantConfigurationCard({
                 })}
                 initial={{ merchantId: draft.merchantId ?? '' }}
                 busy={!resource.writable}
+                onCancel={tenantId ? undefined : () => setDraft(undefined)}
                 preservePasswordsOnFailure
                 label="Lưu cấu hình tài khoản"
                 validate={(values) => {
@@ -351,9 +354,15 @@ function PayOsMerchantConfigurationCard({
                   return false;
                 }}
               />
-              <Button variant="ghost" disabled={resource.busy} onClick={() => setDraft(undefined)}>
-                Hủy bỏ
-              </Button>
+              {tenantId ? (
+                <Button
+                  variant="ghost"
+                  disabled={resource.busy}
+                  onClick={() => setDraft(undefined)}
+                >
+                  Hủy bỏ
+                </Button>
+              ) : null}
             </FormDialog>
           ) : null}
           {webhookNotice ? <Alert tone={webhookNotice.tone}>{webhookNotice.message}</Alert> : null}

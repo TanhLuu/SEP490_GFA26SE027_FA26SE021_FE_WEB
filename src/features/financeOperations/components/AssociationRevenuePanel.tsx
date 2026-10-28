@@ -130,7 +130,7 @@ export function AssociationRevenuePanel() {
           <LoadingBlock />
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="sa-summary-cards grid gap-4 sm:grid-cols-3">
               {[
                 ['Phí hội viên', totals.membershipRevenue],
                 ['Phí sự kiện', totals.eventRevenue],

@@ -1,3 +1,4 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { normalizeError } from '@/core/errors';
 import { PayOsFacts, type PayOsIntentFacts } from './PayOsFacts';
 import { useCallback, useEffect, useRef } from 'react';
@@ -6,7 +7,7 @@ import { payOsStatus } from '../model/payOsStatus';
 import { apiRequest } from '@/core/api';
 import { paymentIntentStatus } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, Button, ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
+import { Alert, ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { BILLING_API } from '../model/paymentExperience';
@@ -98,9 +99,14 @@ export function InvoicePaymentAttempts({
     <Panel
       title="Các lần thanh toán"
       actions={
-        <Button variant="ghost" disabled={attempts.status === 'loading'} onClick={attempts.reload}>
+        <ReloadButton
+          variant="ghost"
+          disabled={attempts.status === 'loading'}
+          onClick={attempts.reload}
+          refreshing={attempts.status === 'loading'}
+        >
           Tải lại giao dịch
-        </Button>
+        </ReloadButton>
       }
     >
       <p className="text-sm text-fg-muted">

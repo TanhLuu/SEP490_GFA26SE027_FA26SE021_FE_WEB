@@ -1,3 +1,4 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useCallback, useRef, useState } from 'react';
 import { apiRequest } from '@/core/api';
 import { normalizeError, getErrorMessage } from '@/core/errors';
@@ -175,16 +176,17 @@ export function SupportConversation({
     <Panel title="Trao đổi và kết quả xử lý">
       {data.resolutionText ? <Alert tone="success">{data.resolutionText}</Alert> : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <Button
+      <ReloadButton
         variant="outline"
         disabled={busy}
         onClick={() => {
           messages.reload();
           onRefresh();
         }}
+        refreshing={messages.status === 'loading'}
       >
         Cập nhật trao đổi
-      </Button>
+      </ReloadButton>
       {canCompose ? (
         <div className="mt-4 space-y-4">
           <TextAreaField

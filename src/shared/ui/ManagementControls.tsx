@@ -1,3 +1,4 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { Fragment, isValidElement, useId, useState, type ReactNode } from 'react';
 import { Alert, Button, ConfirmDialog, TextField } from '@/shared/ui';
 import { getErrorMessage, type AppError } from '@/core/errors';
@@ -76,9 +77,14 @@ export function ResourceStatus({
         </Alert>
       ) : null}
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <Button variant="outline" onClick={reload} disabled={status === 'loading'}>
+      <ReloadButton
+        variant="outline"
+        onClick={reload}
+        disabled={status === 'loading'}
+        refreshing={status === 'loading'}
+      >
         {problem ? 'Tải lại và xem dữ liệu mới' : 'Tải lại'}
-      </Button>
+      </ReloadButton>
     </div>
   );
 }
@@ -144,6 +150,7 @@ export function DataForm({
   busy = false,
   label = 'Lưu thay đổi',
   onSave,
+  onCancel,
   validate,
   preservePasswordsOnFailure = false,
   onDirtyChange,
@@ -154,6 +161,7 @@ export function DataForm({
   busy?: boolean;
   label?: string;
   onSave: (values: Record<string, string | number | null>) => Promise<boolean> | Promise<void>;
+  onCancel?: () => void;
   validate?: (values: Record<string, string | number | null>) => string | undefined;
   preservePasswordsOnFailure?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
@@ -335,6 +343,11 @@ export function DataForm({
         })}
       </div>
       <div className="management-form-actions">
+        {onCancel ? (
+          <Button type="button" variant="outline" disabled={isFormBusy} onClick={onCancel}>
+            Hủy
+          </Button>
+        ) : null}
         <Button type="submit" disabled={isFormBusy} loading={submitting}>
           {label}
         </Button>

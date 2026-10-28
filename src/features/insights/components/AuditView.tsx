@@ -1,10 +1,10 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
-  Button,
   DataTable,
   EmptyBlock,
   ErrorBlock,
@@ -187,18 +187,19 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
         flush
         title="Hoạt động đã ghi nhận"
         actions={
-          <Button
+          <ReloadButton
             type="button"
             variant="outline"
             disabled={events.status === 'loading'}
             onClick={reloadAudit}
+            refreshing={events.status === 'loading'}
           >
             {events.status === 'loading'
               ? 'Đang tải…'
               : scope.type === 'tenant'
                 ? 'Tải lại danh sách'
                 : 'Tải lại nhật ký'}
-          </Button>
+          </ReloadButton>
         }
       >
         {scope.type === 'admin' && page?.synchronization ? (

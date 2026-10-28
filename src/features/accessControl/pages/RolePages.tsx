@@ -309,6 +309,7 @@ function RoleDetail({
 
   return (
     <ManagementWorkspace
+      className="sa-role-detail-heading"
       category="Chi tiết vai trò"
       icon="shield"
       back={

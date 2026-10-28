@@ -1,3 +1,4 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useRef, useState, type FormEvent } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, Button, LoadingBlock, Panel } from '@/shared/ui';
@@ -41,9 +42,9 @@ export function UsagePolicyPanel() {
       ) : resource.status === 'loading' ? (
         <LoadingBlock />
       ) : (
-        <Button variant="outline" onClick={resource.reload}>
+        <ReloadButton variant="outline" onClick={resource.reload}>
           Tải lại chính sách
-        </Button>
+        </ReloadButton>
       )}
     </Panel>
   );

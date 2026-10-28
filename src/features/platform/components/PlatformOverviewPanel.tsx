@@ -28,7 +28,10 @@ export function PlatformOverviewPanel() {
     { label: 'Đang tạm đình chỉ', value: data.suspendedTenants, status: 'SUSPENDED' },
   ];
   return (
-    <section aria-label="Tình hình hiệp hội" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <section
+      aria-label="Tình hình hiệp hội"
+      className="sa-summary-cards grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
+    >
       {cards.map((card) => (
         <Link
           key={card.label}

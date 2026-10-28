@@ -312,6 +312,7 @@ export function SupportDetailPage() {
   if (!data) return <LoadingBlock />;
   return (
     <ManagementWorkspace
+      className="sa-support-detail"
       category="Xử lý yêu cầu"
       icon="help"
       contextFirstOnMobile

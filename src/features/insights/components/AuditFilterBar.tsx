@@ -233,12 +233,17 @@ export function AuditFilterBar({
             disabled={isLoading}
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-2.5 sm:px-3 text-xs font-medium text-fg-secondary hover:border-primary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
             title="Tải lại dữ liệu"
+            aria-label="Tải lại dữ liệu"
+            aria-busy={isLoading || undefined}
+            data-sa-reload
           >
             <Icon
               name="refresh"
               className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin text-primary' : ''}`}
             />
-            <span className="hidden sm:inline">{isLoading ? 'Đang tải…' : 'Tải lại'}</span>
+            <span className="sa-reload-label hidden sm:inline">
+              {isLoading ? 'Đang tải…' : 'Tải lại'}
+            </span>
           </button>
         </div>
       </div>

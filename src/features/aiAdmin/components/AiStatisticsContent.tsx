@@ -1,8 +1,9 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { platformApi } from '@/features/platform/api/platformApi';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Button, DataTable, Pagination, Panel } from '@/shared/ui';
+import { DataTable, Pagination, Panel } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { aiApi, aiError } from '../model/contracts';
 
@@ -20,15 +21,16 @@ export function AiStatisticsContent() {
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Button
+        <ReloadButton
           variant="outline"
           onClick={() => {
             tenants.reload();
             stats.reload();
           }}
+          refreshing={tenants.status === 'loading' || stats.status === 'loading'}
         >
           Tải lại thống kê
-        </Button>
+        </ReloadButton>
       </div>
 
       <ResourceStatus {...stats} errorMessage={aiError} />

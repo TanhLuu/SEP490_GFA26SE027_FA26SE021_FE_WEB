@@ -337,6 +337,7 @@ function AccountDetail({ id }: { id: string }) {
 
   return (
     <ManagementWorkspace
+      className="sa-account-detail"
       category="Hồ sơ tài khoản"
       icon="user"
       back={
@@ -378,7 +379,7 @@ function AccountDetail({ id }: { id: string }) {
     >
       {a ? (
         <div className="management-content">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="sa-summary-cards grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">Email</p>
               <p className="mt-1 text-sm font-semibold text-fg truncate">{a.email}</p>

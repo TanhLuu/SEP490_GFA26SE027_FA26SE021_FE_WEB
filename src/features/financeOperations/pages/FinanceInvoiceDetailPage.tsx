@@ -1,3 +1,4 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { apiRequest } from '@/core/api';
@@ -85,6 +86,7 @@ export function FinanceInvoiceDetailPage() {
   };
   return (
     <ManagementWorkspace
+      className="sa-finance-invoice-detail"
       category="Hồ sơ thanh toán"
       icon="payments"
       back={
@@ -108,9 +110,14 @@ export function FinanceInvoiceDetailPage() {
           <Panel
             title="Tổng quan khoản thu"
             actions={
-              <Button variant="outline" onClick={record.reload} disabled={record.loading}>
+              <ReloadButton
+                variant="outline"
+                onClick={record.reload}
+                disabled={record.loading}
+                refreshing={record.loading}
+              >
                 Tải lại hồ sơ
-              </Button>
+              </ReloadButton>
             }
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -123,7 +130,7 @@ export function FinanceInvoiceDetailPage() {
               </div>
               <StatusBadge {...invoiceStatus(invoice.status)} />
             </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <div className="sa-summary-cards mt-5 grid gap-4 sm:grid-cols-3">
               {[
                 ['Tổng tiền hóa đơn', invoice.totalAmount],
                 ['Đã thanh toán', invoice.paidAmount],

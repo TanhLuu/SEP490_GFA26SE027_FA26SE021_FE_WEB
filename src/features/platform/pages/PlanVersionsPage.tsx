@@ -51,6 +51,7 @@ export function PlanVersionsPage() {
   const plan = { ...detail.data, configuration: versions[0] ?? null };
   return (
     <ManagementWorkspace
+      className="sa-plan-detail"
       category="Chi tiết gói nền tảng"
       icon="sparkles"
       header={

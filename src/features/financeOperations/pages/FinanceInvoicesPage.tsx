@@ -1,3 +1,4 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
@@ -48,6 +49,7 @@ export function FinanceInvoicesPage() {
   const report = search.get('tab') === 'associations';
   return (
     <ManagementWorkspace
+      className="sa-finance-invoices"
       category="Tài chính"
       icon="payments"
       header={
@@ -234,7 +236,7 @@ function InvoiceList() {
       {summary ? (
         <section
           aria-label="Tổng hợp tài chính"
-          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          className="sa-summary-cards grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
         >
           {[
             [
@@ -358,9 +360,14 @@ function InvoiceList() {
         <Panel
           title="Hóa đơn và tình trạng thanh toán"
           actions={
-            <Button variant="outline" onClick={data.reload} disabled={data.loading}>
+            <ReloadButton
+              variant="outline"
+              onClick={data.reload}
+              disabled={data.loading}
+              refreshing={data.loading}
+            >
               Tải lại
-            </Button>
+            </ReloadButton>
           }
         >
           {data.data.items.length ? (

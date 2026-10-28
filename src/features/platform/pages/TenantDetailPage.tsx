@@ -352,6 +352,7 @@ export function TenantDetailPage() {
 
   return (
     <ManagementWorkspace
+      className="sa-tenant-workspace sa-tenant-detail"
       category="Hồ sơ hiệp hội"
       icon="association"
       back={

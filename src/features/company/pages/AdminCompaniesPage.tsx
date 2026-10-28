@@ -411,6 +411,7 @@ export function AdminCompanyDetailPage() {
 
   return (
     <ManagementWorkspace
+      className="sa-company-detail"
       category="Hồ sơ doanh nghiệp"
       icon="business"
       back={
@@ -464,7 +465,7 @@ export function AdminCompanyDetailPage() {
       {company ? (
         <div className="space-y-6">
           {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="sa-summary-cards grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
                 Mã số thuế
