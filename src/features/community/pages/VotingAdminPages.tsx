@@ -6,7 +6,6 @@ import {
   Alert,
   Button,
   buttonClassName,
-  CheckboxField,
   ConfirmDialog,
   DataTable,
   DetailList,
@@ -43,7 +42,6 @@ import { fromLocalInput, isBefore, toLocalInput } from '../model/dateTime';
 import { DECISION_RULE_LABELS, RESULT_VISIBILITY_LABELS, votingStatus } from '../model/labels';
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
 import { useCommunityAuthority } from '../model/scopeContext';
-import { useTenantCatalog, type TenantCatalog } from '../model/useTenantCatalog';
 
 const PAGE_SIZE = 20;
 
@@ -172,7 +170,6 @@ export function VotingDetailPage() {
     [tenantId, sessionId],
   );
   const session = useAsyncResource(loader);
-  const catalog = useTenantCatalog(tenantId);
   const [opening, setOpening] = useState(false);
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage);
 
@@ -305,7 +302,6 @@ export function VotingDetailPage() {
                 open={opening}
                 tenantId={tenantId}
                 session={data}
-                catalog={catalog.data}
                 onClose={(updated) => {
                   setOpening(false);
                   if (updated) session.setData(() => updated);
@@ -349,28 +345,17 @@ function OpenSessionDialog({
   open,
   tenantId,
   session,
-  catalog,
   onClose,
 }: {
   open: boolean;
   tenantId: string;
   session: VotingDto;
-  catalog: TenantCatalog | null;
   onClose: (updated: VotingDto | null) => void;
 }) {
-  const [tierIds, setTierIds] = useState<string[]>([]);
-  const [unitIds, setUnitIds] = useState<string[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const action = useSubmitAction((signal) =>
-    votingApi.open(
-      tenantId,
-      session.votingSessionId,
-      { membershipTierIds: tierIds, organizationUnitIds: unitIds },
-      signal,
-    ),
+    votingApi.open(tenantId, session.votingSessionId, {}, signal),
   );
-  const toggle = (list: string[], id: string, checked: boolean) =>
-    checked ? [...list, id] : list.filter((item) => item !== id);
 
   return (
     <ConfirmDialog
@@ -379,7 +364,7 @@ function OpenSessionDialog({
       confirmLabel="Mở phiên và chốt danh sách"
       confirmVariant="primary"
       busy={action.pending}
-      description="Danh sách doanh nghiệp đủ điều kiện được chốt ngay khi mở và không thay đổi trong suốt phiên. Không chọn tiêu chí nào: mọi hội viên đang hoạt động."
+      description="Mọi doanh nghiệp đang hoạt động có hội viên còn hiệu lực sẽ được chốt vào danh sách đủ điều kiện ngay khi mở phiên. Danh sách không thay đổi sau đó; mỗi doanh nghiệp có một phiếu kín."
       onCancel={() => {
         setFailure(null);
         onClose(null);
@@ -399,51 +384,6 @@ function OpenSessionDialog({
       }
     >
       <div className="flex max-h-[50vh] flex-col gap-4 overflow-y-auto">
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-body font-medium text-fg-secondary">
-            Giới hạn theo hạng hội viên
-          </legend>
-          {catalog?.tiersError ? (
-            <p className="text-caption text-fg-muted">Không tải được danh sách hạng.</p>
-          ) : (catalog?.tiers ?? []).length === 0 ? (
-            <p className="text-caption text-fg-muted">Không có hạng đang hoạt động.</p>
-          ) : (
-            catalog?.tiers.map((tier) => (
-              <CheckboxField
-                key={tier.tierId}
-                label={`${tier.name} (${tier.code})`}
-                checked={tierIds.includes(tier.tierId)}
-                onChange={(checked) => setTierIds(toggle(tierIds, tier.tierId, checked))}
-              />
-            ))
-          )}
-        </fieldset>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-body font-medium text-fg-secondary">Giới hạn theo đơn vị</legend>
-          {catalog?.unitsError ? (
-            <p className="text-caption text-fg-muted">Không tải được danh sách đơn vị.</p>
-          ) : (catalog?.units ?? []).filter((unit) => unit.status === 'ACTIVE').length === 0 ? (
-            <p className="text-caption text-fg-muted">Không có đơn vị đang hoạt động.</p>
-          ) : (
-            catalog?.units
-              .filter((unit) => unit.status === 'ACTIVE')
-              .map((unit) => (
-                <CheckboxField
-                  key={unit.organizationUnitId}
-                  label={unit.name}
-                  checked={unitIds.includes(unit.organizationUnitId)}
-                  onChange={(checked) =>
-                    setUnitIds(toggle(unitIds, unit.organizationUnitId, checked))
-                  }
-                />
-              ))
-          )}
-        </fieldset>
-        {tierIds.length > 0 && unitIds.length > 0 ? (
-          <p className="text-caption text-fg-secondary">
-            Khi chọn cả hạng và đơn vị, doanh nghiệp phải thỏa cả hai điều kiện.
-          </p>
-        ) : null}
         <MutationError message={failure} />
       </div>
     </ConfirmDialog>

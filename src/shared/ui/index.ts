@@ -4,6 +4,7 @@ export { Icon, type IconName } from './Icon';
 export { Button, type ButtonProps } from './Button';
 export { buttonClassName, type ButtonVariant } from './buttonStyles';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
+export { FormDialog } from './FormDialog';
 export { EmptyBlock, ErrorBlock, LoadingBlock } from './DataState';
 export { DataTable, type Column } from './DataTable';
 export { DetailList, Timeline, type DetailItem, type TimelineEntry } from './DetailList';

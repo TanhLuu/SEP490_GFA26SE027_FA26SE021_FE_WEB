@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button, TextField } from '@/shared/ui';
 import { isReference, type Row } from '@/shared/types/records';
 
@@ -29,12 +29,14 @@ export function RecordForm({
   onSave,
   busy = false,
   label = 'Lưu thông tin',
+  actions,
 }: {
   fields: Field[];
   initial?: Row;
   onSave: (fields: Row) => Promise<void> | void;
   busy?: boolean;
   label?: string;
+  actions?: ReactNode;
 }) {
   const id = useId();
   const [values, setValues] = useState<Row>(() =>
@@ -168,10 +170,11 @@ export function RecordForm({
           ) : null}
         </div>
       ))}
-      <div className="md:col-span-2">
+      <div className="flex flex-wrap items-center gap-2 md:col-span-2">
         <Button type="submit" loading={busy}>
           {label}
         </Button>
+        {actions}
       </div>
     </form>
   );

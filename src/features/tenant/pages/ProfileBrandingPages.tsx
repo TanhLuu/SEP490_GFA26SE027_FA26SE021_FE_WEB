@@ -196,7 +196,7 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
 /** `/association/profile`. */
 export function TenantProfilePage() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Hồ sơ hiệp hội"
         description="Thông tin giới thiệu và liên hệ của hiệp hội."
@@ -382,7 +382,7 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
 /** `/association/branding`. */
 export function TenantBrandingPage() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Nhận diện thương hiệu"
         description="Màu sắc và tham chiếu logo của hiệp hội."

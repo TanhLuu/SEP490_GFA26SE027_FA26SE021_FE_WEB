@@ -306,11 +306,8 @@ export interface VotingWriteRequest {
   options: VotingOptionInput[];
 }
 
-/** Eligibility criteria snapshotted when the session opens; empty lists mean no tier/unit filter. */
-export interface VotingEligibilityRequest {
-  membershipTierIds: string[];
-  organizationUnitIds: string[];
-}
+/** The service resolves and snapshots all active memberships; the open command has no filters. */
+export type VotingEligibilityRequest = Record<string, never>;
 
 export interface VotingOptionDto {
   votingOptionId: string;

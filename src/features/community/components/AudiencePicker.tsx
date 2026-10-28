@@ -105,7 +105,7 @@ export function AudiencePicker({
         </ul>
       )}
       {error ? <p className="text-caption text-danger">{error}</p> : null}
-      <div className="grid gap-3 sm:grid-cols-[14rem_1fr]">
+      <div className="grid items-start gap-3 sm:grid-cols-[14rem_1fr]">
         <SelectField
           label="Loại đối tượng"
           value={kind}
@@ -118,7 +118,7 @@ export function AudiencePicker({
         />
         <div className="flex flex-col gap-2">
           {kind === 'ALL_MEMBERS' ? (
-            <div className="flex items-end">
+            <div className="sm:pt-7">
               <Button
                 variant="outline"
                 disabled={disabled || value.some((item) => item.audienceType === 'ALL_MEMBERS')}

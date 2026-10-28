@@ -374,7 +374,7 @@ function Exports({ tenantId }: { tenantId: string }) {
 /** `/association/export`: request/status metadata only; no download is offered. */
 export function TenantExportPage() {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <WithTenant>{(tenantId) => <Exports tenantId={tenantId} />}</WithTenant>
     </div>
   );

@@ -87,6 +87,10 @@ export function ConfirmDialog({
 
   if (!open) return null;
 
+  // Association theme tokens are scoped to the workspace. Keep dialogs inside that scope so
+  // dark mode and association branding resolve the same semantic colors as the page underneath.
+  const portalTarget = document.querySelector('.association-workspace') ?? document.body;
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!busy && !confirmDisabled) onConfirm();
@@ -128,6 +132,6 @@ export function ConfirmDialog({
         </form>
       </div>
     </div>,
-    document.body,
+    portalTarget,
   );
 }

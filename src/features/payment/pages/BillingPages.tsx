@@ -87,7 +87,6 @@ export function BillingCatalogPage({ configuration = false }: { configuration?: 
       <h1 className="text-h1 font-bold">
         {configuration ? 'Cấu hình nhận tiền' : 'Quy tắc phí hội viên'}
       </h1>
-      <BillingNav />
       <ResourceFeedback {...resource} />
       {configuration ? <ResourceFeedback {...channel} /> : null}
       <Alert>
@@ -194,10 +193,12 @@ export function BillingCatalogPage({ configuration = false }: { configuration?: 
               );
               if (result.status === 'success') setEditing(undefined);
             }}
+            actions={
+              <Button type="button" variant="ghost" onClick={() => setEditing(undefined)}>
+                Đóng
+              </Button>
+            }
           />
-          <Button variant="ghost" onClick={() => setEditing(undefined)}>
-            Đóng
-          </Button>
         </RecordPanel>
       ) : null}
       {resource.data ? (
@@ -237,7 +238,6 @@ export function InvoiceListPage() {
   return (
     <div className="w-full max-w-5xl space-y-6">
       <h1 className="text-h1 font-bold">Hóa đơn hội viên</h1>
-      <BillingNav />
       <label>
         Trạng thái{' '}
         <select

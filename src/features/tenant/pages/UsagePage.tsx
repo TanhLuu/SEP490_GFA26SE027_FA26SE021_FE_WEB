@@ -148,7 +148,7 @@ export function UsagePage() {
   const { accessContext } = useAuth();
   const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Hạn mức & mức sử dụng"
         description="Giới hạn theo gói hiện tại và số liệu sử dụng đã được ghi nhận."

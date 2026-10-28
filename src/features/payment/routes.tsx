@@ -25,10 +25,9 @@ export const paymentAssociationRoutes: RouteObject[] = [
   },
   {
     path: 'billing/receiving',
-    lazy: async () => {
-      const { BillingCatalogPage } = await import('./pages/BillingPages');
-      return { Component: () => <BillingCatalogPage configuration /> };
-    },
+    lazy: async () => ({
+      Component: (await import('./pages/ReceivingAccountPage')).ReceivingAccountPage,
+    }),
   },
   {
     path: 'billing/invoices/:id',
