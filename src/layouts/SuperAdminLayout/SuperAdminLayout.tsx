@@ -67,7 +67,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: '/admin/notifications/email', label: 'Cấu hình email' },
       { to: '/admin/notifications/templates', label: 'Mẫu email' },
-      { to: '/admin/notifications/firebase', label: 'Cấu hình Firebase' },
     ],
   },
   {

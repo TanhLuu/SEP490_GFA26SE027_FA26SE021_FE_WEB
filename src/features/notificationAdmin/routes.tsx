@@ -1,12 +1,6 @@
 import type { RouteObject } from 'react-router';
 export const notificationAdministrationRoutes: RouteObject[] = [
   {
-    path: 'notifications/firebase',
-    lazy: async () => ({
-      Component: (await import('./pages/FcmConfigurationPage')).FcmConfigurationPage,
-    }),
-  },
-  {
     path: 'notifications/email',
     lazy: async () => ({
       Component: (await import('./pages/EmailConfigurationPage')).EmailConfigurationPage,
