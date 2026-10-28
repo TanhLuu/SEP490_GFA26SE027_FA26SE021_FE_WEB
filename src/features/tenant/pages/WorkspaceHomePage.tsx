@@ -149,8 +149,8 @@ function Overview({ tenantId }: { tenantId: string }) {
               <StatusBadge label="Hiệp hội đang hoạt động" tone="success" pulse />
             </div>
             <Alert tone="success" title="Không gian vận hành sẵn sàng">
-              {entitlements.data.features.filter((feature) => feature.operationalEnabled).length} tính
-              năng đang được kích hoạt và sử dụng hiệu lực.
+              {entitlements.data.features.filter((feature) => feature.operationalEnabled).length}{' '}
+              tính năng đang được kích hoạt và sử dụng hiệu lực.
             </Alert>
           </div>
         ) : (
@@ -225,7 +225,9 @@ export function WorkspaceHomePage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-caption font-semibold tracking-wide text-white/90 backdrop-blur-md">
               <Icon name="sparkles" className="h-3.5 w-3.5 text-sky-300" />
               <span>
-                {account?.displayName ? `Xin chào, ${account.displayName}` : 'BizConnect · Không gian làm việc'}
+                {account?.displayName
+                  ? `Xin chào, ${account.displayName}`
+                  : 'BizConnect · Không gian làm việc'}
               </span>
             </div>
             <h1 className="mt-3.5 font-sans text-3xl font-bold tracking-tight text-white sm:text-4xl">
@@ -268,7 +270,7 @@ export function WorkspaceHomePage() {
               <Link
                 key={section.to}
                 to={section.to}
-                className="assoc-task-card group flex min-h-44 flex-col justify-between rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="bizconnect-card assoc-task-card group flex min-h-44 flex-col justify-between rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <div>
                   <span className="assoc-task-icon bg-primary-subtle text-primary transition-colors">
@@ -308,7 +310,7 @@ export function WorkspaceHomePage() {
               <Link
                 key={item.to}
                 to={item.to}
-                className="assoc-settings-card group flex items-start gap-4 rounded-xl border border-border/80 bg-surface p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="bizconnect-card assoc-settings-card group flex items-start gap-4 rounded-xl border border-border/80 bg-surface p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle text-fg-secondary transition-colors group-hover:bg-primary-subtle group-hover:text-primary">
                   <Icon name={item.icon} className="h-5 w-5" />

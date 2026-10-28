@@ -5,10 +5,28 @@ import { isGuid, isInstant } from '@/shared/types/serverRecords';
 import type { ButtonVariant } from './buttonStyles';
 import { hasControlCharacters } from '@/shared/validation/controlCharacters';
 
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+export function Panel({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="w-full min-w-0 rounded-lg border border-border bg-surface p-5 space-y-4">
-      <h2 className="text-title font-semibold">{title}</h2>
+    <section className="bizconnect-card w-full min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-title font-semibold text-fg">{title}</h2>
+          {description ? (
+            <div className="mt-1 text-body text-fg-secondary">{description}</div>
+          ) : null}
+        </div>
+        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      </div>
       {children}
     </section>
   );

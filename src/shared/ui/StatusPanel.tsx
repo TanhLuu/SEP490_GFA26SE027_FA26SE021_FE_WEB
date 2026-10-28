@@ -14,7 +14,7 @@ export interface StatusPanelProps {
 /** Full-width empty / error / placeholder state with an actionable recovery path. */
 export function StatusPanel({ icon, eyebrow, title, description, actions }: StatusPanelProps) {
   return (
-    <section className="mx-auto flex w-full max-w-lg flex-col items-center rounded-xl border border-border bg-surface px-6 py-12 text-center shadow-card sm:px-10">
+    <section className="bizconnect-card mx-auto flex w-full max-w-lg flex-col items-center rounded-xl border border-border bg-surface px-6 py-12 text-center shadow-card sm:px-10">
       {icon ? (
         <span className="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-pill bg-primary-subtle text-primary ring-8 ring-primary-subtle/50">
           <Icon name={icon} className="h-7 w-7" />

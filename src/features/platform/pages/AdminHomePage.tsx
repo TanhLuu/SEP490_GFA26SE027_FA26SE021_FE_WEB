@@ -23,7 +23,7 @@ function Shortcut({ to, icon, title, description, count, countLabel }: ShortcutP
   return (
     <Link
       to={to}
-      className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="bizconnect-card flex flex-col gap-3 rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary-subtle text-primary">
         <Icon name={icon} className="h-5 w-5" />

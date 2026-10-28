@@ -62,7 +62,7 @@ export function AccountPage() {
       <div className="grid gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section
           aria-labelledby="account-profile-heading"
-          className="rounded-xl border border-border bg-surface p-6 shadow-card"
+          className="bizconnect-card rounded-xl border border-border bg-surface p-6 shadow-card"
         >
           <h2 id="account-profile-heading" className="text-title text-fg">
             Thông tin cá nhân
@@ -78,7 +78,7 @@ export function AccountPage() {
 
         <section
           aria-labelledby="account-session-heading"
-          className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-card"
+          className="bizconnect-card flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-card"
         >
           <div className="flex items-center gap-3">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary-subtle text-primary">

@@ -19,7 +19,7 @@ function SectionGrid({ sections }: { sections: readonly Section[] }) {
         <li key={section.to}>
           <Link
             to={section.to}
-            className="flex h-full gap-4 rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="bizconnect-card flex h-full gap-4 rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill bg-primary-subtle text-primary">
               <Icon name={section.icon} className="h-5 w-5" />

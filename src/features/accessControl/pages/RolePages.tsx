@@ -72,7 +72,11 @@ export function RoleListPage() {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
       <PageHeader
         title="Vai trò và quyền"
-        description="Quản lý vai trò tùy biến và quyền được áp dụng trong phạm vi hiệp hội."
+        description={
+          area?.scope.type === 'TENANT'
+            ? 'Tạo vai trò nhân sự và quản lý quyền truy cập phù hợp với công việc trong hiệp hội.'
+            : 'Tra cứu vai trò hệ thống và phạm vi quyền được áp dụng.'
+        }
       />
       {area ? (
         <RoleList key={`${area.scope.type}.${area.scope.id}`} {...area} />
@@ -147,12 +151,13 @@ function RolesTable({
           >
             {creating ? 'Đóng biểu mẫu' : 'Tạo CUSTOM role'}
           </Button>
-        ) : (
-          <Alert>Vai trò SYSTEM chỉ xem; CUSTOM role chỉ thuộc TENANT.</Alert>
-        )}
+        ) : null}
       </div>
       {creating && canCreate ? (
-        <Panel title="Vai trò mới của TENANT">
+        <Panel
+          title="Tạo CUSTOM role"
+          description="Tạo vai trò theo nhiệm vụ của nhân sự. Sau khi tạo, hãy mở vai trò để chọn quyền phù hợp."
+        >
           <DataForm
             fields={[
               {
@@ -182,49 +187,73 @@ function RolesTable({
         </Panel>
       ) : null}
       {resource.data ? (
-        <>
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-            <table className="w-full text-left text-body">
-              <thead className="bg-subtle">
-                <tr>
-                  {['Tên', 'Mã', 'Loại', 'Owner', 'Trạng thái', 'Version'].map((h) => (
-                    <th className="p-3" key={h}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {resource.data.items.map((r) => (
-                  <tr className="border-t border-border" key={r.roleId}>
-                    <td className="p-3">
-                      <Link to={`${base}/roles/${r.roleId}`} className="text-primary underline">
-                        {r.name}
-                      </Link>
-                    </td>
-                    <td className="p-3">{r.code}</td>
-                    <td className="p-3">{r.roleType}</td>
-                    <td className="p-3">{r.ownerScopeType}</td>
-                    <td className="p-3">
-                      <StatusBadge value={r.status} />
-                    </td>
-                    <td className="p-3">{r.version}</td>
+        <Panel
+          title="Danh sách vai trò"
+          description="Chọn tên vai trò để xem thông tin và quyền đã gán."
+        >
+          {resource.data.items.length ? (
+            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+              <table className="w-full text-left text-body">
+                <thead className="bg-subtle text-caption font-semibold text-fg-secondary">
+                  <tr>
+                    {['Tên', 'Mã', 'Loại', 'Owner', 'Trạng thái', 'Version'].map((h) => (
+                      <th className="p-3" key={h}>
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            {!resource.data.items.length ? (
-              <p className="p-4">Chưa có vai trò tại phạm vi này.</p>
-            ) : null}
-          </div>
-          <Pagination
-            page={page}
-            size={size}
-            total={resource.data.total}
-            onPage={onPage}
-            onSize={onSize}
-          />
-        </>
+                </thead>
+                <tbody>
+                  {resource.data.items.map((r) => (
+                    <tr
+                      className="border-t border-border transition-colors hover:bg-subtle/60"
+                      key={r.roleId}
+                    >
+                      <td className="p-3">
+                        <Link
+                          to={`${base}/roles/${r.roleId}`}
+                          className="font-medium text-primary hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        >
+                          {r.name}
+                        </Link>
+                      </td>
+                      <td className="p-3">{r.code}</td>
+                      <td className="p-3">{r.roleType}</td>
+                      <td className="p-3">{r.ownerScopeType}</td>
+                      <td className="p-3">
+                        <StatusBadge value={r.status} />
+                      </td>
+                      <td className="p-3">{r.version}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <EmptyBlock
+              icon="shield"
+              title="Chưa có vai trò nào"
+              description={
+                canCreate
+                  ? 'Tạo CUSTOM role đầu tiên để bắt đầu phân quyền cho nhân sự hiệp hội.'
+                  : 'Không có vai trò trong phạm vi này.'
+              }
+            />
+          )}
+          {resource.data.total > 0 ? (
+            <Pagination
+              page={page}
+              size={size}
+              total={resource.data.total}
+              onPage={onPage}
+              onSize={onSize}
+            />
+          ) : null}
+        </Panel>
+      ) : resource.status === 'loading' ? (
+        <Panel title="Danh sách vai trò">
+          <LoadingBlock rows={3} />
+        </Panel>
       ) : null}
     </>
   );
@@ -263,10 +292,14 @@ function RoleDetail({
   const r = belongsToArea ? candidate : undefined;
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-      <Link to={`${area.base}/roles`} className="text-primary underline">
-        Vai trò
-      </Link>
-      <PageHeader title="Chi tiết vai trò" />
+      <PageHeader
+        title="Chi tiết vai trò"
+        description="Xem thông tin phạm vi và quản lý quyền của vai trò."
+        breadcrumbs={[
+          { label: 'Vai trò', to: `${area.base}/roles` },
+          { label: r?.name ?? 'Chi tiết vai trò' },
+        ]}
+      />
       <ResourceStatus {...resource} errorMessage={governanceError} />
       {candidate && !belongsToArea ? (
         <Alert tone="danger">Vai trò không thuộc khu vực quản trị hiện tại.</Alert>

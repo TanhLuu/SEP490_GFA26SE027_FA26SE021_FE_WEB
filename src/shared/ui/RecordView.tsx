@@ -6,7 +6,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 
 export function RecordPanel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 shadow-card md:p-6">
+    <section className="bizconnect-card rounded-lg border border-border bg-surface p-4 shadow-card md:p-6">
       <h2 className="mb-4 text-h3 font-semibold text-fg">{title}</h2>
       {children}
     </section>
