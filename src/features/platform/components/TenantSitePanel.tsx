@@ -128,6 +128,7 @@ export function TenantSitePanel({ tenantId }: { tenantId: string }) {
         )}
         <div className="flex flex-wrap gap-3">
           <Button
+            className="sa-subdomain-save"
             loading={save.pending}
             disabled={
               !canManage || site.status !== 'success' || value.trim() === (current.subdomain ?? '')

@@ -106,7 +106,7 @@ export function FinanceInvoiceDetailPage() {
       ) : !data || !invoice ? (
         <LoadingBlock label="Đang tải hồ sơ thanh toán..." />
       ) : (
-        <div className="space-y-5">
+        <div className="sa-invoice-sections space-y-5">
           <Panel
             title="Tổng quan khoản thu"
             actions={
@@ -130,18 +130,18 @@ export function FinanceInvoiceDetailPage() {
               </div>
               <StatusBadge {...invoiceStatus(invoice.status)} />
             </div>
-            <div className="sa-summary-cards mt-5 grid gap-4 sm:grid-cols-3">
+            <dl className="sa-invoice-totals mt-5 grid gap-4 sm:grid-cols-3">
               {[
                 ['Tổng tiền hóa đơn', invoice.totalAmount],
                 ['Đã thanh toán', invoice.paidAmount],
                 ['Còn phải thu', data.remainingAmount],
               ].map(([label, amount]) => (
-                <div key={label} className="rounded-lg border border-border bg-subtle p-4">
-                  <p className="text-sm text-fg-muted">{label}</p>
-                  <p className="mt-2 text-xl font-semibold">{formatMoney(Number(amount))}</p>
+                <div key={label}>
+                  <dt className="text-sm text-fg-muted">{label}</dt>
+                  <dd className="text-xl font-semibold">{formatMoney(Number(amount))}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-sm text-fg-muted">Bên trả tiền</p>

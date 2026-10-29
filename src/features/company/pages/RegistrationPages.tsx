@@ -444,7 +444,7 @@ export function RegistrationDetailPage({
     return true;
   }
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="sa-record-page sa-registration-record mx-auto w-full max-w-6xl space-y-6">
       {!embedded ? (
         <PageHeader
           title={admin ? 'Xét duyệt hồ sơ doanh nghiệp' : 'Hồ sơ đăng ký doanh nghiệp'}
