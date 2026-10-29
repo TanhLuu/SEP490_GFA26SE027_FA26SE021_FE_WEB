@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
 import { useAuth, useAuthSession } from '@/core/auth';
@@ -462,58 +462,6 @@ function focusSuperAdminSearch() {
   );
 }
 
-function SuperAdminHeaderTools({
-  areaLabel,
-  searchSlotId,
-}: {
-  areaLabel: string;
-  searchSlotId?: string;
-}) {
-  const menuId = useId();
-  const { account } = useAuth();
-  return (
-    <>
-      {searchSlotId ? (
-        <div id={searchSlotId} className="sa-header-search-slot" />
-      ) : (
-        <button
-          type="button"
-          onClick={focusSuperAdminSearch}
-          className="sa-header-search"
-          aria-label="Tìm chức năng"
-          title="Tìm chức năng (Ctrl/⌘ + K)"
-        >
-          <Icon name="search" className="h-4 w-4" />
-          <span>Tìm chức năng…</span>
-          <kbd>Ctrl K</kbd>
-        </button>
-      )}
-      <div className="sa-header-account">
-        <button
-          type="button"
-          popoverTarget={menuId}
-          className="sa-header-account-trigger"
-          aria-label="Menu tài khoản"
-          title={account?.displayName || 'Tài khoản'}
-        >
-          <span className="sa-header-avatar">
-            <Icon name="user" className="h-4 w-4" />
-          </span>
-          <span className="sa-header-account-name">{account?.displayName || 'Tài khoản'}</span>
-          <Icon name="chevron" className="h-3.5 w-3.5" />
-        </button>
-        <div id={menuId} popover="auto" className="sa-topbar-account-popover">
-          <SidebarFooter
-            areaLabel={areaLabel}
-            tone={LIGHT}
-            onNavigate={() => document.getElementById(menuId)?.hidePopover()}
-          />
-        </div>
-      </div>
-    </>
-  );
-}
-
 export function ApplicationShell({
   areaLabel,
   navigation = [],
@@ -552,7 +500,6 @@ export function ApplicationShell({
         return;
       if (document.querySelector('[aria-modal="true"]:not(.application-sidebar)')) return;
       event.preventDefault();
-      document.querySelector<HTMLElement>('.sa-topbar-account-popover:popover-open')?.hidePopover();
       focusSuperAdminSearch();
     };
     document.addEventListener('keydown', onSearchShortcut);
@@ -735,19 +682,12 @@ export function ApplicationShell({
               <span>{areaLabel}</span>
             </span>
           </div>
-          {customNavigation ? (
-            <div className="flex items-center gap-2">
-              <NotificationBell to={inboxPath} count={unread} />
-              <SuperAdminHeaderTools areaLabel={areaLabel} />
-            </div>
-          ) : (
-            <NotificationBell to={inboxPath} count={unread} />
-          )}
+          {!customNavigation ? <NotificationBell to={inboxPath} count={unread} /> : null}
         </header>
 
         {/* Desktop Top Header (Breadcrumb / Status bar) - FIXED at top, never moves */}
         <header
-          className={`hidden shrink-0 items-center gap-4 border-b border-border bg-surface/90 backdrop-blur lg:flex ${brand ? 'h-[4.25rem] px-8' : 'h-14 px-6'}`}
+          className={`application-topbar hidden shrink-0 items-center gap-4 border-b border-border bg-surface/90 backdrop-blur lg:flex ${brand ? 'h-[4.25rem] px-8' : 'h-14 px-6'}`}
         >
           <div className="flex min-w-0 items-center gap-2 text-body">
             <span className={brand ? 'text-fg-secondary' : 'font-semibold text-fg'}>
@@ -773,13 +713,12 @@ export function ApplicationShell({
               </>
             ) : null}
           </div>
-          <div className="ml-auto flex items-center gap-3">
-            {publicAnchor}
-            <NotificationBell to={inboxPath} count={unread} />
-            {customNavigation ? (
-              <SuperAdminHeaderTools areaLabel={areaLabel} searchSlotId="sa-topbar-search" />
-            ) : null}
-          </div>
+          {!customNavigation ? (
+            <div className="ml-auto flex items-center gap-3">
+              {publicAnchor}
+              <NotificationBell to={inboxPath} count={unread} />
+            </div>
+          ) : null}
         </header>
 
         {/* Main Content View - Scrollbar is strictly contained here */}

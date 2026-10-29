@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { createPortal } from 'react-dom';
 import { Icon } from '@/shared/ui';
 import type { AreaNavGroup } from '../ApplicationShell';
 
@@ -29,14 +28,6 @@ export function SuperAdminNavigation({
   const searchInput = useRef<HTMLInputElement>(null);
   const menuItems = useRef<HTMLDivElement>(null);
   const focusSearch = useRef(false);
-  // Move the same search control into the desktop topbar; mobile retains it in the drawer.
-  const [searchPortal] = useState(() => document.createElement('div'));
-  useEffect(() => {
-    if (onNavigate) return;
-    const host = document.getElementById('sa-topbar-search');
-    host?.appendChild(searchPortal);
-    return () => searchPortal.remove();
-  }, [onNavigate, searchPortal]);
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<{ path: string; groups: Record<string, boolean> }>({
     path: pathname,
@@ -158,7 +149,7 @@ export function SuperAdminNavigation({
       aria-label="Điều hướng Quản trị nền tảng"
       className="application-navigation sa-sidebar-navigation"
     >
-      {onNavigate ? searchControl : createPortal(searchControl, searchPortal)}
+      {searchControl}
       {query ? (
         <p className="sa-nav-search-feedback" role="status">
           {results.length

@@ -30,7 +30,6 @@ export function PlansPage() {
   const catalog = useAsyncResource(platformApi.catalogCapabilities);
   const action = useResourceAction(plans.reload);
   const [editing, setEditing] = useState<{ plan: AdminPlan | null } | null>(null);
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   async function save(body: PlanRequest) {
     const result = await action.execute(
@@ -60,6 +59,7 @@ export function PlansPage() {
 
   return (
     <ManagementWorkspace
+      className="sa-plan-list"
       category="Gói & quyền lợi"
       icon="sparkles"
       header={
@@ -112,45 +112,6 @@ export function PlansPage() {
                 {plans.data ? stats.inactive : '—'}
               </p>
               <p className="mt-1 text-xs text-fg-muted">Chỉ duy trì kỳ đã mua</p>
-            </div>
-          </div>
-        </>
-      }
-      toolbar={
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-title font-semibold text-fg">Danh sách gói dịch vụ</h2>
-            <div
-              role="group"
-              aria-label="Cách hiển thị gói dịch vụ"
-              className="inline-flex rounded-xl border border-border bg-subtle p-1"
-            >
-              <button
-                type="button"
-                onClick={() => setViewMode('cards')}
-                aria-pressed={viewMode === 'cards'}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  viewMode === 'cards'
-                    ? 'bg-surface text-primary shadow-xs'
-                    : 'text-fg-secondary hover:text-fg'
-                }`}
-              >
-                <Icon name="layout" className="h-3.5 w-3.5" />
-                <span>Dạng thẻ</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                aria-pressed={viewMode === 'table'}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  viewMode === 'table'
-                    ? 'bg-surface text-primary shadow-xs'
-                    : 'text-fg-secondary hover:text-fg'
-                }`}
-              >
-                <Icon name="platform" className="h-3.5 w-3.5" />
-                <span>Dạng bảng</span>
-              </button>
             </div>
           </div>
         </>
@@ -231,115 +192,8 @@ export function PlansPage() {
             </Button>
           }
         />
-      ) : viewMode === 'cards' ? (
-        /* Pricing Cards Grid */
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {plans.data.map((row) => {
-            const isActive = row.status === 'ACTIVE';
-            const price = row.configuration?.priceAmount ?? 0;
-            const period = row.configuration?.billingPeriod
-              ? billingPeriodLabel(row.configuration.billingPeriod).toLowerCase()
-              : '';
-
-            const coreFeatures = catalog.data?.features.filter((f) => f.isCore) ?? [];
-            const addOnFeatures =
-              row.configuration?.features.filter(
-                (f) => !catalog.data?.features.find((c) => c.code === f.code)?.isCore,
-              ) ?? [];
-
-            return (
-              <div
-                key={row.planId}
-                className={`relative flex flex-col justify-between rounded-2xl border bg-surface p-6 shadow-card transition-shadow duration-200 hover:shadow-card-hover ${
-                  isActive ? 'border-primary/40 ring-1 ring-primary/10' : 'border-border'
-                }`}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-xl font-bold text-fg">{row.name}</h3>
-                      {row.description ? (
-                        <p className="mt-1 text-xs text-fg-secondary line-clamp-2">
-                          {row.description}
-                        </p>
-                      ) : null}
-                    </div>
-                    <StatusBadge
-                      label={isActive ? 'Đang bán' : 'Ngừng bán'}
-                      tone={isActive ? 'success' : 'neutral'}
-                    />
-                  </div>
-
-                  {/* Price Block */}
-                  <div className="rounded-xl bg-subtle/60 p-4 border border-border/50">
-                    {row.configuration ? (
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight">
-                          {formatMoney(price)}
-                        </span>
-                        <span className="text-xs text-fg-secondary font-medium">/ {period}</span>
-                      </div>
-                    ) : (
-                      <p className="text-sm font-medium text-amber-600">Chưa có cấu hình giá</p>
-                    )}
-                  </div>
-
-                  {/* Included Features List */}
-                  <div className="space-y-2 pt-1">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                      Quyền lợi & Tính năng
-                    </p>
-                    <ul className="space-y-2 text-xs sm:text-sm text-fg-secondary">
-                      {coreFeatures.map((f) => (
-                        <li key={f.code} className="flex items-start gap-2">
-                          <span className="mt-0.5 text-emerald-600 font-bold">✓</span>
-                          <span className="font-medium text-fg">{f.name}</span>
-                        </li>
-                      ))}
-                      {addOnFeatures.map((f) => {
-                        const name =
-                          catalog.data?.features.find((c) => c.code === f.code)?.name ?? f.name;
-                        return (
-                          <li key={f.code} className="flex items-start gap-2">
-                            <span className="mt-0.5 text-emerald-600 font-bold">✓</span>
-                            <span>{name}</span>
-                          </li>
-                        );
-                      })}
-                      {!coreFeatures.length && !addOnFeatures.length && (
-                        <li className="text-xs text-fg-muted italic">
-                          Chưa chọn tính năng mở rộng
-                        </li>
-                      )}
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Card Actions Footer */}
-                <div className="mt-6 pt-4 border-t border-border flex items-center justify-between gap-3">
-                  <Link
-                    to={platformPaths.plan(row.planId)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-fg-secondary hover:text-primary transition-colors"
-                  >
-                    <span>Lịch sử phiên bản</span>
-                    <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                  </Link>
-
-                  <Button
-                    variant="outline"
-                    disabled={!catalog.data}
-                    onClick={() => setEditing({ plan: row })}
-                  >
-                    Sửa cấu hình
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
       ) : (
-        /* Table View */
-        <Panel flush>
+        <Panel title="Danh sách gói dịch vụ" flush>
           <DataTable<AdminPlan>
             caption="Gói dịch vụ nền tảng"
             rows={plans.data}
