@@ -1430,6 +1430,47 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
 .sa-theme main .sa-subdomain-save {
   min-inline-size: 10rem;
 }
+.sa-theme main .sa-payment-channels .management-content > section > div:first-child,
+.sa-theme
+  main
+  .sa-payment-channels
+  .management-content
+  > section
+  > div:first-child
+  > div:last-child {
+  align-items: center;
+}
+.sa-theme
+  main
+  .sa-payment-channels
+  .management-content
+  > section
+  > div:first-child
+  > div:last-child {
+  gap: 12px;
+}
+.sa-theme
+  main
+  .sa-payment-channels
+  .management-content
+  > section
+  > div:first-child
+  > div:last-child
+  > span.rounded-pill {
+  min-height: var(--sa-payment-status-height, 38px);
+  min-inline-size: 148px;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+@media (max-width: 639px) {
+  .sa-theme main .sa-payment-channels {
+    --sa-payment-status-height: 44px;
+  }
+}
 .sa-theme main .sa-plan-list .management-columns {
   grid-template-columns: minmax(0, 1fr);
 }
