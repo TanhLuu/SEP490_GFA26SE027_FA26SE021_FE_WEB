@@ -1,0 +1,149 @@
+/* SA presentation only. Keep the existing shared components, variants and state handling. */
+.sa-theme,
+.sa-theme main,
+body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
+  --bc-color-bg-page: var(--bc-navy-50);
+  --bc-color-bg-surface: var(--bc-white);
+  --bc-color-bg-subtle: var(--bc-offwhite);
+  --bc-color-text-primary: var(--bc-navy-900);
+  --bc-color-text-secondary: var(--bc-navy-600);
+  --bc-color-text-muted: var(--bc-navy-500);
+  --bc-color-text-placeholder: var(--bc-navy-500);
+  --bc-color-border: var(--bc-slate-hairline);
+  --bc-color-border-strong: var(--bc-slate-border);
+  --bc-color-focus-ring: var(--bc-color-action-primary);
+  --bc-color-success: color-mix(in srgb, var(--bc-green-600) 75%, var(--bc-navy-900));
+  --bc-color-warning: color-mix(in srgb, var(--bc-amber-600) 75%, var(--bc-navy-900));
+  --bc-color-info: color-mix(in srgb, var(--bc-sky-600) 80%, var(--bc-navy-900));
+  --radius-md: 0.75rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+  --shadow-card: 0 1px 3px color-mix(in srgb, var(--bc-navy-900) 5%, transparent);
+  --sa-space-1: 0.25rem;
+  --sa-space-2: 0.5rem;
+  --sa-space-3: 0.75rem;
+  --sa-space-4: 1rem;
+  --sa-space-6: 1.5rem;
+  --sa-space-8: 2rem;
+  --sa-text-xs: 0.75rem;
+  --sa-text-sm: 0.875rem;
+  --sa-text-base: 1rem;
+  --sa-text-lg: 1.25rem;
+  --sa-text-xl: 1.5rem;
+  --sa-text-display: 2rem;
+  font-family: var(--font-sans);
+  font-size: var(--sa-text-sm);
+}
+
+.sa-theme main {
+  background: var(--bc-color-bg-page);
+  padding: var(--sa-space-6) var(--sa-space-8) var(--sa-space-8);
+}
+
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar)) {
+  & h1 {
+    font-size: var(--sa-text-xl);
+    line-height: 2rem;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+  }
+
+  & h2 {
+    font-size: var(--sa-text-base);
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  & h3 {
+    font-size: var(--sa-text-sm);
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  & :is(.text-xs, .text-caption) {
+    font-size: var(--sa-text-xs);
+    line-height: 1.25rem;
+  }
+
+  & :is(button, input, textarea, select) {
+    font-family: var(--font-sans);
+    font-size: var(--sa-text-sm);
+  }
+
+  & :is(button, select, .min-h-10, .min-h-11) {
+    min-height: 2.5rem;
+  }
+
+  & :is(button, a).bg-primary {
+    border-radius: var(--radius-md);
+    background: var(--bc-color-action-primary);
+    color: var(--bc-color-text-on-action);
+    box-shadow: var(--shadow-card);
+  }
+
+  & :is(button, a).bg-primary:hover:not(:disabled) {
+    background: var(--bc-color-action-primary-hover);
+  }
+
+  & button:disabled {
+    cursor: not-allowed;
+  }
+
+  & :is(button, a, select, textarea):focus-visible {
+    outline: 2px solid var(--bc-color-focus-ring);
+    outline-offset: 3px;
+  }
+
+  & :is(.text-amber-600, .text-orange-500, .text-warning) {
+    color: var(--bc-color-warning);
+  }
+
+  & :is(.text-emerald-600, .text-green-600, .text-success) {
+    color: var(--bc-color-success);
+  }
+
+  & :is(.text-slate-400, .text-slate-500, .text-fg-muted) {
+    color: var(--bc-color-text-muted);
+  }
+
+  & label {
+    line-height: 1.5;
+  }
+
+  & input::placeholder,
+  & textarea::placeholder {
+    color: var(--bc-color-text-placeholder);
+    opacity: 1;
+  }
+}
+
+.sa-theme .management-page-heading h1,
+.sa-theme .sa-dashboard-header h1 {
+  background: none;
+  color: var(--bc-color-text-primary);
+  -webkit-text-fill-color: currentColor;
+}
+
+.sa-theme .sa-dashboard-title-accent {
+  background: none;
+  color: var(--bc-color-action-primary);
+  -webkit-text-fill-color: currentColor;
+}
+
+body:has(.sa-theme) .sa-create-tenant-form button[type='submit']::after,
+.sa-theme .sa-create-tenant-trigger::after {
+  content: none;
+  animation: none;
+}
+
+@media (max-width: 48rem) {
+  .sa-theme main {
+    padding: var(--sa-space-4);
+  }
+
+  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+    :is(button, select, .min-h-10, .min-h-11) {
+    min-height: 2.75rem;
+  }
+}
