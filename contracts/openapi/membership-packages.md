@@ -1,9 +1,8 @@
 # Gói hội viên do Hiệp hội bán
 
 `POST .../package-subscriptions/{subscriptionId}/reconcile` takes no body and returns the same
-purchase view. Owner authorization and current Billing VOID evidence are required. It completes
-closure of an already voided invoice/purchase only; a payable invoice is rejected with
-`BILLING_VOID_EVIDENCE_REQUIRED`. Payment reload uses it to recover a missed VOID event.
+purchase view. Owner authorization and current Billing PAID/VOID evidence are required. It
+recovers missed payment or cancellation events; source/invoice/company/tenant correlation is rechecked.
 
 BO cancellation: `POST /api/companies/{companyId}/memberships/{membershipId}/package-subscriptions/{subscriptionId}/cancel`
 with no body (or `{}`) returns `{subscription,packageVersion}`. Ownership is checked on the server. Only
@@ -16,6 +15,21 @@ membership invoice reference so another package can be selected; paid active ter
 Mọi đường dẫn dưới đây đi qua Gateway với prefix `/company-membership`.
 
 ## Luồng
+
+### Đồng bộ Business với luồng AA — 28/10/2026
+
+Base: `/api/companies/{companyId}/memberships/{membershipId}/package-subscriptions`, prefix Gateway `/company-membership`.
+Owner đúng Company được dùng: GET `/renewal-preview`; POST `/renew` với `{expectedPackageVersionId,expectedSubscriptionId,clientRequestId}`;
+POST `/change-plan` với `{packageVersionId,clientRequestId,acceptRemainingTimeLoss:true}`;
+POST `/{subscriptionId}/activate-now` với `{acceptRemainingTimeLoss:true}`.
+Preview trả `{subscriptionId,currentConfiguration,renewalConfiguration,startsAt,endsAt,priceChanged,benefitsChanged}`.
+Gia hạn cùng gói nối tiếp kỳ hiện tại; đổi gói kết thúc sớm kỳ cũ sau xác nhận thanh toán và bắt đầu chu kỳ đầy đủ.
+Kỳ đã trả tiền được áp dụng ngay sau xác nhận mất thời gian còn lại, không thu thêm tiền.
+Chỉ áp dụng kỳ trả trước gần nhất; các kỳ trả trước phía sau được xếp nối tiếp và giữ đủ thời lượng.
+Subscription thêm `operation: PURCHASE|RENEW|CHANGE_PLAN`, `replacedAt?`; summary thêm `currentTermStartsAt,currentTermEndsAt`.
+Hạn thanh toán yêu cầu mới Business–AA và AA–SA: **1 ngày**; hóa đơn/yêu cầu cũ giữ hạn đã phát hành.
+Kết quả mua thêm `warnings[]: {fieldName,name,used,targetLimit}`. Không reset lượt đã dùng khi đổi gói.
+`reconcile` đối soát cả PAID và VOID từ Billing hiện tại.
 
 BO nộp hồ sơ doanh nghiệp → SA duyệt → Company ACTIVE → BO gửi yêu cầu gia nhập dùng hồ sơ đã duyệt → AA chấp nhận → Membership `PENDING_FEE` chưa có gói/hóa đơn → BO chọn phiên bản gói → Billing tạo hóa đơn riêng → sự kiện PAID đã xác minh → Membership ACTIVE trong kỳ tháng/năm.
 Một doanh nghiệp có thể có Membership độc lập tại nhiều Tenant. Một cặp Company–Tenant chỉ có một Membership.
@@ -46,12 +60,12 @@ Gói INACTIVE không được mua mới nhưng kỳ đã thanh toán vẫn có h
 Subscription: `subscriptionId,membershipId,packageVersionId,clientRequestId,billingInvoiceId?,status,dueAt,startsAt?,endsAt?,createdAt`.
 PackageVersion: `packageVersionId,packageId,version,name,description?,aiQuestionsPerMonth,connectionRequestsPerMonth,meetingRequestsPerMonth,maxOpenBusinessNeeds,price,billingCycle,createdAt`.
 PROVISIONED nghĩa là đã có hóa đơn, không có nghĩa đã thanh toán. Lỗi Billing giữ yêu cầu PENDING để thử lại cùng subscription, không tạo yêu cầu mới.
-Một Membership chỉ có một yêu cầu PENDING. Gia hạn tạo hóa đơn riêng; kỳ mới nối tiếp kỳ cũ nếu còn hiệu lực. Chỉ đổi sang gói khác sau khi kỳ cũ kết thúc. Khi kỳ hội viên hết hạn, không giữ quyền ACTIVE vì một kỳ mới chưa thanh toán.
+Một Membership chỉ có một yêu cầu PENDING hoặc kỳ trả trước chờ áp dụng. Gia hạn tạo hóa đơn riêng và nối tiếp kỳ hiện tại. Đổi gói áp dụng ngay sau xác nhận thanh toán, với xác nhận kết thúc sớm kỳ cũ. Khi kỳ hội viên hết hạn, không giữ quyền ACTIVE vì một kỳ mới chưa thanh toán.
 Payment đọc hóa đơn của subscription PENDING trước hóa đơn của kỳ cũ. Mọi ACTIVE/PAID vẫn do Backend xác nhận.
 
 ## Đã bỏ
 
-Trang/route hạng hội viên, editor quyền lợi riêng, đổi hạng ngay bằng UPGRADE/DOWNGRADE, lựa chọn gói lúc tạo hồ sơ. Lịch sử cũ được giữ trong MembershipHistory; thao tác trực tiếp theo membership-lifecycle.md, không qua yêu cầu duyệt trung gian.
+Trang/route hạng hội viên, editor quyền lợi riêng, API yêu cầu UPGRADE/DOWNGRADE cũ và lựa chọn gói lúc tạo hồ sơ. Luồng đổi gói hiện tại dùng `change-plan` sau thanh toán; không qua yêu cầu duyệt trung gian. Lịch sử cũ được giữ trong MembershipHistory.
 Community audience dùng MEMBERSHIP_PACKAGE; Voting dùng membershipPackageIds; B2B dùng packageId; Insights dimension dùng PACKAGE.
 
 ## Database

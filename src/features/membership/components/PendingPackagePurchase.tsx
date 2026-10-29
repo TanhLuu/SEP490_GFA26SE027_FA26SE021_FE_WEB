@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { useAuth } from '@/core/auth';
+import {
+  membershipCheckout,
+  membershipCheckoutError,
+  createdMembershipCheckout,
+} from '@/features/payment/model/membershipCheckout';
 import { apiRequest } from '@/core/api';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -71,10 +77,12 @@ export function PendingPackagePurchase({
   onChanged: () => void;
 }) {
   const term = row(item.subscription);
+  const { account } = useAuth();
   const offer = row(item.packageVersion);
   const id = typeof term.subscriptionId === 'string' ? term.subscriptionId : '';
   const invoiceId = typeof term.billingInvoiceId === 'string' ? term.billingInvoiceId : '';
-  const renewal = term.purchaseKind === 'RENEWAL';
+  const renewal = term.operation !== 'CHANGE_PLAN' && term.purchaseKind === 'RENEWAL';
+  const changing = term.operation === 'CHANGE_PLAN';
   const base = `/company-membership/api/companies/${companyId}/memberships/${membershipId}/package-subscriptions/${id}`;
   const invoice = usePendingInvoice(companyId, invoiceId, base, onChanged);
   const changed = useRef(onChanged);
@@ -100,16 +108,49 @@ export function PendingPackagePurchase({
     setBusy(true);
     setFailure(undefined);
     try {
-      await apiRequest(`${base}/${action}`, {
+      const outcome = await apiRequest(`${base}/${action}`, {
         method: 'POST',
         authenticated: true,
         replayOnUnauthorized: false,
         body: {},
       });
       setCancelling(false);
+      if (action === 'billing-invoice/retry') {
+        const request = createdMembershipCheckout(outcome);
+        if (request) {
+          const url = await membershipCheckout(account?.id ?? '', companyId, membershipId, request);
+          if (url) {
+            window.location.assign(url);
+            return;
+          }
+        }
+      }
       changed.current();
     } catch (error) {
       setFailure(getErrorMessage(normalizeError(error)));
+    } finally {
+      acting.current = false;
+      setBusy(false);
+    }
+  }
+  async function pay() {
+    if (acting.current || !canPay) return;
+    acting.current = true;
+    setBusy(true);
+    setFailure(undefined);
+    try {
+      const url = await membershipCheckout(account?.id ?? '', companyId, membershipId, {
+        invoiceId,
+        subscriptionId: id,
+        expectedAmount: amount,
+      });
+      if (url) window.location.assign(url);
+      else {
+        invoice.reload();
+        changed.current();
+      }
+    } catch (error) {
+      setFailure(membershipCheckoutError(error));
     } finally {
       acting.current = false;
       setBusy(false);
@@ -123,7 +164,11 @@ export function PendingPackagePurchase({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold">
-            {renewal ? 'Yêu cầu gia hạn đang chờ' : 'Yêu cầu mua gói đang chờ'}
+            {changing
+              ? 'Đổi gói ngay — chờ thanh toán'
+              : renewal
+                ? 'Yêu cầu gia hạn đang chờ'
+                : 'Yêu cầu mua gói đang chờ'}
           </h3>
           <p className="mt-1 text-body text-fg-secondary">
             {text(offer, 'name')} · {offer.billingCycle === 'YEARLY' ? '12 tháng' : '1 tháng'}
@@ -145,9 +190,11 @@ export function PendingPackagePurchase({
         />
       </div>
       <p className="text-body text-fg-secondary">
-        {renewal
-          ? 'Yêu cầu này gia hạn thêm một kỳ, không thay đổi gói đang sử dụng khi chưa thanh toán.'
-          : 'Quyền hội viên được kích hoạt sau khi hệ thống xác nhận đã thanh toán đủ.'}
+        {changing
+          ? 'Gói mới áp dụng ngay khi xác nhận thanh toán; trước đó gói cũ vẫn hoạt động. Thời gian còn lại không hoàn tiền hoặc quy đổi.'
+          : renewal
+            ? 'Yêu cầu này gia hạn thêm một kỳ, không thay đổi gói đang sử dụng khi chưa thanh toán.'
+            : 'Quyền hội viên được kích hoạt sau khi hệ thống xác nhận đã thanh toán đủ.'}
       </p>
       <dl className="grid gap-4 sm:grid-cols-3">
         <div>
@@ -180,16 +227,13 @@ export function PendingPackagePurchase({
       ) : null}
       <div className="flex flex-wrap gap-3">
         {status === 'ISSUED' && invoice.status === 'success' && canPay ? (
-          <Link
-            className={buttonClassName('primary')}
-            to={`/business/payments/membership/${membershipId}`}
-          >
+          <Button disabled={busy} onClick={() => void pay()}>
             {renewal ? 'Thanh toán gia hạn' : 'Thanh toán gói'}
-          </Link>
+          </Button>
         ) : null}
         {!invoiceId ? (
           <Button disabled={!writable || busy} onClick={() => void mutate('billing-invoice/retry')}>
-            Thử tạo lại hóa đơn
+            Thử lại thanh toán
           </Button>
         ) : null}
         {status !== 'PAID' && status !== 'VOID' ? (
@@ -203,6 +247,14 @@ export function PendingPackagePurchase({
           >
             Hủy yêu cầu {renewal ? 'gia hạn' : 'mua gói'}
           </Button>
+        ) : null}
+        {invoiceId ? (
+          <Link
+            className={buttonClassName('ghost')}
+            to={`/business/payments/membership/${membershipId}`}
+          >
+            Chi tiết thanh toán
+          </Link>
         ) : null}
         {invoiceId ? (
           <Button

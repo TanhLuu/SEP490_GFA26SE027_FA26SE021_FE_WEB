@@ -268,134 +268,140 @@ function InvoiceList() {
           ))}
         </section>
       ) : null}
-      <Panel title="Tra cứu khoản thu">
-        <form onSubmit={apply} className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <FinanceTenantFilter value={draft.tenantId} onChange={(v) => change('tenantId', v)} />
-          <label className="space-y-1 text-sm">
-            Loại khoản thu
-            <select
-              className={inputClass}
-              value={draft.sourceType}
-              onChange={(e) => change('sourceType', e.target.value)}
-            >
-              <option value="">Tất cả khoản thu</option>
-              {['PLATFORM_SUBSCRIPTION', 'MEMBERSHIP_FEE', 'EVENT_FEE'].map((s) => (
-                <option key={s} value={s}>
-                  {financeSourceName(s)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1 text-sm">
-            Trạng thái hóa đơn
-            <select
-              className={inputClass}
-              value={draft.status}
-              onChange={(e) => change('status', e.target.value)}
-            >
-              <option value="">Tất cả trạng thái</option>
-              {invoiceStatusOptions.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1 text-sm">
-            Mã hóa đơn / đơn PayOS / giao dịch
-            <input
-              className={inputClass}
-              value={draft.search}
-              maxLength={100}
-              onChange={(e) => change('search', e.target.value)}
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            Lọc thời gian theo
-            <select
-              className={inputClass}
-              value={draft.dateField}
-              onChange={(e) => change('dateField', e.target.value)}
-            >
-              <option value="CREATED">Ngày tạo hóa đơn</option>
-              <option value="PAID">Ngày thanh toán đủ</option>
-            </select>
-          </label>
-          <label className="space-y-1 text-sm">
-            Từ ngày
-            <input
-              className={inputClass}
-              type="date"
-              value={draft.fromDate}
-              onChange={(e) => change('fromDate', e.target.value)}
-            />
-          </label>
-          <label className="space-y-1 text-sm">
-            Đến hết ngày
-            <input
-              className={inputClass}
-              type="date"
-              value={draft.toDate}
-              onChange={(e) => change('toDate', e.target.value)}
-            />
-          </label>
-          <div className="flex gap-2">
-            <Button type="submit">Áp dụng</Button>
-            <Button variant="outline" type="button" onClick={() => setSearch({})}>
-              Xóa bộ lọc
-            </Button>
-          </div>
-        </form>
-        <p className="mt-3 text-caption text-fg-muted">
-          Không chọn ngày sẽ lấy toàn bộ lịch sử. Khoảng ngày tính theo giờ Việt Nam. Tổng hợp áp
-          dụng cho toàn bộ kết quả lọc.
-        </p>
-        {error ? <Alert tone="danger">{error}</Alert> : null}
-      </Panel>
-      {data.error ? (
-        <ErrorBlock error={data.error} onRetry={data.reload} />
-      ) : !data.data ? (
-        <LoadingBlock label="Đang tải hồ sơ thanh toán..." />
-      ) : (
-        <Panel
-          title="Hóa đơn và tình trạng thanh toán"
-          actions={
-            <ReloadButton
-              variant="outline"
-              onClick={data.reload}
-              disabled={data.loading}
-              refreshing={data.loading}
-            >
-              Tải lại
-            </ReloadButton>
-          }
-        >
-          {data.data.items.length ? (
-            <DataTable
-              caption="Hóa đơn và thanh toán"
-              columns={columns}
-              rows={data.data.items}
-              rowKey={(r) => r.invoice.invoiceId}
-            />
+      <div className="sa-filter-results">
+        <div className="sa-filter-section">
+          <Panel title="Tra cứu khoản thu">
+            <form onSubmit={apply} className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <FinanceTenantFilter value={draft.tenantId} onChange={(v) => change('tenantId', v)} />
+              <label className="space-y-1 text-sm">
+                Loại khoản thu
+                <select
+                  className={inputClass}
+                  value={draft.sourceType}
+                  onChange={(e) => change('sourceType', e.target.value)}
+                >
+                  <option value="">Tất cả khoản thu</option>
+                  {['PLATFORM_SUBSCRIPTION', 'MEMBERSHIP_FEE', 'EVENT_FEE'].map((s) => (
+                    <option key={s} value={s}>
+                      {financeSourceName(s)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1 text-sm">
+                Trạng thái hóa đơn
+                <select
+                  className={inputClass}
+                  value={draft.status}
+                  onChange={(e) => change('status', e.target.value)}
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  {invoiceStatusOptions.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1 text-sm">
+                Mã hóa đơn / đơn PayOS / giao dịch
+                <input
+                  className={inputClass}
+                  value={draft.search}
+                  maxLength={100}
+                  onChange={(e) => change('search', e.target.value)}
+                />
+              </label>
+              <label className="space-y-1 text-sm">
+                Lọc thời gian theo
+                <select
+                  className={inputClass}
+                  value={draft.dateField}
+                  onChange={(e) => change('dateField', e.target.value)}
+                >
+                  <option value="CREATED">Ngày tạo hóa đơn</option>
+                  <option value="PAID">Ngày thanh toán đủ</option>
+                </select>
+              </label>
+              <label className="space-y-1 text-sm">
+                Từ ngày
+                <input
+                  className={inputClass}
+                  type="date"
+                  value={draft.fromDate}
+                  onChange={(e) => change('fromDate', e.target.value)}
+                />
+              </label>
+              <label className="space-y-1 text-sm">
+                Đến hết ngày
+                <input
+                  className={inputClass}
+                  type="date"
+                  value={draft.toDate}
+                  onChange={(e) => change('toDate', e.target.value)}
+                />
+              </label>
+              <div className="flex gap-2">
+                <Button type="submit">Áp dụng</Button>
+                <Button variant="outline" type="button" onClick={() => setSearch({})}>
+                  Xóa bộ lọc
+                </Button>
+              </div>
+            </form>
+            <p className="mt-3 text-caption text-fg-muted">
+              Không chọn ngày sẽ lấy toàn bộ lịch sử. Khoảng ngày tính theo giờ Việt Nam. Tổng hợp
+              áp dụng cho toàn bộ kết quả lọc.
+            </p>
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+          </Panel>
+        </div>
+        <div className="sa-results-section">
+          {data.error ? (
+            <ErrorBlock error={data.error} onRetry={data.reload} />
+          ) : !data.data ? (
+            <LoadingBlock label="Đang tải hồ sơ thanh toán..." />
           ) : (
-            <EmptyBlock
-              title="Chưa có hóa đơn phù hợp"
-              description="Thử thay đổi hiệp hội, loại khoản thu hoặc khoảng thời gian."
-            />
+            <Panel
+              title="Hóa đơn và tình trạng thanh toán"
+              actions={
+                <ReloadButton
+                  variant="outline"
+                  onClick={data.reload}
+                  disabled={data.loading}
+                  refreshing={data.loading}
+                >
+                  Tải lại
+                </ReloadButton>
+              }
+            >
+              {data.data.items.length ? (
+                <DataTable
+                  caption="Hóa đơn và thanh toán"
+                  columns={columns}
+                  rows={data.data.items}
+                  rowKey={(r) => r.invoice.invoiceId}
+                />
+              ) : (
+                <EmptyBlock
+                  title="Chưa có hóa đơn phù hợp"
+                  description="Thử thay đổi hiệp hội, loại khoản thu hoặc khoảng thời gian."
+                />
+              )}
+              <Pagination
+                page={page}
+                totalPages={Math.ceil(data.data.total / 20)}
+                totalCount={data.data.total}
+                disabled={data.loading}
+                onPageChange={(next) => {
+                  const q = new URLSearchParams(search);
+                  q.set('page', String(next));
+                  setSearch(q);
+                }}
+              />
+            </Panel>
           )}
-          <Pagination
-            page={page}
-            totalPages={Math.ceil(data.data.total / 20)}
-            totalCount={data.data.total}
-            disabled={data.loading}
-            onPageChange={(next) => {
-              const q = new URLSearchParams(search);
-              q.set('page', String(next));
-              setSearch(q);
-            }}
-          />
-        </Panel>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -230,9 +230,9 @@ export function RegistrationQueuePage() {
   const total = Number(resource.data?.total ?? 0);
 
   return (
-    <div className="space-y-5">
+    <div className="sa-filter-results space-y-5">
       {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
+      <div className="sa-filter-section flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
         <div className="flex items-center gap-3">
           <label className="text-sm font-medium text-fg flex items-center gap-2">
             <span>Trạng thái hồ sơ:</span>
@@ -275,7 +275,7 @@ export function RegistrationQueuePage() {
       <ResourceFeedback {...resource} />
 
       {resource.data ? (
-        <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
+        <div className="sa-results-section rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-title font-semibold text-fg">Hồ sơ đăng ký chờ xử lý</h2>
           </div>
@@ -309,10 +309,7 @@ export function RegistrationQueuePage() {
                     const rId = text(r, 'registrationId');
 
                     return (
-                      <tr
-                        key={rId}
-                        className="hover:bg-subtle/50 transition-colors"
-                      >
+                      <tr key={rId} className="hover:bg-subtle/50 transition-colors">
                         <td className="px-5 py-4 min-w-[240px]">
                           <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">

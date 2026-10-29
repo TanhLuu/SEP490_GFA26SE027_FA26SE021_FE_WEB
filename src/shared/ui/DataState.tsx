@@ -1,7 +1,7 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import type { ReactNode } from 'react';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import { Alert } from './Alert';
+import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 
 /** Skeleton rows shown while a list or section loads (no full-screen blocking spinner). */
@@ -37,9 +37,9 @@ export function ErrorBlock({ error, message, onRetry }: ErrorBlockProps) {
         tone="danger"
         action={
           onRetry ? (
-            <ReloadButton variant="outline" onClick={onRetry}>
+            <Button variant="outline" onClick={onRetry}>
               Thử lại
-            </ReloadButton>
+            </Button>
           ) : undefined
         }
       >

@@ -106,9 +106,9 @@ export function VerificationQueue() {
   const open = (caseId: string | null) =>
     setParams(caseId ? { tab: 'verification', case: caseId } : { tab: 'verification' });
   return (
-    <div className="space-y-5">
+    <div className="sa-filter-results space-y-5">
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <div className="grid gap-4 rounded-xl border border-border bg-surface p-4 md:grid-cols-4">
+      <div className="sa-filter-section grid gap-4 rounded-xl border border-border bg-surface p-4 md:grid-cols-4">
         <SelectField
           label="Loại hồ sơ"
           value={kind}
@@ -165,7 +165,7 @@ export function VerificationQueue() {
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+        <div className="sa-results-section overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="w-full text-left text-body">
             <thead className="bg-page text-caption text-fg-secondary">
               <tr>

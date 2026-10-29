@@ -185,9 +185,9 @@ function CompanyDirectory() {
   const totalCount = Number(resource.data?.total ?? 0);
 
   return (
-    <div className="space-y-6">
+    <div className="sa-filter-results space-y-6">
       {/* Search & Filter Toolbar */}
-      <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+      <div className="sa-filter-section rounded-xl border border-border bg-surface p-4 shadow-xs">
         <form
           className="flex flex-col md:flex-row items-stretch md:items-center gap-3"
           onSubmit={(event) => {
@@ -251,7 +251,7 @@ function CompanyDirectory() {
       <ResourceFeedback {...resource} />
 
       {resource.data ? (
-        <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
+        <div className="sa-results-section rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-title font-semibold text-fg">Danh sách doanh nghiệp</h2>
             <span className="text-xs text-fg-muted font-medium">Tổng cộng: {totalCount}</span>

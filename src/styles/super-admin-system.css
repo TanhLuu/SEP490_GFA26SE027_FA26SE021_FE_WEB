@@ -315,7 +315,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   margin-bottom: 8px;
 }
 .sa-theme .application-sidebar .sa-nav-items {
-  padding: 0 0 8px;
+  padding: 4px 4px 8px;
 }
 .sa-theme .application-sidebar .sa-nav-items .application-navigation-section {
   padding: 16px 12px 8px;
@@ -367,6 +367,17 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   background: var(--bc-color-action-primary);
   box-shadow: none;
   font-weight: 500;
+}
+.sa-theme .application-sidebar .sa-sidebar-navigation a[aria-current='page']:hover {
+  background: var(--bc-color-action-primary-hover);
+  color: #fff;
+}
+.sa-theme
+  .application-sidebar[data-collapsed='true']
+  .sa-sidebar-navigation
+  button.sa-nav-group-toggle[data-active='true'] {
+  background: var(--bc-color-action-primary);
+  color: #fff;
 }
 .sa-theme .application-sidebar .sa-nav-subitems {
   margin: 4px 0 4px 16px;
@@ -437,7 +448,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 }
 .sa-theme .application-sidebar :is(a, button):focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
+  outline-offset: 2px;
   box-shadow: none;
 }
 .sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-header {
@@ -604,7 +615,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   color: #6b7280;
 }
 
-/* One compact page introduction. Redundant category labels remain accessible but unobtrusive. */
+/* One compact page introduction; repeated category labels are hidden only within SA. */
 .sa-theme .management-workspace {
   gap: 24px;
   max-width: 1280px;
@@ -621,6 +632,14 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme .management-page-heading h1,
 .sa-theme .sa-tenant-list-heading .page-header h1,
 .sa-theme .sa-dashboard-header h1 {
+  color: #1f2328;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+.sa-theme main .management-workspace .management-page-heading .page-header h1 {
   color: #1f2328;
   font-size: 24px;
   line-height: 32px;
@@ -725,6 +744,10 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme main tbody tr:last-child td {
   border-bottom: 0;
 }
+.sa-theme main table td:last-child :is(a, button),
+.sa-theme .sa-tenant-workspace table td:nth-last-child(2) {
+  white-space: nowrap;
+}
 .sa-theme main tbody tr:hover,
 .sa-theme main tbody tr:focus-within {
   background: #f9fafb;
@@ -803,8 +826,13 @@ body:has(.sa-theme .sa-tenant-workspace)
 
 /* Dashboard: actionable real counts, six shortcuts and optional existing overview. */
 .sa-theme .sa-dashboard {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   max-width: 1280px;
   gap: 24px;
+}
+.sa-theme .sa-dashboard > * {
+  grid-column: 1 / -1;
 }
 .sa-theme .sa-dashboard-header {
   padding: 0;
@@ -897,10 +925,11 @@ body:has(.sa-theme .sa-tenant-workspace)
 }
 .sa-theme .sa-dashboard-quick-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 24px;
 }
 .sa-theme .sa-dashboard-quick-card {
+  grid-column: span 4;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -1012,8 +1041,8 @@ body:has(.sa-theme .sa-tenant-workspace)
 }
 
 @media (max-width: 79.999rem) {
-  .sa-theme .sa-dashboard-quick-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .sa-theme .sa-dashboard-quick-card {
+    grid-column: span 6;
   }
   .sa-theme .sa-header-account-name {
     display: none;
@@ -1042,7 +1071,6 @@ body:has(.sa-theme .sa-tenant-workspace)
   .sa-theme header:has(.sa-header-account) {
     padding-inline: 16px;
   }
-  .sa-theme .sa-dashboard-quick-grid,
   .sa-theme .sa-dashboard-attention > ul {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1050,6 +1078,7 @@ body:has(.sa-theme .sa-tenant-workspace)
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .sa-theme .sa-dashboard-quick-card {
+    grid-column: span 12;
     min-height: 104px;
   }
   :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
@@ -1077,5 +1106,110 @@ body:has(.sa-theme .sa-tenant-workspace)
   }
   .sa-theme .application-sidebar .sa-sidebar-navigation a[aria-current='page'] {
     outline: 2px solid Highlight;
+  }
+}
+
+/* Filters and the records they control share one card. Navigation-only toolbars
+   remain separate. No search, pagination, request or result-state handling changes. */
+.sa-theme
+  main
+  .management-workspace
+  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select))) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0;
+  border: 1px solid var(--bc-color-border);
+  border-radius: 12px;
+  background: var(--bc-color-bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.sa-theme
+  main
+  .management-workspace
+  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
+  > :not(:last-child) {
+  margin-block: 0;
+}
+
+.sa-theme
+  main
+  .management-workspace
+  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
+  > :where(section, .sa-results-section, .border.bg-surface),
+.sa-theme
+  main
+  .management-workspace
+  .sa-filter-results
+  > :is(.sa-filter-section, .sa-results-section)
+  > section {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sa-theme
+  main
+  .management-workspace
+  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
+  > :is(.management-toolbar, .sa-filter-section) {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--bc-color-border);
+  border-radius: 12px 12px 0 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sa-theme
+  main
+  .management-workspace
+  .sa-filter-results
+  > .sa-filter-section
+  > :is(.border.bg-surface, section) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sa-theme
+  main
+  .management-workspace
+  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
+  > [aria-live] {
+  padding: 16px 24px;
+}
+
+.sa-theme
+  main
+  .management-workspace
+  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
+  > [aria-live]:empty {
+  display: none;
+}
+
+.sa-theme
+  main
+  .management-workspace
+  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
+  > :last-child {
+  border-bottom-right-radius: 12px;
+  border-bottom-left-radius: 12px;
+}
+
+.sa-theme
+  main
+  .management-workspace
+  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
+  > .grid:not(.sa-filter-section) {
+  padding: 24px;
+}
+
+@media (max-width: 639px) {
+  .sa-theme main .management-workspace .management-toolbar > .flex:has(> [role='tab']) {
+    flex-wrap: wrap;
   }
 }

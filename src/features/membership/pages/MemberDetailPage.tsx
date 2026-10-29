@@ -222,10 +222,10 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-caption text-fg-muted">Thời hạn gói đã thanh toán</dt>
+                    <dt className="text-caption text-fg-muted">Kỳ gói đang sử dụng</dt>
                     <dd className="mt-1">
-                      {m.startsAt && m.endsAt
-                        ? `${formatDate(text(m, 'startsAt'))} – ${formatDate(text(m, 'endsAt'))}`
+                      {m.currentTermStartsAt && m.currentTermEndsAt
+                        ? `${formatDate(text(m, 'currentTermStartsAt'))} – ${formatDate(text(m, 'currentTermEndsAt'))}`
                         : 'Chưa có kỳ gói đã kích hoạt'}
                     </dd>
                   </div>
