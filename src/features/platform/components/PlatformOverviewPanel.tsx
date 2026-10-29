@@ -30,7 +30,7 @@ export function PlatformOverviewPanel() {
   return (
     <section
       aria-label="Tình hình hiệp hội"
-      className="sa-summary-cards grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
+      className="sa-dashboard-overview grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
     >
       {cards.map((card) => (
         <Link
@@ -43,6 +43,7 @@ export function PlatformOverviewPanel() {
           <p className="text-body text-fg-secondary">{card.label}</p>
           <p className="mt-2 text-h2 font-semibold tabular-nums text-primary">
             {card.value.toLocaleString('vi-VN')}
+            <span className="sa-dashboard-metric-unit">hiệp hội</span>
           </p>
         </Link>
       ))}

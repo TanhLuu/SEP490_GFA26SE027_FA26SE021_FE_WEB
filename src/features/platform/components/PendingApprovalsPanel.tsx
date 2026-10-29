@@ -55,7 +55,7 @@ export function PendingApprovalsPanel() {
   return (
     <section
       aria-labelledby="pending-approvals-heading"
-      className="overflow-hidden rounded-xl border border-warning bg-surface shadow-card"
+      className="sa-dashboard-attention overflow-hidden rounded-xl border border-warning bg-surface shadow-card"
     >
       <div className="border-b border-border p-5">
         <h2 id="pending-approvals-heading" className="text-title font-semibold text-fg">

@@ -109,6 +109,14 @@ const WORKSPACES: WorkspaceGroup[] = [
   },
 ];
 
+// Existing directory destinations, presented as four frequently used shortcuts.
+const QUICK_ACCESS: Record<string, IconName> = {
+  [platformPaths.support]: 'help',
+  '/admin/accounts': 'members',
+  '/admin/insights/audit': 'compass',
+  '/admin/ai/providers': 'ai',
+};
+
 export function AdminHomePage() {
   return (
     <div className="sa-dashboard pb-6">
@@ -140,53 +148,82 @@ export function AdminHomePage() {
 
       <PendingApprovalsPanel />
 
-      <PlatformOverviewPanel />
-
-      <section aria-labelledby="workspace-heading" className="space-y-5">
-        <div className="flex flex-col gap-4">
-          <div>
-            <h2 id="workspace-heading" className="text-title font-semibold text-fg">
-              Bạn muốn làm gì?
-            </h2>
-            <p className="mt-1 text-body text-fg-secondary">Chọn chức năng cần làm.</p>
-          </div>
+      <section aria-labelledby="overview-heading" className="sa-dashboard-overview-section">
+        <div className="sa-dashboard-section-heading">
+          <h2 id="overview-heading">Tình hình hiệp hội</h2>
+          <p>Toàn nền tảng · dữ liệu từ lần tải gần nhất.</p>
         </div>
+        <PlatformOverviewPanel />
+      </section>
 
-        <div className="sa-dashboard-groups">
-          {WORKSPACES.map((group) => (
-            <section key={group.title} className="sa-dashboard-group">
-              <div className="sa-dashboard-group-heading">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle text-primary">
-                  <Icon name={group.icon} className="h-5 w-5" />
+      <section aria-labelledby="quick-access-heading" className="sa-dashboard-quick-access">
+        <h2 id="quick-access-heading">Truy cập nhanh</h2>
+        <div className="sa-dashboard-quick-grid">
+          {WORKSPACES.flatMap((group) => group.items)
+            .filter((item) => QUICK_ACCESS[item.to])
+            .map((item) => (
+              <Link key={item.to} to={item.to} className="sa-dashboard-quick-card">
+                <span className="sa-dashboard-quick-icon">
+                  <Icon name={QUICK_ACCESS[item.to] ?? 'arrowRight'} className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="text-title font-semibold text-fg">{group.title}</h3>
-                  <p className="mt-1 text-body text-fg-secondary">{group.description}</p>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
                 </div>
-              </div>
-              <div className="divide-y divide-border px-2 py-2">
-                {group.items.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="group flex items-center justify-between gap-4 rounded-lg px-3 py-3 transition-colors hover:bg-primary-subtle/60"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-body font-semibold text-fg transition-colors group-hover:text-primary">
-                        {item.title}
-                      </p>
-                      <p className="mt-1 text-body text-fg-muted">{item.description}</p>
-                    </div>
-                    <Icon
-                      name="arrowRight"
-                      className="h-4 w-4 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
-                    />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ))}
+                <Icon name="arrowRight" className="h-4 w-4 shrink-0" />
+              </Link>
+            ))}
         </div>
+      </section>
+
+      <section aria-labelledby="workspace-heading" className="space-y-5">
+        <details className="sa-dashboard-directory">
+          <summary className="sa-dashboard-directory-toggle">
+            <div>
+              <h2 id="workspace-heading" className="text-title font-semibold text-fg">
+                Bạn muốn làm gì?
+              </h2>
+              <p className="mt-1 text-body text-fg-secondary">Chọn chức năng cần làm.</p>
+            </div>
+            <Icon name="chevron" className="h-4 w-4" />
+          </summary>
+
+          <div className="sa-dashboard-groups">
+            {WORKSPACES.map((group) => (
+              <section key={group.title} className="sa-dashboard-group">
+                <div className="sa-dashboard-group-heading">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle text-primary">
+                    <Icon name={group.icon} className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-title font-semibold text-fg">{group.title}</h3>
+                    <p className="mt-1 text-body text-fg-secondary">{group.description}</p>
+                  </div>
+                </div>
+                <div className="divide-y divide-border px-2 py-2">
+                  {group.items.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className="group flex items-center justify-between gap-4 rounded-lg px-3 py-3 transition-colors hover:bg-primary-subtle/60"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-body font-semibold text-fg transition-colors group-hover:text-primary">
+                          {item.title}
+                        </p>
+                        <p className="mt-1 text-body text-fg-muted">{item.description}</p>
+                      </div>
+                      <Icon
+                        name="arrowRight"
+                        className="h-4 w-4 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
+                      />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </details>
       </section>
     </div>
   );
