@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
 import { useAuth, useAuthSession } from '@/core/auth';
@@ -437,6 +437,73 @@ function usePageEntrance(pathname: string) {
  * Responsive sidebar layout for the role areas. The Association Admin workspace uses the `brand`
  * tone (desktop-first; the association's colors), other areas the neutral `light` tone.
  */
+function focusSuperAdminSearch() {
+  const input = Array.from(
+    document.querySelectorAll<HTMLInputElement>('.sa-nav-search-field input'),
+  ).find((element) => element.getClientRects().length > 0);
+  if (input) {
+    input.focus();
+    return;
+  }
+  const expand = document.querySelector<HTMLButtonElement>(
+    '#application-desktop-sidebar .sa-nav-search-open',
+  );
+  if (expand?.getClientRects().length) {
+    expand.click();
+    return;
+  }
+  document
+    .querySelector<HTMLButtonElement>('button[aria-controls="application-mobile-sidebar"]')
+    ?.click();
+  requestAnimationFrame(() =>
+    document
+      .querySelector<HTMLInputElement>('#application-mobile-sidebar .sa-nav-search-field input')
+      ?.focus(),
+  );
+}
+
+function SuperAdminHeaderTools({ areaLabel }: { areaLabel: string }) {
+  const menuId = useId();
+  const { account } = useAuth();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={focusSuperAdminSearch}
+        className="sa-header-search"
+        aria-label="Tìm chức năng"
+        title="Tìm chức năng (Ctrl/⌘ + K)"
+      >
+        <Icon name="search" className="h-4 w-4" />
+        <span>Tìm chức năng…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <div className="sa-header-account">
+        <button
+          type="button"
+          popoverTarget={menuId}
+          className="sa-header-account-trigger"
+          aria-label="Menu tài khoản"
+          title={account?.displayName || 'Tài khoản'}
+        >
+          <span className="sa-header-avatar">
+            <Icon name="user" className="h-4 w-4" />
+          </span>
+          <span className="sa-header-account-name">{account?.displayName || 'Tài khoản'}</span>
+          <Icon name="chevron" className="h-3.5 w-3.5" />
+        </button>
+        <div id={menuId} popover="auto" className="sa-topbar-account-popover">
+          <SidebarFooter
+            areaLabel={areaLabel}
+            tone={LIGHT}
+            onNavigate={() => document.getElementById(menuId)?.hidePopover()}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function ApplicationShell({
   areaLabel,
   navigation = [],
@@ -464,6 +531,23 @@ export function ApplicationShell({
   // SA's modal drawer contains keyboard focus and returns it to the trigger on close.
   // The default sidebar implementation in the other workspaces is unchanged.
   const customNavigation = Boolean(renderSidebarNavigation);
+  useEffect(() => {
+    if (!customNavigation) return;
+    const onSearchShortcut = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.key.toLowerCase() !== 'k'
+      )
+        return;
+      if (document.querySelector('[aria-modal="true"]:not(.application-sidebar)')) return;
+      event.preventDefault();
+      document.querySelector<HTMLElement>('.sa-topbar-account-popover:popover-open')?.hidePopover();
+      focusSuperAdminSearch();
+    };
+    document.addEventListener('keydown', onSearchShortcut);
+    return () => document.removeEventListener('keydown', onSearchShortcut);
+  }, [customNavigation]);
   useEffect(() => {
     if (!customNavigation || !mobileOpen) return;
     const drawer = mobileSidebar.current;
@@ -620,7 +704,7 @@ export function ApplicationShell({
         inert={customNavigation && mobileOpen ? true : undefined}
       >
         {/* Mobile Top Header */}
-        <header className="flex h-16 shrink-0 w-full items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
+        <header className="sa-mobile-header flex h-16 shrink-0 w-full items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
           <div className="flex items-center gap-3">
             <button
               ref={menuTrigger}
@@ -641,7 +725,14 @@ export function ApplicationShell({
               <span>{areaLabel}</span>
             </span>
           </div>
-          <NotificationBell to={inboxPath} count={unread} />
+          {customNavigation ? (
+            <div className="flex items-center gap-2">
+              <NotificationBell to={inboxPath} count={unread} />
+              <SuperAdminHeaderTools areaLabel={areaLabel} />
+            </div>
+          ) : (
+            <NotificationBell to={inboxPath} count={unread} />
+          )}
         </header>
 
         {/* Desktop Top Header (Breadcrumb / Status bar) - FIXED at top, never moves */}
@@ -675,6 +766,7 @@ export function ApplicationShell({
           <div className="ml-auto flex items-center gap-3">
             {publicAnchor}
             <NotificationBell to={inboxPath} count={unread} />
+            {customNavigation ? <SuperAdminHeaderTools areaLabel={areaLabel} /> : null}
           </div>
         </header>
 
