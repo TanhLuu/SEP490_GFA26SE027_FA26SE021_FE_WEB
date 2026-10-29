@@ -462,22 +462,32 @@ function focusSuperAdminSearch() {
   );
 }
 
-function SuperAdminHeaderTools({ areaLabel }: { areaLabel: string }) {
+function SuperAdminHeaderTools({
+  areaLabel,
+  searchSlotId,
+}: {
+  areaLabel: string;
+  searchSlotId?: string;
+}) {
   const menuId = useId();
   const { account } = useAuth();
   return (
     <>
-      <button
-        type="button"
-        onClick={focusSuperAdminSearch}
-        className="sa-header-search"
-        aria-label="Tìm chức năng"
-        title="Tìm chức năng (Ctrl/⌘ + K)"
-      >
-        <Icon name="search" className="h-4 w-4" />
-        <span>Tìm chức năng…</span>
-        <kbd>Ctrl K</kbd>
-      </button>
+      {searchSlotId ? (
+        <div id={searchSlotId} className="sa-header-search-slot" />
+      ) : (
+        <button
+          type="button"
+          onClick={focusSuperAdminSearch}
+          className="sa-header-search"
+          aria-label="Tìm chức năng"
+          title="Tìm chức năng (Ctrl/⌘ + K)"
+        >
+          <Icon name="search" className="h-4 w-4" />
+          <span>Tìm chức năng…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      )}
       <div className="sa-header-account">
         <button
           type="button"
@@ -766,7 +776,9 @@ export function ApplicationShell({
           <div className="ml-auto flex items-center gap-3">
             {publicAnchor}
             <NotificationBell to={inboxPath} count={unread} />
-            {customNavigation ? <SuperAdminHeaderTools areaLabel={areaLabel} /> : null}
+            {customNavigation ? (
+              <SuperAdminHeaderTools areaLabel={areaLabel} searchSlotId="sa-topbar-search" />
+            ) : null}
           </div>
         </header>
 

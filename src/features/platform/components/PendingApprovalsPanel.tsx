@@ -25,12 +25,13 @@ function PendingItem({
         <Icon name={icon} className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-fg">
-          {count} {title}
+        <p className="sa-attention-label">{title}</p>
+        <p className="sa-attention-value">{count}</p>
+        <p className="sa-attention-description" title={description}>
+          {description}
         </p>
-        <p className="text-body text-fg-secondary">{description}</p>
       </div>
-      <Link to={to} className={buttonClassName('primary')}>
+      <Link to={to} className={buttonClassName('outline')}>
         Duyệt ngay
       </Link>
     </li>
@@ -59,7 +60,7 @@ export function PendingApprovalsPanel() {
     >
       <div className="border-b border-border p-5">
         <h2 id="pending-approvals-heading" className="text-title font-semibold text-fg">
-          Việc cần bạn duyệt
+          Cần xử lý
         </h2>
         <p className="mt-1 text-body text-fg-secondary">
           Thông tin đã xác minh chỉ thay đổi sau khi bạn duyệt.

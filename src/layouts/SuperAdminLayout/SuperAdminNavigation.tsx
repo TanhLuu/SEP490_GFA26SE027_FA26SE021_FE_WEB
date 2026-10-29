@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { createPortal } from 'react-dom';
 import { Icon } from '@/shared/ui';
 import type { AreaNavGroup } from '../ApplicationShell';
 
@@ -28,6 +29,14 @@ export function SuperAdminNavigation({
   const searchInput = useRef<HTMLInputElement>(null);
   const menuItems = useRef<HTMLDivElement>(null);
   const focusSearch = useRef(false);
+  // Move the same search control into the desktop topbar; mobile retains it in the drawer.
+  const [searchPortal] = useState(() => document.createElement('div'));
+  useEffect(() => {
+    if (onNavigate) return;
+    const host = document.getElementById('sa-topbar-search');
+    host?.appendChild(searchPortal);
+    return () => searchPortal.remove();
+  }, [onNavigate, searchPortal]);
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<{ path: string; groups: Record<string, boolean> }>({
     path: pathname,
@@ -85,60 +94,71 @@ export function SuperAdminNavigation({
     searchInput.current?.focus();
   };
 
+  const searchControl = (
+    <div className="sa-nav-search">
+      {compact && onNavigate ? (
+        <button
+          type="button"
+          className="sa-nav-search-open"
+          aria-label="Tìm chức năng"
+          title="Tìm chức năng"
+          onClick={() => {
+            focusSearch.current = true;
+            onExpand();
+          }}
+        >
+          <Icon name="search" className="h-4 w-4" />
+        </button>
+      ) : (
+        <div className="sa-nav-search-field" role="search">
+          <Icon name="search" className="h-4 w-4 shrink-0" />
+          <input
+            ref={searchInput}
+            type="search"
+            aria-label="Tìm chức năng trong menu"
+            placeholder="Tìm chức năng…"
+            title="Tìm chức năng (Ctrl/⌘ + K)"
+            value={search}
+            onFocus={() => {
+              if (compact) onExpand();
+            }}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setExpanded({ path: pathname, groups: {} });
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && search) {
+                event.preventDefault();
+                event.stopPropagation();
+                clearSearch();
+              }
+            }}
+            autoComplete="off"
+          />
+          <kbd className="sa-search-shortcut" aria-hidden="true">
+            Ctrl K
+          </kbd>
+          {search ? (
+            <button
+              type="button"
+              aria-label="Xóa từ khóa"
+              title="Xóa từ khóa"
+              onClick={clearSearch}
+            >
+              <Icon name="close" className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <nav
       aria-label="Điều hướng Quản trị nền tảng"
       className="application-navigation sa-sidebar-navigation"
     >
-      <div className="sa-nav-search">
-        {compact ? (
-          <button
-            type="button"
-            className="sa-nav-search-open"
-            aria-label="Tìm chức năng"
-            title="Tìm chức năng"
-            onClick={() => {
-              focusSearch.current = true;
-              onExpand();
-            }}
-          >
-            <Icon name="search" className="h-4 w-4" />
-          </button>
-        ) : (
-          <div className="sa-nav-search-field" role="search">
-            <Icon name="search" className="h-4 w-4 shrink-0" />
-            <input
-              ref={searchInput}
-              type="search"
-              aria-label="Tìm chức năng trong menu"
-              placeholder="Tìm chức năng…"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setExpanded({ path: pathname, groups: {} });
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && search) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  clearSearch();
-                }
-              }}
-              autoComplete="off"
-            />
-            {search ? (
-              <button
-                type="button"
-                aria-label="Xóa từ khóa"
-                title="Xóa từ khóa"
-                onClick={clearSearch}
-              >
-                <Icon name="close" className="h-4 w-4" />
-              </button>
-            ) : null}
-          </div>
-        )}
-      </div>
+      {onNavigate ? searchControl : createPortal(searchControl, searchPortal)}
       {query ? (
         <p className="sa-nav-search-feedback" role="status">
           {results.length

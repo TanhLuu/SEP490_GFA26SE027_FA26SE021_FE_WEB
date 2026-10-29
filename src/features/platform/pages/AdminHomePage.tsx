@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Icon, buttonClassName, type IconName } from '@/shared/ui';
+import { Icon, type IconName } from '@/shared/ui';
 import { platformPaths } from '../platformPaths';
 
 import { PendingApprovalsPanel } from '../components/PendingApprovalsPanel';
@@ -122,43 +122,42 @@ export function AdminHomePage() {
     <div className="sa-dashboard pb-6">
       <header className="sa-dashboard-header">
         <div>
-          <p className="sa-dashboard-eyebrow">
-            <span className="h-1.5 w-5 rounded-pill bg-primary" aria-hidden="true" />
-            Không gian quản trị
-          </p>
-          <h1 className="text-h1 font-semibold tracking-tight text-fg">
-            Tổng quan <span className="sa-dashboard-title-accent">nền tảng</span>
-          </h1>
-          <p className="sa-dashboard-description">
-            Chào mừng bạn trở lại. Quản lý hiệp hội, theo dõi thanh toán và tìm nhanh công việc cần
-            thực hiện.
-          </p>
-        </div>
-        <div className="sa-dashboard-header-actions">
-          <Link to={platformPaths.tenants} className={buttonClassName('primary')}>
-            <Icon name="association" className="h-4 w-4" />
-            Quản lý hiệp hội
-          </Link>
-          <Link to="/admin/companies" className={buttonClassName('outline')}>
-            <Icon name="business" className="h-4 w-4" />
-            Xem doanh nghiệp
-          </Link>
+          <h1 className="text-h1 font-semibold tracking-tight text-fg">Tổng quan nền tảng</h1>
+          <p className="sa-dashboard-description">Theo dõi vận hành và truy cập nhanh chức năng.</p>
         </div>
       </header>
 
       <PendingApprovalsPanel />
 
-      <section aria-labelledby="overview-heading" className="sa-dashboard-overview-section">
-        <div className="sa-dashboard-section-heading">
-          <h2 id="overview-heading">Tình hình hiệp hội</h2>
-          <p>Toàn nền tảng · dữ liệu từ lần tải gần nhất.</p>
-        </div>
-        <PlatformOverviewPanel />
-      </section>
-
       <section aria-labelledby="quick-access-heading" className="sa-dashboard-quick-access">
         <h2 id="quick-access-heading">Truy cập nhanh</h2>
         <div className="sa-dashboard-quick-grid">
+          <Link to={platformPaths.tenants} className="sa-dashboard-quick-card">
+            <span className="sa-dashboard-quick-icon">
+              <Icon name="association" className="h-5 w-5" />
+            </span>
+            <div>
+              <h3>Quản lý hiệp hội</h3>
+              <p title="Thông tin, trạng thái và kỳ đăng ký.">
+                Thông tin, trạng thái và kỳ đăng ký.
+              </p>
+            </div>
+            <span className="sa-dashboard-open">
+              Mở <Icon name="arrowRight" className="h-4 w-4" />
+            </span>
+          </Link>
+          <Link to="/admin/companies" className="sa-dashboard-quick-card">
+            <span className="sa-dashboard-quick-icon">
+              <Icon name="business" className="h-5 w-5" />
+            </span>
+            <div>
+              <h3>Xem doanh nghiệp</h3>
+              <p title="Xem hồ sơ và xử lý đăng ký.">Xem hồ sơ và xử lý đăng ký.</p>
+            </div>
+            <span className="sa-dashboard-open">
+              Mở <Icon name="arrowRight" className="h-4 w-4" />
+            </span>
+          </Link>
           {WORKSPACES.flatMap((group) => group.items)
             .filter((item) => QUICK_ACCESS[item.to])
             .map((item) => (
@@ -168,61 +167,31 @@ export function AdminHomePage() {
                 </span>
                 <div>
                   <h3>{item.title}</h3>
-                  <p>{item.description}</p>
+                  <p title={item.description}>{item.description}</p>
                 </div>
-                <Icon name="arrowRight" className="h-4 w-4 shrink-0" />
+                <span className="sa-dashboard-open">
+                  Mở <Icon name="arrowRight" className="h-4 w-4" />
+                </span>
               </Link>
             ))}
         </div>
       </section>
 
-      <section aria-labelledby="workspace-heading" className="space-y-5">
+      <section aria-labelledby="overview-heading" className="sa-dashboard-overview-section">
         <details className="sa-dashboard-directory">
           <summary className="sa-dashboard-directory-toggle">
             <div>
-              <h2 id="workspace-heading" className="text-title font-semibold text-fg">
-                Bạn muốn làm gì?
+              <h2 id="overview-heading" className="text-title font-semibold text-fg">
+                Tình hình hiệp hội
               </h2>
-              <p className="mt-1 text-body text-fg-secondary">Chọn chức năng cần làm.</p>
+              <p className="mt-1 text-body text-fg-secondary">
+                Toàn nền tảng · dữ liệu từ lần tải gần nhất.
+              </p>
             </div>
             <Icon name="chevron" className="h-4 w-4" />
           </summary>
 
-          <div className="sa-dashboard-groups">
-            {WORKSPACES.map((group) => (
-              <section key={group.title} className="sa-dashboard-group">
-                <div className="sa-dashboard-group-heading">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle text-primary">
-                    <Icon name={group.icon} className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h3 className="text-title font-semibold text-fg">{group.title}</h3>
-                    <p className="mt-1 text-body text-fg-secondary">{group.description}</p>
-                  </div>
-                </div>
-                <div className="divide-y divide-border px-2 py-2">
-                  {group.items.map((item) => (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      className="group flex items-center justify-between gap-4 rounded-lg px-3 py-3 transition-colors hover:bg-primary-subtle/60"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-body font-semibold text-fg transition-colors group-hover:text-primary">
-                          {item.title}
-                        </p>
-                        <p className="mt-1 text-body text-fg-muted">{item.description}</p>
-                      </div>
-                      <Icon
-                        name="arrowRight"
-                        className="h-4 w-4 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
-                      />
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+          <PlatformOverviewPanel />
         </details>
       </section>
     </div>
