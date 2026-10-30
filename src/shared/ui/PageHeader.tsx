@@ -37,7 +37,7 @@ export function PageHeader({ title, description, meta, actions, breadcrumbs }: P
           </ol>
         </nav>
       ) : null}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-h2 text-balance break-words text-fg">{title}</h1>

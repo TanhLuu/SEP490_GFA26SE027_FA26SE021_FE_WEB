@@ -463,8 +463,8 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   padding-inline: 8px;
 }
 
-/* Topbar hosts the SAME search input/handlers through a presentation-only React portal. */
-.sa-theme header:has(.sa-header-account) {
+/* SA topbar keeps location only; menu search remains in the sidebar. */
+.sa-theme :is(.application-topbar, .sa-mobile-header) {
   height: 64px;
   min-height: 64px;
   background: #fff;
@@ -475,6 +475,11 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme .sa-header-search-slot {
   width: 240px;
   order: 0;
+}
+.sa-theme .application-sidebar .sa-nav-search-field {
+  border-color: #414145;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.06);
 }
 .sa-theme .sa-search-shortcut {
   display: none;
@@ -821,7 +826,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   inline-size: 14rem;
   min-inline-size: min(14rem, 100%);
   max-inline-size: 100%;
-  padding-inline: 2.5rem;
+  padding-inline: 16px;
 }
 
 /* Dashboard: actionable real counts, six shortcuts and optional existing overview. */
@@ -1019,7 +1024,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   .sa-theme main {
     padding: 24px 16px;
   }
-  .sa-theme header:has(.sa-header-account) {
+  .sa-theme :is(.application-topbar, .sa-mobile-header) {
     padding-inline: 16px;
   }
   .sa-theme .sa-dashboard-attention > ul {
@@ -1159,5 +1164,730 @@ body:has(.sa-theme .sa-tenant-workspace)
 @media (max-width: 639px) {
   .sa-theme main .management-workspace .management-toolbar > .flex:has(> [role='tab']) {
     flex-wrap: wrap;
+  }
+}
+
+/* Operational workspaces: one reading order, fluid records, and contained forms.
+   These rules only change SA presentation; existing data and action conditions stay in callers. */
+.sa-theme main :is(.management-workspace, .sa-record-page) {
+  container-name: sa-workspace;
+  container-type: inline-size;
+  --sa-workspace-gap: 20px;
+  --sa-workspace-inset: 20px;
+}
+.sa-theme main .management-workspace {
+  gap: var(--sa-workspace-gap);
+}
+.sa-theme main .management-page-heading {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+.sa-theme main .management-page-heading .page-header {
+  gap: 6px;
+}
+.sa-theme main :is(h1, h2, h3, .management-back, .page-header-description) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sa-theme main .management-back {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.sa-theme main .management-back a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+}
+.sa-theme
+  main
+  .management-feedback:has(> [aria-live]:empty):not(:has([role='alert'], [role='status'])) {
+  display: none;
+}
+.sa-theme main .management-content,
+.sa-theme main .management-context {
+  gap: var(--sa-workspace-gap, 20px);
+}
+.sa-theme main :is(.management-columns, .management-detail-columns, .management-editor-columns) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sa-workspace-gap, 20px);
+  align-items: start;
+}
+.sa-theme
+  main
+  :is(.management-columns, .management-detail-columns, .management-editor-columns, .grid)
+  > * {
+  min-width: 0;
+}
+.sa-theme main .management-guide {
+  padding: 16px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: 12px;
+  background: var(--bc-color-bg-surface);
+  box-shadow: none;
+}
+.sa-theme main .management-guide > div:first-child {
+  align-items: start;
+}
+.sa-theme main .management-guide p,
+.sa-theme main .management-guide .text-body {
+  font-size: 12px;
+  line-height: 20px;
+}
+.sa-theme main .management-section {
+  overflow: visible;
+}
+.sa-theme main .management-section-heading {
+  margin-bottom: 0;
+  padding: 16px 20px;
+}
+.sa-theme main :is(section, .sa-action-card) > .p-5,
+.sa-theme main :is(section, .sa-action-card).p-5 {
+  padding: 20px;
+}
+.sa-theme main dl {
+  min-width: 0;
+  gap: 0 24px;
+}
+.sa-theme main dl > div {
+  min-width: 0;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+.sa-theme main dt {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--bc-color-text-secondary);
+}
+.sa-theme main dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 22px;
+}
+.sa-theme main :is(code, .font-mono, pre, td, th, label) {
+  overflow-wrap: anywhere;
+}
+.sa-theme main .rounded-pill.border.inline-flex {
+  max-width: 100%;
+  width: fit-content;
+  align-self: start;
+}
+.sa-theme main .sa-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: var(--bc-color-border);
+}
+.sa-theme main .sa-action-card > :is(h3, p) {
+  margin: 0;
+}
+.sa-theme main .sa-action-card > div:last-child {
+  gap: 8px;
+}
+.sa-theme main .sa-action-card button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sa-theme main button,
+body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sa-theme
+  main
+  .management-workspace
+  :is(
+    .management-content,
+    .management-columns,
+    .management-detail-columns,
+    .management-editor-columns,
+    .sa-invoice-sections
+  )
+  > :not(:last-child) {
+  margin-block: 0;
+}
+.sa-theme main :is(td, th).text-right {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-variant-numeric: tabular-nums;
+}
+.sa-theme main .empty-state {
+  gap: 8px;
+  padding: 24px 16px;
+}
+.sa-theme main .sa-support-detail .management-context {
+  order: -1;
+}
+.sa-theme main .sa-support-conversation .support-reply-composer {
+  padding: 16px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: 10px;
+  background: var(--bc-color-bg-page);
+}
+.sa-theme main .sa-support-conversation .support-reply-composer textarea {
+  background: var(--bc-color-bg-surface);
+}
+.sa-theme main .sa-plan-version {
+  border: 1px solid var(--bc-color-border);
+  border-radius: 12px;
+  background: var(--bc-color-bg-surface);
+}
+.sa-theme main .sa-plan-version > summary {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 60px;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 500;
+}
+.sa-theme main .sa-plan-version > summary::-webkit-details-marker {
+  display: none;
+}
+.sa-theme main .sa-plan-version > summary > svg {
+  flex-shrink: 0;
+  margin-left: auto;
+  transition: transform 150ms;
+}
+.sa-theme main .sa-plan-version[open] > summary > svg {
+  transform: rotate(90deg);
+}
+.sa-theme main .sa-plan-version[open] > summary {
+  border-bottom: 1px solid var(--bc-color-border);
+}
+.sa-theme main .sa-plan-version-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.sa-theme main .sa-plan-version-body > :not(:last-child) {
+  margin-block: 0;
+}
+.sa-theme main .sa-subdomain-save {
+  min-inline-size: 10rem;
+}
+.sa-theme main .sa-payment-channels .management-content > section > div:first-child,
+.sa-theme
+  main
+  .sa-payment-channels
+  .management-content
+  > section
+  > div:first-child
+  > div:last-child {
+  align-items: center;
+}
+.sa-theme
+  main
+  .sa-payment-channels
+  .management-content
+  > section
+  > div:first-child
+  > div:last-child {
+  gap: 12px;
+}
+.sa-theme
+  main
+  .sa-payment-channels
+  .management-content
+  > section
+  > div:first-child
+  > div:last-child
+  > span.rounded-pill {
+  min-height: var(--sa-payment-status-height, 38px);
+  min-inline-size: 148px;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+@media (max-width: 639px) {
+  .sa-theme main .sa-payment-channels {
+    --sa-payment-status-height: 44px;
+  }
+}
+.sa-theme main .sa-plan-list .management-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sa-theme main .sa-plan-list .management-context details {
+  padding: 16px;
+  background: transparent;
+  box-shadow: none;
+}
+.sa-theme main .sa-invoice-search-form {
+  display: grid;
+  gap: 16px;
+}
+.sa-theme main .sa-invoice-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 210px) auto;
+  align-items: end;
+  gap: 12px;
+}
+.sa-theme main .sa-invoice-search-row > * {
+  min-width: 0;
+}
+.sa-theme main .sa-invoice-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sa-theme main .sa-invoice-extra-filters > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: fit-content;
+  min-height: 36px;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 500;
+}
+.sa-theme main .sa-invoice-extra-filters > summary::-webkit-details-marker {
+  display: none;
+}
+.sa-theme main .sa-invoice-extra-filters > summary > svg {
+  transform: rotate(-90deg);
+  transition: transform 150ms;
+}
+.sa-theme main .sa-invoice-extra-filters[open] > summary > svg {
+  transform: rotate(0deg);
+}
+.sa-theme main .sa-invoice-extra-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding-block: 16px 0;
+  border-top: 1px solid var(--bc-color-border);
+  margin-top: 8px;
+}
+@container sa-workspace (max-width: 760px) {
+  .sa-theme main .sa-invoice-search-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sa-theme main .sa-invoice-search-row > label:first-child {
+    grid-column: 1 / -1;
+  }
+  .sa-theme main .sa-invoice-extra-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container sa-workspace (max-width: 540px) {
+  .sa-theme main :is(.sa-invoice-search-row, .sa-invoice-extra-fields) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sa-theme main .sa-invoice-extra-filters > summary > span {
+    display: none;
+  }
+}
+/* A composite password field has one active focus target: input frame or visibility button. */
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+  .management-data-fields
+  div:has(> input.flex-1) {
+  transition-property: border-color, background-color;
+}
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+  .management-data-fields
+  div:has(> input.flex-1):focus-within {
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+  .management-data-fields
+  div:has(> input.flex-1):has(> button:focus-visible) {
+  border-color: var(--bc-color-border-strong);
+  outline: none;
+  box-shadow: none;
+}
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+  .management-data-fields
+  div:has(> input.flex-1)
+  > button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+  input:not(.flex-1):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+  box-shadow: none;
+}
+.sa-theme main .sa-permission-list,
+.sa-theme main .sa-permission-picker {
+  gap: 0 20px;
+}
+.sa-theme main :is(.sa-permission-list > li, .sa-permission-picker > label) {
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--bc-color-border);
+  border-radius: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.sa-theme main .sa-permission-picker > label:focus-within {
+  background: var(--bc-color-action-primary-subtle);
+}
+.sa-theme main .sa-permission-picker input {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.sa-theme main .sa-invoice-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.sa-theme main .sa-invoice-sections > * {
+  min-width: 0;
+  margin-block: 0;
+}
+.sa-theme main .sa-invoice-totals {
+  padding-block: 8px;
+  border-top: 1px solid var(--bc-color-border);
+  border-bottom: 1px solid var(--bc-color-border);
+}
+.sa-theme main .sa-invoice-totals > div {
+  padding-block: 8px;
+  border-bottom: 0;
+}
+.sa-theme main .sa-invoice-totals dd {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.sa-theme main .sa-support-conversation :is(p, a, pre) {
+  overflow-wrap: anywhere;
+}
+.sa-theme main :is(table, .overflow-x-auto) {
+  max-width: 100%;
+}
+.sa-theme main :is(th, td) {
+  min-width: 0;
+}
+.sa-theme main th {
+  padding: 12px 20px;
+}
+.sa-theme main tbody td {
+  padding: 14px 20px;
+}
+.sa-theme main :is(.management-toolbar, .sa-list-toolbar) {
+  padding: 16px 20px;
+}
+.sa-theme main .management-toolbar-label {
+  margin-bottom: 12px;
+}
+.sa-theme main .management-toolbar > .flex:has(> [role='tab']) {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.sa-theme main [role='tablist'] {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 4px 16px;
+}
+.sa-theme main [role='tablist'] [role='tab'] {
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sa-theme main .sa-template-directory {
+  overflow: hidden;
+  border: 1px solid var(--bc-color-border);
+  border-radius: 12px;
+  background: var(--bc-color-bg-surface);
+  box-shadow: var(--shadow-card);
+}
+.sa-theme main .sa-record-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+.sa-theme main .sa-template-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sa-theme main .sa-template-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 0.65fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+.sa-theme main .sa-template-row:last-child {
+  border-bottom: 0;
+}
+.sa-theme main .sa-template-row:hover,
+.sa-theme main .sa-template-row:focus-within {
+  background: var(--bc-color-bg-page);
+}
+.sa-theme main .sa-template-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+.sa-theme main .sa-record-icon {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
+}
+.sa-theme main .sa-template-code {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+  line-height: 20px;
+}
+.sa-theme main .sa-template-state {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: start;
+  gap: 6px;
+}
+.sa-theme main .sa-template-open {
+  justify-self: end;
+}
+.sa-theme main .sa-secondary-link {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--bc-color-border-strong);
+  border-radius: 8px;
+  color: var(--bc-color-action-primary);
+  background: var(--bc-color-bg-surface);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    border-color 150ms,
+    background-color 150ms;
+}
+.sa-theme main .sa-secondary-link:hover {
+  border-color: var(--bc-color-action-primary);
+  background: var(--bc-color-action-primary-subtle);
+}
+.sa-theme main .sa-template-editor > .management-section {
+  min-width: 0;
+  border: 1px solid var(--bc-color-border);
+  border-radius: 12px;
+  background: var(--bc-color-bg-surface);
+}
+.sa-theme main .sa-template-editor > .management-section > .management-content {
+  gap: 0;
+}
+.sa-theme main .sa-template-version {
+  min-width: 0;
+  border-top: 1px solid var(--bc-color-border);
+}
+.sa-theme main .sa-template-version > summary {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+.sa-theme main .sa-template-version > summary::-webkit-details-marker {
+  display: none;
+}
+.sa-theme main .sa-template-version > summary > svg {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--bc-color-text-secondary);
+  transition: transform 150ms;
+}
+.sa-theme main .sa-template-version[open] > summary > svg {
+  transform: rotate(90deg);
+}
+.sa-theme main .sa-template-version-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 20px 20px;
+}
+.sa-theme main .sa-template-version pre {
+  max-height: 320px;
+  padding: 16px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.sa-theme main .sa-template-editor textarea {
+  min-height: 260px;
+  resize: vertical;
+}
+
+/* Action rows stay in document flow. A short viewport must not put buttons over fields. */
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+  .management-form-actions {
+  position: static;
+  z-index: auto;
+  bottom: auto;
+  margin-top: 20px;
+  padding: 16px 0 0;
+  background: var(--bc-color-bg-surface);
+}
+body:has(.sa-theme) .management-form-dialog-header {
+  flex-shrink: 0;
+  padding: 16px 20px;
+}
+body:has(.sa-theme) .management-form-dialog-body {
+  min-height: 0;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+body:has(.sa-theme) .management-form-dialog-body .management-form-actions {
+  position: static;
+  bottom: auto;
+  padding-bottom: 0;
+}
+body:has(.sa-theme) .management-dialog {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+body:has(.sa-theme) .management-dialog > form {
+  min-height: 0;
+  max-height: inherit;
+  gap: 0;
+  overflow: hidden;
+}
+body:has(.sa-theme) .management-dialog-header {
+  flex-shrink: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+body:has(.sa-theme) .management-dialog-body {
+  min-height: 0;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+body:has(.sa-theme) .management-dialog-footer {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--bc-color-border);
+  background: var(--bc-color-bg-surface);
+}
+
+@container sa-workspace (min-width: 960px) {
+  .sa-theme main .management-detail-columns {
+    grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  }
+  .sa-theme main .sa-template-editor {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  .sa-theme main .sa-support-detail .management-columns {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .sa-theme main .sa-support-detail .management-context {
+    position: sticky;
+    top: 20px;
+    order: initial;
+  }
+}
+@container sa-workspace (max-width: 959px) {
+  .sa-theme main .lg\:grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sa-theme main .management-page-heading .page-header > div:last-child {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@container sa-workspace (min-width: 1120px) {
+  .sa-theme main .management-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 280px);
+  }
+}
+@container sa-workspace (max-width: 760px) {
+  .sa-theme main :is(.lg\:grid-cols-3, .md\:grid-cols-4, .sm\:grid-cols-4) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sa-theme main .sa-template-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .sa-theme main .sa-template-identity {
+    grid-column: 1 / -1;
+  }
+  .sa-theme main .sa-template-state {
+    padding-left: 48px;
+  }
+}
+@container sa-workspace (max-width: 540px) {
+  .sa-theme
+    main
+    :is(.sm\:grid-cols-2, .md\:grid-cols-2, .lg\:grid-cols-3, .md\:grid-cols-4, .sm\:grid-cols-4) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sa-theme main .sa-template-row {
+    padding: 16px;
+  }
+  .sa-theme main .sa-template-state {
+    padding-left: 0;
+  }
+  .sa-theme main .sa-template-version > summary {
+    flex-wrap: wrap;
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 639px) {
+  .sa-theme main .management-toolbar {
+    padding: 16px;
+  }
+  .sa-theme main :is(th, tbody td) {
+    padding-inline: 16px;
+  }
+  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+    .management-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+    .management-form-actions
+    > button {
+    width: 100%;
+    max-width: 100%;
   }
 }

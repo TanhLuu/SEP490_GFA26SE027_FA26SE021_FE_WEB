@@ -12,6 +12,7 @@ import { PagedList, ResourceView, When } from '../components/CommunityUi';
 import type { CommunityErrorCopy } from '../model/communityErrors';
 import { useBusinessCommunity } from '../model/scopeContext';
 import { ArticleBody } from '../components/ArticleBody';
+import { CommunityPageHero } from '../components/CommunityPageHero';
 
 const READER_ERRORS: CommunityErrorCopy = {
   notFound: 'Bài viết không tồn tại hoặc không hiển thị với doanh nghiệp của bạn.',
@@ -30,12 +31,17 @@ export function NewsFeedPage() {
   );
   const feed = useAsyncResource(loader);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Tin tức"
-        description="Bài viết hiệp hội đã xuất bản và cho phép doanh nghiệp của bạn đọc."
-        breadcrumbs={[{ label: 'Cộng đồng', to: communityMemberPaths.home }, { label: 'Tin tức' }]}
-      />
+    <div className="biz-community-page biz-community-news flex flex-col gap-6">
+      <CommunityPageHero icon="layout" label="Tin tức hiệp hội">
+        <PageHeader
+          title="Tin tức"
+          description="Bài viết hiệp hội đã xuất bản và cho phép doanh nghiệp của bạn đọc."
+          breadcrumbs={[
+            { label: 'Cộng đồng', to: communityMemberPaths.home },
+            { label: 'Tin tức' },
+          ]}
+        />
+      </CommunityPageHero>
       <Panel title="Tìm tin tức">
         <ArticleFilters
           onApply={(query) => {

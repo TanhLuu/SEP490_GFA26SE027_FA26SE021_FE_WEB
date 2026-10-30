@@ -28,6 +28,7 @@ import { describeB2B, useOwnerScope } from '../../model/ownerScope';
 import { MEETING_STATUSES, type MeetingDetailView, type MeetingView } from '../../model/contracts';
 import { b2bErrorMessage, isVersionConflict, meetingStatus } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
+import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 
 const RESPONSE_LABELS: Record<string, string> = {
   PENDING: 'Chờ phản hồi',
@@ -60,12 +61,14 @@ export function MeetingListPage() {
   );
   const meetings = useAsyncResource(loader);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Lịch hẹn giao thương"
-        description="Đề xuất lịch hẹn từ trang kết nối với doanh nghiệp đối tác."
-        breadcrumbs={[{ label: 'Giao thương', to: networkingPaths.home }, { label: 'Lịch hẹn' }]}
-      />
+    <div className="biz-trade-page biz-trade-meetings flex flex-col gap-6">
+      <BusinessWorkspaceHero icon="events" label="Lịch hẹn doanh nghiệp">
+        <PageHeader
+          title="Lịch hẹn giao thương"
+          description="Đề xuất lịch hẹn từ trang kết nối với doanh nghiệp đối tác."
+          breadcrumbs={[{ label: 'Giao thương', to: networkingPaths.home }, { label: 'Lịch hẹn' }]}
+        />
+      </BusinessWorkspaceHero>
       <Panel flush>
         <div className="max-w-xs p-5 pb-0">
           <SelectField

@@ -1,4 +1,5 @@
 import { useId, useRef } from 'react';
+import { Icon, type IconName } from '@/shared/ui';
 
 /** Compact navigation shared by the Business membership journey. */
 export function MembershipTabs({
@@ -8,7 +9,7 @@ export function MembershipTabs({
   onChange,
 }: {
   label: string;
-  items: readonly { key: string; label: string }[];
+  items: readonly { key: string; label: string; icon?: IconName }[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -50,6 +51,7 @@ export function MembershipTabs({
             container.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
           }}
         >
+          {item.icon ? <Icon name={item.icon} className="h-4 w-4 shrink-0" /> : null}
           {item.label}
         </button>
       ))}

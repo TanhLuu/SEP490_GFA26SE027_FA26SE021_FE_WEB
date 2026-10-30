@@ -188,7 +188,7 @@ export function SupportConversation({
         Cập nhật trao đổi
       </ReloadButton>
       {canCompose ? (
-        <div className="mt-4 space-y-4">
+        <div className="support-reply-composer mt-4 space-y-4">
           <TextAreaField
             label={
               requester && data.status === 'RESOLVED'

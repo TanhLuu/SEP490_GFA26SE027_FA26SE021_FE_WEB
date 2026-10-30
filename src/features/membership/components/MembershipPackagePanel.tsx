@@ -11,7 +11,7 @@ import { Link } from 'react-router';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { ownerPath } from '../model/membershipContracts';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, ConfirmDialog, FormDialog } from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, FormDialog, Icon } from '@/shared/ui';
 import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
 import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
@@ -21,6 +21,7 @@ import { packagePayableAmount } from '../model/packagePrice';
 import { allowanceApi, type AllowanceField } from '../model/allowanceContracts';
 import { MembershipRenewalDialog } from './MembershipRenewalDialog';
 import { normalizeError } from '@/core/errors';
+import { MembershipSectionHeading } from './MembershipSectionHeading';
 
 export function MembershipPackagePanel({
   companyId,
@@ -240,11 +241,13 @@ export function MembershipPackagePanel({
   return (
     <RecordPanel
       title={
-        pending
-          ? 'Yêu cầu mua hoặc gia hạn'
-          : checkout
-            ? 'Chọn gói hội viên'
-            : 'Mua hoặc gia hạn gói'
+        <MembershipSectionHeading icon="sparkles">
+          {pending
+            ? 'Yêu cầu mua hoặc gia hạn'
+            : checkout
+              ? 'Chọn gói hội viên'
+              : 'Mua hoặc gia hạn gói'}
+        </MembershipSectionHeading>
       }
     >
       <ResourceFeedback {...purchases} />
@@ -320,7 +323,7 @@ export function MembershipPackagePanel({
         />
       ) : (
         <>
-          <p className="text-fg-secondary">
+          <p className="biz-renewal-note text-fg-secondary">
             {paidTermOpen
               ? `Gia hạn để dùng tiếp sau khi hết kỳ; đổi gói để áp dụng gói và hạn mức mới ngay sau thanh toán.`
               : 'Chọn gói phù hợp, xem ưu đãi rồi xác nhận tạo yêu cầu thanh toán.'}
@@ -347,6 +350,7 @@ export function MembershipPackagePanel({
                   </Button>
                 ) : null}
                 <Button
+                  className="biz-renewal-button"
                   disabled={
                     purchases.loading || purchases.busy || !!scheduled || !!unresolvedRequest
                   }
@@ -355,7 +359,9 @@ export function MembershipPackagePanel({
                     setChoosing(true);
                   }}
                 >
+                  <Icon name="refresh" className="h-4 w-4" />
                   {paidTermOpen ? 'Đổi gói ngay' : 'Chọn gói hội viên'}
+                  <Icon name="arrowRight" className="h-4 w-4" />
                 </Button>
               </div>
             )

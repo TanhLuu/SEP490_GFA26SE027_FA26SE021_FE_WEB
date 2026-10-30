@@ -24,6 +24,7 @@ export function FinanceTenantFilter({
       Hiệp hội
       <select
         className="block min-h-10 w-full rounded-lg border border-border bg-surface px-3"
+        aria-label="Hiệp hội"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={tenants.status !== 'success'}

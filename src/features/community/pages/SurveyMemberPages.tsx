@@ -24,6 +24,7 @@ import type {
   SurveySubmissionReceipt,
 } from '../model/contracts';
 import { useBusinessCommunity } from '../model/scopeContext';
+import { CommunityPageHero } from '../components/CommunityPageHero';
 
 const PARTICIPANT_ERRORS: CommunityErrorCopy = {
   forbidden:
@@ -46,12 +47,17 @@ export function AvailableSurveysPage() {
   );
   const surveys = useAsyncResource(loader);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Khảo sát"
-        description="Trả lời khảo sát của hiệp hội và theo dõi những khảo sát doanh nghiệp đã hoàn thành."
-        breadcrumbs={[{ label: 'Cộng đồng', to: communityMemberPaths.home }, { label: 'Khảo sát' }]}
-      />
+    <div className="biz-community-page biz-community-surveys flex flex-col gap-6">
+      <CommunityPageHero icon="document" label="Khảo sát hội viên">
+        <PageHeader
+          title="Khảo sát"
+          description="Trả lời khảo sát của hiệp hội và theo dõi những khảo sát doanh nghiệp đã hoàn thành."
+          breadcrumbs={[
+            { label: 'Cộng đồng', to: communityMemberPaths.home },
+            { label: 'Khảo sát' },
+          ]}
+        />
+      </CommunityPageHero>
       <ParticipationFilters
         label="Lọc khảo sát"
         value={view}

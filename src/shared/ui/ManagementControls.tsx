@@ -6,10 +6,28 @@ import { isGuid, isInstant } from '@/shared/types/serverRecords';
 import type { ButtonVariant } from './buttonStyles';
 import { hasControlCharacters } from '@/shared/validation/controlCharacters';
 
-export function Panel({ title, children }: { title: ReactNode; children: ReactNode }) {
+export function Panel({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-5 space-y-4">
-      <h2 className="text-title font-semibold">{title}</h2>
+    <section className="bizconnect-card w-full min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-title font-semibold text-fg">{title}</h2>
+          {description ? (
+            <div className="mt-1 text-body text-fg-secondary">{description}</div>
+          ) : null}
+        </div>
+        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      </div>
       {children}
     </section>
   );
@@ -51,6 +69,7 @@ export function ResourceStatus({
   mutationError,
   notice,
   reload,
+  showReload = true,
   errorMessage,
 }: {
   status: string;
@@ -58,6 +77,7 @@ export function ResourceStatus({
   mutationError?: AppError | null;
   notice?: string | null;
   reload: () => void;
+  showReload?: boolean;
   errorMessage?: (error: AppError) => string;
 }) {
   const problem = mutationError ?? error;
@@ -77,14 +97,16 @@ export function ResourceStatus({
         </Alert>
       ) : null}
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <ReloadButton
-        variant="outline"
-        onClick={reload}
-        disabled={status === 'loading'}
-        refreshing={status === 'loading'}
-      >
-        {problem ? 'Tải lại và xem dữ liệu mới' : 'Tải lại'}
-      </ReloadButton>
+      {showReload ? (
+        <ReloadButton
+          variant="outline"
+          onClick={reload}
+          disabled={status === 'loading'}
+          refreshing={status === 'loading'}
+        >
+          {problem ? 'Tải lại và xem dữ liệu mới' : 'Tải lại'}
+        </ReloadButton>
+      ) : null}
     </div>
   );
 }
@@ -149,6 +171,7 @@ export function DataForm({
   initial = {},
   busy = false,
   label = 'Lưu thay đổi',
+  actions,
   onSave,
   onCancel,
   validate,
@@ -160,6 +183,7 @@ export function DataForm({
   initial?: Record<string, unknown>;
   busy?: boolean;
   label?: string;
+  actions?: ReactNode;
   onSave: (values: Record<string, string | number | null>) => Promise<boolean> | Promise<void>;
   onCancel?: () => void;
   validate?: (values: Record<string, string | number | null>) => string | undefined;
@@ -351,6 +375,7 @@ export function DataForm({
         <Button type="submit" disabled={isFormBusy} loading={submitting}>
           {label}
         </Button>
+        {actions}
       </div>
     </form>
   );

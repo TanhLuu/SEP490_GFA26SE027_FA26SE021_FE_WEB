@@ -45,7 +45,7 @@ export function RegistrationTimeline({
     milestones.push({ at: text(registration, 'createdAt'), label: 'Tạo hồ sơ', reason: '' });
   milestones.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
   return milestones.length ? (
-    <ol className="space-y-4 border-l-2 border-border pl-5">
+    <ol className="registration-timeline space-y-4 border-l-2 border-border pl-5">
       {milestones.map((item, index) => (
         <li key={index}>
           <p className="font-semibold">{item.label}</p>

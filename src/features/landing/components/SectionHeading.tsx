@@ -1,3 +1,6 @@
+import { motion } from 'framer-motion';
+import { useLandingTheme } from '../context/ThemeContext';
+
 export interface SectionHeadingProps {
   id: string;
   eyebrow?: string;
@@ -6,28 +9,53 @@ export interface SectionHeadingProps {
 }
 
 /**
- * Tiêu đề khối phong cách Executive Association:
- * Elegant deep slate blue typography, minimal champagne gold accents.
+ * Standardized Section Heading matching mockup-matchmaker-magic
  */
 export function SectionHeading({ id, eyebrow, title, description }: SectionHeadingProps) {
+  const { theme } = useLandingTheme();
+  const isDark = theme === 'dark';
+
   return (
     <div className="mx-auto max-w-2xl text-center">
       {eyebrow && (
-        <span className="mb-4 inline-flex items-center gap-2 font-sans text-[11px] font-semibold uppercase tracking-[0.25em] text-[#1A56DB]">
-          <span className="h-1 w-1 bg-[#1A56DB]" aria-hidden="true" />
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className={`text-xs font-semibold uppercase tracking-wide ${
+            isDark ? 'text-sky-300' : 'text-sky-700'
+          }`}
+        >
           {eyebrow}
-        </span>
+        </motion.p>
       )}
-      <h2
+
+      <motion.h2
         id={id}
-        className="font-serif text-3xl font-normal tracking-tight text-[#0F1D30] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.2]"
+        initial={{ opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.6, delay: eyebrow ? 0.1 : 0 }}
+        className={`mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl ${
+          isDark ? 'text-slate-100' : 'text-slate-900'
+        }`}
       >
         {title}
-      </h2>
+      </motion.h2>
+
       {description && (
-        <p className="mx-auto mt-5 max-w-xl font-sans text-sm font-light leading-[1.8] text-[#3E526A] sm:text-base">
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: eyebrow ? 0.2 : 0.1 }}
+          className={`mt-4 text-base leading-relaxed sm:text-lg ${
+            isDark ? 'text-slate-300' : 'text-slate-700'
+          }`}
+        >
           {description}
-        </p>
+        </motion.p>
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import {
 import { useResource } from '@/shared/hooks/useResource';
 import { normalizeError } from '@/core/errors';
 import type { AiPolicy } from '../model/knowledgeContracts';
+import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 interface ChatMessage {
   role: string;
   text: string;
@@ -216,11 +217,13 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
   const disclaimer =
     [...messages].reverse().find((item) => item.disclaimer)?.disclaimer ?? policy.data?.disclaimer;
   return (
-    <div className="flex h-[calc(100dvh-6rem)] min-h-[32rem] flex-col gap-4">
-      <PageHeader
-        title="Trợ lý AI"
-        description="Giải đáp từ tài liệu của hiệp hội đang chọn; kiểm tra gói và thời hạn hội viên của bạn."
-      />
+    <div className="biz-trade-page biz-trade-ai flex h-[calc(100dvh-6rem)] min-h-[32rem] flex-col gap-4">
+      <BusinessWorkspaceHero icon="ai" label="Trợ lý dành cho doanh nghiệp">
+        <PageHeader
+          title="Trợ lý AI"
+          description="Giải đáp từ tài liệu của hiệp hội đang chọn; kiểm tra gói và thời hạn hội viên của bạn."
+        />
+      </BusinessWorkspaceHero>
       <section
         aria-label="Chat với trợ lý hiệp hội"
         className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-card"
@@ -259,7 +262,7 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
           className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain bg-subtle/30 px-4 py-6 sm:px-6"
         >
           {!messages.length && !pending ? (
-            <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center gap-4 py-6 text-center">
+            <div className="biz-ai-welcome mx-auto flex h-full max-w-xl flex-col items-center justify-center gap-4 py-6 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <Icon name="ai" className="h-7 w-7" />
               </span>

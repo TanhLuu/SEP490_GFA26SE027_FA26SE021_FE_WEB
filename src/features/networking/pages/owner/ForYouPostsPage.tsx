@@ -14,6 +14,7 @@ import { PostNavigation } from '../../components/PostNavigation';
 import { RecommendationExplanation } from '../../components/RecommendationExplanation';
 import { RecommendationScore } from '../../components/RecommendationScore';
 import { matchingAssessment } from '../../model/recommendationAssessment';
+import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 
 const PAGE_SIZE = 10;
 const PER_NEED = 3;
@@ -34,16 +35,18 @@ export function ForYouPostsPage() {
   );
   const overview = useAsyncResource(loader);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Bài đăng B2B"
-        description={`Khám phá bài mua, bán và tìm đối tác trong ${tenantName}.`}
-        actions={
-          <Link className={buttonClassName('primary')} to={networkingPaths.newNeed}>
-            Đăng bài
-          </Link>
-        }
-      />
+    <div className="biz-trade-page biz-trade-posts flex flex-col gap-6">
+      <BusinessWorkspaceHero icon="sparkles" label="Gợi ý giao thương">
+        <PageHeader
+          title="Bài đăng B2B"
+          description={`Khám phá bài mua, bán và tìm đối tác trong ${tenantName}.`}
+          actions={
+            <Link className={buttonClassName('primary')} to={networkingPaths.newNeed}>
+              Đăng bài
+            </Link>
+          }
+        />
+      </BusinessWorkspaceHero>
       <PostNavigation />
       <RecommendedPosts />
       <section aria-labelledby="own-matching-heading" className="flex flex-col gap-4">

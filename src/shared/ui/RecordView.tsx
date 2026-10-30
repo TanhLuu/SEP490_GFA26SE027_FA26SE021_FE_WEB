@@ -8,7 +8,7 @@ import { SmartText } from './ExpandableText';
 
 export function RecordPanel({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 shadow-card md:p-6">
+    <section className="bizconnect-card rounded-lg border border-border bg-surface p-4 shadow-card md:p-6">
       <h2 className="mb-4 text-h3 font-semibold text-fg">{title}</h2>
       {children}
     </section>
@@ -65,13 +65,17 @@ export function ResourceFeedback({
       ) : null}
       {error ? (
         <Alert tone="danger">
-          {message ??
-            (error.code === 'CONCURRENCY_CONFLICT'
-              ? 'Dữ liệu đã thay đổi. Tải lại, kiểm tra và thực hiện lại thao tác.'
-              : getErrorMessage(error))}
-          <ReloadButton variant="outline" onClick={reload} refreshing={loading}>
-            Tải lại dữ liệu
-          </ReloadButton>
+          <div className="flex w-full flex-wrap items-center gap-3">
+            <span className="min-w-0 flex-1">
+              {message ??
+                (error.code === 'CONCURRENCY_CONFLICT'
+                  ? 'Dữ liệu đã thay đổi. Tải lại, kiểm tra và thực hiện lại thao tác.'
+                  : getErrorMessage(error))}
+            </span>
+            <ReloadButton className="ml-auto" variant="outline" onClick={reload} refreshing={loading}>
+              Tải lại dữ liệu
+            </ReloadButton>
+          </div>
         </Alert>
       ) : null}
     </>

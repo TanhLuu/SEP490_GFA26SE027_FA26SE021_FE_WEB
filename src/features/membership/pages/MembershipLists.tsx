@@ -23,6 +23,8 @@ import {
 import { useResource as useReadResource } from '@/shared/hooks/useResource';
 import { buttonClassName } from '@/shared/ui';
 import { ASSOCIATION_DIRECTORY_API, ownerPath } from '../model/membershipContracts';
+import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
+import '@/styles/business-join.css';
 
 /** The business's own association memberships. */
 export function OwnMemberships() {
@@ -43,10 +45,11 @@ export function OwnMemberships() {
               return (
                 <article
                   key={id}
-                  className="flex flex-col rounded-xl border border-border bg-surface p-5 shadow-card"
+                  className="biz-membership-card flex flex-col rounded-xl border border-border bg-surface p-5 shadow-card"
+                  data-status={text(r, 'status')}
                 >
                   <div className="mb-4 flex items-start gap-3">
-                    <span className="rounded-lg bg-primary-subtle p-2 text-primary">
+                    <span className="biz-membership-icon rounded-lg bg-primary-subtle p-2 text-primary">
                       <Icon name="association" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -108,6 +111,7 @@ export function OwnMemberships() {
                       to={`/business/memberships/${id}${r.status === 'CANCELLED' ? '?section=history' : ''}`}
                     >
                       {membershipNextStep[text(r, 'status')] ?? 'Xem chi tiết'}
+                      <Icon name="arrowRight" className="h-4 w-4" />
                     </Link>
                   </div>
                 </article>
@@ -159,15 +163,35 @@ export function ApplicationCreatePage() {
     }),
   );
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
-      <PageHeader
-        title="Tìm hiệp hội để tham gia"
-        description="Chọn hiệp hội → Gửi hồ sơ → Chờ chấp nhận → Chọn gói và thanh toán."
-        breadcrumbs={[
-          { label: 'Hiệp hội & gói', to: '/business/memberships' },
-          { label: 'Tìm hiệp hội' },
-        ]}
-      />
+    <div className="biz-join-page mx-auto w-full max-w-6xl space-y-6">
+      <BusinessWorkspaceHero icon="association" label="Mở rộng mạng lưới doanh nghiệp">
+        <PageHeader
+          title="Tìm hiệp hội để tham gia"
+          description="Chọn hiệp hội → Gửi hồ sơ → Chờ chấp nhận → Chọn gói và thanh toán."
+          breadcrumbs={[
+            { label: 'Hiệp hội & gói', to: '/business/memberships' },
+            { label: 'Tìm hiệp hội' },
+          ]}
+        />
+      </BusinessWorkspaceHero>
+      <ol className="biz-join-steps" aria-label="Các bước gia nhập hiệp hội">
+        {[
+          ['Chọn hiệp hội', 'Tìm cộng đồng phù hợp'],
+          ['Gửi hồ sơ', 'Dùng hồ sơ doanh nghiệp'],
+          ['Chờ chấp nhận', 'Hiệp hội xét duyệt'],
+          ['Chọn gói & thanh toán', 'Sau khi được chấp nhận'],
+        ].map(([title, description], index) => (
+          <li key={title}>
+            <span className="biz-join-step-number" aria-hidden="true">
+              {index + 1}
+            </span>
+            <div>
+              <strong>{title}</strong>
+              <span>{description}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
       <ResourceFeedback {...relationships} />
       <ResourceFeedback
         loading={lookup.pending}
@@ -175,8 +199,15 @@ export function ApplicationCreatePage() {
         error={error}
         reload={() => setError(undefined)}
       />
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <RecordPanel title="Chọn hiệp hội">
+      <div className="biz-join-workspace grid items-start gap-6 lg:grid-cols-2">
+        <RecordPanel
+          title={
+            <span className="biz-join-panel-title">
+              <Icon name="compass" />
+              Chọn hiệp hội
+            </span>
+          }
+        >
           <EntitySearchPicker
             label="Tìm hiệp hội"
             path={ASSOCIATION_DIRECTORY_API}
@@ -208,7 +239,7 @@ export function ApplicationCreatePage() {
             }}
           />
         </RecordPanel>
-        <div className="space-y-6">
+        <div className="biz-join-detail space-y-6">
           {uncertain ? (
             <Alert tone="warning">
               Chưa xác nhận được hồ sơ đã tạo. Mở tab Yêu cầu đã gửi để kiểm tra trước khi tạo thêm.
@@ -228,7 +259,14 @@ export function ApplicationCreatePage() {
                   Gửi yêu cầu gia nhập bằng hồ sơ doanh nghiệp đã được Super Admin duyệt. Sau khi
                   hiệp hội chấp nhận, bạn chọn gói hội viên và thanh toán.
                 </Alert>
-                <RecordPanel title="Tạo yêu cầu gia nhập">
+                <RecordPanel
+                  title={
+                    <span className="biz-join-panel-title">
+                      <Icon name="business" />
+                      Tạo yêu cầu gia nhập
+                    </span>
+                  }
+                >
                   <p className="mb-3 font-semibold">
                     <EntityName kind="tenant" id={tenant} />
                   </p>
@@ -282,10 +320,19 @@ export function ApplicationCreatePage() {
               </div>
             </TenantColorScope>
           ) : !lookup.pending ? (
-            <EmptyBlock
-              icon="association"
-              title="Chọn một hiệp hội để xem các gói và tạo yêu cầu gia nhập"
-            />
+            <div className="biz-join-preview">
+              <EmptyBlock
+                icon="association"
+                title="Chọn một hiệp hội để xem các gói và tạo yêu cầu gia nhập"
+              />
+              <p className="biz-join-preview-hint">
+                Thông tin gia nhập và các gói hội viên sẽ xuất hiện tại đây.
+              </p>
+              <div className="biz-join-preview-note">
+                <Icon name="shield" />
+                Chỉ chọn gói và thanh toán sau khi được hiệp hội chấp nhận.
+              </div>
+            </div>
           ) : null}
         </div>
       </div>

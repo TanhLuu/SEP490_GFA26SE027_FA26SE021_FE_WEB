@@ -15,7 +15,7 @@ export function Panel({ title, description, actions, children, flush = false }: 
   return (
     <section
       aria-labelledby={title ? headingId : undefined}
-      className="flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-card"
+      className="bizconnect-card flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-card"
     >
       {title || actions ? (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">

@@ -2,14 +2,22 @@ import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
-import { Alert, Button, EmptyBlock, Icon, PageHeader, TextField } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  EmptyBlock,
+  Icon,
+  PageHeader,
+  StatusBadge as StatusPill,
+  TextField,
+  type StatusTone,
+} from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
   Facts,
   Panel,
   Pagination,
   ResourceStatus,
-  StatusBadge,
   ConfirmOperation,
 } from '@/shared/ui/ManagementControls';
 import type { ServerPage } from '@/shared/types/serverRecords';
@@ -24,6 +32,18 @@ import {
   type AdminAccount,
   type AdminAccountDetail,
 } from '../model/accountAdministration';
+
+const statusPresentation: Record<string, { label: string; tone: StatusTone }> = {
+  ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
+  PENDING_VERIFICATION: { label: 'Chờ xác minh email', tone: 'warning' },
+  SUSPENDED: { label: 'Tạm khóa', tone: 'warning' },
+  DEACTIVATED: { label: 'Đã vô hiệu hóa', tone: 'neutral' },
+};
+
+function StatusBadge({ value }: { value: string }) {
+  const presentation = statusPresentation[value];
+  return <StatusPill label={presentation?.label ?? value} tone={presentation?.tone ?? 'neutral'} />;
+}
 
 export function AccountListPage() {
   const [search, setSearch] = useState('');
@@ -415,7 +435,7 @@ function AccountDetail({ id }: { id: string }) {
               <span className="text-xs text-fg-muted">Lần thử không thành công</span>
             </div>
           </div>
-          <div className="management-detail-columns">
+          <div className="sa-account-record management-detail-columns">
             <Panel title="Thông tin chi tiết tài khoản">
               <Facts
                 values={{
@@ -456,7 +476,7 @@ function AccountDetail({ id }: { id: string }) {
                   cũ không thể tiếp tục, hãy sử dụng tính năng “Bàn giao cho người khác”.
                 </Alert>
               ) : null}
-              <div className="rounded-xl border border-border bg-surface p-5 shadow-xs">
+              <div className="sa-action-card rounded-xl border border-border bg-surface p-5 shadow-xs">
                 <h3 className="text-base font-semibold text-fg mb-3">Thao tác tài khoản</h3>
                 <p className="text-sm text-fg-secondary mb-4">
                   Mọi thay đổi trạng thái sẽ thu hồi phiên làm việc hiện tại của tài khoản đích để

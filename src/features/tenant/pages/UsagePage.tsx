@@ -141,7 +141,7 @@ export function UsagePage({ embedded = false }: { embedded?: boolean } = {}) {
   const { accessContext } = useAuth();
   const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       {!embedded ? (
         <PageHeader
           title="Hạn mức & mức sử dụng"

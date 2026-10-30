@@ -37,7 +37,7 @@ export function AccountSummary({ account }: { account: AuthAccount }) {
   return (
     <section
       aria-label="Tóm tắt tài khoản"
-      className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-card sm:flex-row sm:items-center"
+      className="bizconnect-card flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-card sm:flex-row sm:items-center"
     >
       <span
         aria-hidden="true"

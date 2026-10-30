@@ -22,6 +22,7 @@ import { communityErrorMessage, type CommunityErrorCopy } from '../model/communi
 import type { VotingParticipationDto } from '../model/contracts';
 import { DECISION_RULE_LABELS, votingStatus } from '../model/labels';
 import { useBusinessCommunity } from '../model/scopeContext';
+import { CommunityPageHero } from '../components/CommunityPageHero';
 
 /** 403 covers both "Platform VOTING disabled" and "Company not in the eligibility snapshot". */
 const BALLOT_ERRORS: CommunityErrorCopy = {
@@ -48,15 +49,17 @@ export function AvailableVotingPage() {
   const sessions = useAsyncResource(loader);
   const unavailable = sessions.status === 'error' && sessions.error.category === 'forbidden';
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Biểu quyết"
-        description="Các phiên doanh nghiệp được tham gia, gồm phiên đang mở và lịch sử. Mỗi doanh nghiệp một phiếu kín."
-        breadcrumbs={[
-          { label: 'Cộng đồng', to: communityMemberPaths.home },
-          { label: 'Biểu quyết' },
-        ]}
-      />
+    <div className="biz-community-page biz-community-voting flex flex-col gap-6">
+      <CommunityPageHero icon="shield" label="Biểu quyết hội viên">
+        <PageHeader
+          title="Biểu quyết"
+          description="Các phiên doanh nghiệp được tham gia, gồm phiên đang mở và lịch sử. Mỗi doanh nghiệp một phiếu kín."
+          breadcrumbs={[
+            { label: 'Cộng đồng', to: communityMemberPaths.home },
+            { label: 'Biểu quyết' },
+          ]}
+        />
+      </CommunityPageHero>
       <ParticipationFilters
         label="Lọc biểu quyết"
         value={view}
