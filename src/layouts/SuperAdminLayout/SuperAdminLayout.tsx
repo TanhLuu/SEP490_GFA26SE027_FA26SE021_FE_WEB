@@ -87,7 +87,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     category: 'Giám sát',
     items: [
       { to: '/admin/insights/audit', label: 'Nhật ký hoạt động' },
-      { to: '/admin/system-health', label: 'Sức khỏe hệ thống' },
     ],
   },
 ];

@@ -990,55 +990,6 @@ body:has(.sa-theme .sa-tenant-workspace)
 .sa-theme .sa-dashboard-quick-card:hover .sa-dashboard-open {
   background: var(--bc-color-action-primary-subtle);
 }
-.sa-theme .sa-dashboard-directory {
-  border: 1px solid #ecedef;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: var(--shadow-card);
-}
-.sa-theme .sa-dashboard-directory-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 24px;
-  border-radius: 12px;
-  cursor: pointer;
-  list-style: none;
-}
-.sa-theme .sa-dashboard-directory-toggle::-webkit-details-marker {
-  display: none;
-}
-.sa-theme .sa-dashboard-directory-toggle > svg {
-  flex-shrink: 0;
-  color: var(--bc-color-text-secondary);
-  transition: transform 150ms;
-}
-.sa-theme .sa-dashboard-directory[open] .sa-dashboard-directory-toggle > svg {
-  transform: rotate(180deg);
-}
-.sa-theme .sa-dashboard-overview {
-  padding: 0 24px 24px;
-}
-.sa-theme .sa-dashboard-overview > a {
-  padding: 16px;
-  border: 1px solid #ecedef;
-  border-radius: 12px;
-  box-shadow: none;
-}
-.sa-theme .sa-dashboard-overview > a > p:last-child {
-  margin-top: 8px;
-  color: #1f2328;
-  font-size: 28px;
-  line-height: 32px;
-}
-.sa-theme .sa-dashboard-metric-unit {
-  display: inline-block;
-  margin-left: 4px;
-  color: var(--bc-color-text-secondary);
-  font-size: 12px;
-  font-weight: 400;
-}
 
 @media (max-width: 79.999rem) {
   .sa-theme .sa-dashboard-quick-card {
@@ -1074,9 +1025,6 @@ body:has(.sa-theme .sa-tenant-workspace)
   .sa-theme .sa-dashboard-attention > ul {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sa-theme .sa-dashboard-overview {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .sa-theme .sa-dashboard-quick-card {
     grid-column: span 12;
     min-height: 104px;
@@ -1096,7 +1044,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sa-theme :is(a, button, summary, .sa-dashboard-directory-toggle > svg) {
+  .sa-theme :is(a, button, summary) {
     transition: none;
   }
 }

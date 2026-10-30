@@ -12,7 +12,7 @@
 
 | Nhóm | Route hiện có | Thành phần / nhiệm vụ |
 |---|---|---|
-| Tổng quan | `/admin` | `AdminHomePage`, `PendingApprovalsPanel`, `PlatformOverviewPanel` |
+| Tổng quan | `/admin` | `AdminHomePage`, `SystemStatusPanel`, `PendingApprovalsPanel` |
 | Hiệp hội | `/admin/tenants`, `/:tenantId` | Danh sách, tạo mới, chi tiết, subdomain, subscription, hóa đơn, yêu cầu thay đổi |
 | Doanh nghiệp | `/admin/companies`, `/:companyId`, `/admin/companies/registrations/:id` | Danh sách, hồ sơ đăng ký, hàng đợi xác minh, chi tiết và quyết định duyệt |
 | Hỗ trợ | `/admin/support-requests`, `/:id` | Bộ lọc, danh sách, hội thoại, ảnh đính kèm và xử lý yêu cầu |
@@ -24,7 +24,7 @@
 | Danh mục | `/admin/industries`, `/admin/registration-document-types`, `/admin/measurement-units` | Bảng, bộ lọc, tạo/sửa và trạng thái danh mục |
 | Thông báo | `/admin/notifications/email`, `/firebase`, `/templates`, `/templates/:templateId` | SMTP, Firebase, mẫu email/phiên bản và kiểm tra cấu hình |
 | AI | `/admin/ai/providers`, `/:providerCode`, `/admin/ai/policy`, `/statistics`, `/statistics/:tenantId` | Nhà cung cấp, model, policy, kết nối và usage |
-| Giám sát | `/admin/insights/audit`, `/admin/system-health` | Audit, lọc/xuất, sức khỏe dịch vụ và lịch sử |
+| Giám sát | `/admin/insights/audit` | Audit, lọc/xuất; tình trạng dịch vụ nằm trên Tổng quan |
 | Chung | thông báo, tài khoản cá nhân, Trang chủ, đăng xuất | Giữ các URL và luồng có sẵn trong shell |
 
 Các redirect/URL cũ được giữ nguyên; không coi một redirect là chức năng mới.
@@ -113,3 +113,9 @@ Script, ảnh và log chạy thực tế nằm trong `.local/sa-refresh-20261029
 - Các luồng company/role/billing/AI/notification giữ logic gốc nhưng chưa chạy mutation live để xác nhận nghiệp vụ từ đầu đến cuối.
 - Kiểm tra đọc màn hình trên thiết bị sử dụng thực tế. Native popover yêu cầu trình duyệt hiện đại; Chrome đã được thử.
 - Chứng nhận SMTP, nhận webhook PayOS, trạng thái infrastructure và dark mode nằm ngoài task này.
+
+## 8. Cập nhật 30/10/2026: gộp tình trạng hệ thống vào Tổng quan
+
+- Trang `/admin/system-health` bỏ khỏi menu; route cũ chuyển hướng về `/admin`. Mục “Tình trạng hệ thống” (`SystemStatusPanel`) ở đầu Tổng quan: trạng thái chung, 3 chỉ số, ô từng service, tự cập nhật 15 giây.
+- Bỏ biểu đồ lịch sử P95/5xx cùng API `GET /api/admin/platform/system-health/history`; ngưỡng P95/5xx trả kèm `GET /api/admin/platform/system-health`.
+- Bỏ disclosure “Tình hình hiệp hội” (`PlatformOverviewPanel`) cùng API `GET /api/admin/platform/overview` và Function FN-019-01. Các mục phía trên mô tả trạng thái ngày 29/10.

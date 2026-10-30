@@ -40,7 +40,11 @@ export function platformErrorMessage(error: unknown, context: PlatformErrorConte
   if (changeMessage) return changeMessage;
   const paymentMessage = paymentLifecycleError(appError);
   if (paymentMessage) return paymentMessage;
-  if (appError.code === 'PLAN_PRICE_OUT_OF_RANGE') return getErrorMessage(appError);
+  if (
+    appError.code === 'PLAN_PRICE_OUT_OF_RANGE' ||
+    appError.code === 'PLAN_AI_CAPACITY_OUT_OF_RANGE'
+  )
+    return getErrorMessage(appError);
   if (appError.status === 409) return context.conflict ?? DEFAULT_CONFLICT;
   if (appError.status === 403) {
     return context.forbidden ?? 'Bạn không có quyền thực hiện thao tác này trong phạm vi hiện tại.';

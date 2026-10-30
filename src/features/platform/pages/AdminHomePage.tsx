@@ -1,9 +1,12 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Icon, type IconName } from '@/shared/ui';
 import { platformPaths } from '../platformPaths';
 
 import { PendingApprovalsPanel } from '../components/PendingApprovalsPanel';
-import { PlatformOverviewPanel } from '../components/PlatformOverviewPanel';
+import { SystemStatusPanel } from '../components/SystemStatusPanel';
+import { HEALTH_REFRESH_MS, loadHealth } from '../model/systemHealth';
 
 interface WorkspaceGroup {
   title: string;
@@ -91,11 +94,6 @@ const WORKSPACES: WorkspaceGroup[] = [
     icon: 'compass',
     items: [
       {
-        to: '/admin/system-health',
-        title: 'Sức khỏe hệ thống',
-        description: 'Thời gian chạy, độ trễ và tỷ lệ lỗi theo dịch vụ.',
-      },
-      {
         to: '/admin/insights/audit',
         title: 'Nhật ký hoạt động',
         description: 'Tìm hoạt động theo người dùng và thời gian.',
@@ -118,14 +116,33 @@ const QUICK_ACCESS: Record<string, IconName> = {
 };
 
 export function AdminHomePage() {
+  // System status (formerly its own page) lives on the overview and refreshes every 15 s.
+  const health = useAsyncResource(loadHealth);
+  const reloadHealth = health.reload;
+  useEffect(() => {
+    const timer = window.setInterval(reloadHealth, HEALTH_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [reloadHealth]);
+
   return (
     <div className="sa-dashboard pb-6">
       <header className="sa-dashboard-header">
         <div>
           <h1 className="text-h1 font-semibold tracking-tight text-fg">Tổng quan nền tảng</h1>
-          <p className="sa-dashboard-description">Theo dõi vận hành và truy cập nhanh chức năng.</p>
+          <p className="sa-dashboard-description">
+            Tình trạng hệ thống, việc cần xử lý và truy cập nhanh chức năng.
+          </p>
         </div>
       </header>
+
+      <section id="system-status" aria-label="Tình trạng hệ thống">
+        <SystemStatusPanel
+          data={health.data}
+          error={health.error}
+          loading={health.status === 'loading'}
+          onReload={reloadHealth}
+        />
+      </section>
 
       <PendingApprovalsPanel />
 
@@ -175,24 +192,6 @@ export function AdminHomePage() {
               </Link>
             ))}
         </div>
-      </section>
-
-      <section aria-labelledby="overview-heading" className="sa-dashboard-overview-section">
-        <details className="sa-dashboard-directory">
-          <summary className="sa-dashboard-directory-toggle">
-            <div>
-              <h2 id="overview-heading" className="text-title font-semibold text-fg">
-                Tình hình hiệp hội
-              </h2>
-              <p className="mt-1 text-body text-fg-secondary">
-                Toàn nền tảng · dữ liệu từ lần tải gần nhất.
-              </p>
-            </div>
-            <Icon name="chevron" className="h-4 w-4" />
-          </summary>
-
-          <PlatformOverviewPanel />
-        </details>
       </section>
     </div>
   );

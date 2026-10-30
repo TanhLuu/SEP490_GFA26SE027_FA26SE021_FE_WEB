@@ -14,7 +14,7 @@ import { TenantsPage } from './pages/TenantsPage';
 export const platformAdminRoutes: RouteObject[] = [
   {
     path: 'system-health',
-    lazy: async () => ({ Component: (await import('./pages/SystemHealthPage')).SystemHealthPage }),
+    element: <Navigate to="/admin" replace />,
   },
   {
     path: 'finance/transactions',

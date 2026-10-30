@@ -5,23 +5,32 @@ import { Alert, Button, LoadingBlock, Panel } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { AppError } from '@/core/errors';
-import { aiApi, aiError, type AiUsageConfiguration, type AiUsagePolicy } from '../model/contracts';
+import {
+  aiApi,
+  aiError,
+  type AiServerLimits,
+  type AiUsageConfiguration,
+  type AiUsagePolicy,
+} from '../model/contracts';
 
+// Same bounds as the AI service validates; generation budgets are server-owned (read-only below).
 const fields = [
-  ['questionMaxChars', 'Câu hỏi tối đa (ký tự)'],
-  ['contextMaxChars', 'Ngữ cảnh tài liệu tối đa (ký tự)'],
-  ['historyMaxChars', 'Lịch sử hội thoại tối đa (ký tự)'],
-  ['chatOutputTokens', 'Đầu ra trả lời chat (token)'],
-  ['summaryOutputTokens', 'Đầu ra tóm tắt, so sánh (token)'],
-  ['matchingOutputTokens', 'Đầu ra giải thích ghép đối tác (token)'],
-  ['engagementOutputTokens', 'Đầu ra phân tích hiệp hội (token)'],
-  ['dialogueOutputTokens', 'Đầu ra xã giao (token)'],
-  ['planningOutputTokens', 'Đầu ra xác định yêu cầu (token)'],
-  ['clarificationOutputTokens', 'Đầu ra hỏi làm rõ (token)'],
-  ['matchingRequestsPerCompanyMinute', 'Lần tính gợi ý mỗi doanh nghiệp/phút'],
-  ['modelMaxConcurrency', 'Yêu cầu chạy cùng lúc vào mô hình'],
-  ['maxFailovers', 'Số lần chuyển mô hình khi lỗi'],
+  ['questionMaxChars', 'Câu hỏi tối đa (ký tự)', 50, 8000],
+  ['matchingRequestsPerCompanyMinute', 'Lần tính gợi ý mỗi doanh nghiệp/phút', 1, 600],
+  ['modelMaxConcurrency', 'Yêu cầu chạy cùng lúc trên mỗi nhà cung cấp', 1, 16],
+  ['maxFailovers', 'Số lần chuyển mô hình khi lỗi', 0, 5],
 ] as const;
+const serverLimitLabels: ReadonlyArray<readonly [keyof AiServerLimits, string]> = [
+  ['chatOutputTokens', 'Trả lời chat (token)'],
+  ['summaryOutputTokens', 'Tóm tắt, so sánh (token)'],
+  ['matchingOutputTokens', 'Giải thích ghép đối tác (token)'],
+  ['engagementOutputTokens', 'Phân tích hiệp hội (token)'],
+  ['planningOutputTokens', 'Xác định yêu cầu (token)'],
+  ['clarificationOutputTokens', 'Hỏi làm rõ (token)'],
+  ['dialogueOutputTokens', 'Xã giao (token)'],
+  ['contextMaxChars', 'Ngữ cảnh tài liệu (ký tự)'],
+  ['historyMaxChars', 'Lịch sử hội thoại (ký tự)'],
+];
 const fieldClass =
   'mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-fg';
 
@@ -87,11 +96,13 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-5">
       <Alert tone="info">
-        Giới hạn đầu ra tuân theo chính sách và khả năng mô hình. Lượt sử dụng được cấu hình riêng
-        trong gói dịch vụ.
+        Độ dài đầu ra và ngữ cảnh do máy chủ AI quản lý theo khả năng mô hình. Lượt sử dụng được cấu
+        hình riêng trong gói dịch vụ.
       </Alert>
       <p className="text-caption text-fg-muted">
-        Phiên bản {data.current.version} · {formatDateTime(data.current.createdAt)}
+        {data.current.version > 0 && data.current.createdAt
+          ? `Phiên bản ${data.current.version} · ${formatDateTime(data.current.createdAt)}`
+          : 'Đang dùng cấu hình mặc định. Lưu chính sách để tạo phiên bản đầu tiên.'}
       </p>
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {done ? <Alert tone="success">Đã lưu chính sách.</Alert> : null}
@@ -111,7 +122,7 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
           </select>
         </label>
         <div className="grid grid-cols-2 gap-4">
-          {fields.map(([key, label]) => (
+          {fields.map(([key, label, min, max]) => (
             <label key={key}>
               {label}
               <input
@@ -119,7 +130,8 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
                 type="number"
                 required
                 step={1}
-                min={0}
+                min={min}
+                max={max}
                 value={draft[key]}
                 onChange={(e) => change(key, e.target.valueAsNumber)}
               />
@@ -145,7 +157,8 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
               className={fieldClass}
               type="number"
               required
-              min={1}
+              min={60}
+              max={2592000}
               step={1}
               value={draft.cacheSeconds}
               onChange={(e) => change('cacheSeconds', e.target.valueAsNumber)}
@@ -156,6 +169,29 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
           Lưu chính sách
         </Button>
       </fieldset>
+      {data.serverLimits ? <ServerLimits limits={data.serverLimits} /> : null}
     </form>
+  );
+}
+
+function ServerLimits({ limits }: { limits: AiServerLimits }) {
+  return (
+    <details className="rounded-xl border border-border bg-subtle p-4">
+      <summary className="cursor-pointer font-medium text-fg">
+        Giới hạn kỹ thuật của máy chủ (chỉ xem)
+      </summary>
+      <p className="mt-2 text-caption text-fg-muted">
+        Thay đổi bằng cấu hình triển khai của dịch vụ AI để tránh đặt nhầm làm trợ lý ngừng hoạt
+        động.
+      </p>
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2">
+        {serverLimitLabels.map(([key, label]) => (
+          <div key={key} className="flex justify-between gap-3">
+            <dt className="text-fg-muted">{label}</dt>
+            <dd className="font-medium text-fg">{limits[key].toLocaleString('vi-VN')}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }

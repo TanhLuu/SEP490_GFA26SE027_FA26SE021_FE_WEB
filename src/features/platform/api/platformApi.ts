@@ -72,15 +72,6 @@ export interface PageQuery {
  * service from live IAM authority; the tenant scope is always the `{tenantId}` path segment.
  */
 export const platformApi = {
-  overview(signal?: AbortSignal) {
-    return call<{
-      totalTenants: number;
-      activeTenants: number;
-      expiringWithin30Days: number;
-      provisioningTenants: number;
-      suspendedTenants: number;
-    }>('/api/admin/platform/overview', { signal });
-  },
   catalogCapabilities(signal?: AbortSignal) {
     return call<ImplementedCatalog>('/api/admin/platform/catalog-capabilities', { signal });
   },

@@ -37,8 +37,18 @@ export interface AiModelUsage {
 export interface AiStatistics {
   models: AiModelUsage[];
 }
+/** Super Admin choices. Generation budgets are server-owned and reported in `serverLimits`. */
 export interface AiUsageConfiguration {
   answerStyle: 'CONCISE' | 'STANDARD' | 'DETAILED';
+  questionMaxChars: number;
+  matchingRequestsPerCompanyMinute: number;
+  modelMaxConcurrency: number;
+  cacheEnabled: boolean;
+  cacheSeconds: number;
+  maxFailovers: number;
+}
+/** Read-only limits configured on the AI server. */
+export interface AiServerLimits {
   chatOutputTokens: number;
   summaryOutputTokens: number;
   matchingOutputTokens: number;
@@ -46,14 +56,8 @@ export interface AiUsageConfiguration {
   dialogueOutputTokens: number;
   planningOutputTokens: number;
   clarificationOutputTokens: number;
-  questionMaxChars: number;
-  matchingRequestsPerCompanyMinute: number;
-  modelMaxConcurrency: number;
   contextMaxChars: number;
   historyMaxChars: number;
-  cacheEnabled: boolean;
-  cacheSeconds: number;
-  maxFailovers: number;
 }
 export interface AiUsageRevision {
   version: number;
@@ -63,6 +67,7 @@ export interface AiUsageRevision {
 }
 export interface AiUsagePolicy {
   current: AiUsageRevision;
+  serverLimits?: AiServerLimits | null;
   source?: string;
   limitRule?: string;
   duplicate?: boolean;
