@@ -1,24 +1,10 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
-import { buttonClassName, PageHeader, Panel, SelectField, StatusPanel } from '@/shared/ui';
+import { PageHeader, StatusPanel } from '@/shared/ui';
 import { AuditView } from '../components/AuditView';
-import { PeriodControls, ReportExportPanel } from '../components/InsightsUi';
-import { INSIGHTS_PERMISSIONS, type InsightsScope, type ReportCode } from '../model/contracts';
-import { REPORT_LABELS } from '../model/insightsModel';
-import { adminInsightsPaths } from '../insightsPaths';
-import { usePeriod } from '../model/usePeriod';
-import { ReportBlock } from './ReportPages';
+import { INSIGHTS_PERMISSIONS, type InsightsScope } from '../model/contracts';
 
 const ADMIN_SCOPE: InsightsScope = { type: 'admin' };
-
-/** PLATFORM uses source platform totals; other families aggregate synchronized tenant snapshots. */
-const ADMIN_REPORTS: readonly ReportCode[] = [
-  'PLATFORM',
-  'MEMBERSHIP',
-  'EVENT_AND_COMMUNICATION',
-  'TRADE_PROMOTION',
-];
 
 function usePermissions() {
   const authority = usePlatformAuthority();
@@ -26,84 +12,33 @@ function usePermissions() {
   return (code: string) => permissions.includes(code);
 }
 
-/** `/admin/insights`: SUPER_ADMIN platform reports (live PLATFORM authority from GovernanceLayout). */
-export function AdminInsightsPage() {
-  const allows = usePermissions();
-  const { range, period, apply } = usePeriod();
-  const [code, setCode] = useState<ReportCode>('PLATFORM');
-  const readPermission =
-    code === 'PAYMENT' ? INSIGHTS_PERMISSIONS.financial : INSIGHTS_PERMISSIONS.report;
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Báo cáo nền tảng"
-        description="Số liệu cấp nền tảng: hiệp hội đang hoạt động, gói đăng ký và các chỉ số không thuộc riêng hiệp hội nào."
-        breadcrumbs={[{ label: 'Báo cáo nền tảng' }]}
-        actions={
-          allows(INSIGHTS_PERMISSIONS.audit) ? (
-            <Link className={buttonClassName('outline')} to={adminInsightsPaths.audit}>
-              Nhật ký kiểm toán nền tảng
-            </Link>
-          ) : undefined
-        }
-      />
-      <Panel>
-        <div className="flex flex-col gap-4">
-          <div className="max-w-sm">
-            <SelectField
-              label="Báo cáo"
-              value={code}
-              options={ADMIN_REPORTS.map((value) => ({ value, label: REPORT_LABELS[value] }))}
-              onChange={(event) => setCode(event.target.value as ReportCode)}
-            />
-          </div>
-          <PeriodControls from={range.from} to={range.to} onApply={apply} />
-        </div>
-      </Panel>
-      {allows(readPermission) ? (
-        <Panel title={REPORT_LABELS[code]}>
-          <ReportBlock tenantId={null} code={code} period={period} />
-        </Panel>
-      ) : (
-        <StatusPanel
-          icon="lock"
-          eyebrow="403"
-          title="Tài khoản chưa được cấp quyền xem báo cáo này."
-          description={`Cần quyền ${readPermission} ở phạm vi nền tảng.`}
-        />
-      )}
-      {allows(INSIGHTS_PERMISSIONS.export) && allows(readPermission) ? (
-        <Panel title="Xuất báo cáo">
-          <ReportExportPanel key={code} scope={ADMIN_SCOPE} reportCode={code} period={period} />
-        </Panel>
-      ) : null}
-    </div>
-  );
-}
-
-/** `/admin/insights/audit`: platform-level (null-tenant) audit evidence. */
+/** SUPER_ADMIN oversight includes platform and tenant evidence; tenant users remain scoped. */
 export function AdminAuditPage() {
   const allows = usePermissions();
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Nhật ký kiểm toán nền tảng"
-        description="Sự kiện cấp nền tảng. Nhật ký của một hiệp hội cụ thể chỉ xem được trong phạm vi hiệp hội đó."
-        breadcrumbs={[
-          { label: 'Báo cáo nền tảng', to: adminInsightsPaths.home },
-          { label: 'Nhật ký kiểm toán' },
-        ]}
-      />
+    <ManagementWorkspace
+      category="Tra cứu hoạt động"
+      icon="compass"
+      header={
+        <>
+          <PageHeader
+            title="Nhật ký hoạt động"
+            description="Theo dõi người thực hiện, thời điểm và kết quả hoạt động."
+            breadcrumbs={[{ label: 'Nhật ký hoạt động' }]}
+          />
+        </>
+      }
+    >
       {allows(INSIGHTS_PERMISSIONS.audit) ? (
         <AuditView scope={ADMIN_SCOPE} canExport={allows(INSIGHTS_PERMISSIONS.export)} />
       ) : (
         <StatusPanel
           icon="lock"
           eyebrow="403"
-          title="Tài khoản chưa được cấp quyền xem nhật ký kiểm toán."
-          description="Cần quyền INSIGHTS_AUDIT_READ ở phạm vi nền tảng."
+          title="Tài khoản chưa được cấp quyền xem nhật ký hoạt động."
+          description="Liên hệ người quản lý để được cấp quyền xem nhật ký nền tảng."
         />
       )}
-    </div>
+    </ManagementWorkspace>
   );
 }

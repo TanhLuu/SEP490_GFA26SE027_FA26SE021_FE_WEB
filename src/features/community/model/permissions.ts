@@ -14,7 +14,6 @@ export const COMMUNITY_PERMISSIONS = {
   eventManage: 'COMMUNITY_EVENT_MANAGE',
   eventCheckIn: 'COMMUNITY_EVENT_CHECKIN',
   eventAttendanceRead: 'COMMUNITY_EVENT_ATTENDANCE_READ',
-  eventAiPlan: 'COMMUNITY_EVENT_AI_PLAN',
 } as const;
 
 export type CommunityPermission =

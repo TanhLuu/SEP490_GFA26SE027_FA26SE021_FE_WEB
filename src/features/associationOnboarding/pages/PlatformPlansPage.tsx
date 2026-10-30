@@ -1,15 +1,8 @@
-import { Link } from 'react-router';
 import { platformApi, platformErrorMessage } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  buttonClassName,
-  EmptyBlock,
-  ErrorBlock,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-} from '@/shared/ui';
+import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { PlanVersionPrice } from '../components/PlanVersionSummary';
+import { PlanDetailsButton } from '../components/PlanDetailsButton';
 import { onboardingPaths } from '../onboardingPaths';
 
 /** `/platform-plans`: ACTIVE plans with their currently effective versions. */
@@ -71,12 +64,11 @@ export function PlatformPlansPage() {
                   </p>
                 )}
                 <div className="mt-auto">
-                  <Link
-                    to={onboardingPaths.plan(plan.planId)}
-                    className={buttonClassName('outline')}
-                  >
-                    Xem chi tiết
-                  </Link>
+                  <PlanDetailsButton
+                    planId={plan.planId}
+                    planName={plan.name}
+                    label="Xem chi tiết"
+                  />
                 </div>
               </li>
             );

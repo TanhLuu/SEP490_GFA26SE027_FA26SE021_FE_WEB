@@ -1,5 +1,5 @@
 /**
- * Event, registration, check-in and AI event-planning DTOs (community-event-service, camelCase JSON).
+ * Event, registration, check-in DTOs (community-event-service, camelCase JSON).
  * Event lifecycle and payment truth stay in the Backend: registrations only report the state
  * Community recorded (Billing confirms paid registrations asynchronously).
  */
@@ -14,7 +14,7 @@ export const EVENT_STATUSES = [
 ] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
-export const EVENT_VISIBILITIES = ['MEMBERS_ONLY', 'PUBLIC', 'TARGETED'] as const;
+export const EVENT_VISIBILITIES = ['MEMBERS_ONLY', 'PUBLIC'] as const;
 export type EventVisibility = (typeof EVENT_VISIBILITIES)[number];
 
 /** `Event.Transition` operations, exposed as `POST events/{id}/{command}` with `{ version }`. */
@@ -36,7 +36,7 @@ export interface EventScheduleInput {
   description?: string | null;
 }
 
-/** `EventConfiguration`: create body, `configuration` of an update and `event` of an AI confirm. */
+/** `EventConfiguration`: create body and `configuration` of an update. */
 export interface EventConfiguration {
   title: string;
   startsAt: string;
@@ -86,6 +86,11 @@ export interface EventDto {
 }
 
 export interface EventSummary {
+  capacity?: number | null;
+  registeredCount?: number;
+  venueName?: string | null;
+  addressText?: string | null;
+  registrationStatus?: RegistrationStatus | null;
   eventId: string;
   title: string;
   visibility: EventVisibility;
@@ -98,28 +103,32 @@ export interface EventSummary {
 export interface EventRegistrationDto {
   registrationId: string;
   eventId: string;
+  companyName?: string | null;
+  accountName?: string | null;
   accountId: string;
   companyId: string;
   membershipId: string | null;
   status: RegistrationStatus;
   registeredAt: string;
   cancelledAt: string | null;
+  holdExpiresAt?: string | null;
   billingInvoiceId: string | null;
   version: number;
 }
 
 // ── Check-in / attendance ────────────────────────────────────────────────────────────────
 
-/** One-time QR secret for the caller's own registration. Never persisted or logged by the client. */
-export interface TokenReceipt {
-  token: string;
-  expiresAt: string | null;
-}
-
 export interface CheckInReceipt {
   accepted: boolean;
   checkedInAt: string;
   duplicate: boolean;
+}
+
+/** Rotating event venue QR shown by staff; participants scan it to check in their own registration. */
+export interface VenueCodeDto {
+  code: string;
+  expiresAt: string;
+  refreshAfterSeconds: number;
 }
 
 export interface AttendanceDto {
@@ -133,39 +142,12 @@ export interface AttendanceDto {
 
 export interface RegistrationCheckInDto {
   registrationId: string;
+  companyName?: string | null;
+  accountName?: string | null;
   accountId: string;
   companyId: string;
   registrationStatus: RegistrationStatus;
   checkedIn: boolean;
   checkedInAt: string | null;
   method: string | null;
-}
-
-// ── AI event planning ────────────────────────────────────────────────────────────────────
-
-export interface EventPlanningRequest {
-  goal: string;
-  format?: string | null;
-  preferredStartsAt?: string | null;
-  preferredEndsAt?: string | null;
-  expectedAttendees?: number | null;
-  constraints?: string[];
-}
-
-export interface EventPlanAgendaItem {
-  title: string;
-  description: string | null;
-  startsAt: string | null;
-  endsAt: string | null;
-}
-
-/** Advisory proposal only: nothing is persisted until a human confirms an `EventConfiguration`. */
-export interface EventPlanProposal {
-  title: string;
-  description: string;
-  topics: string[];
-  agenda: EventPlanAgendaItem[];
-  targetAudience: string[];
-  checklist: string[];
-  risks: string[];
 }

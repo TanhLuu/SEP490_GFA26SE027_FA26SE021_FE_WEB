@@ -13,10 +13,17 @@ export interface DataTableProps<T> {
   columns: readonly Column<T>[];
   rows: readonly T[];
   rowKey: (row: T) => string;
+  selectedRowKey?: string | null;
 }
 
 /** Server-paged data table; scrolls horizontally instead of overflowing the page on small screens. */
-export function DataTable<T>({ caption, columns, rows, rowKey }: DataTableProps<T>) {
+export function DataTable<T>({
+  caption,
+  columns,
+  rows,
+  rowKey,
+  selectedRowKey,
+}: DataTableProps<T>) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[36rem] border-collapse text-left text-body">
@@ -40,7 +47,17 @@ export function DataTable<T>({ caption, columns, rows, rowKey }: DataTableProps<
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="align-top hover:bg-subtle/60">
+            <tr
+              key={rowKey(row)}
+              aria-selected={
+                selectedRowKey === undefined ? undefined : selectedRowKey === rowKey(row)
+              }
+              className={
+                selectedRowKey === rowKey(row)
+                  ? 'align-top bg-primary-subtle'
+                  : 'align-top hover:bg-subtle/60'
+              }
+            >
               {columns.map((column) => (
                 <td
                   key={column.header}

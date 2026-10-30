@@ -18,7 +18,7 @@ export interface PageHeaderProps {
 /** Page title block with optional breadcrumbs for nested administrative workflows. */
 export function PageHeader({ title, description, meta, actions, breadcrumbs }: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-3">
+    <header className="page-header flex flex-col gap-3">
       {breadcrumbs && breadcrumbs.length > 0 ? (
         <nav aria-label="Đường dẫn">
           <ol className="flex flex-wrap items-center gap-1 text-caption text-fg-secondary">
@@ -44,7 +44,9 @@ export function PageHeader({ title, description, meta, actions, breadcrumbs }: P
             {meta}
           </div>
           {description ? (
-            <div className="mt-1 max-w-3xl text-body text-fg-secondary">{description}</div>
+            <div className="page-header-description mt-1 max-w-3xl text-body text-fg-secondary">
+              {description}
+            </div>
           ) : null}
         </div>
         {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}

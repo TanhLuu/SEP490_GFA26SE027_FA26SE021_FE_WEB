@@ -19,3 +19,12 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Machine-local tools, generated reports and compiler caches
+.local/
+.artifacts/
+.secrets/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/

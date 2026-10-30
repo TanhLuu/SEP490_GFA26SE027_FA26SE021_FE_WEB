@@ -1,14 +1,13 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAuth } from '@/core/auth';
+import { useTenantPermission } from '../model/useTenantPermission';
 import {
   ActionFeedbackAlert,
   entitlementSourceLabel,
   platformApi,
-  SETTING_VALUE_TYPES,
-  settingValueTypeLabel,
   useResourceAction,
   type EffectiveFeature,
-  type TenantSetting,
-  type TenantSettingValueType,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -18,51 +17,16 @@ import {
   LoadingBlock,
   PageHeader,
   Panel,
-  SelectField,
   StatusBadge,
-  TextAreaField,
-  TextField,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
-import { WORKSPACE_ERRORS } from '../model/tenantScope';
+import { tenantPaths } from '../tenantPaths';
 
-/** Mirrors TenantSetting guards: secrets are never stored as settings. */
-const SENSITIVE_FRAGMENTS = [
-  'password',
-  'secret',
-  'token',
-  'credential',
-  'api_key',
-  'apikey',
-  'card_number',
-  'payment_credential',
-];
-
-function validateSetting(key: string, value: string, type: TenantSettingValueType) {
-  const errors: { key?: string; value?: string } = {};
-  const normalized = key.trim().toLowerCase();
-  if (!key.trim()) errors.key = 'Vui lòng nhập khóa cấu hình.';
-  else if (key.trim().length > 120) errors.key = 'Khóa tối đa 120 ký tự.';
-  else if (normalized.startsWith('feature.')) {
-    errors.key = 'Khóa “feature.*” được dành riêng; dùng mục Tính năng ở trên.';
-  } else if (SENSITIVE_FRAGMENTS.some((fragment) => normalized.includes(fragment))) {
-    errors.key = 'Không lưu mật khẩu, khóa bí mật hay thông tin thanh toán trong cấu hình.';
-  }
-  if (!value) errors.value = 'Vui lòng nhập giá trị.';
-  else if (type === 'BOOLEAN' && !/^(true|false)$/i.test(value))
-    errors.value = 'Giá trị phải là true hoặc false.';
-  else if (type === 'NUMBER' && !/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.trim()))
-    errors.value = 'Giá trị phải là số.';
-  else if (type === 'JSON') {
-    try {
-      JSON.parse(value);
-    } catch {
-      errors.value = 'Giá trị phải là JSON hợp lệ.';
-    }
-  }
-  return errors;
-}
+const KnowledgeDocumentsPanel = lazy(async () => ({
+  default: (await import('@/features/aiAssistant/components/KnowledgeDocumentsPanel'))
+    .KnowledgeDocumentsPanel,
+}));
 
 function FeaturePreferences({ tenantId }: { tenantId: string }) {
   const loader = useCallback(
@@ -180,152 +144,62 @@ function FeaturePreferences({ tenantId }: { tenantId: string }) {
   );
 }
 
-function GeneralSettings({ tenantId }: { tenantId: string }) {
-  const loader = useCallback(
-    (signal: AbortSignal) => platformApi.tenantSettings(tenantId, signal),
-    [tenantId],
-  );
-  const settings = useAsyncResource(loader);
-  const action = useResourceAction(settings.reload);
-  const [key, setKey] = useState('');
-  const [value, setValue] = useState('');
-  const [type, setType] = useState<TenantSettingValueType>('STRING');
-  const [errors, setErrors] = useState<{ key?: string; value?: string }>({});
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next = validateSetting(key, value, type);
-    setErrors(next);
-    if (next.key || next.value) return;
-    const result = await action.execute(
-      (signal) =>
-        platformApi.upsertTenantSetting(tenantId, key.trim(), { value, valueType: type }, signal),
-      { success: 'Đã lưu cấu hình.', errors: WORKSPACE_ERRORS },
-    );
-    if (result) {
-      setKey('');
-      setValue('');
-    }
-  }
-
-  function edit(setting: TenantSetting) {
-    setKey(setting.settingKey);
-    setValue(setting.settingValue);
-    setType(setting.valueType);
-    setErrors({});
-  }
-
-  return (
-    <div className="flex flex-col gap-5">
-      <ActionFeedbackAlert feedback={action.feedback} />
-      {settings.status === 'error' && !settings.data ? (
-        <WorkspaceError error={settings.error} onRetry={settings.reload} />
-      ) : !settings.data ? (
-        <LoadingBlock rows={2} />
-      ) : settings.data.length === 0 ? (
-        <p className="text-body text-fg-secondary">Chưa có cấu hình nào.</p>
-      ) : (
-        <DataTable<TenantSetting>
-          caption="Cấu hình chung"
-          rows={settings.data.filter(
-            (item) => !item.settingKey.toLowerCase().startsWith('feature.'),
-          )}
-          rowKey={(row) => row.tenantSettingId}
-          columns={[
-            {
-              header: 'Khóa',
-              cell: (row) => <span className="font-mono text-caption">{row.settingKey}</span>,
-            },
-            {
-              header: 'Giá trị',
-              cell: (row) => <span className="break-all">{row.settingValue}</span>,
-            },
-            {
-              header: 'Kiểu',
-              hideOnMobile: true,
-              cell: (row) => settingValueTypeLabel(row.valueType),
-            },
-            {
-              header: 'Thao tác',
-              align: 'right',
-              cell: (row) => (
-                <Button variant="ghost" onClick={() => edit(row)}>
-                  Sửa
-                </Button>
-              ),
-            },
-          ]}
-        />
-      )}
-      <form
-        noValidate
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-4 rounded-md border border-border p-4"
-      >
-        <p className="text-body font-semibold text-fg">Thêm hoặc cập nhật cấu hình</p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <TextField
-            label="Khóa"
-            name="settingKey"
-            required
-            maxLength={120}
-            value={key}
-            onChange={(event) => setKey(event.target.value)}
-            error={errors.key}
-          />
-          <SelectField
-            label="Kiểu giá trị"
-            name="settingType"
-            options={SETTING_VALUE_TYPES.map((item) => ({
-              value: item,
-              label: settingValueTypeLabel(item),
-            }))}
-            value={type}
-            onChange={(event) => setType(event.target.value as TenantSettingValueType)}
-          />
-        </div>
-        <TextAreaField
-          label="Giá trị"
-          name="settingValue"
-          required
-          rows={2}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          error={errors.value}
-        />
-        <div>
-          <Button type="submit" loading={action.pending}>
-            Lưu cấu hình
-          </Button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-/** `/association/settings`: feature preferences (within the Platform entitlement) and settings. */
+/** Association settings; document management remains exclusive to the association admin. */
 export function TenantSettingsPage() {
+  const canConfigure = useTenantPermission('TENANT_FEATURE_CONFIGURE');
+  const { accessContext } = useAuth();
+  const [params] = useSearchParams();
+  const canManageDocuments =
+    accessContext.status === 'resolved' &&
+    accessContext.role === 'ASSOCIATION_ADMIN' &&
+    accessContext.scopeType === 'TENANT';
+  const documents = canManageDocuments && params.get('tab') === 'documents';
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
         title="Cấu hình hiệp hội"
-        description="Bật/tắt tính năng trong phạm vi gói cho phép và quản lý cấu hình chung."
+        description="Quản lý tính năng và tài liệu dùng để trợ lý AI giải đáp cho hội viên."
       />
-      <WithTenant>
-        {(tenantId) => (
-          <>
-            <Panel
-              title="Tính năng"
-              description="Bạn chỉ có thể bật tính năng mà gói (hoặc điều chỉnh của Quản trị nền tảng) cho phép. Tắt tính năng không thay đổi gói."
+      {canManageDocuments ? (
+        <nav aria-label="Cấu hình hiệp hội" className="flex gap-1 border-b border-border">
+          {[
+            { to: tenantPaths.settings, label: 'Tính năng', active: !documents },
+            { to: tenantPaths.aiDocuments, label: 'Tài liệu cho AI', active: documents },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-current={item.active ? 'page' : undefined}
+              className={`border-b-2 px-4 py-3 text-body font-medium ${
+                item.active
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-fg-secondary hover:text-fg'
+              }`}
             >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      {documents ? (
+        <Suspense fallback={<LoadingBlock rows={2} />}>
+          <KnowledgeDocumentsPanel />
+        </Suspense>
+      ) : canConfigure ? (
+        <WithTenant>
+          {(tenantId) => (
+            <Panel title="Tính năng">
+              <p className="mb-4 text-body text-fg-secondary">
+                Bật hoặc tắt tính năng trong phạm vi gói nền tảng cho phép. Thao tác này không thay
+                đổi gói.
+              </p>
               <FeaturePreferences tenantId={tenantId} />
             </Panel>
-            <Panel title="Cấu hình chung">
-              <GeneralSettings tenantId={tenantId} />
-            </Panel>
-          </>
-        )}
-      </WithTenant>
+          )}
+        </WithTenant>
+      ) : (
+        <Alert>Tài khoản chưa được cấp quyền cấu hình tính năng của hiệp hội.</Alert>
+      )}
     </div>
   );
 }

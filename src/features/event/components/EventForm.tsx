@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { normalizeError } from '@/core/errors';
+import { useState, type FormEvent } from 'react';
 import { MutationError } from '@/features/community/components/CommunityUi';
 import {
   communityErrorMessage,
@@ -10,7 +11,7 @@ import { Button, CheckboxField, Panel, SelectField, TextAreaField, TextField } f
 import type { EventConfiguration, EventVisibility } from '../model/contracts';
 import { EVENT_VISIBILITY_LABELS } from '../model/eventModel';
 
-/** Prefill for the form: an existing event, an AI proposal mapped by the caller, or nothing. */
+/** Initial values for a new event or an existing draft. */
 export interface EventFormInitial {
   title?: string;
   description?: string | null;
@@ -90,6 +91,8 @@ function validateEventDraft(draft: EventDraft): Errors {
   const errors: Errors = {};
   if (!draft.title.trim()) errors.title = 'Nhập tên sự kiện.';
   else if (draft.title.trim().length > 250) errors.title = 'Tên sự kiện tối đa 250 ký tự.';
+  if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
+  if (draft.addressText.trim().length > 500) errors.addressText = 'Địa chỉ tối đa 500 ký tự.';
   const startsAt = fromLocalInput(draft.startsAt);
   const endsAt = fromLocalInput(draft.endsAt);
   if (!startsAt) errors.startsAt = 'Chọn thời điểm bắt đầu.';
@@ -118,6 +121,8 @@ function validateEventDraft(draft: EventDraft): Errors {
     }
   }
   draft.schedule.forEach((item, index) => {
+    if (item.description.trim().length > 2000)
+      errors[`schedule${index}`] = 'Mô tả hoạt động tối đa 2.000 ký tự.';
     const itemStart = fromLocalInput(item.startsAt);
     const itemEnd = fromLocalInput(item.endsAt);
     if (!item.title.trim()) errors[`schedule${index}`] = 'Nhập tiêu đề hoạt động.';
@@ -163,8 +168,6 @@ export interface EventFormProps<T> {
   initial: EventFormInitial;
   submitLabel: string;
   errorCopy: CommunityErrorCopy;
-  /** Shown above the actions (for example the AI confirmation notice). */
-  notice?: ReactNode;
   onSubmit: (configuration: EventConfiguration, signal: AbortSignal) => Promise<T>;
   onSuccess: (result: T) => void;
   onCancel: () => void;
@@ -174,7 +177,6 @@ export function EventForm<T>({
   initial,
   submitLabel,
   errorCopy,
-  notice,
   onSubmit,
   onSuccess,
   onCancel,
@@ -204,13 +206,18 @@ export function EventForm<T>({
     }
     const outcome = await save.run(configurationFrom(draft));
     if (outcome.status === 'success') onSuccess(outcome.value);
-    else if (outcome.status === 'error')
-      setFailure(communityErrorMessage(outcome.error, errorCopy));
+    else if (outcome.status === 'error') {
+      const message = communityErrorMessage(outcome.error, errorCopy);
+      setFailure(message);
+      const field = normalizeError(outcome.error).field;
+      if (field) setErrors((current) => ({ ...current, [field]: message }));
+    }
   }
 
-  const visibilityOptions = (['MEMBERS_ONLY', 'PUBLIC'] as EventVisibility[])
-    .concat(draft.visibility === 'TARGETED' ? ['TARGETED'] : [])
-    .map((value) => ({ value, label: EVENT_VISIBILITY_LABELS[value] }));
+  const visibilityOptions = (['MEMBERS_ONLY', 'PUBLIC'] as EventVisibility[]).map((value) => ({
+    value,
+    label: EVENT_VISIBILITY_LABELS[value],
+  }));
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
@@ -225,6 +232,8 @@ export function EventForm<T>({
         />
         <TextAreaField
           label="Mô tả"
+          maxLength={10000}
+          error={errors.description}
           rows={5}
           value={draft.description}
           onChange={(event) => set('description', event.target.value)}
@@ -235,18 +244,18 @@ export function EventForm<T>({
             value={draft.visibility}
             options={visibilityOptions}
             hint={
-              draft.visibility === 'TARGETED'
-                ? 'Sự kiện nhóm mục tiêu chưa thể công bố vì hệ thống chưa hỗ trợ chọn đối tượng cho sự kiện.'
-                : undefined
+              draft.visibility === 'PUBLIC'
+                ? 'Sự kiện công khai hiện trên trang giới thiệu của hiệp hội.'
+                : `Chỉ hội viên thấy. Chọn “${EVENT_VISIBILITY_LABELS.PUBLIC}” để hiện trên trang giới thiệu của hiệp hội.`
             }
             onChange={(event) => set('visibility', event.target.value as EventVisibility)}
           />
           <TextField
-            label="Sức chứa"
+            label="Sức chứa (người)"
             inputMode="numeric"
             value={draft.capacity}
             error={errors.capacity}
-            hint="Để trống nếu không giới hạn. Khi đủ chỗ, đăng ký mới vào danh sách chờ."
+            hint="Mỗi tài khoản đăng ký một người, một chỗ. Để trống nếu không giới hạn; đủ chỗ sẽ vào danh sách chờ theo thứ tự đăng ký."
             onChange={(event) => set('capacity', event.target.value)}
           />
         </div>
@@ -258,7 +267,7 @@ export function EventForm<T>({
         />
       </Panel>
 
-      <Panel title="Thời gian" description="Giờ hiển thị và nhập theo múi giờ của trình duyệt.">
+      <Panel title="Thời gian" description="Giờ hiển thị và nhập theo giờ Việt Nam (UTC+7).">
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label="Bắt đầu"
@@ -314,6 +323,8 @@ export function EventForm<T>({
         </div>
         <TextAreaField
           label="Địa chỉ"
+          maxLength={500}
+          error={errors.addressText}
           rows={2}
           value={draft.addressText}
           onChange={(event) => set('addressText', event.target.value)}
@@ -401,7 +412,6 @@ export function EventForm<T>({
         )}
       </Panel>
 
-      {notice}
       <MutationError message={failure} />
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="outline" disabled={save.pending} onClick={onCancel}>

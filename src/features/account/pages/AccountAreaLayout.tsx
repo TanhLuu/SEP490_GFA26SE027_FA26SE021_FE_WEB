@@ -1,7 +1,9 @@
 import { useAuth } from '@/core/auth';
 import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
+import { AssociationOnboardingLayout } from '@/layouts/AssociationOnboardingLayout';
 import { BusinessLayout } from '@/layouts/BusinessLayout';
+import { BusinessShell } from '@/layouts/BusinessShell';
 import { ApplicationShell, type AreaNavGroup } from '@/layouts/ApplicationShell';
 import { accountPaths } from '../accountPaths';
 
@@ -13,13 +15,12 @@ const ACCOUNT_NAVIGATION: readonly AreaNavGroup[] = [
       { to: accountPaths.home, label: 'Hồ sơ', end: true },
       { to: accountPaths.security, label: 'Bảo mật' },
       { to: accountPaths.sessions, label: 'Phiên & thiết bị' },
-      { to: '/business-registration', label: 'Hồ sơ doanh nghiệp' },
     ],
   },
 ];
 
 /**
- * Ensures account self-service pages (`/account/*`) retain the sidebar shell
+ * Ensures account self-service pages (`/account/*`) retain the workspace shell
  * matching the signed-in account's workspace role (SUPER_ADMIN, ASSOCIATION_ADMIN, BUSINESS_OWNER).
  * Unresolved sessions use the dedicated Account application shell.
  */
@@ -38,5 +39,9 @@ export function AccountAreaLayout() {
     }
   }
 
+  if (accessContext.status === 'onboarding') {
+    if (accessContext.role === 'ASSOCIATION_ADMIN') return <AssociationOnboardingLayout />;
+    return <BusinessShell />;
+  }
   return <ApplicationShell areaLabel="Tài khoản" navigation={ACCOUNT_NAVIGATION} />;
 }

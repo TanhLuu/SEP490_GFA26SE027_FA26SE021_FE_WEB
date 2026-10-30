@@ -68,18 +68,6 @@ export const authApi = {
     });
   },
 
-  completeInitialPassword(
-    challengeToken: string,
-    newPassword: string,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    return apiRequest(iamPath('/api/auth/initial-password'), {
-      method: 'POST',
-      body: { challengeToken, newPassword },
-      signal,
-    });
-  },
-
   /** Login answers 200 with either a token pair or an MFA challenge (never both). */
   async login(body: LoginRequestDto, signal?: AbortSignal): Promise<LoginOutcome> {
     const response = await apiRequest<unknown>(iamPath('/api/auth/login'), {
@@ -92,10 +80,10 @@ export const authApi = {
         kind: 'challenge',
         challenge: {
           kind:
-            response.authenticationStatus === 'MFA_ENROLLMENT_REQUIRED'
-              ? 'enroll'
-              : response.authenticationStatus === 'PASSWORD_CHANGE_REQUIRED'
-                ? 'password-change'
+            response.authenticationStatus === 'PASSWORD_CHANGE_REQUIRED'
+              ? 'password-change'
+              : response.authenticationStatus === 'MFA_ENROLLMENT_REQUIRED'
+                ? 'enroll'
                 : 'verify',
           challengeToken: response.mfaChallengeToken,
           expiresAt: response.challengeExpiresAt,
@@ -105,6 +93,18 @@ export const authApi = {
     }
     if (isTokenPair(response)) return { kind: 'session', pair: response };
     throw new AppError({ category: 'unexpected' });
+  },
+
+  completeInitialPassword(
+    challengeToken: string,
+    newPassword: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    return apiRequest(iamPath('/api/auth/initial-password'), {
+      method: 'POST',
+      body: { challengeToken, newPassword },
+      signal,
+    });
   },
 
   verifyMfaCode(challengeToken: string, code: string, signal?: AbortSignal): Promise<TokenPairDto> {

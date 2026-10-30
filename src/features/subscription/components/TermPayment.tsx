@@ -1,9 +1,15 @@
+import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import { PayOsFacts } from '@/features/payment/components/PayOsFacts';
+import { apiRequest, platformTenantPath } from '@/core/api';
+import { Link } from 'react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeError } from '@/core/errors';
+import { paymentAttemptFinished } from '@/features/payment/model/paymentAttempt';
+import { usePlatformPaymentChannel } from '@/features/payment/model/usePlatformPaymentChannel';
+import { PlatformPaymentChannelInfo } from '@/features/payment/components/PlatformPaymentChannelInfo';
 import {
   billingApi,
   invoiceStatus,
-  isFailedIntent,
   isPayable,
   isSafePayUrl,
   isUnknownOutcome,
@@ -36,6 +42,7 @@ export function TermPayment({
   /** Called after Billing reports the invoice PAID so the subscription view reloads. */
   onSettled: () => void;
 }) {
+  const channel = usePlatformPaymentChannel();
   const scope: BillingScope = { iamScopeType: 'TENANT', iamScopeId: tenantId };
   const key = `term:${subscriptionId}`;
   const loader = useCallback(
@@ -81,13 +88,33 @@ export function TermPayment({
           intentId,
         );
         setStatus(value);
-        if (isFailedIntent(value.intent.status)) {
+        if (value.invoice.status === 'VOID') {
+          await apiRequest(
+            platformTenantPath(
+              `/api/tenants/${tenantId}/subscriptions/${subscriptionId}/reconcile`,
+            ),
+            {
+              method: 'POST',
+              authenticated: true,
+              replayOnUnauthorized: false,
+            },
+          );
+          reloadInvoices();
+          onSettled();
+        }
+        if (paymentAttemptFinished(value.intent, value.invoice.status)) {
           paymentAttempts.finish(key);
           setAttempt(null);
-          setNotice({
-            tone: 'warning',
-            text: `Giao dịch đã kết thúc (${paymentIntentStatus(value.intent.status).label.toLowerCase()}). Bạn có thể thanh toán lại.`,
-          });
+          setNotice(
+            value.invoice.status === 'PAID'
+              ? { tone: 'success', text: 'Hệ thống đã xác nhận thanh toán đủ.' }
+              : value.invoice.status === 'VOID'
+                ? { tone: 'info', text: 'Hóa đơn đã hủy, không cần thanh toán.' }
+                : {
+                    tone: 'warning',
+                    text: `Giao dịch đã kết thúc (${paymentIntentStatus(value.intent.status).label.toLowerCase()}). Bạn có thể thanh toán lại.`,
+                  },
+          );
         }
       } catch (error) {
         setNotice({
@@ -98,7 +125,7 @@ export function TermPayment({
         });
       }
     },
-    [reloadInvoices, key, tenantId],
+    [reloadInvoices, key, tenantId, subscriptionId, onSettled],
   );
 
   // Only an authoritative PAID answer ends the attempt; a provider redirect never does.
@@ -111,10 +138,11 @@ export function TermPayment({
     const timer = window.setTimeout(() => {
       polls.current += 1;
       if (polls.current >= POLL_LIMIT) setPollingDone(true);
-      void readStatus(false);
+      void readStatus(true);
     }, POLL_INTERVAL_MS);
     return () => window.clearTimeout(timer);
   }, [attempt, pollingDone, readStatus, status]);
+  usePaymentAutoRefresh(() => readStatus(true), { enabled: !!attempt, poll: pollingDone });
 
   useEffect(() => {
     if (paid) onSettled();
@@ -139,8 +167,12 @@ export function TermPayment({
     const result = await pay.run(invoice.invoiceId, current.clientRequestId);
     if (result.status === 'skipped') return;
     if (result.status === 'success') {
-      paymentAttempts.recordIntent(key, result.value.intent.paymentIntentId);
-      if (isFailedIntent(result.value.intent.status)) {
+      paymentAttempts.recordIntent(
+        key,
+        result.value.intent.paymentIntentId,
+        result.value.intent.clientRequestId,
+      );
+      if (paymentAttemptFinished(result.value.intent)) {
         paymentAttempts.finish(key);
         setAttempt(null);
         setNotice({
@@ -211,8 +243,6 @@ export function TermPayment({
   }
 
   const meta = invoiceStatus(status?.invoice.status ?? invoice.status);
-  const remaining =
-    status?.invoice.remainingAmount ?? Math.max(invoice.totalAmount - invoice.paidAmount, 0);
 
   return (
     <div className="flex flex-col gap-3">
@@ -220,9 +250,7 @@ export function TermPayment({
       {attempt && !paid ? (
         <Alert tone="info" title="Đang chờ xác nhận thanh toán">
           Kết quả chỉ được ghi nhận khi hệ thống thanh toán xác minh giao dịch.
-          {pollingDone
-            ? ' Chưa có kết quả; bạn có thể kiểm tra lại.'
-            : ' Trang đang tự động kiểm tra.'}
+          {' Trang tự động đồng bộ với PayOS khi đang mở.'}
         </Alert>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
@@ -232,14 +260,31 @@ export function TermPayment({
       <DetailList
         items={[
           { label: 'Tổng tiền', value: formatMoney(invoice.totalAmount) },
-          { label: 'Còn lại', value: formatMoney(remaining) },
           { label: 'Hạn thanh toán', value: formatDate(invoice.dueAt) },
         ]}
       />
+      {status ? <PayOsFacts intent={status.intent} /> : null}
+      <Link
+        className="text-primary underline"
+        to={`/association/billing/subscription-invoices/${invoice.invoiceId}`}
+      >
+        Giao dịch, biên nhận
+      </Link>
+      {isPayable(status?.invoice.status ?? invoice.status) ? (
+        <PlatformPaymentChannelInfo resource={channel} />
+      ) : null}
       <div className="flex flex-wrap gap-3">
         {isPayable(status?.invoice.status ?? invoice.status) ? (
-          <Button loading={pay.pending} onClick={() => void start()}>
-            {attempt ? 'Tiếp tục thanh toán' : 'Thanh toán qua MoMo'}
+          <Button
+            disabled={!attempt && (channel.status !== 'success' || !channel.data?.available)}
+            loading={pay.pending}
+            onClick={() => void start()}
+          >
+            {attempt
+              ? 'Tiếp tục thanh toán'
+              : channel.data?.available
+                ? `Thanh toán qua ${channel.data.displayName || channel.data.providerCode}`
+                : 'Thanh toán gói'}
           </Button>
         ) : null}
         {attempt ? (

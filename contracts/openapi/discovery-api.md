@@ -36,3 +36,11 @@ more using the server envelope. IDs for normal selection come from responses, ne
 Web: own registration list → detail; BO directory → options → application;
 AA lookup → invitation. Mobile: BO directory → options → application only;
 applicant Business Registration and AA administration are outside Mobile scope.
+## Seen recommendation scope
+
+`POST /b2b-networking/api/companies/{companyId}/b2b/needs/{businessNeedId}/recommendations/seen`
+requires `{tenantId, companyIds}`. Send only newly displayed partner IDs, at most the
+Backend top-K bound. Backend verifies the Company owner and readable Tenant scope,
+then intersects IDs with currently eligible stored suggestions. It returns 204,
+400 for an invalid list, and 403 for an unauthorized owner/Tenant. Partners not
+displayed remain unseen. Feedback identity remains per need/partner.

@@ -16,8 +16,7 @@ const COLS = [
     h: 'Tài khoản',
     links: [
       ['Đăng nhập', authPaths.login],
-      ['Đăng ký Hiệp hội', authPaths.register],
-      ['Đăng ký Doanh nghiệp', authPaths.register],
+      ['Đăng ký doanh nghiệp', authPaths.register],
     ],
   },
   {

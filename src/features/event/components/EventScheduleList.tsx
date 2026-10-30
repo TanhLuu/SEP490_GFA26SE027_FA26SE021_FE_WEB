@@ -1,7 +1,7 @@
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { EventScheduleDto } from '../model/contracts';
 
-const TIME = new Intl.DateTimeFormat('vi-VN', { timeStyle: 'short' });
+const TIME = new Intl.DateTimeFormat('vi-VN', { timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 
 /** Agenda ordered as the Backend returns it (sort order, then start time). */
 export function EventScheduleList({ schedule }: { schedule: readonly EventScheduleDto[] }) {

@@ -21,7 +21,6 @@ export const eventStatus = (value: string): StatusLabel =>
 export const EVENT_VISIBILITY_LABELS: Record<EventVisibility, string> = {
   MEMBERS_ONLY: 'Chỉ hội viên',
   PUBLIC: 'Công khai cho doanh nghiệp',
-  TARGETED: 'Nhóm mục tiêu',
 };
 
 const REGISTRATION_STATUS: Record<RegistrationStatus, StatusLabel> = {
@@ -46,21 +45,24 @@ export interface EventCommandSpec {
 
 /**
  * Commands the Backend state machine (`Event.Transition`) can accept from the current state, so
- * the UI never offers an obviously illegal transition. TARGETED events cannot be published/opened
- * (no audience model exists for events yet). The Backend still validates every command.
+ * the UI never offers an obviously illegal transition. The Backend still validates every command.
  */
 export function availableEventCommands(
-  event: Pick<EventDto, 'status' | 'visibility' | 'endsAt'>,
+  event: Pick<EventDto, 'status' | 'visibility' | 'endsAt'> &
+    Partial<Pick<EventDto, 'startsAt' | 'registrationClosesAt'>>,
   now: number,
 ): EventCommandSpec[] {
   const commands: EventCommandSpec[] = [];
-  const targeted = event.visibility === 'TARGETED';
   switch (event.status) {
     case 'DRAFT':
-      if (!targeted) commands.push({ command: 'publish', label: 'Công bố' });
+      commands.push({ command: 'publish', label: 'Công bố' });
       break;
     case 'PUBLISHED':
-      if (!targeted) commands.push({ command: 'open', label: 'Mở đăng ký' });
+      if (
+        (!event.startsAt || now < Date.parse(event.startsAt)) &&
+        (!event.registrationClosesAt || now < Date.parse(event.registrationClosesAt))
+      )
+        commands.push({ command: 'open', label: 'Mở đăng ký' });
       break;
     case 'OPEN':
       commands.push({ command: 'close', label: 'Đóng đăng ký' });
@@ -88,7 +90,6 @@ export function registrationWindowOpen(
 ): boolean {
   return (
     event.status === 'OPEN' &&
-    event.visibility !== 'TARGETED' &&
     now < Date.parse(event.startsAt) &&
     (!event.registrationOpensAt || now >= Date.parse(event.registrationOpensAt)) &&
     (!event.registrationClosesAt || now < Date.parse(event.registrationClosesAt))
@@ -97,11 +98,15 @@ export function registrationWindowOpen(
 
 /** Whether the participant may cancel (Backend `EnsureCanCancelRegistration` + registration state). */
 export function canCancelRegistration(
-  event: Pick<EventDto, 'status' | 'startsAt'>,
+  event: Pick<EventDto, 'status' | 'startsAt'> & Partial<Pick<EventDto, 'paymentRequired'>>,
   registration: { status: RegistrationStatus },
   now: number,
 ): boolean {
   if (!['CONFIRMED', 'PENDING_PAYMENT', 'WAITLISTED'].includes(registration.status)) return false;
-  if (event.status === 'COMPLETED') return false;
+  if (
+    event.status === 'COMPLETED' ||
+    (event.paymentRequired && registration.status === 'CONFIRMED')
+  )
+    return false;
   return event.status === 'CANCELLED' || now < Date.parse(event.startsAt);
 }

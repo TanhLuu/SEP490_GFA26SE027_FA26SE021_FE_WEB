@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 export const accessGovernanceRoutes: RouteObject[] = [
   {
     path: 'access/roles',
@@ -8,15 +8,15 @@ export const accessGovernanceRoutes: RouteObject[] = [
     path: 'access/roles/:roleId',
     lazy: async () => ({ Component: (await import('./pages/RolePages')).RoleDetailPage }),
   },
-  {
-    path: 'access/permissions',
-    lazy: async () => ({ Component: (await import('./pages/RolePages')).PermissionCatalogPage }),
-  },
 ];
+/** Association access area: roles plus the Staff page (accounts created with a temporary password). */
 export const associationAssignmentRoutes: RouteObject[] = [
-  ...accessGovernanceRoutes,
+  ...accessGovernanceRoutes.filter((route) => route.path !== 'access/roles'),
+  { path: 'access/roles', element: <Navigate to="/association/access/staff?tab=roles" replace /> },
   {
-    path: 'access/assignments',
-    lazy: async () => ({ Component: (await import('./pages/AssignmentPage')).AssignmentPage }),
+    path: 'access/staff',
+    lazy: async () => ({
+      Component: (await import('./pages/AssociationAccessPage')).AssociationAccessPage,
+    }),
   },
 ];

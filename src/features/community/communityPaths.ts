@@ -2,9 +2,7 @@ const e = encodeURIComponent;
 
 /** Association management routes (`/association/community/*`). */
 export const communityAdminPaths = {
-  home: '/association/community',
   content: '/association/community/content',
-  categories: '/association/community/content/categories',
   newArticle: '/association/community/content/new',
   article: (id: string) => `/association/community/content/${e(id)}`,
   editArticle: (id: string) => `/association/community/content/${e(id)}/edit`,
@@ -18,7 +16,6 @@ export const communityAdminPaths = {
   editVoting: (id: string) => `/association/community/voting/${e(id)}/edit`,
   events: '/association/community/events',
   newEvent: '/association/community/events/new',
-  planEvent: '/association/community/events/plan',
   event: (id: string) => `/association/community/events/${e(id)}`,
   editEvent: (id: string) => `/association/community/events/${e(id)}/edit`,
   attendees: (id: string) => `/association/community/events/${e(id)}/attendees`,

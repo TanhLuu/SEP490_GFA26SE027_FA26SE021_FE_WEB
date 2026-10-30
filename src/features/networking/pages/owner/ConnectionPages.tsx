@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { normalizeError } from '@/core/errors';
+import { HUBS, useHubEvent } from '@/core/realtime';
 import {
   LifecycleActions,
-  PagedList,
   ResourceView,
   When,
   type LifecycleAction,
@@ -17,142 +17,42 @@ import {
   buttonClassName,
   CheckboxField,
   DetailList,
-  PageHeader,
+  FormDialog,
+  Icon,
   Panel,
   SelectField,
   StatusBadge,
   TextAreaField,
   TextField,
-  Timeline,
 } from '@/shared/ui';
 import { b2bOwnerApi } from '../../api/b2bApi';
-import { CompanyName, ContractGap } from '../../components/NetworkingUi';
+import { CompanyName } from '../../components/NetworkingUi';
 import { describeB2B, useCompanyName, useOwnerScope } from '../../model/ownerScope';
 import {
-  CONNECTION_STATUSES,
-  OUTCOME_TYPES,
   type ConnectionCommand,
-  type ConnectionHistoryView,
+  type ConnectionDetailView,
+  type ConnectionParticipant,
   type ConnectionView,
   type ConversationView,
   type MeetingType,
-  type MessageView,
-  type OutcomeResponse,
-  type OutcomeType,
-  type OutcomeView,
 } from '../../model/contracts';
 import {
   b2bErrorMessage,
   CONNECTION_SOURCE_LABELS,
   connectionStatus,
-  counterpartAccounts,
   counterpartOf,
-  errorCode,
   isVersionConflict,
-  OUTCOME_RESPONSE_LABELS,
-  OUTCOME_TYPE_LABELS,
-  shortId,
 } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 
-/** `/business/networking/connections`. */
-export function ConnectionListPage() {
-  const { companyId, tenantId } = useOwnerScope();
-  const [query, setQuery] = useState({ status: '', page: 1 });
-  const loader = useCallback(
-    (signal: AbortSignal) =>
-      b2bOwnerApi.connections(
-        companyId,
-        { page: query.page, pageSize: 20, status: query.status },
-        signal,
-      ),
-    [companyId, query],
-  );
-  const connections = useAsyncResource(loader);
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Kết nối doanh nghiệp"
-        description="Lời mời kết nối gửi đi, nhận về và các doanh nghiệp đã kết nối."
-        breadcrumbs={[{ label: 'Giao thương', to: networkingPaths.home }, { label: 'Kết nối' }]}
-      />
-      <Panel flush>
-        <div className="max-w-xs p-5 pb-0">
-          <SelectField
-            label="Trạng thái"
-            value={query.status}
-            placeholder="Tất cả trạng thái"
-            options={CONNECTION_STATUSES.map((value) => ({
-              value,
-              label: connectionStatus(value).label,
-            }))}
-            onChange={(event) => setQuery({ status: event.target.value, page: 1 })}
-          />
-        </div>
-        <ResourceView resource={connections} describe={describeB2B}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={connections.status === 'loading'}
-              onPage={(page) => setQuery((current) => ({ ...current, page }))}
-              empty={{
-                icon: 'network',
-                title: 'Chưa có kết nối',
-                description:
-                  'Tìm doanh nghiệp trong danh bạ hoặc phản hồi nhu cầu để bắt đầu kết nối.',
-                action: (
-                  <Link className={buttonClassName('outline')} to={networkingPaths.directory}>
-                    Mở danh bạ
-                  </Link>
-                ),
-              }}
-            >
-              {(items) => (
-                <ul className="divide-y divide-border">
-                  {items.map((connection) => {
-                    const incoming =
-                      connection.requestedByCompanyId.toLowerCase() !== companyId.toLowerCase();
-                    return (
-                      <li
-                        key={connection.connectionId}
-                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-body-lg font-semibold text-fg">
-                            <CompanyName
-                              tenantId={tenantId}
-                              companyId={counterpartOf(connection, companyId)}
-                            />
-                          </p>
-                          <p className="text-caption text-fg-secondary">
-                            {incoming ? 'Lời mời nhận được' : 'Lời mời đã gửi'} ·{' '}
-                            <When value={connection.connectedAt ?? connection.requestedAt} />
-                          </p>
-                        </div>
-                        <StatusBadge {...connectionStatus(connection.status)} />
-                        <Link
-                          className={buttonClassName('outline')}
-                          to={networkingPaths.connection(connection.connectionId)}
-                        >
-                          {connection.status === 'PENDING' && incoming ? 'Phản hồi' : 'Mở'}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
-    </div>
-  );
-}
+import { ChatFilePicker, ChatMessageAttachments } from '../../components/ChatAttachments';
+import { ConversationSidebar } from './ConnectionsWorkspacePage';
+export { ConnectionListPage } from './ConnectionsWorkspacePage';
 
 function connectionActions(
   companyId: string,
   connection: ConnectionView,
-  reason: string,
+  tenantId: string,
 ): LifecycleAction[] {
   const incoming = connection.requestedByCompanyId.toLowerCase() !== companyId.toLowerCase();
   const run = (command: ConnectionCommand) => (signal: AbortSignal) =>
@@ -161,7 +61,6 @@ function connectionActions(
       connection.connectionId,
       command,
       connection.version,
-      reason.trim() || null,
       signal,
     );
   const actions: LifecycleAction[] = [];
@@ -181,6 +80,46 @@ function connectionActions(
         confirmLabel: 'Từ chối',
       },
       run: run('decline'),
+    });
+  }
+  if (connection.status === 'PENDING' && !incoming) {
+    actions.push({
+      key: 'withdraw',
+      label: 'Rút lời mời',
+      run: run('withdraw'),
+      confirm: {
+        title: 'Rút lời mời kết nối?',
+        description: 'Đối tác sẽ không thể chấp nhận lời mời này nữa.',
+        confirmLabel: 'Rút lời mời',
+      },
+    });
+  }
+  if (
+    connection.status === 'BLOCKED' &&
+    connection.blockedByCompanyId?.toLowerCase() === companyId.toLowerCase()
+  ) {
+    actions.push({ key: 'unblock', label: 'Bỏ chặn', run: run('unblock') });
+  }
+  if (['DECLINED', 'CLOSED', 'CANCELLED'].includes(connection.status)) {
+    actions.push({
+      key: 'request-again',
+      label: 'Gửi lại lời mời',
+      run: (signal) =>
+        b2bOwnerApi.requestConnection(
+          companyId,
+          {
+            targetCompanyId: counterpartOf(connection, companyId),
+            tenantId,
+            sourceType: 'DIRECT',
+          },
+          signal,
+        ),
+      confirm: {
+        title: 'Gửi lại lời mời kết nối?',
+        description:
+          'Đối tác cần chấp nhận lời mời mới để hai bên nhắn tiếp. Người vừa chủ động bỏ chặn được gửi ngay; các trường hợp khác áp dụng thời gian chờ.',
+        confirmLabel: 'Gửi lời mời',
+      },
     });
   }
   if (connection.status === 'CONNECTED') {
@@ -203,7 +142,8 @@ function connectionActions(
       variant: 'danger',
       confirm: {
         title: 'Chặn doanh nghiệp này?',
-        description: 'Kết nối bị chặn không thể mở lại theo quy định hiện tại.',
+        description:
+          'Hai bên không thể gửi tin nhắn. Cuộc trò chuyện vẫn được giữ. Khi bỏ chặn, kết nối sẽ kết thúc; muốn nhắn lại cần gửi và chấp nhận lời mời mới.',
         confirmLabel: 'Chặn',
         danger: true,
       },
@@ -213,193 +153,222 @@ function connectionActions(
   return actions;
 }
 
-type Tab = 'overview' | 'messages' | 'meetings' | 'outcomes';
-
-/** `/business/networking/connections/:connectionId`: participants only (Backend-enforced). */
+/** Private messaging workspace. The Backend remains the authority for participants and actions. */
 export function ConnectionDetailPage() {
   const { connectionId = '' } = useParams();
-  const { companyId, tenantId } = useOwnerScope();
-  const loader = useCallback(
-    async (signal: AbortSignal) => {
-      const [detail, history] = await Promise.all([
-        b2bOwnerApi.connection(companyId, connectionId, signal),
-        b2bOwnerApi.connectionHistory(companyId, connectionId, signal),
-      ]);
-      return { ...detail, history: history.items };
-    },
-    [companyId, connectionId],
+  // A route change must discard the previous partner's composer and modal state immediately.
+  return <ConnectionWorkspace key={connectionId} connectionId={connectionId} />;
+}
+
+function ConnectionWorkspace({ connectionId }: { connectionId: string }) {
+  const { companyId } = useOwnerScope();
+  const resource = useAsyncResource(
+    useCallback(
+      (signal: AbortSignal) => b2bOwnerApi.connection(companyId, connectionId, signal),
+      [companyId, connectionId],
+    ),
   );
-  const resource = useAsyncResource(loader);
-  const [tab, setTab] = useState<Tab>('overview');
-  const [reason, setReason] = useState('');
+  const [params] = useSearchParams();
+  const [section, setSection] = useState<'info' | 'meetings' | null>(() =>
+    params.get('tab') === 'meetings'
+      ? 'meetings'
+      : params.get('tab') === 'overview'
+        ? 'info'
+        : null,
+  );
+  const { reload } = resource;
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') reload();
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [reload]);
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <ResourceView
-        resource={resource}
-        describe={(error) =>
-          b2bErrorMessage(error, {
-            notFound:
-              'Không tìm thấy kết nối, hoặc doanh nghiệp của bạn không tham gia kết nối này.',
-          })
-        }
-      >
-        {(data) => {
-          const { connection } = data;
-          const counterpart = counterpartOf(connection, companyId);
-          const actions = connectionActions(companyId, connection, reason);
-          return (
-            <>
-              <ConnectionHeader connection={connection} counterpart={counterpart} />
-              <div role="tablist" aria-label="Kết nối" className="flex flex-wrap gap-2">
-                {(
-                  [
-                    ['overview', 'Tổng quan'],
-                    ['messages', 'Trao đổi riêng'],
-                    ['meetings', 'Lịch hẹn'],
-                    ['outcomes', 'Kết quả'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    role="tab"
-                    type="button"
-                    aria-selected={tab === key}
-                    className={buttonClassName(tab === key ? 'primary' : 'ghost')}
-                    onClick={() => setTab(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {tab === 'overview' ? (
-                <>
-                  <Panel title="Thông tin">
-                    <DetailList
-                      items={[
-                        {
-                          label: 'Người gửi lời mời',
-                          value: (
-                            <CompanyName
-                              tenantId={tenantId}
-                              companyId={connection.requestedByCompanyId}
-                              own={companyId}
-                            />
-                          ),
-                        },
-                        { label: 'Gửi lúc', value: <When value={connection.requestedAt} /> },
-                        { label: 'Kết nối lúc', value: <When value={connection.connectedAt} /> },
-                        { label: 'Kết thúc lúc', value: <When value={connection.closedAt} /> },
-                      ]}
-                    />
-                  </Panel>
-                  {actions.length > 0 ? (
-                    <Panel title="Thao tác">
-                      <div className="flex flex-col gap-3">
-                        <TextField
-                          label="Lý do (không bắt buộc)"
-                          value={reason}
-                          maxLength={4000}
-                          onChange={(event) => setReason(event.target.value)}
-                        />
-                        <LifecycleActions
-                          actions={actions}
-                          describe={(error) => {
-                            if (isVersionConflict(error)) resource.reload();
-                            return b2bErrorMessage(error);
-                          }}
-                          onDone={() => {
-                            setReason('');
-                            resource.reload();
-                          }}
-                        />
-                      </div>
-                    </Panel>
-                  ) : null}
-                  <Panel title="Bối cảnh kết nối">
-                    {data.contexts.items.length === 0 ? (
-                      <p className="text-body text-fg-secondary">Chưa có bối cảnh hiển thị.</p>
-                    ) : (
-                      <ul className="flex flex-col gap-2">
-                        {data.contexts.items.map((context) => (
-                          <li key={context.connectionContextId} className="text-body">
-                            <strong>
-                              {CONNECTION_SOURCE_LABELS[context.sourceType] ?? context.sourceType}
-                            </strong>{' '}
-                            · <When value={context.createdAt} />
-                            {context.sourceType === 'BUSINESS_NEED' && context.sourceRefId ? (
-                              <>
-                                {' '}
-                                ·{' '}
-                                <Link
-                                  className="text-primary underline"
-                                  to={networkingPaths.need(context.sourceRefId)}
-                                >
-                                  Xem nhu cầu
-                                </Link>
-                              </>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </Panel>
-                  <Panel title="Lịch sử trạng thái">
-                    <HistoryTimeline history={data.history} />
-                  </Panel>
-                </>
-              ) : null}
-              {tab === 'messages' ? <ConversationPanel connection={connection} /> : null}
-              {tab === 'meetings' ? (
-                <MeetingTab connection={connection} history={data.history} />
-              ) : null}
-              {tab === 'outcomes' ? <OutcomesPanel connection={connection} /> : null}
-            </>
-          );
-        }}
-      </ResourceView>
+    <div className="mx-auto w-full max-w-7xl">
+      <div className="grid min-h-[28rem] overflow-hidden rounded-2xl border border-border bg-surface shadow-card md:h-[calc(100dvh-20rem)] md:min-h-[24rem] md:grid-cols-[18rem_minmax(0,1fr)]">
+        <aside
+          aria-label="Danh sách cuộc trò chuyện"
+          className="hidden min-h-0 border-r border-border md:flex md:flex-col"
+        >
+          <ConversationSidebar selectedId={connectionId} />
+        </aside>
+        <ResourceView resource={resource} describe={describeB2B}>
+          {(data) => (
+            <section
+              aria-label="Cuộc trò chuyện"
+              className="flex h-[calc(100dvh-17rem)] min-h-[26rem] min-w-0 flex-col md:h-full md:min-h-0"
+            >
+              <ConnectionHeader
+                connection={data.connection}
+                onInfo={() => setSection('info')}
+                onMeeting={() => setSection('meetings')}
+              />
+              <ConversationPanel
+                key={data.connection.connectionId}
+                connection={data.connection}
+                onChanged={reload}
+              />
+              <FormDialog
+                open={section === 'info'}
+                title="Thông tin kết nối"
+                onClose={() => setSection(null)}
+              >
+                <ConnectionInfo data={data} onChanged={reload} />
+              </FormDialog>
+              <FormDialog
+                open={section === 'meetings'}
+                title="Đặt lịch hẹn"
+                onClose={() => setSection(null)}
+              >
+                {section === 'meetings' ? <MeetingTab connection={data.connection} /> : null}
+              </FormDialog>
+            </section>
+          )}
+        </ResourceView>
+      </div>
     </div>
   );
 }
 
 function ConnectionHeader({
   connection,
-  counterpart,
+  onInfo,
+  onMeeting,
 }: {
   connection: ConnectionView;
-  counterpart: string;
+  onInfo: () => void;
+  onMeeting: () => void;
 }) {
-  const { tenantId } = useOwnerScope();
-  const name = useCompanyName(tenantId, counterpart);
+  const { tenantId, companyId } = useOwnerScope();
+  const counterpart = counterpartOf(connection, companyId);
+  const name = useCompanyName(
+    tenantId,
+    counterpart,
+    undefined,
+    connection.companyAId === companyId ? connection.companyBName : connection.companyAName,
+  );
   return (
-    <PageHeader
-      title={name}
-      meta={<StatusBadge {...connectionStatus(connection.status)} />}
-      breadcrumbs={[
-        { label: 'Giao thương', to: networkingPaths.home },
-        { label: 'Kết nối', to: networkingPaths.connections },
-        { label: name },
-      ]}
-      actions={
-        <Link className={buttonClassName('outline')} to={networkingPaths.company(counterpart)}>
-          Hồ sơ đối tác
-        </Link>
-      }
-    />
+    <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
+      <Link
+        aria-label="Về danh sách kết nối"
+        to={networkingPaths.connections}
+        className="rounded-full p-2 hover:bg-surface-muted md:hidden"
+      >
+        <Icon name="arrowLeft" />
+      </Link>
+      <span
+        aria-hidden="true"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-lg font-semibold text-primary"
+      >
+        {name.slice(0, 1)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-body-lg font-semibold text-fg">{name}</h1>
+        <StatusBadge {...connectionStatus(connection.status)} />
+      </div>
+      <button
+        type="button"
+        aria-label="Đặt lịch hẹn"
+        title="Đặt lịch hẹn"
+        onClick={onMeeting}
+        className="rounded-full p-3 text-fg-secondary hover:bg-surface-muted hover:text-primary"
+      >
+        <Icon name="events" />
+      </button>
+      <button
+        type="button"
+        aria-label="Thông tin kết nối"
+        title="Thông tin kết nối và thao tác"
+        onClick={onInfo}
+        className="rounded-full p-3 text-fg-secondary hover:bg-surface-muted hover:text-primary"
+      >
+        <Icon name="menu" />
+      </button>
+    </header>
   );
 }
 
-function HistoryTimeline({ history }: { history: readonly ConnectionHistoryView[] }) {
-  if (history.length === 0) return <p className="text-body text-fg-secondary">Chưa có lịch sử.</p>;
+function ConnectionInfo({
+  data,
+  onChanged,
+}: {
+  data: ConnectionDetailView;
+  onChanged: () => void;
+}) {
+  const { companyId, tenantId } = useOwnerScope();
+  const { connection } = data;
+  const actions = connectionActions(companyId, connection, tenantId);
   return (
-    <Timeline
-      label="Lịch sử trạng thái kết nối"
-      entries={history.map((entry) => ({
-        id: entry.connectionHistoryId,
-        title: `${entry.fromStatus ? `${connectionStatus(entry.fromStatus).label} → ` : ''}${connectionStatus(entry.toStatus).label}`,
-        meta: <When value={entry.occurredAt} />,
-        description: entry.reason ?? undefined,
-      }))}
-    />
+    <div className="flex flex-col gap-5">
+      <Link
+        className={buttonClassName('outline')}
+        to={networkingPaths.company(counterpartOf(connection, companyId))}
+      >
+        Hồ sơ đối tác
+      </Link>
+      <DetailList
+        items={[
+          {
+            label: 'Người gửi lời mời',
+            value: (
+              <CompanyName
+                tenantId={tenantId}
+                companyId={connection.requestedByCompanyId}
+                own={companyId}
+                name={
+                  connection.requestedByCompanyId === connection.companyAId
+                    ? connection.companyAName
+                    : connection.companyBName
+                }
+              />
+            ),
+          },
+          { label: 'Gửi lúc', value: <When value={connection.requestedAt} /> },
+          { label: 'Lần đầu kết nối', value: <When value={connection.connectedAt} /> },
+          ...(connection.closedAt
+            ? [{ label: 'Kết thúc lúc', value: <When value={connection.closedAt} /> }]
+            : []),
+        ]}
+      />
+      {data.contexts.items.length ? (
+        <div>
+          <h3 className="mb-2 font-semibold">Bối cảnh kết nối</h3>
+          <ul className="space-y-2 text-body text-fg-secondary">
+            {data.contexts.items.map((context) => (
+              <li key={context.connectionContextId}>
+                {CONNECTION_SOURCE_LABELS[context.sourceType] ?? context.sourceType} ·{' '}
+                <When value={context.createdAt} />
+                {context.sourceType === 'BUSINESS_NEED' && context.sourceRefId ? (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <Link
+                      className="text-primary underline"
+                      to={networkingPaths.need(context.sourceRefId)}
+                    >
+                      Xem bài đăng
+                    </Link>
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <div className="border-t border-border pt-4">
+        <LifecycleActions
+          actions={actions}
+          onDone={onChanged}
+          describe={(error) => {
+            if (isVersionConflict(error)) onChanged();
+            return b2bErrorMessage(error);
+          }}
+        />
+      </div>
+      <p className="text-caption text-fg-muted">
+        Nội dung tin nhắn chỉ dành cho người đại diện của hai doanh nghiệp.
+      </p>
+    </div>
   );
 }
 
@@ -407,8 +376,17 @@ function HistoryTimeline({ history }: { history: readonly ConnectionHistoryView[
 
 const POLL_MS = 10_000;
 
-function ConversationPanel({ connection }: { connection: ConnectionView }) {
-  const { companyId } = useOwnerScope();
+function ConversationPanel({
+  connection,
+  onChanged,
+}: {
+  connection: ConnectionView;
+  onChanged: () => void;
+}) {
+  const { companyId, tenantId } = useOwnerScope();
+  const chatActions = connectionActions(companyId, connection, tenantId).filter((action) =>
+    ['unblock', 'request-again', 'accept', 'decline', 'withdraw'].includes(action.key),
+  );
   const loader = useCallback(
     (signal: AbortSignal): Promise<ConversationView | null> =>
       b2bOwnerApi
@@ -420,6 +398,14 @@ function ConversationPanel({ connection }: { connection: ConnectionView }) {
     [companyId, connection.connectionId],
   );
   const conversation = useAsyncResource(loader);
+  const { reload: reloadConversation } = conversation;
+  useEffect(() => {
+    if (conversation.data || connection.status !== 'CONNECTED') return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') reloadConversation();
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [conversation.data, connection.status, reloadConversation]);
   const [error, setError] = useState<string | null>(null);
   const open = useSubmitAction((signal) =>
     b2bOwnerApi.openConversation(companyId, connection.connectionId, signal),
@@ -431,36 +417,69 @@ function ConversationPanel({ connection }: { connection: ConnectionView }) {
     else if (outcome.status === 'error') setError(b2bErrorMessage(outcome.error));
   }
   return (
-    <Panel
-      title="Trao đổi riêng"
-      description="Chỉ người đại diện của hai doanh nghiệp trong kết nối xem được nội dung. Quản trị hiệp hội và nền tảng không xem được tin nhắn."
-    >
-      <ResourceView resource={conversation} describe={describeB2B}>
-        {(data) =>
-          data ? (
-            <MessageThread conversation={data} live={connection.status === 'CONNECTED'} />
-          ) : connection.status === 'CONNECTED' ? (
-            <div className="flex flex-col gap-3">
-              <p className="text-body text-fg-secondary">Hai doanh nghiệp chưa bắt đầu trao đổi.</p>
-              <div>
-                <Button loading={open.pending} onClick={() => void start()}>
-                  Bắt đầu trao đổi
-                </Button>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <ResourceView resource={conversation} describe={describeB2B}>
+          {(data) =>
+            data ? (
+              <MessageThread
+                conversation={data}
+                live={connection.status === 'CONNECTED'}
+                onUnavailable={onChanged}
+              />
+            ) : connection.status === 'CONNECTED' ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+                <span className="rounded-full bg-primary-subtle p-5 text-primary">
+                  <Icon name="mail" className="size-8" />
+                </span>
+                <p className="text-body-lg font-semibold">Bắt đầu cuộc trò chuyện</p>
+                <p className="text-body text-fg-secondary">
+                  Gửi lời chào để trao đổi trực tiếp với đối tác.
+                </p>
+                <div>
+                  <Button loading={open.pending} onClick={() => void start()}>
+                    Bắt đầu trao đổi
+                  </Button>
+                </div>
+                {error ? <Alert tone="danger">{error}</Alert> : null}
               </div>
-              {error ? <Alert tone="danger">{error}</Alert> : null}
-            </div>
-          ) : (
-            <p className="text-body text-fg-secondary">
-              Chỉ trao đổi được khi hai doanh nghiệp đang kết nối.
-            </p>
-          )
-        }
-      </ResourceView>
-    </Panel>
+            ) : (
+              <p className="flex flex-1 items-center justify-center p-6 text-body text-fg-secondary">
+                Chưa có tin nhắn để xem lại.
+              </p>
+            )
+          }
+        </ResourceView>
+      </div>
+      {connection.status !== 'CONNECTED' ? (
+        <div className="shrink-0 space-y-3 border-t border-border p-4">
+          <Alert tone="warning">
+            {connection.status === 'BLOCKED'
+              ? 'Bạn đã chặn doanh nghiệp này. Bỏ chặn sẽ kết thúc kết nối; tin nhắn cũ vẫn được giữ.'
+              : connection.status === 'CLOSED'
+                ? 'Kết nối đã kết thúc. Gửi lời mời mới và chờ đối tác chấp nhận để nhắn tiếp.'
+                : connection.status === 'PENDING'
+                  ? connection.requestedByCompanyId.toLowerCase() === companyId.toLowerCase()
+                    ? 'Đã gửi lời mời. Bạn có thể nhắn tiếp sau khi đối tác chấp nhận.'
+                    : 'Bạn nhận được lời mời kết nối. Chấp nhận để tiếp tục nhắn tin.'
+                  : 'Hiện không thể gửi tin nhắn cho doanh nghiệp này.'}
+          </Alert>
+          <LifecycleActions actions={chatActions} onDone={onChanged} describe={describeB2B} />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
-function MessageThread({ conversation, live }: { conversation: ConversationView; live: boolean }) {
+function MessageThread({
+  conversation,
+  live,
+  onUnavailable,
+}: {
+  conversation: ConversationView;
+  live: boolean;
+  onUnavailable: () => void;
+}) {
   const { companyId } = useOwnerScope();
   const [limit, setLimit] = useState(30);
   const loader = useCallback(
@@ -476,19 +495,67 @@ function MessageThread({ conversation, live }: { conversation: ConversationView;
   const page = useAsyncResource(loader);
   const { reload } = page;
   const acknowledged = useRef(new Set<string>());
+  const clearRequestId = useRef<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
+  const listRef = useRef<HTMLOListElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const nearBottom = useRef(true);
+  const previousLatest = useRef<string | null>(null);
+  const oldScroll = useRef<{ height: number; top: number } | null>(null);
+  const [hasNewMessages, setHasNewMessages] = useState(false);
+  function scrollToLatest() {
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+    nearBottom.current = true;
+    setHasNewMessages(false);
+  }
+  useEffect(() => {
+    const field = composerRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, 128)}px`;
+  }, [draft, live]);
   const [error, setError] = useState<string | null>(null);
-  const send = useSubmitAction((signal, content: string) =>
-    b2bOwnerApi.sendMessage(companyId, conversation.conversationId, content, signal),
+  const send = useSubmitAction((signal, content: string, selected: readonly File[]) =>
+    selected.length
+      ? b2bOwnerApi.sendMessageFiles(
+          companyId,
+          conversation.conversationId,
+          content,
+          selected,
+          signal,
+        )
+      : b2bOwnerApi.sendMessage(companyId, conversation.conversationId, content, signal),
   );
 
-  // The realtime hub is not routed through the Gateway, so the newest page is re-polled over HTTP.
+  // Realtime: the hub pushes "MessageSent" metadata for this conversation; the page is re-read over
+  // REST so authorization stays on the HTTP API. HTTP polling remains only while the hub is offline.
+  const conversationId = conversation.conversationId;
+  const realtime = useHubEvent(
+    HUBS.b2bMessages,
+    'MessageSent',
+    (payload) => {
+      const event = payload as { conversationId?: string } | null;
+      if (event?.conversationId?.toLowerCase() === conversationId.toLowerCase()) reload();
+    },
+    {
+      join: { method: 'Subscribe', args: [conversationId] },
+      leave: { method: 'Unsubscribe', args: [conversationId] },
+    },
+    `${conversationId}:${live}`,
+  );
   useEffect(() => {
+    // Recover messages sent during a disconnect or before the group subscription completed.
+    if (realtime) {
+      reload();
+      return;
+    }
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') reload();
     }, POLL_MS);
     return () => window.clearInterval(timer);
-  }, [reload]);
+  }, [reload, realtime]);
 
   const items = page.data?.items;
   useEffect(() => {
@@ -504,164 +571,287 @@ function MessageThread({ conversation, live }: { conversation: ConversationView;
     }
   }, [items, companyId, conversation.conversationId]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function sendDraft() {
     const content = draft.trim();
-    if (!content) return;
+    if ((!content && files.length === 0) || !live) return;
     setError(null);
-    const outcome = await send.run(content);
+    const selected = files;
+    const outcome = await send.run(content, selected);
     if (outcome.status === 'success') {
-      setDraft('');
+      setDraft((current) => (current === draft ? '' : current));
+      setFiles((current) => current.filter((file) => !selected.includes(file)));
+      nearBottom.current = true;
       reload();
     } else if (outcome.status === 'error') {
       setError(b2bErrorMessage(outcome.error));
+      onUnavailable();
     }
   }
 
+  const latestId = items?.[0]?.messageId;
+  useEffect(() => {
+    if (!items || !listRef.current) return;
+    const list = listRef.current;
+    if (oldScroll.current) {
+      list.scrollTop = oldScroll.current.top + list.scrollHeight - oldScroll.current.height;
+      oldScroll.current = null;
+    } else if (nearBottom.current) {
+      scrollToLatest();
+    } else if (latestId && previousLatest.current !== latestId) {
+      setHasNewMessages(true);
+    }
+    previousLatest.current = latestId ?? null;
+  }, [items, latestId]);
+
+  useEffect(() => {
+    const list = listRef.current;
+    const loaded = () => {
+      if (nearBottom.current) scrollToLatest();
+    };
+    list?.addEventListener('chat-image-loaded', loaded);
+    return () => list?.removeEventListener('chat-image-loaded', loaded);
+  }, []);
+
   const ordered = [...(items ?? [])].reverse();
   return (
-    <div className="flex flex-col gap-4">
-      {page.status === 'error' && !page.data ? (
-        <Alert tone="danger">{b2bErrorMessage(page.error)}</Alert>
-      ) : null}
-      {page.data && page.data.totalCount > page.data.items.length ? (
-        <div>
-          <Button
-            variant="ghost"
-            onClick={() => setLimit((value) => Math.min(value + 30, 100))}
-            disabled={limit >= 100}
-          >
-            Xem tin nhắn cũ hơn
-          </Button>
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {items?.length ? (
+        <div className="shrink-0 border-b border-border px-4 py-2">
+          <LifecycleActions
+            describe={describeB2B}
+            actions={[
+              {
+                key: 'clear-history',
+                label: 'Xóa lịch sử trò chuyện',
+                variant: 'outline',
+                confirm: {
+                  title: 'Xóa lịch sử trò chuyện ở phía bạn?',
+                  description:
+                    'Toàn bộ lịch sử hiện có sẽ không còn hiển thị với tài khoản của bạn. Đối tác vẫn giữ lịch sử. Kết nối được giữ nguyên và bạn vẫn nhận tin nhắn mới.',
+                  confirmLabel: 'Xóa lịch sử',
+                  danger: true,
+                },
+                run: (signal) => {
+                  clearRequestId.current ??= crypto.randomUUID();
+                  return b2bOwnerApi.clearConversationHistory(
+                    companyId,
+                    conversationId,
+                    clearRequestId.current,
+                    signal,
+                  );
+                },
+              },
+            ]}
+            onDone={() => {
+              clearRequestId.current = null;
+              acknowledged.current.clear();
+              setHasNewMessages(false);
+              nearBottom.current = true;
+              page.setData((current) => ({
+                items: [],
+                page: 1,
+                pageSize: current?.pageSize ?? limit,
+                totalCount: 0,
+              }));
+              reload();
+            }}
+          />
         </div>
       ) : null}
-      <ol aria-label="Tin nhắn" className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto">
-        {ordered.length === 0 && page.data ? (
-          <li className="text-body text-fg-secondary">Chưa có tin nhắn.</li>
-        ) : null}
-        {ordered.map((message) => {
-          const mine = message.senderCompanyId.toLowerCase() === companyId.toLowerCase();
-          return (
-            <li
-              key={message.messageId}
-              className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
+      {page.status === 'error' ? (
+        <div className="p-3">
+          <Alert tone="danger">{b2bErrorMessage(page.error)}</Alert>
+        </div>
+      ) : null}
+      <ol
+        ref={listRef}
+        aria-label="Tin nhắn"
+        tabIndex={0}
+        onScroll={() => {
+          const list = listRef.current;
+          if (!list) return;
+          nearBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+          if (nearBottom.current) setHasNewMessages(false);
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-surface-muted/50 px-4 py-4 sm:px-6"
+      >
+        {page.data && page.data.totalCount > page.data.items.length ? (
+          <li className="text-center">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                const list = listRef.current;
+                if (list) oldScroll.current = { height: list.scrollHeight, top: list.scrollTop };
+                setLimit((value) => Math.min(value + 30, 100));
+              }}
+              disabled={limit >= 100}
             >
-              <div
-                className={`max-w-[80%] rounded-md border px-3 py-2 ${mine ? 'border-primary bg-primary/5' : 'border-border bg-surface'}`}
-              >
-                {message.deletedAt ? (
-                  <p className="text-body italic text-fg-muted">Tin nhắn đã bị xóa.</p>
-                ) : (
-                  <p className="whitespace-pre-line break-words text-body text-fg">
+              Xem tin nhắn cũ hơn
+            </Button>
+          </li>
+        ) : null}
+        {ordered.length === 0 && page.data ? (
+          <li className="m-auto py-8 text-center text-body text-fg-secondary">Chưa có tin nhắn.</li>
+        ) : null}
+        {ordered.map((message, index) => {
+          const mine = message.senderCompanyId.toLowerCase() === companyId.toLowerCase();
+          const sent = new Date(message.sentAt);
+          const previous = ordered[index - 1];
+          const dayChanged =
+            !previous ||
+            new Date(previous.sentAt).toLocaleDateString('en-CA', {
+              timeZone: 'Asia/Ho_Chi_Minh',
+            }) !== sent.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+          return (
+            <li key={message.messageId}>
+              {dayChanged ? (
+                <p className="my-3 text-center text-caption text-fg-muted">
+                  {sent.toLocaleDateString('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </p>
+              ) : null}
+              <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 sm:max-w-[75%] ${mine ? 'rounded-br-sm bg-primary text-white' : 'rounded-bl-sm border border-border bg-surface text-fg'}`}
+                >
+                  <p className="whitespace-pre-wrap break-words text-body [overflow-wrap:anywhere]">
                     {message.content}
                   </p>
-                )}
-                {message.attachments.length > 0 ? (
-                  <p className="text-caption text-fg-muted">
-                    {message.attachments.length} tệp đính kèm (chưa hỗ trợ tải trên web)
+                  {message.attachments.length ? (
+                    <ChatMessageAttachments companyId={companyId} files={message.attachments} />
+                  ) : null}
+                  <p
+                    className={`mt-1 text-right text-[11px] ${mine ? 'text-white/80' : 'text-fg-muted'}`}
+                  >
+                    <time
+                      dateTime={message.sentAt}
+                      title={sent.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+                    >
+                      {sent.toLocaleTimeString('vi-VN', {
+                        timeZone: 'Asia/Ho_Chi_Minh',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </time>
+                    {mine && message.partnerReceipt?.readAt
+                      ? ' · Đối tác đã đọc'
+                      : mine && message.partnerReceipt?.deliveredAt
+                        ? ' · Đã giao'
+                        : ''}
                   </p>
-                ) : null}
-                <p className="mt-1 text-caption text-fg-muted">
-                  {mine ? 'Bạn' : 'Đối tác'} · <When value={message.sentAt} />
-                  {!mine && message.ownReceipt?.readAt ? ' · Đã đọc' : ''}
-                  {mine && message.partnerReceipt?.readAt
-                    ? ' · Đối tác đã đọc'
-                    : mine && message.partnerReceipt?.deliveredAt
-                      ? ' · Đã giao cho đối tác'
-                      : ''}
-                </p>
+                </div>
               </div>
             </li>
           );
         })}
       </ol>
+      {hasNewMessages ? (
+        <div className="absolute inset-x-0 bottom-32 flex justify-center">
+          <Button variant="outline" onClick={scrollToLatest}>
+            Tin nhắn mới ↓
+          </Button>
+        </div>
+      ) : null}
       {live ? (
-        <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-2">
-          <TextAreaField
-            label="Tin nhắn"
-            rows={3}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+        <form
+          noValidate
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            void sendDraft();
+          }}
+          className="shrink-0 border-t border-border bg-surface p-3 sm:px-5"
+        >
+          {error ? (
+            <div className="mb-2">
+              <Alert tone="danger">{error}</Alert>
+            </div>
+          ) : null}
+          <ChatFilePicker
+            files={files}
+            onChange={setFiles}
+            onError={setError}
+            disabled={send.pending}
           />
-          {error ? <Alert tone="danger">{error}</Alert> : null}
-          <div>
-            <Button type="submit" loading={send.pending} disabled={!draft.trim()}>
-              Gửi
+          <div className="mt-2 flex items-end gap-3">
+            <textarea
+              ref={composerRef}
+              aria-label="Tin nhắn"
+              aria-describedby="chat-send-hint"
+              rows={1}
+              placeholder="Nhập tin nhắn…"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === 'Enter' &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing &&
+                  event.keyCode !== 229
+                ) {
+                  event.preventDefault();
+                  if (!event.repeat) void sendDraft();
+                }
+              }}
+              className="min-h-11 max-h-32 flex-1 resize-none rounded-2xl border border-border bg-surface-muted px-4 py-2.5 text-body outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+            />
+            <Button
+              type="submit"
+              loading={send.pending}
+              disabled={!draft.trim() && files.length === 0}
+            >
+              <Icon name="arrowRight" className="size-4" /> Gửi
             </Button>
           </div>
+          <div className="mt-1.5 flex justify-between gap-2 text-[11px] text-fg-muted">
+            <span id="chat-send-hint">Enter để gửi · Shift+Enter để xuống dòng</span>
+            {!realtime ? <span role="status">Đang kết nối lại…</span> : null}
+          </div>
         </form>
-      ) : (
-        <p className="text-caption text-fg-secondary">
-          Kết nối đã kết thúc; cuộc trò chuyện chỉ còn xem lại.
-        </p>
-      )}
-      <p className="text-caption text-fg-muted">
-        Tin nhắn được cập nhật mỗi {POLL_MS / 1000} giây. Hệ thống chỉ cho biết trạng thái đã
-        nhận/đã đọc của chính bạn; trạng thái đọc của đối tác chưa được cung cấp. Đính kèm tệp chưa
-        khả dụng.
-      </p>
+      ) : null}
     </div>
   );
 }
 
 // ── Meeting proposal ─────────────────────────────────────────────────────────────────────
 
-/**
- * Counterparty representatives already disclosed to this participant (connection history and
- * their messages in the private conversation). There is no representative directory API.
- */
-function MeetingTab({
-  connection,
-  history,
-}: {
-  connection: ConnectionView;
-  history: readonly ConnectionHistoryView[];
-}) {
+/** The Backend discloses only verified representatives of this connected counterpart. */
+function MeetingTab({ connection }: { connection: ConnectionView }) {
   const { companyId } = useOwnerScope();
   const loader = useCallback(
-    async (signal: AbortSignal): Promise<MessageView[]> => {
-      if (connection.status !== 'CONNECTED') return [];
-      try {
-        const conversation = await b2bOwnerApi.conversation(
-          companyId,
-          connection.connectionId,
-          signal,
-        );
-        const page = await b2bOwnerApi.messages(
-          companyId,
-          conversation.conversationId,
-          { page: 1, pageSize: 100 },
-          signal,
-        );
-        return page.items;
-      } catch (error) {
-        if (normalizeError(error).status === 404) return [];
-        throw error;
-      }
-    },
+    (signal: AbortSignal) =>
+      connection.status === 'CONNECTED'
+        ? b2bOwnerApi.connectionParticipants(companyId, connection.connectionId, signal)
+        : Promise.resolve<ConnectionParticipant[]>([]),
     [companyId, connection.connectionId, connection.status],
   );
-  const messages = useAsyncResource(loader);
+  const people = useAsyncResource(loader);
   return (
-    <ResourceView resource={messages} describe={describeB2B}>
-      {(items) => <CreateMeetingPanel connection={connection} history={history} messages={items} />}
+    <ResourceView resource={people} describe={describeB2B}>
+      {(candidates) => (
+        <CreateMeetingPanel
+          key={connection.version}
+          connection={connection}
+          candidates={candidates}
+        />
+      )}
     </ResourceView>
   );
 }
 
 function CreateMeetingPanel({
   connection,
-  history,
-  messages,
+  candidates,
 }: {
   connection: ConnectionView;
-  history: readonly ConnectionHistoryView[];
-  messages: readonly MessageView[];
+  candidates: readonly ConnectionParticipant[];
 }) {
   const { companyId } = useOwnerScope();
   const navigate = useNavigate();
   const counterpart = counterpartOf(connection, companyId);
-  const candidates = counterpartAccounts(connection, companyId, history, messages);
   const [draft, setDraft] = useState({
     title: '',
     description: '',
@@ -671,13 +861,15 @@ function CreateMeetingPanel({
     startsAt: '',
     endsAt: '',
   });
-  const [invited, setInvited] = useState<string[]>(candidates);
+  const [invited, setInvited] = useState<string[]>(candidates.map((item) => item.accountId));
   const [error, setError] = useState<string | null>(null);
+  const { tenantId, tenantName } = useOwnerScope();
   const create = useSubmitAction((signal) =>
     b2bOwnerApi.createMeeting(
       companyId,
       connection.connectionId,
       {
+        tenantId,
         title: draft.title.trim(),
         description: draft.description.trim() || null,
         meetingType: draft.meetingType,
@@ -736,6 +928,7 @@ function CreateMeetingPanel({
           value={draft.title}
           onChange={(event) => setDraft({ ...draft, title: event.target.value })}
         />
+        <p className="text-caption text-fg-muted">Hạn mức lịch hẹn được tính trong {tenantName}.</p>
         <TextAreaField
           label="Nội dung (không bắt buộc)"
           rows={3}
@@ -785,17 +978,15 @@ function CreateMeetingPanel({
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-body font-semibold text-fg">Mời đại diện đối tác</legend>
           {candidates.length === 0 ? (
-            <ContractGap title="Chưa xác định được người đại diện của đối tác">
-              Hệ thống chưa cung cấp danh bạ người đại diện doanh nghiệp. Người đại diện đối tác chỉ
-              được biết khi họ đã phản hồi kết nối hoặc đã nhắn tin trong cuộc trò chuyện riêng —
-              hãy trao đổi trước rồi quay lại đặt lịch.
-            </ContractGap>
+            <Alert tone="info" title="Chưa xác định được người đại diện của đối tác">
+              Chưa có người đại diện đủ điều kiện của đối tác. Hãy thử tải lại sau.
+            </Alert>
           ) : (
-            candidates.map((accountId) => (
+            candidates.map(({ accountId, displayName }) => (
               <CheckboxField
                 key={accountId}
-                label={`Đại diện ${shortId(accountId)}`}
-                description="Người đại diện đã phản hồi kết nối hoặc nhắn tin với doanh nghiệp của bạn."
+                label={displayName}
+                description="Người đại diện đã được hệ thống xác thực của đối tác."
                 checked={invited.includes(accountId)}
                 onChange={(checked) =>
                   setInvited((current) =>
@@ -816,207 +1007,5 @@ function CreateMeetingPanel({
         </div>
       </form>
     </Panel>
-  );
-}
-
-// ── Outcomes ─────────────────────────────────────────────────────────────────────────────
-
-function OutcomesPanel({ connection }: { connection: ConnectionView }) {
-  const { companyId } = useOwnerScope();
-  const loader = useCallback(
-    (signal: AbortSignal) => b2bOwnerApi.outcomes(companyId, connection.connectionId, signal),
-    [companyId, connection.connectionId],
-  );
-  const outcomes = useAsyncResource(loader);
-  return (
-    <>
-      <Panel
-        title="Kết quả kết nối"
-        description="Mỗi bên ghi nhận kết quả; bên còn lại xác nhận, ghi nhận hoặc không đồng ý."
-      >
-        <ResourceView resource={outcomes} describe={describeB2B}>
-          {(data) =>
-            data.items.length === 0 ? (
-              <p className="text-body text-fg-secondary">Chưa có kết quả nào được ghi nhận.</p>
-            ) : (
-              <ul className="flex flex-col gap-4">
-                {data.items.map((outcome) => (
-                  <OutcomeItem
-                    key={outcome.connectionOutcomeId}
-                    outcome={outcome}
-                    onChanged={outcomes.reload}
-                  />
-                ))}
-              </ul>
-            )
-          }
-        </ResourceView>
-      </Panel>
-      {connection.status === 'CONNECTED' || connection.status === 'CLOSED' ? (
-        <Panel title="Ghi nhận kết quả">
-          <ReportOutcome connectionId={connection.connectionId} onReported={outcomes.reload} />
-        </Panel>
-      ) : null}
-    </>
-  );
-}
-
-function OutcomeItem({ outcome, onChanged }: { outcome: OutcomeView; onChanged: () => void }) {
-  const { companyId } = useOwnerScope();
-  const mine = outcome.reportedByCompanyId.toLowerCase() === companyId.toLowerCase();
-  const answered = outcome.confirmations.some(
-    (item) => item.companyId.toLowerCase() === companyId.toLowerCase(),
-  );
-  return (
-    <li className="flex flex-col gap-2 rounded-md border border-border p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-body font-semibold text-fg">
-          {OUTCOME_TYPE_LABELS[outcome.outcomeType] ?? outcome.outcomeType}
-          <span className="font-normal text-fg-secondary">
-            {' '}
-            · {mine ? 'Bạn ghi nhận' : 'Đối tác ghi nhận'}
-          </span>
-        </p>
-        <StatusBadge
-          label={
-            outcome.isBilaterallyConfirmed
-              ? 'Hai bên đã xác nhận'
-              : outcome.counterpartyConfirmationStatus
-                ? (OUTCOME_RESPONSE_LABELS[outcome.counterpartyConfirmationStatus] ??
-                  outcome.counterpartyConfirmationStatus)
-                : 'Chờ phản hồi'
-          }
-          tone={
-            outcome.isBilaterallyConfirmed
-              ? 'success'
-              : outcome.counterpartyConfirmationStatus === 'DISPUTED'
-                ? 'danger'
-                : 'info'
-          }
-        />
-      </div>
-      {outcome.summary ? (
-        <p className="whitespace-pre-line text-body text-fg-secondary">{outcome.summary}</p>
-      ) : null}
-      <p className="text-caption text-fg-muted">
-        <When value={outcome.reportedAt} />
-      </p>
-      {outcome.confirmations.map((item) => (
-        <p key={item.outcomeConfirmationId} className="text-caption text-fg-secondary">
-          {item.companyId.toLowerCase() === companyId.toLowerCase() ? 'Bạn' : 'Đối tác'}:{' '}
-          {OUTCOME_RESPONSE_LABELS[item.status] ?? item.status}
-          {item.comment ? ` — ${item.comment}` : ''}
-        </p>
-      ))}
-      {!mine && !answered ? <RespondOutcome outcome={outcome} onDone={onChanged} /> : null}
-    </li>
-  );
-}
-
-function RespondOutcome({ outcome, onDone }: { outcome: OutcomeView; onDone: () => void }) {
-  const { companyId } = useOwnerScope();
-  const [status, setStatus] = useState<OutcomeResponse>('CONFIRMED');
-  const [comment, setComment] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const respond = useSubmitAction((signal) =>
-    b2bOwnerApi.respondOutcome(
-      companyId,
-      outcome.connectionOutcomeId,
-      { status, comment: comment.trim() || null },
-      signal,
-    ),
-  );
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    if (status === 'DISPUTED' && !comment.trim()) return setError('Nhập lý do không đồng ý.');
-    const result = await respond.run();
-    if (result.status === 'success') onDone();
-    else if (result.status === 'error') setError(b2bErrorMessage(result.error));
-  }
-  return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-2">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <SelectField
-          label="Phản hồi"
-          value={status}
-          options={(['CONFIRMED', 'ACKNOWLEDGED', 'DISPUTED'] as const).map((value) => ({
-            value,
-            label: OUTCOME_RESPONSE_LABELS[value],
-          }))}
-          onChange={(event) => setStatus(event.target.value as OutcomeResponse)}
-        />
-        <TextField
-          label={status === 'DISPUTED' ? 'Lý do (bắt buộc)' : 'Ghi chú (không bắt buộc)'}
-          value={comment}
-          onChange={(event) => setComment(event.target.value)}
-        />
-      </div>
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-      <div>
-        <Button type="submit" variant="outline" loading={respond.pending}>
-          Gửi phản hồi
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function ReportOutcome({
-  connectionId,
-  onReported,
-}: {
-  connectionId: string;
-  onReported: () => void;
-}) {
-  const { companyId } = useOwnerScope();
-  const [outcomeType, setOutcomeType] = useState<OutcomeType>('FOLLOW_UP');
-  const [summary, setSummary] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const report = useSubmitAction((signal) =>
-    b2bOwnerApi.reportOutcome(
-      companyId,
-      connectionId,
-      { outcomeType, summary: summary.trim() || null },
-      signal,
-    ),
-  );
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    const result = await report.run();
-    if (result.status === 'success') {
-      setSummary('');
-      onReported();
-    } else if (result.status === 'error') {
-      setError(
-        errorCode(result.error) === 'OUTCOME_TEXT_TOO_LONG'
-          ? 'Tóm tắt tối đa 10.000 ký tự.'
-          : b2bErrorMessage(result.error),
-      );
-    }
-  }
-  return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
-      <SelectField
-        label="Kết quả"
-        value={outcomeType}
-        options={OUTCOME_TYPES.map((value) => ({ value, label: OUTCOME_TYPE_LABELS[value] }))}
-        onChange={(event) => setOutcomeType(event.target.value as OutcomeType)}
-      />
-      <TextAreaField
-        label="Tóm tắt (không bắt buộc)"
-        rows={3}
-        maxLength={10000}
-        value={summary}
-        onChange={(event) => setSummary(event.target.value)}
-      />
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-      <div>
-        <Button type="submit" loading={report.pending}>
-          Ghi nhận kết quả
-        </Button>
-      </div>
-    </form>
   );
 }

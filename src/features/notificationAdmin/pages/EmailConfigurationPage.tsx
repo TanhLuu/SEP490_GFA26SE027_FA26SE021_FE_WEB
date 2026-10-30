@@ -1,6 +1,8 @@
+import { withFormSections } from '@/shared/ui/formSections';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { apiRequest } from '@/core/api';
-import { Alert } from '@/shared/ui';
+import { Alert, PageHeader } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
   DataForm,
@@ -16,7 +18,9 @@ import {
   type ConfigurationState,
   type ValidationResult,
 } from '../model/notificationContracts';
+
 const base = `${NOTIFICATION_ADMIN}/email-configuration`;
+
 export function EmailConfigurationPage() {
   const resource = useManagedResource((signal) =>
     apiRequest<ConfigurationState>(base, { authenticated: true, signal }),
@@ -24,41 +28,134 @@ export function EmailConfigurationPage() {
   const [validation, setValidation] = useState<ValidationResult>();
   const [formDirty, setFormDirty] = useState(false);
   const c = resource.data?.configuration;
+
   return (
-    <div className="space-y-5">
-      <h1 className="text-h1 font-bold">Cấu hình email</h1>
-      <ResourceStatus {...resource} errorMessage={notificationError} />
-      <Alert>
-        Cấu hình ACTIVE không chứng minh thư đã đến hộp thư. Kiểm tra kết nối chỉ xác minh SMTP,
-        không gửi email tùy ý.
-      </Alert>
-      {resource.data ? (
+    <ManagementWorkspace
+      className="sa-email-configuration"
+      category="Kênh gửi email"
+      icon="mail"
+      header={
         <>
-          <Panel title={c ? 'Đã cấu hình' : 'Chưa cấu hình email'}>
-            {c ? (
+          <PageHeader
+            title="Cấu hình hệ thống Email (SMTP)"
+            description="Thiết lập máy chủ gửi email hệ thống cho toàn bộ nền tảng BizConnect, bao gồm email kích hoạt tài khoản, mã xác thực và thông báo."
+          />
+        </>
+      }
+      feedback={
+        <>
+          <ResourceStatus {...resource} errorMessage={notificationError} />
+        </>
+      }
+      summary={
+        <>
+          {c && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Trạng thái cấu hình
+                </p>
+                <p
+                  className={`mt-2 text-xl font-bold ${c.status === 'ACTIVE' ? 'text-emerald-600' : 'text-amber-600'}`}
+                >
+                  {c.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm dừng'}
+                </p>
+                <span className="text-xs text-fg-muted">
+                  {c.isDefault ? 'Cấu hình mặc định' : 'Cấu hình phụ'}
+                </span>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Máy chủ SMTP
+                </p>
+                <p className="mt-2 text-sm font-semibold text-fg truncate">
+                  {c.smtpHost}:{c.smtpPort}
+                </p>
+                <span className="text-xs text-fg-muted">{c.securityMode}</span>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Email gửi
+                </p>
+                <p className="mt-2 text-sm font-semibold text-fg truncate">{c.fromEmail}</p>
+                <span className="text-xs text-fg-muted">{c.fromDisplayName || 'BizConnect'}</span>
+              </div>
+              <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
+                  Mật khẩu SMTP
+                </p>
+                <p
+                  className={`mt-2 text-sm font-semibold ${c.credentialConfigured ? 'text-emerald-600' : 'text-amber-600'}`}
+                >
+                  {c.credentialConfigured ? '✓ Đã lưu bảo mật' : 'Chưa có mật khẩu'}
+                </p>
+                <span className="text-xs text-fg-muted">Thông tin xác thực đã lưu</span>
+              </div>
+            </div>
+          )}
+        </>
+      }
+      aside={
+        <>
+          <Alert>
+            Kích hoạt cho phép hệ thống sử dụng cấu hình này; không xác nhận kết nối SMTP hay email
+            đã đến người nhận. Kiểm tra kết nối chỉ kiểm tra cấu hình đã lưu và kết nối SMTP, không
+            gửi email.
+          </Alert>
+          {validation ? (
+            <Panel title="Kết quả kiểm tra SMTP">
               <Facts
                 values={{
-                  Host: c.smtpHost,
-                  Port: c.smtpPort,
-                  'Bảo mật': c.securityMode,
-                  'Xác thực': c.authType,
-                  Username: c.username,
-                  'Đã lưu mật khẩu': c.credentialConfigured,
-                  'Email gửi': c.fromEmail,
-                  'Tên gửi': c.fromDisplayName,
-                  'Reply-to': c.replyToEmail,
-                  'Trạng thái': c.status,
-                  'Mặc định': c.isDefault,
-                  Version: c.version,
-                  'Cập nhật': c.updatedAt,
+                  'Cấu hình hợp lệ': validation.configurationValid,
+                  'Kết nối đã xác minh': validation.connectionVerified,
+                  'Trạng thái': validation.status,
+                  'Mã kết quả': validation.errors,
                 }}
               />
-            ) : (
-              <p>Nhập cấu hình SMTP trước khi kích hoạt.</p>
-            )}
+              <Alert>Kết quả này không xác nhận email đã đến hộp thư người nhận.</Alert>
+            </Panel>
+          ) : null}
+        </>
+      }
+    >
+      {resource.data ? (
+        <>
+          <Panel title="Thiết lập máy chủ gửi email">
+            <details className="management-saved-details">
+              <summary>Thông tin cấu hình đã lưu</summary>
+              <div className="mt-3">
+                {c ? (
+                  <Facts
+                    values={{
+                      Host: c.smtpHost,
+                      Port: c.smtpPort,
+                      'Bảo mật': c.securityMode,
+                      'Xác thực': c.authType,
+                      Username: c.username,
+                      'Đã lưu mật khẩu': c.credentialConfigured ? 'Đã lưu' : 'Chưa lưu',
+                      'Email gửi': c.fromEmail,
+                      'Tên gửi': c.fromDisplayName,
+                      'Reply-to': c.replyToEmail || 'Không có',
+                      'Trạng thái': c.status,
+                      'Mặc định': c.isDefault ? 'Có' : 'Không',
+                      Version: c.version,
+                      'Cập nhật': c.updatedAt,
+                    }}
+                  />
+                ) : (
+                  <p className="text-sm text-fg-secondary">
+                    Nhập cấu hình SMTP trước khi kích hoạt.
+                  </p>
+                )}
+              </div>
+            </details>
             <DataForm
               key={c ? `global-smtp-${c.version}` : 'global-smtp-new'}
-              fields={smtpFields}
+              fields={withFormSections(smtpFields, {
+                smtpHost: 'Máy chủ SMTP',
+                authType: 'Thông tin xác thực',
+                fromEmail: 'Danh tính người gửi',
+              })}
               preservePasswordsOnFailure
               onDirtyChange={setFormDirty}
               initial={
@@ -171,19 +268,6 @@ export function EmailConfigurationPage() {
           ) : null}
         </>
       ) : null}
-      {validation ? (
-        <Panel title="Kết quả kiểm tra SMTP">
-          <Facts
-            values={{
-              'Cấu hình hợp lệ': validation.configurationValid,
-              'Kết nối đã xác minh': validation.connectionVerified,
-              'Trạng thái': validation.status,
-              'Mã kết quả': validation.errors,
-            }}
-          />
-          <Alert>Không có bằng chứng mailbox delivery trong kết quả này.</Alert>
-        </Panel>
-      ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }

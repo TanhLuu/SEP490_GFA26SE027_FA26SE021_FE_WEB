@@ -1,6 +1,6 @@
 # Business onboarding and membership contracts
 
-SYSTEM roles stay SUPER_ADMIN (PLATFORM), ASSOCIATION_ADMIN (TENANT), BUSINESS_OWNER (COMPANY). IAM lists all three at PLATFORM for Super Admin and forbids all SYSTEM definition mutations. Association CUSTOM management stays TENANT/UNIT.
+SYSTEM roles stay SUPER_ADMIN (PLATFORM), ASSOCIATION_ADMIN (TENANT), BUSINESS_OWNER (COMPANY). IAM lists all three at PLATFORM for Super Admin and forbids all SYSTEM definition mutations. Association CUSTOM management stays TENANT.
 
 ## Business registration review and resubmission
 
@@ -8,11 +8,11 @@ Public IAM registration creates only an account pending email verification; it d
 
 Existing POST `/api/business-registrations/{id}/resubmit` accepts `{version}` from both NEED_MORE_INFO and REJECTED. The same owned registration/Company is reused. PUT edits and document uploads are available in DRAFT, NEED_MORE_INFO and REJECTED. Resubmission requires a meaningful Company field edit or an uploaded document after the latest return decision; unchanged submissions return 400 `REGISTRATION_SUPPLEMENT_REQUIRED`. Saving identical Company fields does not qualify. Required binary evidence still applies.
 
-SA request-more-info/reject still require `{version,reason}`. Reasons remain in history; rejection also sets decisionReason. Resubmission clears the current decision/reviewer fields, preserving history and the initial submittedAt. Company remains PENDING_VERIFICATION until SA approval, then ACTIVE; IAM asynchronously grants BUSINESS_OWNER. An approved Company can hold independent memberships in multiple tenants. No new API, DTO fields or database migration.
+SA request-more-info requires `{version,reason}`. Start-review and approve accept only `{version}`. Supplement reasons remain in history and decisionReason; old REJECTED records remain readable and resubmittable. Resubmission clears the current decision/reviewer fields, preserving history and the initial submittedAt. Company remains PENDING_VERIFICATION until SA approval, then ACTIVE; IAM asynchronously grants BUSINESS_OWNER. An approved Company can hold independent memberships in multiple tenants. No new API, DTO fields or database migration.
 
 ## Binary evidence
 
-Business registration requires documentType `BUSINESS_REGISTRATION_CERTIFICATE` at submit and approve. Both transitions re-read stored binary and verify checksum. Membership submit/approve revalidate snapshot INFORMATION and DOCUMENT requirements and stored binaries.
+Business registration requires documentType `BUSINESS_REGISTRATION_CERTIFICATE` at submit and approve. Both transitions re-read stored binary and verify checksum. Membership joining now reuses the SA-approved business dossier; it does not revalidate a second set of Tenant document requirements. See membership-packages.md.
 
 Public routes below require an IAM end-user bearer. Gateway prefix `/company-membership`; no private email/lookup route is exposed by Gateway.
 
@@ -21,12 +21,10 @@ Public routes below require an IAM end-user bearer. Gateway prefix `/company-mem
 | POST | /api/business-registrations/{id}/documents/upload | Verified applicant owning editable registration |
 | GET | /api/business-registrations/{id}/documents/{documentId}/download | Owning applicant |
 | GET | /api/admin/business-registrations/{id}/documents/{documentId}/download | SUPER_ADMIN |
-| POST | /api/membership-applications/{id}/documents/upload | BUSINESS_OWNER at exact Company, editable application |
-| PUT | /api/membership-applications/{id}/documents/{documentId}/upload | Same owner; scoped existing document |
-| GET | /api/membership-applications/{id}/documents/{documentId}/download | Exact Company owner |
-| GET | /api/association/tenants/{tenantId}/membership-applications/{id}/documents/{documentId}/download | ASSOCIATION_ADMIN at exact Tenant |
+| GET | /api/membership-applications/{id}/approved-business-documents/{documentId}/download | Exact Company owner |
+| GET | /api/association/tenants/{tenantId}/membership-applications/{id}/approved-business-documents/{documentId}/view | ASSOCIATION_ADMIN at exact Tenant |
 
-Uploads are multipart: `version` integer, `documentType` (1..80), optional `applicationRequirementId` UUID for membership, `file`. Server derives fileName/contentType/objectKey/SHA256. PDF/PNG/JPEG only, nonempty and <=10 MB, MIME/magic checked. Download is attachment with no-store/nosniff/CSP sandbox. Metadata JSON routes also require actual scoped storage evidence; arbitrary object paths do not work. No unauthenticated static document URLs.
+Uploads are multipart: `version` integer, `documentType` (1..80), `file`. Server derives fileName/contentType/objectKey/SHA256. PDF/PNG/JPEG only, nonempty and <=10 MB, MIME/magic checked. Download is attachment with no-store/nosniff/CSP sandbox. Metadata JSON routes also require actual scoped storage evidence; arbitrary object paths do not work. No unauthenticated static document URLs.
 
 IDocumentStorage is replaceable. Default DevelopmentDocumentStorage is Development-only, configured by `DocumentStorage:RootPath`, default `.local/documents`. Persist this directory externally for local durable files. Production fails closed until an external provider replaces the port. Files are not PostgreSQL blobs; unsafe/reparse paths are rejected. Existing metadata-only evidence must be uploaded again.
 
@@ -40,12 +38,12 @@ Create invitation adds optional UUID `clientRequestId`. Same actor+tenant+reques
 
 Configure Company `NotificationMembership:BaseUrl` (HTTPS root), `AllowedAuthority`, dedicated `KeyId`/`Credential` (external >=32 chars), `WebOrigin`, and `WorkerEnabled=true` for background retry. No redirects. Recipient comes from live IAM Company-owner lookup. Correlation is invitation UUID; recipient requestId is stable per invitation/account. Worker leases existing outbox, calls network outside DB transaction, compare-and-set completion, retries unavailable handoff with backoff. Each recipient's durable Notification attempt is idempotent; FAILED/uncertain SMTP attempt is not blindly resent under a fresh ID.
 
-Notification private POST `/api/internal/company/membership-invitation-email` accepts existing transient delivery DTO with templateCode `MEMBERSHIP_INVITATION`, locale vi-VN, recipientAccountId/email/displayName, correlationId, variables displayName/companyName/actionUrl. Requires separate `X-Company-Delivery-KeyId`/`X-Company-Delivery-Credential`, configured externally as `CompanyInternalEmail:Credentials:{keyId}`. Existing IAM-only endpoint remains restricted to its original three template codes and credentials. Activate seeded MEMBERSHIP_INVITATION_EMAIL version and existing SMTP configuration via existing administration. Seed remains non-overwriting/idempotent. Neither client calls private Notification API.
+Notification private POST `/api/internal/company/membership-invitation-email` accepts existing transient delivery DTO with templateCode `MEMBERSHIP_INVITATION`, locale vi-VN, recipientAccountId/email/displayName, correlationId, variables displayName/companyName/actionUrl. Requires separate `X-Company-Delivery-KeyId`/`X-Company-Delivery-Credential`, configured externally as `CompanyInternalEmail:Credentials:{keyId}`. Existing IAM-only endpoint remains restricted to its supported account-action and account-welcome template codes and credentials. Activate seeded MEMBERSHIP_INVITATION_EMAIL version and existing SMTP configuration via existing administration. Seed remains non-overwriting/idempotent. Neither client calls private Notification API.
 
 ## Payment activation
 
-Approval requires effective Billing fee rule and future UTC due time; missing rule409 MEMBERSHIP_FEE_CONFIGURATION_REQUIRED leaves application SUBMITTED with no Membership. Success creates PENDING_FEE only. Trusted billing.invoice.status_changed.v1 PAID must match invoice, MEMBERSHIP_FEE source/application, Tenant, Company payer and Tenant payee. Event older than membership creation or >30 seconds future rejected. Before pending activation, existing source lookup must confirm current PAID and matching identities, preventing a delayed PAID after reversal from activating. Inbox replay preserves original activation. No payment provider or refund lifecycle changes.
+Superseded by [Membership packages](membership-packages.md): eligibility approval creates PENDING_FEE without selecting a package or invoice. The BO chooses an immutable package version afterward. Each purchase/renewal has a separate obligation and trusted Billing invoice; verified current PAID evidence grants only its purchased term. Monthly/yearly cycles are immutable per package. Missing legacy fee rules do not block eligibility approval or invent a free membership.
 
 ## Schema
 
-New migrations/tables/columns/indexes/constraints: NONE. Existing document metadata and outbox lease/inbox structures are reused. Reference seed adds one mandatory Notification topic/template/version only.
+Membership package migrations now rename legacy tier fields, add immutable package versions and subscriptions, and update Community/B2B/Insights compatibility. Existing document metadata, invitation outbox and Billing invoices remain. See the membership package contract for the current schema changes.

@@ -1,3 +1,6 @@
+import { ActivityCard } from '../components/ActivityCard';
+import { StatusTabs } from '@/shared/ui/SectionTabs';
+import { normalizeError } from '@/core/errors';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -7,7 +10,6 @@ import {
   Button,
   buttonClassName,
   CheckboxField,
-  DataTable,
   DetailList,
   PageHeader,
   Panel,
@@ -36,7 +38,6 @@ import {
   type SurveyQuestionType,
   type SurveyResults,
   type SurveyStatus,
-  type SurveySummary,
   type SurveyWriteRequest,
 } from '../model/contracts';
 import { fromLocalInput, isBefore, toLocalInput } from '../model/dateTime';
@@ -69,107 +70,76 @@ export function SurveyListPage() {
   );
   const surveys = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.surveyManage);
-
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title="Khảo sát"
-        description="Khảo sát nháp có thể chỉnh sửa. Khi đã mở, bảng hỏi được cố định để kết quả nhất quán."
-        breadcrumbs={[{ label: 'Cộng đồng', to: communityAdminPaths.home }, { label: 'Khảo sát' }]}
         actions={
           canManage ? (
             <Link className={buttonClassName('primary')} to={communityAdminPaths.newSurvey}>
-              Tạo khảo sát
+              <span aria-hidden>+</span> Tạo khảo sát
             </Link>
           ) : undefined
         }
       />
-      <Panel
-        title="Danh sách khảo sát"
-        flush
-        actions={
-          <div className="w-48">
-            <SelectField
-              label="Trạng thái"
-              placeholder="Tất cả"
-              value={status}
-              options={SURVEY_STATUSES.map((value) => ({
-                value,
-                label: surveyStatus(value).label,
-              }))}
-              onChange={(event) => {
-                setPage(1);
-                setStatus(event.target.value as SurveyStatus | '');
-              }}
-            />
-          </div>
-        }
-      >
-        <ResourceView resource={surveys} errorCopy={SURVEY_ERRORS}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={surveys.status === 'loading'}
-              onPage={setPage}
-              empty={{
-                icon: 'check',
-                title: status ? 'Không có khảo sát ở trạng thái này' : 'Chưa có khảo sát nào',
-                description: 'Khảo sát giúp hiệp hội thu thập ý kiến của doanh nghiệp hội viên.',
-                action: canManage ? (
-                  <Link className={buttonClassName('primary')} to={communityAdminPaths.newSurvey}>
-                    Tạo khảo sát
-                  </Link>
-                ) : undefined,
-              }}
-            >
-              {(items) => (
-                <DataTable<SurveySummary>
-                  caption="Khảo sát"
-                  rows={items}
-                  rowKey={(row) => row.surveyId}
-                  columns={[
-                    {
-                      header: 'Khảo sát',
-                      cell: (row) => (
-                        <div>
-                          <Link
-                            to={communityAdminPaths.survey(row.surveyId)}
-                            className="font-semibold text-primary hover:underline"
-                          >
-                            {row.title}
-                          </Link>
-                          {row.anonymousResponse ? (
-                            <p className="text-caption text-fg-secondary">Ẩn danh</p>
-                          ) : null}
-                        </div>
-                      ),
-                    },
-                    {
-                      header: 'Trạng thái',
-                      cell: (row) => <StatusBadge {...surveyStatus(row.status)} />,
-                    },
-                    {
-                      header: 'Mở',
-                      hideOnMobile: true,
-                      cell: (row) => <When value={row.opensAt} />,
-                    },
-                    {
-                      header: 'Đóng',
-                      hideOnMobile: true,
-                      cell: (row) => <When value={row.closesAt} />,
-                    },
-                  ]}
-                />
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
+      <StatusTabs<SurveyStatus | ''>
+        label="Trạng thái khảo sát"
+        value={status}
+        options={[
+          { value: '', label: 'Tất cả' },
+          ...SURVEY_STATUSES.map((value) => ({ value, label: surveyStatus(value).label })),
+        ]}
+        onChange={(value) => {
+          setPage(1);
+          setStatus(value);
+        }}
+      />
+      <ResourceView resource={surveys} errorCopy={SURVEY_ERRORS}>
+        {(data) => (
+          <PagedList
+            page={data}
+            loading={surveys.status === 'loading'}
+            onPage={setPage}
+            empty={{
+              icon: 'check',
+              title: status ? 'Không có khảo sát ở trạng thái này' : 'Chưa có khảo sát nào',
+              description: 'Tạo khảo sát để thu thập ý kiến của hội viên.',
+            }}
+          >
+            {(items) => (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {items.map((item) => (
+                  <ActivityCard
+                    key={item.surveyId}
+                    title={item.title}
+                    to={communityAdminPaths.survey(item.surveyId)}
+                    status={surveyStatus(item.status)}
+                    eyebrow={
+                      <span>
+                        {item.anonymousResponse ? 'Khảo sát ẩn danh' : 'Khảo sát hội viên'}
+                      </span>
+                    }
+                  >
+                    <p>
+                      Mở: <When value={item.opensAt} />
+                    </p>
+                    <p>
+                      Đóng: <When value={item.closesAt} />
+                    </p>
+                    {item.questionCount !== undefined ? (
+                      <p>{item.questionCount.toLocaleString('vi-VN')} câu hỏi</p>
+                    ) : null}
+                  </ActivityCard>
+                ))}
+              </div>
+            )}
+          </PagedList>
+        )}
+      </ResourceView>
     </div>
   );
 }
 
-/** `/association/community/surveys/:surveyId`: configuration, lifecycle and aggregate results. */
 export function SurveyDetailPage() {
   const { surveyId = '' } = useParams();
   const { tenantId, allows } = useCommunityAuthority();
@@ -202,7 +172,7 @@ export function SurveyDetailPage() {
               run: command('open'),
             });
           }
-          if (canManage && data.status === 'OPEN') {
+          if (canManage && (data.status === 'OPEN' || data.status === 'SCHEDULED')) {
             actions.push({
               key: 'close',
               label: 'Đóng khảo sát',
@@ -214,7 +184,10 @@ export function SurveyDetailPage() {
               run: command('close'),
             });
           }
-          if (canManage && (data.status === 'DRAFT' || data.status === 'OPEN')) {
+          if (
+            canManage &&
+            (data.status === 'DRAFT' || data.status === 'OPEN' || data.status === 'SCHEDULED')
+          ) {
             actions.push({
               key: 'cancel',
               label: 'Hủy khảo sát',
@@ -236,7 +209,7 @@ export function SurveyDetailPage() {
                 meta={<StatusBadge {...surveyStatus(data.status)} />}
                 description={data.description ?? undefined}
                 breadcrumbs={[
-                  { label: 'Cộng đồng', to: communityAdminPaths.home },
+                  { label: 'Cộng đồng' },
                   { label: 'Khảo sát', to: communityAdminPaths.surveys },
                   { label: data.title },
                 ]}
@@ -262,7 +235,7 @@ export function SurveyDetailPage() {
                     {
                       label: 'Câu trả lời',
                       value: data.anonymousResponse
-                        ? 'Ẩn danh — không lưu tài khoản hay doanh nghiệp trả lời'
+                        ? 'Ẩn danh — không gắn doanh nghiệp với nội dung trả lời'
                         : 'Ghi nhận theo doanh nghiệp',
                     },
                     { label: 'Mở lúc', value: <When value={data.opensAt} /> },
@@ -341,7 +314,7 @@ function SurveyResultsPanel({ tenantId, survey }: { tenantId: string; survey: Su
   return (
     <Panel
       title="Kết quả tổng hợp"
-      description="Chỉ số liệu tổng hợp; không hiển thị danh tính người trả lời."
+      description="Xem kết quả và góp ý; không hiển thị danh tính người trả lời."
       actions={
         <Button variant="outline" loading={results.status === 'loading'} onClick={results.reload}>
           Làm mới
@@ -349,7 +322,22 @@ function SurveyResultsPanel({ tenantId, survey }: { tenantId: string; survey: Su
       }
     >
       <ResourceView resource={results} errorCopy={SURVEY_ERRORS}>
-        {(data) => <SurveyResultsView results={data} />}
+        {(data) => (
+          <>
+            <SurveyResultsView results={data} />
+            {data.questions
+              .filter((q) => q.questionType === 'TEXT')
+              .map((q) => (
+                <SurveyTextAnswers
+                  key={q.questionId}
+                  tenantId={tenantId}
+                  surveyId={survey.surveyId}
+                  questionId={q.questionId}
+                  title={q.questionText}
+                />
+              ))}
+          </>
+        )}
       </ResourceView>
     </Panel>
   );
@@ -363,7 +351,29 @@ export function SurveyResultsView({ results }: { results: SurveyResults }) {
     <div className="flex flex-col gap-5">
       <p className="text-body text-fg">
         Tổng số phản hồi: <strong>{results.totalResponses}</strong>
+        {results.participatingCompanies != null ? (
+          <>
+            {' '}
+            · <strong>{results.participatingCompanies}</strong> doanh nghiệp đã tham gia
+          </>
+        ) : null}
       </p>
+      {results.eligibleCompanies != null ? (
+        <p className="text-caption text-fg-secondary">
+          Hiện có {results.eligibleCompanies} doanh nghiệp đủ điều kiện;{' '}
+          {results.eligibleParticipatingCompanies == null
+            ? 'chưa đủ dữ liệu để xác định số đã tham gia'
+            : `${results.eligibleParticipatingCompanies} đã tham gia`}
+          {results.participationRate != null
+            ? ` (${results.participationRate.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%)`
+            : ''}
+          . Số liệu đối tượng tính theo tư cách hội viên và gói hiện tại.
+        </p>
+      ) : (
+        <p className="text-caption text-fg-secondary">
+          Chưa tải được số doanh nghiệp đủ điều kiện. Kết quả phản hồi vẫn được giữ nguyên.
+        </p>
+      )}
       {results.questions.map((question, index) => (
         <section key={question.questionId} className="flex flex-col gap-2">
           <h3 className="text-body font-semibold text-fg">
@@ -402,6 +412,54 @@ export function SurveyResultsView({ results }: { results: SurveyResults }) {
         </section>
       ))}
     </div>
+  );
+}
+
+function SurveyTextAnswers({
+  tenantId,
+  surveyId,
+  questionId,
+  title,
+}: {
+  tenantId: string;
+  surveyId: string;
+  questionId: string;
+  title: string;
+}) {
+  const [page, setPage] = useState(1);
+  const loader = useCallback(
+    (signal: AbortSignal) =>
+      surveyApi.textAnswers(tenantId, surveyId, questionId, { page, pageSize: 20 }, signal),
+    [tenantId, surveyId, questionId, page],
+  );
+  const answers = useAsyncResource(loader);
+  return (
+    <section className="mt-5 flex flex-col gap-3">
+      <h3 className="text-body font-semibold">Góp ý: {title}</h3>
+      <ResourceView resource={answers} errorCopy={SURVEY_ERRORS}>
+        {(data) => (
+          <PagedList
+            page={data}
+            loading={answers.status === 'loading'}
+            onPage={setPage}
+            empty={{
+              title: 'Chưa có góp ý',
+              description: 'Câu trả lời sẽ xuất hiện khi hội viên tham gia.',
+            }}
+          >
+            {(items) => (
+              <ul className="divide-y divide-border">
+                {items.map((item, index) => (
+                  <li key={index} className="whitespace-pre-wrap py-3 text-body">
+                    {item.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PagedList>
+        )}
+      </ResourceView>
+    </section>
   );
 }
 
@@ -459,6 +517,7 @@ function validateSurveyDraft(draft: SurveyDraft): SurveyErrors {
   const errors: SurveyErrors = {};
   if (!draft.title.trim()) errors.title = 'Nhập tên khảo sát.';
   else if (draft.title.length > 250) errors.title = 'Tên khảo sát tối đa 250 ký tự.';
+  if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
   const opensAt = fromLocalInput(draft.opensAt);
   const closesAt = fromLocalInput(draft.closesAt);
   if (opensAt && closesAt && !isBefore(opensAt, closesAt))
@@ -469,8 +528,9 @@ function validateSurveyDraft(draft: SurveyDraft): SurveyErrors {
       if (question.options.some((option) => !option.optionText.trim()))
         errors[`q${index}`] = 'Phương án không được để trống.';
       else if (
-        new Set(question.options.map((option) => option.optionText.trim())).size !==
-        question.options.length
+        new Set(
+          question.options.map((option) => option.optionText.trim().toLocaleLowerCase('vi-VN')),
+        ).size !== question.options.length
       )
         errors[`q${index}`] = 'Các phương án phải khác nhau.';
     }
@@ -534,7 +594,7 @@ export function SurveyEditorPage() {
         title={surveyId ? 'Chỉnh sửa khảo sát' : 'Tạo khảo sát'}
         description="Khảo sát được lưu nháp; mở khảo sát là bước riêng trên trang chi tiết."
         breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
+          { label: 'Cộng đồng' },
           { label: 'Khảo sát', to: communityAdminPaths.surveys },
           { label: surveyId ? 'Chỉnh sửa' : 'Khảo sát mới' },
         ]}
@@ -602,8 +662,20 @@ function SurveyForm({ tenantId, survey }: { tenantId: string; survey: SurveyDto 
     const outcome = await save.run(surveyRequest(draft));
     if (outcome.status === 'success')
       void navigate(communityAdminPaths.survey(outcome.value.surveyId));
-    else if (outcome.status === 'error')
-      setFailure(communityErrorMessage(outcome.error, SURVEY_ERRORS));
+    else if (outcome.status === 'error') {
+      const message = communityErrorMessage(outcome.error, SURVEY_ERRORS);
+      setFailure(message);
+      const field = normalizeError(outcome.error).field;
+      if (field)
+        setErrors((current) => ({
+          ...current,
+          [field === 'minimumTurnoutPercent'
+            ? 'minimumTurnout'
+            : field === 'thresholdPercent'
+              ? 'threshold'
+              : field]: message,
+        }));
+    }
   }
 
   const readiness = openReadiness(draft);
@@ -621,6 +693,8 @@ function SurveyForm({ tenantId, survey }: { tenantId: string; survey: SurveyDto 
         <TextAreaField
           label="Mô tả"
           rows={3}
+          maxLength={10000}
+          error={errors.description}
           value={draft.description}
           onChange={(event) => set('description', event.target.value)}
         />
@@ -650,9 +724,8 @@ function SurveyForm({ tenantId, survey }: { tenantId: string; survey: SurveyDto 
 
       <Panel title="Đối tượng khảo sát">
         <AudiencePicker
-          tenantId={tenantId}
           legend="Ai được trả lời"
-          types={['ALL_MEMBERS', 'MEMBERSHIP_TIER', 'ORGANIZATION_UNIT', 'COMPANY']}
+          types={['ALL_MEMBERS', 'MEMBERSHIP_PACKAGE']}
           value={draft.audiences}
           catalog={catalog.data}
           resolveLabel={(choice) =>

@@ -1,16 +1,30 @@
-import { useEffect, useState } from 'react';
-import { useBusinessCommunity } from '@/features/community/model/scopeContext';
+import { useContext, useEffect, useState } from 'react';
+import { useAuth } from '@/core/auth';
+import {
+  BusinessCommunityContext,
+  useBusinessAssociations,
+} from '@/features/community/model/scopeContext';
 import { b2bOwnerApi } from '../api/b2bApi';
 import type { CompanyView } from './contracts';
-import { b2bErrorMessage, shortId } from './b2bModel';
+import { b2bErrorMessage } from './b2bModel';
 
 /**
  * The BUSINESS_OWNER B2B scope: the IAM-resolved Company (company-access) and the association the
  * owner selected among that Company's own memberships. Nothing here is typed in by the user.
  */
 export function useOwnerScope() {
-  const { companyId, current } = useBusinessCommunity();
-  return { companyId, tenantId: current.tenantId, tenantName: current.name };
+  const scope = useContext(BusinessCommunityContext);
+  const workspace = useBusinessAssociations();
+  const { accessContext } = useAuth();
+  const companyId =
+    scope?.companyId ??
+    (accessContext.status === 'resolved' &&
+    accessContext.role === 'BUSINESS_OWNER' &&
+    accessContext.scopeType === 'COMPANY'
+      ? (accessContext.scopeId ?? '')
+      : '');
+  const current = scope?.current ?? workspace?.current;
+  return { companyId, tenantId: current?.tenantId ?? '', tenantName: current?.name ?? '' };
 }
 
 export const describeB2B = (error: unknown) => b2bErrorMessage(error);
@@ -38,14 +52,19 @@ export function clearCompanyNames() {
 
 /**
  * Company display name from the B2B directory profile the Backend shows this owner. Companies whose
- * profile is not visible here (private, other association) keep a neutral short reference.
+ * profile is not visible here (private, other association) show an unavailable-name label.
  */
-export function useCompanyName(tenantId: string, companyId: string, own?: string): string {
+export function useCompanyName(
+  tenantId: string,
+  companyId: string,
+  own?: string,
+  knownName?: string | null,
+): string {
   const [loaded, setLoaded] = useState<{ key: string; name: string | null } | null>(null);
   const isOwn = !!own && own.toLowerCase() === companyId.toLowerCase();
   const key = `${tenantId}|${companyId}`;
   useEffect(() => {
-    if (isOwn) return;
+    if (isOwn || knownName) return;
     let active = true;
     void loadProfile(tenantId, companyId).then((profile) => {
       if (active)
@@ -54,8 +73,9 @@ export function useCompanyName(tenantId: string, companyId: string, own?: string
     return () => {
       active = false;
     };
-  }, [tenantId, companyId, isOwn]);
+  }, [tenantId, companyId, isOwn, knownName]);
+  if (knownName) return knownName;
   if (isOwn) return 'Doanh nghiệp của bạn';
   const name = loaded?.key === key ? loaded.name : null;
-  return name ?? `Doanh nghiệp ${shortId(companyId)}`;
+  return name ?? 'Chưa có tên doanh nghiệp';
 }

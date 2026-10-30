@@ -16,21 +16,21 @@ export function MfaChallengePage() {
   if (!pendingChallenge) return <Navigate to={authPaths.login} replace state={location.state} />;
 
   const restart = () => session.cancelChallenge();
+  const changingPassword = pendingChallenge.kind === 'password-change';
   const enrolling = pendingChallenge.kind === 'enroll';
-  const changingInitialPassword = pendingChallenge.kind === 'password-change';
 
   return (
     <AuthCard
       title={
-        changingInitialPassword
-          ? 'Cập nhật mật khẩu ban đầu'
+        changingPassword
+          ? 'Đổi mật khẩu lần đầu'
           : enrolling
             ? 'Thiết lập xác thực hai lớp'
             : 'Xác thực hai lớp'
       }
       description={
-        changingInitialPassword
-          ? 'Để bảo vệ tài khoản, hãy tạo mật khẩu mới trước khi tiếp tục đăng nhập.'
+        changingPassword
+          ? 'Thay mật khẩu tạm trước khi tiếp tục đăng nhập.'
           : enrolling
             ? undefined
             : 'Nhập mã từ ứng dụng xác thực để hoàn tất đăng nhập.'
@@ -41,10 +41,10 @@ export function MfaChallengePage() {
         </Button>
       }
     >
-      {enrolling ? (
-        <MfaEnrollmentFlow challenge={pendingChallenge} onRestart={restart} />
-      ) : changingInitialPassword ? (
+      {changingPassword ? (
         <InitialPasswordForm challenge={pendingChallenge} onRestart={restart} />
+      ) : enrolling ? (
+        <MfaEnrollmentFlow challenge={pendingChallenge} onRestart={restart} />
       ) : (
         <MfaVerifyForm challenge={pendingChallenge} onRestart={restart} />
       )}

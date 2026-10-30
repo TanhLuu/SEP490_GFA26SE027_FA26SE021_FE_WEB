@@ -4,11 +4,11 @@
  * codes are mapped back onto fields in authErrorMessages.ts.
  */
 
-export const PASSWORD_MIN_LENGTH = 10;
-export const PASSWORD_MAX_LENGTH = 128;
+const PASSWORD_MIN_LENGTH = 10;
+const PASSWORD_MAX_LENGTH = 128;
 const EMAIL_MAX_LENGTH = 320;
 const DISPLAY_NAME_MAX_LENGTH = 150;
-const PHONE_MAX_LENGTH = 30;
+const PHONE_MAX_LENGTH = 10;
 const TOTP_DIGITS = 6;
 
 /** IAM trims and lower-cases emails before lookup and storage. */
@@ -28,16 +28,18 @@ export function validateEmail(value: string): string | undefined {
 export function validateDisplayName(value: string): string | undefined {
   const name = value.trim();
   if (!name) return 'Vui lòng nhập họ và tên.';
+  if (/[\p{Cc}]/u.test(name)) return 'Họ và tên chứa ký tự không hợp lệ.';
   if (name.length > DISPLAY_NAME_MAX_LENGTH) {
     return `Họ và tên tối đa ${DISPLAY_NAME_MAX_LENGTH} ký tự.`;
   }
   return undefined;
 }
 
-/** Phone is optional; IAM only bounds its length. */
+/** Phone stays optional; supplied values follow the same domestic format as IAM. */
 export function validatePhone(value: string): string | undefined {
-  return value.trim().length > PHONE_MAX_LENGTH
-    ? `Số điện thoại tối đa ${PHONE_MAX_LENGTH} ký tự.`
+  const phone = value.trim();
+  return phone && (phone.length !== PHONE_MAX_LENGTH || !/^0[0-9]{9}$/.test(phone))
+    ? 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.'
     : undefined;
 }
 

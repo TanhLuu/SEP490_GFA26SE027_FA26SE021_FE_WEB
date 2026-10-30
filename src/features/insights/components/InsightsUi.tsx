@@ -14,6 +14,7 @@ import {
 } from '../model/contracts';
 import {
   AVAILABILITY_LABELS,
+  defaultPeriodDays,
   exportStatusLabel,
   formatValue,
   insightsErrorMessage,
@@ -22,17 +23,92 @@ import {
   toPeriod,
 } from '../model/insightsModel';
 
+/** Quick ranges only edit the draft; the containing form applies them explicitly. */
+function DateRangeFields({
+  from,
+  to,
+  onChange,
+  error,
+  compact = false,
+}: {
+  from: string;
+  to: string;
+  onChange: (range: { from: string; to: string }) => void;
+  error?: string;
+  compact?: boolean;
+}) {
+  const today = defaultPeriodDays(1);
+  const presets = [
+    { label: 'Hôm nay', range: today },
+    { label: '7 ngày gần đây', range: defaultPeriodDays(7) },
+    { label: '30 ngày gần đây', range: defaultPeriodDays(30) },
+    { label: 'Tháng này', range: { from: `${today.to.slice(0, 7)}-01`, to: today.to } },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label="Chọn nhanh khoảng ngày"
+      >
+        <span className="text-caption text-fg-secondary">Chọn nhanh:</span>
+        {presets.map((preset) => {
+          const selected = from === preset.range.from && to === preset.range.to;
+          return (
+            <Button
+              key={preset.label}
+              type="button"
+              variant={selected ? 'outline' : 'ghost'}
+              aria-pressed={selected}
+              onClick={() => onChange(preset.range)}
+            >
+              {preset.label}
+            </Button>
+          );
+        })}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField
+          label="Từ ngày"
+          type="date"
+          value={from}
+          onChange={(event) => onChange({ from: event.target.value, to })}
+        />
+        <TextField
+          label="Đến ngày"
+          type="date"
+          value={to}
+          error={error}
+          onChange={(event) => onChange({ from, to: event.target.value })}
+        />
+      </div>
+      <p className="text-caption text-fg-muted">
+        {compact ? (
+          'Ngày tính theo giờ Việt Nam, tối đa 366 ngày.'
+        ) : (
+          <>
+            Tính đến hết ngày đã chọn, tối đa 366 ngày. Khoảng ngày tính theo giờ Việt Nam; thời
+            điểm hoạt động cũng hiển thị theo giờ Việt Nam (UTC+7).
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
 /** Inclusive date range; the Backend receives the half-open UTC period. */
 export function PeriodControls({
   from,
   to,
   onApply,
   busy,
+  compact = false,
 }: {
   from: string;
   to: string;
   onApply: (from: string, to: string) => void;
   busy?: boolean;
+  compact?: boolean;
 }) {
   const [draft, setDraft] = useState({ from, to });
   const [error, setError] = useState<string | null>(null);
@@ -48,24 +124,40 @@ export function PeriodControls({
     onApply(draft.from, draft.to);
   }
   return (
-    <form noValidate onSubmit={submit} className="flex flex-wrap items-end gap-3">
-      <TextField
-        label="Từ ngày"
-        type="date"
-        value={draft.from}
-        onChange={(event) => setDraft({ ...draft, from: event.target.value })}
-      />
-      <TextField
-        label="Đến ngày"
-        type="date"
-        value={draft.to}
+    <form noValidate onSubmit={submit} className="flex flex-col gap-3">
+      <DateRangeFields
+        from={draft.from}
+        to={draft.to}
         error={error ?? undefined}
-        onChange={(event) => setDraft({ ...draft, to: event.target.value })}
+        compact={compact}
+        onChange={(range) => {
+          setDraft(range);
+          setError(null);
+        }}
       />
-      <Button type="submit" variant="outline" loading={busy}>
-        Áp dụng
-      </Button>
-      <p className="w-full text-caption text-fg-muted">Ngày tính theo giờ UTC.</p>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="outline" loading={busy}>
+          Áp dụng
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => {
+            const reset = defaultPeriodDays(30);
+            setDraft(reset);
+            setError(null);
+            onApply(reset.from, reset.to);
+          }}
+        >
+          Đặt lại
+        </Button>
+      </div>
+      {!compact ? (
+        <p className="text-caption text-fg-muted">
+          Chọn “Áp dụng” để xem số liệu theo khoảng ngày mới.
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -149,16 +241,41 @@ export function ReportTable({
   );
 }
 
-export function AvailabilityNote({ report }: { report: ReportResult }) {
+function formatPeriodDate(value: string, exclusiveEnd = false) {
+  const time = Date.parse(value) - (exclusiveEnd ? 1 : 0);
+  return Number.isFinite(time)
+    ? new Date(time).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+    : '—';
+}
+
+export function AvailabilityNote({
+  report,
+  compact = false,
+}: {
+  report: ReportResult;
+  compact?: boolean;
+}) {
+  if (compact) {
+    const oldest = report.current.reduce<string | null>(
+      (value, row) => (value === null || row.capturedAt < value ? row.capturedAt : value),
+      null,
+    );
+    return (
+      <div className="flex flex-col gap-2 text-caption text-fg-secondary">
+        <p>
+          {AVAILABILITY_LABELS[report.availability]} · Khoảng ngày{' '}
+          {formatPeriodDate(report.period.start)} – {formatPeriodDate(report.period.end, true)}
+          {oldest ? ` · Cập nhật chậm nhất: ${formatDateTime(oldest)}` : ''}
+        </p>
+      </div>
+    );
+  }
   return (
     <p className="text-caption text-fg-secondary">
-      {AVAILABILITY_LABELS[report.availability]} · Kỳ {formatDateTime(report.period.start)} –{' '}
-      {formatDateTime(report.period.end)}
+      {AVAILABILITY_LABELS[report.availability]} · Khoảng ngày{' '}
+      {formatPeriodDate(report.period.start)} – {formatPeriodDate(report.period.end, true)}
       {report.current.length > 0
-        ? ` · Dữ liệu cập nhật đến: ${formatDateTime(report.current.reduce((oldest, row) => (row.capturedAt < oldest ? row.capturedAt : oldest), report.current[0]?.capturedAt ?? report.period.end))}`
-        : ''}
-      {report.aggregationScope === 'SYNCED_TENANTS'
-        ? ` · Tổng hợp từ ${report.sourceTenantCount ?? 0} hiệp hội có dữ liệu trong kỳ; chưa bảo đảm bao phủ mọi hiệp hội. Số hội viên là số quan hệ hội viên, không phải doanh nghiệp duy nhất. Chưa so sánh kỳ trước vì phạm vi đồng bộ có thể khác nhau.`
+        ? ` · Nguồn cập nhật chậm nhất: ${formatDateTime(report.current.reduce((oldest, row) => (row.capturedAt < oldest ? row.capturedAt : oldest), report.current[0]?.capturedAt ?? report.period.end))}`
         : ''}
     </p>
   );
@@ -265,16 +382,25 @@ export function ReportExportPanel({
   scope,
   reportCode,
   period,
+  disabled = false,
+  note,
+  label,
 }: {
   scope: InsightsScope;
   reportCode: ReportCode;
   period: { start: string; end: string };
+  disabled?: boolean;
+  note?: string;
+  label?: string;
 }) {
   const [format, setFormat] = useState<ExportFormat>('CSV');
   return (
     <ExportRequests
       scope={scope}
       kind="report"
+      disabled={disabled}
+      note={note}
+      label={label}
       controls={
         <div className="w-40">
           <SelectField
@@ -299,6 +425,7 @@ export function ExportRequests({
   controls,
   note,
   label = 'Yêu cầu xuất tệp',
+  disabled = false,
 }: {
   scope: InsightsScope;
   kind: ExportKind;
@@ -306,11 +433,13 @@ export function ExportRequests({
   controls?: React.ReactNode;
   note?: string;
   label?: string;
+  disabled?: boolean;
 }) {
   const [jobs, setJobs] = useState<ExportStatus[]>([]);
   const [error, setError] = useState<string | null>(null);
   const request = useSubmitAction(queue);
   async function submit() {
+    if (disabled) return;
     setError(null);
     const outcome = await request.run();
     if (outcome.status === 'success') setJobs((current) => [outcome.value, ...current]);
@@ -320,7 +449,7 @@ export function ExportRequests({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         {controls}
-        <Button loading={request.pending} onClick={() => void submit()}>
+        <Button disabled={disabled} loading={request.pending} onClick={() => void submit()}>
           {label}
         </Button>
       </div>

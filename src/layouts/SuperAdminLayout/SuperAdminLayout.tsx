@@ -1,10 +1,7 @@
 import { platformPaths } from '@/features/platform';
-import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
+import { SuperAdminShell, type AreaNavGroup } from './SuperAdminShell';
 
-/**
- * SUPER_ADMIN area navigation. Grouping is presentation only: every page is still authorized by its
- * backend service, and the governance pages re-confirm PLATFORM authority with IAM.
- */
+/** Presentation groups only. Route and backend authorization are unchanged. */
 const NAVIGATION: readonly AreaNavGroup[] = [
   {
     label: 'Tổng quan',
@@ -14,67 +11,87 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   {
     label: 'Hiệp hội',
     icon: 'association',
-    items: [
-      { to: platformPaths.registrations, label: 'Hồ sơ đăng ký' },
-      { to: platformPaths.tenants, label: 'Hiệp hội' },
-      { to: platformPaths.support, label: 'Hỗ trợ' },
-    ],
-  },
-  {
-    label: 'Gói dịch vụ',
-    icon: 'platform',
-    items: [{ to: platformPaths.plans, label: 'Gói' }],
+    category: 'Vận hành',
+    items: [{ to: platformPaths.tenants, label: 'Danh sách hiệp hội' }],
   },
   {
     label: 'Doanh nghiệp',
     icon: 'business',
-    items: [{ to: '/admin/company-registrations', label: 'Hồ sơ doanh nghiệp' }],
+    category: 'Vận hành',
+    items: [{ to: '/admin/companies', label: 'Doanh nghiệp' }],
+  },
+  {
+    label: 'Yêu cầu hỗ trợ',
+    icon: 'help',
+    category: 'Vận hành',
+    items: [{ to: platformPaths.support, label: 'Yêu cầu hỗ trợ' }],
+  },
+  {
+    label: 'Gói dịch vụ',
+    icon: 'sparkles',
+    category: 'Gói & tài chính',
+    items: [{ to: platformPaths.plans, label: 'Gói nền tảng' }],
+  },
+  {
+    label: 'Tài chính',
+    icon: 'payments',
+    category: 'Gói & tài chính',
+    items: [
+      { to: '/admin/finance/invoices', label: 'Hóa đơn & thanh toán' },
+      { to: '/admin/finance/payment-channels', label: 'Kênh thanh toán' },
+    ],
   },
   {
     label: 'Tài khoản & quyền',
     icon: 'shield',
+    category: 'Quản trị & thiết lập',
     items: [
       { to: '/admin/accounts', label: 'Tài khoản' },
       { to: '/admin/access/roles', label: 'Vai trò' },
-      { to: '/admin/access/permissions', label: 'Danh mục quyền' },
+    ],
+  },
+  {
+    label: 'Danh mục hệ thống',
+    icon: 'platform',
+    category: 'Quản trị & thiết lập',
+    items: [
+      { to: '/admin/industries', label: 'Ngành nghề' },
+      { to: '/admin/registration-document-types', label: 'Loại giấy tờ doanh nghiệp' },
+      { to: '/admin/measurement-units', label: 'Đơn vị tính' },
     ],
   },
   {
     label: 'Thông báo',
     icon: 'mail',
+    category: 'Quản trị & thiết lập',
     items: [
       { to: '/admin/notifications/email', label: 'Cấu hình email' },
       { to: '/admin/notifications/templates', label: 'Mẫu email' },
     ],
   },
   {
-    label: 'Tài chính',
-    icon: 'payments',
-    items: [
-      { to: '/admin/finance/reconciliation', label: 'Đối soát' },
-      { to: '/admin/finance/delivery', label: 'Khôi phục sự kiện' },
-    ],
-  },
-  {
     label: 'Quản trị AI',
-    icon: 'platform',
+    icon: 'ai',
+    category: 'Quản trị & thiết lập',
     items: [
-      { to: '/admin/ai/providers', label: 'Provider' },
-      { to: '/admin/ai/models', label: 'Model' },
-      { to: '/admin/ai/tenants', label: 'Cấu hình và token hiệp hội' },
+      {
+        to: '/admin/ai/providers',
+        label: 'Quản trị AI',
+        activePaths: ['/admin/ai/policy', '/admin/ai/statistics', '/admin/ai/tenants'],
+      },
     ],
   },
   {
-    label: 'Báo cáo',
+    label: 'Báo cáo & nhật ký',
     icon: 'compass',
+    category: 'Giám sát',
     items: [
-      { to: '/admin/insights', label: 'Báo cáo nền tảng', end: true },
-      { to: '/admin/insights/audit', label: 'Nhật ký kiểm toán' },
+      { to: '/admin/insights/audit', label: 'Nhật ký hoạt động' },
+      { to: '/admin/system-health', label: 'Sức khỏe hệ thống' },
     ],
   },
 ];
 
-/** SUPER_ADMIN application area (`/admin/*`). */
 export function SuperAdminLayout() {
-  return <ApplicationShell areaLabel="Quản trị nền tảng" navigation={NAVIGATION} />;
+  return <SuperAdminShell areaLabel="Quản trị nền tảng" navigation={NAVIGATION} />;
 }

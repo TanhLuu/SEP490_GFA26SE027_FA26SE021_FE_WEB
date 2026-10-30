@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
+import { ReloadButton } from '@/shared/ui/ReloadButton';
+import { Fragment, isValidElement, useId, useState, type ReactNode } from 'react';
 import { Alert, Button, ConfirmDialog, TextField } from '@/shared/ui';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import { isGuid, isInstant } from '@/shared/types/serverRecords';
@@ -11,7 +12,7 @@ export function Panel({
   actions,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
@@ -45,15 +46,17 @@ export function Facts({ values }: { values: Record<string, unknown> }) {
         <div key={label}>
           <dt className="text-caption text-fg-muted">{label}</dt>
           <dd className="break-words text-body">
-            {value == null
-              ? '—'
-              : typeof value === 'boolean'
-                ? value
-                  ? 'Có'
-                  : 'Không'
-                : Array.isArray(value)
-                  ? value.join(', ') || '—'
-                  : String(value)}
+            {isValidElement(value)
+              ? value
+              : value == null
+                ? '—'
+                : typeof value === 'boolean'
+                  ? value
+                    ? 'Có'
+                    : 'Không'
+                  : Array.isArray(value)
+                    ? value.join(', ') || '—'
+                    : String(value)}
           </dd>
         </div>
       ))}
@@ -95,9 +98,14 @@ export function ResourceStatus({
       ) : null}
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {showReload ? (
-        <Button variant="outline" onClick={reload} disabled={status === 'loading'}>
+        <ReloadButton
+          variant="outline"
+          onClick={reload}
+          disabled={status === 'loading'}
+          refreshing={status === 'loading'}
+        >
           {problem ? 'Tải lại và xem dữ liệu mới' : 'Tải lại'}
-        </Button>
+        </ReloadButton>
       ) : null}
     </div>
   );
@@ -144,6 +152,8 @@ export function Pagination({
   );
 }
 export interface FormField {
+  /** Optional visual grouping; not included in the submitted values. */
+  section?: string;
   key: string;
   label: string;
   hint?: string;
@@ -163,9 +173,11 @@ export function DataForm({
   label = 'Lưu thay đổi',
   actions,
   onSave,
+  onCancel,
   validate,
   preservePasswordsOnFailure = false,
   onDirtyChange,
+  onValuesChange,
 }: {
   fields: FormField[];
   initial?: Record<string, unknown>;
@@ -173,9 +185,11 @@ export function DataForm({
   label?: string;
   actions?: ReactNode;
   onSave: (values: Record<string, string | number | null>) => Promise<boolean> | Promise<void>;
+  onCancel?: () => void;
   validate?: (values: Record<string, string | number | null>) => string | undefined;
   preservePasswordsOnFailure?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
+  onValuesChange?: (values: Record<string, string>) => void;
 }) {
   const id = useId();
   const [submitting, setSubmitting] = useState(false);
@@ -255,7 +269,7 @@ export function DataForm({
       className="space-y-4"
     >
       {formError ? <Alert tone="danger">{formError}</Alert> : null}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="management-data-fields grid gap-4 md:grid-cols-2">
         {fields.map((f) => {
           const props = {
             label: f.label,
@@ -266,81 +280,98 @@ export function DataForm({
             error: errors[f.key],
             onChange: (e: { target: { value: string } }) => {
               const value = e.target.value;
-              setValues((v) => ({ ...v, [f.key]: value }));
+              const next = { ...values, [f.key]: value };
+              setValues(next);
+              onValuesChange?.(next);
               onDirtyChange?.(true);
             },
           };
-          return f.options || f.kind === 'multiline' ? (
-            <label key={f.key} className="flex flex-col gap-2 text-body font-medium">
-              {f.label}
-              {f.required ? ' *' : ''}
-              {f.options ? (
-                <select
-                  className="min-h-11 rounded-sm border border-border bg-surface p-3"
-                  value={props.value}
-                  onChange={props.onChange}
-                  disabled={isFormBusy}
-                  aria-invalid={!!errors[f.key]}
-                  aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
+          return (
+            <Fragment key={f.key}>
+              {f.section ? <h3 className="management-field-heading">{f.section}</h3> : null}
+              {f.options || f.kind === 'multiline' ? (
+                <label
+                  key={f.key}
+                  className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700"
                 >
-                  <option value="">Chọn…</option>
-                  {Object.entries(f.options).map(([v, s]) => (
-                    <option key={v} value={v}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                  <span>
+                    {f.label}
+                    {f.required ? <span className="text-rose-500 font-bold"> *</span> : ''}
+                  </span>
+                  {f.options ? (
+                    <select
+                      className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
+                      value={props.value}
+                      onChange={props.onChange}
+                      disabled={isFormBusy}
+                      aria-invalid={!!errors[f.key]}
+                      aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
+                    >
+                      <option value="">Chọn…</option>
+                      {Object.entries(f.options).map(([v, s]) => (
+                        <option key={v} value={v}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <textarea
+                      className="min-h-32 rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
+                      value={props.value}
+                      onChange={props.onChange}
+                      disabled={isFormBusy}
+                      maxLength={f.max}
+                      aria-invalid={!!errors[f.key]}
+                      aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
+                    />
+                  )}{' '}
+                  {errors[f.key] ? (
+                    <span id={`${id}-${f.key}`} className="text-xs text-rose-600 font-medium">
+                      {errors[f.key]}
+                    </span>
+                  ) : null}
+                </label>
               ) : (
-                <textarea
-                  className="min-h-32 rounded-sm border border-border bg-surface p-3"
-                  value={props.value}
-                  onChange={props.onChange}
-                  disabled={isFormBusy}
+                <TextField
+                  key={f.key}
+                  {...props}
+                  type={
+                    f.kind === 'password'
+                      ? visiblePasswords[f.key]
+                        ? 'text'
+                        : 'password'
+                      : f.kind === 'email' || f.kind === 'number'
+                        ? f.kind
+                        : 'text'
+                  }
+                  autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
+                  trailing={
+                    f.kind === 'password' && f.passwordToggle ? (
+                      <button
+                        type="button"
+                        className="min-h-10 px-3 text-caption font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed"
+                        disabled={isFormBusy}
+                        aria-label={visiblePasswords[f.key] ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                        aria-pressed={!!visiblePasswords[f.key]}
+                        onClick={() => setVisiblePasswords((v) => ({ ...v, [f.key]: !v[f.key] }))}
+                      >
+                        {visiblePasswords[f.key] ? 'Ẩn' : 'Hiện'}
+                      </button>
+                    ) : undefined
+                  }
                   maxLength={f.max}
-                  aria-invalid={!!errors[f.key]}
-                  aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
                 />
-              )}{' '}
-              {errors[f.key] ? (
-                <span id={`${id}-${f.key}`} className="text-caption text-danger">
-                  {errors[f.key]}
-                </span>
-              ) : null}
-            </label>
-          ) : (
-            <TextField
-              key={f.key}
-              {...props}
-              type={
-                f.kind === 'password'
-                  ? visiblePasswords[f.key]
-                    ? 'text'
-                    : 'password'
-                  : f.kind === 'email' || f.kind === 'number'
-                    ? f.kind
-                    : 'text'
-              }
-              autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
-              trailing={
-                f.kind === 'password' && f.passwordToggle ? (
-                  <button
-                    type="button"
-                    className="min-h-10 px-3 text-caption font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed"
-                    disabled={isFormBusy}
-                    aria-label={visiblePasswords[f.key] ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                    aria-pressed={!!visiblePasswords[f.key]}
-                    onClick={() => setVisiblePasswords((v) => ({ ...v, [f.key]: !v[f.key] }))}
-                  >
-                    {visiblePasswords[f.key] ? 'Ẩn' : 'Hiện'}
-                  </button>
-                ) : undefined
-              }
-              maxLength={f.max}
-            />
+              )}
+            </Fragment>
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="management-form-actions">
+        {onCancel ? (
+          <Button type="button" variant="outline" disabled={isFormBusy} onClick={onCancel}>
+            Hủy
+          </Button>
+        ) : null}
         <Button type="submit" disabled={isFormBusy} loading={submitting}>
           {label}
         </Button>
@@ -398,7 +429,7 @@ export function ConfirmOperation({
       >
         {reason ? (
           <TextField
-            label="Lý do"
+            label={`Lý do ${title.toLocaleLowerCase('vi-VN')}`}
             required
             maxLength={500}
             value={value}

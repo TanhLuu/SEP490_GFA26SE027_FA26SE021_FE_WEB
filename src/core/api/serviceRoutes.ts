@@ -17,7 +17,9 @@ export function platformTenantPath(path: `/api/${string}`): string {
 }
 
 /** Billing & Payment service public user APIs only (`/billing-payment/{everything}`). */
-export function billingPath(path: `/api/billing/${string}`): string {
+export function billingPath(
+  path: `/api/billing/${string}` | `/api/admin/billing/${string}`,
+): string {
   return `${BILLING_PAYMENT_PREFIX}${path}`;
 }
 
@@ -34,4 +36,9 @@ export function b2bPath(path: `/api/${string}`): string {
 /** Insights & Audit public APIs (`/insights-audit/{everything}`). */
 export function insightsPath(path: `/api/${string}`): string {
   return `/insights-audit${path}`;
+}
+
+/** Notification service public APIs (`/notification/{everything}`); `/api/internal/**` is never called. */
+export function notificationPath(path: `/api/${string}`): string {
+  return `/notification${path}`;
 }

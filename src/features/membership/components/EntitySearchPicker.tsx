@@ -5,10 +5,11 @@ import { Button } from '@/shared/ui/Button';
 import { PageControls, ResourceFeedback } from '@/shared/ui/RecordView';
 import { TextField } from '@/shared/ui/TextField';
 
-export interface PickerOption {
+interface PickerOption {
   id: string;
   title: string;
   subtitle?: string;
+  disabled?: boolean;
 }
 
 interface EntitySearchPickerProps {
@@ -97,7 +98,7 @@ export function EntitySearchPicker({
                 <button
                   type="button"
                   aria-pressed={selected}
-                  disabled={disabled || resource.loading || !!resource.error}
+                  disabled={disabled || resource.loading || !!resource.error || option.disabled}
                   onClick={() => onSelect(option)}
                   className={[
                     'w-full rounded-md border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',

@@ -1,6 +1,10 @@
+import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { PayOsFacts } from '@/features/payment/components/PayOsFacts';
 import { normalizeError } from '@/core/errors';
+import { usePlatformPaymentChannel } from '@/features/payment/model/usePlatformPaymentChannel';
+import { PlatformPaymentChannelInfo } from '@/features/payment/components/PlatformPaymentChannelInfo';
 import {
   invoiceStatus,
   isFailedIntent,
@@ -18,6 +22,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
   Alert,
+  ConfirmDialog,
   Button,
   buttonClassName,
   DetailList,
@@ -44,15 +49,34 @@ function openProviderPage(url: string) {
 }
 
 function InitialPayment({ registration }: { registration: AssociationRegistration }) {
+  const channel = usePlatformPaymentChannel();
   const registrationId = registration.associationRegistrationId;
   const key = attemptKey(registrationId);
+  const [search] = useSearchParams();
+  const callbackIntent = search.get('paymentIntentId');
   const loader = useCallback(
-    (signal: AbortSignal) => platformApi.initialInvoice(registrationId, signal),
-    [registrationId],
+    async (signal: AbortSignal) => {
+      const detail = await platformApi.initialInvoice(registrationId, signal);
+      const intentId = callbackIntent ?? paymentAttempts.current(key)?.paymentIntentId;
+      const lastIntent =
+        intentId && detail.invoice.status !== 'PAID'
+          ? await platformApi.refreshInitialPayment(registrationId, intentId, signal)
+          : null;
+      return {
+        ...(lastIntent ? await platformApi.initialInvoice(registrationId, signal) : detail),
+        lastIntent,
+      };
+    },
+    [registrationId, key, callbackIntent],
   );
   const invoice = useAsyncResource(loader);
   const [storedAttempt, setAttempt] = useState(() => paymentAttempts.current(key));
   const [launch, setLaunch] = useState<PaymentLaunch | null>(null);
+  const navigate = useNavigate();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const cancel = useSubmitAction((signal, subscriptionId: string) =>
+    platformApi.cancelInitialPayment(registrationId, subscriptionId, signal),
+  );
   const [notice, setNotice] = useState<{
     tone: 'warning' | 'danger' | 'info';
     text: string;
@@ -64,10 +88,19 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
   const paid = status === 'PAID';
 
   // An authoritative PAID invoice ends the attempt; the provider redirect never does.
-  const attempt = paid ? null : storedAttempt;
+  const lastIntent = invoice.data?.lastIntent;
+  const terminal =
+    !!lastIntent &&
+    isFailedIntent(lastIntent.status) &&
+    !(Number(lastIntent.providerAmountPaid) > 0);
+  const ended =
+    terminal && (!storedAttempt || storedAttempt.paymentIntentId === lastIntent.paymentIntentId);
+  const attempt = paid || ended ? null : storedAttempt;
   useEffect(() => {
-    if (paid) paymentAttempts.finish(key);
-  }, [paid, key]);
+    if (paid || ended || status === 'VOID') paymentAttempts.finish(key);
+    if (status === 'VOID')
+      navigate(onboardingPaths.registration(registrationId), { replace: true });
+  }, [paid, ended, key, status, navigate, registrationId]);
 
   // While an attempt is outstanding, re-read the invoice a bounded number of times.
   const reloadInvoice = invoice.reload;
@@ -81,6 +114,11 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
     }, POLL_INTERVAL_MS);
     return () => window.clearTimeout(timer);
   }, [attempt, invoiceState, reloadInvoice, pollingDone]);
+  usePaymentAutoRefresh(reloadInvoice, {
+    enabled: !!attempt,
+    busy: invoiceState === 'loading',
+    poll: pollingDone,
+  });
 
   const pay = useSubmitAction((signal, clientRequestId: string) =>
     platformApi.startInitialPayment(registrationId, clientRequestId, signal),
@@ -103,8 +141,8 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
     if (result.status === 'success') {
       const value = result.value;
       setLaunch(value);
-      paymentAttempts.recordIntent(key, value.intent.paymentIntentId);
-      if (isFailedIntent(value.intent.status)) {
+      paymentAttempts.recordIntent(key, value.intent.paymentIntentId, value.intent.clientRequestId);
+      if (isFailedIntent(value.intent.status) && !(Number(value.intent.providerAmountPaid) > 0)) {
         paymentAttempts.finish(key);
         setAttempt(null);
         setNotice({
@@ -128,8 +166,6 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
     }
     const error = normalizeError(result.error);
     if (error.status === 409) {
-      paymentAttempts.finish(key);
-      setAttempt(null);
       setNotice({
         tone: 'warning',
         text: 'Thanh toán kỳ đầu không còn khả dụng (có thể đã được thanh toán hoặc hiệp hội đã chuyển trạng thái). Dữ liệu đã được tải lại.',
@@ -155,8 +191,8 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
           error={invoice.error}
           message={platformErrorMessage(invoice.error, {
             unavailable:
-              'Hóa đơn kỳ đầu chưa sẵn sàng hoặc dịch vụ thanh toán tạm thời không khả dụng. Hóa đơn được tạo tự động sau khi hồ sơ được duyệt; vui lòng thử lại sau ít phút.',
-            conflict: 'Hồ sơ chưa ở trạng thái được duyệt nên chưa có hóa đơn kỳ đầu.',
+              'Hóa đơn kỳ đầu chưa sẵn sàng hoặc dịch vụ thanh toán tạm thời không khả dụng. Hóa đơn được tạo tự động sau khi quản trị hiệp hội chọn gói; vui lòng thử lại sau ít phút.',
+            conflict: 'Chưa có gói đăng ký kỳ đầu để tạo hóa đơn.',
           })}
           onRetry={invoice.reload}
         />
@@ -179,13 +215,17 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
   return (
     <>
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+      {ended && lastIntent ? (
+        <Alert tone="warning">
+          Lần thanh toán đã kết thúc ({paymentIntentStatus(lastIntent.status).label.toLowerCase()}).
+          Bạn có thể thanh toán lại.
+        </Alert>
+      ) : null}
       {attempt && !paid ? (
         <Alert tone="info" title="Đang chờ xác nhận thanh toán">
           Kết quả chỉ được ghi nhận khi hệ thống thanh toán xác minh giao dịch với nhà cung cấp —
           việc quay lại từ trang thanh toán không có nghĩa là đã thanh toán thành công.
-          {pollingDone
-            ? ' Chưa ghi nhận kết quả. Bạn có thể kiểm tra lại sau ít phút.'
-            : ' Trang đang tự động kiểm tra lại trạng thái hóa đơn.'}
+          {' Trang tự động đồng bộ với PayOS khi đang mở.'}
         </Alert>
       ) : null}
       <Panel
@@ -238,25 +278,66 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
             {formatDateTime(launch.intent.createdAt)}
           </p>
         ) : null}
+        {payable ? <PlatformPaymentChannelInfo resource={channel} /> : null}
         {payable ? (
           <div className="flex flex-wrap gap-3">
-            <Button loading={pay.pending} onClick={() => void startPayment()}>
-              {attempt ? 'Tiếp tục thanh toán' : 'Thanh toán qua MoMo'}
+            <Button
+              loading={pay.pending}
+              disabled={
+                cancel.pending ||
+                (!attempt && (channel.status !== 'success' || !channel.data?.available))
+              }
+              onClick={() => void startPayment()}
+            >
+              {attempt
+                ? 'Tiếp tục thanh toán'
+                : channel.data?.available
+                  ? `Thanh toán qua ${channel.data.displayName || channel.data.providerCode}`
+                  : 'Thanh toán gói'}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={pay.pending || cancel.pending}
+              onClick={() => {
+                setCancelOpen(true);
+              }}
+            >
+              Hủy kỳ chưa thanh toán
             </Button>
           </div>
         ) : null}
         {payable ? (
           <p className="text-caption text-fg-muted">
-            Bạn sẽ được chuyển tới trang thanh toán của MoMo. Số tiền do hệ thống thanh toán xác
-            định.
+            Bạn sẽ được chuyển tới trang thanh toán của kênh nền tảng đang sử dụng. Số tiền do hệ
+            thống xác định.
           </p>
         ) : null}
       </Panel>
+      {lastIntent ? <PayOsFacts intent={lastIntent} invoice={detail.invoice} /> : null}
+      <ConfirmDialog
+        open={cancelOpen}
+        title="Hủy kỳ gói đầu chưa thanh toán"
+        confirmLabel="Hủy kỳ này"
+        busy={cancel.pending}
+        onCancel={() => setCancelOpen(false)}
+        onConfirm={() => {
+          void cancel.run(detail.invoice.sourceId).then((result) => {
+            if (result.status === 'success') {
+              paymentAttempts.finish(key);
+              navigate(onboardingPaths.registration(registrationId), { replace: true });
+            } else if (result.status === 'error')
+              setNotice({ tone: 'danger', text: platformErrorMessage(result.error) });
+          });
+        }}
+        description="Chỉ hủy khi chưa thu tiền. Sau khi hủy, bạn có thể chọn gói khác."
+      >
+        {notice?.tone === 'danger' ? <Alert tone="danger">{notice.text}</Alert> : null}
+      </ConfirmDialog>
       {paid && registration.approvedTenantId ? (
         <Panel title="Khởi tạo hiệp hội">
           <p className="text-body text-fg-secondary">
-            Thanh toán kỳ đầu đã được xác nhận. Hệ thống đang khởi tạo hiệp hội và cấp quyền Quản
-            trị hiệp hội cho tài khoản của bạn.
+            Thanh toán kỳ đầu đã được xác nhận. Kiểm tra quyền truy cập sau khi hệ thống cấp quyền
+            Quản trị hiệp hội cho tài khoản của bạn.
           </p>
           <ActivationCheck tenantId={registration.approvedTenantId} />
         </Panel>
@@ -267,7 +348,7 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
 
 /**
  * `/association-registration/:registrationId/payment`: initial Platform subscription payment of an
- * APPROVED registration. Also the page to come back to after the provider redirect.
+ * association established by Super Admin. Also the page to come back to after the provider redirect.
  */
 export function RegistrationPaymentPage() {
   const { registrationId = '' } = useParams();
@@ -282,12 +363,12 @@ export function RegistrationPaymentPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         title="Thanh toán kỳ đầu"
-        description="Thanh toán kỳ đầu của gói dịch vụ để BizConnect khởi tạo hiệp hội của bạn."
+        description="Thanh toán gói dịch vụ để kích hoạt hiệp hội và các quyền lợi đã chọn."
         breadcrumbs={[
           { label: 'Hiệp hội được cấp', to: onboardingPaths.registrations },
           data
             ? { label: data.legalName, to: onboardingPaths.registration(registrationId) }
-            : { label: 'Hồ sơ' },
+            : { label: 'Hiệp hội' },
           { label: 'Thanh toán' },
         ]}
       />
@@ -296,7 +377,7 @@ export function RegistrationPaymentPage() {
           <ErrorBlock
             error={registration.error}
             message={platformErrorMessage(registration.error, {
-              notFound: 'Không tìm thấy hồ sơ.',
+              notFound: 'Không tìm thấy hiệp hội được cấp.',
             })}
             onRetry={registration.reload}
           />
@@ -305,7 +386,7 @@ export function RegistrationPaymentPage() {
         <Panel flush>
           <LoadingBlock />
         </Panel>
-      ) : data.status !== 'APPROVED' ? (
+      ) : data.status !== 'ESTABLISHED' || !data.requestedPlanVersion ? (
         <Alert
           tone="warning"
           title="Chưa thể thanh toán"
@@ -314,11 +395,11 @@ export function RegistrationPaymentPage() {
               to={onboardingPaths.registration(registrationId)}
               className={buttonClassName('outline')}
             >
-              Xem hồ sơ
+              Xem hiệp hội
             </Link>
           }
         >
-          Thanh toán kỳ đầu chỉ mở sau khi hồ sơ được Quản trị nền tảng duyệt.
+          Thanh toán kỳ đầu chỉ mở sau khi Super Admin tạo hiệp hội và bạn chọn gói.
         </Alert>
       ) : (
         <InitialPayment registration={data} />

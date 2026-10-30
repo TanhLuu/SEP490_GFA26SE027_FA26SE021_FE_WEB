@@ -10,6 +10,9 @@ const SOLUTIONS = [
   {
     tag: 'Dành cho hiệp hội doanh nghiệp',
     testRole: 'Quản trị hiệp hội',
+    // Associations are created by the platform administrator; their administrators only sign in.
+    destination: authPaths.login,
+    actionLabel: 'Đăng nhập',
     icon: Layers,
     title: 'Tăng gắn kết và chứng minh giá trị thành viên',
     accentColor: 'sky',
@@ -23,6 +26,8 @@ const SOLUTIONS = [
   {
     tag: 'Dành cho doanh nghiệp thành viên',
     testRole: 'Đại diện doanh nghiệp',
+    destination: authPaths.register,
+    actionLabel: 'Bắt đầu',
     icon: Users,
     title: 'Tìm đúng đối tác, nhanh hơn',
     accentColor: 'indigo',
@@ -161,8 +166,8 @@ export function SolutionsSection() {
                         : 'bg-white/70 hover:bg-white text-slate-800 border border-slate-300'
                     }`}
                   >
-                    <Link to={authPaths.register} className="flex items-center gap-2">
-                      <span>Bắt đầu</span>
+                    <Link to={s.destination} className="flex items-center gap-2">
+                      <span>{s.actionLabel}</span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>

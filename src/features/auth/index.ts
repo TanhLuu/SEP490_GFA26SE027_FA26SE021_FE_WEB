@@ -5,7 +5,7 @@ export { authGuestRoutes, authPublicRoutes } from './routes';
 export { PasswordRequirements } from './components/PasswordRequirements';
 export { RecoveryCodesPanel } from './components/RecoveryCodesPanel';
 export { groupManualKey, useQrDataUrl } from './hooks/useQrDataUrl';
-export { getAuthErrorMessage, toAuthError } from './model/authErrorMessages';
+export { getAuthErrorMessage } from './model/authErrorMessages';
 export {
   hasErrors,
   validateDisplayName,

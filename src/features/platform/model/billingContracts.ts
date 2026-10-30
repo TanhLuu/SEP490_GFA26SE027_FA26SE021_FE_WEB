@@ -1,9 +1,10 @@
+import type { PayOsIntentFacts } from '@/features/payment/model/payOsContracts';
+
 // Billing shapes reached by the Platform experience: the initial-billing passthrough of Platform
 // (`/api/association-registrations/{id}/initial-billing/*`) and the public Billing user APIs used for
 // Platform subscription renewal payment. Billing owns money; these are read-only views.
 
-export type InvoiceStatus =
-  'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'VOID' | 'REFUNDED';
+export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'VOID';
 
 export type PaymentIntentStatus =
   'CREATED' | 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'EXPIRED';
@@ -48,7 +49,9 @@ export interface BillingInvoiceDetail {
 }
 
 /** Billing `PaymentIntentView`. */
-export interface PaymentIntent {
+export interface PaymentIntent extends PayOsIntentFacts {
+  providerStatus?: string | null;
+  providerAmountPaid?: number | null;
   paymentIntentId: string;
   invoiceId: string;
   clientRequestId: string;
@@ -74,6 +77,12 @@ export interface PaymentStatus {
     totalAmount: number;
     paidAmount: number;
     remainingAmount: number;
+    invoiceNumber?: string;
+    issuedAt?: string | null;
+    dueAt?: string | null;
+    sourceType?: string;
+    sourceId?: string;
+    tenantId?: string;
     paidAt: string | null;
     version: number;
   };

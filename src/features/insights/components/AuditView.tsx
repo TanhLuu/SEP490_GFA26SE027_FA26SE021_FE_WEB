@@ -1,23 +1,23 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { ReloadButton } from '@/shared/ui/ReloadButton';
+import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '@/core/auth';
+import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
-  Button,
   DataTable,
   EmptyBlock,
   ErrorBlock,
+  Icon,
   LoadingBlock,
   Pagination,
   Panel,
-  SelectField,
   StatusBadge,
-  TextField,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { readAuditActorNames, type AuditActorName } from '../api/auditActorsApi';
 import { insightsApi } from '../api/insightsApi';
 import {
-  AUDIT_CATEGORIES,
-  AUDIT_RESULTS,
   type AuditCategory,
   type AuditEvent,
   type AuditFilter,
@@ -25,14 +25,17 @@ import {
   type InsightsScope,
 } from '../model/contracts';
 import { defaultPeriodDays, insightsErrorMessage, toPeriod } from '../model/insightsModel';
+import { AuditDetailModal } from './AuditDetailModal';
+import { AuditFilterBar, type AuditDraft } from './AuditFilterBar';
+import { TenantAuditFilterBar } from './TenantAuditFilterBar';
 import { ExportRequests } from './InsightsUi';
 
 const CATEGORY_LABELS: Record<AuditCategory, string> = {
   SECURITY: 'Bảo mật',
-  BUSINESS: 'Nghiệp vụ',
-  ADMIN: 'Quản trị',
+  BUSINESS: 'Hoạt động nghiệp vụ',
+  ADMIN: 'Quản lý hệ thống và hiệp hội',
   PAYMENT: 'Thanh toán',
-  PRIVILEGED_ACCESS: 'Truy cập đặc quyền',
+  PRIVILEGED_ACCESS: 'Truy cập bằng quyền quản trị',
 };
 
 const RESULT_TONE: Record<AuditResult, 'success' | 'danger' | 'warning'> = {
@@ -41,39 +44,44 @@ const RESULT_TONE: Record<AuditResult, 'success' | 'danger' | 'warning'> = {
   DENIED: 'warning',
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RESULT_LABELS: Record<AuditResult, string> = {
+  SUCCESS: 'Thành công',
+  FAILURE: 'Thất bại',
+  DENIED: 'Bị từ chối',
+};
+const ACTION_LABELS: Record<string, string> = {
+  Tenant_CLOSING: 'Bắt đầu đóng hiệp hội',
+  Tenant_CLOSED: 'Đóng hiệp hội',
+  Tenant_ACTIVE: 'Hiệp hội chuyển sang hoạt động',
+  Tenant_PENDING_PAYMENT: 'Hiệp hội chờ thanh toán',
+  Tenant_EXPIRED: 'Hiệp hội hết kỳ đăng ký',
+  Tenant_SUSPENDED: 'Tạm đình chỉ hiệp hội (lịch sử)',
+  AUDIT_SEARCH: 'Truy cập nhật ký hiệp hội bằng quyền quản trị nền tảng',
+  REPORT_EXPORT_REQUEST: 'Yêu cầu xuất báo cáo',
+  AUDIT_EXPORT_REQUEST: 'Yêu cầu xuất nhật ký',
+  LOGIN_FAILED: 'Đăng nhập thất bại',
+};
+const ACTOR_LABELS = { ACCOUNT: 'Tài khoản', SYSTEM: 'Hệ thống', PROVIDER: 'Dịch vụ tích hợp' };
+const RESOURCE_LABELS: Record<string, string> = {
+  Tenant: 'Hiệp hội',
+  Insights: 'Báo cáo và nhật ký',
+  ExportJob: 'Yêu cầu xuất tệp',
+  ACCOUNT: 'Tài khoản',
+};
+
 const PAGE_SIZE = 50;
 
-interface Draft {
-  from: string;
-  to: string;
-  category: string;
-  result: string;
-  action: string;
-  resourceType: string;
-  resourceId: string;
-  actorId: string;
-  correlationId: string;
-}
-
-const initialDraft = (): Draft => ({
+const initialDraft = (): AuditDraft => ({
   ...defaultPeriodDays(7),
   category: '',
   result: '',
-  action: '',
-  resourceType: '',
-  resourceId: '',
-  actorId: '',
-  correlationId: '',
 });
 
-/**
- * Audit search with the published filters. Correlation tracing is the same search filtered by
- * `CorrelationId` within the period (no separate trace endpoint exists). Metadata is shown verbatim.
- */
+/** User-facing filters are applied server-side; technical identifiers remain in event details. */
 export function AuditView({ scope, canExport }: { scope: InsightsScope; canExport: boolean }) {
-  const [draft, setDraft] = useState<Draft>(initialDraft);
-  const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
+  const [selectedEvent, setSelectedEvent] = useState<AuditEvent | null>(null);
+  const [draft, setDraft] = useState<AuditDraft>(initialDraft);
+  const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<AuditFilter | null>(
     () => buildFilter(initialDraft()).filter,
   );
@@ -90,242 +98,273 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
     [tenantKey, filter],
   );
   const events = useAsyncResource(loader);
+  const { account, status: authStatus } = useAuth();
+  const authority = usePlatformAuthority();
+  const canReadActorNames =
+    authStatus === 'authenticated' &&
+    scope.type === 'admin' &&
+    authority?.scopeType === 'PLATFORM' &&
+    authority.permissions.includes('iam.accounts.read');
+  const actorKey = [
+    ...new Set(
+      (events.data?.items ?? []).flatMap((row) =>
+        row.actorType === 'ACCOUNT' && row.actorId && row.actorId !== account?.id
+          ? [row.actorId]
+          : [],
+      ),
+    ),
+  ]
+    .sort()
+    .join(',');
+  const nameLoader = useCallback(
+    (signal: AbortSignal) =>
+      canReadActorNames
+        ? readAuditActorNames(actorKey ? actorKey.split(',') : [], signal)
+        : Promise.resolve<Record<string, AuditActorName>>({}),
+    [canReadActorNames, actorKey],
+  );
+  const actorNames = useAsyncResource(nameLoader);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const built = buildFilter(draft);
-    setErrors(built.errors);
-    if (built.filter) setFilter(built.filter);
+  function actorLabel(row: AuditEvent) {
+    if (row.actorType !== 'ACCOUNT') return ACTOR_LABELS[row.actorType] ?? row.actorType;
+    if (!row.actorId) return 'Không ghi nhận người thực hiện';
+    if (row.actorId === account?.id && account.displayName.trim()) return account.displayName;
+    // Never show previously loaded admin names after authority has changed.
+    if (!canReadActorNames) return 'Chưa lấy được tên tài khoản';
+    const resolved = actorNames.data?.[row.actorId];
+    if (resolved?.displayName) return resolved.displayName;
+    if (actorNames.status === 'loading') return 'Đang tải tên…';
+    return resolved?.status === 'NOT_FOUND'
+      ? 'Tài khoản không còn tồn tại'
+      : 'Chưa lấy được tên tài khoản';
   }
 
-  function traceCorrelation(correlationId: string) {
-    const next = { ...draft, correlationId };
-    setDraft(next);
-    const built = buildFilter(next);
-    setErrors(built.errors);
-    if (built.filter) setFilter(built.filter);
+  function reloadAudit() {
+    events.reload();
+    actorNames.reload();
+  }
+
+  function handleApplyFilter(newDraft: AuditDraft) {
+    setDraft(newDraft);
+    const built = buildFilter(newDraft);
+    if (built.filter) setFilter({ ...built.filter, search: searchQuery.trim() || null });
+  }
+
+  function handleReset() {
+    const reset = initialDraft();
+    setDraft(reset);
+    setSearchQuery('');
+    setFilter(buildFilter(reset).filter);
   }
 
   const page = events.data;
+  const FilterBar = scope.type === 'tenant' ? TenantAuditFilterBar : AuditFilterBar;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilter((current) => {
+        const search = searchQuery.trim() || null;
+        return current && current.search !== search ? { ...current, search, page: 1 } : current;
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   return (
     <div className="flex flex-col gap-6">
-      <Panel title="Bộ lọc">
-        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <TextField
-              label="Từ ngày"
-              type="date"
-              value={draft.from}
-              onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-            />
-            <TextField
-              label="Đến ngày"
-              type="date"
-              value={draft.to}
-              error={errors.to}
-              onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-            />
-            <SelectField
-              label="Nhóm"
-              value={draft.category}
-              placeholder="Tất cả"
-              options={AUDIT_CATEGORIES.map((value) => ({ value, label: CATEGORY_LABELS[value] }))}
-              onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-            />
-            <SelectField
-              label="Kết quả"
-              value={draft.result}
-              placeholder="Tất cả"
-              options={AUDIT_RESULTS.map((value) => ({ value, label: value }))}
-              onChange={(e) => setDraft({ ...draft, result: e.target.value })}
-            />
-            <TextField
-              label="Hành động (chính xác)"
-              value={draft.action}
-              maxLength={200}
-              onChange={(e) => setDraft({ ...draft, action: e.target.value })}
-            />
-            <TextField
-              label="Loại tài nguyên (chính xác)"
-              value={draft.resourceType}
-              maxLength={200}
-              onChange={(e) => setDraft({ ...draft, resourceType: e.target.value })}
-            />
-            <TextField
-              label="Mã tài nguyên"
-              value={draft.resourceId}
-              error={errors.resourceId}
-              onChange={(e) => setDraft({ ...draft, resourceId: e.target.value })}
-            />
-            <TextField
-              label="Mã người thực hiện"
-              value={draft.actorId}
-              error={errors.actorId}
-              onChange={(e) => setDraft({ ...draft, actorId: e.target.value })}
-            />
-            <TextField
-              label="Mã tương quan (correlation)"
-              value={draft.correlationId}
-              error={errors.correlationId}
-              onChange={(e) => setDraft({ ...draft, correlationId: e.target.value })}
-            />
-          </div>
-          <p className="text-caption text-fg-muted">
-            Ngày tính theo giờ UTC, tối đa 366 ngày. Các mã phải đúng định dạng UUID.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" variant="outline">
-              Tìm
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                const reset = initialDraft();
-                setDraft(reset);
-                setErrors({});
-                setFilter(buildFilter(reset).filter);
-              }}
-            >
-              Đặt lại
-            </Button>
-          </div>
-        </form>
-      </Panel>
-      <Panel flush title="Sự kiện kiểm toán">
-        {events.status === 'error' && !events.data ? (
-          <ErrorBlock
-            error={events.error}
-            message={insightsErrorMessage(events.error)}
-            onRetry={events.reload}
+      <div className="sa-filter-results flex flex-col gap-6">
+        <div className="sa-filter-section">
+          <FilterBar
+            draft={draft}
+            onApplyFilter={handleApplyFilter}
+            onReset={handleReset}
+            onReload={reloadAudit}
+            isLoading={events.status === 'loading'}
+            totalCount={page?.total}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
           />
-        ) : !page ? (
-          <LoadingBlock label="Đang tải nhật ký…" />
-        ) : page.items.length === 0 ? (
-          <EmptyBlock icon="shield" title="Không có sự kiện phù hợp" />
-        ) : (
-          <>
-            <DataTable<AuditEvent>
-              caption="Nhật ký kiểm toán"
-              rows={page.items}
-              rowKey={(row) => row.auditEventId}
-              columns={[
-                { header: 'Thời điểm', cell: (row) => formatDateTime(row.occurredAt) ?? '—' },
-                {
-                  header: 'Hành động',
-                  cell: (row) => (
-                    <div>
-                      <p className="font-semibold">{row.action}</p>
-                      <p className="text-caption text-fg-secondary">
-                        {CATEGORY_LABELS[row.category] ?? row.category} · {row.resourceType}
-                        {row.resourceId ? ` ${row.resourceId}` : ''}
-                      </p>
-                    </div>
-                  ),
-                },
-                {
-                  header: 'Người thực hiện',
-                  hideOnMobile: true,
-                  cell: (row) => (
-                    <span className="break-all text-caption">
-                      {row.actorType}
-                      {row.actorId ? ` · ${row.actorId}` : ''}
-                    </span>
-                  ),
-                },
-                {
-                  header: 'Liên kết sự kiện',
-                  cell: (row) => (
-                    <StatusBadge label={row.result} tone={RESULT_TONE[row.result] ?? 'neutral'} />
-                  ),
-                },
-                {
-                  header: 'Liên kết sự kiện',
-                  hideOnMobile: true,
-                  cell: (row) => (
-                    <div className="flex flex-col gap-1">
-                      {row.correlationId ? (
-                        <button
-                          type="button"
-                          className="text-left text-caption text-primary underline"
-                          onClick={() => traceCorrelation(row.correlationId ?? '')}
-                        >
-                          Xem sự kiện cùng mã
-                        </button>
-                      ) : null}
-                      {row.metadata ? (
-                        <details>
-                          <summary className="cursor-pointer text-caption">Metadata</summary>
-                          <pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-all text-caption">
-                            {row.metadata}
-                          </pre>
-                        </details>
-                      ) : null}
-                      {row.ipAddress ? (
-                        <span className="text-caption text-fg-muted">IP {row.ipAddress}</span>
-                      ) : null}
-                    </div>
-                  ),
-                },
-              ]}
-            />
-            <Pagination
-              page={page.page}
-              totalPages={Math.ceil(page.total / Math.max(page.size, 1))}
-              totalCount={page.total}
+        </div>
+        <Panel
+          flush
+          title="Hoạt động đã ghi nhận"
+          actions={
+            <ReloadButton
+              type="button"
+              variant="outline"
               disabled={events.status === 'loading'}
-              onPageChange={(next) =>
-                setFilter((current) => (current ? { ...current, page: next } : current))
-              }
+              onClick={reloadAudit}
+              refreshing={events.status === 'loading'}
+            >
+              {events.status === 'loading'
+                ? 'Đang tải…'
+                : scope.type === 'tenant'
+                  ? 'Tải lại danh sách'
+                  : 'Tải lại nhật ký'}
+            </ReloadButton>
+          }
+        >
+          {scope.type === 'admin' && page?.synchronization ? (
+            <div className="px-5 py-3" role="status">
+              {page.synchronization.status === 'UPDATED' ? (
+                <p className="text-caption text-fg-secondary">
+                  Cập nhật hoạt động quản lý hiệp hội lúc{' '}
+                  {formatDateTime(page.synchronization.lastSynchronizedAt) ?? '—'}. Hoạt động từ các
+                  dịch vụ khác có thể hiển thị chậm hơn.
+                </p>
+              ) : (
+                <Alert tone="warning">
+                  {page.synchronization.status === 'UNAVAILABLE'
+                    ? 'Chưa cập nhật được hoạt động quản lý hiệp hội. Bạn vẫn có thể xem nhật ký đã ghi nhận và thử tải lại sau.'
+                    : 'Nhật ký quản lý hiệp hội chưa được cập nhật trực tiếp. Danh sách hiện chỉ gồm hoạt động đã ghi nhận.'}
+                </Alert>
+              )}
+            </div>
+          ) : null}
+          {events.status === 'error' && !events.data ? (
+            <ErrorBlock
+              error={events.error}
+              message={insightsErrorMessage(events.error)}
+              onRetry={reloadAudit}
             />
-          </>
-        )}
-      </Panel>
+          ) : !page ? (
+            <LoadingBlock label="Đang tải nhật ký…" />
+          ) : page.items.length === 0 ? (
+            <EmptyBlock
+              icon="shield"
+              title="Không có hoạt động trong khoảng ngày và bộ lọc đã chọn"
+            />
+          ) : (
+            <>
+              <DataTable<AuditEvent>
+                caption={scope.type === 'admin' ? 'Nhật ký hoạt động' : 'Lịch sử hoạt động'}
+                rows={page.items}
+                rowKey={(row) => row.auditEventId}
+                columns={[
+                  { header: 'Thời điểm', cell: (row) => formatDateTime(row.occurredAt) ?? '—' },
+                  {
+                    header: 'Hành động',
+                    cell: (row) => (
+                      <div>
+                        <p className="font-semibold text-fg">
+                          {ACTION_LABELS[row.action] ?? row.action}
+                        </p>
+                        <p className="text-caption text-fg-secondary">
+                          {CATEGORY_LABELS[row.category] ?? row.category} ·{' '}
+                          {RESOURCE_LABELS[row.resourceType] ?? row.resourceType}
+                          {scope.type === 'admin' && row.ipAddress ? ` · IP ${row.ipAddress}` : ''}
+                        </p>
+                      </div>
+                    ),
+                  },
+                  {
+                    header: 'Người thực hiện',
+                    hideOnMobile: true,
+                    cell: (row) => (
+                      <span className="break-all text-caption">{actorLabel(row)}</span>
+                    ),
+                  },
+                  {
+                    header: 'Kết quả',
+                    cell: (row) => (
+                      <StatusBadge
+                        label={RESULT_LABELS[row.result] ?? row.result}
+                        tone={RESULT_TONE[row.result] ?? 'neutral'}
+                      />
+                    ),
+                  },
+                  {
+                    header: 'Thao tác',
+                    cell: (row) => (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEvent(row)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-fg shadow-2xs hover:border-primary hover:text-primary hover:bg-subtle/60 active:scale-[0.98] transition-all cursor-pointer"
+                      >
+                        <Icon name="compass" className="h-3.5 w-3.5 text-primary" />
+                        <span>Xem chi tiết</span>
+                      </button>
+                    ),
+                  },
+                ]}
+              />
+              <Pagination
+                page={page.page}
+                totalPages={Math.ceil(page.total / Math.max(page.size, 1))}
+                totalCount={page.total}
+                disabled={events.status === 'loading'}
+                onPageChange={(next) =>
+                  setFilter((current) => (current ? { ...current, page: next } : current))
+                }
+              />
+            </>
+          )}
+        </Panel>
+      </div>
       {canExport && filter ? (
         <Panel
-          title="Xuất nhật ký (CSV)"
-          description="Xuất toàn bộ sự kiện khớp bộ lọc hiện tại (tối đa 5.000 dòng; vượt quá sẽ không tạo được tệp)."
+          title={scope.type === 'tenant' ? 'Xuất lịch sử hoạt động (CSV)' : 'Xuất nhật ký (CSV)'}
+          description="Xuất các hoạt động khớp bộ lọc, tối đa 5.000 dòng mỗi tệp."
         >
           <ExportRequests
             scope={scope}
             kind="audit"
             label="Yêu cầu xuất CSV"
-            queue={(signal) => insightsApi.queueAuditExport(scope, filter, signal)}
+            queue={(signal) =>
+              insightsApi.queueAuditExport(
+                scope,
+                {
+                  ...filter,
+                  search: searchQuery.trim() || null,
+                },
+                signal,
+              )
+            }
           />
         </Panel>
       ) : null}
       {events.status === 'error' && events.data ? (
         <Alert tone="danger">{insightsErrorMessage(events.error)}</Alert>
       ) : null}
+
+      <AuditDetailModal
+        event={selectedEvent}
+        onClose={() => setSelectedEvent(null)}
+        actorLabel={actorLabel}
+        categoryLabels={CATEGORY_LABELS}
+        resultLabels={RESULT_LABELS}
+        resultTones={RESULT_TONE}
+        actionLabels={ACTION_LABELS}
+        actorLabels={ACTOR_LABELS}
+        resourceLabels={RESOURCE_LABELS}
+      />
     </div>
   );
 }
 
-function buildFilter(draft: Draft): {
+function buildFilter(draft: AuditDraft): {
   filter: AuditFilter | null;
-  errors: Partial<Record<keyof Draft, string>>;
+  errors: Partial<Record<keyof AuditDraft, string>>;
 } {
-  const errors: Partial<Record<keyof Draft, string>> = {};
+  const errors: Partial<Record<keyof AuditDraft, string>> = {};
   const period = toPeriod(draft.from, draft.to);
-  if (!period) errors.to = 'Khoảng thời gian không hợp lệ (tối đa 366 ngày).';
-  for (const key of ['resourceId', 'actorId', 'correlationId'] as const) {
-    const value = draft[key].trim();
-    if (value && !UUID.test(value)) errors[key] = 'Mã phải đúng định dạng UUID.';
-  }
-  if (!period || Object.keys(errors).length > 0) return { filter: null, errors };
-  const text = (value: string) => value.trim() || null;
+  if (!period)
+    errors.to =
+      'Chọn đủ hai ngày, ngày kết thúc không trước ngày bắt đầu và khoảng ngày tối đa 366 ngày.';
+  if (!period) return { filter: null, errors };
   return {
     errors,
     filter: {
       start: period.start,
       end: period.end,
       category: (draft.category || null) as AuditCategory | null,
-      action: text(draft.action),
-      resourceType: text(draft.resourceType),
-      resourceId: text(draft.resourceId),
-      actorId: text(draft.actorId),
+      action: null,
+      resourceType: null,
+      resourceId: null,
+      actorId: null,
       result: (draft.result || null) as AuditResult | null,
-      correlationId: text(draft.correlationId),
+      correlationId: null,
+      search: null,
       page: 1,
       size: PAGE_SIZE,
     },

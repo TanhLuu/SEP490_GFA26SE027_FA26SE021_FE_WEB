@@ -17,8 +17,8 @@ import {
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { useTenantHomeHref } from '../model/tenantHome';
-import { staffCanOpen } from '../model/staffAccess';
 import { tenantPaths } from '../tenantPaths';
+import { staffCanOpen } from '../model/staffAccess';
 
 const WORK: { to: string; icon: IconName; title: string; description: string }[] = [
   {
@@ -40,10 +40,10 @@ const WORK: { to: string; icon: IconName; title: string; description: string }[]
     description: 'Soạn bài viết và đăng thông báo.',
   },
   {
-    to: '/association/insights',
+    to: '/association/insights/engagement',
     icon: 'compass',
-    title: 'Báo cáo hoạt động',
-    description: 'Xem số liệu và mức tham gia của hội viên.',
+    title: 'Gợi ý chăm sóc hội viên',
+    description: 'Xem hoạt động được ghi nhận và gợi ý chăm sóc từ AI.',
   },
 ];
 
@@ -61,33 +61,21 @@ const SETTINGS: { to: string; icon: IconName; title: string; description: string
     description: 'Giới thiệu thông tin hiệp hội và trang công khai.',
   },
   {
-    to: tenantPaths.branding,
-    icon: 'layout',
-    title: 'Nhận diện thương hiệu',
-    description: 'Màu sắc thương hiệu, biểu trưng và tham chiếu logo.',
-  },
-  {
     to: tenantPaths.settings,
     icon: 'shield',
-    title: 'Tính năng & cấu hình',
+    title: 'Cấu hình',
     description: 'Kích hoạt tính năng và thiết lập vận hành hệ thống.',
   },
   {
-    to: tenantPaths.subscription,
+    to: '/association/billing',
     icon: 'payments',
-    title: 'Gói nền tảng',
-    description: 'Kỳ đăng ký dịch vụ, gia hạn hoặc chuyển đổi gói.',
-  },
-  {
-    to: tenantPaths.usage,
-    icon: 'compass',
-    title: 'Hạn mức sử dụng',
-    description: 'Giới hạn tài nguyên và mức sử dụng đã ghi nhận.',
+    title: 'Phí & thanh toán',
+    description: 'Phí hội viên, hóa đơn và tài khoản nhận tiền.',
   },
   {
     to: tenantPaths.support,
     icon: 'help',
-    title: 'Hỗ trợ kỹ thuật',
+    title: 'Hỗ trợ',
     description: 'Gửi yêu cầu trợ giúp và phối hợp Quản trị nền tảng.',
   },
 ];
@@ -137,7 +125,7 @@ function Overview({ tenantId }: { tenantId: string }) {
   const noCurrent = current.status === 'error' && normalizeError(current.error).status === 404;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-5 lg:grid-cols-2">
       <Panel title="Trạng thái hoạt động">
         {entitlements.status === 'error' && !entitlements.data ? (
           <WorkspaceError error={entitlements.error} onRetry={entitlements.reload} />
@@ -184,7 +172,16 @@ function Overview({ tenantId }: { tenantId: string }) {
               items={[
                 {
                   label: 'Trạng thái',
-                  value: <StatusBadge {...subscriptionStatus(current.data.status)} pulse />,
+                  value: (
+                    <StatusBadge
+                      {...subscriptionStatus(
+                        current.data.status,
+                        current.data.paymentVerified,
+                        current.data.operation,
+                      )}
+                      pulse
+                    />
+                  ),
                 },
                 {
                   label: 'Giá',
@@ -217,7 +214,7 @@ export function WorkspaceHomePage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
       {/* Hero section styled with Executive Royal Blue and ambient orbits */}
-      <section className="association-dashboard-hero relative isolate overflow-hidden rounded-3xl px-6 py-8 text-white shadow-card sm:px-9 sm:py-9">
+      <section className="relative isolate bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] overflow-hidden rounded-3xl px-6 py-8 text-white shadow-card sm:px-9 sm:py-9">
         <div aria-hidden="true" className="association-hero-orbit association-hero-orbit-one" />
         <div aria-hidden="true" className="association-hero-orbit association-hero-orbit-two" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">

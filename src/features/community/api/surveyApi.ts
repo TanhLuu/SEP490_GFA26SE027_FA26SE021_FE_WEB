@@ -8,6 +8,7 @@ import type {
   SurveyStatus,
   SurveySubmissionReceipt,
   SurveySummary,
+  SurveyTextAnswer,
   SurveyWriteRequest,
 } from '../model/contracts';
 import { communityRead as read, communityWrite as write, segment as id } from './communityHttp';
@@ -28,8 +29,25 @@ export const surveyApi = {
   results: (tenantId: string, surveyId: string, signal?: AbortSignal) =>
     read<SurveyResults>(tenantId, `/surveys/${id(surveyId)}/results`, signal),
 
-  available: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<SurveySummary>>(tenantId, '/surveys/available', signal, query),
+  textAnswers: (
+    tenantId: string,
+    surveyId: string,
+    questionId: string,
+    query: PageQuery,
+    signal?: AbortSignal,
+  ) =>
+    read<CommunityPage<SurveyTextAnswer>>(
+      tenantId,
+      `/surveys/${id(surveyId)}/questions/${id(questionId)}/text-answers`,
+      signal,
+      query,
+    ),
+
+  available: (
+    tenantId: string,
+    query: PageQuery & { view?: 'pending' | 'submitted' },
+    signal?: AbortSignal,
+  ) => read<CommunityPage<SurveySummary>>(tenantId, '/surveys/available', signal, query),
   participation: (tenantId: string, surveyId: string, signal?: AbortSignal) =>
     read<SurveyParticipationDto>(tenantId, `/surveys/${id(surveyId)}/participation`, signal),
   submit: (

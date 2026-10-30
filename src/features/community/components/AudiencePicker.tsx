@@ -1,11 +1,9 @@
 import { useState } from 'react';
-import { CompanySearch } from './CompanySearch';
 import { Alert, Button, SelectField } from '@/shared/ui';
 import { AUDIENCE_LABELS } from '../model/labels';
-import type { TenantCatalog } from '../model/useTenantCatalog';
+import { packageLabel, referenceLabel, type TenantCatalog } from '../model/useTenantCatalog';
 
-export type AudienceKind =
-  'ALL_MEMBERS' | 'MEMBERSHIP_TIER' | 'ORGANIZATION_UNIT' | 'COMPANY' | 'ACCOUNT';
+export type AudienceKind = 'ALL_MEMBERS' | 'MEMBERSHIP_PACKAGE';
 
 /** One selected audience; `audienceId` always comes from a lookup response, never free text. */
 export interface AudienceChoice {
@@ -15,7 +13,6 @@ export interface AudienceChoice {
 }
 
 interface AudiencePickerProps {
-  tenantId: string;
   legend: string;
   types: readonly AudienceKind[];
   value: readonly AudienceChoice[];
@@ -32,7 +29,6 @@ const same = (a: AudienceChoice, b: Pick<AudienceChoice, 'audienceType' | 'audie
   (a.audienceId ?? '').toLowerCase() === (b.audienceId ?? '').toLowerCase();
 
 export function AudiencePicker({
-  tenantId,
   legend,
   types,
   value,
@@ -42,8 +38,18 @@ export function AudiencePicker({
   error,
   resolveLabel,
 }: AudiencePickerProps) {
-  const display = (item: AudienceChoice) => item.label || resolveLabel?.(item) || '—';
-  const [kind, setKind] = useState<AudienceKind>(types[0] ?? 'MEMBERSHIP_TIER');
+  const display = (item: AudienceChoice) =>
+    item.audienceType === 'MEMBERSHIP_PACKAGE'
+      ? referenceLabel(
+          item.audienceType,
+          item.audienceId,
+          catalog,
+          item.audienceId && item.label
+            ? new Map([[item.audienceId.toLowerCase(), item.label]])
+            : undefined,
+        )
+      : item.label || resolveLabel?.(item) || '—';
+  const [kind, setKind] = useState<AudienceKind>(types[0] ?? 'MEMBERSHIP_PACKAGE');
   const [pending, setPending] = useState('');
 
   function add(choice: AudienceChoice) {
@@ -57,23 +63,21 @@ export function AudiencePicker({
     setPending('');
   }
 
-  const tierOptions = (catalog?.tiers ?? [])
+  const packageOptions = (catalog?.packages ?? [])
     .filter(
-      (tier) =>
+      (membershipPackage) =>
+        membershipPackage.status === 'ACTIVE' &&
         !value.some((item) =>
-          same(item, { audienceType: 'MEMBERSHIP_TIER', audienceId: tier.tierId }),
+          same(item, {
+            audienceType: 'MEMBERSHIP_PACKAGE',
+            audienceId: membershipPackage.packageId,
+          }),
         ),
     )
-    .map((tier) => ({ value: tier.tierId, label: `${tier.name} (${tier.code})` }));
-  const unitOptions = (catalog?.units ?? [])
-    .filter((unit) => unit.status === 'ACTIVE')
-    .filter(
-      (unit) =>
-        !value.some((item) =>
-          same(item, { audienceType: 'ORGANIZATION_UNIT', audienceId: unit.organizationUnitId }),
-        ),
-    )
-    .map((unit) => ({ value: unit.organizationUnitId, label: unit.name }));
+    .map((membershipPackage) => ({
+      value: membershipPackage.packageId,
+      label: packageLabel(membershipPackage),
+    }));
 
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border border-border p-4">
@@ -130,31 +134,15 @@ export function AudiencePicker({
               </Button>
             </div>
           ) : null}
-          {kind === 'MEMBERSHIP_TIER' || kind === 'ORGANIZATION_UNIT' ? (
+          {kind === 'MEMBERSHIP_PACKAGE' ? (
             <CatalogChoice
-              kind={kind}
-              options={kind === 'MEMBERSHIP_TIER' ? tierOptions : unitOptions}
-              unavailable={
-                kind === 'MEMBERSHIP_TIER' ? !!catalog?.tiersError : !!catalog?.unitsError
-              }
+              options={packageOptions}
+              unavailable={!!catalog?.packagesError}
               loading={!catalog}
               pending={pending}
               disabled={disabled}
               onPending={setPending}
               onAdd={(id, label) => add({ audienceType: kind, audienceId: id, label })}
-            />
-          ) : null}
-          {kind === 'COMPANY' ? (
-            <CompanySearch
-              tenantId={tenantId}
-              disabled={disabled}
-              onSelect={(company) =>
-                add({
-                  audienceType: 'COMPANY',
-                  audienceId: company.companyId,
-                  label: company.displayName,
-                })
-              }
             />
           ) : null}
         </div>
@@ -164,7 +152,6 @@ export function AudiencePicker({
 }
 
 function CatalogChoice({
-  kind,
   options,
   unavailable,
   loading,
@@ -173,7 +160,6 @@ function CatalogChoice({
   onPending,
   onAdd,
 }: {
-  kind: 'MEMBERSHIP_TIER' | 'ORGANIZATION_UNIT';
   options: { value: string; label: string }[];
   unavailable: boolean;
   loading: boolean;
@@ -185,12 +171,12 @@ function CatalogChoice({
   if (unavailable) {
     return (
       <Alert tone="warning">
-        Không tải được danh sách {kind === 'MEMBERSHIP_TIER' ? 'hạng hội viên' : 'đơn vị'}. Tài
-        khoản có thể chưa được cấp quyền xem danh mục hội viên.
+        Không tải được danh sách gói hội viên. Tài khoản có thể chưa được cấp quyền xem danh mục hội
+        viên.
       </Alert>
     );
   }
-  const label = kind === 'MEMBERSHIP_TIER' ? 'Hạng hội viên' : 'Đơn vị';
+  const label = 'Gói hội viên';
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-[14rem] flex-1">
@@ -205,7 +191,7 @@ function CatalogChoice({
       </div>
       <Button
         variant="outline"
-        disabled={disabled || !pending}
+        disabled={disabled || !options.some((item) => item.value === pending)}
         onClick={() => {
           const option = options.find((item) => item.value === pending);
           if (option) onAdd(option.value, option.label);

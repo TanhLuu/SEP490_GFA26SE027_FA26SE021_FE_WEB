@@ -240,11 +240,6 @@ export const ASSOCIATION_FEATURES = [
     desc: 'Theo dõi tình hình hội viên, sự kiện, hoạt động kết nối và mức độ tham gia để hỗ trợ việc đưa ra quyết định.',
     icon: 'platform' as IconName,
   },
-  {
-    title: 'Hỗ trợ lập kế hoạch sự kiện bằng AI',
-    desc: 'Hỗ trợ xây dựng đề xuất và kế hoạch sự kiện dựa trên mục tiêu tổ chức, giúp Hiệp hội giảm bớt công việc chuẩn bị.',
-    icon: 'ai' as IconName,
-  },
 ];
 
 export const BUSINESS_FEATURES = [

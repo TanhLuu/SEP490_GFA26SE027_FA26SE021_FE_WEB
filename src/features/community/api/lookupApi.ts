@@ -23,22 +23,11 @@ export interface PlatformPage<T> {
   totalPages: number;
 }
 
-export interface TierOption {
-  tierId: string;
+export interface PackageOption {
+  packageId: string;
   code: string;
   name: string;
   status: string;
-}
-
-export interface UnitOption {
-  organizationUnitId: string;
-  name: string;
-  status: string;
-}
-
-export interface CompanyLookupItem {
-  companyId: string;
-  displayName: string;
 }
 
 export type MembershipStatus = 'PENDING_FEE' | 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'CANCELLED';
@@ -47,7 +36,7 @@ export interface CompanyMembership {
   membershipId: string;
   tenantId: string;
   companyId: string;
-  tierId: string;
+  packageId: string;
   status: MembershipStatus;
 }
 
@@ -61,24 +50,12 @@ const tenantPath = (tenantId: string) =>
   `${MEMBERSHIP_API}/association/tenants/${encodeURIComponent(tenantId)}`;
 
 export const lookupApi = {
-  tiers: (tenantId: string, page: number, signal?: AbortSignal) =>
-    apiRequest<MembershipPage<TierOption>>(`${tenantPath(tenantId)}/membership-tiers`, {
+  packages: (tenantId: string, page: number, signal?: AbortSignal) =>
+    apiRequest<MembershipPage<PackageOption>>(`${tenantPath(tenantId)}/membership-packages`, {
       authenticated: true,
       signal,
-      query: { status: 'ACTIVE', page, pageSize: 100 },
-    }),
-  units: (tenantId: string, page: number, signal?: AbortSignal) =>
-    apiRequest<MembershipPage<UnitOption>>(`${tenantPath(tenantId)}/units`, {
-      authenticated: true,
-      signal,
+      // Omit status: historical audiences can still reference packages no longer on sale.
       query: { page, pageSize: 100 },
-    }),
-  /** SYSTEM ASSOCIATION_ADMIN only; search is required (2–255 characters). */
-  companies: (tenantId: string, search: string, page: number, signal?: AbortSignal) =>
-    apiRequest<MembershipPage<CompanyLookupItem>>(`${tenantPath(tenantId)}/company-lookup`, {
-      authenticated: true,
-      signal,
-      query: { search, page, pageSize: 10 },
     }),
   /** The authenticated Company's own memberships (Company comes from IAM company-access). */
   myMemberships: (companyId: string, page: number, signal?: AbortSignal) =>
@@ -94,7 +71,7 @@ export const lookupApi = {
     }),
 };
 
-/** Loads every page of a bounded catalog (tiers/units are small per tenant; capped defensively). */
+/** Loads every page of a bounded catalog (packages are small per tenant; capped defensively). */
 export async function loadAllPages<T>(
   load: (page: number) => Promise<MembershipPage<T>>,
   maxPages = 10,

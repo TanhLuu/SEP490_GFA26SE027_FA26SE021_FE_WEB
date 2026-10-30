@@ -1,123 +1,199 @@
 import { Link } from 'react-router';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Icon, PageHeader, type IconName } from '@/shared/ui';
-import { platformApi } from '../api/platformApi';
+import { Icon, type IconName } from '@/shared/ui';
 import { platformPaths } from '../platformPaths';
 
-const loadSubmitted = (signal: AbortSignal) =>
-  platformApi.adminRegistrations({ page: 1, pageSize: 1, status: 'SUBMITTED' }, signal);
-const loadProvisioning = (signal: AbortSignal) =>
-  platformApi.adminTenants({ page: 1, pageSize: 1, status: 'PROVISIONING' }, signal);
+import { PendingApprovalsPanel } from '../components/PendingApprovalsPanel';
+import { PlatformOverviewPanel } from '../components/PlatformOverviewPanel';
 
-interface ShortcutProps {
-  to: string;
-  icon: IconName;
+interface WorkspaceGroup {
   title: string;
   description: string;
-  /** Live count from the backend; omitted while loading or on failure (never estimated). */
-  count?: number;
-  countLabel?: string;
+  icon: IconName;
+  items: { to: string; title: string; description: string }[];
 }
 
-function Shortcut({ to, icon, title, description, count, countLabel }: ShortcutProps) {
-  return (
-    <Link
-      to={to}
-      className="bizconnect-card flex flex-col gap-3 rounded-xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-    >
-      <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary-subtle text-primary">
-        <Icon name={icon} className="h-5 w-5" />
-      </span>
-      <div>
-        <p className="text-title text-fg">{title}</p>
-        <p className="mt-1 text-body text-fg-secondary">{description}</p>
-      </div>
-      {count !== undefined && countLabel ? (
-        <p className="text-body font-semibold text-fg">
-          {count} {countLabel}
-        </p>
-      ) : null}
-    </Link>
-  );
-}
+const WORKSPACES: WorkspaceGroup[] = [
+  {
+    title: 'Vận hành',
+    description: 'Theo dõi các tổ chức và hỗ trợ công việc hằng ngày.',
+    icon: 'association',
+    items: [
+      {
+        to: platformPaths.tenants,
+        title: 'Hiệp hội',
+        description: 'Thông tin, trạng thái và kỳ đăng ký.',
+      },
+      { to: '/admin/companies', title: 'Doanh nghiệp', description: 'Xem hồ sơ và xử lý đăng ký.' },
+      {
+        to: platformPaths.support,
+        title: 'Yêu cầu hỗ trợ',
+        description: 'Tiếp nhận và phản hồi cho hiệp hội.',
+      },
+    ],
+  },
+  {
+    title: 'Gói & tài chính',
+    description: 'Quản lý quyền lợi, biểu phí và các khoản thanh toán.',
+    icon: 'payments',
+    items: [
+      {
+        to: platformPaths.plans,
+        title: 'Gói nền tảng',
+        description: 'Giá, chu kỳ, tính năng và hạn mức.',
+      },
+      {
+        to: '/admin/finance/invoices',
+        title: 'Hóa đơn & thanh toán',
+        description: 'Tra cứu hóa đơn và tình trạng thu tiền.',
+      },
+      {
+        to: '/admin/finance/payment-channels',
+        title: 'Kênh thanh toán',
+        description: 'Thiết lập tài khoản nhận tiền.',
+      },
+    ],
+  },
+  {
+    title: 'Quản trị & thiết lập',
+    description: 'Duy trì tài khoản và cấu hình dùng chung của nền tảng.',
+    icon: 'shield',
+    items: [
+      {
+        to: '/admin/accounts',
+        title: 'Tài khoản',
+        description: 'Danh tính và trạng thái người dùng.',
+      },
+      {
+        to: '/admin/access/roles',
+        title: 'Vai trò & quyền',
+        description: 'Tra cứu các vai trò và quyền hệ thống.',
+      },
+      {
+        to: '/admin/industries',
+        title: 'Danh mục hệ thống',
+        description: 'Ngành nghề, giấy tờ và đơn vị tính.',
+      },
+      {
+        to: '/admin/notifications/email',
+        title: 'Email & thông báo',
+        description: 'SMTP, mẫu email và cấu hình gửi tin.',
+      },
+      {
+        to: '/admin/ai/providers',
+        title: 'Quản trị AI',
+        description: 'Nhà cung cấp và mô hình sử dụng.',
+      },
+    ],
+  },
+  {
+    title: 'Giám sát',
+    description: 'Xem báo cáo và tra cứu những thay đổi đã diễn ra.',
+    icon: 'compass',
+    items: [
+      {
+        to: '/admin/system-health',
+        title: 'Sức khỏe hệ thống',
+        description: 'Thời gian chạy, độ trễ và tỷ lệ lỗi theo dịch vụ.',
+      },
+      {
+        to: '/admin/insights/audit',
+        title: 'Nhật ký hoạt động',
+        description: 'Tìm hoạt động theo người dùng và thời gian.',
+      },
+      {
+        to: '/admin/ai/statistics',
+        title: 'Thống kê sử dụng AI',
+        description: 'Theo dõi mức sử dụng các mô hình.',
+      },
+    ],
+  },
+];
 
-/** `/admin`: entry to platform administration tasks (counts come straight from the backend). */
+// Existing directory destinations, presented as four frequently used shortcuts.
+const QUICK_ACCESS: Record<string, IconName> = {
+  [platformPaths.support]: 'help',
+  '/admin/accounts': 'members',
+  '/admin/insights/audit': 'compass',
+  '/admin/ai/providers': 'ai',
+};
+
 export function AdminHomePage() {
-  const submitted = useAsyncResource(loadSubmitted);
-  const provisioning = useAsyncResource(loadProvisioning);
-
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title="Quản trị nền tảng"
-        description="Xét duyệt hiệp hội, quản lý gói dịch vụ và vòng đời hiệp hội trên BizConnect."
-      />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Shortcut
-          to={platformPaths.registrations}
-          icon="association"
-          title="Hồ sơ hiệp hội"
-          description="Xét duyệt hồ sơ đăng ký mới và yêu cầu bổ sung thông tin."
-          count={submitted.data?.totalCount}
-          countLabel="hồ sơ chờ bắt đầu xét duyệt"
-        />
-        <Shortcut
-          to={platformPaths.tenants}
-          icon="platform"
-          title="Hiệp hội"
-          description="Vòng đời, kỳ đăng ký, điều chỉnh quyền lợi và hóa đơn phí nền tảng."
-          count={provisioning.data?.totalCount}
-          countLabel="hiệp hội đang khởi tạo"
-        />
-        <Shortcut
-          to={platformPaths.plans}
-          icon="payments"
-          title="Gói dịch vụ"
-          description="Danh mục gói và phát hành phiên bản giá mới."
-        />
-        <Shortcut
-          to={platformPaths.features}
-          icon="layout"
-          title="Tính năng"
-          description="Định nghĩa tính năng dùng trong phiên bản gói."
-        />
-        <Shortcut
-          to={platformPaths.quotas}
-          icon="shield"
-          title="Hạn mức"
-          description="Định nghĩa loại hạn mức và đơn vị đo."
-        />
-        <Shortcut
-          to={platformPaths.support}
-          icon="help"
-          title="Yêu cầu hỗ trợ"
-          description="Xử lý yêu cầu hỗ trợ từ các hiệp hội."
-        />
-        <Shortcut
-          to="/admin/company-registrations"
-          icon="business"
-          title="Hồ sơ doanh nghiệp"
-          description="Xét duyệt đăng ký doanh nghiệp."
-        />
-        <Shortcut
-          to="/admin/accounts"
-          icon="user"
-          title="Tài khoản & quyền"
-          description="Tài khoản, vai trò tùy chỉnh, gán quyền và lời mời nhân sự."
-        />
-        <Shortcut
-          to="/admin/notifications/email"
-          icon="mail"
-          title="Thông báo"
-          description="Cấu hình email và mẫu email của nền tảng."
-        />
-        <Shortcut
-          to="/admin/finance/reconciliation"
-          icon="payments"
-          title="Tài chính"
-          description="Đối soát giao dịch và khôi phục sự kiện thanh toán."
-        />
-      </div>
+    <div className="sa-dashboard pb-6">
+      <header className="sa-dashboard-header">
+        <div>
+          <h1 className="text-h1 font-semibold tracking-tight text-fg">Tổng quan nền tảng</h1>
+          <p className="sa-dashboard-description">Theo dõi vận hành và truy cập nhanh chức năng.</p>
+        </div>
+      </header>
+
+      <PendingApprovalsPanel />
+
+      <section aria-labelledby="quick-access-heading" className="sa-dashboard-quick-access">
+        <h2 id="quick-access-heading">Truy cập nhanh</h2>
+        <div className="sa-dashboard-quick-grid">
+          <Link to={platformPaths.tenants} className="sa-dashboard-quick-card">
+            <span className="sa-dashboard-quick-icon">
+              <Icon name="association" className="h-5 w-5" />
+            </span>
+            <div>
+              <h3>Quản lý hiệp hội</h3>
+              <p title="Thông tin, trạng thái và kỳ đăng ký.">
+                Thông tin, trạng thái và kỳ đăng ký.
+              </p>
+            </div>
+            <span className="sa-dashboard-open">
+              Mở <Icon name="arrowRight" className="h-4 w-4" />
+            </span>
+          </Link>
+          <Link to="/admin/companies" className="sa-dashboard-quick-card">
+            <span className="sa-dashboard-quick-icon">
+              <Icon name="business" className="h-5 w-5" />
+            </span>
+            <div>
+              <h3>Xem doanh nghiệp</h3>
+              <p title="Xem hồ sơ và xử lý đăng ký.">Xem hồ sơ và xử lý đăng ký.</p>
+            </div>
+            <span className="sa-dashboard-open">
+              Mở <Icon name="arrowRight" className="h-4 w-4" />
+            </span>
+          </Link>
+          {WORKSPACES.flatMap((group) => group.items)
+            .filter((item) => QUICK_ACCESS[item.to])
+            .map((item) => (
+              <Link key={item.to} to={item.to} className="sa-dashboard-quick-card">
+                <span className="sa-dashboard-quick-icon">
+                  <Icon name={QUICK_ACCESS[item.to] ?? 'arrowRight'} className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p title={item.description}>{item.description}</p>
+                </div>
+                <span className="sa-dashboard-open">
+                  Mở <Icon name="arrowRight" className="h-4 w-4" />
+                </span>
+              </Link>
+            ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="overview-heading" className="sa-dashboard-overview-section">
+        <details className="sa-dashboard-directory">
+          <summary className="sa-dashboard-directory-toggle">
+            <div>
+              <h2 id="overview-heading" className="text-title font-semibold text-fg">
+                Tình hình hiệp hội
+              </h2>
+              <p className="mt-1 text-body text-fg-secondary">
+                Toàn nền tảng · dữ liệu từ lần tải gần nhất.
+              </p>
+            </div>
+            <Icon name="chevron" className="h-4 w-4" />
+          </summary>
+
+          <PlatformOverviewPanel />
+        </details>
+      </section>
     </div>
   );
 }

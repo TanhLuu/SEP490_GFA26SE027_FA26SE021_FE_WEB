@@ -1,3 +1,4 @@
+import { useMutationsBlocked } from '@/core/permissions/mutationAvailabilityState';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest, type ApiRequestOptions } from '@/core/api/httpClient';
 import { normalizeError, type AppError } from '@/core/errors';
@@ -8,6 +9,7 @@ import { useSubmitAction } from './useSubmitAction';
 export function useManagedResource<T>(loader: (signal: AbortSignal) => Promise<T>) {
   // Callers pass inline loaders and remount (key) on record/query changes, so the loader seen by
   // useAsyncResource (which reloads on loader identity) must stay stable for the mount.
+  const blocked = useMutationsBlocked();
   const loaderRef = useRef(loader);
   useEffect(() => {
     loaderRef.current = loader;
@@ -24,7 +26,8 @@ export function useManagedResource<T>(loader: (signal: AbortSignal) => Promise<T
       replayOnUnauthorized: false,
     }),
   );
-  const writable = resource.status === 'success' && !action.pending && mutationError?.status !== 409;
+  const writable =
+    !blocked && resource.status === 'success' && !action.pending && mutationError?.status !== 409;
   async function mutate(path: string, options: ApiRequestOptions, message = 'Đã lưu thay đổi.') {
     if (!writable) return { status: 'skipped' } as const;
     setMutationError(null);

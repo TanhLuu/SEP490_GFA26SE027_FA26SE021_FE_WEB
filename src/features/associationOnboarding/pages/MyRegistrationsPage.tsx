@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
-import { platformApi, platformErrorMessage, registrationStatus } from '@/features/platform';
+import { platformApi, platformErrorMessage } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
@@ -15,6 +15,8 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { onboardingPaths } from '../onboardingPaths';
+import { associationProgress } from '../model/associationProgress';
+import { ManagedAssociationContent } from '../components/ManagedAssociationContent';
 
 const PAGE_SIZE = 10;
 
@@ -31,6 +33,18 @@ export function MyRegistrationsPage() {
   const registrations = useAsyncResource(loader);
   const data = registrations.data;
 
+  // A single assigned association opens directly, with its inline plan choices.
+  // Multiple assignments stay explicit so the user never buys for an inferred tenant.
+  const soleAssociation = data?.totalCount === 1 ? data.items[0] : undefined;
+  if (soleAssociation && data?.items.length === 1) {
+    return (
+      <ManagedAssociationContent
+        key={soleAssociation.associationRegistrationId}
+        registrationId={soleAssociation.associationRegistrationId}
+      />
+    );
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
@@ -45,8 +59,7 @@ export function MyRegistrationsPage() {
         }
       />
       <Alert tone="info">
-        Quyền hoạt động của Quản trị hiệp hội chỉ có hiệu lực sau khi thanh toán kỳ đầu được
-        Billing xác nhận và Tenant cùng Subscription đều ACTIVE.
+        Sau khi chọn gói và thanh toán, hệ thống sẽ kích hoạt hiệp hội và quyền quản trị của bạn.
       </Alert>
       <Panel title="Hiệp hội của tôi" flush>
         {registrations.status === 'error' && !data ? (
@@ -67,7 +80,7 @@ export function MyRegistrationsPage() {
           <>
             <ul className="divide-y divide-border">
               {data.items.map((item) => {
-                const status = registrationStatus(item.status);
+                const status = associationProgress(item);
                 return (
                   <li key={item.associationRegistrationId}>
                     <Link
@@ -81,9 +94,7 @@ export function MyRegistrationsPage() {
                             ? `${item.requestedPlanVersion.planName} · phiên bản ${item.requestedPlanVersion.versionNo}`
                             : 'Chưa chọn gói'}
                           {' · '}
-                          {item.submittedAt
-                            ? `Nộp ${formatDateTime(item.submittedAt)}`
-                            : `Tạo ${formatDateTime(item.createdAt)}`}
+                          {`Tạo ${formatDateTime(item.createdAt)}`}
                         </p>
                       </div>
                       <StatusBadge label={status.label} tone={status.tone} />

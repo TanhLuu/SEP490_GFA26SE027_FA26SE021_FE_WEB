@@ -139,7 +139,7 @@ export function SessionsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="management-account-sessions flex flex-col gap-6">
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {actionError ? <Alert tone="danger">{getAccountErrorMessage(actionError)}</Alert> : null}
 
