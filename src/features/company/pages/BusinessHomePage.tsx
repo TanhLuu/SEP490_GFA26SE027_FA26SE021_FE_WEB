@@ -68,49 +68,60 @@ export function BusinessHomePage() {
     workspace?.associations.reload();
   }
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <section className="relative overflow-hidden rounded-[1.75rem] bg-primary px-6 py-7 text-fg-on-action shadow-card sm:px-9 sm:py-9">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-28 -top-40 h-[26rem] w-[26rem] rounded-full border border-white/15"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-24 h-64 w-64 rounded-full border border-white/10"
-        />
+    <div className="biz-home mx-auto w-full max-w-6xl space-y-6">
+      <section className="biz-home-hero relative overflow-hidden rounded-3xl px-6 py-7 sm:px-9 sm:py-9">
+        <div className="biz-hero-network" aria-hidden="true">
+          <svg viewBox="0 0 280 240" fill="none">
+            <path d="M38 86 125 45 222 78 244 173 142 199 79 159 38 86ZM125 45 142 199M79 159 222 78M38 86 244 173" />
+            {[
+              [38, 86],
+              [125, 45],
+              [222, 78],
+              [244, 173],
+              [142, 199],
+              [79, 159],
+            ].map(([cx, cy], index) => (
+              <g key={index} className="biz-network-node">
+                <circle cx={cx} cy={cy} r="12" className="biz-node-halo" />
+                <circle cx={cx} cy={cy} r="4" />
+              </g>
+            ))}
+          </svg>
+        </div>
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="text-caption font-semibold uppercase tracking-[0.2em] text-white/70">
+            <p className="biz-hero-greeting inline-flex items-center gap-2 text-caption font-semibold">
+              <Icon name="sparkles" className="h-3.5 w-3.5" />
               {account?.displayName ? `Xin chào, ${account.displayName}` : 'Xin chào'}
             </p>
-            <h1 className="mt-3 font-serif text-[2.25rem] font-medium leading-tight sm:text-[2.5rem]">
-              Trang chủ doanh nghiệp
+            <h1 className="biz-hero-title mt-4 text-[2rem] font-semibold leading-tight sm:text-[2.5rem]">
+              Trang chủ <span>doanh nghiệp</span>
             </h1>
-            <p className="mt-3 text-body-lg text-white/80">
+            <p className="biz-hero-description mt-3 text-body-lg text-fg-secondary">
               Đây là những việc cần theo dõi và hoạt động dành cho doanh nghiệp của bạn.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="biz-hero-actions flex w-full flex-wrap items-center gap-3">
             {profile ? (
               <Link
                 to="/business/company"
-                className="group flex min-w-0 max-w-full items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-3 transition-colors hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                className="biz-company-link group flex min-w-0 max-w-full items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/30">
+                <span className="biz-company-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
                   <Icon name="business" className="h-5 w-5" />
                 </span>
                 <span className="min-w-0">
                   <span className="block break-words font-semibold">
                     {text(profile, 'displayName') || text(profile, 'legalName')}
                   </span>
-                  <span className="block text-caption text-white/70">
+                  <span className="block text-caption text-fg-secondary">
                     Mã số thuế: {text(profile, 'taxId') || 'Chưa có thông tin'} · Xem hồ sơ doanh
                     nghiệp
                   </span>
                 </span>
                 <Icon
                   name="chevron"
-                  className="h-4 w-4 shrink-0 -rotate-90 text-white/70 transition-transform group-hover:translate-x-0.5"
+                  className="h-4 w-4 shrink-0 -rotate-90 text-fg-muted transition-transform group-hover:translate-x-0.5"
                 />
               </Link>
             ) : null}
@@ -124,7 +135,7 @@ export function BusinessHomePage() {
                 invitations.loading ||
                 invoices.loading
               }
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 px-4 text-body font-semibold transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-50"
+              className="biz-refresh inline-flex h-11 items-center gap-2 rounded-pill px-5 text-body font-semibold text-fg-on-action transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
             >
               <Icon name="refresh" className="h-4 w-4" />
               Cập nhật dữ liệu
@@ -142,29 +153,35 @@ export function BusinessHomePage() {
               count: invoices.error ? undefined : invoices.data?.total,
               to: '/business/payments',
               hint: 'Xem đơn và lịch sử giao dịch',
+              icon: 'payments' as const,
             },
             {
               label: 'Yêu cầu gia nhập chưa gửi',
               count: drafts.error ? undefined : drafts.data?.total,
               to: '/business/memberships?tab=applications',
               hint: 'Kiểm tra hồ sơ trước khi gửi',
+              icon: 'document' as const,
             },
             {
               label: 'Lời mời đang chờ phản hồi',
               count: invitations.error ? undefined : invitations.data?.total,
               to: '/business/memberships?tab=invitations',
               hint: 'Xem lời mời từ hiệp hội',
+              icon: 'mail' as const,
             },
           ].map((item) => (
             <Link
               key={item.label}
               to={item.to}
-              className={`group flex flex-col gap-2 rounded-2xl border bg-surface p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${Number(item.count) > 0 ? 'border-warning/50' : 'border-border hover:border-primary/40'}`}
+              className={`biz-task-card group flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${Number(item.count) > 0 ? 'border-warning/50' : 'border-border hover:border-primary/40'}`}
             >
               <span className="flex items-start justify-between gap-3">
-                <strong className="block font-serif text-[2.25rem] font-medium leading-none text-fg">
+                <strong className="biz-task-count block text-[2.25rem] font-semibold leading-none text-fg">
                   {item.count === undefined ? '—' : Number(item.count)}
                 </strong>
+                <span className="biz-task-icon" aria-hidden="true">
+                  <Icon name={item.icon} className="h-5 w-5" />
+                </span>
                 {Number(item.count) > 0 ? (
                   <span className="rounded-pill bg-warning/10 px-2.5 py-1 text-caption font-semibold text-fg">
                     Cần xử lý
@@ -202,7 +219,7 @@ export function BusinessHomePage() {
             return (
               <article
                 key={text(member, 'membershipId')}
-                className="space-y-3 rounded-2xl bg-subtle p-4"
+                className="biz-membership-card space-y-3 rounded-2xl bg-subtle p-4"
               >
                 <h3 className="font-semibold">
                   <EntityName kind="tenant" id={text(member, 'tenantId')} />

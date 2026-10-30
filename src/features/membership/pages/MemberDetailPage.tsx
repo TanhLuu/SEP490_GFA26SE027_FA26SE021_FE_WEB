@@ -13,6 +13,7 @@ import { membershipStatus } from '../model/businessMembershipPresentation';
 import { MembershipPackagePanel } from '../components/MembershipPackagePanel';
 import { MemberCompanyProfile } from '../components/MemberCompanyProfile';
 import { MembershipAllowanceUsage } from '../components/MembershipAllowanceUsage';
+import { MembershipSectionHeading } from '../components/MembershipSectionHeading';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -22,9 +23,10 @@ import { apiRequest, billingPath } from '@/core/api';
 import { invoiceStatus } from '@/features/platform';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { rows, text, version, type Row } from '@/shared/types/records';
-import { Alert, Button, ConfirmDialog, PageHeader, StatusBadge } from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, Icon, PageHeader, StatusBadge } from '@/shared/ui';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { associationPath, ownerPath } from '../model/membershipContracts';
+import '@/styles/business-member-detail.css';
 
 const actions = {
   suspend: 'Tạm ngưng hội viên',
@@ -142,18 +144,27 @@ export function MemberDetailPage({ association = false }: { association?: boolea
   }
   return (
     <TenantColorScope tenantId={association ? null : m ? text(m, 'tenantId') || null : null}>
-      <div className="mx-auto w-full max-w-5xl space-y-6">
+      <div
+        className={`${association ? '' : 'biz-member-detail'} mx-auto w-full max-w-5xl space-y-6`}
+      >
         {association ? (
           <h1 className="text-h1 font-bold">Chi tiết hội viên</h1>
         ) : (
-          <PageHeader
-            title="Hiệp hội & gói của bạn"
-            description="Xem tư cách hội viên, gói đang sử dụng và quản lý yêu cầu gia hạn."
-            breadcrumbs={[
-              { label: 'Hiệp hội & gói', to: '/business/memberships' },
-              { label: 'Chi tiết hội viên' },
-            ]}
-          />
+          <div className="biz-member-hero">
+            <span className="biz-member-eyebrow">
+              <Icon name="association" className="h-3.5 w-3.5" />
+              Chi tiết hội viên
+            </span>
+            <Icon name="network" className="biz-member-decoration" />
+            <PageHeader
+              title="Hiệp hội & gói của bạn"
+              description="Xem tư cách hội viên, gói đang sử dụng và quản lý yêu cầu gia hạn."
+              breadcrumbs={[
+                { label: 'Hiệp hội & gói', to: '/business/memberships' },
+                { label: 'Chi tiết hội viên' },
+              ]}
+            />
+          </div>
         )}
         <ResourceFeedback {...member} />
         {m ? (
@@ -166,11 +177,19 @@ export function MemberDetailPage({ association = false }: { association?: boolea
             ) : null}
             <RecordPanel
               title={
-                <EntityName
-                  kind={association ? 'company' : 'tenant'}
-                  id={text(m, association ? 'companyId' : 'tenantId')}
-                  name={association ? text(m, 'companyName') : undefined}
-                />
+                <span className={!association ? 'biz-member-summary-title' : undefined}>
+                  {!association ? (
+                    <MembershipSectionHeading icon="association">
+                      <EntityName kind="tenant" id={text(m, 'tenantId')} />
+                    </MembershipSectionHeading>
+                  ) : (
+                    <EntityName
+                      kind={association ? 'company' : 'tenant'}
+                      id={text(m, association ? 'companyId' : 'tenantId')}
+                      name={association ? text(m, 'companyName') : undefined}
+                    />
+                  )}
+                </span>
               }
             >
               {association ? (
@@ -187,9 +206,12 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                   }}
                 />
               ) : (
-                <dl className="grid gap-5 sm:grid-cols-2">
+                <dl className="biz-member-facts grid gap-4 sm:grid-cols-2">
                   <div>
-                    <dt className="mb-2 text-caption text-fg-muted">Tư cách hội viên</dt>
+                    <dt className="mb-2 flex items-center gap-2 text-caption text-fg-muted">
+                      <Icon name="shield" className="h-4 w-4" />
+                      Tư cách hội viên
+                    </dt>
                     <dd>
                       <StatusBadge
                         label={membershipStatus[text(m, 'status')] ?? text(m, 'status')}
@@ -204,7 +226,8 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-caption text-fg-muted">
+                    <dt className="flex items-center gap-2 text-caption text-fg-muted">
+                      <Icon name="sparkles" className="h-4 w-4" />
                       {m.status === 'CANCELLED' || m.status === 'EXPIRED'
                         ? 'Gói gần nhất'
                         : 'Gói đang sử dụng'}
@@ -222,7 +245,10 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-caption text-fg-muted">Kỳ gói đang sử dụng</dt>
+                    <dt className="flex items-center gap-2 text-caption text-fg-muted">
+                      <Icon name="events" className="h-4 w-4" />
+                      Kỳ gói đang sử dụng
+                    </dt>
                     <dd className="mt-1">
                       {m.currentTermStartsAt && m.currentTermEndsAt
                         ? `${formatDate(text(m, 'currentTermStartsAt'))} – ${formatDate(text(m, 'currentTermEndsAt'))}`
@@ -230,7 +256,10 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-caption text-fg-muted">Ngày gia nhập</dt>
+                    <dt className="flex items-center gap-2 text-caption text-fg-muted">
+                      <Icon name="clock" className="h-4 w-4" />
+                      Ngày gia nhập
+                    </dt>
                     <dd className="mt-1">
                       {formatDate(text(m, 'createdAt')) || 'Chưa có thông tin'}
                     </dd>
@@ -288,8 +317,8 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                 value={section}
                 onChange={setSection}
                 items={[
-                  { key: 'package', label: 'Gói hội viên' },
-                  { key: 'history', label: 'Lịch sử tham gia hiệp hội' },
+                  { key: 'package', label: 'Gói hội viên', icon: 'sparkles' },
+                  { key: 'history', label: 'Lịch sử tham gia hiệp hội', icon: 'clock' },
                 ]}
               />
             ) : null}
@@ -326,7 +355,13 @@ export function MemberDetailPage({ association = false }: { association?: boolea
               </nav>
             ) : null}
             {!association && section === 'history' ? (
-              <RecordPanel title="Lịch sử tham gia hiệp hội">
+              <RecordPanel
+                title={
+                  <MembershipSectionHeading icon="clock">
+                    Lịch sử tham gia hiệp hội
+                  </MembershipSectionHeading>
+                }
+              >
                 <p className="mb-6 text-body text-fg-secondary">
                   Các mốc thay đổi tư cách hội viên, mới nhất ở trên. Hóa đơn và biên nhận được lưu
                   riêng trong{' '}
@@ -415,7 +450,7 @@ export function MemberDetailPage({ association = false }: { association?: boolea
               </div>
             ) : null}
             {!association && section === 'package' && m.status !== 'CANCELLED' ? (
-              <div className="border-t border-border pt-6">
+              <div className="biz-member-leave border-t border-border pt-6">
                 <p className="mb-3 text-fg-secondary">
                   Rời hiệp hội sẽ kết thúc quyền hội viên ngay. Bạn cần xin gia nhập lại nếu muốn
                   quay lại.

@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router';
-import { Alert, PageHeader, Panel } from '@/shared/ui';
+import { Alert, Icon, PageHeader, Panel } from '@/shared/ui';
+import { CommunityPageHero } from '../components/CommunityPageHero';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { eventApi } from '@/features/event/api/eventApi';
 import { contentApi } from '../api/contentApi';
@@ -42,11 +43,13 @@ export function CommunityMemberHomePage() {
     ),
   );
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Cộng đồng"
-        description={`Hoạt động và tin mới từ ${current.name}. Chọn việc cần làm hoặc khám phá sự kiện phù hợp.`}
-      />
+    <div className="biz-community-page biz-community-overview flex flex-col gap-6">
+      <CommunityPageHero icon="network" label="Cộng đồng doanh nghiệp">
+        <PageHeader
+          title="Cộng đồng"
+          description={`Hoạt động và tin mới từ ${current.name}. Chọn việc cần làm hoặc khám phá sự kiện phù hợp.`}
+        />
+      </CommunityPageHero>
       {current.membershipStatus !== 'ACTIVE' ? (
         <Alert tone="info">
           Một số hoạt động cần tư cách hội viên đang hoạt động.{' '}
@@ -57,19 +60,38 @@ export function CommunityMemberHomePage() {
       ) : null}
       <div className="grid gap-4 sm:grid-cols-3">
         {[
-          { label: 'Khảo sát cần trả lời', resource: surveys, to: `${paths.surveys}?view=pending` },
-          { label: 'Phiên cần bỏ phiếu', resource: votes, to: `${paths.voting}?view=pending` },
-          { label: 'Sự kiện sắp tới', resource: events, to: `${paths.events}?view=upcoming` },
+          {
+            label: 'Khảo sát cần trả lời',
+            icon: 'document' as const,
+            resource: surveys,
+            to: `${paths.surveys}?view=pending`,
+          },
+          {
+            label: 'Phiên cần bỏ phiếu',
+            icon: 'shield' as const,
+            resource: votes,
+            to: `${paths.voting}?view=pending`,
+          },
+          {
+            label: 'Sự kiện sắp tới',
+            icon: 'events' as const,
+            resource: events,
+            to: `${paths.events}?view=upcoming`,
+          },
         ].map((item) => (
           <Link
             key={item.label}
             to={item.to}
-            className="rounded-xl border border-border bg-surface p-5 shadow-card hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="biz-community-stat rounded-xl border border-border bg-surface p-5 shadow-card hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
+            <span className="biz-community-stat-icon" aria-hidden="true">
+              <Icon name={item.icon} className="h-5 w-5" />
+            </span>
             <span className="block text-body text-fg-secondary">{item.label}</span>
             <span className="mt-2 block text-h2 font-bold text-fg">
               {item.resource.status === 'success' ? item.resource.data.totalCount : '—'}
             </span>
+            <Icon name="arrowRight" className="biz-community-stat-arrow h-4 w-4" />
             {item.resource.status === 'error' ? (
               <span className="text-caption text-fg-secondary">Chưa tải được dữ liệu</span>
             ) : null}
@@ -90,7 +112,10 @@ export function CommunityMemberHomePage() {
               data.items.length ? (
                 data.items.map((item) => <SurveyCard key={item.surveyId} survey={item} />)
               ) : (
-                <p className="text-fg-secondary">Hiện không có khảo sát cần trả lời.</p>
+                <p className="biz-community-inline-empty text-fg-secondary">
+                  <Icon name="check" className="h-5 w-5 shrink-0" />
+                  Hiện không có khảo sát cần trả lời.
+                </p>
               )
             }
           </ResourceView>
@@ -108,7 +133,10 @@ export function CommunityMemberHomePage() {
               data.items.length ? (
                 data.items.map((item) => <VotingCard key={item.votingSessionId} session={item} />)
               ) : (
-                <p className="text-fg-secondary">Hiện không có phiên cần bỏ phiếu.</p>
+                <p className="biz-community-inline-empty text-fg-secondary">
+                  <Icon name="shield" className="h-5 w-5 shrink-0" />
+                  Hiện không có phiên cần bỏ phiếu.
+                </p>
               )
             }
           </ResourceView>
@@ -131,7 +159,10 @@ export function CommunityMemberHomePage() {
                 ))}
               </div>
             ) : (
-              <p className="text-fg-secondary">Chưa có sự kiện sắp tới.</p>
+              <p className="biz-community-inline-empty text-fg-secondary">
+                <Icon name="events" className="h-5 w-5 shrink-0" />
+                Chưa có sự kiện sắp tới.
+              </p>
             )
           }
         </ResourceView>
@@ -153,7 +184,10 @@ export function CommunityMemberHomePage() {
                 ))}
               </div>
             ) : (
-              <p className="text-fg-secondary">Chưa có tin tức mới.</p>
+              <p className="biz-community-inline-empty text-fg-secondary">
+                <Icon name="layout" className="h-5 w-5 shrink-0" />
+                Chưa có tin tức mới.
+              </p>
             )
           }
         </ResourceView>

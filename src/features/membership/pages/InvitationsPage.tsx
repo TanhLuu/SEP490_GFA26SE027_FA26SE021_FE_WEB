@@ -12,6 +12,7 @@ import {
   Button,
   DataTable,
   EmptyBlock,
+  Icon,
   FormDialog,
   ConfirmDialog,
   SelectField,
@@ -184,7 +185,7 @@ export function InvitationsPanel({
       />
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {list.error ? <Alert tone="danger">{errorText(list.error)}</Alert> : null}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="biz-invitation-filters flex flex-wrap items-end justify-between gap-3">
         <div className="w-full sm:max-w-xs">
           <SelectField
             label="Trạng thái"
@@ -226,11 +227,17 @@ export function InvitationsPanel({
             {items.map((item) => (
               <article
                 key={item.invitation.invitationId}
-                className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card"
+                className="biz-membership-card biz-invitation-card flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card"
+                data-status={item.effectiveStatus}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <h2 className="font-semibold">
-                    <EntityName kind="tenant" id={item.invitation.tenantId} />
+                  <h2 className="flex min-w-0 items-start gap-3 font-semibold">
+                    <span className="biz-membership-icon" aria-hidden="true">
+                      <Icon name="mail" className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 break-words">
+                      <EntityName kind="tenant" id={item.invitation.tenantId} />
+                    </span>
                   </h2>
                   <StatusBadge
                     label={STATUS[item.effectiveStatus]?.label ?? 'Đang cập nhật'}

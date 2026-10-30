@@ -27,6 +27,7 @@ export function PackagesPanel() {
   const items = rows(resource.data?.items ?? []);
 
   const fields = useResource<AllowanceField[]>(allowanceApi + '/membership-allowance-fields');
+  const canEdit = resource.writable;
 
   async function handleSave(fields: Row) {
     const id = editing ? text(editing, 'packageId') : null;
@@ -208,7 +209,7 @@ export function PackagesPanel() {
           </div>
         </div>
 
-        <Button disabled={!resource.writable} onClick={() => setEditing(null)} className="shrink-0">
+        <Button disabled={!canEdit} onClick={() => setEditing(null)} className="shrink-0">
           + Thêm gói hội viên
         </Button>
       </div>
@@ -224,7 +225,7 @@ export function PackagesPanel() {
           title="Chưa có gói hội viên nào"
           description="Hiệp hội chưa tạo gói hội viên. Hãy tạo gói đầu tiên để các doanh nghiệp có thể đăng ký gia nhập và tham gia các hoạt động kết nối."
           action={
-            <Button disabled={!resource.writable} onClick={() => setEditing(null)}>
+            <Button disabled={!canEdit} onClick={() => setEditing(null)}>
               Tạo gói hội viên đầu tiên
             </Button>
           }
@@ -259,6 +260,7 @@ export function PackagesPanel() {
               pkg={pkg}
               fields={fields.data ?? []}
               writable={resource.writable}
+              editable={canEdit}
               onEdit={(target) => setEditing(target)}
               onToggleStatus={(target, active) => setConfirmToggle({ pkg: target, active })}
             />

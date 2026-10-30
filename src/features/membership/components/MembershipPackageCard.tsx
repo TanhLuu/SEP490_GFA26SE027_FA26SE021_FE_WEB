@@ -9,6 +9,7 @@ export interface MembershipPackageCardProps {
   pkg: Row;
   fields: AllowanceField[];
   writable: boolean;
+  editable?: boolean;
   onEdit: (pkg: Row) => void;
   onToggleStatus: (pkg: Row, active: boolean) => void;
 }
@@ -17,6 +18,7 @@ export function MembershipPackageCard({
   pkg,
   fields,
   writable,
+  editable = writable,
   onEdit,
   onToggleStatus,
 }: MembershipPackageCardProps) {
@@ -135,7 +137,7 @@ export function MembershipPackageCard({
       <div className="mt-6 border-t border-border/80 pt-4 flex flex-wrap items-center justify-between gap-2">
         <Button
           variant="outline"
-          disabled={!writable}
+          disabled={!editable}
           onClick={() => onEdit(pkg)}
           className="flex-1"
         >

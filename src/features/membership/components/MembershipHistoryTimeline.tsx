@@ -13,7 +13,10 @@ export function MembershipHistoryTimeline({ items, loading }: { items: Row[]; lo
     return loading ? null : <EmptyBlock icon="members" title="Chưa có lịch sử tham gia" />;
   return (
     <>
-      <ol aria-label="Các mốc tham gia hiệp hội" className="ml-2 border-l-2 border-border">
+      <ol
+        aria-label="Các mốc tham gia hiệp hội"
+        className="biz-membership-timeline ml-2 border-l-2 border-border"
+      >
         {sorted.slice(0, visibleCount).map((item, index) => {
           const from = membershipStatus[text(item, 'fromStatus')];
           const to = membershipStatus[text(item, 'toStatus')];

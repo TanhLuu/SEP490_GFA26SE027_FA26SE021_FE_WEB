@@ -1,0 +1,232 @@
+/* Presentation only: decorative motion never intercepts controls or changes layout. */
+@media (prefers-reduced-motion: no-preference) {
+  .biz-dashboard-theme {
+    --biz-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .biz-dashboard-theme
+    :is(
+      .biz-home-hero,
+      .biz-company-hero,
+      .biz-memberships-hero,
+      .biz-member-hero,
+      .biz-community-hero,
+      .biz-trade-hero
+    )::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 25%, oklch(1 0 0 / 0.24) 48%, transparent 68%);
+    animation: biz-light-sweep 12s ease-in-out infinite;
+  }
+
+  .biz-dashboard-theme .biz-hero-title > span {
+    background-size: 220% 100%;
+    animation: biz-color-flow 9s ease-in-out infinite;
+  }
+
+  .biz-dashboard-theme :is(.biz-task-card, .biz-community-stat)::before {
+    background-size: 220% 100%;
+    animation: biz-color-flow 7s ease-in-out infinite;
+  }
+
+  .biz-dashboard-theme :is(.biz-membership-card, .biz-benefit-card) {
+    animation: biz-rise-in 600ms var(--biz-motion-ease) backwards;
+  }
+
+  .biz-dashboard-theme :is(.biz-membership-card, .biz-benefit-card):nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  .biz-dashboard-theme :is(.biz-membership-card, .biz-benefit-card):nth-child(n + 3) {
+    animation-delay: 160ms;
+  }
+
+  .biz-dashboard-theme .biz-node-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: biz-node-breathe 4s ease-in-out infinite;
+  }
+
+  .biz-dashboard-theme .biz-network-node:nth-child(2n) .biz-node-halo {
+    animation-delay: -1.3s;
+  }
+
+  .biz-dashboard-theme .biz-network-node:nth-child(3n) .biz-node-halo {
+    animation-delay: -2.6s;
+  }
+
+  .biz-dashboard-theme
+    :is(.biz-community-decoration, .biz-member-decoration, .biz-trade-decoration) {
+    animation: biz-decoration-drift 12s ease-in-out infinite;
+  }
+
+  .biz-dashboard-theme :is(.biz-ai-welcome, .biz-connection-welcome) > span:first-child {
+    animation: biz-icon-float 6s ease-in-out infinite;
+  }
+
+  .biz-dashboard-theme .biz-sidebar > nav > ul > li > ul {
+    animation: biz-menu-reveal 300ms var(--biz-motion-ease) backwards;
+  }
+
+  .biz-dashboard-theme .biz-sidebar > nav > ul > li > ul a {
+    transition:
+      translate 200ms ease,
+      background-color 200ms ease;
+  }
+
+  .biz-dashboard-theme .biz-sidebar > nav > ul > li > ul a:hover {
+    translate: 3px 0;
+  }
+
+  .biz-dashboard-theme
+    :is(.biz-task-card, .biz-community-stat, .biz-benefit-card, .biz-membership-card) {
+    transition:
+      translate 300ms var(--biz-motion-ease),
+      box-shadow 300ms ease,
+      border-color 300ms ease;
+  }
+
+  .biz-dashboard-theme
+    :is(
+      .biz-home,
+      .biz-company-page,
+      .biz-memberships-page,
+      .biz-member-detail,
+      .biz-community-page,
+      .biz-trade-page
+    )
+    > section:nth-of-type(2) {
+    animation-delay: 80ms;
+  }
+
+  .biz-dashboard-theme
+    :is(
+      .biz-home,
+      .biz-company-page,
+      .biz-memberships-page,
+      .biz-member-detail,
+      .biz-community-page,
+      .biz-trade-page
+    )
+    > section:nth-of-type(3) {
+    animation-delay: 160ms;
+  }
+
+  .biz-dashboard-theme main :is(button, a).bg-primary {
+    background-size: 180% 100%;
+    transition:
+      translate 220ms var(--biz-motion-ease),
+      scale 160ms ease,
+      box-shadow 220ms ease,
+      background-color 220ms ease,
+      background-position 350ms ease;
+  }
+
+  .biz-dashboard-theme main :is(button, a).bg-primary:active:not(:disabled) {
+    scale: 0.97;
+    translate: 0 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .biz-dashboard-theme
+      :is(.biz-task-card, .biz-community-stat, .biz-benefit-card, .biz-membership-card):hover {
+      translate: 0 -5px;
+      box-shadow: var(--biz-shadow-hover);
+    }
+
+    .biz-dashboard-theme main :is(button, a).bg-primary:hover:not(:disabled) {
+      translate: 0 -2px;
+      background-position: 100% 50%;
+      box-shadow: 0 10px 24px -8px color-mix(in oklab, var(--biz-electric) 55%, transparent);
+    }
+
+    .biz-dashboard-theme .biz-task-card:hover .biz-task-icon {
+      transform: translateY(-3px) rotate(-9deg) scale(1.08);
+    }
+  }
+}
+
+/* Also suppress the earlier per-page hover transitions when motion is reduced. */
+@media (prefers-reduced-motion: reduce) {
+  .biz-dashboard-theme *,
+  .biz-dashboard-theme *::before,
+  .biz-dashboard-theme *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes biz-light-sweep {
+  0%,
+  65% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translateX(110%);
+    opacity: 0;
+  }
+}
+
+@keyframes biz-color-flow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes biz-node-breathe {
+  0%,
+  100% {
+    transform: scale(0.8);
+    opacity: 0.1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.3;
+  }
+}
+
+@keyframes biz-decoration-drift {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -3deg;
+  }
+  50% {
+    translate: -8px 10px;
+    rotate: 3deg;
+  }
+}
+
+@keyframes biz-icon-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+@keyframes biz-menu-reveal {
+  from {
+    opacity: 0;
+    translate: -6px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
