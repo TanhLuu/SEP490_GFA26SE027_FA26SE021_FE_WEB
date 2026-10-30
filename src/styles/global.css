@@ -3,6 +3,251 @@
 @import './super-admin.css';
 @import './super-admin-system.css';
 
+.association-workspace {
+  min-height: 100vh;
+  background: var(--bc-color-bg-page);
+  color: var(--bc-color-text-primary);
+  color-scheme: light;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --primary: #1a56db;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f4f8;
+  --secondary-foreground: #0f1d30;
+  --muted-foreground: #647890;
+  --border: #e2e7ed;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.association-workspace[data-theme='dark'] {
+  color-scheme: dark;
+  --bc-color-bg-page: #080b14;
+  --bc-color-bg-surface: #111827;
+  --bc-color-bg-subtle: #1a2435;
+  --bc-color-text-primary: #f1f5f9;
+  --bc-color-text-secondary: #cbd5e1;
+  --bc-color-text-muted: #94a3b8;
+  --bc-color-text-placeholder: #64748b;
+  --bc-color-text-on-action: #ffffff;
+  --bc-color-border: #293548;
+  --bc-color-border-strong: #3a4960;
+  --bc-color-action-primary: #60a5fa;
+  --bc-color-action-primary-hover: #3b82f6;
+  --bc-color-action-primary-pressed: #2563eb;
+  --bc-color-action-primary-subtle: #1e3353;
+  --bc-color-action-secondary: #1a2435;
+  --bc-color-action-secondary-text: #e2e8f0;
+  --bc-color-focus-ring: #38bdf8;
+  --surface: #111827;
+  --card: #111827;
+  --primary: #60a5fa;
+  --primary-foreground: #080b14;
+  --secondary: #1a2435;
+  --secondary-foreground: #e2e8f0;
+  --muted-foreground: #94a3b8;
+  --border: #293548;
+}
+.association-workspace[data-theme='dark'] [role='status'][data-tone],
+.association-workspace[data-theme='dark'] [role='alert'][data-tone] {
+  background-color: color-mix(in srgb, var(--bc-color-bg-subtle) 72%, var(--bc-color-bg-surface));
+}
+.association-workspace[data-theme='dark'] .association-home-cta {
+  background-color: rgb(255 255 255 / 10%);
+  color: #ffffff;
+  border: 1px solid rgb(255 255 255 / 24%);
+}
+.association-workspace[data-theme='dark'] .association-home-cta:hover {
+  background-color: rgb(255 255 255 / 20%);
+}
+.association-dashboard-hero {
+  background:
+    radial-gradient(ellipse at 88% 15%, rgb(139 92 246 / 36%), transparent 36%),
+    radial-gradient(ellipse at 12% 100%, rgb(56 189 248 / 25%), transparent 45%),
+    linear-gradient(118deg, #123b72, #1d4ed8 54%, #4338ca);
+}
+.association-hero-orbit {
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.association-hero-orbit-one {
+  top: -11rem;
+  right: -5rem;
+  width: 25rem;
+  height: 25rem;
+}
+.association-hero-orbit-two {
+  top: -7rem;
+  right: -1rem;
+  width: 17rem;
+  height: 17rem;
+}
+
+.association-workspace aside[aria-label='Thanh bên Hiệp hội'],
+.association-workspace aside[aria-label='Menu Hiệp hội'] {
+  background-color: color-mix(
+    in srgb,
+    var(--association-primary, var(--primary)) 5%,
+    var(--surface)
+  );
+  border-color: color-mix(in srgb, var(--association-primary, var(--primary)) 18%, var(--border));
+}
+
+.association-workspace header {
+  background-color: color-mix(
+    in srgb,
+    var(--association-primary, var(--primary)) 4%,
+    var(--surface)
+  );
+  border-color: color-mix(in srgb, var(--association-primary, var(--primary)) 20%, var(--border));
+}
+
+.bizconnect-card {
+  border-color: color-mix(in srgb, var(--primary) 16%, var(--border));
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary) 3%, var(--surface)),
+    var(--surface) 58%,
+    color-mix(in srgb, var(--violet) 3%, var(--surface))
+  );
+  box-shadow:
+    0 1px 3px rgb(15 29 48 / 6%),
+    0 10px 24px -18px color-mix(in srgb, var(--primary) 36%, transparent);
+}
+
+.association-workspace[data-theme='dark'] .bizconnect-card {
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 24%),
+    0 12px 28px -20px color-mix(in srgb, var(--electric) 38%, transparent);
+}
+
+/*
+ * Association workspace cards inspired by UIBusiness & Executive Theme
+ */
+.assoc-task-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease;
+}
+
+.assoc-task-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1.25rem;
+  right: 1.25rem;
+  height: 2px;
+  background: linear-gradient(120deg, #38bdf8, #1a56db 55%, #8b5cf6);
+  opacity: 0.75;
+  border-radius: 9999px;
+  transition:
+    opacity 200ms ease,
+    height 200ms ease;
+}
+
+.assoc-task-card:hover::before {
+  opacity: 1;
+  height: 3px;
+}
+
+.assoc-task-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.875rem;
+  height: 2.875rem;
+  border-radius: 0.875rem;
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.status-badge-dot-pulse {
+  position: relative;
+  flex: 0 0 auto;
+  animation: status-badge-dot-glow 1.8s ease-out infinite;
+}
+
+.status-badge-dot-pulse-success {
+  --status-badge-dot-glow: var(--bc-color-success);
+}
+
+.status-badge-dot-pulse-warning {
+  --status-badge-dot-glow: var(--bc-color-warning);
+}
+
+.status-badge-dot-pulse-danger {
+  --status-badge-dot-glow: var(--bc-color-danger);
+}
+
+.status-badge-dot-pulse-info {
+  --status-badge-dot-glow: var(--bc-color-info);
+}
+
+.status-badge-dot-pulse-neutral {
+  --status-badge-dot-glow: var(--bc-color-text-muted);
+}
+
+@keyframes status-badge-dot-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-badge-dot-glow) 60%, transparent);
+  }
+  75%,
+  100% {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+.assoc-task-card:first-child .assoc-task-icon {
+  color: var(--association-primary, var(--primary));
+  background-color: color-mix(
+    in srgb,
+    var(--association-primary, var(--primary)) 14%,
+    transparent
+  );
+}
+
+.assoc-task-card:hover .assoc-task-icon {
+  transform: translateY(-2px) rotate(-4deg);
+}
+
+.assoc-task-card:nth-child(2) .assoc-task-icon {
+  color: #0284c7;
+  background: rgb(56 189 248 / 0.14);
+}
+
+.assoc-task-card:nth-child(3) .assoc-task-icon {
+  color: #059669;
+  background: rgb(16 185 129 / 0.14);
+}
+
+.assoc-task-card:nth-child(4) .assoc-task-icon {
+  color: #7c3aed;
+  background: rgb(139 92 246 / 0.14);
+}
+
+.assoc-settings-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.assoc-settings-card:hover {
+  transform: translateY(-1.5px);
+}
+
 /*
  * BizConnect Semantic Tokens & Mockup-Matchmaker-Magic Theme
  */
@@ -139,11 +384,21 @@
   --color-fg: var(--bc-color-text-primary);
   --color-fg-secondary: var(--bc-color-text-secondary);
   --color-fg-muted: var(--muted-foreground);
+  --color-fg-on-action: var(--bc-color-text-on-action);
   --color-border: var(--border);
+  --color-border-strong: var(--bc-color-border-strong);
   --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-subtle: var(--bc-color-action-primary-subtle);
   --color-electric: var(--electric);
   --color-violet: var(--violet);
   --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-danger: var(--bc-color-danger);
+  --color-success: var(--bc-color-success);
+  --color-warning: var(--bc-color-warning);
+  --color-info: var(--bc-color-info);
+  --color-inverse: var(--bc-color-bg-inverse);
   --color-focus: var(--bc-color-focus-ring);
   --color-transparent: transparent;
   --color-white: #ffffff;

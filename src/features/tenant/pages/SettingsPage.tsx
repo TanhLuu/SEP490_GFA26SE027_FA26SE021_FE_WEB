@@ -86,7 +86,8 @@ function FeaturePreferences({ tenantId }: { tenantId: string }) {
               cell: (row) => (
                 <StatusBadge
                   label={row.platformEnabled ? 'Có' : 'Không'}
-                  tone={row.platformEnabled ? 'success' : 'neutral'}
+                  tone={row.platformEnabled ? 'success' : 'danger'}
+                  pulse
                 />
               ),
             },
@@ -101,9 +102,8 @@ function FeaturePreferences({ tenantId }: { tenantId: string }) {
                         ? 'Chưa hoạt động'
                         : 'Đã tắt'
                   }
-                  tone={
-                    row.operationalEnabled ? 'success' : row.tenantEnabled ? 'warning' : 'neutral'
-                  }
+                  tone={row.operationalEnabled ? 'success' : 'danger'}
+                  pulse
                 />
               ),
             },

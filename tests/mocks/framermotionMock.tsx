@@ -108,6 +108,8 @@ export const motion = {
   label: makeMotionComponent('label'),
   path: makeMotionComponent('path'),
   svg: makeMotionComponent('svg'),
+  line: makeMotionComponent('line'),
+  circle: makeMotionComponent('circle'),
 };
 
 export function AnimatePresence({ children }: { children?: React.ReactNode }) {

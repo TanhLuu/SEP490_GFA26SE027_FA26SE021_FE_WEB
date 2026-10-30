@@ -1,3 +1,4 @@
+import { Moon, Sun } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { MutationAvailabilityProvider } from '@/core/permissions/MutationAvailability';
 import { useAssociationAvailability } from '@/features/tenant/model/useAssociationAvailability';
@@ -12,6 +13,8 @@ import {
   useTenantId,
 } from '@/features/tenant';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
+import { AssociationThemeProvider } from '@/features/tenant/components/AssociationThemeProvider';
+import { useAssociationTheme } from '@/features/tenant/components/AssociationThemeContext';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 import type { ReactNode } from 'react';
 
@@ -88,6 +91,26 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
 ];
 
+/** Theme toggle button rendered in the header bar — reads context set by AssociationThemeProvider. */
+function AssociationThemeToggle() {
+  const { theme, toggleTheme } = useAssociationTheme();
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={`Chuyển sang giao diện ${theme === 'dark' ? 'sáng' : 'tối'}`}
+      aria-pressed={theme === 'dark'}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-fg-secondary transition-colors hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+    >
+      {theme === 'dark' ? (
+        <Sun className="h-4 w-4 text-amber-500" aria-hidden="true" />
+      ) : (
+        <Moon className="h-4 w-4" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
 /**
  * ASSOCIATION_ADMIN application area (`/association/*`). Every section operates the tenant IAM
  * resolved for the session; services still check live permission and tenant state per request.
@@ -119,6 +142,7 @@ export function AssociationLayout() {
       </Alert>
     ) : null;
   return (
+    <AssociationThemeProvider>
     <MutationAvailabilityProvider blocked={suspended && !supportOrAccount}>
       <TenantColorScope tenantId={tenantId}>
         <AssociationShell
@@ -143,6 +167,7 @@ export function AssociationLayout() {
         />
       </TenantColorScope>
     </MutationAvailabilityProvider>
+    </AssociationThemeProvider>
   );
 }
 
@@ -172,6 +197,7 @@ function AssociationShell({
       areaLabel="Hiệp hội"
       tone="brand"
       navigation={navigation}
+      headerActions={<AssociationThemeToggle />}
       notice={notice}
       publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
       identity={

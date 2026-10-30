@@ -45,7 +45,7 @@ export function PlatformPlansPage() {
             return (
               <li
                 key={plan.planId}
-                className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card"
+                className="bizconnect-card flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card"
               >
                 <div>
                   <p className="text-caption font-semibold tracking-wide text-fg-muted uppercase">

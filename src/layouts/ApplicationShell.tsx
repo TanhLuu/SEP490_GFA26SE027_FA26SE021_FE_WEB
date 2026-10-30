@@ -52,6 +52,8 @@ export interface ApplicationShellProps {
   renderSidebarNavigation?: (options: { compact: boolean; onNavigate?: () => void }) => ReactNode;
   /** Shortcut in the top bar and sidebar footer, such as the association's public page. */
   publicLink?: { href: string; label: string };
+  /** Extra top-bar actions supplied by an area layout (the association theme toggle). */
+  headerActions?: ReactNode;
 }
 
 interface ToneClasses {
@@ -474,6 +476,7 @@ export function ApplicationShell({
   desktopSidebarCollapsed = false,
   sidebarControl,
   renderSidebarNavigation,
+  headerActions,
 }: ApplicationShellProps) {
   const { pathname } = useLocation();
   const active = activeSelection(navigation, pathname);
@@ -682,6 +685,7 @@ export function ApplicationShell({
               <span>{areaLabel}</span>
             </span>
           </div>
+          {headerActions}
           {!customNavigation ? <NotificationBell to={inboxPath} count={unread} /> : null}
         </header>
 
@@ -716,6 +720,7 @@ export function ApplicationShell({
           {!customNavigation ? (
             <div className="ml-auto flex items-center gap-3">
               {publicAnchor}
+              {headerActions}
               <NotificationBell to={inboxPath} count={unread} />
             </div>
           ) : null}

@@ -87,7 +87,7 @@ export function LoginPage() {
 
   return (
     <AuthCard
-      title={portal.status === 'resolved' ? `Đăng nhập ${portal.site.displayName}` : 'Chào mừng trở lại'}
+      title={portal.status === 'resolved' ? `Đăng nhập ${portal.site.displayName}` : 'Đăng nhập'}
       description={
         portal.status === 'resolved'
           ? `Cổng hội viên ${portal.site.shortName ?? portal.site.displayName} trên BizConnect.`
@@ -165,3 +165,4 @@ export function LoginPage() {
     </AuthCard>
   );
 }
+
