@@ -1,3 +1,5 @@
+import { ActivityCard } from '../components/ActivityCard';
+import { StatusTabs } from '@/shared/ui/SectionTabs';
 import { normalizeError } from '@/core/errors';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -8,7 +10,6 @@ import {
   Button,
   buttonClassName,
   CheckboxField,
-  DataTable,
   DetailList,
   PageHeader,
   Panel,
@@ -37,7 +38,6 @@ import {
   type SurveyQuestionType,
   type SurveyResults,
   type SurveyStatus,
-  type SurveySummary,
   type SurveyWriteRequest,
 } from '../model/contracts';
 import { fromLocalInput, isBefore, toLocalInput } from '../model/dateTime';
@@ -70,107 +70,76 @@ export function SurveyListPage() {
   );
   const surveys = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.surveyManage);
-
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title="Khảo sát"
-        description="Khảo sát nháp có thể chỉnh sửa. Khi đã mở, bảng hỏi được cố định để kết quả nhất quán."
-        breadcrumbs={[{ label: 'Cộng đồng' }, { label: 'Khảo sát' }]}
         actions={
           canManage ? (
             <Link className={buttonClassName('primary')} to={communityAdminPaths.newSurvey}>
-              Tạo khảo sát
+              <span aria-hidden>+</span> Tạo khảo sát
             </Link>
           ) : undefined
         }
       />
-      <Panel
-        title="Danh sách khảo sát"
-        flush
-        actions={
-          <div className="w-48">
-            <SelectField
-              label="Trạng thái"
-              placeholder="Tất cả"
-              value={status}
-              options={SURVEY_STATUSES.map((value) => ({
-                value,
-                label: surveyStatus(value).label,
-              }))}
-              onChange={(event) => {
-                setPage(1);
-                setStatus(event.target.value as SurveyStatus | '');
-              }}
-            />
-          </div>
-        }
-      >
-        <ResourceView resource={surveys} errorCopy={SURVEY_ERRORS}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={surveys.status === 'loading'}
-              onPage={setPage}
-              empty={{
-                icon: 'check',
-                title: status ? 'Không có khảo sát ở trạng thái này' : 'Chưa có khảo sát nào',
-                description: 'Khảo sát giúp hiệp hội thu thập ý kiến của doanh nghiệp hội viên.',
-                action: canManage ? (
-                  <Link className={buttonClassName('primary')} to={communityAdminPaths.newSurvey}>
-                    Tạo khảo sát
-                  </Link>
-                ) : undefined,
-              }}
-            >
-              {(items) => (
-                <DataTable<SurveySummary>
-                  caption="Khảo sát"
-                  rows={items}
-                  rowKey={(row) => row.surveyId}
-                  columns={[
-                    {
-                      header: 'Khảo sát',
-                      cell: (row) => (
-                        <div>
-                          <Link
-                            to={communityAdminPaths.survey(row.surveyId)}
-                            className="font-semibold text-primary hover:underline"
-                          >
-                            {row.title}
-                          </Link>
-                          {row.anonymousResponse ? (
-                            <p className="text-caption text-fg-secondary">Ẩn danh</p>
-                          ) : null}
-                        </div>
-                      ),
-                    },
-                    {
-                      header: 'Trạng thái',
-                      cell: (row) => <StatusBadge {...surveyStatus(row.status)} />,
-                    },
-                    {
-                      header: 'Mở',
-                      hideOnMobile: true,
-                      cell: (row) => <When value={row.opensAt} />,
-                    },
-                    {
-                      header: 'Đóng',
-                      hideOnMobile: true,
-                      cell: (row) => <When value={row.closesAt} />,
-                    },
-                  ]}
-                />
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
+      <StatusTabs<SurveyStatus | ''>
+        label="Trạng thái khảo sát"
+        value={status}
+        options={[
+          { value: '', label: 'Tất cả' },
+          ...SURVEY_STATUSES.map((value) => ({ value, label: surveyStatus(value).label })),
+        ]}
+        onChange={(value) => {
+          setPage(1);
+          setStatus(value);
+        }}
+      />
+      <ResourceView resource={surveys} errorCopy={SURVEY_ERRORS}>
+        {(data) => (
+          <PagedList
+            page={data}
+            loading={surveys.status === 'loading'}
+            onPage={setPage}
+            empty={{
+              icon: 'check',
+              title: status ? 'Không có khảo sát ở trạng thái này' : 'Chưa có khảo sát nào',
+              description: 'Tạo khảo sát để thu thập ý kiến của hội viên.',
+            }}
+          >
+            {(items) => (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {items.map((item) => (
+                  <ActivityCard
+                    key={item.surveyId}
+                    title={item.title}
+                    to={communityAdminPaths.survey(item.surveyId)}
+                    status={surveyStatus(item.status)}
+                    eyebrow={
+                      <span>
+                        {item.anonymousResponse ? 'Khảo sát ẩn danh' : 'Khảo sát hội viên'}
+                      </span>
+                    }
+                  >
+                    <p>
+                      Mở: <When value={item.opensAt} />
+                    </p>
+                    <p>
+                      Đóng: <When value={item.closesAt} />
+                    </p>
+                    {item.questionCount !== undefined ? (
+                      <p>{item.questionCount.toLocaleString('vi-VN')} câu hỏi</p>
+                    ) : null}
+                  </ActivityCard>
+                ))}
+              </div>
+            )}
+          </PagedList>
+        )}
+      </ResourceView>
     </div>
   );
 }
 
-/** `/association/community/surveys/:surveyId`: configuration, lifecycle and aggregate results. */
 export function SurveyDetailPage() {
   const { surveyId = '' } = useParams();
   const { tenantId, allows } = useCommunityAuthority();

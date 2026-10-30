@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 
-export interface ExpandableTextProps {
+interface ExpandableTextProps {
   /** The full text content to display. */
   text: string;
   /** Character threshold before truncating. Defaults to 120. */
@@ -13,7 +13,7 @@ export interface ExpandableTextProps {
  * Renders text with an interactive "Xem thêm / Thu gọn" toggle
  * when the character count exceeds maxLength.
  */
-export function ExpandableText({ text, maxLength = 120, className = '' }: ExpandableTextProps) {
+function ExpandableText({ text, maxLength = 120, className = '' }: ExpandableTextProps) {
   const [expanded, setExpanded] = useState(false);
 
   if (!text || text.length <= maxLength) {
@@ -49,4 +49,3 @@ export function SmartText({ value, maxLength = 120 }: { value: ReactNode; maxLen
   }
   return <>{value}</>;
 }
-

@@ -31,6 +31,7 @@ export function EmailConfigurationPage() {
 
   return (
     <ManagementWorkspace
+      className="sa-email-configuration"
       category="Kênh gửi email"
       icon="mail"
       header={
@@ -52,7 +53,7 @@ export function EmailConfigurationPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
                 <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-                  Trạng thái gửi
+                  Trạng thái cấu hình
                 </p>
                 <p
                   className={`mt-2 text-xl font-bold ${c.status === 'ACTIVE' ? 'text-emerald-600' : 'text-amber-600'}`}
@@ -88,7 +89,7 @@ export function EmailConfigurationPage() {
                 >
                   {c.credentialConfigured ? '✓ Đã lưu bảo mật' : 'Chưa có mật khẩu'}
                 </p>
-                <span className="text-xs text-fg-muted">App Password</span>
+                <span className="text-xs text-fg-muted">Thông tin xác thực đã lưu</span>
               </div>
             </div>
           )}
@@ -97,8 +98,9 @@ export function EmailConfigurationPage() {
       aside={
         <>
           <Alert>
-            Lưu ý: Trạng thái ACTIVE đảm bảo thông số kết nối hợp lệ. Khi kiểm tra kết nối, hệ thống
-            sẽ xác minh handshake với SMTP server mà không gửi email rác đến người dùng.
+            Kích hoạt cho phép hệ thống sử dụng cấu hình này; không xác nhận kết nối SMTP hay email
+            đã đến người nhận. Kiểm tra kết nối chỉ kiểm tra cấu hình đã lưu và kết nối SMTP, không
+            gửi email.
           </Alert>
           {validation ? (
             <Panel title="Kết quả kiểm tra SMTP">
@@ -110,7 +112,7 @@ export function EmailConfigurationPage() {
                   'Mã kết quả': validation.errors,
                 }}
               />
-              <Alert>Không có bằng chứng mailbox delivery trong kết quả này.</Alert>
+              <Alert>Kết quả này không xác nhận email đã đến hộp thư người nhận.</Alert>
             </Panel>
           ) : null}
         </>

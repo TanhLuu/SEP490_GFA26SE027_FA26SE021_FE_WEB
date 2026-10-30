@@ -10,6 +10,7 @@ export interface RegistrationDocumentType extends Row {
   version: number;
 }
 export const documentTypeErrors: Record<string, string> = {
+  DOCUMENT_TYPE_ALREADY_UPLOADED: 'Loại giấy tờ này đã có 1 file. Xóa file cũ trước khi tải lại.',
   DOCUMENT_TYPE_IN_USE:
     'Loại giấy tờ đã có trong hồ sơ. Chọn ngừng sử dụng nếu không muốn dùng cho lần tải mới.',
   REQUIRED_DOCUMENT_TYPE_MUST_BE_ACTIVE:

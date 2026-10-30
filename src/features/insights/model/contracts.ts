@@ -8,8 +8,6 @@ export const REPORT_CODES = [
   'EVENT_AND_COMMUNICATION',
   'TRADE_PROMOTION',
   'PAYMENT',
-  'ENGAGEMENT',
-  'PLATFORM',
 ] as const;
 export type ReportCode = (typeof REPORT_CODES)[number];
 
@@ -27,9 +25,6 @@ export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
 export const AUDIT_RESULTS = ['SUCCESS', 'FAILURE', 'DENIED'] as const;
 export type AuditResult = (typeof AUDIT_RESULTS)[number];
-
-export const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'UNKNOWN'] as const;
-export type RiskLevel = (typeof RISK_LEVELS)[number];
 
 export interface PeriodFilter {
   start: string;
@@ -61,21 +56,8 @@ export interface MetricRow {
   capturedAt: string;
 }
 
-export type ReportAvailability = 'OBSERVED_DATA' | 'NOT_AVAILABLE' | 'LATEST_AI_PROJECTION';
+export type ReportAvailability = 'OBSERVED_DATA' | 'NOT_AVAILABLE';
 
-export interface TenantReportBreakdown {
-  tenantId: string;
-  metrics: MetricRow[];
-}
-export interface MetricTrendPoint {
-  code: string;
-  semantics: string;
-  start: string;
-  end: string;
-  value: number;
-  capturedAt: string;
-  sourceTenantCount: number;
-}
 export interface ReportResult {
   code: string;
   tenantId: string | null;
@@ -83,11 +65,6 @@ export interface ReportResult {
   current: MetricRow[];
   previous: MetricRow[];
   availability: ReportAvailability;
-  aggregationScope?: string | null;
-  sourceTenantCount?: number | null;
-  /** Admin-only details; no missing days/metrics are filled with zero. */
-  tenantBreakdown?: TenantReportBreakdown[] | null;
-  trend?: MetricTrendPoint[] | null;
 }
 
 /** AuditFilter (POST body) and the GET query fields of the same names (PascalCase as published). */
@@ -124,84 +101,43 @@ export interface AuditEvent {
   ingestedAt: string;
 }
 
-export interface EngagementRiskProjection {
-  engagementRiskProjectionId: string;
-  tenantId: string;
+export interface EngagementDashboardRow {
   companyId: string;
   membershipId: string | null;
-  /** Normalized activity score; null when no meaningful activity opportunities exist. */
-  score: number | null;
-  riskLevel: RiskLevel;
-  availablePoints: number;
-  renewalStatus: 'ACTIVE' | 'EXPIRING' | 'EXPIRED' | 'NONE';
+  companyName: string | null;
+  industries: string[];
+  analyzedAt: string | null;
+  observations: string[];
+  analysisVersion: string | null;
+  recommendation: EngagementNarrativeResult | null;
+  canExplain: boolean;
+  assessment?: MemberAssessment | null;
+  facts?: MemberAssessmentFacts | null;
+}
+
+export interface MemberAssessment {
+  observations: string[];
+  suggestedActions: string[];
+}
+export interface MemberAssessmentFacts {
+  tenantId: string;
+  companyId: string;
+  membershipId: string;
+  companyName: string | null;
+  industries: string[];
+  windowStart: string;
+  windowEnd: string;
   membershipEndsAt: string | null;
-  renewed: boolean;
-  explanationSummary: string | null;
-  sourceCalculatedAt: string;
-  updatedAt: string;
-  /** Activity analyses only (engagement-risk-v3; policy prefix activity-v3). */
-  policyVersion?: string | null;
-  windowDays?: number | null;
-  /** JSON array of measured contributions and whether each criterion applies in this window. */
-  contributionsJson?: string | null;
-  highRiskNotifiedAt?: string | null;
+  alreadyRenewed: boolean;
+  activeSellPosts: number | null;
+  financialRead: boolean;
+  overdueInvoices: number | null;
+  oldestDueAt: string | null;
+  activities: { code: string; count: number; opportunities: number | null; available: boolean }[];
 }
 
-export interface SignalContribution {
-  code: string;
-  value: number;
-  points: number;
-  available: boolean;
-}
-
-/** Signal catalog row (platform data). Code is the owner service's measurement point. */
-export interface SignalDefinition {
-  code: string;
-  name: string;
-  description: string | null;
-  sourceService: string;
-  direction: 'POSITIVE';
-  status: 'ACTIVE' | 'INACTIVE';
-  displayOrder: number;
-  version: number;
-}
-
-export type SignalDefinitionInput = Omit<SignalDefinition, 'code' | 'version'> & {
-  expectedVersion: number | null;
-};
-
-export interface SignalWeight {
-  code: string;
-  weight: number;
-  cap: number;
-}
-
-/** Scoring policy. For a tenant, `inherited` means the platform default currently applies. */
-export interface EngagementPolicy {
-  tenantId: string | null;
-  inherited: boolean;
-  windowDays: number;
-  baseScore: number;
-  lowThreshold: number;
-  mediumThreshold: number;
-  expiringWithinDays: number;
-  autoAnalysisEnabled: boolean;
-  analysisIntervalHours: number;
-  notifyOnHighRisk: boolean;
-  version: number;
-  updatedAt: string;
-  weights: SignalWeight[];
-}
-
-export type EngagementPolicyInput = Omit<
-  EngagementPolicy,
-  'tenantId' | 'inherited' | 'version' | 'updatedAt'
-> & {
-  expectedVersion: number | null;
-};
-
-export interface AnalyzeResult {
-  status: 'APPLIED' | 'REPLAY' | 'STALE';
+export interface EngagementDashboardPage extends PageResult<EngagementDashboardRow> {
+  evaluatedAt: string;
 }
 
 export interface EngagementNarrativeResult {
@@ -209,8 +145,10 @@ export interface EngagementNarrativeResult {
   engagementLevel: string;
   rationaleText: string;
   duplicate: boolean;
-  /** RULES: the AI could not answer acceptably, so the scoring summary is shown instead. */
+  /** Historical RULES results are never displayed as model assessments. */
   source?: 'AI' | 'RULES';
+  assessment?: MemberAssessment | null;
+  facts?: MemberAssessmentFacts | null;
 }
 
 /** Durable explanation job; status reads are scoped to the requesting account and tenant. */
@@ -247,7 +185,7 @@ export interface ExportStatus {
   checksum: string | null;
 }
 
-/** `{ type: 'tenant', tenantId }` uses `/api/insights/tenants/{id}`; `admin` uses `/api/admin/insights`. */
+/** `{ type: 'tenant', tenantId }` uses `/api/insights/tenants/{id}`; `admin` (audit) uses `/api/admin/insights`. */
 export type InsightsScope = { type: 'tenant'; tenantId: string } | { type: 'admin' };
 
 export const INSIGHTS_PERMISSIONS = {

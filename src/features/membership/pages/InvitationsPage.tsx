@@ -22,7 +22,7 @@ import {
   type StatusTone,
 } from '@/shared/ui';
 import { ConfirmAction, PageControls } from '@/shared/ui/RecordView';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatMoney';
 import { associationPath, companyLookupPath, ownerPath } from '../model/membershipContracts';
 
 interface Invitation {
@@ -30,7 +30,6 @@ interface Invitation {
     invitationId: string;
     tenantId: string;
     companyId: string;
-    proposedPackageId: string | null;
     status: string;
     expiresAt: string | null;
     createdAt: string;
@@ -38,7 +37,6 @@ interface Invitation {
   };
   effectiveStatus: string;
   companyName?: string | null;
-  proposedPackageName?: string | null;
 }
 interface CompanySuggestion {
   companyId: string;
@@ -46,12 +44,6 @@ interface CompanySuggestion {
   /** Masked unless the term is the exact address. */
   ownerEmail?: string | null;
   relationship?: 'MEMBER' | 'INVITED' | null;
-}
-interface PackageOption {
-  packageId: string;
-  name: string;
-  price: number;
-  billingCycle: string;
 }
 
 const STATUS: Record<string, { label: string; tone: StatusTone }> = {
@@ -68,8 +60,6 @@ const FILTERS = [
 const ERRORS: Record<string, string> = {
   COMPANY_NOT_ACTIVE: 'Doanh nghiệp không còn hoạt động nên không mời được.',
   BUSINESS_OWNER_REQUIRED: 'Doanh nghiệp chưa có chủ tài khoản đang hoạt động để nhận lời mời.',
-  PACKAGE_NOT_ACTIVE: 'Gói đề xuất đã ngừng bán. Chọn gói khác.',
-  PACKAGE_NOT_FOUND: 'Không tìm thấy gói đề xuất.',
   INVALID_INVITATION_EXPIRY: 'Hạn phản hồi phải sau thời điểm hiện tại.',
   INVITATION_EXPIRED: 'Lời mời đã hết hạn.',
   INVITATION_NOT_FOUND: 'Không tìm thấy lời mời.',
@@ -79,7 +69,6 @@ const ERRORS: Record<string, string> = {
 };
 const errorText = (error: AppError | undefined) =>
   error ? (ERRORS[error.code ?? ''] ?? error.message) : undefined;
-const CYCLE: Record<string, string> = { MONTHLY: 'tháng', YEARLY: 'năm' };
 
 /** Invitation list: the association invites ACTIVE companies (dialog controlled by the caller); the business accepts or declines. */
 export function InvitationsPanel({
@@ -151,11 +140,6 @@ export function InvitationsPanel({
           />
         </span>
       ),
-    },
-    {
-      header: 'Gói đề xuất',
-      cell: (r) => r.proposedPackageName ?? <span className="text-fg-muted">Không đề xuất</span>,
-      hideOnMobile: true,
     },
     {
       header: 'Ngày mời',
@@ -273,12 +257,6 @@ export function InvitationsPanel({
                         : 'Không giới hạn'}
                     </dd>
                   </div>
-                  {item.proposedPackageName ? (
-                    <div className="sm:col-span-2">
-                      <dt className="text-caption text-fg-muted">Gói được đề xuất</dt>
-                      <dd>{item.proposedPackageName}</dd>
-                    </div>
-                  ) : null}
                 </dl>
                 {item.effectiveStatus === 'PENDING' ? (
                   <div className="mt-auto border-t border-border pt-4">{actionsFor(item)}</div>
@@ -374,13 +352,8 @@ function InviteForm({
   // One id per opened form: a retried submit after a network error cannot create a second invitation.
   const [requestId] = useState(() => crypto.randomUUID());
   const [company, setCompany] = useState<CompanySuggestion | null>(null);
-  const [packageId, setPackageId] = useState('');
   const [expiresOn, setExpiresOn] = useState('');
   const [error, setError] = useState<string>();
-  const packages = useResource<ServerPage<PackageOption>>(
-    `${associationPath(tenantId)}/membership-packages`,
-    { status: 'ACTIVE', page: 1, pageSize: 100 },
-  );
   // Earliest response deadline, as a local yyyy-mm-dd for the date input.
   const [tomorrow] = useState(() => {
     const d = new Date();
@@ -397,9 +370,8 @@ function InviteForm({
         {
           clientRequestId: requestId,
           companyId: company.companyId,
-          proposedPackageId: packageId || null,
           // End of the chosen day in the administrator's time zone.
-          expiresAt: expiresOn ? new Date(`${expiresOn}T23:59:59`).toISOString() : null,
+          expiresAt: expiresOn ? new Date(`${expiresOn}T23:59:59+07:00`).toISOString() : null,
         },
         company.displayName,
       ),
@@ -429,18 +401,7 @@ function InviteForm({
       ) : (
         <CompanyCombobox tenantId={tenantId} onSelect={setCompany} />
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField
-          label="Gói đề xuất"
-          placeholder="Không đề xuất gói"
-          hint="Doanh nghiệp vẫn có thể chọn gói khác khi gia nhập."
-          options={(packages.data?.items ?? []).map((p) => ({
-            value: p.packageId,
-            label: `${p.name} · ${formatMoney(p.price) ?? ''}/${CYCLE[p.billingCycle] ?? p.billingCycle}`,
-          }))}
-          value={packageId}
-          onChange={(e) => setPackageId(e.target.value)}
-        />
+      <div>
         <TextField
           label="Hạn phản hồi"
           type="date"

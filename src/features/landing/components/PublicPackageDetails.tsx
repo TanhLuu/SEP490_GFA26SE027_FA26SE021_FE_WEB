@@ -1,15 +1,14 @@
 import { Button, FormDialog, Icon } from '@/shared/ui';
-import type { PublicBenefitLimit, PublicPackage } from '../api/portalApi';
+import type { PublicPackageLimit, PublicPackage } from '../api/portalApi';
 import { PublicPackagePrice } from './PublicPackagePrice';
 
-const PERIOD: Record<string, string> = { MONTH: '/tháng', TERM: '/kỳ', NONE: '' };
 const CYCLE: Record<string, string> = { MONTHLY: 'Theo tháng', YEARLY: 'Theo năm' };
 
 export function PublicPackageBenefits({
   limits,
   preview = false,
 }: {
-  limits: PublicBenefitLimit[];
+  limits: PublicPackageLimit[];
   preview?: boolean;
 }) {
   const visible = preview ? limits.slice(0, 3) : limits;
@@ -26,8 +25,10 @@ export function PublicPackageBenefits({
             </span>
             {limit.name}:{' '}
             {limit.limit === null
-              ? 'không giới hạn'
-              : `${limit.limit.toLocaleString('vi-VN')} ${limit.unit}${PERIOD[limit.resetPeriod] ?? ''}`}
+              ? limit.fieldName === 'aiQuestionsPerMonth'
+                ? 'theo hạn mức gói hiệp hội'
+                : 'không giới hạn'
+              : `${limit.limit.toLocaleString('vi-VN')} ${limit.unit} ${limit.periodLabel}`}
           </li>
         ))}
       </ul>

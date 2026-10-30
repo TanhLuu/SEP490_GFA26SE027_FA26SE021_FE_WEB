@@ -38,16 +38,26 @@ const SUBSCRIPTION: Record<TenantSubscriptionStatus, StatusMeta> = {
 };
 
 const SUPPORT: Record<SupportRequestStatus, StatusMeta> = {
-  OPEN: { label: 'Mới', tone: 'info' },
+  OPEN: { label: 'Chờ xử lý', tone: 'info' },
   IN_PROGRESS: { label: 'Đang xử lý', tone: 'warning' },
-  WAITING_FOR_AA: { label: 'Chờ người gửi phản hồi', tone: 'warning' },
   RESOLVED: { label: 'Đã giải quyết', tone: 'success' },
-  CLOSED: { label: 'Đã đóng', tone: 'neutral' },
-  CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
 };
 
 export const tenantStatus = (value: string) => lookup(TENANT, value);
-export const subscriptionStatus = (value: string) => lookup(SUBSCRIPTION, value);
+export function subscriptionStatus(
+  value: string,
+  paymentVerified = false,
+  operation?: SubscriptionOperation,
+): StatusMeta {
+  if (value === 'PENDING_PAYMENT' && paymentVerified) {
+    return {
+      label:
+        operation === 'INITIAL' ? 'Đã thanh toán – chờ kích hoạt' : 'Đã thanh toán – chờ hiệu lực',
+      tone: 'info',
+    };
+  }
+  return lookup(SUBSCRIPTION, value);
+}
 export const supportStatus = (value: string) => lookup(SUPPORT, value);
 
 export const TENANT_STATUSES = Object.keys(TENANT) as TenantStatus[];
@@ -58,15 +68,6 @@ const BILLING_PERIOD: Record<BillingPeriod, string> = {
 };
 export function billingPeriodLabel(value: string): string {
   return (BILLING_PERIOD as Record<string, string | undefined>)[value] ?? value;
-}
-
-const OPERATION: Record<SubscriptionOperation, string> = {
-  INITIAL: 'Đăng ký ban đầu',
-  RENEW: 'Gia hạn',
-  CHANGE_PLAN: 'Đổi gói',
-};
-export function subscriptionOperationLabel(value: string): string {
-  return (OPERATION as Record<string, string | undefined>)[value] ?? value;
 }
 
 /** Entitlements come from the subscription plan or basic platform access. */

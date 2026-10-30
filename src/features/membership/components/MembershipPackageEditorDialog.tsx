@@ -1,19 +1,16 @@
+import { useResource } from '@/shared/hooks/useResource';
 import { isSupportedPaymentAmount } from '@/features/payment/model/paymentAttempt';
 import { useState, useId, type ReactNode } from 'react';
 import { Alert, Button, FormDialog, TextField, TextAreaField, Icon } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { text, type Row } from '@/shared/types/records';
-import {
-  PACKAGE_ALLOWANCE_FIELDS,
-  hasPackageAllowanceFields,
-  type AllowanceField,
-} from '../model/packageAllowances';
+import type { AllowanceField } from '../model/allowanceContracts';
 
 export interface MembershipPackageEditorDialogProps {
+  tenantId: string;
   open: boolean;
   editing: Row | null | undefined; // null = new, Row = edit, undefined = closed
-  definitions: AllowanceField[];
-  aiQuestionLimit?: number;
+  fields: AllowanceField[];
   busy?: boolean;
   feedback?: ReactNode;
   onClose: () => void;
@@ -32,15 +29,19 @@ function slugifyCode(str: string): string {
 }
 
 export function MembershipPackageEditorDialog({
+  tenantId,
   open,
   editing,
-  definitions,
-  aiQuestionLimit,
+  fields,
   busy = false,
   feedback,
   onClose,
   onSave,
 }: MembershipPackageEditorDialogProps) {
+  const cap = useResource<{ maxQuestionsPerMemberMonth: number }>(
+    `/company-membership/api/association/tenants/${encodeURIComponent(tenantId)}/ai-question-limit`,
+  );
+  const maximum = cap.data?.maxQuestionsPerMemberMonth;
   const isEdit = Boolean(editing);
   const formId = useId();
 
@@ -56,16 +57,19 @@ export function MembershipPackageEditorDialog({
     editing?.billingCycle === 'MONTHLY' ? 'MONTHLY' : 'YEARLY',
   );
 
-  const [allowances, setAllowances] = useState<Record<string, string>>(() =>
+  const [limits, setLimits] = useState<Record<string, string>>(() =>
     Object.fromEntries(
-      PACKAGE_ALLOWANCE_FIELDS.map((field) => [
-        field,
-        editing?.[field] == null ? '' : String(editing[field]),
+      fields.map((field) => [
+        field.fieldName,
+        editing?.[field.fieldName] == null ? '' : String(editing[field.fieldName]),
       ]),
     ),
   );
 
   const [validationError, setValidationError] = useState<string>();
+  // Metadata can arrive after the dialog opens; never turn saved limits into blank values.
+  const limitText = (fieldName: string) =>
+    limits[fieldName] ?? (editing?.[fieldName] == null ? '' : String(editing[fieldName]));
 
   // Handlers
   const handleNameChange = (val: string) => {
@@ -99,35 +103,25 @@ export function MembershipPackageEditorDialog({
       return;
     }
 
-    if (!hasPackageAllowanceFields(definitions)) {
-      setValidationError('Chưa tải đủ thông tin hạn mức. Vui lòng tải lại trước khi lưu.');
+    if (!fields.length || maximum === undefined) {
+      setValidationError('Chưa tải được cấu hình hạn mức. Vui lòng thử lại trước khi lưu.');
       return;
     }
-    for (const def of definitions) {
-      const value = allowances[def.fieldName]?.trim() ?? '';
-      if (value !== '' && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) {
-        setValidationError(`Hạn mức của "${def.name}" phải là số nguyên không âm hợp lệ.`);
+    const allowances: Row = {};
+    for (const field of fields) {
+      const raw = limitText(field.fieldName).trim();
+      const value = raw === '' ? null : Number(raw);
+      if (value !== null && (!Number.isSafeInteger(value) || value < 0)) {
+        setValidationError(`${field.name}: nhập số nguyên không âm hoặc để trống.`);
         return;
       }
-      if (
-        def.fieldName === 'aiQuestionsPerMonth' &&
-        value !== '' &&
-        aiQuestionLimit !== undefined &&
-        Number(value) > aiQuestionLimit
-      ) {
-        setValidationError(
-          `Hạn mức câu hỏi AI không được vượt ${aiQuestionLimit} câu hỏi mỗi hội viên/tháng của gói hiệp hội.`,
-        );
+      if (field.fieldName === 'aiQuestionsPerMonth' && value !== null && value > maximum) {
+        setValidationError(`Lượt hỏi AI không được vượt ${maximum} theo gói của hiệp hội.`);
         return;
       }
+      allowances[field.fieldName] = value;
     }
     setValidationError(undefined);
-    const limits = Object.fromEntries(
-      PACKAGE_ALLOWANCE_FIELDS.map((field) => [
-        field,
-        allowances[field]?.trim() ? Number(allowances[field]) : null,
-      ]),
-    );
 
     const payload: Row = {
       code: code.trim(),
@@ -135,7 +129,7 @@ export function MembershipPackageEditorDialog({
       description: description.trim() || null,
       price: numericPrice,
       billingCycle,
-      ...limits,
+      ...allowances,
     };
 
     await onSave(payload);
@@ -262,57 +256,31 @@ export function MembershipPackageEditorDialog({
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-subtle/50 p-4 sm:p-5">
-          <div className="mb-4">
-            <h3 className="flex items-center gap-2 text-h4 font-semibold text-fg">
-              <Icon name="shield" className="h-5 w-5 text-primary" />
-              2. Quyền lợi & Hạn mức của gói
-            </h3>
-            <p className="mt-1 text-caption text-fg-secondary">
-              Nhập 0 để tắt quyền lợi. Hạn mức theo tháng được đặt lại theo tháng dương lịch, độc
-              lập chu kỳ thu phí tháng/năm.
-            </p>
+        <div className="space-y-4 rounded-xl border border-border bg-subtle/50 p-4 sm:p-5">
+          <h3 className="text-h4 font-semibold text-fg">Hạn mức sử dụng</h3>
+          <p className="text-caption text-fg-secondary">
+            Hạn mức theo tháng không thay đổi khi gói thu phí theo năm.
+          </p>
+          {!fields.length ? (
+            <Alert>Chưa tải được cấu hình hạn mức. Vui lòng đóng và mở lại sau.</Alert>
+          ) : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {fields.map((field) => (
+              <TextField
+                key={field.fieldName}
+                label={field.name}
+                type="number"
+                min={0}
+                step={1}
+                value={limitText(field.fieldName)}
+                disabled={busy}
+                hint={`${field.description} ${field.hint}${field.fieldName === 'aiQuestionsPerMonth' ? (maximum === undefined ? ' Đang kiểm tra hạn mức SaaS…' : ` Tối đa ${maximum} theo gói của hiệp hội.`) : ''}`}
+                onChange={(event) =>
+                  setLimits((previous) => ({ ...previous, [field.fieldName]: event.target.value }))
+                }
+              />
+            ))}
           </div>
-          {!hasPackageAllowanceFields(definitions) ? (
-            <Alert>Chưa tải đủ thông tin hạn mức. Vui lòng tải lại trước khi lưu.</Alert>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {definitions.map((def) => (
-                <div
-                  key={def.fieldName}
-                  className="rounded-lg border border-border bg-surface p-3.5"
-                >
-                  <TextField
-                    label={`Hạn mức ${def.name}`}
-                    type="number"
-                    min={0}
-                    max={
-                      def.fieldName === 'aiQuestionsPerMonth'
-                        ? aiQuestionLimit
-                        : Number.MAX_SAFE_INTEGER
-                    }
-                    step={1}
-                    disabled={busy}
-                    value={allowances[def.fieldName] ?? ''}
-                    onChange={(e) =>
-                      setAllowances((previous) => ({
-                        ...previous,
-                        [def.fieldName]: e.target.value,
-                      }))
-                    }
-                    hint={def.hint}
-                  />
-                  <p className="mt-2 text-caption text-fg-secondary">{def.description}</p>
-                  <p className="mt-1 text-caption text-fg-muted">Đơn vị: {def.unit}</p>
-                  {def.fieldName === 'aiQuestionsPerMonth' && aiQuestionLimit !== undefined ? (
-                    <p className="mt-1 text-caption text-primary">
-                      Trần gói hiệp hội: {aiQuestionLimit} câu hỏi/hội viên/tháng.
-                    </p>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* DIALOG FOOTER */}
@@ -323,7 +291,7 @@ export function MembershipPackageEditorDialog({
           <Button
             type="submit"
             loading={busy}
-            disabled={busy || !hasPackageAllowanceFields(definitions)}
+            disabled={busy || !fields.length || maximum === undefined}
           >
             {isEdit ? 'Lưu thay đổi' : 'Tạo gói hội viên'}
           </Button>

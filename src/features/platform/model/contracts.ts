@@ -11,8 +11,7 @@ export type TenantStatus =
 export type TenantSubscriptionStatus =
   'PENDING_PAYMENT' | 'ACTIVE' | 'PAST_DUE' | 'SUSPENDED' | 'CANCELLED' | 'EXPIRED';
 export type SubscriptionOperation = 'INITIAL' | 'RENEW' | 'CHANGE_PLAN';
-export type SupportRequestStatus =
-  'OPEN' | 'IN_PROGRESS' | 'WAITING_FOR_AA' | 'RESOLVED' | 'CLOSED' | 'CANCELLED';
+export type SupportRequestStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
 
 export interface PagedResponse<T> {
   items: T[];
@@ -81,6 +80,9 @@ export interface PlatformPlanDetail {
 }
 
 export interface CatalogCapability {
+  required?: boolean;
+  groupTitle?: string | null;
+  inputLabel?: string | null;
   code: string;
   name: string;
   description: string;
@@ -88,27 +90,12 @@ export interface CatalogCapability {
   consumer: string;
   featureCode?: string | null;
   isCore?: boolean;
+  requiresAiModels?: boolean;
 }
 export interface ImplementedCatalog {
   features: CatalogCapability[];
   quotas: CatalogCapability[];
   billingPeriods: { code: BillingPeriod; name: string }[];
-}
-
-export interface FeatureDefinition {
-  featureId: string;
-  code: string;
-  name: string;
-  description: string | null;
-  status: CatalogStatus;
-}
-
-export interface QuotaDefinition {
-  quotaId: string;
-  code: string;
-  name: string;
-  unit: string;
-  description: string | null;
 }
 
 export interface AdminPlan {
@@ -135,31 +122,6 @@ export interface PlanRequest {
   name: string;
   description: string | null;
   status: CatalogStatus;
-}
-
-export interface FeatureRequest {
-  code?: string;
-  name: string;
-  description: string | null;
-  status: CatalogStatus;
-}
-
-export interface QuotaRequest {
-  code?: string;
-  name: string;
-  unit: string;
-  description: string | null;
-}
-
-export interface CreatePlanVersionRequest {
-  aiModels?: PlanAiModel[] | null;
-  versionNo?: number;
-  priceAmount: number;
-  billingPeriod: BillingPeriod;
-  effectiveFrom: string;
-  effectiveTo: string | null;
-  features: { featureId: string }[];
-  quotas: { quotaId: string; limitValue: number }[];
 }
 
 // ---- Association registration ----
@@ -249,6 +211,8 @@ export interface TenantProfile {
   updatedAt: string;
   /** Portal address on BizConnect, assigned by Super Admin; read-only for the association. */
   subdomain: string | null;
+  /** Verified legal name; changes only through an approved change request. */
+  legalName?: string | null;
 }
 
 export interface TenantBranding {
@@ -328,10 +292,21 @@ export interface Subscription {
   createdAt: string;
   updatedAt: string;
   operation: SubscriptionOperation;
-  cancelAtPeriodEnd: boolean;
   cancelledAt: string | null;
   paymentVerified: boolean;
   tenantOperational: boolean;
+  activatesImmediatelyOnPayment?: boolean;
+}
+
+export interface SubscriptionRenewalPreview {
+  subscriptionId: string;
+  planName: string;
+  currentConfiguration: PlanVersionDetail;
+  renewalConfiguration: PlanVersionDetail;
+  startsAt: string;
+  endsAt: string;
+  priceChanged: boolean;
+  benefitsChanged: boolean;
 }
 
 export interface QuotaChangeWarning {
@@ -390,7 +365,6 @@ export interface QuotaSummary {
 }
 
 export interface TenantUsage {
-  usageSnapshotId: string;
   quota: QuotaSummary;
   usageValue: number;
   effectiveLimit: number | null;
@@ -402,17 +376,6 @@ export interface TenantUsage {
 
 // ---- Support ----
 
-export interface SupportAccessGrant {
-  grantId: string;
-  supportRequestId: string;
-  grantedToAccountId: string;
-  scopeCode: string;
-  reason: string;
-  grantedAt: string;
-  expiresAt: string;
-  revokedAt: string | null;
-}
-
 export interface SupportRequest {
   supportRequestId: string;
   /** Null for a business owner's request to the platform. */
@@ -421,19 +384,14 @@ export interface SupportRequest {
   recipientTenantId?: string | null;
   recipientName?: string | null;
   requesterAccountId: string;
-  category: string;
+  channel?: 'AA_TO_SA' | 'BUSINESS_TO_AA' | 'BUSINESS_TO_SA';
   subject: string;
   description: string;
   status: SupportRequestStatus;
   createdAt: string;
   resolvedAt: string | null;
-  accessGrants: SupportAccessGrant[];
   version: number;
   resolutionText: string | null;
-  autoCloseAt: string | null;
-  reminderSentAt: string | null;
-  closedAt: string | null;
-  closureReason: 'AA_CONFIRMED' | 'BUSINESS_CONFIRMED' | 'NO_RESPONSE' | null;
 }
 
 export interface SupportRequestListItem {
@@ -442,11 +400,9 @@ export interface SupportRequestListItem {
   requesterCompanyId?: string | null;
   recipientTenantId?: string | null;
   recipientName?: string | null;
-  category: string;
+  channel?: 'AA_TO_SA' | 'BUSINESS_TO_AA' | 'BUSINESS_TO_SA';
   subject: string;
   status: SupportRequestStatus;
   createdAt: string;
   resolvedAt: string | null;
 }
-
-/** Scope codes accepted by `POST …/access-grants` (SupportAccessScopes). */

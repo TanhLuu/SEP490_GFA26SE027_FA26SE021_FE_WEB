@@ -1,3 +1,4 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { useRefreshTenantColors } from '../model/tenantColorContext';
 import { useTenantDisplayName, useTenantHomeHref } from '../model/tenantHome';
 import { tenantColorStyle } from '../model/tenantColors';
@@ -8,7 +9,6 @@ import {
   platformApi,
   useResourceAction,
   type TenantBranding,
-  type TenantProfile,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -22,6 +22,7 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { LandingSettingsPanel } from '../components/LandingSettingsPanel';
+import { TenantVerifiedInfoPanel } from '../components/TenantChangeRequestsPanel';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { WORKSPACE_ERRORS } from '../model/tenantScope';
 import { portalUrls } from '@/core/tenantSite';
@@ -58,46 +59,10 @@ function PortalAddress({ subdomain }: { subdomain: string | null }) {
   );
 }
 
-type ProfileValues = Record<
-  'displayName' | 'shortName' | 'description' | 'contactEmail' | 'contactPhone' | 'addressText',
-  string
->;
-
-function toValues(profile: TenantProfile): ProfileValues {
-  return {
-    displayName: profile.displayName,
-    shortName: profile.shortName ?? '',
-    description: profile.description ?? '',
-    contactEmail: profile.contactEmail ?? '',
-    contactPhone: profile.contactPhone ?? '',
-    addressText: profile.addressText ?? '',
-  };
-}
-
-function validateProfile(values: ProfileValues) {
-  return {
-    displayName: !values.displayName.trim()
-      ? 'Vui lòng nhập tên hiển thị.'
-      : values.displayName.trim().length > 255
-        ? 'Tên hiển thị tối đa 255 ký tự.'
-        : undefined,
-    shortName: values.shortName.trim().length > 100 ? 'Tên viết tắt tối đa 100 ký tự.' : undefined,
-    contactEmail:
-      values.contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.contactEmail.trim())
-        ? 'Email không hợp lệ.'
-        : values.contactEmail.trim().length > 320
-          ? 'Email tối đa 320 ký tự.'
-          : undefined,
-    contactPhone:
-      values.contactPhone.trim() && !/^0[0-9]{9}$/.test(values.contactPhone.trim())
-        ? 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.'
-        : undefined,
-    description:
-      values.description.trim().length > 4000 ? 'Giới thiệu tối đa 4.000 ký tự.' : undefined,
-    addressText: values.addressText.trim().length > 500 ? 'Địa chỉ tối đa 500 ký tự.' : undefined,
-  };
-}
-
+/**
+ * The association's profile: verified identity and contact values are read-only and change through
+ * a request that Super Admin approves; only the description is edited freely here.
+ */
 function ProfileForm({ tenantId }: { tenantId: string }) {
   const canEdit = useTenantPermission('TENANT_PROFILE_UPDATE');
   const loader = useCallback(
@@ -106,45 +71,35 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
   );
   const profile = useAsyncResource(loader);
   const action = useResourceAction(profile.reload);
-  const [values, setValues] = useState<ProfileValues | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<keyof ProfileValues, string>>>({});
+  const [description, setDescription] = useState<string | null>(null);
+  const [error, setError] = useState<string | undefined>();
 
   if (profile.status === 'error' && !profile.data) {
     return <WorkspaceError error={profile.error} onRetry={profile.reload} />;
   }
   if (!profile.data) return <LoadingBlock />;
 
-  const current = values ?? toValues(profile.data);
-  const set = (field: keyof ProfileValues, value: string) =>
-    setValues({ ...current, [field]: value });
+  const current = description ?? profile.data.description ?? '';
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const expectedUpdatedAt = profile.data?.updatedAt;
     if (!canEdit || !expectedUpdatedAt) return;
-    const next = validateProfile(current);
-    setErrors(next);
-    if (Object.values(next).some(Boolean)) return;
+    const next = current.trim().length > 4000 ? 'Giới thiệu tối đa 4.000 ký tự.' : undefined;
+    setError(next);
+    if (next) return;
     await action.execute(
       (signal) =>
         platformApi.updateTenantProfile(
           tenantId,
-          {
-            expectedUpdatedAt,
-            displayName: current.displayName.trim(),
-            shortName: optional(current.shortName),
-            description: optional(current.description),
-            contactEmail: optional(current.contactEmail),
-            contactPhone: optional(current.contactPhone),
-            addressText: optional(current.addressText),
-          },
+          { expectedUpdatedAt, description: optional(current) },
           signal,
         ),
       {
-        success: 'Đã lưu hồ sơ hiệp hội.',
+        success: 'Đã lưu phần giới thiệu.',
         onSuccess: (value) => {
           profile.setData(() => value);
-          setValues(null);
+          setDescription(null);
         },
         reloadOnSuccess: false,
         errors: WORKSPACE_ERRORS,
@@ -153,77 +108,35 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <ActionFeedbackAlert feedback={action.feedback} />
+    <div className="flex flex-col gap-6">
       <PortalAddress subdomain={profile.data.subdomain} />
-      <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-5">
-        <div className="grid gap-4 md:grid-cols-2">
-          <TextField
-            label="Tên hiển thị"
-            name="displayName"
-            required
-            maxLength={255}
-            value={current.displayName}
-            onChange={(event) => set('displayName', event.target.value)}
-            error={errors.displayName}
+      <TenantVerifiedInfoPanel tenantId={tenantId} profile={profile.data} />
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <ActionFeedbackAlert feedback={action.feedback} />
+        <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-4">
+          <TextAreaField
+            label="Giới thiệu"
+            name="description"
+            hint="Phần giới thiệu được tự cập nhật và ghi vào lịch sử thay đổi."
+            maxLength={4000}
+            error={error}
+            rows={4}
+            value={current}
+            onChange={(event) => setDescription(event.target.value)}
           />
-          <TextField
-            label="Tên viết tắt"
-            name="shortName"
-            maxLength={100}
-            value={current.shortName}
-            onChange={(event) => set('shortName', event.target.value)}
-            error={errors.shortName}
-          />
-          <TextField
-            label="Email liên hệ"
-            name="contactEmail"
-            type="email"
-            maxLength={320}
-            value={current.contactEmail}
-            onChange={(event) => set('contactEmail', event.target.value)}
-            error={errors.contactEmail}
-          />
-          <TextField
-            label="Số điện thoại hiệp hội"
-            name="contactPhone"
-            type="tel"
-            maxLength={10}
-            value={current.contactPhone}
-            onChange={(event) => set('contactPhone', event.target.value)}
-            error={errors.contactPhone}
-          />
-        </div>
-        <TextAreaField
-          label="Giới thiệu"
-          name="description"
-          maxLength={4000}
-          error={errors.description}
-          rows={4}
-          value={current.description}
-          onChange={(event) => set('description', event.target.value)}
-        />
-        <TextAreaField
-          label="Địa chỉ"
-          name="addressText"
-          maxLength={500}
-          error={errors.addressText}
-          rows={2}
-          value={current.addressText}
-          onChange={(event) => set('addressText', event.target.value)}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-caption text-fg-muted">
-            Cập nhật lần cuối: {formatDateTime(profile.data.updatedAt)}
-          </p>
-          {canEdit ? (
-            <Button type="submit" loading={action.pending}>
-              Lưu hồ sơ
-            </Button>
-          ) : null}
-        </div>
-      </fieldset>
-    </form>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-caption text-fg-muted">
+              Cập nhật lần cuối: {formatDateTime(profile.data.updatedAt)}
+            </p>
+            {canEdit ? (
+              <Button type="submit" loading={action.pending}>
+                Lưu giới thiệu
+              </Button>
+            ) : null}
+          </div>
+        </fieldset>
+      </form>
+    </div>
   );
 }
 
@@ -457,8 +370,9 @@ export function TenantProfilePage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
+        actions={<ReportSupportProblem area="association" />}
         title="Hồ sơ & trang giới thiệu"
-        description="Thông tin liên hệ, nhận diện thương hiệu và nội dung trang giới thiệu công khai của hiệp hội."
+        description="Thông tin đã xác minh, nhận diện thương hiệu và nội dung trang giới thiệu công khai của hiệp hội."
       />
       <WithTenant>
         {(tenantId) => (

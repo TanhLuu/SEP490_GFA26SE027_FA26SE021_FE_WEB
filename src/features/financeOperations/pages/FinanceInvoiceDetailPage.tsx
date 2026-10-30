@@ -1,314 +1,374 @@
-import { ManagementWorkspace, ManagementSection } from '@/shared/ui/ManagementWorkspace';
-import { InvoicePromotionSummary } from '@/features/payment/components/InvoicePromotionSummary';
-import { ReceiverInvoiceCancellation } from '@/features/payment/components/ReceiverInvoiceCancellation';
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import {
-  associationInvoicesHref,
-  revenuePage,
-  revenuePeriod,
-} from '../model/associationRevenueNavigation';
+import { apiRequest } from '@/core/api';
+import { getErrorMessage, normalizeError } from '@/core/errors';
 import { EntityName } from '@/features/directory/components/DisplayNames';
-import { invoiceStatus } from '@/features/platform/model/billingLabels';
+import { InvoicePromotionSummary } from '@/features/payment/components/InvoicePromotionSummary';
+import { ReceiverInvoiceCancellation } from '@/features/payment/components/ReceiverInvoiceCancellation';
+import { FinancialRecordDetails } from '@/features/payment/components/FinancialRecords';
+import { PayOsFacts } from '@/features/payment/components/PayOsFacts';
+import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import { BILLING_API } from '@/features/payment/model/paymentExperience';
+import { invoiceStatus, paymentIntentStatus } from '@/features/platform/model/billingLabels';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useResource } from '@/shared/hooks/useResource';
-import { row, rows, text, type Row } from '@/shared/types/records';
 import {
+  Alert,
+  Button,
+  DataTable,
   EmptyBlock,
   ErrorBlock,
-  Icon,
   LoadingBlock,
+  PageHeader,
   Pagination,
   Panel,
   StatusBadge,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { BILLING_API } from '@/features/payment/model/paymentExperience';
-import { InvoicePaymentAttempts } from '@/features/payment/components/InvoicePaymentAttempts';
-import { FinancialRecordDetails } from '@/features/payment/components/FinancialRecords';
+import {
+  FINANCE_API,
+  financeSourceName,
+  financeTransactionStatus,
+  type FinanceInvoiceDetail,
+} from '../model/financeContracts';
+import {
+  associationInvoicesHref,
+  revenuePage,
+  revenuePeriod,
+} from '../model/associationRevenueNavigation';
 
 export function FinanceInvoiceDetailPage() {
   const { id = '' } = useParams();
   const [search] = useSearchParams();
-  const period = revenuePeriod(search);
-  const selector = { iamScopeType: 'PLATFORM' };
-  const base = `${BILLING_API}/invoices/${id}`;
-
-  const invoice = useResource<Row>(base, selector);
+  const [attemptPage, setAttemptPage] = useState(1);
   const [transactionPage, setTransactionPage] = useState(1);
-
-  const transactions = useResource<Row>(`${base}/transactions`, {
-    ...selector,
-    pageNumber: transactionPage,
+  const [synchronizing, setSynchronizing] = useState<string>();
+  const [error, setError] = useState<string>();
+  const record = useResource<FinanceInvoiceDetail>(`${FINANCE_API}/${encodeURIComponent(id)}`, {
+    iamScopeType: 'PLATFORM',
+    attemptPage,
+    transactionPage,
     pageSize: 20,
   });
-
-  const receipts = useResource<Row[]>(`${base}/receipts`, selector);
-  const reloadPayment = () => {
-    invoice.reload();
-    transactions.reload();
-    receipts.reload();
+  usePaymentAutoRefresh(record.reload, { busy: record.loading || Boolean(synchronizing) });
+  const data = record.data;
+  const invoice = data?.invoice.invoice;
+  const period = revenuePeriod(search);
+  const back =
+    search.has('reportPage') && period.valid && invoice
+      ? associationInvoicesHref(
+          invoice.tenantId,
+          period.fromDate,
+          period.toDate,
+          revenuePage(search.get('reportPage')),
+          revenuePage(search.get('invoicePage')),
+        )
+      : `/admin/finance/invoices${search.size ? '?' + search.toString() : ''}`;
+  const synchronize = async (intentId: string) => {
+    if (!record.writable || synchronizing) return;
+    setSynchronizing(intentId);
+    setError(undefined);
+    try {
+      await apiRequest(`${BILLING_API}/payment-intents/${encodeURIComponent(intentId)}/refresh`, {
+        method: 'POST',
+        authenticated: true,
+        replayOnUnauthorized: false,
+        query: { iamScopeType: 'PLATFORM' },
+      });
+      record.reload();
+    } catch (failure) {
+      setError(getErrorMessage(normalizeError(failure)));
+    } finally {
+      setSynchronizing(undefined);
+    }
   };
-  usePaymentAutoRefresh(reloadPayment, { busy: invoice.loading || invoice.busy });
-
-  const i = invoice.data ? row(invoice.data.invoice) : undefined;
-  const lineItems = invoice.data ? rows(invoice.data.lines) : [];
-
-  const associationIncome = i?.sourceType !== undefined && i.sourceType !== 'PLATFORM_SUBSCRIPTION';
-  const sourceName =
-    i?.sourceType === 'EVENT_FEE'
-      ? 'Phí sự kiện'
-      : associationIncome
-        ? 'Phí gói hội viên'
-        : 'Gói nền tảng';
-  const totalAmount = Number(i?.totalAmount || 0);
-  const paidAmount = Number(i?.paidAmount || 0);
-  const remainingAmount =
-    text(i ?? {}, 'status') === 'ISSUED' ? Math.max(0, totalAmount - paidAmount) : 0;
-
   return (
     <ManagementWorkspace
-      category="Đối chiếu hóa đơn"
+      className="sa-finance-invoice-detail"
+      category="Hồ sơ thanh toán"
       icon="payments"
       back={
-        <>
-          <div>
-            <Link
-              to={
-                associationIncome
-                  ? search.has('fromDate') && search.has('toDate') && period.valid
-                    ? associationInvoicesHref(
-                        text(i ?? {}, 'tenantId'),
-                        period.fromDate,
-                        period.toDate,
-                        revenuePage(search.get('reportPage')),
-                        revenuePage(search.get('invoicePage')),
-                      )
-                    : '/admin/finance/invoices?tab=associations'
-                  : '/admin/finance/invoices'
-              }
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-secondary hover:text-primary transition-colors"
-            >
-              <Icon name="arrowLeft" className="h-4 w-4" />
-              <span>Quay lại danh sách hóa đơn</span>
-            </Link>
-          </div>
-        </>
+        <Link className="font-medium text-primary" to={back}>
+          ← Quay lại danh sách hóa đơn
+        </Link>
       }
       header={
-        <>
-          <p className="text-body text-fg-secondary">Thông tin hóa đơn, giao dịch và chứng từ</p>
-        </>
+        <PageHeader
+          title={invoice ? `Hóa đơn ${invoice.invoiceNumber}` : 'Chi tiết thanh toán'}
+          description="Phân biệt khoản phải thu, từng lần thử thanh toán và giao dịch đã được hệ thống ghi nhận."
+        />
       }
     >
-      {invoice.error ? (
-        <ErrorBlock error={invoice.error} onRetry={invoice.reload} />
-      ) : invoice.loading && !invoice.data ? (
-        <LoadingBlock label="Đang tải thông tin hóa đơn..." />
-      ) : !i ? (
-        <EmptyBlock
-          icon="payments"
-          title="Không tìm thấy hóa đơn"
-          description="Hóa đơn này không tồn tại trong hệ thống."
-        />
+      {record.error ? (
+        <ErrorBlock error={record.error} onRetry={record.reload} />
+      ) : !data || !invoice ? (
+        <LoadingBlock label="Đang tải hồ sơ thanh toán..." />
       ) : (
-        <div className="management-content">
-          <div className="rounded-xl border border-border bg-surface p-6 shadow-xs space-y-5">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-border">
+        <div className="sa-invoice-sections space-y-5">
+          <Panel
+            title="Tổng quan khoản thu"
+            actions={
+              <ReloadButton
+                variant="outline"
+                onClick={record.reload}
+                disabled={record.loading}
+                refreshing={record.loading}
+              >
+                Tải lại hồ sơ
+              </ReloadButton>
+            }
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="text-xl font-bold text-fg">Hóa đơn #{text(i, 'invoiceNumber')}</h1>
-                <p className="text-xs text-fg-muted mt-0.5">
-                  Ngày tạo: {formatDateTime(text(i, 'createdAt') || text(i, 'issuedAt')) || '—'}
+                <p className="font-medium">{financeSourceName(invoice.sourceType)}</p>
+                <p className="text-caption text-fg-muted">
+                  Tạo lúc {formatDateTime(data.createdAt)} · Hạn trả{' '}
+                  {formatDateTime(invoice.dueAt) ?? 'Chưa có'}
                 </p>
               </div>
-              <div>
-                <StatusBadge {...invoiceStatus(text(i, 'status'))} />
-              </div>
+              <StatusBadge {...invoiceStatus(invoice.status)} />
             </div>
-
-            {/* Quick Facts */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-              <div>
-                <span className="text-xs text-fg-muted block">
-                  {associationIncome ? 'Doanh nghiệp chi trả:' : 'Hiệp hội chi trả:'}
-                </span>
-                <span className="font-semibold text-fg">
-                  <EntityName
-                    kind={associationIncome ? 'company' : 'tenant'}
-                    id={text(i, 'payerId')}
-                  />
-                </span>
-              </div>
-              <div>
-                <span className="text-xs text-fg-muted block">Loại khoản thu:</span>
-                <span className="font-semibold text-fg">{sourceName}</span>
-              </div>
-            </div>
-
-            {associationIncome ? (
-              <Panel title="Hiệp hội nhận tiền">
-                <EntityName kind="tenant" id={text(i, 'tenantId')} />
-              </Panel>
-            ) : null}
-            {!associationIncome &&
-            ['DRAFT', 'ISSUED'].includes(text(i, 'status')) &&
-            Number(i.paidAmount) === 0 ? (
-              <ReceiverInvoiceCancellation
-                invoiceId={id}
-                tenantId={text(i, 'tenantId')}
-                version={Number(i.version)}
-                onCancelled={reloadPayment}
-                disabled={!invoice.writable}
-              />
-            ) : null}
-            {text(i, 'paidAt') ? (
-              <p className="text-body text-fg-secondary">
-                Thanh toán lúc {formatDateTime(text(i, 'paidAt'))}
-              </p>
-            ) : null}
-            <InvoicePromotionSummary invoice={i} />
-            {/* Financial summary banner */}
-            <div className="rounded-lg bg-subtle p-4 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <span className="text-xs text-fg-muted block">Tổng tiền:</span>
-                <span className="text-xl font-bold text-fg">{formatMoney(totalAmount)}</span>
-              </div>
-              <div>
-                <span className="text-xs text-fg-muted block">Đã thanh toán:</span>
-                <span className="text-base font-bold text-emerald-600">
-                  {formatMoney(paidAmount)}
-                </span>
-              </div>
-              {remainingAmount > 0 && (
-                <div>
-                  <span className="text-xs text-fg-muted block">Còn lại:</span>
-                  <span className="text-base font-bold text-amber-600">
-                    {formatMoney(remainingAmount)}
-                  </span>
+            <dl className="sa-invoice-totals mt-5 grid gap-4 sm:grid-cols-3">
+              {[
+                ['Tổng tiền hóa đơn', invoice.totalAmount],
+                ['Đã thanh toán', invoice.paidAmount],
+                ['Còn phải thu', data.remainingAmount],
+              ].map(([label, amount]) => (
+                <div key={label}>
+                  <dt className="text-sm text-fg-muted">{label}</dt>
+                  <dd className="text-xl font-semibold">{formatMoney(Number(amount))}</dd>
                 </div>
-              )}
+              ))}
+            </dl>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="text-sm text-fg-muted">Bên trả tiền</p>
+                <EntityName
+                  kind={invoice.payerType === 'COMPANY' ? 'company' : 'tenant'}
+                  id={invoice.payerId}
+                />
+              </div>
+              <div>
+                <p className="text-sm text-fg-muted">Bên nhận tiền</p>
+                {invoice.payeeType === 'PLATFORM' ? (
+                  'Nền tảng BizConnect'
+                ) : (
+                  <EntityName kind="tenant" id={invoice.tenantId} />
+                )}
+              </div>
             </div>
-
-            {/* Line items table */}
-            <div className="pt-2">
-              <h2 className="text-sm font-semibold text-fg mb-3">Nội dung thanh toán</h2>
-              {lineItems.length === 0 ? (
-                <p className="text-xs text-fg-muted">Không có chi tiết dòng hóa đơn.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-border text-xs text-fg-muted">
-                      <tr>
-                        <th className="py-2">Nội dung</th>
-                        <th className="py-2 text-right">SL</th>
-                        <th className="py-2 text-right">Đơn giá</th>
-                        <th className="py-2 text-right">Thành tiền</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {lineItems.map((line, idx) => (
-                        <tr key={text(line, 'invoiceLineId') || idx}>
-                          <td className="py-2.5 font-medium text-fg">
-                            {text(line, 'descriptionSnapshot') || 'Gói dịch vụ nền tảng'}
-                          </td>
-                          <td className="py-2.5 text-right text-fg-secondary">
-                            {Number(line.quantity) || 1}
-                          </td>
-                          <td className="py-2.5 text-right text-fg-secondary">
-                            {formatMoney(Number(line.unitPrice))}
-                          </td>
-                          <td className="py-2.5 text-right font-semibold text-fg">
-                            {formatMoney(Number(line.amount))}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="management-editor-columns">
-            <ManagementSection title="Theo dõi thanh toán">
-              <InvoicePaymentAttempts
-                onSynchronized={reloadPayment}
-                invoiceId={id}
-                scopeType="PLATFORM"
+            {invoice.paidAt ? (
+              <p className="mt-3 text-sm">Thanh toán đủ lúc {formatDateTime(invoice.paidAt)}</p>
+            ) : null}
+            {invoice.status === 'VOID' ? (
+              <Alert>
+                Hóa đơn đã hủy, không còn khoản phải thu. Các lần thanh toán và chứng từ lịch sử
+                được giữ nguyên.
+              </Alert>
+            ) : null}
+            <InvoicePromotionSummary invoice={{ ...invoice }} />
+            {data.canCancel ? (
+              <div className="mt-4">
+                <ReceiverInvoiceCancellation
+                  invoiceId={id}
+                  tenantId={invoice.tenantId}
+                  version={invoice.version}
+                  onCancelled={record.reload}
+                  disabled={!record.writable}
+                />
+              </div>
+            ) : null}
+          </Panel>
+          <Panel title="Nội dung hóa đơn">
+            {data.invoice.lines.length ? (
+              <DataTable
+                caption="Các khoản trên hóa đơn"
+                rows={data.invoice.lines}
+                rowKey={(r) => r.invoiceLineId}
+                columns={[
+                  { header: 'Nội dung', cell: (r) => r.descriptionSnapshot },
+                  { header: 'Số lượng', align: 'right', cell: (r) => r.quantity },
+                  { header: 'Đơn giá', align: 'right', cell: (r) => formatMoney(r.unitPrice) },
+                  { header: 'Thành tiền', align: 'right', cell: (r) => formatMoney(r.amount) },
+                ]}
               />
-            </ManagementSection>
-            <ManagementSection title="Giao dịch & chứng từ">
-              {transactions.data && rows(transactions.data.items).length > 0 && (
-                <Panel title="Giao dịch thanh toán">
-                  <div className="space-y-3">
-                    {rows(transactions.data.items).map((t) => (
-                      <div
-                        key={text(t, 'paymentTransactionId')}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-border bg-subtle/30 text-sm"
-                      >
-                        <div>
-                          <span className="font-mono text-xs font-semibold text-fg block">
-                            {text(t, 'paymentTransactionId')}
-                          </span>
-                          <span className="text-xs text-fg-muted">
-                            {formatDateTime(text(t, 'verifiedAt') || text(t, 'createdAt')) || '—'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="font-bold text-emerald-600">
-                            {formatMoney(Number(t.amount))}
-                          </span>
-                          <StatusBadge
-                            label={
-                              text(t, 'status') === 'SUCCEEDED' ? 'Thành công' : text(t, 'status')
-                            }
-                            tone={text(t, 'status') === 'SUCCEEDED' ? 'success' : 'neutral'}
-                          />
-                        </div>
+            ) : (
+              <EmptyBlock title="Chưa có dòng chi tiết hóa đơn" />
+            )}
+          </Panel>
+          <Panel title={`Các lần thanh toán (${data.attempts.total})`}>
+            <p className="mb-4 text-sm text-fg-muted">
+              Một hóa đơn có thể có nhiều lần tạo đơn PayOS. Lần đang chờ, hết hạn hoặc hủy không
+              đồng nghĩa với đã thu tiền. Đối soát chỉ chạy khi bấm nút.
+            </p>
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+            {data.attempts.items.length ? (
+              <ul className="space-y-3">
+                {data.attempts.items.map(({ attempt, canRefresh }) => (
+                  <li
+                    key={attempt.paymentIntentId}
+                    className="space-y-3 rounded-lg border border-border p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="font-medium">
+                          {attempt.provider} · Mã đơn {attempt.providerReference ?? 'Chưa có'}
+                        </p>
+                        <p className="text-caption text-fg-muted">
+                          Tạo lúc {formatDateTime(attempt.createdAt)}
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                  {transactions.data && Number(transactions.data.total) > 20 && (
-                    <div className="pt-3">
-                      <Pagination
-                        page={transactionPage}
-                        totalPages={Math.ceil(Number(transactions.data.total) / 20)}
-                        totalCount={Number(transactions.data.total)}
-                        onPageChange={setTransactionPage}
-                      />
+                      <div className="flex flex-wrap items-center gap-3">
+                        <strong>{formatMoney(attempt.amount)}</strong>
+                        <StatusBadge {...paymentIntentStatus(attempt.status)} />
+                        {canRefresh ? (
+                          <Button
+                            variant="outline"
+                            disabled={!record.writable || Boolean(synchronizing)}
+                            onClick={() => void synchronize(attempt.paymentIntentId)}
+                          >
+                            {synchronizing === attempt.paymentIntentId
+                              ? 'Đang đối soát...'
+                              : 'Đối soát PayOS'}
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
-                  )}
-                </Panel>
-              )}
-              {receipts.data && receipts.data.length > 0 && (
-                <Panel title="Biên nhận">
-                  <div className="space-y-2">
-                    {receipts.data.map((r) => (
-                      <div
-                        key={text(r, 'receiptId')}
-                        className="p-3 rounded-lg border border-border bg-subtle/30 flex items-center justify-between text-sm"
-                      >
-                        <div>
-                          <span className="font-semibold text-fg">
-                            Biên nhận #{text(r, 'receiptNumber')}
-                          </span>
-                          <span className="text-xs text-fg-muted block">
-                            {formatDateTime(text(r, 'issuedAt')) || '—'}
-                          </span>
-                        </div>
-                        <FinancialRecordDetails
-                          kind="receipts"
-                          id={text(r, 'receiptId')}
-                          scope={selector}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </Panel>
-              )}
-            </ManagementSection>
-          </div>
+                    {Number(attempt.providerAmountPaid) > 0 && attempt.status !== 'SUCCEEDED' ? (
+                      <Alert tone="warning">
+                        PayOS ghi nhận có tiền nhưng hệ thống chưa xác minh hoàn tất. Không xem
+                        khoản này là đã thanh toán đủ.
+                      </Alert>
+                    ) : null}
+                    <PayOsFacts intent={attempt} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyBlock title="Chưa có lần thanh toán nào" />
+            )}
+            {data.attempts.total > data.attempts.pageSize ? (
+              <Pagination
+                page={attemptPage}
+                totalPages={Math.ceil(data.attempts.total / data.attempts.pageSize)}
+                totalCount={data.attempts.total}
+                onPageChange={setAttemptPage}
+                disabled={record.loading}
+              />
+            ) : null}
+          </Panel>
+          <Panel title={`Giao dịch đã ghi nhận (${data.transactions.total})`}>
+            <p className="mb-4 text-sm text-fg-muted">
+              Giao dịch là bản ghi thu tiền; mã giao dịch ngân hàng/PayOS khác với mã hóa đơn và mã
+              lần thanh toán.
+            </p>
+            {data.transactions.items.length ? (
+              <DataTable
+                caption="Giao dịch của hóa đơn"
+                rows={data.transactions.items}
+                rowKey={(r) => r.paymentTransactionId}
+                columns={[
+                  {
+                    header: 'Mã giao dịch',
+                    cell: (r) => (
+                      <span className="break-all font-mono text-sm">
+                        {r.providerTransactionId ?? r.paymentTransactionId}
+                      </span>
+                    ),
+                  },
+                  {
+                    header: 'Thời điểm giao dịch',
+                    cell: (r) => formatDateTime(r.occurredAt ?? r.createdAt),
+                  },
+                  {
+                    header: 'Xác minh lúc',
+                    cell: (r) => formatDateTime(r.verifiedAt) ?? 'Chưa xác minh',
+                  },
+                  { header: 'Số tiền', align: 'right', cell: (r) => formatMoney(r.amount) },
+                  {
+                    header: 'Trạng thái',
+                    cell: (r) => <StatusBadge {...financeTransactionStatus(r)} />,
+                  },
+                ]}
+              />
+            ) : (
+              <EmptyBlock
+                title="Chưa có giao dịch được ghi nhận"
+                description="Hóa đơn hoặc đơn PayOS đang chờ không tự tạo bằng chứng thanh toán thành công."
+              />
+            )}
+            {data.transactions.total > data.transactions.pageSize ? (
+              <Pagination
+                page={transactionPage}
+                totalPages={Math.ceil(data.transactions.total / data.transactions.pageSize)}
+                totalCount={data.transactions.total}
+                onPageChange={setTransactionPage}
+                disabled={record.loading}
+              />
+            ) : null}
+          </Panel>
+          <Panel title="Biên nhận">
+            {data.receipts.length ? (
+              <ul className="space-y-3">
+                {data.receipts.map((receipt) => (
+                  <li
+                    key={receipt.receiptId}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4"
+                  >
+                    <div>
+                      <p className="font-medium">{receipt.receiptNumber}</p>
+                      <p className="text-caption text-fg-muted">
+                        Phát hành {formatDateTime(receipt.issuedAt)}
+                      </p>
+                      <p className="break-all text-caption text-fg-muted">
+                        Giao dịch:{' '}
+                        {data.transactions.items.find(
+                          (t) => t.paymentTransactionId === receipt.paymentTransactionId,
+                        )?.providerTransactionId ?? receipt.paymentTransactionId}
+                      </p>
+                    </div>
+                    <FinancialRecordDetails
+                      kind="receipts"
+                      id={receipt.receiptId}
+                      scope={{ iamScopeType: 'PLATFORM' }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyBlock
+                title="Chưa có biên nhận"
+                description="Biên nhận do backend tự phát hành sau khi xác minh thanh toán đủ."
+              />
+            )}
+          </Panel>
+          <Panel title="Lịch sử hóa đơn">
+            {data.invoice.history.length ? (
+              <ol className="space-y-3">
+                {data.invoice.history.map((item) => (
+                  <li key={item.invoiceStatusHistoryId} className="border-l-2 border-border pl-4">
+                    <p className="font-medium">
+                      {item.fromStatus ? invoiceStatus(item.fromStatus).label + ' → ' : ''}
+                      {invoiceStatus(item.toStatus).label}
+                    </p>
+                    <p className="text-caption text-fg-muted">
+                      {formatDateTime(item.changedAt)} ·{' '}
+                      {item.changedByType === 'SYSTEM'
+                        ? 'Hệ thống'
+                        : item.changedByType === 'PROVIDER'
+                          ? 'Nhà cung cấp thanh toán'
+                          : 'Người quản trị'}
+                    </p>
+                    {item.reason ? <p className="text-sm">{item.reason}</p> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-sm text-fg-muted">Chưa có thay đổi trạng thái.</p>
+            )}
+          </Panel>
         </div>
       )}
     </ManagementWorkspace>

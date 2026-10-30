@@ -1,101 +1,102 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { useQrDataUrl } from '@/features/auth';
-import { LifecycleActions, ResourceView } from '@/features/community/components/CommunityUi';
+import { ResourceView } from '@/features/community/components/CommunityUi';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, DetailList, Panel } from '@/shared/ui';
+import { Alert, Button, DetailList, FormDialog } from '@/shared/ui';
 import { b2bOwnerApi } from '../api/b2bApi';
 import type { PersonalBusinessCardView } from '../model/contracts';
 import { b2bErrorMessage } from '../model/b2bModel';
 
 export function PersonalBusinessCard() {
+  const [open, setOpen] = useState(false);
   const { accessContext } = useAuth();
   const companyId =
-    accessContext.status === 'resolved' &&
-    accessContext.scopeType === 'COMPANY' &&
-    accessContext.scopeId
+    accessContext.status === 'resolved' && accessContext.scopeType === 'COMPANY'
       ? (accessContext.scopeId ?? '')
       : '';
+  return (
+    <>
+      <Button variant="outline" disabled={!companyId} onClick={() => setOpen(true)}>
+        Danh thiếp của tôi
+      </Button>
+      <FormDialog
+        open={open}
+        title="Danh thiếp của tôi"
+        onClose={() => setOpen(false)}
+        description="Thông tin lấy từ hồ sơ cá nhân và doanh nghiệp."
+        size="md"
+      >
+        {open ? <PersonalCardDetails companyId={companyId} /> : null}
+      </FormDialog>
+    </>
+  );
+}
+
+function PersonalCardDetails({ companyId }: { companyId: string }) {
   const loader = useCallback(
     (signal: AbortSignal) => b2bOwnerApi.personalCard(companyId, signal),
     [companyId],
   );
   const resource = useAsyncResource(loader);
   return (
-    <Panel
-      title="Danh thiếp của tôi"
-      description="Thông tin lấy từ hồ sơ cá nhân và doanh nghiệp. Mở mã QR để đối tác quét và kết nối."
-    >
-      <ResourceView resource={resource} describe={b2bErrorMessage}>
-        {(data) => (
-          <PersonalCardContents data={data} companyId={companyId} onChanged={resource.reload} />
-        )}
-      </ResourceView>
-    </Panel>
+    <ResourceView resource={resource} describe={b2bErrorMessage}>
+      {(data) => <PersonalCardContents data={data} />}
+    </ResourceView>
   );
 }
 
-function PersonalCardContents({
-  data,
-  companyId,
-  onChanged,
-}: {
-  data: PersonalBusinessCardView;
-  companyId: string;
-  onChanged: () => void;
-}) {
-  const qrToken = data.qrToken;
-  const qr = useQrDataUrl(qrToken ?? '');
+function PersonalCardContents({ data }: { data: PersonalBusinessCardView }) {
+  const qr = useQrDataUrl(data.qrData);
   return (
-    <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-      {qrToken && qr ? (
-        <img
-          src={qr}
-          alt="Mã QR danh thiếp"
-          width={192}
-          height={192}
-          className="rounded-md border border-border"
-        />
-      ) : null}
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <DetailList
-          items={[
-            { label: 'Người đại diện', value: data.card.displayName },
-            { label: 'Doanh nghiệp', value: data.companyDisplayName },
-          ]}
-        />
-        {!qrToken ? (
-          <Alert tone="warning">Mã danh thiếp đã bị vô hiệu hóa. Đổi mã QR để chia sẻ lại.</Alert>
-        ) : null}
-        <p className="text-caption text-fg-secondary">
-          Danh thiếp dùng chung cho doanh nghiệp, không đổi khi bạn chuyển hiệp hội. Bạn có thể mở
-          lại mã tại đây bất kỳ lúc nào.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          {qrToken && qr ? (
-            <a className="text-primary underline" href={qr} download="danh-thiep-qr.png">
-              Lưu ảnh QR
-            </a>
-          ) : null}
-          <LifecycleActions
-            describe={b2bErrorMessage}
-            actions={[
-              {
-                key: 'rotate',
-                label: 'Đổi mã QR',
-                variant: 'outline',
-                confirm: {
-                  title: 'Đổi mã QR danh thiếp?',
-                  description: 'Các mã QR trước đó của danh thiếp này sẽ không còn sử dụng được.',
-                  confirmLabel: 'Đổi mã QR',
-                },
-                run: (signal) => b2bOwnerApi.rotatePersonalCard(companyId, signal),
-              },
-            ]}
-            onDone={onChanged}
+    <div className="flex flex-col gap-5">
+      <DetailList
+        items={[
+          { label: 'Doanh nghiệp', value: data.details.companyDisplayName },
+          { label: 'Người đại diện', value: data.details.representativeName },
+          { label: 'Tên pháp lý', value: data.details.legalName },
+          { label: 'Mã số thuế', value: data.details.taxId },
+          {
+            label: 'Ngành nghề',
+            value: data.details.industries.map((item) => item.name).join(', '),
+            wide: true,
+          },
+          { label: 'Email doanh nghiệp', value: data.details.email },
+          { label: 'Điện thoại doanh nghiệp', value: data.details.phone },
+          { label: 'Địa chỉ', value: data.details.address, wide: true },
+          {
+            label: 'Ngày thành lập',
+            value: data.details.foundedDate
+              ? new Date(`${data.details.foundedDate}T00:00:00`).toLocaleDateString('vi-VN')
+              : null,
+          },
+          {
+            label: 'Xác minh doanh nghiệp',
+            value: data.details.verified ? 'Đã xác minh' : 'Chưa xác minh',
+          },
+          { label: 'Giới thiệu', value: data.details.description, wide: true },
+        ]}
+      />
+      {data.qrData && qr ? (
+        <div className="flex flex-col items-center gap-3">
+          <img
+            src={qr}
+            alt="Mã QR danh thiếp"
+            width={192}
+            height={192}
+            className="rounded-md border border-border"
           />
+          <a className="text-primary underline" href={qr} download="danh-thiep-qr.png">
+            Lưu ảnh QR
+          </a>
         </div>
-      </div>
+      ) : !data.qrData ? (
+        <Alert tone="warning">Danh thiếp hiện không khả dụng để quét kết nối.</Alert>
+      ) : null}
+      <p className="text-caption text-fg-secondary">
+        QR cố định của doanh nghiệp. Đối tác quét để xem hồ sơ công khai mới nhất và gửi lời mời kết
+        nối.
+      </p>
     </div>
   );
 }

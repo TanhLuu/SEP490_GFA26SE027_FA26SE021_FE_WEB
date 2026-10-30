@@ -352,9 +352,9 @@ function PromotionForm({
           startsAt: locked
             ? p?.startsAt
             : startsOn > today
-              ? new Date(`${startsOn}T00:00:00`).toISOString()
+              ? new Date(`${startsOn}T00:00:00+07:00`).toISOString()
               : null,
-          endsAt: new Date(`${endsOn}T23:59:59`).toISOString(),
+          endsAt: new Date(`${endsOn}T23:59:59+07:00`).toISOString(),
           redemptionLimit: limit ? Number(limit) : null,
         },
         name.trim(),

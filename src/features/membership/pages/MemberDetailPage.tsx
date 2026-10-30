@@ -1,3 +1,4 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { historyNames, historicalReason } from '../model/membershipHistory';
 import { MembershipHistoryTimeline } from '../components/MembershipHistoryTimeline';
 import { MembershipTabs } from '../components/MembershipTabs';
@@ -11,7 +12,7 @@ import { AssociationAvailabilityNotice } from '@/features/tenant/components/Asso
 import { membershipStatus } from '../model/businessMembershipPresentation';
 import { MembershipPackagePanel } from '../components/MembershipPackagePanel';
 import { MemberCompanyProfile } from '../components/MemberCompanyProfile';
-import { MembershipBenefitUsage } from '../components/MembershipBenefitUsage';
+import { MembershipAllowanceUsage } from '../components/MembershipAllowanceUsage';
 import { MembershipSectionHeading } from '../components/MembershipSectionHeading';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
@@ -168,7 +169,12 @@ export function MemberDetailPage({ association = false }: { association?: boolea
         <ResourceFeedback {...member} />
         {m ? (
           <>
-            {!association ? <AssociationAvailabilityNotice tenantId={text(m, 'tenantId')} /> : null}
+            {!association ? (
+              <>
+                <AssociationAvailabilityNotice tenantId={text(m, 'tenantId')} />
+                <ReportSupportProblem area="business" tenantId={text(m, 'tenantId')} />
+              </>
+            ) : null}
             <RecordPanel
               title={
                 <span className={!association ? 'biz-member-summary-title' : undefined}>
@@ -241,11 +247,11 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                   <div>
                     <dt className="flex items-center gap-2 text-caption text-fg-muted">
                       <Icon name="events" className="h-4 w-4" />
-                      Thời hạn gói đã thanh toán
+                      Kỳ gói đang sử dụng
                     </dt>
                     <dd className="mt-1">
-                      {m.startsAt && m.endsAt
-                        ? `${formatDate(text(m, 'startsAt'))} – ${formatDate(text(m, 'endsAt'))}`
+                      {m.currentTermStartsAt && m.currentTermEndsAt
+                        ? `${formatDate(text(m, 'currentTermStartsAt'))} – ${formatDate(text(m, 'currentTermEndsAt'))}`
                         : 'Chưa có kỳ gói đã kích hoạt'}
                     </dd>
                   </div>
@@ -324,7 +330,7 @@ export function MemberDetailPage({ association = false }: { association?: boolea
               />
             ) : null}
             {!association && section === 'package' && m.status === 'ACTIVE' ? (
-              <MembershipBenefitUsage
+              <MembershipAllowanceUsage
                 tenantId={text(m, 'tenantId')}
                 companyId={text(m, 'companyId')}
               />

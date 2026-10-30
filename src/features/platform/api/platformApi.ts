@@ -1,3 +1,5 @@
+import type { CreateSupportInput } from '../model/support';
+import { supportFileContentType } from '../model/supportFiles';
 import { apiRequest, platformTenantPath, type ApiRequestOptions } from '@/core/api';
 import type {
   AdminPlan,
@@ -5,22 +7,16 @@ import type {
   AssociationRegistration,
   AssociationRegistrationListItem,
   CatalogStatus,
-  CreatePlanVersionRequest,
   EffectiveEntitlements,
   EffectiveFeature,
   EffectiveQuotas,
-  FeatureDefinition,
-  FeatureRequest,
   PagedResponse,
   PlanRequest,
-  PlanVersionDetail,
   PlatformPlanDetail,
   PlatformPlanListItem,
-  QuotaDefinition,
-  QuotaRequest,
   Subscription,
   SubscriptionChangeResult,
-  SupportAccessGrant,
+  SubscriptionRenewalPreview,
   SupportRequest,
   SupportRequestListItem,
   TenantActivationResult,
@@ -39,6 +35,33 @@ function call<T>(path: `/api/${string}`, options: Omit<ApiRequestOptions, 'authe
 
 const id = encodeURIComponent;
 
+function submitSupportRequest(
+  path: `/api/${string}`,
+  input: CreateSupportInput,
+  signal?: AbortSignal,
+  files: readonly File[] = [],
+) {
+  if (files.length === 0)
+    return call<SupportRequest>(path, {
+      method: 'POST',
+      body: input,
+      signal,
+      replayOnUnauthorized: false,
+    });
+  const form = new FormData();
+  form.append('subject', input.subject);
+  form.append('description', input.description);
+  if (input.recipientTenantId) form.append('recipientTenantId', input.recipientTenantId);
+  for (const file of files)
+    form.append('files', new File([file], file.name, { type: supportFileContentType(file) }));
+  return call<SupportRequest>(`${path}/with-files`, {
+    method: 'POST',
+    body: form,
+    signal,
+    replayOnUnauthorized: false,
+  });
+}
+
 export interface PageQuery {
   page: number;
   pageSize: number;
@@ -49,23 +72,20 @@ export interface PageQuery {
  * service from live IAM authority; the tenant scope is always the `{tenantId}` path segment.
  */
 export const platformApi = {
+  overview(signal?: AbortSignal) {
+    return call<{
+      totalTenants: number;
+      activeTenants: number;
+      expiringWithin30Days: number;
+      provisioningTenants: number;
+      suspendedTenants: number;
+    }>('/api/admin/platform/overview', { signal });
+  },
   catalogCapabilities(signal?: AbortSignal) {
     return call<ImplementedCatalog>('/api/admin/platform/catalog-capabilities', { signal });
   },
   adminPlanDetail(planId: string, signal?: AbortSignal) {
     return call<PlatformPlanDetail>(`/api/admin/platform/plans/${id(planId)}`, { signal });
-  },
-  deleteFeature(featureId: string, signal?: AbortSignal) {
-    return call<undefined>(`/api/admin/platform/features/${id(featureId)}`, {
-      method: 'DELETE',
-      signal,
-    });
-  },
-  deleteQuota(quotaId: string, signal?: AbortSignal) {
-    return call<undefined>(`/api/admin/platform/quotas/${id(quotaId)}`, {
-      method: 'DELETE',
-      signal,
-    });
   },
   createManagedTenant(
     body: {
@@ -174,46 +194,6 @@ export const platformApi = {
       signal,
     });
   },
-  createPlanVersion(planId: string, body: CreatePlanVersionRequest, signal?: AbortSignal) {
-    return call<PlanVersionDetail>(`/api/admin/platform/plans/${id(planId)}/versions`, {
-      method: 'POST',
-      body,
-      signal,
-    });
-  },
-  features(status: CatalogStatus | undefined, signal?: AbortSignal) {
-    return call<FeatureDefinition[]>('/api/admin/platform/features', {
-      query: { status },
-      signal,
-    });
-  },
-  createFeature(body: FeatureRequest, signal?: AbortSignal) {
-    return call<FeatureDefinition>('/api/admin/platform/features', {
-      method: 'POST',
-      body,
-      signal,
-    });
-  },
-  updateFeature(featureId: string, body: FeatureRequest, signal?: AbortSignal) {
-    return call<FeatureDefinition>(`/api/admin/platform/features/${id(featureId)}`, {
-      method: 'PUT',
-      body,
-      signal,
-    });
-  },
-  quotas(signal?: AbortSignal) {
-    return call<QuotaDefinition[]>('/api/admin/platform/quotas', { signal });
-  },
-  createQuota(body: QuotaRequest, signal?: AbortSignal) {
-    return call<QuotaDefinition>('/api/admin/platform/quotas', { method: 'POST', body, signal });
-  },
-  updateQuota(quotaId: string, body: QuotaRequest, signal?: AbortSignal) {
-    return call<QuotaDefinition>(`/api/admin/platform/quotas/${id(quotaId)}`, {
-      method: 'PUT',
-      body,
-      signal,
-    });
-  },
 
   // ---- SUPER_ADMIN: tenants ----
   adminTenants(query: PageQuery & { status?: string }, signal?: AbortSignal) {
@@ -261,7 +241,10 @@ export const platformApi = {
     });
   },
   // ---- SUPER_ADMIN: support review ----
-  adminSupportRequests(query: PageQuery, signal?: AbortSignal) {
+  adminSupportRequests(
+    query: PageQuery & { search?: string; status?: string; channel?: string },
+    signal?: AbortSignal,
+  ) {
     return call<PagedResponse<SupportRequestListItem>>('/api/admin/support-requests/page', {
       query: { ...query },
       signal,
@@ -270,37 +253,14 @@ export const platformApi = {
   adminSupportRequest(requestId: string, signal?: AbortSignal) {
     return call<SupportRequest>(`/api/admin/support-requests/${id(requestId)}`, { signal });
   },
-  supportTransition(requestId: string, action: 'start', signal?: AbortSignal) {
-    return call<SupportRequest>(`/api/admin/support-requests/${id(requestId)}/${action}`, {
-      method: 'POST',
-      signal,
-    });
-  },
-  grantSupportAccess(
-    requestId: string,
-    body: { grantedToAccountId: string; scopeCode: string; reason: string; expiresAt: string },
-    signal?: AbortSignal,
-  ) {
-    return call<SupportAccessGrant>(`/api/admin/support-requests/${id(requestId)}/access-grants`, {
-      method: 'POST',
-      body,
-      signal,
-    });
-  },
-  revokeSupportAccess(requestId: string, grantId: string, signal?: AbortSignal) {
-    return call<SupportAccessGrant>(
-      `/api/admin/support-requests/${id(requestId)}/access-grants/${id(grantId)}/revoke`,
-      { method: 'POST', signal },
-    );
-  },
-
   // ---- Tenant workspace (ASSOCIATION_ADMIN / permitted tenant operator) ----
   tenantProfile(tenantId: string, signal?: AbortSignal) {
     return call<TenantProfile>(`/api/tenants/${id(tenantId)}/profile`, { signal });
   },
   updateTenantProfile(
     tenantId: string,
-    body: Omit<TenantProfile, 'updatedAt' | 'subdomain'> & { expectedUpdatedAt: string },
+    // Only the description is free; identity and contacts change through an approved change request.
+    body: { description: string | null; expectedUpdatedAt: string },
     signal?: AbortSignal,
   ) {
     return call<TenantProfile>(`/api/tenants/${id(tenantId)}/profile`, {
@@ -384,22 +344,55 @@ export const platformApi = {
   currentSubscription(tenantId: string, signal?: AbortSignal) {
     return call<Subscription>(`/api/tenants/${id(tenantId)}/subscriptions/current`, { signal });
   },
-  changeSubscription(
+  renewalPreview(tenantId: string, signal?: AbortSignal) {
+    return call<SubscriptionRenewalPreview>(
+      `/api/tenants/${id(tenantId)}/subscriptions/renewal-preview`,
+      { signal },
+    );
+  },
+  renewSubscription(
     tenantId: string,
-    action: 'renew' | 'change-plan',
-    targetPlanVersionId: string,
+    expectedPlanVersionId: string,
+    expectedSubscriptionId: string,
     signal?: AbortSignal,
   ) {
-    return call<SubscriptionChangeResult>(`/api/tenants/${id(tenantId)}/subscriptions/${action}`, {
+    return call<SubscriptionChangeResult>(`/api/tenants/${id(tenantId)}/subscriptions/renew`, {
       method: 'POST',
-      body: { targetPlanVersionId },
+      body: { expectedPlanVersionId, expectedSubscriptionId },
       signal,
+      replayOnUnauthorized: false,
     });
+  },
+  changeSubscription(
+    tenantId: string,
+    targetPlanVersionId: string,
+    signal?: AbortSignal,
+    acceptRemainingTimeLoss = false,
+  ) {
+    return call<SubscriptionChangeResult>(
+      `/api/tenants/${id(tenantId)}/subscriptions/change-plan`,
+      {
+        method: 'POST',
+        body: { targetPlanVersionId, acceptRemainingTimeLoss },
+        signal,
+      },
+    );
   },
   cancelSubscription(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
     return call<Subscription>(
       `/api/tenants/${id(tenantId)}/subscriptions/${id(subscriptionId)}/cancel`,
-      { method: 'POST', body: { effectiveMode: 'END_OF_TERM' }, signal },
+      { method: 'POST', signal },
+    );
+  },
+  activateSubscriptionNow(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
+    return call<Subscription>(
+      `/api/tenants/${id(tenantId)}/subscriptions/${id(subscriptionId)}/activate-now`,
+      {
+        method: 'POST',
+        body: { acceptRemainingTimeLoss: true },
+        signal,
+        replayOnUnauthorized: false,
+      },
     );
   },
   tenantSupportRequests(tenantId: string, query: PageQuery, signal?: AbortSignal) {
@@ -415,19 +408,15 @@ export const platformApi = {
   },
   createSupportRequest(
     tenantId: string,
-    body: { category: string; subject: string; description: string },
+    body: CreateSupportInput,
     signal?: AbortSignal,
+    files: readonly File[] = [],
   ) {
-    return call<SupportRequest>(`/api/tenants/${id(tenantId)}/support-requests`, {
-      method: 'POST',
+    return submitSupportRequest(
+      `/api/tenants/${id(tenantId)}/support-requests`,
       body,
       signal,
-    });
-  },
-  cancelSupportRequest(tenantId: string, requestId: string, signal?: AbortSignal) {
-    return call<SupportRequest>(
-      `/api/tenants/${id(tenantId)}/support-requests/${id(requestId)}/cancel`,
-      { method: 'POST', signal },
+      files,
     );
   },
   // ---- BUSINESS_OWNER: the company's own support channel to the platform ----
@@ -462,24 +451,15 @@ export const platformApi = {
   },
   createCompanySupportRequest(
     companyId: string,
-    body: {
-      category: string;
-      subject: string;
-      description: string;
-      recipientTenantId?: string | null;
-    },
+    body: CreateSupportInput,
     signal?: AbortSignal,
+    files: readonly File[] = [],
   ) {
-    return call<SupportRequest>(`/api/companies/${id(companyId)}/support-requests`, {
-      method: 'POST',
+    return submitSupportRequest(
+      `/api/companies/${id(companyId)}/support-requests`,
       body,
       signal,
-    });
-  },
-  cancelCompanySupportRequest(companyId: string, requestId: string, signal?: AbortSignal) {
-    return call<SupportRequest>(
-      `/api/companies/${id(companyId)}/support-requests/${id(requestId)}/cancel`,
-      { method: 'POST', signal },
+      files,
     );
   },
   associationColors(tenantId: string, signal?: AbortSignal) {

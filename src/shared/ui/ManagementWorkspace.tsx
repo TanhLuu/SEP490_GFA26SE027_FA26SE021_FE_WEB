@@ -3,6 +3,8 @@ import { useInRouterContext, useLocation } from 'react-router';
 import { Icon, type IconName } from './Icon';
 
 export interface ManagementWorkspaceProps {
+  /** Optional styling hook; requests, authorization and page state stay with callers. */
+  className?: string;
   category: string;
   icon?: IconName;
   header: ReactNode;
@@ -29,6 +31,7 @@ function RoutedWorkspace(props: ManagementWorkspaceProps) {
 }
 
 function WorkspaceContent({
+  className,
   category,
   icon = 'platform',
   header,
@@ -45,7 +48,7 @@ function WorkspaceContent({
 }: ManagementWorkspaceProps & { compact?: boolean }) {
   if (!compact)
     return (
-      <div className="space-y-6">
+      <div className={`space-y-6${className ? ` ${className}` : ''}`}>
         {back}
         {header}
         {feedback}
@@ -56,7 +59,7 @@ function WorkspaceContent({
       </div>
     );
   return (
-    <div className="management-workspace">
+    <div className={`management-workspace${className ? ` ${className}` : ''}`}>
       <div className="management-page-heading">
         {back ? <div className="management-back">{back}</div> : null}
         <p className="management-category">

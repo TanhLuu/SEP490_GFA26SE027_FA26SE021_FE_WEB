@@ -8,12 +8,6 @@ import { rows, text, type Row } from '@/shared/types/records';
 import { associationPath } from '@/features/membership/model/membershipContracts';
 
 const references: Record<string, { path: string; id: string; name: string; label: string }> = {
-  proposedPackageId: {
-    path: 'membership-packages',
-    id: 'packageId',
-    name: 'name',
-    label: 'Gói đề xuất',
-  },
   membershipId: { path: 'memberships', id: 'membershipId', name: 'companyName', label: 'Hội viên' },
 };
 /** Selects readable catalog entries; the existing form still submits their original IDs. */

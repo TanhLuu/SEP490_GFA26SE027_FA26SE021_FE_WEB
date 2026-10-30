@@ -3,7 +3,6 @@ const e = encodeURIComponent;
 /** Association management routes (`/association/community/*`). */
 export const communityAdminPaths = {
   content: '/association/community/content',
-  categories: '/association/community/content/categories',
   newArticle: '/association/community/content/new',
   article: (id: string) => `/association/community/content/${e(id)}`,
   editArticle: (id: string) => `/association/community/content/${e(id)}/edit`,

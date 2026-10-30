@@ -71,14 +71,12 @@ export function TenantSupportPage() {
 }
 
 function SupportDetail({ tenantId, requestId }: { tenantId: string; requestId: string }) {
-  const canCancel = useTenantPermission('TENANT_SUPPORT_CANCEL');
   const canReply = useTenantPermission('TENANT_SUPPORT_CREATE');
   const owner = useMemo<SupportOwner>(() => ({ kind: 'tenant', id: tenantId }), [tenantId]);
   return (
     <SupportRequestDetail
       owner={owner}
       requestId={requestId}
-      canCancel={canCancel}
       canReply={canReply}
       listPath={tenantPaths.support}
     />
@@ -104,7 +102,6 @@ function ReceivedSupportDetail({ tenantId, requestId }: { tenantId: string; requ
     <SupportRequestDetail
       owner={owner}
       requestId={requestId}
-      canCancel={false}
       canReply={canReply}
       listPath="/association/support?tab=received"
     />

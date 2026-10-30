@@ -3,6 +3,7 @@ export const tenantPaths = {
   home: '/association',
   profile: '/association/profile',
   settings: '/association/settings',
+  aiDocuments: '/association/settings?tab=documents',
   subscription: '/association/subscription',
   subscriptionDetail: (id: string) => `/association/subscription/${encodeURIComponent(id)}`,
   usage: '/association/usage',

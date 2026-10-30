@@ -243,8 +243,6 @@ export function TermPayment({
   }
 
   const meta = invoiceStatus(status?.invoice.status ?? invoice.status);
-  const remaining =
-    status?.invoice.remainingAmount ?? Math.max(invoice.totalAmount - invoice.paidAmount, 0);
 
   return (
     <div className="flex flex-col gap-3">
@@ -262,7 +260,6 @@ export function TermPayment({
       <DetailList
         items={[
           { label: 'Tổng tiền', value: formatMoney(invoice.totalAmount) },
-          { label: 'Còn lại', value: formatMoney(remaining) },
           { label: 'Hạn thanh toán', value: formatDate(invoice.dueAt) },
         ]}
       />

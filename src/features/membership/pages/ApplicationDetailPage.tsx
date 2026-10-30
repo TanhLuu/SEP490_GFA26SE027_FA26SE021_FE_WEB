@@ -1,3 +1,4 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { applicationStatus } from '../model/businessMembershipPresentation';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { formatDate } from '@/shared/utils/formatMoney';
@@ -38,6 +39,11 @@ export function ApplicationDetailPage({ association = false }: { association?: b
     <TenantColorScope tenantId={association ? null : app ? text(app, 'tenantId') || null : null}>
       <div className="mx-auto w-full max-w-5xl space-y-6">
         <PageHeader
+          actions={
+            !association && app ? (
+              <ReportSupportProblem area="business" tenantId={text(app, 'tenantId')} />
+            ) : undefined
+          }
           title="Yêu cầu gia nhập hiệp hội"
           description="Theo dõi kết quả và bước tiếp theo của yêu cầu gia nhập."
           breadcrumbs={

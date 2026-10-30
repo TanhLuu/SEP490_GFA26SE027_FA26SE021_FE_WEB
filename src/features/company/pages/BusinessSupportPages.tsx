@@ -46,13 +46,7 @@ export function BusinessSupportDetailPage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       {owner ? (
-        <SupportRequestDetail
-          owner={owner}
-          requestId={requestId}
-          canCancel
-          canReply
-          listPath={listPath}
-        />
+        <SupportRequestDetail owner={owner} requestId={requestId} canReply listPath={listPath} />
       ) : (
         <Alert>Quyền chủ doanh nghiệp chưa được xác nhận.</Alert>
       )}

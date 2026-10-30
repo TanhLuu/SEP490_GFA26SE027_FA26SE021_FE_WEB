@@ -58,7 +58,6 @@ export function NewsCard({ article }: { article: ArticleSummary }) {
       <div className="flex flex-1 flex-col gap-3 p-5">
         <p className="text-caption text-fg-secondary">
           <When value={article.publishedAt} />
-          {article.categoryName ? ` · ${article.categoryName}` : ''}
         </p>
         <h2 className="text-title font-semibold">
           <Link

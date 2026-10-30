@@ -9,9 +9,7 @@ export function PostNavigation({ ownPost = false }: { ownPost?: boolean }) {
       ? networkingPaths.myNeeds
       : pathname.startsWith(networkingPaths.forYou)
         ? networkingPaths.forYou
-        : pathname.startsWith(networkingPaths.saved)
-          ? networkingPaths.saved
-          : networkingPaths.needs;
+        : networkingPaths.needs;
   return (
     <nav aria-label="Bài đăng B2B" className="flex flex-wrap gap-2">
       {(
@@ -19,7 +17,6 @@ export function PostNavigation({ ownPost = false }: { ownPost?: boolean }) {
           [networkingPaths.needs, 'Bài đăng', 'network'],
           [networkingPaths.myNeeds, 'Bài của tôi', 'document'],
           [networkingPaths.forYou, 'Dành cho bạn', 'sparkles'],
-          [networkingPaths.saved, 'Đã lưu', 'compass'],
         ] as const
       ).map(([to, label, icon]) => (
         <Link

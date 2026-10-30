@@ -1,3 +1,4 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useState, type ReactNode } from 'react';
 import { Button, Alert, Spinner } from '@/shared/ui';
 import { getErrorMessage, type AppError } from '@/core/errors';
@@ -31,7 +32,10 @@ export function RecordFacts({
           <div key={key} className="min-w-0">
             <dt className="text-caption text-fg-muted font-medium">{label}</dt>
             <dd className="break-words whitespace-pre-wrap text-body text-fg mt-0.5">
-              <SmartText value={renderValue ? renderValue(key) : text(value, key)} maxLength={130} />
+              <SmartText
+                value={renderValue ? renderValue(key) : text(value, key)}
+                maxLength={130}
+              />
             </dd>
           </div>
         ))}
@@ -65,9 +69,9 @@ export function ResourceFeedback({
             (error.code === 'CONCURRENCY_CONFLICT'
               ? 'Dữ liệu đã thay đổi. Tải lại, kiểm tra và thực hiện lại thao tác.'
               : getErrorMessage(error))}
-          <Button variant="outline" onClick={reload}>
+          <ReloadButton variant="outline" onClick={reload} refreshing={loading}>
             Tải lại dữ liệu
-          </Button>
+          </ReloadButton>
         </Alert>
       ) : null}
     </>

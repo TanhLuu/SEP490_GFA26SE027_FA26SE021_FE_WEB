@@ -495,6 +495,7 @@ function MessageThread({
   const page = useAsyncResource(loader);
   const { reload } = page;
   const acknowledged = useRef(new Set<string>());
+  const clearRequestId = useRef<string | null>(null);
   const [draft, setDraft] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const listRef = useRef<HTMLOListElement>(null);
@@ -614,6 +615,49 @@ function MessageThread({
   const ordered = [...(items ?? [])].reverse();
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      {items?.length ? (
+        <div className="shrink-0 border-b border-border px-4 py-2">
+          <LifecycleActions
+            describe={describeB2B}
+            actions={[
+              {
+                key: 'clear-history',
+                label: 'Xóa lịch sử trò chuyện',
+                variant: 'outline',
+                confirm: {
+                  title: 'Xóa lịch sử trò chuyện ở phía bạn?',
+                  description:
+                    'Toàn bộ lịch sử hiện có sẽ không còn hiển thị với tài khoản của bạn. Đối tác vẫn giữ lịch sử. Kết nối được giữ nguyên và bạn vẫn nhận tin nhắn mới.',
+                  confirmLabel: 'Xóa lịch sử',
+                  danger: true,
+                },
+                run: (signal) => {
+                  clearRequestId.current ??= crypto.randomUUID();
+                  return b2bOwnerApi.clearConversationHistory(
+                    companyId,
+                    conversationId,
+                    clearRequestId.current,
+                    signal,
+                  );
+                },
+              },
+            ]}
+            onDone={() => {
+              clearRequestId.current = null;
+              acknowledged.current.clear();
+              setHasNewMessages(false);
+              nearBottom.current = true;
+              page.setData((current) => ({
+                items: [],
+                page: 1,
+                pageSize: current?.pageSize ?? limit,
+                totalCount: 0,
+              }));
+              reload();
+            }}
+          />
+        </div>
+      ) : null}
       {page.status === 'error' ? (
         <div className="p-3">
           <Alert tone="danger">{b2bErrorMessage(page.error)}</Alert>
@@ -654,12 +698,16 @@ function MessageThread({
           const sent = new Date(message.sentAt);
           const previous = ordered[index - 1];
           const dayChanged =
-            !previous || new Date(previous.sentAt).toDateString() !== sent.toDateString();
+            !previous ||
+            new Date(previous.sentAt).toLocaleDateString('en-CA', {
+              timeZone: 'Asia/Ho_Chi_Minh',
+            }) !== sent.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
           return (
             <li key={message.messageId}>
               {dayChanged ? (
                 <p className="my-3 text-center text-caption text-fg-muted">
                   {sent.toLocaleDateString('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
                     day: 'numeric',
                     month: 'long',
                     year: 'numeric',
@@ -670,19 +718,24 @@ function MessageThread({
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-2.5 sm:max-w-[75%] ${mine ? 'rounded-br-sm bg-primary text-white' : 'rounded-bl-sm border border-border bg-surface text-fg'}`}
                 >
-                  <p
-                    className={`whitespace-pre-wrap break-words text-body [overflow-wrap:anywhere] ${message.deletedAt ? 'italic opacity-70' : ''}`}
-                  >
-                    {message.deletedAt ? 'Tin nhắn đã bị xóa.' : message.content}
+                  <p className="whitespace-pre-wrap break-words text-body [overflow-wrap:anywhere]">
+                    {message.content}
                   </p>
-                  {!message.deletedAt && message.attachments.length ? (
+                  {message.attachments.length ? (
                     <ChatMessageAttachments companyId={companyId} files={message.attachments} />
                   ) : null}
                   <p
                     className={`mt-1 text-right text-[11px] ${mine ? 'text-white/80' : 'text-fg-muted'}`}
                   >
-                    <time dateTime={message.sentAt} title={sent.toLocaleString('vi-VN')}>
-                      {sent.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+                    <time
+                      dateTime={message.sentAt}
+                      title={sent.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
+                    >
+                      {sent.toLocaleTimeString('vi-VN', {
+                        timeZone: 'Asia/Ho_Chi_Minh',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </time>
                     {mine && message.partnerReceipt?.readAt
                       ? ' · Đối tác đã đọc'

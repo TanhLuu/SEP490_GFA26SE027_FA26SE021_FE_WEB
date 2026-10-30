@@ -1,6 +1,6 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Button,
@@ -17,6 +17,7 @@ import {
 import { formatDate } from '@/shared/utils/formatMoney';
 import { platformApi } from '../api/platformApi';
 import { CreateTenantModal } from '../components/CreateTenantModal';
+import { TenantChangeQueue } from '../components/TenantChangeReview';
 import type { TenantSummary } from '../model/contracts';
 import { subscriptionStatus, TENANT_STATUSES, tenantStatus } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
@@ -25,7 +26,11 @@ import { platformPaths } from '../platformPaths';
 const PAGE_SIZE = 20;
 
 export function TenantsPage() {
-  const [status, setStatus] = useState('');
+  const [searchParams] = useSearchParams();
+  const [status, setStatus] = useState(() => {
+    const requested = searchParams.get('status') ?? '';
+    return (TENANT_STATUSES as readonly string[]).includes(requested) ? requested : '';
+  });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -62,6 +67,7 @@ export function TenantsPage() {
 
   return (
     <ManagementWorkspace
+      className="sa-tenant-workspace sa-tenant-list-heading"
       category="Vận hành hiệp hội"
       icon="association"
       header={
@@ -71,7 +77,11 @@ export function TenantsPage() {
             description="Theo dõi trạng thái hoạt động, kỳ đăng ký và mở chi tiết để quản lý từng hiệp hội."
             breadcrumbs={[{ label: 'Hiệp hội' }]}
             actions={
-              <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+              <Button
+                className="sa-create-tenant-trigger"
+                variant="primary"
+                onClick={() => setIsCreateOpen(true)}
+              >
                 <span className="flex items-center gap-1.5 font-medium">
                   <Icon name="association" className="h-4 w-4" />
                   <span>Tạo hiệp hội mới</span>
@@ -113,6 +123,7 @@ export function TenantsPage() {
               <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
             </div>
           </div>
+          <TenantChangeQueue />
         </>
       }
       dialogs={

@@ -74,8 +74,14 @@ function useRoleArea() {
   return null;
 }
 
-export function RoleListPage() {
+export function RoleListPage({ embedded = false }: { embedded?: boolean } = {}) {
   const area = useRoleArea();
+  if (embedded)
+    return area ? (
+      <RoleList key={`${area.scope.type}.${area.scope.id}`} {...area} />
+    ) : (
+      <Alert>Chưa xác nhận quyền quản trị vai trò.</Alert>
+    );
   return (
     <ManagementWorkspace
       category="Vai trò & quyền hệ thống"
@@ -303,6 +309,7 @@ function RoleDetail({
 
   return (
     <ManagementWorkspace
+      className="sa-role-detail-heading"
       category="Chi tiết vai trò"
       icon="shield"
       back={
@@ -355,7 +362,7 @@ function RoleDetail({
       }
     >
       {r ? (
-        <div className="space-y-6">
+        <div className="sa-role-record space-y-6">
           <Panel title="Thông tin vai trò">
             <Facts
               values={{
@@ -457,7 +464,7 @@ function RoleEditor({
               Một số quyền đang chọn không còn được phép ủy quyền. Bỏ chọn trước khi lưu.
             </Alert>
           ) : null}
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="sa-permission-picker grid gap-3 md:grid-cols-2">
             {catalog.data
               ?.filter((p) => customDelegable(p, 'TENANT') || selected.includes(p.code))
               .map((p) => (
@@ -510,7 +517,7 @@ function PermissionTable({ permissions }: { permissions: Permission[] }) {
   return (
     <Panel title={`Quyền hiện có (${permissions.length})`}>
       {permissions.length ? (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="sa-permission-list grid gap-3 md:grid-cols-2">
           {permissions.map((p) => (
             <li key={p.code} className="rounded-md border border-border p-3">
               <p className="font-medium text-fg">{p.name}</p>

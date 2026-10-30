@@ -1,4 +1,5 @@
 const DATE_TIME_FORMAT = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
   dateStyle: 'medium',
   timeStyle: 'short',
 });

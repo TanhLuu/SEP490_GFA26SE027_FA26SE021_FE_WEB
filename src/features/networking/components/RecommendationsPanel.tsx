@@ -293,7 +293,7 @@ function StoredRecommendations({
             Gợi ý dựa trên nội dung bài đăng và hồ sơ doanh nghiệp trong hiệp hội; tự cập nhật khi
             thông tin thay đổi
             {data.generatedAt
-              ? ` (lần cập nhật: ${new Date(data.generatedAt).toLocaleString('vi-VN')})`
+              ? ` (lần cập nhật: ${new Date(data.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })})`
               : ''}
             . Đây là gợi ý tham khảo, hãy xem hồ sơ trước khi liên hệ.
           </p>

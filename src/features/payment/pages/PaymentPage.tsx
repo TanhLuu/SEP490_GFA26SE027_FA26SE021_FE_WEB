@@ -1,20 +1,13 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { AssociationAvailabilityNotice } from '@/features/tenant/components/AssociationAvailabilityNotice';
 import { MembershipPackagePanel } from '@/features/membership/components/MembershipPackagePanel';
-import {
-  Alert,
-  Button,
-  ConfirmDialog,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-  buttonClassName,
-} from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { row, text } from '@/shared/types/records';
 import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
@@ -24,9 +17,13 @@ import { PayOsFacts } from '../components/PayOsFacts';
 import { FinancialRecordDetails } from '../components/FinancialRecords';
 import { PageControls } from '@/shared/ui/RecordView';
 import { PaymentExperience, billingScope } from '../model/paymentExperience';
+import { membershipCheckout, membershipCheckoutError } from '../model/membershipCheckout';
 
 export function PaymentPage() {
   const [cancelling, setCancelling] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const acting = useRef(false);
+  const [checkoutFailure, setCheckoutFailure] = useState<string>();
   const { id = '' } = useParams();
   const location = useLocation();
   const { account, accessContext } = useAuth();
@@ -44,11 +41,46 @@ export function PaymentPage() {
     invoice.remainingAmount ??
     Math.max(0, Number(invoice.totalAmount ?? 0) - Number(invoice.paidAmount ?? 0));
   const canCancel = state.purchase?.status === 'PENDING' && invoice.status !== 'PAID';
-  let payUrl: string | undefined;
-  try {
-    if (state.payUrl && new URL(state.payUrl).protocol === 'https:') payUrl = state.payUrl;
-  } catch {
-    /* Only valid HTTPS checkout links can be opened. */
+  async function pay() {
+    if (acting.current || opening || state.busy || suspended || providerFunds) return;
+    acting.current = true;
+    setOpening(true);
+    setCheckoutFailure(undefined);
+    try {
+      if (state.purchase?.subscriptionId && member?.paymentInvoiceId) {
+        const url = await membershipCheckout(account?.id ?? '', companyId, id, {
+          subscriptionId: text(state.purchase, 'subscriptionId'),
+          invoiceId: text(member, 'paymentInvoiceId'),
+          expectedAmount: Number(invoice.totalAmount),
+        });
+        if (url) {
+          window.location.assign(url);
+          return;
+        }
+      } else {
+        // Preserve the legacy unpaid membership invoice flow.
+        await experience.launch(!!state.attempt);
+        const fresh = experience.getSnapshot();
+        if (fresh.payUrl && !fresh.error && fresh.invoice?.status === 'ISSUED') {
+          const url = new URL(fresh.payUrl);
+          if (
+            url.protocol === 'https:' &&
+            !url.username &&
+            !url.password &&
+            (url.hostname === 'payos.vn' || url.hostname.endsWith('.payos.vn'))
+          ) {
+            window.location.assign(url.href);
+            return;
+          }
+        }
+      }
+      await experience.reload();
+    } catch (error) {
+      setCheckoutFailure(membershipCheckoutError(error));
+    } finally {
+      acting.current = false;
+      setOpening(false);
+    }
   }
 
   useEffect(() => {
@@ -56,7 +88,10 @@ export function PaymentPage() {
   }, [experience]);
   usePaymentAutoRefresh(
     () => (state.attempt?.paymentIntentId ? experience.refresh() : experience.reload()),
-    { enabled: pending || state.purchase?.status === 'PENDING', busy: state.busy || cancelling },
+    {
+      enabled: pending || state.purchase?.status === 'PENDING',
+      busy: state.busy || cancelling || opening,
+    },
   );
 
   return (
@@ -74,6 +109,7 @@ export function PaymentPage() {
           </Button>
         }
       />
+      {member ? <ReportSupportProblem area="business" tenantId={text(member, 'tenantId')} /> : null}
       <ol aria-label="Các bước thanh toán" className="grid grid-cols-3 gap-3 text-caption">
         {['Chọn gói', 'Thanh toán', 'Kích hoạt'].map((label, index) => (
           <li
@@ -99,6 +135,7 @@ export function PaymentPage() {
           {paymentLifecycleError(state.error) ?? getErrorMessage(state.error)}
         </Alert>
       ) : null}
+      {checkoutFailure ? <Alert tone="warning">{checkoutFailure}</Alert> : null}
       {suspended ? (
         <Alert tone="warning">
           Doanh nghiệp đang bị đình chỉ. Bạn vẫn xem được thông tin nhưng chưa thể mua gói hoặc bắt
@@ -147,9 +184,6 @@ export function PaymentPage() {
                   title={text(state.package ?? {}, 'name') || 'Gói hội viên đã chọn'}
                   description="Thông tin khoản đang chờ thanh toán"
                 >
-                  {state.package?.description ? (
-                    <p className="text-fg-secondary">{text(state.package, 'description')}</p>
-                  ) : null}
                   <dl className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <dt className="text-caption text-fg-muted">Chu kỳ</dt>
@@ -180,7 +214,7 @@ export function PaymentPage() {
                   {canCancel ? (
                     <Button
                       variant="ghost"
-                      disabled={state.busy || !!state.error}
+                      disabled={state.busy || opening || !!state.error}
                       onClick={() => setCancelling(true)}
                     >
                       Hủy yêu cầu mua gói
@@ -208,18 +242,14 @@ export function PaymentPage() {
                   </Alert>
                 ) : null}
                 {!providerFunds && !suspended ? (
-                  payUrl ? (
-                    <a className={buttonClassName('primary')} href={payUrl} rel="noreferrer">
-                      Tiếp tục thanh toán tại PayOS
-                    </a>
-                  ) : (
-                    <Button
-                      disabled={state.busy || !!state.error}
-                      onClick={() => void experience.launch(!!state.attempt)}
-                    >
-                      {state.attempt ? 'Tiếp tục thanh toán' : 'Bắt đầu thanh toán'}
-                    </Button>
-                  )
+                  <Button
+                    disabled={state.busy || opening || !!state.error || invoice.status !== 'ISSUED'}
+                    onClick={() => void pay()}
+                  >
+                    {opening
+                      ? 'Đang mở PayOS…'
+                      : `${state.attempt ? 'Tiếp tục thanh toán' : 'Thanh toán'} ${formatMoney(Number(remaining))} đ`}
+                  </Button>
                 ) : null}
                 {state.attempt?.paymentIntentId ? (
                   <Button
@@ -262,7 +292,12 @@ export function PaymentPage() {
               ) : null}
             </>
           ) : null}
-          <PayOsFacts intent={intent} invoice={invoice} />
+          {Object.keys(intent).length ? (
+            <details className="rounded-xl border border-border bg-surface p-5">
+              <summary className="cursor-pointer font-semibold">Thông tin đối soát PayOS</summary>
+              <PayOsFacts intent={intent} invoice={invoice} />
+            </details>
+          ) : null}
           {state.transactions.length > 0 || state.receipts.length > 0 ? (
             <details className="rounded-xl border border-border bg-surface p-5">
               <summary className="cursor-pointer font-semibold">Giao dịch và biên nhận</summary>

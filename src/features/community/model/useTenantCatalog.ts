@@ -35,6 +35,11 @@ export function useTenantCatalog(tenantId: string) {
   return useAsyncResource(loader);
 }
 
+export function packageLabel(membershipPackage: PackageOption): string {
+  const label = `${membershipPackage.name} (${membershipPackage.code})`;
+  return membershipPackage.status === 'INACTIVE' ? `${label} – ngừng bán` : label;
+}
+
 /** Human-readable label of a stored audience/eligibility reference. */
 export function referenceLabel(
   type: string,
@@ -44,14 +49,15 @@ export function referenceLabel(
 ): string {
   if (!id) return 'Tất cả hội viên';
   const key = id.toLowerCase();
-  const remembered = known.get(key);
-  if (remembered) return remembered;
   if (type === 'MEMBERSHIP_PACKAGE') {
+    if (catalog?.packagesError) return 'Không tải được danh sách gói hội viên.';
     const membershipPackage = catalog?.packages.find(
       (item) => item.packageId.toLowerCase() === key,
     );
-    if (membershipPackage) return `${membershipPackage.name} (${membershipPackage.code})`;
+    if (membershipPackage) return packageLabel(membershipPackage);
   }
+  const remembered = known.get(key);
+  if (remembered) return remembered;
   // A missing/inaccessible reference remains unnamed; never present its UUID as a label.
   return 'Chưa có tên đối tượng';
 }

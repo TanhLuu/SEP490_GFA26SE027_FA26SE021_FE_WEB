@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { RequireCommunityPermission } from '@/features/community/components/CommunityScopes';
 import { INSIGHTS_PERMISSIONS } from './model/contracts';
 
@@ -9,7 +9,6 @@ const reports = () => import('./pages/ReportPages');
  * permissions. Insights re-checks the same live authority (and MFA) on every request.
  */
 export const insightsAssociationRoutes: RouteObject[] = [
-  { path: 'insights', lazy: async () => ({ Component: (await reports()).InsightsDashboardPage }) },
   {
     path: 'insights/reports/:code',
     lazy: async () => ({ Component: (await reports()).InsightsReportPage }),
@@ -46,12 +45,6 @@ const admin = () => import('./pages/AdminInsightsPages');
 
 /** Children of `/admin` inside GovernanceLayout (live PLATFORM authority). */
 export const insightsAdminRoutes: RouteObject[] = [
-  { path: 'insights', lazy: async () => ({ Component: (await admin()).AdminInsightsPage }) },
+  { path: 'insights', element: <Navigate to="/admin" replace /> },
   { path: 'insights/audit', lazy: async () => ({ Component: (await admin()).AdminAuditPage }) },
-  {
-    path: 'insights/engagement',
-    lazy: async () => ({
-      Component: (await import('./pages/AdminEngagementPage')).AdminEngagementPage,
-    }),
-  },
 ];

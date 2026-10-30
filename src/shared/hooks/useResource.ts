@@ -10,7 +10,7 @@ interface State<T> {
   busy: boolean;
   writable: boolean;
 }
-export class RemoteResource<T> {
+class RemoteResource<T> {
   private state: State<T> = { loading: false, busy: false, writable: false };
   private listeners = new Set<() => void>();
   private controller?: AbortController;

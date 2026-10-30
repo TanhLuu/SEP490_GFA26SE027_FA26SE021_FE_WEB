@@ -1,20 +1,17 @@
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import type { StatusTone } from '@/shared/ui';
-import type { ExportJobStatus, ReportAvailability, ReportCode, RiskLevel } from './contracts';
+import type { ExportJobStatus, ReportAvailability, ReportCode } from './contracts';
 
 export const REPORT_LABELS: Record<ReportCode, string> = {
   MEMBERSHIP: 'Hội viên',
   EVENT_AND_COMMUNICATION: 'Sự kiện & truyền thông',
   TRADE_PROMOTION: 'Xúc tiến thương mại (B2B)',
   PAYMENT: 'Thanh toán',
-  ENGAGEMENT: 'Điểm hoạt động hội viên',
-  PLATFORM: 'Nền tảng',
 };
 
 /** Names for the fixed Backend metric catalog (no catalog endpoint exists). Unknown codes show raw. */
 export const METRIC_LABELS: Record<string, string> = {
   EVENT_TOTAL: 'Tổng số sự kiện',
-  TENANTS_TOTAL: 'Tổng số hiệp hội',
   MEMBERSHIP_ACTIVE: 'Hội viên đang hoạt động',
   MEMBERSHIP_SUSPENDED: 'Hội viên tạm ngưng',
   MEMBERSHIP_CREATED: 'Quan hệ hội viên tạo trong kỳ',
@@ -29,9 +26,6 @@ export const METRIC_LABELS: Record<string, string> = {
   INVOICE_PAID: 'Hóa đơn đã thanh toán',
   INVOICE_UNPAID: 'Hóa đơn chưa thanh toán',
   PAYMENT_COLLECTED: 'Tổng thu thành công (gộp, không phải doanh thu)',
-  TENANTS_ACTIVE: 'Hiệp hội đang hoạt động',
-  SUBSCRIPTIONS_ACTIVE: 'Gói đăng ký đang hiệu lực',
-  ENGAGEMENT_SCORE: 'Điểm hoạt động',
 };
 
 export const SEMANTICS_LABELS: Record<string, string> = {
@@ -40,23 +34,12 @@ export const SEMANTICS_LABELS: Record<string, string> = {
   RECORDED_IN_PERIOD: 'Ghi nhận trong kỳ',
   SUCCEEDED_IN_PERIOD_GROSS_NOT_REVENUE:
     'Thanh toán thành công trong kỳ (gộp, không phải doanh thu)',
-  LATEST_AI_CALCULATION_NOT_PERIOD_SUM: 'Lần tính gần nhất, không cộng dồn theo kỳ',
 };
 
 export const AVAILABILITY_LABELS: Record<ReportAvailability, string> = {
   OBSERVED_DATA: 'Số liệu đã ghi nhận',
   NOT_AVAILABLE: 'Chưa có số liệu',
-  LATEST_AI_PROJECTION: 'Kết quả tính gần nhất',
 };
-
-const RISK: Record<RiskLevel, { label: string; tone: StatusTone }> = {
-  LOW: { label: 'Hoạt động cao', tone: 'success' },
-  MEDIUM: { label: 'Hoạt động trung bình', tone: 'warning' },
-  HIGH: { label: 'Hoạt động thấp', tone: 'danger' },
-  UNKNOWN: { label: 'Chưa đủ dữ liệu', tone: 'neutral' },
-};
-export const riskLabel = (value: string) =>
-  RISK[value as RiskLevel] ?? { label: value, tone: 'neutral' as StatusTone };
 
 const EXPORT_STATUS: Record<ExportJobStatus, { label: string; tone: StatusTone }> = {
   QUEUED: { label: 'Đang chờ xử lý', tone: 'info' },
@@ -94,7 +77,8 @@ const CODE_MESSAGES: Record<string, string> = {
   RISK_REPLAY_CONFLICT:
     'Kết quả tính vừa xung đột với một lần tính khác. Vui lòng tải lại danh sách.',
   IAM_DEPENDENCY_UNAVAILABLE: 'Không xác minh được quyền lúc này (dịch vụ định danh gián đoạn).',
-  ENGAGEMENT_DATA_INSUFFICIENT: 'Chưa đủ hoạt động để đánh giá. Hãy tính lại khi có dữ liệu mới.',
+  ENGAGEMENT_DATA_INSUFFICIENT:
+    'Chưa đủ dữ liệu để phân tích. Vui lòng bổ sung dữ liệu rồi thử lại.',
   AI_ANALYSIS_JOB_NOT_FOUND: 'Không tìm thấy yêu cầu phân tích của bạn trong hiệp hội này.',
   AI_ANALYSIS_QUEUE_LIMIT: 'Bạn đang có nhiều yêu cầu phân tích. Vui lòng chờ kết quả trước.',
   AI_ANALYSIS_REQUEST_CONFLICT:
@@ -115,35 +99,16 @@ const CODE_MESSAGES: Record<string, string> = {
   AI_ENGAGEMENT_INVALID_RESPONSE: 'AI trả kết quả chưa hợp lệ. Vui lòng thử lại.',
   AI_CONTEXT_PERSISTENCE_UNAVAILABLE:
     'Chưa đọc được dữ liệu tham chiếu của AI. Vui lòng thử lại sau.',
-  AI_TOKEN_BUDGET_EXCEEDED: 'Hiệp hội đã hết hạn mức token AI của gói trong kỳ hiện tại.',
+  AI_BUSY: 'Hệ thống AI đang bận, vui lòng thử lại sau.',
+  AI_RATE_LIMITED: 'Thao tác quá nhanh, vui lòng thử lại sau ít phút.',
+  AI_ANALYSIS_LIMIT_REACHED: 'Hiệp hội đã dùng hết lượt AI phân tích của tháng này.',
   AI_ENTITLEMENT_DENIED: 'Quyền sử dụng AI của hiệp hội chưa có hiệu lực. Vui lòng kiểm tra gói.',
   AI_DEPENDENCY_UNAVAILABLE:
     'Dịch vụ tính mức độ gắn kết đang gián đoạn. Kết quả cũ vẫn được giữ nguyên.',
   AI_CONTRACT_INVALID:
     'Kết quả tính mức độ gắn kết không hợp lệ và đã bị bỏ qua. Kết quả cũ vẫn được giữ nguyên.',
   FORBIDDEN: 'Tài khoản không có quyền xem mục báo cáo này.',
-  POLICY_CHANGED: 'Chính sách vừa được người khác cập nhật. Hãy tải lại rồi sửa tiếp.',
-  POLICY_WINDOW_INVALID: 'Kỳ đánh giá hoạt động cố định là 30 ngày.',
-  POLICY_EXPIRING_WINDOW_INVALID: 'Số ngày cảnh báo sắp hết hạn phải từ 0 đến 366.',
-  POLICY_THRESHOLDS_INVALID:
-    'Ngưỡng điểm phải từ 0 đến 100; ngưỡng Trung bình không được lớn hơn ngưỡng Cao và điểm nền phải bằng 0.',
-  POLICY_INTERVAL_INVALID: 'Chu kỳ tự động phân tích phải từ 1 đến 8760 giờ.',
-  POLICY_WEIGHTS_INVALID:
-    'Chọn trong 5 tiêu chí được hỗ trợ; điểm từ 0 đến 100, số lần tối đa là số nguyên từ 1 đến 1.000.000 và ít nhất một tiêu chí có điểm.',
-  POLICY_PRECISION_INVALID: 'Điểm và mức tối đa chỉ dùng tối đa 2 chữ số thập phân.',
-  POLICY_SIGNAL_UNKNOWN: 'Chính sách có tín hiệu không còn trong danh mục. Hãy tải lại trang.',
-  POLICY_NOT_OVERRIDDEN: 'Hiệp hội đang dùng chính sách mặc định của nền tảng.',
-  ENGAGEMENT_POLICY_EMPTY: 'Chính sách chưa có tín hiệu nào được tính điểm.',
-  ENGAGEMENT_POLICY_NOT_CONFIGURED: 'Nền tảng chưa có chính sách mặc định.',
   MEMBERSHIP_NOT_FOUND: 'Doanh nghiệp không còn là hội viên của hiệp hội.',
-  SIGNAL_ALREADY_EXISTS: 'Mã tín hiệu đã tồn tại.',
-  SIGNAL_NOT_FOUND: 'Không tìm thấy tín hiệu.',
-  SIGNAL_CHANGED: 'Tín hiệu vừa được cập nhật. Hãy tải lại rồi sửa tiếp.',
-  SIGNAL_CODE_INVALID: 'Mã tín hiệu chỉ gồm chữ in hoa, số và dấu gạch dưới, bắt đầu bằng chữ cái.',
-  SIGNAL_NAME_INVALID: 'Tên tín hiệu là bắt buộc, tối đa 80 ký tự.',
-  SIGNAL_DESCRIPTION_INVALID: 'Mô tả tối đa 500 ký tự.',
-  SIGNAL_SOURCE_INVALID: 'Dịch vụ nguồn không hợp lệ.',
-  SIGNAL_INVALID: 'Thông tin tín hiệu không hợp lệ.',
 };
 
 export function insightsErrorMessage(error: unknown, forbidden?: string): string {
@@ -161,20 +126,20 @@ export function insightsErrorMessage(error: unknown, forbidden?: string): string
   return getErrorMessage(appError);
 }
 
-// ── Periods: inclusive local date inputs → half-open UTC [start, end) at UTC midnight ──────
+// ── Periods: inclusive local date inputs → half-open UTC [start, end) at Vietnam midnight ──────
 
 const DAY = 86_400_000;
-const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
+const isoDay = (time: number) => new Date(time + 7 * 3_600_000).toISOString().slice(0, 10);
 
 export function defaultPeriodDays(days = 30): { from: string; to: string } {
-  const today = Date.parse(`${isoDay(Date.now())}T00:00:00Z`);
+  const today = Date.parse(`${isoDay(Date.now())}T00:00:00+07:00`);
   return { from: isoDay(today - (days - 1) * DAY), to: isoDay(today) };
 }
 
-/** `from`/`to` are `YYYY-MM-DD` (inclusive); the Backend period is `[from 00:00Z, to+1 00:00Z)`. */
+/** `from`/`to` are `YYYY-MM-DD` (inclusive); the Backend period is `[from 00:00+07:00, to+1 00:00+07:00)`. */
 export function toPeriod(from: string, to: string): { start: string; end: string } | null {
-  const start = Date.parse(`${from}T00:00:00Z`);
-  const last = Date.parse(`${to}T00:00:00Z`);
+  const start = Date.parse(`${from}T00:00:00+07:00`);
+  const last = Date.parse(`${to}T00:00:00+07:00`);
   if (!Number.isFinite(start) || !Number.isFinite(last) || last < start) return null;
   const end = last + DAY;
   if ((end - start) / DAY > 366) return null;

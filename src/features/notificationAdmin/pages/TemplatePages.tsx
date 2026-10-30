@@ -33,13 +33,14 @@ export function TemplateListPage() {
 
   return (
     <ManagementWorkspace
+      className="sa-template-workspace"
       category="Nội dung email"
       icon="mail"
       header={
         <>
           <PageHeader
             title="Mẫu email thông báo"
-            description="Quản trị các mẫu email gửi tự động của hệ thống BizConnect, bao gồm các phiên bản nội dung và biến thay thế (placeholders)."
+            description="Chọn mẫu để xem nội dung và quản lý phiên bản gửi email."
           />
         </>
       }
@@ -64,45 +65,55 @@ export function TemplateListPage() {
           description="Chưa có mẫu email hệ thống nào được trả về từ máy chủ."
         />
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((t) => {
-          const activeVersion = t.versions.find((v) => v.isActive);
-          return (
-            <div
-              key={t.notificationTemplateId}
-              className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-xs hover:border-primary/40 transition-colors"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-subtle border border-border text-fg font-semibold">
-                    {t.code}
+      <section className="sa-template-directory" aria-labelledby="email-template-list-heading">
+        <div className="sa-record-heading">
+          <h2 id="email-template-list-heading">Danh sách mẫu</h2>
+          <span className="text-caption text-fg-secondary">
+            {resource.data ? `${items.length} mẫu email` : 'Đang tải…'}
+          </span>
+        </div>
+        <ul className="sa-template-list">
+          {items.map((t) => {
+            const activeVersion = t.versions.find((v) => v.isActive);
+            return (
+              <li key={t.notificationTemplateId} className="sa-template-row">
+                <div className="sa-template-identity">
+                  <span className="sa-record-icon" aria-hidden="true">
+                    <Icon name="mail" className="h-5 w-5" />
                   </span>
+                  <div className="min-w-0">
+                    <h3 className="text-body font-semibold text-fg">{t.name}</h3>
+                    <span className="sa-template-code font-mono text-xs text-fg-secondary">
+                      {t.code}
+                    </span>
+                  </div>
+                </div>
+                <div className="sa-template-state">
                   <StatusBadge
                     label={t.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm dừng'}
                     tone={t.status === 'ACTIVE' ? 'success' : 'neutral'}
                   />
+                  <p className="text-xs text-fg-muted">
+                    Phiên bản đang chạy:{' '}
+                    {activeVersion ? `v${activeVersion.versionNo}` : 'Chưa kích hoạt'} · Tổng số:{' '}
+                    {t.versions.length} phiên bản
+                  </p>
                 </div>
-                <h3 className="text-base font-bold text-fg mb-1">{t.name}</h3>
-                <p className="text-xs text-fg-muted">
-                  Phiên bản đang chạy:{' '}
-                  {activeVersion ? `v${activeVersion.versionNo}` : 'Chưa kích hoạt'} · Tổng số:{' '}
-                  {t.versions.length} phiên bản
-                </p>
-              </div>
 
-              <div className="mt-5 pt-3 border-t border-border flex justify-end">
-                <Link
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-                  to={`/admin/notifications/templates/${t.notificationTemplateId}`}
-                >
-                  <span>Xem phiên bản & nội dung</span>
-                  <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                <div className="sa-template-open">
+                  <Link
+                    className="sa-secondary-link"
+                    to={`/admin/notifications/templates/${t.notificationTemplateId}`}
+                  >
+                    <span>Chi tiết</span>
+                    <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </ManagementWorkspace>
   );
 }
@@ -125,23 +136,18 @@ function TemplateDetail({ id }: { id: string }) {
 
   return (
     <ManagementWorkspace
+      className="sa-template-detail"
       category="Chi tiết mẫu email"
       icon="mail"
       back={
         <>
-          <div className="flex items-center gap-2 text-sm text-fg-muted">
-            <Link
-              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-              to="/admin/notifications/templates"
-            >
-              <Icon name="arrowLeft" className="h-4 w-4" />
-              <span>Danh sách mẫu email</span>
-            </Link>
-            <span>/</span>
-            <span className="text-fg font-medium truncate max-w-md">
-              {t?.name ?? 'Chi tiết mẫu email'}
-            </span>
-          </div>
+          <Link
+            className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
+            to="/admin/notifications/templates"
+          >
+            <Icon name="arrowLeft" className="h-4 w-4" />
+            <span>Danh sách mẫu email</span>
+          </Link>
         </>
       }
       header={
@@ -170,7 +176,7 @@ function TemplateDetail({ id }: { id: string }) {
     >
       {t ? (
         <div className="management-content">
-          <Panel title={t.name}>
+          <Panel title="Thông tin mẫu">
             <Facts
               values={{
                 Mã: t.code,
@@ -184,7 +190,7 @@ function TemplateDetail({ id }: { id: string }) {
               email hệ thống hiện tại. Nội dung được hiển thị dạng văn bản an toàn.
             </Alert>
           </Panel>
-          <div className="management-editor-columns">
+          <div className="sa-template-editor management-editor-columns">
             <Panel title="Tạo phiên bản mới">
               <DataForm
                 key={seedKey}
@@ -212,59 +218,73 @@ function TemplateDetail({ id }: { id: string }) {
             </Panel>
             <ManagementSection title="Lịch sử phiên bản">
               {t.versions.map((v) => (
-                <Panel key={v.templateVersionId} title={`Phiên bản ${v.versionNo}`}>
-                  <Facts
-                    values={{
-                      'Version ID': v.templateVersionId,
-                      'Đang hoạt động': v.isActive,
-                      'Tạo lúc': v.createdAt,
-                      'Kích hoạt lúc': v.activatedAt,
-                      'Tiêu đề': v.subjectTemplate,
-                    }}
-                  />
-                  <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800">
-                    {v.bodyTemplate}
-                  </pre>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button
-                      variant="outline"
-                      disabled={!resource.writable}
-                      onClick={() => {
-                        setSeed({
-                          subjectTemplate: v.subjectTemplate,
-                          bodyTemplate: v.bodyTemplate,
-                        });
-                        setSeedKey((k) => k + 1);
+                <details
+                  key={v.templateVersionId}
+                  className="sa-template-version"
+                  open={v.isActive}
+                >
+                  <summary>
+                    <span>Phiên bản {v.versionNo}</span>
+                    <StatusBadge
+                      label={v.isActive ? 'Đang sử dụng' : 'Chưa sử dụng'}
+                      tone={v.isActive ? 'success' : 'neutral'}
+                    />
+                    <Icon name="arrowRight" className="h-4 w-4" />
+                  </summary>
+                  <div className="sa-template-version-body">
+                    <Facts
+                      values={{
+                        'Version ID': v.templateVersionId,
+                        'Đang hoạt động': v.isActive,
+                        'Tạo lúc': v.createdAt,
+                        'Kích hoạt lúc': v.activatedAt,
+                        'Tiêu đề': v.subjectTemplate,
                       }}
-                    >
-                      Dùng nội dung cho phiên bản mới
-                    </Button>
-                    {!v.isActive && t.status === 'ACTIVE' ? (
-                      <ConfirmOperation
-                        title={`Kích hoạt phiên bản ${v.versionNo}`}
-                        busy={resource.busy}
+                    />
+                    <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800">
+                      {v.bodyTemplate}
+                    </pre>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button
+                        variant="outline"
                         disabled={!resource.writable}
-                        description="Thay thế phiên bản email hệ thống đang hoạt động."
-                        onConfirm={async () =>
-                          (
-                            await resource.mutate(
-                              `${base}/${id}/versions/${v.templateVersionId}/activate`,
-                              {
-                                method: 'POST',
-                                body: {
-                                  expectedActiveVersionId:
-                                    t.versions.find((version) => version.isActive)
-                                      ?.templateVersionId ?? null,
+                        onClick={() => {
+                          setSeed({
+                            subjectTemplate: v.subjectTemplate,
+                            bodyTemplate: v.bodyTemplate,
+                          });
+                          setSeedKey((k) => k + 1);
+                        }}
+                      >
+                        Dùng nội dung cho phiên bản mới
+                      </Button>
+                      {!v.isActive && t.status === 'ACTIVE' ? (
+                        <ConfirmOperation
+                          title={`Kích hoạt phiên bản ${v.versionNo}`}
+                          busy={resource.busy}
+                          disabled={!resource.writable}
+                          description="Thay thế phiên bản email hệ thống đang hoạt động."
+                          onConfirm={async () =>
+                            (
+                              await resource.mutate(
+                                `${base}/${id}/versions/${v.templateVersionId}/activate`,
+                                {
+                                  method: 'POST',
+                                  body: {
+                                    expectedActiveVersionId:
+                                      t.versions.find((version) => version.isActive)
+                                        ?.templateVersionId ?? null,
+                                  },
                                 },
-                              },
-                              'Backend đã kích hoạt phiên bản được chọn.',
-                            )
-                          ).status === 'success'
-                        }
-                      />
-                    ) : null}
+                                'Backend đã kích hoạt phiên bản được chọn.',
+                              )
+                            ).status === 'success'
+                          }
+                        />
+                      ) : null}
+                    </div>
                   </div>
-                </Panel>
+                </details>
               ))}
               {!t.versions.length ? <Alert>Chưa có phiên bản email cho mẫu này.</Alert> : null}
             </ManagementSection>

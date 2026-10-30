@@ -3,6 +3,8 @@ export const historyNames: Record<string, string> = {
   ACTIVATED: 'Kích hoạt hội viên',
   APPROVED_PENDING_FEE: 'Chấp nhận gia nhập, chờ mua gói',
   PACKAGE_PAID: 'Đã thanh toán gói',
+  PACKAGE_TERM_STARTED: 'Bắt đầu kỳ gói đã trả trước',
+  PACKAGE_APPLIED_IMMEDIATELY: 'Áp dụng gói ngay, kết thúc sớm kỳ cũ',
   PACKAGE_VOID: 'Đã hủy yêu cầu mua hoặc gia hạn',
   PACKAGE_PAID_ACTIVATION_DEFERRED: 'Đã thanh toán, chờ khôi phục để kích hoạt',
   SUSPENDED: 'Tạm ngưng hội viên',
@@ -22,6 +24,9 @@ export function historicalReason(record: Row): string {
           VERIFIED_BILLING_PAID: 'Hệ thống đã xác nhận thanh toán',
           RECONCILED_BILLING_PAID: 'Hệ thống đã đối soát thanh toán',
           DEFERRED_BILLING_PAID: 'Kích hoạt kỳ gói đã thanh toán sau khi khôi phục',
+          PREPAID_NEXT_TERM: 'Kỳ đã thanh toán nối tiếp kỳ trước, không quy đổi thời gian còn lại',
+          BUYER_APPLIED_PREPAID_TERM:
+            'Doanh nghiệp xác nhận dùng ngay kỳ đã trả tiền; không thu thêm tiền',
           MEMBERSHIP_SUSPENDED:
             'Đã nhận thanh toán. Kỳ gói chờ kích hoạt khi tư cách hội viên được khôi phục.',
           COMPANY_SUSPENDED:

@@ -84,11 +84,11 @@ function DateRangeFields({
       </div>
       <p className="text-caption text-fg-muted">
         {compact ? (
-          'Ngày tính theo UTC, tối đa 366 ngày.'
+          'Ngày tính theo giờ Việt Nam, tối đa 366 ngày.'
         ) : (
           <>
-            Tính đến hết ngày đã chọn, tối đa 366 ngày. Khoảng ngày tính theo giờ UTC; thời điểm
-            hoạt động hiển thị theo giờ trên thiết bị của bạn.
+            Tính đến hết ngày đã chọn, tối đa 366 ngày. Khoảng ngày tính theo giờ Việt Nam; thời
+            điểm hoạt động cũng hiển thị theo giờ Việt Nam (UTC+7).
           </>
         )}
       </p>
@@ -244,7 +244,7 @@ export function ReportTable({
 function formatPeriodDate(value: string, exclusiveEnd = false) {
   const time = Date.parse(value) - (exclusiveEnd ? 1 : 0);
   return Number.isFinite(time)
-    ? new Date(time).toLocaleDateString('vi-VN', { timeZone: 'UTC' })
+    ? new Date(time).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
     : '—';
 }
 
@@ -267,18 +267,6 @@ export function AvailabilityNote({
           {formatPeriodDate(report.period.start)} – {formatPeriodDate(report.period.end, true)}
           {oldest ? ` · Cập nhật chậm nhất: ${formatDateTime(oldest)}` : ''}
         </p>
-        {report.aggregationScope === 'SYNCED_TENANTS' ? (
-          <>
-            <p>Tổng hợp từ {report.sourceTenantCount ?? 0} hiệp hội có số liệu.</p>
-            <details>
-              <summary className="cursor-pointer text-primary">Lưu ý số liệu</summary>
-              <p className="mt-2">
-                Có thể chưa đủ mọi hiệp hội. Doanh nghiệp thuộc nhiều hiệp hội được tính ở từng hiệp
-                hội. Không so sánh kỳ trước khi nguồn dữ liệu chưa tương đương.
-              </p>
-            </details>
-          </>
-        ) : null}
       </div>
     );
   }
@@ -288,9 +276,6 @@ export function AvailabilityNote({
       {formatPeriodDate(report.period.start)} – {formatPeriodDate(report.period.end, true)}
       {report.current.length > 0
         ? ` · Nguồn cập nhật chậm nhất: ${formatDateTime(report.current.reduce((oldest, row) => (row.capturedAt < oldest ? row.capturedAt : oldest), report.current[0]?.capturedAt ?? report.period.end))}`
-        : ''}
-      {report.aggregationScope === 'SYNCED_TENANTS'
-        ? ` · Tổng hợp từ ${report.sourceTenantCount ?? 0} hiệp hội đã có dữ liệu trong kỳ, có thể chưa đủ tất cả hiệp hội. Một doanh nghiệp tham gia nhiều hiệp hội được tính là hội viên ở từng hiệp hội. Chưa so sánh với kỳ trước vì dữ liệu đồng bộ có thể khác nhau.`
         : ''}
     </p>
   );

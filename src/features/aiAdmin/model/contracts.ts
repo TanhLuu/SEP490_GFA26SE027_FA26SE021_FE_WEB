@@ -7,25 +7,10 @@ export interface AiProvider {
   id: string;
   code: string;
   displayName: string;
-  providerKind: 'LOCAL' | 'REMOTE';
-  /** Protocol code from the AI Service adapter registry (see `aiApi.adapters`). */
-  adapterType: string;
   baseUrl: string;
-  /** The API key itself is write-only and never returned. */
-  credentialConfigured: boolean;
-  credentialUpdatedAt: string | null;
   isEnabled: boolean;
   createdAt: string;
   updatedAt: string;
-}
-export interface AiAdapter {
-  code: string;
-  displayName: string;
-  defaultBaseUrl: string | null;
-  requiresApiKey: boolean;
-  supportsStructuredOutput: boolean;
-  supportsModelList: boolean;
-  supportsEmbeddings?: boolean;
 }
 export interface AiModel {
   id: string;
@@ -40,16 +25,7 @@ export interface AiModel {
   createdAt: string;
   updatedAt: string;
 }
-export interface TokenPeriod {
-  periodStart: string;
-  periodEnd: string;
-  budget: number | null;
-  usedTokens: number;
-  reservedTokens: number;
-  remainingTokens: number | null;
-  unlimited: boolean;
-  resetAt: string;
-}
+
 export interface AiModelUsage {
   providerCode: string;
   modelCode: string;
@@ -57,26 +33,9 @@ export interface AiModelUsage {
   requests: number;
   succeeded: number;
   failed: number;
-  inputTokens: number;
-  outputTokens: number;
-  totalTokens: number;
 }
 export interface AiStatistics {
   models: AiModelUsage[];
-  accountedTokensAllTime: number;
-  capabilities?: AiCapabilityUsage[];
-}
-export interface AiCapabilityUsage {
-  capability: string;
-  requests: number;
-  cacheHits: number;
-  evidenceAnswers: number;
-  truncated: number;
-  failed: number;
-  inputTokens: number;
-  outputTokens: number;
-  averageLatencyMs: number;
-  providerAttempts: number;
 }
 export interface AiUsageConfiguration {
   answerStyle: 'CONCISE' | 'STANDARD' | 'DETAILED';
@@ -84,6 +43,12 @@ export interface AiUsageConfiguration {
   summaryOutputTokens: number;
   matchingOutputTokens: number;
   engagementOutputTokens: number;
+  dialogueOutputTokens: number;
+  planningOutputTokens: number;
+  clarificationOutputTokens: number;
+  questionMaxChars: number;
+  matchingRequestsPerCompanyMinute: number;
+  modelMaxConcurrency: number;
   contextMaxChars: number;
   historyMaxChars: number;
   cacheEnabled: boolean;
@@ -95,30 +60,23 @@ export interface AiUsageRevision {
   configuration: AiUsageConfiguration;
   actorAccountId: string | null;
   createdAt: string | null;
-  restoredFrom: number | null;
 }
 export interface AiUsagePolicy {
   current: AiUsageRevision;
-  history?: AiUsageRevision[];
   source?: string;
   limitRule?: string;
   duplicate?: boolean;
 }
-export interface TokenUsage extends AiStatistics {
-  policyConfigured: boolean;
+export interface AiTenantUsage {
   tenantId: string;
-  daily: TokenPeriod;
-  monthly: TokenPeriod;
-}
-export type TokenResetKind = 'DAILY' | 'MONTHLY' | 'BOTH';
-export interface TokenResetResult {
-  requestId: string;
-  tenantId: string | null;
-  periodKind: TokenResetKind;
-  affectedTenants: number;
-  clearedTokens: number;
-  resetAt: string;
-  duplicate: boolean;
+  periodStart: string;
+  periodEnd: string;
+  analysesUsed: number;
+  analysesLimit: number;
+  analysesRemaining: number;
+  chatQuestionsUsed: number | null;
+  succeeded: number;
+  failed: number;
 }
 export interface AiConnectionResult {
   success: boolean;
@@ -129,54 +87,13 @@ export interface AiConnectionResult {
   modelKindSupported?: boolean | null;
   checkedAt: string;
 }
-export interface AiTenantModelPolicy {
-  tenantId: string;
-  aiModels: { providerCode: string; modelCode: string }[] | null;
-  sourcePlanVersionId: string | null;
-  effectiveUntil: string | null;
-  effectiveLimits?: {
-    policyVersion: number;
-    packageMaxOutputTokens: number | null;
-    models: {
-      providerCode: string;
-      modelCode: string;
-      modelMaxOutputTokens: number | null;
-      chat: number;
-      summary: number;
-      matching: number;
-      engagement: number;
-      inputEstimation?: string;
-    }[];
-  };
-}
-export interface AiCacheStatus {
-  enabled: boolean;
-  available: boolean;
-  hits: number;
-  misses: number;
-  writes: number;
-  errors: number;
-  processErrors: number;
-  statisticsScope: 'all' | 'tenant';
-}
 export const aiApi = {
-  cacheStatus: (signal: AbortSignal, tenant?: string) =>
-    apiRequest<AiCacheStatus>(
-      `${AI_ADMIN}/cache${tenant ? `?tenantId=${encodeURIComponent(tenant)}` : ''}`,
-      { authenticated: true, signal },
-    ),
-  resetCache: (tenant: string | undefined, requestId: string) =>
-    apiRequest<{ cleared: boolean; tenantId: string | null; requestId: string }>(
-      `${AI_ADMIN}/cache/reset${tenant ? `?tenantId=${encodeURIComponent(tenant)}` : ''}`,
-      { authenticated: true, replayOnUnauthorized: false, method: 'POST', body: { requestId } },
-    ),
   usagePolicy: (signal: AbortSignal) =>
     apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, { authenticated: true, signal }),
   updateUsagePolicy: (body: {
     requestId: string;
     expectedVersion: number;
-    configuration: AiUsageConfiguration | null;
-    restoreVersion: number | null;
+    configuration: AiUsageConfiguration;
   }) =>
     apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, {
       authenticated: true,
@@ -184,16 +101,6 @@ export const aiApi = {
       method: 'PUT',
       body,
     }),
-  resetTokens: (tenant: string | undefined, periodKind: TokenResetKind, requestId: string) =>
-    apiRequest<TokenResetResult>(
-      `${AI_ADMIN}${tenant ? `/tenants/${encodeURIComponent(tenant)}` : ''}/token-usage/reset`,
-      {
-        authenticated: true,
-        replayOnUnauthorized: false,
-        method: 'POST',
-        body: { periodKind, requestId },
-      },
-    ),
   availableModels: (provider: string, signal: AbortSignal) =>
     apiRequest<{ success: boolean; code: string; models: string[] | null }>(
       `${AI_ADMIN}/providers/${encodeURIComponent(provider)}/available-models`,
@@ -201,11 +108,6 @@ export const aiApi = {
     ),
   statistics: (signal: AbortSignal) =>
     apiRequest<AiStatistics>(`${AI_ADMIN}/statistics`, { authenticated: true, signal }),
-  modelPolicy: (tenant: string, signal: AbortSignal) =>
-    apiRequest<AiTenantModelPolicy>(
-      `${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/model-policy`,
-      { authenticated: true, signal },
-    ),
   testConnection: (
     kind: 'providers' | 'models',
     code: string,
@@ -219,37 +121,33 @@ export const aiApi = {
       body: providerCode ? { providerCode } : {},
       signal,
     }),
-  adapters: (signal: AbortSignal) =>
-    apiRequest<AiAdapter[]>(`${AI_ADMIN}/adapters`, { authenticated: true, signal }),
-  syncEntitlements: (tenant?: string) =>
-    apiRequest<{ sent: number; failed?: number }>(
-      `${AI_ADMIN}/entitlements/sync${tenant ? `?tenantId=${encodeURIComponent(tenant)}` : ''}`,
-      { authenticated: true, replayOnUnauthorized: false, method: 'POST' },
-    ),
   providers: (signal: AbortSignal) =>
     apiRequest<AiProvider[]>(`${AI_ADMIN}/providers`, { authenticated: true, signal }),
   models: (signal: AbortSignal) =>
     apiRequest<AiModel[]>(`${AI_ADMIN}/models`, { authenticated: true, signal }),
   usage: (tenant: string, signal: AbortSignal) =>
-    apiRequest<TokenUsage>(`${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/token-usage`, {
+    apiRequest<AiTenantUsage>(`${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/usage`, {
       authenticated: true,
       signal,
     }),
 };
 export function aiError(error: AppError) {
   const messages: Record<string, string> = {
+    AI_USAGE_LIMIT_NOT_CONFIGURED:
+      'Gói dịch vụ chưa có đủ hạn mức AI. Hãy cập nhật gói và đồng bộ quyền AI.',
+    AI_USAGE_POLICY_NOT_CONFIGURED:
+      'Chưa có chính sách AI hợp lệ trong hệ thống. Cần thiết lập chính sách trước khi sử dụng.',
+    AI_USAGE_POLICY_OUTPUT_EXCEEDS_MODEL: 'Giới hạn đầu ra vượt khả năng của mô hình đang bật.',
+    AI_USAGE_POLICY_INPUT_EXCEEDS_MODEL:
+      'Độ dài câu hỏi và đầu ra vượt cửa sổ ngữ cảnh của mô hình.',
     AI_USAGE_POLICY_CONFLICT:
       'Chính sách vừa thay đổi hoặc mã thao tác bị trùng. Tải lại trước khi lưu tiếp.',
-    AI_USAGE_POLICY_NOT_FOUND: 'Phiên bản muốn khôi phục không còn tồn tại. Vui lòng tải lại.',
-    AI_TOKEN_RESET_CONFLICT:
-      'Mã thao tác đã được dùng cho một lần đặt lại khác. Đóng hộp thoại rồi mở lại để tạo thao tác mới.',
     AI_ADMIN_NOT_CONFIGURED: 'Kết nối quản trị AI chưa được cấu hình tại Backend.',
     AI_ADMIN_UNAVAILABLE: 'Không thể kết nối dịch vụ AI. Vui lòng thử lại.',
     AI_ADMIN_DEFAULTS_INVALID: 'Chọn nhà cung cấp và mô hình hội thoại đang bật.',
     AI_ADMIN_HISTORICAL_IDENTITY_CONFLICT:
-      'Cấu hình đã có lịch sử sử dụng. Hãy tạo nhà cung cấp hoặc mô hình mới nếu cần đổi loại kết nối hay mô hình thực thi.',
-    AI_ADMIN_PROVIDER_CONFIGURATION_INVALID:
-      'Địa chỉ API chưa hợp lệ. Dịch vụ bên ngoài phải dùng HTTPS.',
+      'Cấu hình đã có lịch sử sử dụng. Hãy tạo mô hình mới nếu cần đổi mô hình thực thi.',
+    AI_ADMIN_PROVIDER_CONFIGURATION_INVALID: 'Địa chỉ API chưa hợp lệ.',
     AI_ADMIN_PROVIDER_HAS_MODELS:
       'Nhà cung cấp còn mô hình. Hãy xóa các mô hình chưa sử dụng trước.',
     AI_ADMIN_RESOURCE_IN_USE:
@@ -259,16 +157,12 @@ export function aiError(error: AppError) {
     AI_ADMIN_MODEL_KIND_ALREADY_CONFIGURED:
       'Mô hình này đã có cấu hình cho chức năng đã chọn. Hãy sửa cấu hình đó hoặc chọn chức năng khác.',
     AI_ADMIN_MODEL_KIND_UNSUPPORTED:
-      'Mô hình hoặc giao thức không hỗ trợ chức năng đã chọn. Hãy chọn đúng Chat hoặc Embedding.',
+      'Mô hình không hỗ trợ chức năng đã chọn. Hãy chọn đúng Chat hoặc Embedding.',
     AI_ADMIN_CONFIGURATION_CONFLICT:
       'Cấu hình bị trùng hoặc vừa thay đổi. Hãy tải lại danh sách và kiểm tra chức năng của mô hình.',
     AI_ADMIN_MODEL_NOT_FOUND: 'Mô hình không còn tồn tại. Hãy tải lại danh sách.',
     AI_ADMIN_PROVIDER_NOT_FOUND: 'Nhà cung cấp không còn tồn tại. Hãy tải lại danh sách.',
-    AI_ADMIN_API_KEY_REQUIRED:
-      'Giao thức này cần API key. Nhập API key hoặc tắt nhà cung cấp trước khi lưu.',
-    AI_CREDENTIAL_ENCRYPTION_UNAVAILABLE:
-      'Dịch vụ AI chưa được cấu hình khóa mã hóa nên chưa thể lưu API key. Liên hệ người vận hành hệ thống.',
-    AI_INVALID_REQUEST: 'Thông tin chưa hợp lệ hoặc giao thức không được hỗ trợ.',
+    AI_INVALID_REQUEST: 'Thông tin chưa hợp lệ.',
   };
   return (error.code ? messages[error.code] : undefined) ?? getErrorMessage(error);
 }
@@ -284,55 +178,17 @@ const outputField: FormField = {
   kind: 'number',
   min: 1,
   maxValue: 2147483647,
-  hint: 'Để trống: không đặt giới hạn tại cấu hình này; vẫn áp dụng giới hạn model và ngân sách.',
+  hint: 'Để trống: không đặt giới hạn tại cấu hình này; vẫn áp dụng chính sách đầu ra và khả năng mô hình.',
 };
-export function adapterLabel(code: string, adapters: AiAdapter[]) {
-  return (
-    adapters.find((adapter) => adapter.code === code)?.displayName ??
-    (code === 'OPENAI_COMPATIBLE' ? 'Tương thích OpenAI' : code)
-  );
-}
-/** A stored key is kept unless a new one is typed or removal is chosen. */
-export function apiKeyMissing(
-  values: Record<string, string | number | null>,
-  adapter: AiAdapter | undefined,
-  hasStoredKey: boolean,
-) {
-  if (!adapter?.requiresApiKey || values.isEnabled !== 'true' || values.apiKey) return false;
-  return !hasStoredKey || values.clearApiKey === 'true';
-}
-export function providerFields(
-  kind: AiProvider['providerKind'],
-  adapters: AiAdapter[],
-  adapter: AiAdapter | undefined,
-  hasStoredKey: boolean,
-): FormField[] {
+export function providerFields(): FormField[] {
   return [
     { key: 'displayName', label: 'Tên nhà cung cấp', required: true, max: 128 },
     {
-      key: 'adapterType',
-      label: 'Giao thức API',
-      required: true,
-      options: Object.fromEntries(adapters.map((item) => [item.code, item.displayName])),
-      hint: 'Cách hệ thống gọi nhà cung cấp. Danh sách lấy từ dịch vụ AI.',
-    },
-    {
-      key: 'providerKind',
-      label: 'Loại kết nối',
-      required: true,
-      options: { LOCAL: 'Nội bộ (Local)', REMOTE: 'Dịch vụ bên ngoài (Remote)' },
-    },
-    {
       key: 'baseUrl',
       label: 'Địa chỉ API',
-      // Protocols with a well-known endpoint (e.g. Anthropic) fall back to it when left blank.
-      required: !adapter?.defaultBaseUrl,
+      required: true,
       max: 512,
-      hint: adapter?.defaultBaseUrl
-        ? `Để trống để dùng địa chỉ mặc định: ${adapter.defaultBaseUrl}`
-        : kind === 'LOCAL'
-          ? 'Địa chỉ máy chủ AI nội bộ, ví dụ Ollama: http://localhost:11434/v1.'
-          : 'Địa chỉ API của nhà cung cấp, bắt buộc dùng HTTPS.',
+      hint: 'Địa chỉ máy chủ AI tự host, ví dụ Ollama: http://localhost:11434/v1.',
       validate: (value) => {
         try {
           const url = new URL(value);
@@ -345,72 +201,23 @@ export function providerFields(
             /\s/.test(value)
           )
             return 'Địa chỉ API chưa hợp lệ.';
-          return kind === 'REMOTE' && url.protocol !== 'https:'
-            ? 'Dịch vụ bên ngoài phải dùng địa chỉ HTTPS.'
-            : undefined;
+          return undefined;
         } catch {
           return 'Địa chỉ API chưa hợp lệ.';
         }
       },
     },
-    ...(kind === 'REMOTE' || adapter?.requiresApiKey
-      ? [
-          {
-            key: 'apiKey',
-            label: 'API key',
-            kind: 'password',
-            passwordToggle: true,
-            max: 4096,
-            hint: hasStoredKey
-              ? 'Đã lưu API key. Để trống để giữ nguyên, hoặc nhập khóa mới để thay thế.'
-              : adapter?.requiresApiKey
-                ? 'Bắt buộc với giao thức này. Khóa được mã hóa khi lưu và không hiển thị lại.'
-                : 'Để trống nếu dịch vụ không yêu cầu khóa. Khóa được mã hóa khi lưu và không hiển thị lại.',
-            validate: (value: string) =>
-              value.trim() &&
-              ![...value].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
-                ? undefined
-                : 'API key không hợp lệ.',
-          } satisfies FormField,
-        ]
-      : []),
-    ...((kind === 'REMOTE' || adapter?.requiresApiKey) && hasStoredKey
-      ? [
-          {
-            key: 'clearApiKey',
-            label: 'API key đã lưu',
-            required: true,
-            options: { false: 'Giữ hoặc thay bằng khóa mới', true: 'Xóa API key đã lưu' },
-          },
-        ]
-      : []),
     enabledField,
   ];
 }
-/** Request body for PUT providers/{code}; the key is sent only when typed. */
-export function providerBody(
-  values: Record<string, string | number | null>,
-  adapter: AiAdapter | undefined,
-) {
-  const { apiKey, clearApiKey, baseUrl, ...rest } = values;
-  return {
-    ...bodyWithEnabled(rest),
-    baseUrl: baseUrl ?? adapter?.defaultBaseUrl ?? null,
-    apiKey:
-      (values.providerKind === 'REMOTE' || adapter?.requiresApiKey) &&
-      typeof apiKey === 'string' &&
-      apiKey
-        ? apiKey
-        : null,
-    clearApiKey:
-      (values.providerKind === 'REMOTE' || !!adapter?.requiresApiKey) && clearApiKey === 'true',
-  };
+/** Request body for PUT providers/{code}. */
+export function providerBody(values: Record<string, string | number | null>) {
+  return bodyWithEnabled(values);
 }
 export function modelFields(
   providers: AiProvider[],
   editing: boolean,
   available: string[] = [],
-  supportsEmbedding = true,
 ): FormField[] {
   return [
     ...(editing
@@ -441,9 +248,7 @@ export function modelFields(
       label: 'Chức năng mô hình',
       required: true,
       hint: 'Chọn chức năng mô hình thực sự hỗ trợ. Cùng một tên mô hình có thể có một cấu hình Chat và một cấu hình Embedding.',
-      options: supportsEmbedding
-        ? { CHAT: 'Hội thoại (Chat)', EMBEDDING: 'Mã hóa ngữ nghĩa (Embedding)' }
-        : { CHAT: 'Hội thoại (Chat)' },
+      options: { CHAT: 'Hội thoại (Chat)', EMBEDDING: 'Mã hóa ngữ nghĩa (Embedding)' },
     },
     {
       key: 'contextWindow',

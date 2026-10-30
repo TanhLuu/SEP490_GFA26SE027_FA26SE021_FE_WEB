@@ -59,7 +59,7 @@ export interface EmptyBlockProps {
 /** Explains what is empty, why, and the next action. */
 export function EmptyBlock({ icon = 'compass', title, description, action }: EmptyBlockProps) {
   return (
-    <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
+    <div className="empty-state flex flex-col items-center gap-2 px-5 py-10 text-center">
       <span className="inline-flex h-11 w-11 items-center justify-center rounded-pill bg-primary-subtle text-primary">
         <Icon name={icon} className="h-5 w-5" />
       </span>

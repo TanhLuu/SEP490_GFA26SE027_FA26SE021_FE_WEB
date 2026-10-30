@@ -1,5 +1,5 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { useCallback, useState, useMemo } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -18,12 +18,10 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { platformApi } from '../api/platformApi';
-import { ActionFeedbackAlert } from '../components/ActionFeedbackAlert';
 import { SupportConversation } from '../components/SupportConversation';
 import type { SupportRequestListItem } from '../model/contracts';
 import { supportStatus } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
-import { useResourceAction } from '../model/useResourceAction';
 import { platformPaths } from '../platformPaths';
 
 const PAGE_SIZE = 20;
@@ -33,11 +31,21 @@ export function SupportQueuePage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [channelFilter, setChannelFilter] = useState('');
 
   const loader = useCallback(
     (signal: AbortSignal) =>
-      platformApi.adminSupportRequests({ page, pageSize: PAGE_SIZE }, signal),
-    [page],
+      platformApi.adminSupportRequests(
+        {
+          page,
+          pageSize: PAGE_SIZE,
+          search: search || undefined,
+          status: statusFilter || undefined,
+          channel: channelFilter || undefined,
+        },
+        signal,
+      ),
+    [page, search, statusFilter, channelFilter],
   );
   const requests = useAsyncResource(loader);
 
@@ -45,18 +53,9 @@ export function SupportQueuePage() {
   const totalCount = requests.data?.totalCount ?? 0;
   const openCount = allItems.filter((i) => i.status === 'OPEN').length;
   const inProgressCount = allItems.filter((i) => i.status === 'IN_PROGRESS').length;
-  const resolvedCount = allItems.filter(
-    (i) => i.status === 'RESOLVED' || i.status === 'CLOSED',
-  ).length;
+  const resolvedCount = allItems.filter((i) => i.status === 'RESOLVED').length;
 
-  const filteredItems = useMemo(() => {
-    return allItems.filter((item) => {
-      if (statusFilter && item.status !== statusFilter) return false;
-      if (!search.trim()) return true;
-      const q = search.trim().toLowerCase();
-      return item.subject.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
-    });
-  }, [allItems, search, statusFilter]);
+  const filteredItems = allItems;
 
   return (
     <ManagementWorkspace
@@ -66,7 +65,7 @@ export function SupportQueuePage() {
         <>
           <PageHeader
             title="Yêu cầu hỗ trợ"
-            description="Tổng hợp và xử lý các yêu cầu hỗ trợ vận hành, kỹ thuật từ Hiệp hội và Doanh nghiệp trên toàn nền tảng."
+            description="Xử lý các yêu cầu thuộc trách nhiệm BizConnect từ hiệp hội và doanh nghiệp."
           />
         </>
       }
@@ -78,16 +77,16 @@ export function SupportQueuePage() {
                 Tổng yêu cầu
               </p>
               <p className="mt-2 text-2xl font-bold text-fg">{!requests.data ? '—' : totalCount}</p>
-              <span className="text-xs text-fg-muted">Đã ghi nhận trên hệ thống</span>
+              <span className="text-xs text-fg-muted">Khớp bộ lọc hiện tại</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">
-                Chờ tiếp nhận
+                Chờ xử lý
               </p>
               <p className="mt-2 text-2xl font-bold text-amber-600">
                 {!requests.data ? '—' : openCount}
               </p>
-              <span className="text-xs text-fg-muted">Trạng thái OPEN mới gửi</span>
+              <span className="text-xs text-fg-muted">Trong trang hiện tại</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
@@ -96,7 +95,7 @@ export function SupportQueuePage() {
               <p className="mt-2 text-2xl font-bold text-blue-600">
                 {!requests.data ? '—' : inProgressCount}
               </p>
-              <span className="text-xs text-fg-muted">Đang trao đổi hỗ trợ</span>
+              <span className="text-xs text-fg-muted">Trong trang hiện tại</span>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
               <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
@@ -122,8 +121,11 @@ export function SupportQueuePage() {
                   type="text"
                   className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Tìm theo tiêu đề yêu cầu hoặc phân loại..."
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Tìm theo tiêu đề yêu cầu..."
                 />
               </div>
 
@@ -131,21 +133,38 @@ export function SupportQueuePage() {
                 <select
                   className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setPage(1);
+                  }}
                 >
                   <option value="">Tất cả trạng thái</option>
-                  <option value="OPEN">Chờ tiếp nhận (OPEN)</option>
-                  <option value="IN_PROGRESS">Đang xử lý (IN_PROGRESS)</option>
-                  <option value="RESOLVED">Đã giải quyết (RESOLVED)</option>
-                  <option value="CLOSED">Đã đóng (CLOSED)</option>
+                  <option value="OPEN">Chờ xử lý</option>
+                  <option value="IN_PROGRESS">Đang xử lý</option>
+                  <option value="RESOLVED">Đã giải quyết</option>
                 </select>
 
-                {(search || statusFilter) && (
+                <select
+                  aria-label="Lọc luồng hỗ trợ"
+                  value={channelFilter}
+                  onChange={(event) => {
+                    setChannelFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2"
+                >
+                  <option value="">Tất cả luồng gửi BizConnect</option>
+                  <option value="AA_TO_SA">Hiệp hội → BizConnect</option>
+                  <option value="BUSINESS_TO_SA">Doanh nghiệp → BizConnect</option>
+                </select>
+                {(search || statusFilter || channelFilter) && (
                   <Button
                     variant="ghost"
                     onClick={() => {
                       setSearch('');
                       setStatusFilter('');
+                      setChannelFilter('');
+                      setPage(1);
                     }}
                   >
                     Đặt lại
@@ -200,9 +219,6 @@ export function SupportQueuePage() {
                       >
                         {row.subject}
                       </Link>
-                      <span className="inline-block mt-1 text-xs px-2 py-0.5 rounded bg-subtle text-fg-secondary font-medium">
-                        {row.category}
-                      </span>
                     </div>
                   ),
                 },
@@ -290,13 +306,13 @@ export function SupportDetailPage() {
     [id],
   );
   const request = useAsyncResource(loader);
-  const action = useResourceAction(request.reload);
   const data = request.data;
   if (request.status === 'error' && !data)
     return <ErrorBlock error={request.error} onRetry={request.reload} />;
   if (!data) return <LoadingBlock />;
   return (
     <ManagementWorkspace
+      className="sa-support-detail"
       category="Xử lý yêu cầu"
       icon="help"
       contextFirstOnMobile
@@ -320,32 +336,8 @@ export function SupportDetailPage() {
           <PageHeader
             title={data.subject}
             meta={<StatusBadge {...supportStatus(data.status)} />}
-            description={`Phân loại: ${data.category} · Gửi lúc: ${formatDateTime(data.createdAt)}`}
-            actions={
-              data.status === 'OPEN' ? (
-                <Button
-                  loading={action.pending}
-                  onClick={() =>
-                    void action.execute(
-                      (signal) => platformApi.supportTransition(id, 'start', signal),
-                      {
-                        success: 'Đã tiếp nhận yêu cầu.',
-                        onSuccess: (value) => request.setData(() => value),
-                        reloadOnSuccess: false,
-                      },
-                    )
-                  }
-                >
-                  Tiếp nhận
-                </Button>
-              ) : null
-            }
+            description={`Gửi lúc: ${formatDateTime(data.createdAt)}`}
           />
-        </>
-      }
-      feedback={
-        <>
-          <ActionFeedbackAlert feedback={action.feedback} />
         </>
       }
       aside={
@@ -353,7 +345,6 @@ export function SupportDetailPage() {
           <Panel title="Nội dung yêu cầu">
             <DetailList
               items={[
-                { label: 'Phân loại', value: data.category },
                 {
                   label: data.tenantId ? 'Hiệp hội' : 'Doanh nghiệp',
                   value: <Requester tenantId={data.tenantId} companyId={data.requesterCompanyId} />,

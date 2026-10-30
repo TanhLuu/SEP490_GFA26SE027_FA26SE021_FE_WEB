@@ -28,8 +28,11 @@ export interface EventQuotaUsage {
 export const eventApi = {
   quotaUsage: (tenantId: string, signal?: AbortSignal) =>
     read<EventQuotaUsage>(tenantId, '/events/quota-usage', signal),
-  list: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<EventSummary>>(tenantId, '/events', signal, query),
+  list: (
+    tenantId: string,
+    query: PageQuery & { status?: EventSummary['status'] },
+    signal?: AbortSignal,
+  ) => read<CommunityPage<EventSummary>>(tenantId, '/events', signal, query),
   get: (tenantId: string, eventId: string, signal?: AbortSignal) =>
     read<EventDto>(tenantId, `/events/${id(eventId)}`, signal),
   create: (tenantId: string, body: EventConfiguration, signal?: AbortSignal) =>
@@ -104,13 +107,6 @@ export const checkInApi = {
     read<CommunityPage<RegistrationCheckInDto>>(
       tenantId,
       `/events/${id(eventId)}/attendance/registrations`,
-      signal,
-      query,
-    ),
-  attendance: (tenantId: string, eventId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<AttendanceDto>>(
-      tenantId,
-      `/events/${id(eventId)}/attendance`,
       signal,
       query,
     ),

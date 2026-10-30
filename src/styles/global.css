@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './tokens.css';
 @import './super-admin.css';
+@import './super-admin-system.css';
 
 /*
  * Tailwind exposes only BizConnect semantic tokens. The default palette is reset so business
@@ -12,8 +13,7 @@
 
   --font-sans:
     'Inter Variable', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif:
-    'Playfair Display', Georgia, Cambria, 'Times New Roman', serif;
+  --font-serif: 'Playfair Display', Georgia, Cambria, 'Times New Roman', serif;
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -175,23 +175,22 @@
 }
 
 /* Hide all scrollbars in dialogs, popups, and popovers while preserving smooth scrollability */
-[role="dialog"],
-[role="dialog"] *,
+[role='dialog'],
+[role='dialog'] *,
 .no-scrollbar,
 .no-scrollbar * {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
 
-[role="dialog"]::-webkit-scrollbar,
-[role="dialog"] *::-webkit-scrollbar,
+[role='dialog']::-webkit-scrollbar,
+[role='dialog'] *::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar,
 .no-scrollbar *::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
 }
-
 
 /*
  * Association Admin workspace (desktop): a calmer page, rounder surfaces and softer depth for every

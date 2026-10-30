@@ -1,3 +1,4 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -5,20 +6,32 @@ import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
 import { Alert, Button, FormDialog, Icon, StatusBadge } from '@/shared/ui';
 import { RecordFacts, RecordPanel, ResourceFeedback, ConfirmAction } from '@/shared/ui/RecordView';
-import { BusinessRegistrationForm } from '../components/BusinessRegistrationForm';
 import { IndustryAssignmentForm } from '../components/IndustryAssignmentForm';
 import { CompanyDossier } from '../components/CompanyDossier';
 import { CompanySectionHeading } from '../components/CompanySectionHeading';
 import { PublicProfileSettings } from '../components/PublicProfileSettings';
+import {
+  FreeProfileForm,
+  OwnerVerificationSection,
+  VerificationBanner,
+} from '../components/VerificationOwner';
+import { useVerificationCases } from '../model/useVerificationCases';
+import { list } from '../model/verification';
 import { COMPANY_API } from '../model/companyContracts';
 import { companyFailureMessage } from '../model/companyProfileValidation';
 import { registrationDate } from '../model/registrationPresentation';
 import '@/styles/business-company.css';
+import {
+  CompanyCatalog,
+  CompanyBusinessPosts,
+} from '@/features/networking/components/CompanyCatalog';
 
 const SECTIONS = [
   ['information', 'Thông tin doanh nghiệp'],
+  ['catalog', 'Sản phẩm & dịch vụ'],
   ['documents', 'Hồ sơ & giấy tờ'],
   ['history', 'Lịch sử hồ sơ'],
+  ['verification', 'Xác minh & thay đổi'],
   ['public', 'Thông tin công khai'],
 ] as const;
 
@@ -32,6 +45,7 @@ export function CompanyPage() {
       : null;
   const base = `${COMPANY_API}/companies/${companyId}`;
   const resource = useResource<Row>(companyId ? base : null);
+  const verification = useVerificationCases(companyId);
   const [editing, setEditing] = useState(false);
   const [addingIndustry, setAddingIndustry] = useState(false);
   const [previewing, setPreviewing] = useState(false);
@@ -43,7 +57,11 @@ export function CompanyPage() {
   return (
     <div className="biz-company-page mx-auto w-full max-w-6xl space-y-6">
       <ResourceFeedback {...resource} message={companyFailureMessage(resource.error?.code)} />
-      {!companyId ? <Alert>Quyền chủ doanh nghiệp chưa được xác nhận.</Alert> : null}
+      {!companyId ? (
+        <Alert>Quyền chủ doanh nghiệp chưa được xác nhận.</Alert>
+      ) : (
+        <ReportSupportProblem area="business" />
+      )}
       {company ? (
         <>
           <header className="biz-company-hero relative overflow-hidden rounded-3xl p-6 text-fg-on-action shadow-card md:p-8">
@@ -103,7 +121,7 @@ export function CompanyPage() {
                   }}
                 >
                   <Icon name="document" className="h-4 w-4" />
-                  Sửa thông tin
+                  Sửa giới thiệu
                 </Button>
                 {section !== 'public' ? (
                   <Button
@@ -118,6 +136,7 @@ export function CompanyPage() {
               </div>
             </div>
           </header>
+          <VerificationBanner cases={list(verification.data)} />
           <nav
             aria-label="Nội dung doanh nghiệp"
             className="biz-company-tabs flex gap-1 self-start overflow-x-auto rounded-2xl p-1.5"
@@ -155,9 +174,9 @@ export function CompanyPage() {
                     value={{
                       ...company,
                       foundedDate: company.foundedDate
-                        ? new Date(`${text(company, 'foundedDate')}T00:00:00`).toLocaleDateString(
-                            'vi-VN',
-                          )
+                        ? new Date(
+                            `${text(company, 'foundedDate')}T00:00:00+07:00`,
+                          ).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
                         : 'Không có',
                       email: company.email || 'Không có',
                       phone: company.phone || 'Không có',
@@ -231,18 +250,34 @@ export function CompanyPage() {
                     Thông tin đã được duyệt
                   </span>
                   <p>
-                    Tên pháp lý và mã số thuế được giữ theo hồ sơ đã duyệt. Nếu cần điều chỉnh, hãy
-                    gửi yêu cầu hỗ trợ.
+                    Tên pháp lý, mã số thuế, tên hiển thị, thông tin liên hệ và ngày thành lập được
+                    quản trị nền tảng xác minh. Muốn điều chỉnh, hãy gửi yêu cầu thay đổi để được
+                    duyệt.
                   </p>
                   <Link
                     className="mt-3 inline-block font-semibold text-primary underline"
-                    to="/business/support"
+                    to="?section=verification"
                   >
-                    Gửi yêu cầu hỗ trợ
+                    Yêu cầu thay đổi thông tin
                   </Link>
                 </div>
               </aside>
             </div>
+          ) : section === 'catalog' ? (
+            companyId ? (
+              <div className="space-y-6">
+                <CompanyCatalog key={companyId} companyId={companyId} owner />
+                <CompanyBusinessPosts key={`posts-${companyId}`} companyId={companyId} owner />
+              </div>
+            ) : null
+          ) : section === 'verification' ? (
+            companyId ? (
+              <OwnerVerificationSection
+                companyId={companyId}
+                company={company}
+                resource={verification}
+              />
+            ) : null
           ) : section === 'public' ? (
             <RecordPanel
               title={
@@ -272,20 +307,15 @@ export function CompanyPage() {
           )}
           <FormDialog
             open={editing}
-            title="Sửa thông tin doanh nghiệp"
+            title="Sửa giới thiệu doanh nghiệp"
             busy={resource.busy}
             onClose={() => setEditing(false)}
           >
-            <BusinessRegistrationForm
-              profileOnly
-              initial={company}
-              busy={!writable}
+            <FreeProfileForm
+              company={company}
+              busy={!writable || resource.busy}
               onSave={async (fields) => {
-                const result = await resource.mutate(
-                  base,
-                  { ...fields, version: version(company) },
-                  'PUT',
-                );
+                const result = await resource.mutate(base, fields, 'PUT');
                 if (result.status === 'success') setEditing(false);
               }}
             />
@@ -450,7 +480,9 @@ function PublicCompanyContent({
             }}
             renderValue={(key) =>
               key === 'foundedDate' ? (
-                new Date(`${text(company, key)}T00:00:00`).toLocaleDateString('vi-VN')
+                new Date(`${text(company, key)}T00:00:00+07:00`).toLocaleDateString('vi-VN', {
+                  timeZone: 'Asia/Ho_Chi_Minh',
+                })
               ) : key === 'email' ? (
                 <a
                   className="text-primary underline"

@@ -1,5 +1,4 @@
 export {
-  createIamAccessContextResolver,
   type AccessContextResolver,
   type ScopeCandidate,
   type ScopeCandidateSource,

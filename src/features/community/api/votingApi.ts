@@ -18,8 +18,11 @@ import { communityRead as read, communityWrite as write, segment as id } from '.
  * service resolves the representing Membership from the authenticated Company.
  */
 export const votingApi = {
-  list: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<VotingSummary>>(tenantId, '/voting-sessions', signal, query),
+  list: (
+    tenantId: string,
+    query: PageQuery & { status?: VotingSummary['status'] },
+    signal?: AbortSignal,
+  ) => read<CommunityPage<VotingSummary>>(tenantId, '/voting-sessions', signal, query),
   get: (tenantId: string, sessionId: string, signal?: AbortSignal) =>
     read<VotingDto>(tenantId, `/voting-sessions/${id(sessionId)}`, signal),
   create: (tenantId: string, body: VotingWriteRequest, signal?: AbortSignal) =>

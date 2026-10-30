@@ -11,13 +11,14 @@ const SECTIONS: readonly [string, readonly string[]][] = [
   ['/association/community/events', ['COMMUNITY_EVENT_READ']],
   ['/association/insights/engagement', ['INSIGHTS_REPORT_READ']],
   ['/association/insights/audit', ['INSIGHTS_AUDIT_READ']],
-  [
-    '/association/insights',
-    ['INSIGHTS_REPORT_READ', 'INSIGHTS_FINANCIAL_READ', 'INSIGHTS_AUDIT_READ'],
-  ],
+  ['/association/insights/reports', ['INSIGHTS_REPORT_READ', 'INSIGHTS_FINANCIAL_READ']],
 ];
 export function staffCanOpen(path: string, permissions: readonly string[]): boolean {
   if (path === '/association' || path === '/association/') return true;
+  if (path === '/association/billing')
+    return ['TENANT_SUBSCRIPTION_READ', 'TENANT_QUOTA_READ', 'TENANT_USAGE_READ'].some(
+      (permission) => permissions.includes(permission),
+    );
   const section = SECTIONS.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`));
   return !!section && section[1].some((permission) => permissions.includes(permission));
 }

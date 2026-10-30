@@ -2,7 +2,6 @@ import type { PersonalBusinessCardView } from '../model/contracts';
 import { apiDownload, apiRequest, b2bPath } from '@/core/api';
 import type {
   B2BPage,
-  BusinessCardQrView,
   BusinessIntroductionInput,
   BusinessNeedInput,
   BusinessNeedView,
@@ -24,9 +23,7 @@ import type {
   NeedRecommendationsSummary,
   RecommendationsView,
   StoredRecommendationsView,
-  SavedPostView,
   RecommendedPostView,
-  UnreadCountView,
 } from '../model/contracts';
 
 type Query = Record<string, string | number | null | undefined>;
@@ -214,20 +211,6 @@ export const b2bOwnerApi = {
       signal,
     ),
 
-  saved: (companyId: string, query: PageQuery & { tenantId: string }, signal?: AbortSignal) =>
-    get<B2BPage<SavedPostView>>(`${company(companyId)}/saved-posts`, signal, {
-      ...query,
-    }),
-  save: (companyId: string, businessNeedId: string, signal?: AbortSignal) =>
-    post<SavedPostView>(`${company(companyId)}/saved-posts`, { businessNeedId }, signal),
-  unsave: (companyId: string, savedId: string, signal?: AbortSignal) =>
-    apiRequest<unknown>(b2bPath(`${company(companyId)}/saved-posts/${e(savedId)}`), {
-      method: 'DELETE',
-      authenticated: true,
-      signal,
-      replayOnUnauthorized: false,
-    }),
-
   // Introductions
   introductions: (
     companyId: string,
@@ -285,6 +268,17 @@ export const b2bOwnerApi = {
     ),
 
   // Private conversation (participants only)
+  clearConversationHistory: (
+    companyId: string,
+    conversationId: string,
+    clientRequestId: string,
+    signal?: AbortSignal,
+  ) =>
+    post<{ conversationId: string; clearedAt: string }>(
+      `${company(companyId)}/conversations/${e(conversationId)}/clear-history`,
+      { clientRequestId },
+      signal,
+    ),
   conversation: (companyId: string, connectionId: string, signal?: AbortSignal) =>
     get<ConversationView>(
       `${company(companyId)}/connections/${e(connectionId)}/conversation`,
@@ -346,8 +340,6 @@ export const b2bOwnerApi = {
       undefined,
       signal,
     ),
-  unreadCount: (companyId: string, signal?: AbortSignal) =>
-    get<UnreadCountView>(`${company(companyId)}/messages/unread-count`, signal),
 
   // Meetings
   meetings: (companyId: string, query: PageQuery & { status?: string }, signal?: AbortSignal) =>
@@ -406,26 +398,7 @@ export const b2bOwnerApi = {
 
   // Business cards
   personalCard: (companyId: string, signal?: AbortSignal) =>
-    post<PersonalBusinessCardView>(
-      `${company(companyId)}/business-cards/personal`,
-      undefined,
-      signal,
-    ),
-  rotatePersonalCard: (companyId: string, signal?: AbortSignal) =>
-    post<PersonalBusinessCardView>(
-      `${company(companyId)}/business-cards/personal/rotate`,
-      undefined,
-      signal,
-    ),
-  /** QR token goes in the body, never the URL. */
-  resolveCard: (qrToken: string, signal?: AbortSignal) =>
-    post<BusinessCardQrView>('/api/b2b/business-cards/resolve', { qrToken }, signal),
-  connectFromCard: (
-    companyId: string,
-    input: { qrToken: string; tenantId: string; reason?: string | null },
-    signal?: AbortSignal,
-  ) =>
-    post<ConnectionView>(`${company(companyId)}/business-cards/connection-requests`, input, signal),
+    get<PersonalBusinessCardView>(`${company(companyId)}/business-cards/personal`, signal),
 };
 
 /** ASSOCIATION_ADMIN / CUSTOM staff with B2B_* tenant permissions (live IAM). */

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, SelectField } from '@/shared/ui';
 import { AUDIENCE_LABELS } from '../model/labels';
-import type { TenantCatalog } from '../model/useTenantCatalog';
+import { packageLabel, referenceLabel, type TenantCatalog } from '../model/useTenantCatalog';
 
 export type AudienceKind = 'ALL_MEMBERS' | 'MEMBERSHIP_PACKAGE';
 
@@ -38,7 +38,17 @@ export function AudiencePicker({
   error,
   resolveLabel,
 }: AudiencePickerProps) {
-  const display = (item: AudienceChoice) => item.label || resolveLabel?.(item) || '—';
+  const display = (item: AudienceChoice) =>
+    item.audienceType === 'MEMBERSHIP_PACKAGE'
+      ? referenceLabel(
+          item.audienceType,
+          item.audienceId,
+          catalog,
+          item.audienceId && item.label
+            ? new Map([[item.audienceId.toLowerCase(), item.label]])
+            : undefined,
+        )
+      : item.label || resolveLabel?.(item) || '—';
   const [kind, setKind] = useState<AudienceKind>(types[0] ?? 'MEMBERSHIP_PACKAGE');
   const [pending, setPending] = useState('');
 
@@ -56,6 +66,7 @@ export function AudiencePicker({
   const packageOptions = (catalog?.packages ?? [])
     .filter(
       (membershipPackage) =>
+        membershipPackage.status === 'ACTIVE' &&
         !value.some((item) =>
           same(item, {
             audienceType: 'MEMBERSHIP_PACKAGE',
@@ -65,7 +76,7 @@ export function AudiencePicker({
     )
     .map((membershipPackage) => ({
       value: membershipPackage.packageId,
-      label: `${membershipPackage.name} (${membershipPackage.code})`,
+      label: packageLabel(membershipPackage),
     }));
 
   return (
@@ -180,7 +191,7 @@ function CatalogChoice({
       </div>
       <Button
         variant="outline"
-        disabled={disabled || !pending}
+        disabled={disabled || !options.some((item) => item.value === pending)}
         onClick={() => {
           const option = options.find((item) => item.value === pending);
           if (option) onAdd(option.value, option.label);

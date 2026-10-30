@@ -57,6 +57,8 @@ export function notificationTarget(
       return '/business/networking/introductions';
     case 'COMPANY':
       return '/business/company';
+    case 'COMPANY_VERIFICATION':
+      return '/business/company?section=verification';
     case 'MEMBERSHIP':
       return `/business/memberships/${id}`;
     case 'MEMBERSHIP_APPLICATION':

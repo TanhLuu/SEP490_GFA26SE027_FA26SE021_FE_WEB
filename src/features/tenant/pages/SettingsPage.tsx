@@ -1,5 +1,7 @@
+import { lazy, Suspense, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useAuth } from '@/core/auth';
 import { useTenantPermission } from '../model/useTenantPermission';
-import { useCallback } from 'react';
 import {
   ActionFeedbackAlert,
   entitlementSourceLabel,
@@ -19,6 +21,12 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
+import { tenantPaths } from '../tenantPaths';
+
+const KnowledgeDocumentsPanel = lazy(async () => ({
+  default: (await import('@/features/aiAssistant/components/KnowledgeDocumentsPanel'))
+    .KnowledgeDocumentsPanel,
+}));
 
 function FeaturePreferences({ tenantId }: { tenantId: string }) {
   const loader = useCallback(
@@ -136,19 +144,55 @@ function FeaturePreferences({ tenantId }: { tenantId: string }) {
   );
 }
 
-/** `/association/settings`: feature preferences within what the Platform package allows. */
+/** Association settings; document management remains exclusive to the association admin. */
 export function TenantSettingsPage() {
   const canConfigure = useTenantPermission('TENANT_FEATURE_CONFIGURE');
+  const { accessContext } = useAuth();
+  const [params] = useSearchParams();
+  const canManageDocuments =
+    accessContext.status === 'resolved' &&
+    accessContext.role === 'ASSOCIATION_ADMIN' &&
+    accessContext.scopeType === 'TENANT';
+  const documents = canManageDocuments && params.get('tab') === 'documents';
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <PageHeader
-        title="Tính năng hiệp hội"
-        description="Bật/tắt tính năng trong phạm vi gói nền tảng cho phép. Tắt tính năng không thay đổi gói."
+        title="Cấu hình hiệp hội"
+        description="Quản lý tính năng và tài liệu dùng để trợ lý AI giải đáp cho hội viên."
       />
-      {canConfigure ? (
+      {canManageDocuments ? (
+        <nav aria-label="Cấu hình hiệp hội" className="flex gap-1 border-b border-border">
+          {[
+            { to: tenantPaths.settings, label: 'Tính năng', active: !documents },
+            { to: tenantPaths.aiDocuments, label: 'Tài liệu cho AI', active: documents },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-current={item.active ? 'page' : undefined}
+              className={`border-b-2 px-4 py-3 text-body font-medium ${
+                item.active
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-fg-secondary hover:text-fg'
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      {documents ? (
+        <Suspense fallback={<LoadingBlock rows={2} />}>
+          <KnowledgeDocumentsPanel />
+        </Suspense>
+      ) : canConfigure ? (
         <WithTenant>
           {(tenantId) => (
             <Panel title="Tính năng">
+              <p className="mb-4 text-body text-fg-secondary">
+                Bật hoặc tắt tính năng trong phạm vi gói nền tảng cho phép. Thao tác này không thay
+                đổi gói.
+              </p>
               <FeaturePreferences tenantId={tenantId} />
             </Panel>
           )}

@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 import { AdminHomePage } from './pages/AdminHomePage';
 import { AiProviderDetailPage, AiProvidersPage } from '@/features/aiAdmin/pages/AiMetadataPages';
 import { AiStatisticsPage, AiTenantStatisticsPage } from '@/features/aiAdmin/pages/AiTenantPages';
+import { AiPolicyPage } from '@/features/aiAdmin/pages/AiPolicyPage';
 import { Navigate } from 'react-router';
 import { PlansPage } from './pages/PlansPage';
 import { PlanVersionsPage } from './pages/PlanVersionsPage';
@@ -11,10 +12,20 @@ import { TenantsPage } from './pages/TenantsPage';
 
 /** Children of the `/admin` area (SUPER_ADMIN); the app router supplies guard and layout. */
 export const platformAdminRoutes: RouteObject[] = [
+  {
+    path: 'system-health',
+    lazy: async () => ({ Component: (await import('./pages/SystemHealthPage')).SystemHealthPage }),
+  },
+  {
+    path: 'finance/transactions',
+    element: <Navigate to="/admin/finance/invoices" replace />,
+  },
   { index: true, element: <AdminHomePage /> },
+  { path: 'ai', element: <Navigate to="/admin/ai/providers" replace /> },
   { path: 'ai/providers', element: <AiProvidersPage /> },
   { path: 'ai/providers/:providerCode', element: <AiProviderDetailPage /> },
   { path: 'ai/models', element: <Navigate to="/admin/ai/providers" replace /> },
+  { path: 'ai/policy', element: <AiPolicyPage /> },
   { path: 'ai/statistics', element: <AiStatisticsPage /> },
   { path: 'ai/tenants', element: <Navigate to="/admin/ai/statistics" replace /> },
   { path: 'ai/statistics/:tenantId', element: <AiTenantStatisticsPage /> },

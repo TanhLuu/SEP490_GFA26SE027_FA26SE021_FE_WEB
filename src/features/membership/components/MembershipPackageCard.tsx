@@ -2,11 +2,12 @@ import { Button, StatusBadge, Icon } from '@/shared/ui';
 import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
 import { text, type Row } from '@/shared/types/records';
 import { describeDiscount, type PackagePromotionOffer } from '../model/promotionContracts';
-import type { AllowanceField } from '../model/packageAllowances';
+import type { AllowanceField } from '../model/allowanceContracts';
+import { PackageAllowancePreview } from './MembershipAllowanceUsage';
 
 export interface MembershipPackageCardProps {
   pkg: Row;
-  definitions: AllowanceField[];
+  fields: AllowanceField[];
   writable: boolean;
   editable?: boolean;
   onEdit: (pkg: Row) => void;
@@ -15,7 +16,7 @@ export interface MembershipPackageCardProps {
 
 export function MembershipPackageCard({
   pkg,
-  definitions,
+  fields,
   writable,
   editable = writable,
   onEdit,
@@ -126,30 +127,9 @@ export function MembershipPackageCard({
           ) : null}
         </div>
 
-        <div className="mt-6">
-          <h4 className="text-caption font-semibold text-fg-secondary">Quyền lợi & hạn mức</h4>
-          <ul className="mt-3 space-y-2.5">
-            {definitions.map((def) => {
-              const limit = pkg[def.fieldName];
-              return (
-                <li
-                  key={def.fieldName}
-                  className="flex items-start justify-between gap-2 text-body"
-                >
-                  <span className="text-fg">{def.name}</span>
-                  <span className="text-right text-caption font-semibold text-primary">
-                    {limit === 0
-                      ? 'Không có'
-                      : limit == null
-                        ? def.fieldName === 'aiQuestionsPerMonth'
-                          ? 'Theo gói hiệp hội'
-                          : 'Không giới hạn'
-                        : `${Number(limit).toLocaleString('vi-VN')} ${def.unit}`}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="mt-6 space-y-3">
+          <h3 className="text-caption font-semibold text-fg-secondary">Hạn mức sử dụng</h3>
+          <PackageAllowancePreview pkg={pkg} fields={fields} />
         </div>
       </div>
 

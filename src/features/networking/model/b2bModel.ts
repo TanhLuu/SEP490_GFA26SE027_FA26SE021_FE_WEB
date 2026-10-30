@@ -134,7 +134,9 @@ const CODE_MESSAGES: Record<string, string> = {
   AI_MATCHING_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
   AI_MATCHING_INDEXING_IN_PROGRESS:
     'Đang chuẩn bị dữ liệu bài đăng để ghép đối tác. Kết quả sẽ tự cập nhật khi hoàn tất.',
-  AI_TOKEN_BUDGET_EXCEEDED: 'Hiệp hội đã dùng hết hạn mức AI. Vui lòng liên hệ quản trị hiệp hội.',
+  AI_BUSY: 'Hệ thống AI đang bận, vui lòng thử lại sau.',
+  AI_RATE_LIMITED: 'Thao tác quá nhanh, vui lòng thử lại sau ít phút.',
+  AI_ANALYSIS_LIMIT_REACHED: 'Hiệp hội đã dùng hết lượt AI phân tích của tháng này.',
   AI_MATCHING_TIMEOUT: 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.',
   AI_MATCHING_INVALID_RESPONSE: 'Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại.',
   MATCHING_NEED_NOT_EFFECTIVE: 'Chỉ gợi ý cho bài đăng đang hiển thị và còn hiệu lực.',
@@ -175,8 +177,7 @@ const CODE_MESSAGES: Record<string, string> = {
   INVALID_MEETING_URL: 'Đường dẫn họp trực tuyến không hợp lệ.',
   BUSINESS_CARD_PROFILE_UNAVAILABLE:
     'Chưa tải được thông tin danh thiếp từ tài khoản. Vui lòng thử lại.',
-  BUSINESS_CARD_NOT_FOUND: 'Mã danh thiếp không hợp lệ, đã bị thu hồi hoặc đã hết hạn.',
-  INVALID_BUSINESS_CARD_EXPIRY: 'Thời hạn danh thiếp phải ở tương lai.',
+  BUSINESS_CARD_QR_NOT_FOUND: 'QR không hợp lệ hoặc doanh nghiệp hiện không khả dụng.',
 };
 
 /** B2B ProblemDetails carry a stable `code`; fall back to status-based copy. */
@@ -214,7 +215,7 @@ export function b2bErrorMessage(
 }
 
 /** Stable ProblemDetails `code` of a failed B2B call, when the Backend supplied one. */
-export const errorCode = (error: unknown) => normalizeError(error).code;
+const errorCode = (error: unknown) => normalizeError(error).code;
 
 /** Version conflicts mean another participant changed the record: the caller reloads it. */
 export const isVersionConflict = (error: unknown) =>

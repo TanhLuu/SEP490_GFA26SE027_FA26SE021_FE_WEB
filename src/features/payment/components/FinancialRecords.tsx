@@ -1,3 +1,4 @@
+import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useState } from 'react';
 import { useResource } from '@/shared/hooks/useResource';
 import { type Row } from '@/shared/types/records';
@@ -27,9 +28,14 @@ export function FinancialRecordDetails({
       {open ? (
         <>
           <ResourceFeedback {...resource} />
-          <Button variant="ghost" disabled={resource.loading} onClick={resource.reload}>
+          <ReloadButton
+            variant="ghost"
+            disabled={resource.loading}
+            onClick={resource.reload}
+            refreshing={resource.loading}
+          >
             Tải lại chi tiết
-          </Button>
+          </ReloadButton>
           {resource.data && !resource.error ? (
             <RecordFacts
               value={resource.data}

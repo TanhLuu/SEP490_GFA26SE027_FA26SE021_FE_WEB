@@ -30,6 +30,7 @@ import {
 } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
+import { CompanyCatalog, CompanyBusinessPosts } from '../../components/CompanyCatalog';
 
 const PAGE_SIZE = 20;
 const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths.home }, { label }];
@@ -218,6 +219,16 @@ export function CompanyProfilePage() {
                 ]}
               />
             </Panel>
+            <CompanyCatalog
+              key={`${tenantId}:${targetId}`}
+              companyId={targetId}
+              tenantId={tenantId}
+            />
+            <CompanyBusinessPosts
+              key={`posts:${tenantId}:${targetId}`}
+              companyId={targetId}
+              tenantId={tenantId}
+            />
             {isOwn ? null : (
               <Panel
                 title="Kết nối"
@@ -317,40 +328,6 @@ export function ConnectRequest({
         </Button>
       </div>
     </form>
-  );
-}
-
-/** Save a discoverable business post to the Company's shortlist. */
-function SaveButton({ businessNeedId }: { businessNeedId: string }) {
-  const { companyId } = useOwnerScope();
-  const [state, setState] = useState<'idle' | 'saved'>('idle');
-  const [error, setError] = useState<string | null>(null);
-  const save = useSubmitAction((signal) => b2bOwnerApi.save(companyId, businessNeedId, signal));
-  async function run() {
-    setError(null);
-    const outcome = await save.run();
-    if (outcome.status === 'success') setState('saved');
-    else if (outcome.status === 'error') setError(b2bErrorMessage(outcome.error));
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="outline"
-          loading={save.pending}
-          disabled={state === 'saved'}
-          onClick={() => void run()}
-        >
-          {state === 'saved' ? 'Đã lưu' : 'Lưu lại'}
-        </Button>
-        {state === 'saved' ? (
-          <Link className="text-primary underline" to={networkingPaths.saved}>
-            Xem danh sách đã lưu
-          </Link>
-        ) : null}
-      </div>
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-    </div>
   );
 }
 
@@ -509,9 +486,6 @@ export function NeedDetailPage() {
                 />
               </Panel>
               <TradeDetails need={data} />
-              <Panel title="Lưu lại">
-                <SaveButton businessNeedId={data.businessNeedId} />
-              </Panel>
               <Panel title="Kết nối với doanh nghiệp đăng bài">
                 <ConnectRequest
                   targetCompanyId={data.companyId}

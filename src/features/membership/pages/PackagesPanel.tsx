@@ -5,11 +5,7 @@ import { rows, text, type Row } from '@/shared/types/records';
 import { Button, ConfirmDialog, EmptyBlock, Icon, Pagination, TextField } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { associationPath } from '../model/membershipContracts';
-import {
-  allowanceFieldsPath,
-  hasPackageAllowanceFields,
-  type AllowanceField,
-} from '../model/packageAllowances';
+import { allowanceApi, type AllowanceField } from '../model/allowanceContracts';
 import { MembershipPackageCard } from '../components/MembershipPackageCard';
 import { MembershipPackageEditorDialog } from '../components/MembershipPackageEditorDialog';
 
@@ -30,15 +26,8 @@ export function PackagesPanel() {
   const resource = useResource<Row>(tenantId ? base : null, { page, pageSize: 20 });
   const items = rows(resource.data?.items ?? []);
 
-  const definitions = useResource<AllowanceField[]>(tenantId ? allowanceFieldsPath : null);
-  const aiQuestionLimit = useResource<{ maxQuestionsPerMemberMonth: number }>(
-    tenantId ? `${associationPath(tenantId)}/ai-question-limit` : null,
-  );
-  const canEdit =
-    resource.writable &&
-    definitions.writable &&
-    aiQuestionLimit.writable &&
-    hasPackageAllowanceFields(definitions.data ?? []);
+  const fields = useResource<AllowanceField[]>(allowanceApi + '/membership-allowance-fields');
+  const canEdit = resource.writable;
 
   async function handleSave(fields: Row) {
     const id = editing ? text(editing, 'packageId') : null;
@@ -227,8 +216,7 @@ export function PackagesPanel() {
 
       {/* FEEDBACK STATE */}
       {editing === undefined ? <ResourceFeedback {...resource} /> : null}
-      <ResourceFeedback {...definitions} />
-      <ResourceFeedback {...aiQuestionLimit} />
+      <ResourceFeedback {...fields} />
 
       {/* EMPTY STATES */}
       {items.length === 0 && !resource.loading ? (
@@ -270,7 +258,7 @@ export function PackagesPanel() {
             <MembershipPackageCard
               key={text(pkg, 'packageId')}
               pkg={pkg}
-              definitions={definitions.data ?? []}
+              fields={fields.data ?? []}
               writable={resource.writable}
               editable={canEdit}
               onEdit={(target) => setEditing(target)}
@@ -296,10 +284,10 @@ export function PackagesPanel() {
       {/* CREATE / EDIT DIALOG */}
       {editing !== undefined ? (
         <MembershipPackageEditorDialog
+          tenantId={tenantId ?? ''}
           open
           editing={editing}
-          definitions={definitions.data ?? []}
-          aiQuestionLimit={aiQuestionLimit.data?.maxQuestionsPerMemberMonth}
+          fields={fields.data ?? []}
           busy={resource.busy}
           feedback={<ResourceFeedback {...resource} />}
           onClose={() => setEditing(undefined)}

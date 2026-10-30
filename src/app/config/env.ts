@@ -18,7 +18,7 @@ function normalizeOrigin(value: string | undefined): string {
   return (value ?? '').trim().replace(/\/+$/, '');
 }
 
-export function parseBaseDomains(value: string | undefined): readonly string[] {
+function parseBaseDomains(value: string | undefined): readonly string[] {
   return Object.freeze(
     (value ?? '')
       .split(',')

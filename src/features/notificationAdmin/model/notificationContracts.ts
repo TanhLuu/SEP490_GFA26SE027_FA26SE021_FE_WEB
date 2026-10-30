@@ -27,12 +27,6 @@ export interface ConfigurationState {
   configured: boolean;
   configuration: EmailConfiguration | null;
 }
-export interface Provider {
-  notificationProviderId: string;
-  providerCode: string;
-  name: string;
-  status: string;
-}
 export interface ValidationResult {
   configurationValid: boolean;
   connectionVerified: boolean;

@@ -30,10 +30,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Gói dịch vụ',
     icon: 'sparkles',
     category: 'Gói & tài chính',
-    items: [
-      { to: platformPaths.plans, label: 'Gói nền tảng' },
-      { to: '/admin/membership-benefits', label: 'Quyền lợi gói hội viên' },
-    ],
+    items: [{ to: platformPaths.plans, label: 'Gói nền tảng' }],
   },
   {
     label: 'Tài chính',
@@ -61,7 +58,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/admin/industries', label: 'Ngành nghề' },
       { to: '/admin/registration-document-types', label: 'Loại giấy tờ doanh nghiệp' },
       { to: '/admin/measurement-units', label: 'Đơn vị tính' },
-      { to: '/admin/b2b-post-settings', label: 'Thời hạn bài B2B' },
     ],
   },
   {
@@ -71,7 +67,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: '/admin/notifications/email', label: 'Cấu hình email' },
       { to: '/admin/notifications/templates', label: 'Mẫu email' },
-      { to: '/admin/notifications/firebase', label: 'Cấu hình Firebase' },
     ],
   },
   {
@@ -79,8 +74,11 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'ai',
     category: 'Quản trị & thiết lập',
     items: [
-      { to: '/admin/ai/providers', label: 'Nhà cung cấp và mô hình' },
-      { to: '/admin/ai/statistics', label: 'Thống kê sử dụng AI' },
+      {
+        to: '/admin/ai/providers',
+        label: 'Quản trị AI',
+        activePaths: ['/admin/ai/policy', '/admin/ai/statistics', '/admin/ai/tenants'],
+      },
     ],
   },
   {
@@ -88,8 +86,8 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'compass',
     category: 'Giám sát',
     items: [
-      { to: '/admin/insights', label: 'Thống kê nền tảng', end: true },
       { to: '/admin/insights/audit', label: 'Nhật ký hoạt động' },
+      { to: '/admin/system-health', label: 'Sức khỏe hệ thống' },
     ],
   },
 ];

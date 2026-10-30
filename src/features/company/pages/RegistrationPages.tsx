@@ -230,9 +230,9 @@ export function RegistrationQueuePage() {
   const total = Number(resource.data?.total ?? 0);
 
   return (
-    <div className="space-y-5">
+    <div className="sa-filter-results space-y-5">
       {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
+      <div className="sa-filter-section flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
         <div className="flex items-center gap-3">
           <label className="text-sm font-medium text-fg flex items-center gap-2">
             <span>Trạng thái hồ sơ:</span>
@@ -275,7 +275,7 @@ export function RegistrationQueuePage() {
       <ResourceFeedback {...resource} />
 
       {resource.data ? (
-        <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
+        <div className="sa-results-section rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h2 className="text-title font-semibold text-fg">Hồ sơ đăng ký chờ xử lý</h2>
           </div>
@@ -289,15 +289,15 @@ export function RegistrationQueuePage() {
               />
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
+            <div className="overflow-x-auto max-h-[calc(100dvh-20rem)] overflow-y-auto relative rounded-b-xl">
+              <table className="w-full text-left text-sm min-w-[700px]">
+                <thead className="sticky top-0 z-10 bg-subtle/95 backdrop-blur-xs text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border shadow-xs">
                   <tr>
-                    <th className="px-5 py-3.5">Doanh nghiệp</th>
-                    <th className="px-4 py-3.5">Mã số thuế</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5">Ngày gửi</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    <th className="px-5 py-3.5 min-w-[240px]">Doanh nghiệp</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">Mã số thuế</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">Trạng thái</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">Ngày gửi</th>
+                    <th className="px-5 py-3.5 text-right whitespace-nowrap">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -310,48 +310,53 @@ export function RegistrationQueuePage() {
 
                     return (
                       <tr key={rId} className="hover:bg-subtle/50 transition-colors">
-                        <td className="px-5 py-4">
+                        <td className="px-5 py-4 min-w-[240px]">
                           <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
                               {rName.charAt(0).toUpperCase()}
                             </div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <Link
-                                to={`/admin/companies/registrations/${rId}`}
-                                className="font-semibold text-fg hover:text-primary transition-colors line-clamp-1"
+                                to={`/admin/companies/registrations/${encodeURIComponent(rId)}`}
+                                title={rName}
+                                className="font-semibold text-fg hover:text-primary transition-colors text-left break-words line-clamp-2 block w-full"
                               >
                                 {rName}
                               </Link>
                               {text(r, 'legalName') &&
                               text(r, 'displayName') !== text(r, 'legalName') ? (
-                                <p className="text-xs text-fg-muted line-clamp-1">
+                                <p
+                                  title={text(r, 'legalName')}
+                                  className="text-xs text-fg-muted text-left break-words line-clamp-1 mt-0.5"
+                                >
                                   {text(r, 'legalName')}
                                 </p>
                               ) : null}
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="px-4 py-4 whitespace-nowrap">
                           <span className="font-mono text-xs px-2 py-1 rounded bg-subtle border border-border text-fg font-medium">
                             {rTax || '—'}
                           </span>
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="px-4 py-4 whitespace-nowrap">
                           <StatusBadge
                             label={registrationStatusLabels[rStatus] ?? 'Chưa xác định'}
                             tone={queueStatusTones[rStatus] ?? 'neutral'}
                           />
                         </td>
-                        <td className="px-4 py-4 text-xs text-fg-secondary">
+                        <td className="px-4 py-4 text-xs text-fg-secondary whitespace-nowrap">
                           {registrationDate(r.submittedAt)}
                         </td>
-                        <td className="px-5 py-4 text-right">
+                        <td className="px-5 py-4 text-right whitespace-nowrap">
                           <Link
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
-                            to={`/admin/companies/registrations/${rId}`}
+                            to={`/admin/companies/registrations/${encodeURIComponent(rId)}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors whitespace-nowrap"
+                            aria-label={`Xem xét hồ sơ ${rName}`}
                           >
                             <span>Xem xét hồ sơ</span>
-                            <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                            <Icon name="arrowRight" className="h-3.5 w-3.5 shrink-0" />
                           </Link>
                         </td>
                       </tr>
@@ -366,7 +371,9 @@ export function RegistrationQueuePage() {
             <PageControls
               page={page}
               total={total}
-              onPage={setPage}
+              onPage={(value) => {
+                setPage(value);
+              }}
               disabled={resource.loading || resource.busy}
             />
           </div>
@@ -437,7 +444,7 @@ export function RegistrationDetailPage({
     return true;
   }
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="sa-record-page sa-registration-record mx-auto w-full max-w-6xl space-y-6">
       {!embedded ? (
         <PageHeader
           title={admin ? 'Xét duyệt hồ sơ doanh nghiệp' : 'Hồ sơ đăng ký doanh nghiệp'}

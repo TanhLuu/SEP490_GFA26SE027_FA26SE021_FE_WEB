@@ -34,6 +34,7 @@ BE quyết định quyền, trạng thái và dữ liệu hợp lệ; Web/Mobile
 - Kiểm tra thời điểm trong transaction giữ khóa tenant. Thiếu/khác thời điểm trả 409; tải lại, đối chiếu rồi lưu lại. Không tự ghi đè hoặc tự lặp lại lệnh trên dữ liệu mới.
 - GET branding chưa từng thiết lập trả các trường null và `updatedAt = 0001-01-01T00:00:00+00:00`, không tạo bản ghi. Gửi nguyên giá trị đó khi thiết lập lần đầu; nếu một người khác đã thiết lập trước, trả 409.
 - `updatedAt` chuẩn hóa UTC đến microsecond của PostgreSQL và tăng sau mỗi lần cập nhật, kể cả đồng hồ chưa đổi.
+- `PUT .../profile` chỉ nhận `description` và `expectedUpdatedAt`; trường lạ (tên, liên hệ, địa chỉ) trả 400. Tên pháp lý, tên hiển thị, tên viết tắt, email, điện thoại và địa chỉ đổi qua `POST .../change-requests` (tạo → đính kèm → `submit`), Super Admin duyệt tại `api/admin/tenant-change-requests/{id}/approve|reject|request-more-info`. Đổi tên pháp lý phải có tệp chứng minh. Mỗi hiệp hội tối đa một yêu cầu đang mở; lịch sử `profile-changes` chỉ thêm, không sửa/xóa.
 
 ## Phản hồi lỗi
 

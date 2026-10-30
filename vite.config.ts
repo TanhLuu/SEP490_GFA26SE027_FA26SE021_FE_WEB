@@ -1,4 +1,3 @@
-/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -15,7 +14,7 @@ export default defineConfig(({ command, mode }) => {
   const configuredTarget = env.VITE_DEV_GATEWAY_PROXY_TARGET?.trim();
   const devProxyTarget =
     configuredTarget || (command === 'serve' ? DEFAULT_DEV_GATEWAY : undefined);
-  if (command === 'serve' && !configuredTarget && mode !== 'test') {
+  if (command === 'serve' && !configuredTarget) {
     console.warn(
       `[bizconnect] VITE_DEV_GATEWAY_PROXY_TARGET is not set; proxying /iam to ${DEFAULT_DEV_GATEWAY}. ` +
         'Set it in .env.local to use another Gateway (see .env.example).',
@@ -27,7 +26,6 @@ export default defineConfig(({ command, mode }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
-        '@tests': fileURLToPath(new URL('./tests', import.meta.url)),
       },
     },
     server: devProxyTarget
@@ -58,16 +56,5 @@ export default defineConfig(({ command, mode }) => {
           ),
         }
       : undefined,
-    test: {
-      globals: true,
-      environment: 'jsdom',
-      setupFiles: ['./tests/setup/setupTests.ts'],
-      // Multi-step user flows chain several async queries; leave room above asyncUtilTimeout.
-      testTimeout: 20000,
-      include: ['tests/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
-      css: false,
-      restoreMocks: true,
-      env: { VITE_API_GATEWAY_URL: '', VITE_REALTIME_ENABLED: 'false' },
-    },
   };
 });

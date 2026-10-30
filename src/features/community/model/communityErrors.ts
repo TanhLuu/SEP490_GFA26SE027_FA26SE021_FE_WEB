@@ -16,10 +16,10 @@ export interface CommunityErrorCopy {
   unavailable?: string;
 }
 
-export const UNAVAILABLE_MESSAGE =
+const UNAVAILABLE_MESSAGE =
   'Dịch vụ liên quan đang tạm thời gián đoạn. Dữ liệu chưa bị thay đổi — vui lòng thử lại sau ít phút.';
 
-export function isDependencyUnavailable(error: AppError): boolean {
+function isDependencyUnavailable(error: AppError): boolean {
   return error.status === 503;
 }
 
@@ -56,7 +56,7 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
   if (appError.code === 'EVENT_PAYMENT_HOLD_EXPIRED')
     return 'Đã hết thời gian giữ chỗ. Tải lại trạng thái đăng ký trước khi thanh toán.';
   if (appError.code === 'EVENT_QUOTA_EXCEEDED')
-    return 'Đã đạt hạn mức sự kiện trong tháng UTC của gói. Sự kiện nháp hoặc đã hủy vẫn được tính.';
+    return 'Đã đạt hạn mức sự kiện trong tháng theo giờ Việt Nam của gói. Sự kiện nháp hoặc đã hủy vẫn được tính.';
   if (isDependencyUnavailable(appError)) return copy.unavailable ?? UNAVAILABLE_MESSAGE;
   switch (appError.category) {
     case 'validation':
