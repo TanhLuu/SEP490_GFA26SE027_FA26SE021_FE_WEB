@@ -1,182 +1,154 @@
 import { Link } from 'react-router';
-import { BrandMark } from '@/shared/ui';
 import { authPaths } from '@/features/auth';
-import { LANDING_SECTIONS } from '../model/landingContent';
+import { useLandingTheme } from '../context/ThemeContext';
+
+const COLS = [
+  {
+    h: 'Nền tảng',
+    links: [
+      ['Tính năng', '#features'],
+      ['Cách hoạt động', '#how'],
+      ['Giải pháp', '#solutions'],
+      ['Bảo mật', '#security'],
+    ],
+  },
+  {
+    h: 'Tài khoản',
+    links: [
+      ['Đăng nhập', authPaths.login],
+      ['Đăng ký doanh nghiệp', authPaths.register],
+    ],
+  },
+  {
+    h: 'Pháp lý',
+    links: [
+      ['Chính sách quyền riêng tư', '#top'],
+      ['Điều khoản dịch vụ', '#top'],
+      ['Xử lý dữ liệu', '#security'],
+    ],
+  },
+];
 
 /**
- * Section 11: FOOTER – Chân trang
- * Multi-industry Business Association - Clean, balanced grid layout with plenty of white space.
- * Soft off-white background, elegant deep slate blue typography, minimal bright blue accents.
+ * Section: FOOTER
  */
 export function LandingFooter() {
-  const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    e.preventDefault();
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      window.history.pushState(null, '', `#${id}`);
+  const { theme } = useLandingTheme();
+
+  const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (href.startsWith('#')) {
+      e.preventDefault();
+      const id = href.replace('#', '');
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.history.pushState(null, '', href);
+      }
     }
   };
 
+  const isDark = theme === 'dark';
+
   return (
     <footer
-      id={LANDING_SECTIONS.contact}
-      className="relative z-10 border-t border-[#E2E7ED] bg-[#FFFFFF] text-[#0F1D30]"
+      className={`border-t pt-16 pb-12 text-left relative overflow-hidden backdrop-blur-md ${
+        isDark ? 'border-slate-800/80 bg-slate-950/60' : 'border-slate-200 bg-white/80'
+      }`}
     >
-      <div className="mx-auto w-full max-w-7xl px-6 py-16 sm:px-8 md:py-20 lg:px-12">
-        <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-5">
-          {/* Cột 1 & 2: Brand intro */}
-          <div className="lg:col-span-2">
-            <Link
-              to="/"
-              className="inline-block focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1A56DB]"
-              aria-label="BizConnect — Trang chủ"
+      {/* Glow ambient background effect */}
+      <div
+        className="pointer-events-none absolute -bottom-20 left-1/2 -translate-x-1/2 h-60 w-[600px] rounded-full bg-cyan-500/10 blur-[100px]"
+        aria-hidden="true"
+      />
+
+      <div className="relative mx-auto grid max-w-6xl gap-10 px-6 sm:grid-cols-[2fr_1fr_1fr_1fr]">
+        {/* Brand Column */}
+        <div className="space-y-4">
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 group w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg"
+            aria-label="Trang chủ BizConnect"
+          >
+            <span className="bg-brand-gradient relative grid h-8 w-8 place-items-center rounded-lg shadow-md group-hover:scale-105 transition-transform duration-200">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                style={{ color: '#ffffff' }}
+              >
+                <circle cx="6" cy="12" r="2.5" />
+                <circle cx="18" cy="6" r="2.5" />
+                <circle cx="18" cy="18" r="2.5" />
+                <path d="M8.2 11 15.8 7M8.2 13l7.6 4" />
+              </svg>
+            </span>
+            <span
+              className={`text-lg font-bold tracking-tight group-hover:text-cyan-500 transition-colors ${
+                isDark ? 'text-white' : 'text-slate-900'
+              }`}
             >
-              <BrandMark tone="luxury" />
-            </Link>
-            <p className="mt-6 max-w-sm font-sans text-sm font-light leading-[1.8] text-[#3E526A]">
-              Nền tảng kết nối và xúc tiến thương mại dành cho Hiệp hội và Doanh nghiệp.
-            </p>
-            <div className="mt-6 flex items-center gap-3 font-mono text-xs text-[#1A56DB]">
-              <span>TIÊU CHUẨN ĐIỀU HÀNH 2026</span>
-              <span className="h-1 w-1 bg-[#1A56DB]" />
-              <span>BẢO MẬT B2B</span>
-            </div>
-          </div>
-
-          {/* Cột 3: Khám phá */}
-          <div>
-            <h4 className="font-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0F1D30]">
-              Khám phá
-            </h4>
-            <ul className="mt-5 flex flex-col gap-3 font-sans text-sm font-light text-[#3E526A]">
-              <li>
-                <a
-                  href={`#${LANDING_SECTIONS.about}`}
-                  onClick={(e) => handleScroll(e, LANDING_SECTIONS.about)}
-                  className="transition-colors hover:text-[#1A56DB]"
-                >
-                  Trang chủ
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`#${LANDING_SECTIONS.solutions}`}
-                  onClick={(e) => handleScroll(e, LANDING_SECTIONS.solutions)}
-                  className="transition-colors hover:text-[#1A56DB]"
-                >
-                  Giải pháp
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`#${LANDING_SECTIONS.association}`}
-                  onClick={(e) => handleScroll(e, LANDING_SECTIONS.association)}
-                  className="transition-colors hover:text-[#1A56DB]"
-                >
-                  Dành cho Hiệp hội
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`#${LANDING_SECTIONS.business}`}
-                  onClick={(e) => handleScroll(e, LANDING_SECTIONS.business)}
-                  className="transition-colors hover:text-[#1A56DB]"
-                >
-                  Dành cho Doanh nghiệp
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`#${LANDING_SECTIONS.b2b}`}
-                  onClick={(e) => handleScroll(e, LANDING_SECTIONS.b2b)}
-                  className="transition-colors hover:text-[#1A56DB]"
-                >
-                  Xúc tiến thương mại
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Cột 4: Hỗ trợ */}
-          <div>
-            <h4 className="font-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0F1D30]">
-              Hỗ trợ
-            </h4>
-            <ul className="mt-5 flex flex-col gap-3 font-sans text-sm font-light text-[#3E526A]">
-              <li>
-                <a href="#tro-giup" className="transition-colors hover:text-[#1A56DB]">
-                  Hướng dẫn sử dụng
-                </a>
-              </li>
-              <li>
-                <a href="#faq" className="transition-colors hover:text-[#1A56DB]">
-                  Câu hỏi thường gặp
-                </a>
-              </li>
-              <li>
-                <a
-                  href="mailto:support@bizconnect.vn"
-                  className="transition-colors hover:text-[#1A56DB]"
-                >
-                  Hỗ trợ Hiệp hội
-                </a>
-              </li>
-              <li>
-                <a
-                  href="mailto:support@bizconnect.vn"
-                  className="transition-colors hover:text-[#1A56DB]"
-                >
-                  Hỗ trợ Doanh nghiệp
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`#${LANDING_SECTIONS.contact}`}
-                  onClick={(e) => handleScroll(e, LANDING_SECTIONS.contact)}
-                  className="transition-colors hover:text-[#1A56DB]"
-                >
-                  Liên hệ
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Cột 5: Tài khoản */}
-          <div>
-            <h4 className="font-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0F1D30]">
-              Tài khoản
-            </h4>
-            <ul className="mt-5 flex flex-col gap-3 font-sans text-sm font-light text-[#3E526A]">
-              <li>
-                <Link to={authPaths.login} className="transition-colors hover:text-[#1A56DB]">
-                  Đăng nhập
-                </Link>
-              </li>
-              <li>
-                <Link to={authPaths.register} className="transition-colors hover:text-[#1A56DB]">
-                  Đăng ký doanh nghiệp
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Hairline Divider & Copyright */}
-        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-[#E2E7ED] pt-8 sm:flex-row">
-          <p className="font-sans text-xs font-light text-[#647890]">
-            © 2026 BizConnect. Tất cả các quyền được bảo lưu.
+              BizConnect
+            </span>
+          </Link>
+          <p
+            className={`max-w-xs text-sm leading-relaxed font-normal ${
+              isDark ? 'text-slate-400' : 'text-slate-600'
+            }`}
+          >
+            Kết nối ứng dụng AI dành cho hiệp hội doanh nghiệp và xúc tiến thương mại B2B.
           </p>
-          <div className="flex items-center gap-6 font-sans text-xs font-light text-[#647890]">
-            <span className="hover:text-[#1A56DB] cursor-pointer transition-colors">
-              Chính sách bảo mật
-            </span>
-            <span className="h-3 w-px bg-[#E2E7ED]" />
-            <span className="hover:text-[#1A56DB] cursor-pointer transition-colors">
-              Điều khoản dịch vụ
-            </span>
-          </div>
         </div>
+
+        {/* Links Columns */}
+        {COLS.map((c) => (
+          <div key={c.h}>
+            <p className="text-xs font-bold uppercase tracking-wider text-cyan-600">{c.h}</p>
+            <ul className="mt-4 space-y-2.5 list-none p-0 m-0">
+              {c.links.map(([title, href]) => (
+                <li key={title}>
+                  {href && href.startsWith('/') ? (
+                    <Link
+                      to={href}
+                      className={`text-sm hover:translate-x-0.5 inline-block transition-all duration-200 ${
+                        isDark
+                          ? 'text-slate-400 hover:text-white'
+                          : 'text-slate-600 hover:text-slate-950'
+                      }`}
+                    >
+                      {title}
+                    </Link>
+                  ) : (
+                    <a
+                      href={href}
+                      onClick={(e) => handleScroll(e, href || '')}
+                      className={`text-sm hover:translate-x-0.5 inline-block transition-all duration-200 ${
+                        isDark
+                          ? 'text-slate-400 hover:text-white'
+                          : 'text-slate-600 hover:text-slate-950'
+                      }`}
+                    >
+                      {title}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      {/* Bottom Copyright Divider */}
+      <div
+        className={`relative mx-auto mt-12 max-w-6xl px-6 pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-4 text-xs ${
+          isDark ? 'border-slate-800/60 text-slate-500' : 'border-slate-200 text-slate-500'
+        }`}
+      >
+        <p>© {new Date().getFullYear()} BizConnect. Mọi quyền được bảo lưu.</p>
+        <p className={`font-mono ${isDark ? 'text-slate-600' : 'text-slate-500'}`}>
+          Bảo mật · Tốc độ · Tin cậy
+        </p>
       </div>
     </footer>
   );

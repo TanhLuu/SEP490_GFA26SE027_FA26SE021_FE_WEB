@@ -67,7 +67,7 @@ export function RecoveryCodesPanel({ codes, onContinue, continuing }: RecoveryCo
         </label>
       </div>
       <Button onClick={onContinue} disabled={!acknowledged} loading={continuing} fullWidth>
-        Tiếp tục
+        Đã lưu mã khôi phục
       </Button>
     </div>
   );

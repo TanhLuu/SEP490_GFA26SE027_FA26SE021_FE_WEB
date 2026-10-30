@@ -72,6 +72,7 @@ export interface AuthSnapshot {
   /** Application context (role + scope) resolved from IAM; never inferred on the client. */
   accessContext: AccessContext;
   pendingChallenge: MfaChallenge | null;
+  recoveryCodes: readonly string[] | null;
   signedOutReason: SignedOutReason | null;
 }
 

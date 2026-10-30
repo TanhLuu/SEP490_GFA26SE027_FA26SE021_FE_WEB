@@ -24,6 +24,7 @@ const SIGNED_OUT: Omit<AuthSnapshot, 'signedOutReason'> = {
   account: null,
   accessContext: UNRESOLVED_ACCESS,
   pendingChallenge: null,
+  recoveryCodes: null,
 };
 
 function toAccount(dto: AccountProfileDto): AuthAccount {
@@ -104,10 +105,12 @@ export class AuthSession implements AuthBridge {
   }
 
   /** Called by the login/MFA flows once IAM has issued a token pair. */
-  async establish(pair: TokenPairDto): Promise<void> {
+  async establish(pair: TokenPairDto, recoveryCodes?: readonly string[]): Promise<void> {
     this.tokens.setPair(pair);
+    this.update({ recoveryCodes: null });
     try {
       await this.loadAccountContext();
+      this.update({ recoveryCodes: recoveryCodes ?? null });
     } catch (error) {
       this.tokens.clear();
       this.update({ ...SIGNED_OUT, signedOutReason: null });
@@ -171,6 +174,10 @@ export class AuthSession implements AuthBridge {
 
   cancelChallenge(): void {
     this.update({ pendingChallenge: null });
+  }
+
+  dismissRecoveryCodes(): void {
+    this.update({ recoveryCodes: null });
   }
 
   /** Revokes the current IAM session (best effort) and always clears local state. */

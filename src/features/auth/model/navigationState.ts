@@ -1,7 +1,8 @@
 import { readRedirectTarget } from '@/core/auth';
 
 /** One-shot notices shown on the login page after another auth flow completes. */
-export type LoginNotice = 'registered' | 'email_verified' | 'password_reset';
+export type LoginNotice =
+  'registered' | 'email_verified' | 'password_reset' | 'initial_password_changed';
 
 export interface AuthNavigationState {
   /** Protected path to restore after login (see core/auth redirectState). */
@@ -11,7 +12,12 @@ export interface AuthNavigationState {
   email?: string;
 }
 
-const NOTICES: readonly LoginNotice[] = ['registered', 'email_verified', 'password_reset'];
+const NOTICES: readonly LoginNotice[] = [
+  'registered',
+  'email_verified',
+  'password_reset',
+  'initial_password_changed',
+];
 
 export function readAuthNavigationState(state: unknown): AuthNavigationState {
   if (state === null || typeof state !== 'object') return {};
