@@ -24,6 +24,21 @@ export function registerAuthBridge(bridge: AuthBridge | null): void {
   authBridge = bridge;
 }
 
+/**
+ * Current access token for non-HTTP transports (realtime hubs). Refreshes once when the in-memory
+ * token has expired; resolves null when there is no session.
+ */
+export async function currentAccessToken(): Promise<string | null> {
+  const bridge = authBridge;
+  if (!bridge) return null;
+  return bridge.getAccessToken() ?? (await bridge.refreshAccessToken());
+}
+
+/** Gateway origin used to build absolute URLs (empty string means same origin). */
+export function gatewayUrl(path: string): string {
+  return `${appConfig.apiGatewayUrl}${path}`;
+}
+
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 export interface ApiRequestOptions {
@@ -103,6 +118,71 @@ async function readBody<T>(response: Response): Promise<T> {
  */
 export function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   return execute(path, options, readBody<T>);
+}
+
+export interface ApiStreamOptions extends ApiRequestOptions {
+  /** Each piece of text as the server produces it. Pieces are provisional: the resolved value replaces them. */
+  onDelta: (text: string) => void;
+}
+
+function parseEvent(block: string): { name: string; data: unknown } {
+  let name = 'message';
+  const data: string[] = [];
+  for (const line of block.split('\n')) {
+    if (line.startsWith('event:')) name = line.slice(6).trim();
+    else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+  }
+  try {
+    return { name, data: JSON.parse(data.join('\n')) as unknown };
+  } catch {
+    throw new AppError({ category: 'unexpected' });
+  }
+}
+
+async function readStream<T>(response: Response, onDelta: (text: string) => void): Promise<T> {
+  // A server that answers without streaming is still a complete answer.
+  if (!response.headers.get('Content-Type')?.includes('text/event-stream'))
+    return readBody<T>(response);
+  const reader = response.body?.getReader();
+  if (!reader) throw new AppError({ category: 'unexpected', status: response.status });
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
+    let end: number;
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const event = parseEvent(buffer.slice(0, end));
+      buffer = buffer.slice(end + 2);
+      if (event.name === 'delta') {
+        const text = (event.data as { text?: unknown } | null)?.text;
+        if (typeof text === 'string') onDelta(text);
+      } else if (event.name === 'done') {
+        void reader.cancel();
+        return event.data as T;
+      } else if (event.name === 'error') {
+        void reader.cancel();
+        const code = (event.data as { code?: unknown } | null)?.code;
+        throw new AppError({
+          category: 'unexpected',
+          status: response.status,
+          code: typeof code === 'string' ? code : undefined,
+        });
+      }
+    }
+    if (done) throw new AppError({ category: 'unexpected', status: response.status });
+  }
+}
+
+/**
+ * Server-sent events endpoint with the same token, refresh and error rules as apiRequest: relays
+ * `delta` text while it arrives and resolves with the `done` payload; an `error` event rejects.
+ */
+export function apiStream<T>(path: string, options: ApiStreamOptions): Promise<T> {
+  const { onDelta, ...request } = options;
+  return execute(path, { accept: 'text/event-stream, application/json', ...request }, (response) =>
+    readStream<T>(response, onDelta),
+  );
 }
 
 /** Binary file returned by a download endpoint. */

@@ -161,7 +161,7 @@ export function BusinessSection() {
             className="btn-primary group/btn shadow-lg shadow-violet-500/20 hover:shadow-xl hover:shadow-violet-500/35 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200"
           >
             <Link to={authPaths.register} className="flex items-center gap-2.5">
-              <span className="font-semibold">Đăng ký Doanh nghiệp</span>
+              <span className="font-semibold">Đăng ký doanh nghiệp</span>
               <ArrowRight className="h-4 w-4 shrink-0 group-hover/btn:translate-x-1 transition-transform" />
             </Link>
           </Button>

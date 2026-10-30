@@ -1,12 +1,19 @@
+import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
+import { applicationStatus } from '../model/businessMembershipPresentation';
+import { EntityName } from '@/features/directory/components/DisplayNames';
+import { formatDate } from '@/shared/utils/formatMoney';
+import { DocumentViewButton } from '@/features/company/components/DocumentPreview';
+import { NamedRecordFacts as RecordFacts } from '@/features/directory/components/DisplayNames';
+import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
-import { useWorkflowResource as useResource } from '@/features/membership/model/useWorkflowResource';
+import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
-import { Button, Alert } from '@/shared/ui';
+import { Button, Alert, PageHeader, StatusBadge } from '@/shared/ui';
 import { RecordForm } from '@/shared/ui/RecordForm';
-import { RecordPanel, RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
-import { DocumentUpload, DocumentDownload } from '@/features/company/components/DocumentFiles';
+import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
+import { DocumentDownload } from '@/features/company/components/DocumentFiles';
 import {
   MEMBERSHIP_API,
   associationPath,
@@ -21,270 +28,216 @@ export function ApplicationDetailPage({ association = false }: { association?: b
     ? `${associationPath(scopeId ?? '')}/membership-applications/${id}`
     : `${MEMBERSHIP_API}/membership-applications/${id}`;
   const resource = useResource<Row>(base);
-  const [result, setResult] = useState<Row>();
+  const [accepted, setAccepted] = useState(false);
   const app = resource.data ? row(resource.data.application) : null;
-  const editable =
-    app && resource.writable && ['DRAFT', 'NEED_MORE_INFO'].includes(text(app, 'status'));
+  const company = row(resource.data?.company ?? {});
+  const approved = row(resource.data?.approvedBusinessRegistration ?? {});
   const isOwner = app?.companyId === scopeId;
+  const editable = app && text(app, 'status') === 'DRAFT';
+  const verified = approved.status === 'APPROVED' && company.status === 'ACTIVE';
   return (
-    <div className="w-full max-w-5xl space-y-6">
-      <h1 className="text-h1 font-bold">Hồ sơ hội viên</h1>
-      <ResourceFeedback {...resource} />
-      {result ? (
-        <Alert tone="success">
-          Đã duyệt. Trạng thái hội viên: {text(row(result.membership), 'status')}. Tạo hóa đơn:{' '}
-          {text(result, 'invoiceProvisioningStatus')}. Hóa đơn chưa tạo thành công không đồng nghĩa
-          miễn phí.
-        </Alert>
-      ) : null}
-      {app && resource.data ? (
-        <>
-          <RecordPanel title={`Hồ sơ ${id}`}>
-            <RecordFacts
-              value={app}
-              fields={{
-                status: 'Trạng thái',
-                tenantId: 'Hiệp hội',
-                companyId: 'Doanh nghiệp',
-                requestedTierId: 'Hạng mong muốn',
-                decisionReason: 'Lý do xét duyệt',
-                submittedAt: 'Ngày gửi',
-                reviewedAt: 'Ngày xét duyệt',
-              }}
-            />
-            <RecordFacts
-              value={row(resource.data.company)}
-              fields={{
-                displayName: 'Doanh nghiệp',
-                legalName: 'Tên pháp lý',
-                taxId: 'Mã số thuế',
-                description: 'Giới thiệu',
-              }}
-            />
-            {app.status === 'APPROVED' ? (
-              <Alert>
-                Hồ sơ đã được duyệt. Xem Hội viên để biết trạng thái hiệu lực và khoản phí liên
-                quan.
-              </Alert>
-            ) : null}
-            {!association && isOwner && editable ? (
-              <RecordForm
-                key={`tier-${version(app)}`}
-                fields={[{ key: 'requestedTierId', label: 'Mã hạng mong muốn', kind: 'reference' }]}
-                initial={app}
-                busy={!resource.writable}
-                onSave={async (f) => {
-                  await resource.mutate(base, { ...f, version: version(app) }, 'PUT');
+    <TenantColorScope tenantId={association ? null : app ? text(app, 'tenantId') || null : null}>
+      <div className="mx-auto w-full max-w-5xl space-y-6">
+        <PageHeader
+          actions={
+            !association && app ? (
+              <ReportSupportProblem area="business" tenantId={text(app, 'tenantId')} />
+            ) : undefined
+          }
+          title="Yêu cầu gia nhập hiệp hội"
+          description="Theo dõi kết quả và bước tiếp theo của yêu cầu gia nhập."
+          breadcrumbs={
+            association
+              ? undefined
+              : [
+                  { label: 'Hiệp hội & gói', to: '/business/memberships' },
+                  { label: 'Yêu cầu đã gửi', to: '/business/memberships?tab=applications' },
+                  { label: 'Chi tiết yêu cầu' },
+                ]
+          }
+        />
+        <ResourceFeedback {...resource} />
+        {accepted ? (
+          <Alert tone="success">
+            Đã chấp nhận gia nhập. Doanh nghiệp có thể chọn gói hội viên và thanh toán.
+          </Alert>
+        ) : null}
+        {app && resource.data ? (
+          <>
+            <RecordPanel title="Thông tin yêu cầu">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-h3 font-semibold">
+                  <EntityName kind="tenant" id={text(app, 'tenantId')} />
+                </h2>
+                <StatusBadge
+                  label={applicationStatus[text(app, 'status')]?.label ?? 'Đang cập nhật'}
+                  tone={applicationStatus[text(app, 'status')]?.tone ?? 'neutral'}
+                />
+              </div>
+              <RecordFacts
+                value={{
+                  ...app,
+                  submittedAt: app.submittedAt ? formatDate(text(app, 'submittedAt')) : 'Chưa gửi',
+                  reviewedAt: app.reviewedAt ? formatDate(text(app, 'reviewedAt')) : 'Chưa xử lý',
+                }}
+                fields={{
+                  submittedAt: 'Ngày gửi',
+                  reviewedAt: 'Ngày xử lý',
+                  decisionReason: 'Phản hồi của hiệp hội',
                 }}
               />
-            ) : null}
-          </RecordPanel>
-          <RecordPanel title="Yêu cầu theo hồ sơ lúc tạo">
-            {rows(resource.data?.requirements).length === 0 ? <p>Không có yêu cầu.</p> : null}
-            {rows(resource.data?.requirements).map((r) => (
-              <div
-                key={text(r, 'applicationRequirementId')}
-                className="my-4 border-t border-border pt-4"
-              >
-                <RecordFacts
-                  value={r}
-                  fields={{
-                    requirementNameSnapshot: 'Yêu cầu',
-                    requirementTypeSnapshot: 'Loại',
-                    isRequiredSnapshot: 'Bắt buộc',
-                    responseText: 'Câu trả lời',
-                  }}
-                />
-                {!association &&
-                isOwner &&
-                editable &&
-                r.requirementTypeSnapshot === 'INFORMATION' ? (
-                  <RecordForm
-                    key={`${r.applicationRequirementId}-${version(app)}`}
-                    fields={[
-                      { key: 'responseText', label: 'Câu trả lời', max: 4000, kind: 'multiline' },
-                    ]}
-                    initial={r}
-                    busy={!resource.writable}
-                    onSave={async (f) => {
-                      await resource.mutate(
-                        `${base}/requirements/${r.applicationRequirementId}/response`,
-                        { ...f, version: version(app) },
-                        'PUT',
-                      );
-                    }}
-                  />
-                ) : null}
-              </div>
-            ))}
-          </RecordPanel>
-          <RecordPanel title="Minh chứng tài liệu">
-            {rows(resource.data.documents).map((r) => (
-              <div className="my-4" key={text(r, 'documentId')}>
-                <RecordFacts value={r} fields={{ fileName: 'Tên tệp', documentType: 'Loại' }} />
-                <DocumentDownload
-                  path={`${base}/documents/${text(r, 'documentId')}/download`}
-                  fileName={text(r, 'fileName')}
-                />
+              {!association && editable ? (
+                <p className="mt-4 text-body text-fg-secondary">
+                  Đây là bản nháp. Kiểm tra hồ sơ bên dưới rồi bấm gửi để hiệp hội xét duyệt. Chưa
+                  phát sinh khoản thanh toán.
+                </p>
+              ) : null}
+              {!association && app.status === 'SUBMITTED' ? (
+                <Alert>Đã gửi yêu cầu. Hiệp hội đang xem xét hồ sơ doanh nghiệp của bạn.</Alert>
+              ) : null}
+              {app.status === 'APPROVED' ? (
+                <Alert>
+                  Hiệp hội đã chấp nhận yêu cầu. Mở Hiệp hội & gói để xem tư cách hội viên và quản
+                  lý gói.
+                  {!association ? (
+                    <Link className="ml-2 text-primary underline" to="/business/memberships">
+                      Mở Hiệp hội & gói
+                    </Link>
+                  ) : null}
+                </Alert>
+              ) : null}
+              <div className="mt-5">
                 {!association && isOwner && editable ? (
-                  <details>
-                    <summary>Thay thế tài liệu</summary>
-                    <DocumentUpload
-                      key={`${r.documentId}-${version(app)}`}
-                      path={base}
-                      version={version(app)}
-                      documentId={text(r, 'documentId')}
-                      initial={r}
-                      requirements={rows(resource.data?.requirements)}
-                      disabled={!resource.writable}
-                      onUploaded={resource.reload}
-                    />
-                  </details>
+                  <Button
+                    disabled={!resource.writable || !canSubmitApplication(resource.data)}
+                    onClick={() =>
+                      void resource.mutate(`${base}/submit`, { version: version(app) })
+                    }
+                  >
+                    Gửi yêu cầu gia nhập
+                  </Button>
                 ) : null}
               </div>
-            ))}
-            {!association && isOwner && editable ? (
-              <DocumentUpload
-                key={`document-${version(app)}`}
-                path={base}
-                version={version(app)}
-                requirements={rows(resource.data?.requirements)}
-                disabled={!resource.writable}
-                onUploaded={resource.reload}
-              />
-            ) : null}
-          </RecordPanel>
-          <RecordPanel title="Yêu cầu bổ sung">
-            {rows(resource.data.informationRequests).length === 0 ? (
-              <p>Chưa có yêu cầu bổ sung.</p>
-            ) : null}
-            {rows(resource.data.informationRequests).map((r) => (
-              <div className="my-4" key={text(r, 'informationRequestId')}>
+            </RecordPanel>
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <RecordPanel title="Thông tin doanh nghiệp">
                 <RecordFacts
-                  value={r}
+                  value={{
+                    ...company,
+                    status:
+                      company.status === 'ACTIVE'
+                        ? 'Đang hoạt động'
+                        : company.status === 'SUSPENDED'
+                          ? 'Đang đình chỉ'
+                          : 'Chưa hoạt động',
+                    foundedDate: formatDate(text(company, 'foundedDate')),
+                    email: text(company, 'email') || 'Không có',
+                    phone: text(company, 'phone') || 'Không có',
+                    address: text(company, 'address') || 'Không có',
+                  }}
                   fields={{
-                    message: 'Yêu cầu',
+                    legalName: 'Tên pháp lý',
+                    displayName: 'Tên hiển thị',
+                    taxId: 'Mã số thuế',
+                    email: 'Email doanh nghiệp',
+                    phone: 'Số điện thoại doanh nghiệp',
+                    address: 'Địa chỉ',
                     status: 'Trạng thái',
-                    requestedAt: 'Ngày yêu cầu',
-                    responseMessage: 'Phản hồi',
-                    respondedAt: 'Ngày phản hồi',
+                    foundedDate: 'Ngày thành lập',
+                    description: 'Giới thiệu',
                   }}
                 />
-                {!association &&
-                isOwner &&
-                editable &&
-                app.status === 'NEED_MORE_INFO' &&
-                r.status === 'OPEN' ? (
+              </RecordPanel>
+              <RecordPanel title="Hồ sơ doanh nghiệp đã được Super Admin duyệt">
+                {approved.status === 'APPROVED' ? (
+                  <>
+                    <RecordFacts
+                      value={{ ...approved, reviewedAt: formatDate(text(approved, 'reviewedAt')) }}
+                      fields={{ reviewedAt: 'Ngày Super Admin duyệt' }}
+                    />
+                    <p>
+                      Hiệp hội xem hồ sơ này để quyết định gia nhập. Doanh nghiệp không phải nộp lại
+                      tài liệu.
+                    </p>
+                    {rows(approved.documents).map((document) => (
+                      <div
+                        key={text(document, 'documentId')}
+                        className="space-y-2 border-t border-border pt-3"
+                      >
+                        <RecordFacts
+                          value={{
+                            ...document,
+                            documentType:
+                              text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp',
+                          }}
+                          fields={{ fileName: 'Tên tệp', documentType: 'Loại tài liệu' }}
+                        />
+                        {association ? (
+                          <DocumentViewButton
+                            path={`${base}/approved-business-documents/${text(document, 'documentId')}/view`}
+                            name={text(document, 'fileName')}
+                          />
+                        ) : (
+                          <DocumentDownload
+                            path={`${base}/approved-business-documents/${text(document, 'documentId')}/download`}
+                            fileName={text(document, 'fileName')}
+                          />
+                        )}
+                      </div>
+                    ))}
+                    {rows(approved.documents).length === 0 ? (
+                      <p>Chưa có tài liệu để tải xuống.</p>
+                    ) : null}
+                  </>
+                ) : (
+                  <Alert tone="warning">
+                    Chưa có hồ sơ doanh nghiệp đã duyệt để hiệp hội xem. Hồ sơ phải được Super Admin
+                    duyệt trước khi gửi yêu cầu gia nhập.
+                  </Alert>
+                )}
+              </RecordPanel>
+            </div>
+            {association && app.status === 'SUBMITTED' ? (
+              <RecordPanel title="Quyết định gia nhập">
+                <RecordForm
+                  fields={[]}
+                  busy={!resource.writable || !verified}
+                  label="Chấp nhận gia nhập"
+                  onSave={async () => {
+                    const outcome = await resource.mutate(`${base}/approve`, {
+                      version: version(app),
+                    });
+                    if (outcome.status === 'success') setAccepted(true);
+                  }}
+                />
+                <details>
+                  <summary>Từ chối gia nhập</summary>
                   <RecordForm
-                    key={`${r.informationRequestId}-${version(app)}`}
                     fields={[
                       {
-                        key: 'responseMessage',
-                        label: 'Phản hồi bổ sung',
+                        key: 'reason',
+                        label: 'Lý do từ chối',
                         required: true,
-                        max: 4000,
+                        max: 2000,
                         kind: 'multiline',
                       },
                     ]}
                     busy={!resource.writable}
-                    onSave={async (f) => {
-                      await resource.mutate(
-                        `${base}/information-requests/${r.informationRequestId}/respond`,
-                        { ...f, version: version(app) },
-                      );
+                    label="Từ chối gia nhập"
+                    onSave={async (input) => {
+                      if (window.confirm('Từ chối yêu cầu gia nhập hiệp hội này?'))
+                        await resource.mutate(`${base}/reject`, {
+                          ...input,
+                          version: version(app),
+                        });
                     }}
                   />
-                ) : null}
-              </div>
-            ))}
-          </RecordPanel>
-          {!association && isOwner && editable ? (
-            <Button
-              disabled={!resource.writable || !canSubmitApplication(resource.data)}
-              onClick={() =>
-                void resource.mutate(
-                  `${base}/${app.status === 'NEED_MORE_INFO' ? 'resubmit' : 'submit'}`,
-                  { version: version(app) },
-                )
-              }
-            >
-              {app.status === 'NEED_MORE_INFO' ? 'Gửi lại hồ sơ' : 'Gửi xét duyệt'}
-            </Button>
-          ) : null}
-          {association && app.status === 'SUBMITTED' ? (
-            <RecordPanel title="Xét duyệt">
-              <RecordForm
-                fields={[
-                  {
-                    key: 'approvedTierId',
-                    label: 'Mã hạng duyệt',
-                    required: true,
-                    kind: 'reference',
-                  },
-                  { key: 'decisionReason', label: 'Ghi chú', max: 2000, kind: 'multiline' },
-                  {
-                    key: 'membershipFeeDueAt',
-                    required: true,
-                    label: 'Hạn thanh toán (ISO 8601)',
-                    kind: 'instant',
-                  },
-                ]}
-                initial={{ approvedTierId: app.requestedTierId }}
-                busy={!resource.writable}
-                label="Duyệt hồ sơ"
-                onSave={async (f) => {
-                  const outcome = await resource.mutate(`${base}/approve`, {
-                    ...f,
-                    version: version(app),
-                  });
-                  if (outcome.status === 'success') setResult(row(outcome.value));
-                }}
-              />
-              <details className="my-4">
-                <summary>Yêu cầu bổ sung</summary>
-                <RecordForm
-                  fields={[
-                    {
-                      key: 'message',
-                      label: 'Nội dung yêu cầu',
-                      required: true,
-                      max: 4000,
-                      kind: 'multiline',
-                    },
-                  ]}
-                  busy={!resource.writable}
-                  onSave={async (f) => {
-                    await resource.mutate(`${base}/request-more-info`, {
-                      ...f,
-                      version: version(app),
-                    });
-                  }}
-                />
-              </details>
-              <details>
-                <summary>Từ chối hồ sơ</summary>
-                <RecordForm
-                  fields={[
-                    {
-                      key: 'reason',
-                      label: 'Lý do từ chối',
-                      required: true,
-                      max: 2000,
-                      kind: 'multiline',
-                    },
-                  ]}
-                  busy={!resource.writable}
-                  label="Từ chối"
-                  onSave={async (f) => {
-                    if (window.confirm(`Từ chối hồ sơ ${id}?`))
-                      await resource.mutate(`${base}/reject`, { ...f, version: version(app) });
-                  }}
-                />
-              </details>
-            </RecordPanel>
-          ) : null}
-        </>
-      ) : null}
-    </div>
+                </details>
+              </RecordPanel>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </TenantColorScope>
   );
 }

@@ -1,3 +1,4 @@
+import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState } from 'react';
 import { useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -5,9 +6,10 @@ import {
   Alert,
   Button,
   ErrorBlock,
+  Icon,
   LoadingBlock,
-  PageHeader,
   Panel,
+  PageHeader,
   StatusBadge,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
@@ -49,101 +51,151 @@ export function PlanVersionsPage() {
     );
   const plan = { ...detail.data, configuration: versions[0] ?? null };
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={plan.name}
-        description={plan.description ?? undefined}
-        breadcrumbs={[{ label: 'Gói dịch vụ', to: platformPaths.plans }, { label: plan.name }]}
-        meta={
-          <StatusBadge
-            label={plan.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}
-            tone={plan.status === 'ACTIVE' ? 'success' : 'neutral'}
+    <ManagementWorkspace
+      className="sa-plan-detail"
+      category="Chi tiết gói nền tảng"
+      icon="sparkles"
+      header={
+        <>
+          <PageHeader
+            title={plan.name}
+            description={plan.description ?? undefined}
+            breadcrumbs={[{ label: 'Gói dịch vụ', to: platformPaths.plans }, { label: plan.name }]}
+            meta={
+              <StatusBadge
+                label={plan.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}
+                tone={plan.status === 'ACTIVE' ? 'success' : 'neutral'}
+              />
+            }
+            actions={
+              <Button disabled={!catalog.data} onClick={() => setEditing(true)}>
+                Sửa gói
+              </Button>
+            }
           />
-        }
-        actions={
-          <Button disabled={!catalog.data} onClick={() => setEditing(true)}>
-            Sửa gói
-          </Button>
-        }
-      />
-      <ActionFeedbackAlert feedback={action.feedback} />
-      <Alert tone="info">
-        Kỳ đang sử dụng giữ giá và quyền lợi đã mua đến hết hạn, kể cả khi gói ngừng bán. Lịch sử
-        cấu hình dưới đây chỉ để đối chiếu.
-      </Alert>
-      {catalog.status === 'error' ? (
-        <ErrorBlock error={catalog.error} onRetry={catalog.reload} />
-      ) : null}
+        </>
+      }
+      feedback={
+        <>
+          <ActionFeedbackAlert feedback={action.feedback} />
+          {catalog.status === 'error' ? (
+            <ErrorBlock error={catalog.error} onRetry={catalog.reload} />
+          ) : null}
+        </>
+      }
+      aside={
+        <>
+          <Alert tone="info">
+            Kỳ đang sử dụng giữ giá và quyền lợi đã mua đến hết hạn, kể cả khi gói ngừng bán. Lịch
+            sử cấu hình dưới đây chỉ để đối chiếu.
+          </Alert>
+          <ManagementGuide title="Lịch sử cấu hình">
+            Mỗi kỳ đăng ký giữ cấu hình đã mua. Đối chiếu phiên bản và thời gian áp dụng trước khi
+            chỉnh sửa gói.
+          </ManagementGuide>
+        </>
+      }
+      dialogs={
+        <>
+          {editing && catalog.data ? (
+            <PlanEditorDialog
+              plan={plan}
+              catalog={catalog.data}
+              busy={action.pending}
+              onSave={save}
+              onCancel={() => setEditing(false)}
+            />
+          ) : null}
+        </>
+      }
+    >
       {versions.map((version, index) => (
-        <Panel
-          key={version.planVersionId}
-          title={index === 0 ? 'Cấu hình mới nhất' : `Cấu hình trước ${version.versionNo}`}
-        >
-          <p className="text-body font-semibold">
-            {formatMoney(version.priceAmount)} /{' '}
-            {billingPeriodLabel(version.billingPeriod).toLowerCase()}
-          </p>
-          <p className="mt-2 text-caption text-fg-secondary">
-            Đăng ký từ {formatDateTime(version.effectiveFrom)}
-            {version.effectiveTo
-              ? ` đến ${formatDateTime(version.effectiveTo)}`
-              : ', chưa đặt ngày ngừng bán'}
-          </p>
-          <ul className="mt-4 flex flex-col gap-3">
-            {catalog.data?.features
-              .filter(
-                (feature) =>
-                  feature.isCore && !version.features.some((f) => f.code === feature.code),
-              )
-              .map((feature) => (
-                <li key={feature.code} className="rounded-md border border-border p-3">
-                  <p className="font-semibold">{feature.name}</p>
+        <details key={version.planVersionId} className="sa-plan-version" open={index === 0}>
+          <summary>
+            <span>{index === 0 ? 'Cấu hình mới nhất' : `Cấu hình trước ${version.versionNo}`}</span>
+            <span className="text-caption text-fg-secondary">
+              {formatMoney(version.priceAmount)} /{' '}
+              {billingPeriodLabel(version.billingPeriod).toLowerCase()}
+            </span>
+            <Icon name="arrowRight" className="h-4 w-4" />
+          </summary>
+          <div className="sa-plan-version-body">
+            <p className="mt-2 text-caption text-fg-secondary">
+              Đăng ký từ {formatDateTime(version.effectiveFrom)}
+              {version.effectiveTo
+                ? ` đến ${formatDateTime(version.effectiveTo)}`
+                : ', chưa đặt ngày ngừng bán'}
+            </p>
+            <ul className="mt-4 flex flex-col gap-3">
+              {catalog.data?.features
+                .filter(
+                  (feature) =>
+                    feature.isCore && !version.features.some((f) => f.code === feature.code),
+                )
+                .map((feature) => (
+                  <li key={feature.code} className="rounded-md border border-border p-3">
+                    <p className="font-semibold">{feature.name}</p>
+                    {catalog.data?.quotas
+                      .filter((q) => q.featureCode === feature.code)
+                      .map((quota) => (
+                        <p key={quota.code} className="text-body text-fg-secondary">
+                          {quota.name}:{' '}
+                          {version.quotas
+                            .find((q) => q.code === quota.code)
+                            ?.limitValue?.toLocaleString('vi-VN') ?? 'Không giới hạn'}
+                        </p>
+                      ))}
+                  </li>
+                ))}
+              {version.features.map((feature) => (
+                <li key={feature.featureId} className="rounded-md border border-border p-3">
+                  <p className="font-semibold">
+                    {catalog.data?.features.find((f) => f.code === feature.code)?.name ??
+                      feature.name}
+                  </p>
                   {catalog.data?.quotas
                     .filter((q) => q.featureCode === feature.code)
-                    .map((quota) => (
-                      <p key={quota.code} className="text-body text-fg-secondary">
-                        {quota.name}:{' '}
-                        {version.quotas
-                          .find((q) => q.code === quota.code)
-                          ?.limitValue?.toLocaleString('vi-VN') ?? 'Không giới hạn'}
-                      </p>
-                    ))}
+                    .map((quota) => {
+                      const value = version.quotas.find((q) => q.code === quota.code)?.limitValue;
+                      return (
+                        <p key={quota.code} className="text-body text-fg-secondary">
+                          {quota.name}:{' '}
+                          {value === undefined ? 'Không giới hạn' : value.toLocaleString('vi-VN')}
+                        </p>
+                      );
+                    })}
                 </li>
               ))}
-            {version.features.map((feature) => (
-              <li key={feature.featureId} className="rounded-md border border-border p-3">
-                <p className="font-semibold">
-                  {catalog.data?.features.find((f) => f.code === feature.code)?.name ??
-                    feature.name}
+            </ul>
+            {(version.aiModels?.length ?? 0) > 0 ? (
+              <div className="mt-3 space-y-2">
+                <p className="font-semibold">Model AI theo thứ tự ưu tiên</p>
+                {version.aiModels == null ? (
+                  <p className="text-caption text-fg-secondary">
+                    Gói cũ chưa có model. Cần cấu hình model trong phiên bản gói mới để cấp quyền
+                    AI.
+                  </p>
+                ) : (
+                  version.aiModels.map((m, priority) => (
+                    <p
+                      key={`${m.providerCode}/${m.modelCode}`}
+                      className="text-body text-fg-secondary"
+                    >
+                      {priority + 1}. {m.providerCode} / {m.modelCode}
+                    </p>
+                  ))
+                )}
+                <p className="text-caption text-fg-secondary">
+                  Dùng model theo thứ tự; provider lỗi sẽ chuyển model nếu còn hạn mức.
                 </p>
-                {catalog.data?.quotas
-                  .filter((q) => q.featureCode === feature.code)
-                  .map((quota) => {
-                    const value = version.quotas.find((q) => q.code === quota.code)?.limitValue;
-                    return (
-                      <p key={quota.code} className="text-body text-fg-secondary">
-                        {quota.name}:{' '}
-                        {value === undefined ? 'Không giới hạn' : value.toLocaleString('vi-VN')}
-                      </p>
-                    );
-                  })}
-              </li>
-            ))}
-          </ul>
-          {!version.features.length ? (
-            <p className="mt-3 text-body text-fg-secondary">Chưa chọn tính năng.</p>
-          ) : null}
-        </Panel>
+              </div>
+            ) : null}
+            {!version.features.length ? (
+              <p className="mt-3 text-body text-fg-secondary">Chưa chọn tính năng.</p>
+            ) : null}
+          </div>
+        </details>
       ))}
-      {editing && catalog.data ? (
-        <PlanEditorDialog
-          plan={plan}
-          catalog={catalog.data}
-          busy={action.pending}
-          onSave={save}
-          onCancel={() => setEditing(false)}
-        />
-      ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }

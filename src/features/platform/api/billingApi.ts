@@ -54,7 +54,11 @@ export const billingApi = {
         method: 'POST',
         authenticated: true,
         query: { ...scope },
-        body: { clientRequestId },
+        body: {
+          clientRequestId,
+          returnOrigin: window.location.origin,
+          returnPath: '/association/subscription',
+        },
         signal,
       },
     );

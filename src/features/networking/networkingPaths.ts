@@ -8,13 +8,10 @@ export const networkingPaths = {
   needs: '/business/networking/needs',
   need: (id: string) => `/business/networking/needs/${e(id)}`,
   myNeeds: '/business/networking/my-needs',
+  forYou: '/business/networking/needs/for-you',
   newNeed: '/business/networking/my-needs/new',
   myNeed: (id: string) => `/business/networking/my-needs/${e(id)}`,
   editNeed: (id: string) => `/business/networking/my-needs/${e(id)}/edit`,
-  opportunities: '/business/networking/opportunities',
-  opportunity: (id: string) => `/business/networking/opportunities/${e(id)}`,
-  invitations: '/business/networking/invitations',
-  saved: '/business/networking/saved',
   introductions: '/business/networking/introductions',
   connections: '/business/networking/connections',
   connection: (id: string) => `/business/networking/connections/${e(id)}`,
@@ -22,13 +19,4 @@ export const networkingPaths = {
   meeting: (id: string) => `/business/networking/meetings/${e(id)}`,
   cards: '/business/networking/cards',
   history: '/business/networking/history',
-} as const;
-
-/** Association trade-promotion routes (`/association/trade/*`). */
-export const tradeAdminPaths = {
-  opportunities: '/association/trade/opportunities',
-  newOpportunity: '/association/trade/opportunities/new',
-  opportunity: (id: string) => `/association/trade/opportunities/${e(id)}`,
-  editOpportunity: (id: string) => `/association/trade/opportunities/${e(id)}/edit`,
-  introductions: '/association/trade/introductions',
 } as const;

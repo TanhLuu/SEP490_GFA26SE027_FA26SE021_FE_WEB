@@ -11,10 +11,14 @@ export const surfacePaths: Readonly<Record<SystemRole, string>> = {
 
 /**
  * The one place that maps the authenticated account to its application area. Only an IAM-resolved
- * context routes into a role area; an unresolved context (current Backend discovery gap) falls back
- * to the neutral account page. Nothing is inferred from email, URL or user choice.
+ * context routes into an operational role area. An IAM onboarding identity routes to its own
+ * pre-activation flow; an unknown identity falls back to the account page. Nothing is inferred from email, URL or user choice.
  */
 export function resolveLandingPath(accessContext: AccessContext): string {
+  if (accessContext.status === 'onboarding')
+    return accessContext.role === 'ASSOCIATION_ADMIN'
+      ? '/association-registration'
+      : '/business-registration';
   return accessContext.status === 'resolved'
     ? accessContext.role === 'CUSTOM'
       ? '/association'

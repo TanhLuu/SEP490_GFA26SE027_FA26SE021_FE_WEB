@@ -3,8 +3,6 @@ const enc = encodeURIComponent;
 /** SUPER_ADMIN routes inside the `/admin` application area. */
 export const platformPaths = {
   home: '/admin',
-  registrations: '/admin/association-registrations',
-  registration: (id: string) => `/admin/association-registrations/${enc(id)}`,
   plans: '/admin/platform/plans',
   plan: (planId: string) => `/admin/platform/plans/${enc(planId)}`,
   features: '/admin/platform/features',

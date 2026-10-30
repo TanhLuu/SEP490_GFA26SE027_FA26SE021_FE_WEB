@@ -1,6 +1,5 @@
 import type { StatusTone } from '@/shared/ui';
 import type {
-  ArticleAudienceType,
   ArticleStatus,
   ArticleVisibility,
   DecisionRule,
@@ -28,22 +27,19 @@ export const articleStatus = (value: string) =>
 
 export const VISIBILITY_LABELS: Record<ArticleVisibility, string> = {
   PUBLIC: 'Công khai',
-  MEMBERS_ONLY: 'Chỉ hội viên',
-  TARGETED: 'Nhóm mục tiêu',
+  MEMBERS_ONLY: 'Trong hiệp hội',
 };
 export const visibilityLabel = (value: string) =>
   VISIBILITY_LABELS[value as ArticleVisibility] ?? value;
 
-export const AUDIENCE_LABELS: Record<ArticleAudienceType | SurveyAudienceType, string> = {
+export const AUDIENCE_LABELS: Record<SurveyAudienceType, string> = {
   ALL_MEMBERS: 'Tất cả hội viên',
-  MEMBERSHIP_TIER: 'Hạng hội viên',
-  ORGANIZATION_UNIT: 'Đơn vị',
-  COMPANY: 'Doanh nghiệp',
-  ACCOUNT: 'Tài khoản',
+  MEMBERSHIP_PACKAGE: 'Gói hội viên',
 };
 
 const LIFECYCLE: Record<SurveyStatus | VotingStatus, StatusLabel> = {
   DRAFT: { label: 'Bản nháp', tone: 'neutral' },
+  SCHEDULED: { label: 'Chưa đến giờ mở', tone: 'info' },
   OPEN: { label: 'Đang mở', tone: 'success' },
   CLOSED: { label: 'Đã đóng', tone: 'info' },
   CANCELLED: { label: 'Đã hủy', tone: 'danger' },

@@ -1,4 +1,7 @@
-const DATE_FORMAT = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' });
+const DATE_FORMAT = new Intl.DateTimeFormat('vi-VN', {
+  dateStyle: 'medium',
+  timeZone: 'Asia/Ho_Chi_Minh',
+});
 
 /** Formats a monetary amount without a currency label. Returns null for missing input. */
 export function formatMoney(amount: number | null | undefined): string | null {

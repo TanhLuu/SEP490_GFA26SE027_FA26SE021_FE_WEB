@@ -20,7 +20,7 @@ export function AccountLayout() {
   if (!account) return <PageLoader />;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="management-account-layout mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-h1 text-fg">Tài khoản của tôi</h1>
         <p className="text-body text-fg-secondary">
@@ -30,25 +30,37 @@ export function AccountLayout() {
 
       <AccountSummary account={account} />
 
-      {accessContext.status !== 'resolved' ? (
-        // Not an authorization failure: the access context simply cannot be discovered yet.
+      {accessContext.status === 'onboarding' ? (
         <Alert
           tone="info"
-          title="Hoàn thiện hồ sơ để tham gia nền tảng"
+          title={
+            accessContext.role === 'ASSOCIATION_ADMIN'
+              ? 'Tài khoản quản trị hiệp hội'
+              : 'Tài khoản doanh nghiệp'
+          }
           action={
-            <div className="flex flex-wrap gap-3">
-              <Link to="/business-registration" className={buttonClassName('primary')}>
-                Hoàn thiện hồ sơ doanh nghiệp
-              </Link>
-              <Link to={onboardingPaths.registrations} className={buttonClassName('outline')}>
-                Hiệp hội được cấp
-              </Link>
-            </div>
+            <Link
+              to={
+                accessContext.role === 'ASSOCIATION_ADMIN'
+                  ? onboardingPaths.registrations
+                  : '/business-registration'
+              }
+              className={buttonClassName('primary')}
+            >
+              {accessContext.role === 'ASSOCIATION_ADMIN'
+                ? 'Chọn gói cho hiệp hội'
+                : 'Hoàn thiện hồ sơ doanh nghiệp'}
+            </Link>
           }
         >
-          Đăng ký tài khoản không tự tạo Company hoặc cấp quyền chủ doanh nghiệp. Sau khi xác thực
-          email, hãy nhập thông tin doanh nghiệp, tải giấy đăng ký kinh doanh và gửi hồ sơ để Super
-          Admin xét duyệt. Nếu được Super Admin cấp hiệp hội, mở Hiệp hội được cấp để đăng ký gói.
+          {accessContext.role === 'ASSOCIATION_ADMIN'
+            ? 'Đăng ký và thanh toán gói để hiệp hội bắt đầu hoạt động.'
+            : 'Nhập thông tin, tải giấy đăng ký kinh doanh và gửi hồ sơ để Super Admin xét duyệt. Doanh nghiệp hoạt động sau khi được duyệt.'}
+        </Alert>
+      ) : accessContext.status === 'unresolved' ? (
+        <Alert tone="info" title="Chưa xác định được quyền truy cập">
+          Thử đăng nhập lại hoặc liên hệ quản trị viên. Thông tin tài khoản không tự cấp quyền
+          nghiệp vụ.
         </Alert>
       ) : null}
 

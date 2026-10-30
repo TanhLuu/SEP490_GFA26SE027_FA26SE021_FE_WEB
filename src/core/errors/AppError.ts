@@ -18,6 +18,7 @@ export interface AppErrorDetails {
   code?: string;
   correlationId?: string;
   retryAfterSeconds?: number;
+  field?: string;
 }
 
 /**
@@ -30,6 +31,7 @@ export class AppError extends Error {
   readonly code?: string;
   readonly correlationId?: string;
   readonly retryAfterSeconds?: number;
+  readonly field?: string;
 
   constructor(details: AppErrorDetails) {
     super(details.code ?? details.category);
@@ -39,6 +41,7 @@ export class AppError extends Error {
     this.code = details.code;
     this.correlationId = details.correlationId;
     this.retryAfterSeconds = details.retryAfterSeconds;
+    this.field = details.field;
   }
 }
 

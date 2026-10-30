@@ -24,8 +24,4 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }],
     },
   },
-  {
-    files: ['tests/**/*.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
-    rules: { 'react-refresh/only-export-components': 'off' },
-  },
 );

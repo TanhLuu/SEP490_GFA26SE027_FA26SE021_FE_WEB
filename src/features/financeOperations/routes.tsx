@@ -1,21 +1,32 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
+
 export const financeOperationsRoutes: RouteObject[] = [
   {
-    path: 'finance/reconciliation',
+    path: 'finance/associations/:tenantId/invoices',
     lazy: async () => ({
-      Component: (await import('./pages/ReconciliationPages')).ReconciliationOverviewPage,
+      Component: (await import('./pages/AssociationInvoicesPage')).AssociationInvoicesPage,
     }),
   },
   {
-    path: 'finance/reconciliation/:batchId',
+    path: 'finance',
+    element: <Navigate to="/admin/finance/invoices" replace />,
+  },
+  {
+    path: 'finance/invoices',
     lazy: async () => ({
-      Component: (await import('./pages/ReconciliationPages')).ReconciliationDetailPage,
+      Component: (await import('./pages/FinanceInvoicesPage')).FinanceInvoicesPage,
     }),
   },
   {
-    path: 'finance/delivery',
+    path: 'finance/invoices/:id',
     lazy: async () => ({
-      Component: (await import('./pages/DeliveryRecoveryPage')).DeliveryRecoveryPage,
+      Component: (await import('./pages/FinanceInvoiceDetailPage')).FinanceInvoiceDetailPage,
+    }),
+  },
+  {
+    path: 'finance/payment-channels',
+    lazy: async () => ({
+      Component: (await import('./pages/PaymentChannelsPage')).PaymentChannelsPage,
     }),
   },
 ];

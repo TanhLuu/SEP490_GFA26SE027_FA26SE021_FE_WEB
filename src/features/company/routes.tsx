@@ -1,5 +1,5 @@
 import { CompanyAccessPage, ScopeAccessPage } from './pages/CapabilityPages';
-import type { RouteObject } from 'react-router';
+import { Navigate, redirect, type RouteObject } from 'react-router';
 export const companyApplicantRoutes: RouteObject[] = [
   {
     path: '/business-registration',
@@ -24,17 +24,43 @@ export const companyPublicRoutes: RouteObject[] = [
 ];
 export const companyAdminRoutes: RouteObject[] = [
   {
-    path: 'company-registrations',
+    path: 'registration-document-types',
     lazy: async () => ({
-      Component: (await import('./pages/RegistrationPages')).RegistrationQueuePage,
+      Component: (await import('./pages/DocumentTypeCatalogPage')).DocumentTypeCatalogPage,
+    }),
+  },
+  {
+    path: 'industries',
+    lazy: async () => ({
+      Component: (await import('./pages/IndustryCatalogPage')).IndustryCatalogPage,
+    }),
+  },
+  {
+    path: 'companies',
+    lazy: async () => ({
+      Component: (await import('./pages/AdminCompaniesPage')).AdminCompaniesPage,
+    }),
+  },
+  {
+    path: 'companies/:companyId',
+    lazy: async () => ({
+      Component: (await import('./pages/AdminCompaniesPage')).AdminCompanyDetailPage,
+    }),
+  },
+  {
+    path: 'company-registrations',
+    element: <Navigate to="/admin/companies?tab=registrations" replace />,
+  },
+  {
+    path: 'companies/registrations/:id',
+    lazy: async () => ({
+      Component: (await import('./pages/AdminCompaniesPage')).AdminCompanyDetailPage,
     }),
   },
   {
     path: 'company-registrations/:id',
-    lazy: async () => {
-      const { RegistrationDetailPage } = await import('./pages/RegistrationPages');
-      return { Component: () => <RegistrationDetailPage admin /> };
-    },
+    loader: ({ params }) =>
+      redirect(`/admin/companies/registrations/${encodeURIComponent(params.id ?? '')}`),
   },
 ];
 export const companyOwnerRoutes: RouteObject[] = [
@@ -43,7 +69,19 @@ export const companyOwnerRoutes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./pages/CompanyPage')).CompanyPage }),
   },
   {
-    path: 'company/:section',
-    lazy: async () => ({ Component: (await import('./pages/CompanyPage')).CompanyPage }),
+    path: 'company/industries',
+    element: <Navigate to="/business/company" replace />,
+  },
+  {
+    path: 'support',
+    lazy: async () => ({
+      Component: (await import('./pages/BusinessSupportPages')).BusinessSupportPage,
+    }),
+  },
+  {
+    path: 'support/:requestId',
+    lazy: async () => ({
+      Component: (await import('./pages/BusinessSupportPages')).BusinessSupportDetailPage,
+    }),
   },
 ];

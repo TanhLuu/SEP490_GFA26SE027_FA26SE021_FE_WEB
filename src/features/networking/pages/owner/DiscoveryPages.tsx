@@ -10,32 +10,26 @@ import {
   DetailList,
   PageHeader,
   Panel,
-  SelectField,
+  FilterChips,
   StatusBadge,
   TextAreaField,
   TextField,
 } from '@/shared/ui';
 import { b2bOwnerApi } from '../../api/b2bApi';
+import { IndustryPicker } from '@/features/company/components/IndustryPicker';
+import { PostNavigation } from '../../components/PostNavigation';
+import { TradeDetails } from '../../components/TradeDetails';
+import { OwnPostDetails } from '../../components/OwnPostDetails';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
-import { OpportunitySummary } from '../../components/OpportunitySummary';
-import {
-  NEED_TYPES,
-  OPPORTUNITY_SOURCE_TYPES,
-  type ConnectionSourceType,
-  type ConnectionView,
-  type SavedObjectType,
-} from '../../model/contracts';
+import { NEED_TYPES, type ConnectionSourceType, type ConnectionView } from '../../model/contracts';
 import {
   b2bErrorMessage,
   connectionStatus,
   NEED_TYPE_LABELS,
-  NEED_VISIBILITY_LABELS,
   needStatus,
-  opportunityStatus,
-  OPPORTUNITY_VISIBILITY_LABELS,
-  SOURCE_TYPE_LABELS,
 } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
+import { CompanyCatalog, CompanyBusinessPosts } from '../../components/CompanyCatalog';
 
 const PAGE_SIZE = 20;
 const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths.home }, { label }];
@@ -80,27 +74,45 @@ function SearchBar({
 export function CompanyDirectoryPage() {
   const { tenantId, tenantName } = useOwnerScope();
   const [query, setQuery] = useState({ keyword: '', page: 1 });
+  const [industry, setIndustry] = useState<{ industryId: string; name: string }>();
   const loader = useCallback(
     (signal: AbortSignal) =>
       b2bOwnerApi.companies(
         tenantId,
-        { page: query.page, pageSize: PAGE_SIZE, keyword: query.keyword },
+        {
+          page: query.page,
+          pageSize: PAGE_SIZE,
+          keyword: query.keyword,
+          industryId: industry?.industryId,
+        },
         signal,
       ),
-    [tenantId, query],
+    [tenantId, query, industry],
   );
   const companies = useAsyncResource(loader);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Danh bạ doanh nghiệp"
-        description={`Doanh nghiệp hội viên của ${tenantName} có hồ sơ giao thương hiển thị với bạn.`}
-        breadcrumbs={crumbs('Danh bạ')}
+        title="Tìm doanh nghiệp"
+        description={`Tìm đối tác mới trong: ${tenantName}.`}
+        breadcrumbs={crumbs('Tìm doanh nghiệp')}
       />
+      <Link className="self-end text-primary underline" to={networkingPaths.introductions}>
+        Lời giới thiệu doanh nghiệp
+      </Link>
+      <Panel title="Lọc ngành nghề">
+        <IndustryPicker
+          value={industry}
+          onChange={(value) => {
+            setIndustry(value);
+            setQuery((current) => ({ ...current, page: 1 }));
+          }}
+        />
+      </Panel>
       <Panel flush>
         <SearchBar
           value={query.keyword}
-          placeholder="Tên, mô tả, năng lực…"
+          placeholder="Tên hoặc mô tả doanh nghiệp…"
           onSearch={(keyword) => setQuery({ keyword, page: 1 })}
         />
         <ResourceView resource={companies} describe={describeB2B}>
@@ -112,7 +124,7 @@ export function CompanyDirectoryPage() {
               empty={{
                 icon: 'business',
                 title: 'Không có doanh nghiệp phù hợp',
-                description: 'Chỉ hiển thị doanh nghiệp đang hoạt động cho phép hiển thị hồ sơ.',
+                description: 'Các doanh nghiệp khác đang hoạt động trong hiệp hội này.',
               }}
             >
               {(items) => (
@@ -127,6 +139,17 @@ export function CompanyDirectoryPage() {
                         {company.description ? (
                           <p className="line-clamp-2 text-body text-fg-secondary">
                             {company.description}
+                          </p>
+                        ) : null}
+                        {company.connection ? (
+                          <p className="text-caption text-primary">
+                            {company.connection.status === 'CONNECTED'
+                              ? 'Đã kết nối'
+                              : company.connection.status === 'PENDING'
+                                ? company.connection.isIncoming
+                                  ? 'Có lời mời đến'
+                                  : 'Đã gửi lời mời'
+                                : connectionStatus(company.connection.status).label}
                           </p>
                         ) : null}
                         {company.industries.length > 0 ? (
@@ -180,44 +203,58 @@ export function CompanyProfilePage() {
               description={company.description ?? undefined}
               breadcrumbs={[
                 { label: 'Giao thương', to: networkingPaths.home },
-                { label: 'Danh bạ', to: networkingPaths.directory },
+                { label: 'Tìm doanh nghiệp', to: networkingPaths.directory },
                 { label: company.displayName },
               ]}
             />
-            <Panel title="Ngành nghề và năng lực">
+            <Panel title="Ngành nghề">
               <DetailList
                 items={[
                   {
                     label: 'Ngành nghề',
                     wide: true,
-                    value: company.industries
-                      .map((item) => `${item.industryName}${item.isPrimary ? ' (chính)' : ''}`)
-                      .join(', '),
-                  },
-                  {
-                    label: 'Năng lực',
-                    wide: true,
-                    value:
-                      company.capabilities.length > 0 ? (
-                        <ul className="list-disc pl-5">
-                          {company.capabilities.map((item) => (
-                            <li key={item.capabilityId}>
-                              <strong>{item.name}</strong>
-                              {item.description ? ` — ${item.description}` : ''}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null,
+                    value: company.industries.map((item) => item.industryName).join(', '),
                   },
                 ]}
               />
             </Panel>
+            <CompanyCatalog
+              key={`${tenantId}:${targetId}`}
+              companyId={targetId}
+              tenantId={tenantId}
+            />
+            <CompanyBusinessPosts
+              key={`posts:${tenantId}:${targetId}`}
+              companyId={targetId}
+              tenantId={tenantId}
+            />
             {isOwn ? null : (
               <Panel
                 title="Kết nối"
-                description="Gửi lời mời kết nối trực tiếp trong hiệp hội đang chọn."
+                description={
+                  company.connection?.status === 'UNAVAILABLE'
+                    ? 'Hiện không thể tiếp tục trao đổi với doanh nghiệp này.'
+                    : company.connection
+                      ? 'Thông tin kết nối giữa hai doanh nghiệp.'
+                      : 'Gửi lời mời kết nối trực tiếp trong hiệp hội đang chọn.'
+                }
               >
-                <ConnectRequest targetCompanyId={company.companyId} sourceType="DIRECT" />
+                {company.connection ? (
+                  <Link
+                    className={buttonClassName('primary')}
+                    to={`${networkingPaths.connection(company.connection.connectionId)}${company.connection.status === 'CONNECTED' ? '?tab=messages' : ''}`}
+                  >
+                    {company.connection.status === 'CONNECTED'
+                      ? 'Nhắn tin'
+                      : company.connection.status === 'PENDING'
+                        ? company.connection.isIncoming
+                          ? 'Phản hồi lời mời'
+                          : 'Đã gửi lời mời'
+                        : 'Xem kết nối trước đây'}
+                  </Link>
+                ) : (
+                  <ConnectRequest targetCompanyId={company.companyId} sourceType="DIRECT" />
+                )}
               </Panel>
             )}
           </>
@@ -293,42 +330,6 @@ export function ConnectRequest({
   );
 }
 
-/** Save a discoverable need/opportunity to the Company's shortlist. */
-function SaveButton({ objectType, objectId }: { objectType: SavedObjectType; objectId: string }) {
-  const { companyId } = useOwnerScope();
-  const [state, setState] = useState<'idle' | 'saved'>('idle');
-  const [error, setError] = useState<string | null>(null);
-  const save = useSubmitAction((signal) =>
-    b2bOwnerApi.save(companyId, objectType, objectId, signal),
-  );
-  async function run() {
-    setError(null);
-    const outcome = await save.run();
-    if (outcome.status === 'success') setState('saved');
-    else if (outcome.status === 'error') setError(b2bErrorMessage(outcome.error));
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="outline"
-          loading={save.pending}
-          disabled={state === 'saved'}
-          onClick={() => void run()}
-        >
-          {state === 'saved' ? 'Đã lưu' : 'Lưu lại'}
-        </Button>
-        {state === 'saved' ? (
-          <Link className="text-primary underline" to={networkingPaths.saved}>
-            Xem danh sách đã lưu
-          </Link>
-        ) : null}
-      </div>
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-    </div>
-  );
-}
-
 // ── Need discovery ────────────────────────────────────────────────────────────────────────
 
 /** `/business/networking/needs`: needs of other companies the Backend lets this Company discover. */
@@ -348,30 +349,31 @@ export function NeedDiscoveryPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Nhu cầu kinh doanh"
-        description={`Nhu cầu đang hiển thị với doanh nghiệp của bạn trong ${tenantName}.`}
-        breadcrumbs={crumbs('Nhu cầu')}
+        title="Bài đăng B2B"
+        description={`Bài đăng đang hiển thị với doanh nghiệp của bạn trong ${tenantName}.`}
+        breadcrumbs={crumbs('Bài đăng')}
         actions={
-          <Link className={buttonClassName('outline')} to={networkingPaths.myNeeds}>
-            Nhu cầu của tôi
+          <Link className={buttonClassName('primary')} to={networkingPaths.newNeed}>
+            Đăng bài
           </Link>
         }
       />
+      <PostNavigation />
       <Panel flush>
         <SearchBar
           value={query.keyword}
           placeholder="Tiêu đề, mô tả…"
           onSearch={(keyword) => setQuery((current) => ({ ...current, keyword, page: 1 }))}
         >
-          <div className="w-52">
-            <SelectField
-              label="Loại nhu cầu"
+          <div className="self-end pb-0.5">
+            <FilterChips
+              label="Loại bài đăng"
               value={query.needType}
-              placeholder="Tất cả"
-              options={NEED_TYPES.map((value) => ({ value, label: NEED_TYPE_LABELS[value] }))}
-              onChange={(event) =>
-                setQuery((current) => ({ ...current, needType: event.target.value, page: 1 }))
-              }
+              options={[
+                { value: '', label: 'Tất cả' },
+                ...NEED_TYPES.map((value) => ({ value, label: NEED_TYPE_LABELS[value] })),
+              ]}
+              onChange={(needType) => setQuery((current) => ({ ...current, needType, page: 1 }))}
             />
           </div>
         </SearchBar>
@@ -381,7 +383,7 @@ export function NeedDiscoveryPage() {
               page={data}
               loading={needs.status === 'loading'}
               onPage={(page) => setQuery((current) => ({ ...current, page }))}
-              empty={{ icon: 'network', title: 'Chưa có nhu cầu phù hợp' }}
+              empty={{ icon: 'network', title: 'Chưa có bài đăng phù hợp' }}
             >
               {(items) => (
                 <ul className="divide-y divide-border">
@@ -395,14 +397,8 @@ export function NeedDiscoveryPage() {
                         <p className="text-caption text-fg-secondary">
                           {NEED_TYPE_LABELS[need.needType] ?? need.needType}
                           {need.companyId.toLowerCase() === companyId.toLowerCase()
-                            ? ' · Nhu cầu của bạn'
+                            ? ' · Bài đăng của bạn'
                             : ''}
-                          {need.validUntil ? (
-                            <>
-                              {' '}
-                              · Hiệu lực đến <When value={need.validUntil} />
-                            </>
-                          ) : null}
                         </p>
                       </div>
                       <Link
@@ -433,10 +429,18 @@ export function NeedDetailPage() {
   );
   const need = useAsyncResource(loader);
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <ResourceView resource={need} describe={describeB2B}>
         {(data) => {
           const own = data.companyId.toLowerCase() === companyId.toLowerCase();
+          if (own)
+            return (
+              <OwnPostDetails
+                need={data}
+                onReload={need.reload}
+                onChanged={(value) => need.setData(() => value)}
+              />
+            );
           return (
             <>
               <PageHeader
@@ -444,7 +448,7 @@ export function NeedDetailPage() {
                 meta={<StatusBadge {...needStatus(data.status)} />}
                 breadcrumbs={[
                   { label: 'Giao thương', to: networkingPaths.home },
-                  { label: 'Nhu cầu', to: networkingPaths.needs },
+                  { label: 'Bài đăng', to: networkingPaths.needs },
                   { label: data.title },
                 ]}
               />
@@ -452,20 +456,16 @@ export function NeedDetailPage() {
                 <DetailList
                   items={[
                     {
-                      label: 'Loại nhu cầu',
+                      label: 'Kết thúc hiển thị',
+                      value: <When value={data.expiresAt} />,
+                    },
+                    {
+                      label: 'Loại bài đăng',
                       value: NEED_TYPE_LABELS[data.needType] ?? data.needType,
                     },
                     {
-                      label: 'Phạm vi hiển thị',
-                      value: NEED_VISIBILITY_LABELS[data.visibility] ?? data.visibility,
-                    },
-                    { label: 'Hiệu lực từ', value: <When value={data.validFrom} /> },
-                    { label: 'Hiệu lực đến', value: <When value={data.validUntil} /> },
-                    {
                       label: 'Doanh nghiệp đăng',
-                      value: own ? (
-                        'Doanh nghiệp của bạn'
-                      ) : (
+                      value: (
                         <Link
                           className="text-primary underline"
                           to={networkingPaths.company(data.companyId)}
@@ -482,164 +482,17 @@ export function NeedDetailPage() {
                   ]}
                 />
               </Panel>
-              {own ? (
-                <Link
-                  className="text-primary underline"
-                  to={networkingPaths.myNeed(data.businessNeedId)}
-                >
-                  Quản lý nhu cầu này
-                </Link>
-              ) : (
-                <>
-                  <Panel title="Lưu lại">
-                    <SaveButton objectType="BUSINESS_NEED" objectId={data.businessNeedId} />
-                  </Panel>
-                  <Panel title="Kết nối với doanh nghiệp đăng nhu cầu">
-                    <ConnectRequest
-                      targetCompanyId={data.companyId}
-                      sourceType="BUSINESS_NEED"
-                      sourceRefId={data.businessNeedId}
-                    />
-                  </Panel>
-                </>
-              )}
+              <TradeDetails need={data} />
+              <Panel title="Kết nối với doanh nghiệp đăng bài">
+                <ConnectRequest
+                  targetCompanyId={data.companyId}
+                  sourceType="BUSINESS_NEED"
+                  sourceRefId={data.businessNeedId}
+                />
+              </Panel>
             </>
           );
         }}
-      </ResourceView>
-    </div>
-  );
-}
-
-// ── Opportunity discovery ────────────────────────────────────────────────────────────────
-
-/** `/business/networking/opportunities`: open association trade opportunities visible to members. */
-export function OpportunityDiscoveryPage() {
-  const { tenantId, tenantName } = useOwnerScope();
-  const [query, setQuery] = useState({ keyword: '', sourceType: '', page: 1 });
-  const loader = useCallback(
-    (signal: AbortSignal) =>
-      b2bOwnerApi.opportunities(
-        tenantId,
-        {
-          page: query.page,
-          pageSize: PAGE_SIZE,
-          keyword: query.keyword,
-          sourceType: query.sourceType,
-        },
-        signal,
-      ),
-    [tenantId, query],
-  );
-  const opportunities = useAsyncResource(loader);
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Cơ hội giao thương"
-        description={`Cơ hội do ${tenantName} công bố cho hội viên hoặc mời riêng doanh nghiệp của bạn.`}
-        breadcrumbs={crumbs('Cơ hội')}
-        actions={
-          <Link className={buttonClassName('outline')} to={networkingPaths.invitations}>
-            Lời mời tham gia
-          </Link>
-        }
-      />
-      <Panel flush>
-        <SearchBar
-          value={query.keyword}
-          placeholder="Tiêu đề, mô tả…"
-          onSearch={(keyword) => setQuery((current) => ({ ...current, keyword, page: 1 }))}
-        >
-          <div className="w-52">
-            <SelectField
-              label="Nguồn"
-              value={query.sourceType}
-              placeholder="Tất cả"
-              options={OPPORTUNITY_SOURCE_TYPES.map((value) => ({
-                value,
-                label: SOURCE_TYPE_LABELS[value],
-              }))}
-              onChange={(event) =>
-                setQuery((current) => ({ ...current, sourceType: event.target.value, page: 1 }))
-              }
-            />
-          </div>
-        </SearchBar>
-        <ResourceView resource={opportunities} describe={describeB2B}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={opportunities.status === 'loading'}
-              onPage={(page) => setQuery((current) => ({ ...current, page }))}
-              empty={{ icon: 'compass', title: 'Chưa có cơ hội đang mở' }}
-            >
-              {(items) => (
-                <ul className="divide-y divide-border">
-                  {items.map((item) => (
-                    <li
-                      key={item.tradeOpportunityId}
-                      className="flex flex-wrap items-start justify-between gap-3 px-5 py-4"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-body-lg font-semibold text-fg">{item.title}</p>
-                        <p className="text-caption text-fg-secondary">
-                          {SOURCE_TYPE_LABELS[item.sourceType] ?? item.sourceType} ·{' '}
-                          {OPPORTUNITY_VISIBILITY_LABELS[item.visibility] ?? item.visibility}
-                          {item.validUntil ? (
-                            <>
-                              {' '}
-                              · Hạn <When value={item.validUntil} />
-                            </>
-                          ) : null}
-                        </p>
-                      </div>
-                      <Link
-                        className={buttonClassName('outline')}
-                        to={networkingPaths.opportunity(item.tradeOpportunityId)}
-                      >
-                        Chi tiết
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
-    </div>
-  );
-}
-
-/** `/business/networking/opportunities/:opportunityId`. */
-export function OpportunityDetailPage() {
-  const { opportunityId = '' } = useParams();
-  const { tenantId } = useOwnerScope();
-  const loader = useCallback(
-    (signal: AbortSignal) => b2bOwnerApi.opportunity(tenantId, opportunityId, signal),
-    [tenantId, opportunityId],
-  );
-  const opportunity = useAsyncResource(loader);
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <ResourceView resource={opportunity} describe={describeB2B}>
-        {(data) => (
-          <>
-            <PageHeader
-              title={data.title}
-              meta={<StatusBadge {...opportunityStatus(data.status)} />}
-              breadcrumbs={[
-                { label: 'Giao thương', to: networkingPaths.home },
-                { label: 'Cơ hội', to: networkingPaths.opportunities },
-                { label: data.title },
-              ]}
-            />
-            <OpportunitySummary opportunity={data} />
-            <Panel title="Lưu lại">
-              <SaveButton objectType="TRADE_OPPORTUNITY" objectId={data.tradeOpportunityId} />
-            </Panel>
-          </>
-        )}
       </ResourceView>
     </div>
   );

@@ -6,7 +6,7 @@ import { Alert, Button } from '@/shared/ui';
 
 /**
  * After the initial payment is verified, Platform provisions the tenant and IAM grants
- * ASSOCIATION_ADMIN asynchronously. The applicant enters the association area only when IAM's live
+ * ASSOCIATION_ADMIN asynchronously. The assigned administrator enters the association area only when IAM's live
  * answer for that exact tenant reports the role — never because a payment page said "paid".
  */
 export function ActivationCheck({ tenantId }: { tenantId: string }) {

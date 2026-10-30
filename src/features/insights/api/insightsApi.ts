@@ -1,9 +1,9 @@
 import { apiDownload, apiRequest, insightsPath } from '@/core/api';
 import type {
-  AnalyzeResult,
   AuditEvent,
   AuditFilter,
-  EngagementRiskProjection,
+  EngagementNarrativeJob,
+  EngagementDashboardPage,
   ExportInput,
   ExportStatus,
   InsightsScope,
@@ -11,7 +11,6 @@ import type {
   PeriodFilter,
   ReportCode,
   ReportResult,
-  RiskLevel,
 } from '../model/contracts';
 
 const e = encodeURIComponent;
@@ -51,6 +50,7 @@ function auditQuery(filter: AuditFilter) {
     ActorId: filter.actorId,
     Result: filter.result,
     CorrelationId: filter.correlationId,
+    Search: filter.search,
     Page: filter.page,
     Size: filter.size,
   };
@@ -61,6 +61,22 @@ const exportSegment = (kind: ExportKind) =>
   kind === 'report' ? 'report-exports' : 'audit-exports';
 
 export const insightsApi = {
+  queueNarrative: (
+    tenant: string,
+    company: string,
+    clientRequestId: string,
+    signal?: AbortSignal,
+  ) =>
+    post<EngagementNarrativeJob>(
+      `/api/insights/tenants/${e(tenant)}/engagement/${e(company)}/ai-analysis`,
+      { clientRequestId },
+      signal,
+    ),
+  narrativeJob: (tenant: string, jobId: string, signal?: AbortSignal) =>
+    get<EngagementNarrativeJob>(
+      `/api/insights/tenants/${e(tenant)}/engagement/ai-analysis/jobs/${e(jobId)}`,
+      signal,
+    ),
   report: (scope: InsightsScope, code: ReportCode, period: PeriodFilter, signal?: AbortSignal) =>
     get<ReportResult>(`${base(scope)}/reports/${e(code)}`, signal, {
       Start: period.start,
@@ -69,27 +85,11 @@ export const insightsApi = {
   audit: (scope: InsightsScope, filter: AuditFilter, signal?: AbortSignal) =>
     get<PageResult<AuditEvent>>(`${base(scope)}/audit`, signal, auditQuery(filter)),
   /** Tenant only: there is no admin/global engagement route. */
-  engagement: (
-    tenantId: string,
-    query: { page: number; size: number; riskLevel?: RiskLevel | null },
-    signal?: AbortSignal,
-  ) =>
-    get<PageResult<EngagementRiskProjection>>(
-      `/api/insights/tenants/${e(tenantId)}/engagement`,
-      signal,
-      {
-        page: query.page,
-        size: query.size,
-        riskLevel: query.riskLevel ?? null,
-      },
-    ),
-  /** Recalculates one already-listed company; no body. Read the list again for the projection. */
-  analyze: (tenantId: string, companyId: string, signal?: AbortSignal) =>
-    post<AnalyzeResult>(
-      `/api/insights/tenants/${e(tenantId)}/engagement/${e(companyId)}/analyze`,
-      undefined,
-      signal,
-    ),
+  engagement: (tenantId: string, query: { page: number; size: number }, signal?: AbortSignal) =>
+    get<EngagementDashboardPage>(`/api/insights/tenants/${e(tenantId)}/engagement`, signal, {
+      page: query.page,
+      size: query.size,
+    }),
   queueReportExport: (scope: InsightsScope, input: ExportInput, signal?: AbortSignal) =>
     post<ExportStatus>(`${base(scope)}/report-exports`, input, signal),
   queueAuditExport: (scope: InsightsScope, filter: AuditFilter, signal?: AbortSignal) =>

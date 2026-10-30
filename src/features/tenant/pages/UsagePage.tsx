@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import { useTenantPermission } from '../model/useTenantPermission';
+import { useCallback, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { membershipQuotaApi } from '@/features/membership/api/quotaApi';
 import { eventApi } from '@/features/event/api/eventApi';
@@ -9,9 +10,8 @@ import {
   type TenantUsage,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, DataTable, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
+import { Alert, Button, DataTable, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate } from '@/shared/utils/formatMoney';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 
 const number = (value: number) => value.toLocaleString('vi-VN');
@@ -48,51 +48,41 @@ function Quotas({ tenantId }: { tenantId: string }) {
 
 function Usage({ tenantId }: { tenantId: string }) {
   const loader = useCallback(
-    (signal: AbortSignal) => platformApi.usage(tenantId, signal),
+    (signal: AbortSignal) => platformApi.usage(tenantId, {}, signal),
     [tenantId],
   );
   const usage = useAsyncResource(loader);
-  if (usage.status === 'error' && !usage.data)
+  if (usage.status === 'error')
     return <WorkspaceError error={usage.error} onRetry={usage.reload} />;
   if (!usage.data) return <LoadingBlock rows={2} />;
-  if (usage.data.length === 0) {
-    return (
-      <p className="text-body text-fg-secondary">
-        Chưa có số liệu sử dụng nào được ghi nhận cho hiệp hội.
-      </p>
-    );
-  }
   return (
-    <DataTable<TenantUsage>
-      caption="Số liệu sử dụng"
-      rows={usage.data}
-      rowKey={(row) => row.usageSnapshotId}
-      columns={[
-        { header: 'Hạn mức', cell: (row) => <span className="font-medium">{row.quota.name}</span> },
-        {
-          header: 'Đã dùng',
-          align: 'right',
-          cell: (row) =>
-            `${number(row.usageValue)}${row.effectiveLimit !== null ? ` / ${number(row.effectiveLimit)}` : ''} ${row.quota.unit}`,
-        },
-        {
-          header: 'Tỷ lệ',
-          align: 'right',
-          cell: (row) =>
-            row.percentageUsed !== null ? `${row.percentageUsed.toLocaleString('vi-VN')}%` : '—',
-        },
-        {
-          header: 'Kỳ đo',
-          hideOnMobile: true,
-          cell: (row) => `${formatDate(row.periodStart)} – ${formatDate(row.periodEnd)}`,
-        },
-        {
-          header: 'Ghi nhận lúc',
-          hideOnMobile: true,
-          cell: (row) => formatDateTime(row.capturedAt),
-        },
-      ]}
-    />
+    <div className="space-y-4">
+      <p className="text-caption text-fg-secondary">
+        Số liệu hiện tại từ dịch vụ quản lý hội viên và AI. Lượt AI tính theo tháng dương lịch, giờ
+        Việt Nam.
+      </p>
+      <DataTable<TenantUsage>
+        caption="Mức sử dụng hiện tại"
+        rows={usage.data}
+        rowKey={(row) => row.quota.quotaId}
+        columns={[
+          { header: 'Hạn mức', cell: (row) => row.quota.name },
+          {
+            header: 'Đã dùng / tổng',
+            cell: (row) =>
+              `${number(row.usageValue)} / ${row.effectiveLimit === null ? 'Chưa cấu hình' : number(row.effectiveLimit)} ${row.quota.unit}`,
+          },
+          {
+            header: 'Còn lại',
+            cell: (row) =>
+              row.effectiveLimit === null
+                ? 'Chưa cấu hình'
+                : number(Math.max(0, row.effectiveLimit - row.usageValue)),
+          },
+          { header: 'Cập nhật', cell: (row) => formatDateTime(row.capturedAt) },
+        ]}
+      />
+    </div>
   );
 }
 
@@ -109,12 +99,12 @@ function CurrentMembershipUsage({ tenantId }: { tenantId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-body">
-        Hội viên: {number(d.active)} ACTIVE + {number(d.reserved)} chờ thanh toán ={' '}
+        Hội viên: {number(d.active)} đang hoạt động + {number(d.reserved)} chờ thanh toán ={' '}
         {number(d.usageValue)} /{' '}
         {d.limitValue === null ? 'Chưa cấu hình giới hạn' : number(d.limitValue)}
       </p>
       <p className="text-caption text-fg-secondary">
-        Hồ sơ PENDING_FEE giữ chỗ trước khi phát hành hóa đơn.
+        Hội viên đang chờ thanh toán được giữ chỗ trong hạn mức.
       </p>
     </div>
   );
@@ -132,7 +122,7 @@ function CurrentEventUsage({ tenantId }: { tenantId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-body">
-        Sự kiện tháng UTC: {number(d.usageValue)} /{' '}
+        Sự kiện tháng theo giờ Việt Nam: {number(d.usageValue)} /{' '}
         {d.limitValue === null ? 'Chưa cấu hình giới hạn' : number(d.limitValue)}
       </p>
       <p className="text-caption text-fg-secondary">
@@ -144,20 +134,30 @@ function CurrentEventUsage({ tenantId }: { tenantId: string }) {
 }
 
 /** `/association/usage`: effective quotas and the usage snapshots recorded by the platform. */
-export function UsagePage() {
+export function UsagePage({ embedded = false }: { embedded?: boolean } = {}) {
+  const [revision, setRevision] = useState(0);
+  const canReadQuotas = useTenantPermission('TENANT_QUOTA_READ');
+  const canReadUsage = useTenantPermission('TENANT_USAGE_READ');
   const { accessContext } = useAuth();
   const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader
-        title="Hạn mức & mức sử dụng"
-        description="Giới hạn theo gói hiện tại và số liệu sử dụng đã được ghi nhận."
-      />
+      {!embedded ? (
+        <PageHeader
+          title="Hạn mức & mức sử dụng"
+          description="Giới hạn theo gói hiện tại và số liệu sử dụng đã được ghi nhận."
+        />
+      ) : null}
       <Alert tone="info">
-        Mức sử dụng hiện tại được đếm từ Company và Community. Bảng lịch sử bên dưới là các snapshot
-        đã ghi nhận.
+        Theo dõi hạn mức của gói đang có hiệu lực. Số liệu đã ghi nhận có kèm thời điểm cập nhật để
+        bạn đối chiếu.
       </Alert>
-      <WithTenant>
+      <div className="flex justify-end">
+        <Button variant="outline" onClick={() => setRevision((value) => value + 1)}>
+          Tải lại hạn mức
+        </Button>
+      </div>
+      <WithTenant key={revision}>
         {(tenantId) => (
           <>
             {admin ? (
@@ -168,12 +168,16 @@ export function UsagePage() {
                 </div>
               </Panel>
             ) : null}
-            <Panel title="Hạn mức hiệu lực">
-              <Quotas tenantId={tenantId} />
-            </Panel>
-            <Panel title="Mức sử dụng đã ghi nhận">
-              <Usage tenantId={tenantId} />
-            </Panel>
+            {canReadQuotas ? (
+              <Panel title="Hạn mức hiệu lực">
+                <Quotas tenantId={tenantId} />
+              </Panel>
+            ) : null}
+            {canReadUsage ? (
+              <Panel title="Mức sử dụng đã ghi nhận">
+                <Usage tenantId={tenantId} />
+              </Panel>
+            ) : null}
           </>
         )}
       </WithTenant>

@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { useCommunityAuthority } from '@/features/community/model/scopeContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
-  buttonClassName,
+  Button,
   ErrorBlock,
   LoadingBlock,
   PageHeader,
@@ -20,7 +20,6 @@ import {
 } from '../components/InsightsUi';
 import { INSIGHTS_PERMISSIONS, type InsightsScope, type ReportCode } from '../model/contracts';
 import { insightsErrorMessage, REPORT_LABELS } from '../model/insightsModel';
-import { insightsPaths } from '../insightsPaths';
 import { usePeriod } from '../model/usePeriod';
 
 const TENANT_REPORTS: readonly ReportCode[] = [
@@ -28,7 +27,6 @@ const TENANT_REPORTS: readonly ReportCode[] = [
   'EVENT_AND_COMMUNICATION',
   'TRADE_PROMOTION',
   'PAYMENT',
-  'ENGAGEMENT',
 ];
 
 /** One report for one scope and period; loads independently so a forbidden family does not block others. */
@@ -38,7 +36,7 @@ export function ReportBlock({
   period,
   compact,
 }: {
-  /** The IAM-resolved tenant, or null for the SUPER_ADMIN platform (null-tenant) scope. */
+  /** The IAM-resolved tenant, or null for the SUPER_ADMIN reporting scope. */
   tenantId: string | null;
   code: ReportCode;
   period: { start: string; end: string };
@@ -68,66 +66,21 @@ export function ReportBlock({
   if (!report.data) return <LoadingBlock label="Đang tải báo cáo…" />;
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={report.status === 'loading'}
+          onClick={report.reload}
+        >
+          {report.status === 'loading' ? 'Đang tải số liệu…' : 'Tải lại số liệu'}
+        </Button>
+      </div>
+      {report.status === 'error' ? (
+        <Alert tone="danger">{insightsErrorMessage(report.error)}</Alert>
+      ) : null}
       <AvailabilityNote report={report.data} />
       <ReportTable report={report.data} compact={compact} />
-    </div>
-  );
-}
-
-/** `/association/insights`: dashboard composed of the report families this account may read. */
-export function InsightsDashboardPage() {
-  const { tenantId, allows } = useCommunityAuthority();
-  const { range, period, apply } = usePeriod();
-  const families: ReportCode[] = allows(INSIGHTS_PERMISSIONS.report)
-    ? ['MEMBERSHIP', 'EVENT_AND_COMMUNICATION', 'TRADE_PROMOTION']
-    : [];
-  if (allows(INSIGHTS_PERMISSIONS.financial)) families.push('PAYMENT');
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Báo cáo & phân tích"
-        description="Số liệu do hệ thống ghi nhận cho hiệp hội; kỳ trước là khoảng thời gian liền trước có cùng độ dài."
-        breadcrumbs={[{ label: 'Báo cáo' }]}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            {allows(INSIGHTS_PERMISSIONS.report) ? (
-              <Link className={buttonClassName('outline')} to={insightsPaths.engagement}>
-                Mức độ gắn kết
-              </Link>
-            ) : null}
-            {allows(INSIGHTS_PERMISSIONS.audit) ? (
-              <Link className={buttonClassName('outline')} to={insightsPaths.audit}>
-                Nhật ký kiểm toán
-              </Link>
-            ) : null}
-          </div>
-        }
-      />
-      <Panel>
-        <PeriodControls from={range.from} to={range.to} onApply={apply} />
-      </Panel>
-      {families.length === 0 ? (
-        <StatusPanel
-          icon="lock"
-          eyebrow="403"
-          title="Tài khoản chưa được cấp quyền xem báo cáo."
-          description="Quyền báo cáo (INSIGHTS_REPORT_READ / INSIGHTS_FINANCIAL_READ) do quản trị hiệp hội cấp qua vai trò."
-        />
-      ) : (
-        families.map((code) => (
-          <Panel
-            key={code}
-            title={REPORT_LABELS[code]}
-            actions={
-              <Link className="text-primary underline" to={insightsPaths.report(code)}>
-                Chi tiết & xuất
-              </Link>
-            }
-          >
-            <ReportBlock tenantId={tenantId} code={code} period={period} compact />
-          </Panel>
-        ))
-      )}
     </div>
   );
 }
@@ -136,7 +89,11 @@ export function InsightsDashboardPage() {
 export function InsightsReportPage() {
   const { code = '' } = useParams();
   const { tenantId, allows } = useCommunityAuthority();
-  const { range, period, apply } = usePeriod();
+  const [params] = useSearchParams();
+  const { range, period, apply } = usePeriod(30, {
+    from: params.get('from') ?? '',
+    to: params.get('to') ?? '',
+  });
   const reportCode = TENANT_REPORTS.find((item) => item === code);
   if (!reportCode) {
     return <StatusPanel icon="compass" eyebrow="404" title="Không có loại báo cáo này." />;
@@ -158,24 +115,15 @@ export function InsightsReportPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={REPORT_LABELS[reportCode]}
-        breadcrumbs={[
-          { label: 'Báo cáo', to: insightsPaths.dashboard },
-          { label: REPORT_LABELS[reportCode] },
-        ]}
+        breadcrumbs={[{ label: 'Báo cáo' }, { label: REPORT_LABELS[reportCode] }]}
       />
       <Panel>
         <PeriodControls from={range.from} to={range.to} onApply={apply} />
       </Panel>
       {reportCode === 'PAYMENT' ? (
         <Alert tone="info">
-          Tổng thu là các khoản thanh toán thành công, chưa trừ hoàn tiền và điều chỉnh; không phải
-          doanh thu thuần.
-        </Alert>
-      ) : null}
-      {reportCode === 'ENGAGEMENT' ? (
-        <Alert tone="info">
-          Điểm gắn kết là kết quả tính gần nhất của từng doanh nghiệp trong kỳ, không cộng dồn và
-          không có kỳ trước để so sánh.
+          Tổng thu là các khoản thanh toán thành công, chưa tính điều chỉnh; không phải doanh thu
+          thuần.
         </Alert>
       ) : null}
       <Panel title="Số liệu">

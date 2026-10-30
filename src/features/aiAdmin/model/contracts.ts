@@ -7,10 +7,7 @@ export interface AiProvider {
   id: string;
   code: string;
   displayName: string;
-  providerKind: 'LOCAL' | 'REMOTE';
-  adapterType: 'OPENAI_COMPATIBLE';
   baseUrl: string;
-  secretReference: string | null;
   isEnabled: boolean;
   createdAt: string;
   updatedAt: string;
@@ -28,154 +25,230 @@ export interface AiModel {
   createdAt: string;
   updatedAt: string;
 }
-export interface AiTenant {
-  tenantId: string;
-  defaultProviderCode: string | null;
-  defaultModelCode: string | null;
-  isEnabled: boolean;
-  maxOutputTokens: number | null;
-  dailyTotalTokenBudget: number | null;
-  monthlyTotalTokenBudget: number | null;
-  createdAt: string;
-  updatedAt: string;
+
+export interface AiModelUsage {
+  providerCode: string;
+  modelCode: string;
+  displayName: string;
+  requests: number;
+  succeeded: number;
+  failed: number;
 }
-export interface TokenPeriod {
+export interface AiStatistics {
+  models: AiModelUsage[];
+}
+export interface AiUsageConfiguration {
+  answerStyle: 'CONCISE' | 'STANDARD' | 'DETAILED';
+  chatOutputTokens: number;
+  summaryOutputTokens: number;
+  matchingOutputTokens: number;
+  engagementOutputTokens: number;
+  dialogueOutputTokens: number;
+  planningOutputTokens: number;
+  clarificationOutputTokens: number;
+  questionMaxChars: number;
+  matchingRequestsPerCompanyMinute: number;
+  modelMaxConcurrency: number;
+  contextMaxChars: number;
+  historyMaxChars: number;
+  cacheEnabled: boolean;
+  cacheSeconds: number;
+  maxFailovers: number;
+}
+export interface AiUsageRevision {
+  version: number;
+  configuration: AiUsageConfiguration;
+  actorAccountId: string | null;
+  createdAt: string | null;
+}
+export interface AiUsagePolicy {
+  current: AiUsageRevision;
+  source?: string;
+  limitRule?: string;
+  duplicate?: boolean;
+}
+export interface AiTenantUsage {
+  tenantId: string;
   periodStart: string;
   periodEnd: string;
-  budget: number | null;
-  usedTokens: number;
-  reservedTokens: number;
-  remainingTokens: number | null;
-  unlimited: boolean;
-  resetAt: string;
+  analysesUsed: number;
+  analysesLimit: number;
+  analysesRemaining: number;
+  chatQuestionsUsed: number | null;
+  succeeded: number;
+  failed: number;
 }
-export interface TokenUsage {
-  tenantId: string;
-  daily: TokenPeriod;
-  monthly: TokenPeriod;
+export interface AiConnectionResult {
+  success: boolean;
+  code: string;
+  providerCode: string;
+  modelCode: string | null;
+  modelAvailable: boolean | null;
+  modelKindSupported?: boolean | null;
+  checkedAt: string;
 }
 export const aiApi = {
+  usagePolicy: (signal: AbortSignal) =>
+    apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, { authenticated: true, signal }),
+  updateUsagePolicy: (body: {
+    requestId: string;
+    expectedVersion: number;
+    configuration: AiUsageConfiguration;
+  }) =>
+    apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, {
+      authenticated: true,
+      replayOnUnauthorized: false,
+      method: 'PUT',
+      body,
+    }),
+  availableModels: (provider: string, signal: AbortSignal) =>
+    apiRequest<{ success: boolean; code: string; models: string[] | null }>(
+      `${AI_ADMIN}/providers/${encodeURIComponent(provider)}/available-models`,
+      { authenticated: true, signal },
+    ),
+  statistics: (signal: AbortSignal) =>
+    apiRequest<AiStatistics>(`${AI_ADMIN}/statistics`, { authenticated: true, signal }),
+  testConnection: (
+    kind: 'providers' | 'models',
+    code: string,
+    providerCode: string | undefined,
+    signal: AbortSignal,
+  ) =>
+    apiRequest<AiConnectionResult>(`${AI_ADMIN}/${kind}/${encodeURIComponent(code)}/test`, {
+      authenticated: true,
+      replayOnUnauthorized: false,
+      method: 'POST',
+      body: providerCode ? { providerCode } : {},
+      signal,
+    }),
   providers: (signal: AbortSignal) =>
     apiRequest<AiProvider[]>(`${AI_ADMIN}/providers`, { authenticated: true, signal }),
   models: (signal: AbortSignal) =>
     apiRequest<AiModel[]>(`${AI_ADMIN}/models`, { authenticated: true, signal }),
-  configuration: (tenant: string, signal: AbortSignal) =>
-    apiRequest<AiTenant>(`${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/configuration`, {
-      authenticated: true,
-      signal,
-    }),
   usage: (tenant: string, signal: AbortSignal) =>
-    apiRequest<TokenUsage>(`${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/token-usage`, {
+    apiRequest<AiTenantUsage>(`${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/usage`, {
       authenticated: true,
       signal,
     }),
 };
 export function aiError(error: AppError) {
   const messages: Record<string, string> = {
+    AI_USAGE_LIMIT_NOT_CONFIGURED:
+      'Gói dịch vụ chưa có đủ hạn mức AI. Hãy cập nhật gói và đồng bộ quyền AI.',
+    AI_USAGE_POLICY_NOT_CONFIGURED:
+      'Chưa có chính sách AI hợp lệ trong hệ thống. Cần thiết lập chính sách trước khi sử dụng.',
+    AI_USAGE_POLICY_OUTPUT_EXCEEDS_MODEL: 'Giới hạn đầu ra vượt khả năng của mô hình đang bật.',
+    AI_USAGE_POLICY_INPUT_EXCEEDS_MODEL:
+      'Độ dài câu hỏi và đầu ra vượt cửa sổ ngữ cảnh của mô hình.',
+    AI_USAGE_POLICY_CONFLICT:
+      'Chính sách vừa thay đổi hoặc mã thao tác bị trùng. Tải lại trước khi lưu tiếp.',
     AI_ADMIN_NOT_CONFIGURED: 'Kết nối quản trị AI chưa được cấu hình tại Backend.',
     AI_ADMIN_UNAVAILABLE: 'Không thể kết nối dịch vụ AI. Vui lòng thử lại.',
-    AI_ADMIN_DEFAULTS_INVALID:
-      'Chọn provider và model hợp lệ; khi bật AI cần model CHAT và provider đang hoạt động.',
+    AI_ADMIN_DEFAULTS_INVALID: 'Chọn nhà cung cấp và mô hình hội thoại đang bật.',
     AI_ADMIN_HISTORICAL_IDENTITY_CONFLICT:
-      'Provider/model đã có lịch sử sử dụng. Tạo mã mới nếu muốn đổi định danh vận hành.',
-    AI_ADMIN_PROVIDER_CONFIGURATION_INVALID:
-      'Địa chỉ provider chưa hợp lệ. Provider từ xa phải sử dụng HTTPS.',
-    AI_ADMIN_PROVIDER_NOT_FOUND: 'Provider không tồn tại. Tải lại danh sách provider.',
+      'Cấu hình đã có lịch sử sử dụng. Hãy tạo mô hình mới nếu cần đổi mô hình thực thi.',
+    AI_ADMIN_PROVIDER_CONFIGURATION_INVALID: 'Địa chỉ API chưa hợp lệ.',
+    AI_ADMIN_PROVIDER_HAS_MODELS:
+      'Nhà cung cấp còn mô hình. Hãy xóa các mô hình chưa sử dụng trước.',
+    AI_ADMIN_RESOURCE_IN_USE:
+      'Không thể xóa vì đã có lịch sử sử dụng hoặc dữ liệu đang tham chiếu. Bạn có thể tắt cấu hình.',
+    AI_ADMIN_PACKAGE_REFERENCE:
+      'Nhà cung cấp hoặc mô hình đang được dùng trong gói dịch vụ nên không thể xóa.',
+    AI_ADMIN_MODEL_KIND_ALREADY_CONFIGURED:
+      'Mô hình này đã có cấu hình cho chức năng đã chọn. Hãy sửa cấu hình đó hoặc chọn chức năng khác.',
+    AI_ADMIN_MODEL_KIND_UNSUPPORTED:
+      'Mô hình không hỗ trợ chức năng đã chọn. Hãy chọn đúng Chat hoặc Embedding.',
+    AI_ADMIN_CONFIGURATION_CONFLICT:
+      'Cấu hình bị trùng hoặc vừa thay đổi. Hãy tải lại danh sách và kiểm tra chức năng của mô hình.',
+    AI_ADMIN_MODEL_NOT_FOUND: 'Mô hình không còn tồn tại. Hãy tải lại danh sách.',
+    AI_ADMIN_PROVIDER_NOT_FOUND: 'Nhà cung cấp không còn tồn tại. Hãy tải lại danh sách.',
+    AI_INVALID_REQUEST: 'Thông tin chưa hợp lệ.',
   };
   return (error.code ? messages[error.code] : undefined) ?? getErrorMessage(error);
 }
-export const codeField: FormField = {
-  key: 'code',
-  label: 'Mã định danh',
-  required: true,
-  max: 64,
-  validate: (v) =>
-    /^[A-Za-z0-9._:-]{1,64}$/.test(v) ? undefined : 'Chỉ dùng chữ, số và các ký tự . _ : -.',
-};
-export const enabledField: FormField = {
+const enabledField: FormField = {
   key: 'isEnabled',
   label: 'Trạng thái vận hành',
   required: true,
   options: { true: 'Bật', false: 'Tắt' },
 };
-export const outputField: FormField = {
+const outputField: FormField = {
   key: 'maxOutputTokens',
   label: 'Token đầu ra tối đa mỗi yêu cầu',
   kind: 'number',
   min: 1,
   maxValue: 2147483647,
-  hint: 'Để trống: không đặt giới hạn tại cấu hình này; vẫn áp dụng giới hạn model và ngân sách.',
+  hint: 'Để trống: không đặt giới hạn tại cấu hình này; vẫn áp dụng chính sách đầu ra và khả năng mô hình.',
 };
-export function providerFields(editing: boolean): FormField[] {
+export function providerFields(): FormField[] {
   return [
-    ...(editing ? [] : [codeField]),
-    { key: 'displayName', label: 'Tên provider', required: true, max: 128 },
-    {
-      key: 'providerKind',
-      label: 'Loại provider',
-      required: true,
-      options: { LOCAL: 'Local / Ollama', REMOTE: 'Từ xa' },
-    },
-    {
-      key: 'adapterType',
-      label: 'Giao thức',
-      required: true,
-      options: { OPENAI_COMPATIBLE: 'OpenAI Compatible' },
-    },
+    { key: 'displayName', label: 'Tên nhà cung cấp', required: true, max: 128 },
     {
       key: 'baseUrl',
-      label: 'Địa chỉ API provider',
+      label: 'Địa chỉ API',
       required: true,
       max: 512,
-      hint: 'Ví dụ Ollama có /v1; provider từ xa phải dùng HTTPS.',
-      validate: (v) => {
+      hint: 'Địa chỉ máy chủ AI tự host, ví dụ Ollama: http://localhost:11434/v1.',
+      validate: (value) => {
         try {
-          const u = new URL(v);
-          return ['http:', 'https:'].includes(u.protocol) &&
-            !u.username &&
-            !u.password &&
-            !u.search &&
-            !u.hash
-            ? undefined
-            : 'Địa chỉ không hợp lệ.';
+          const url = new URL(value);
+          if (
+            !['http:', 'https:'].includes(url.protocol) ||
+            url.username ||
+            url.password ||
+            url.search ||
+            url.hash ||
+            /\s/.test(value)
+          )
+            return 'Địa chỉ API chưa hợp lệ.';
+          return undefined;
         } catch {
-          return 'Địa chỉ không hợp lệ.';
+          return 'Địa chỉ API chưa hợp lệ.';
         }
       },
-    },
-    {
-      key: 'secretReference',
-      label: 'Tham chiếu khóa truy cập',
-      max: 255,
-      hint: 'Chỉ nhập env://TEN_BIEN_MOI_TRUONG; không nhập API key thật. Để trống sẽ bỏ tham chiếu.',
-      validate: (v) =>
-        /^env:\/\/[A-Za-z_][A-Za-z0-9_]{0,248}$/.test(v)
-          ? undefined
-          : 'Dùng định dạng env://TEN_BIEN_MOI_TRUONG.',
     },
     enabledField,
   ];
 }
-export function modelFields(providers: AiProvider[], editing: boolean): FormField[] {
+/** Request body for PUT providers/{code}. */
+export function providerBody(values: Record<string, string | number | null>) {
+  return bodyWithEnabled(values);
+}
+export function modelFields(
+  providers: AiProvider[],
+  editing: boolean,
+  available: string[] = [],
+): FormField[] {
   return [
     ...(editing
       ? []
       : [
-          codeField,
           {
             key: 'providerCode',
-            label: 'Provider',
+            label: 'Nhà cung cấp',
             required: true,
             options: Object.fromEntries(providers.map((p) => [p.code, p.displayName])),
           },
         ]),
-    { key: 'displayName', label: 'Tên model', required: true, max: 128 },
-    { key: 'providerModelName', label: 'Tên model tại provider', required: true, max: 128 },
+    { key: 'displayName', label: 'Tên mô hình', required: true, max: 128 },
+    {
+      key: 'providerModelName',
+      label: 'Tên mô hình tại nhà cung cấp',
+      required: true,
+      max: 128,
+      ...(available.length
+        ? { options: Object.fromEntries(available.map((name) => [name, name])) }
+        : {}),
+      hint: available.length
+        ? 'Danh sách lấy trực tiếp từ nhà cung cấp.'
+        : 'Nhập đúng tên mô hình khi nhà cung cấp chưa trả danh sách.',
+    },
     {
       key: 'modelKind',
-      label: 'Loại model',
+      label: 'Chức năng mô hình',
       required: true,
-      options: { CHAT: 'CHAT', EMBEDDING: 'EMBEDDING' },
+      hint: 'Chọn chức năng mô hình thực sự hỗ trợ. Cùng một tên mô hình có thể có một cấu hình Chat và một cấu hình Embedding.',
+      options: { CHAT: 'Hội thoại (Chat)', EMBEDDING: 'Mã hóa ngữ nghĩa (Embedding)' },
     },
     {
       key: 'contextWindow',
@@ -192,21 +265,3 @@ export const bodyWithEnabled = (v: Record<string, string | number | null>) => ({
   ...v,
   isEnabled: v.isEnabled === 'true',
 });
-export const budgetFields: FormField[] = [
-  outputField,
-  {
-    key: 'dailyTotalTokenBudget',
-    label: 'Ngân sách token mỗi ngày (UTC)',
-    kind: 'number',
-    min: 1,
-    hint: 'Để trống: không đặt ngân sách ngày; tính cả input và output.',
-  },
-  {
-    key: 'monthlyTotalTokenBudget',
-    label: 'Ngân sách token mỗi tháng (UTC)',
-    kind: 'number',
-    min: 1,
-    hint: 'Để trống: không đặt ngân sách tháng; chỉnh hạn mức không reset token đã dùng.',
-  },
-  enabledField,
-];

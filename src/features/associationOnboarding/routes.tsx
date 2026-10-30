@@ -8,7 +8,7 @@ import { RegistrationPaymentPage } from './pages/RegistrationPaymentPage';
 
 /**
  * Assigned-association routes. The app router wraps them in the authentication guard only: a pending administrator has
- * no SYSTEM role yet, and the initial payment must work before ASSOCIATION_ADMIN exists.
+ * an AA onboarding identity but no operational TENANT grant until initial payment/activation.
  */
 export const associationOnboardingRoutes: RouteObject[] = [
   { path: '/platform-plans', element: <PlatformPlansPage /> },

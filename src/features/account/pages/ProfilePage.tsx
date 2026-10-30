@@ -5,6 +5,7 @@ import { hasErrors, validateDisplayName, validatePhone, type FieldErrors } from 
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, PageLoader, TextField } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { PersonalBusinessCard } from '@/features/networking/components/PersonalBusinessCard';
 import { accountApi } from '../api/accountApi';
 import { SettingsCard } from '../components/SettingsCard';
 import { getAccountErrorMessage } from '../model/accountErrorMessages';
@@ -13,7 +14,7 @@ type ProfileField = 'displayName' | 'phone';
 
 function DetailRow({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+    <div className="management-account-detail grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
       <dt className="text-body text-fg-secondary">{label}</dt>
       <dd className="break-words text-body font-medium text-fg">
         {value ?? <span className="font-normal text-fg-muted">Chưa cập nhật</span>}
@@ -79,11 +80,11 @@ function ProfileForm({ account, onSaved, onCancel }: ProfileFormProps) {
         error={fieldErrors.displayName}
       />
       <TextField
-        label="Số điện thoại"
+        label="Số điện thoại cá nhân"
         name="phone"
         type="tel"
         autoComplete="tel"
-        maxLength={30}
+        maxLength={10}
         value={phone}
         onChange={(event) => setPhone(event.target.value)}
         error={fieldErrors.phone}
@@ -104,48 +105,53 @@ function ProfileForm({ account, onSaved, onCancel }: ProfileFormProps) {
 
 /** `/account`: personal information from IAM, editable display name and phone. */
 export function ProfilePage() {
-  const { account } = useAuth();
+  const { account, accessContext } = useAuth();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   if (!account) return <PageLoader />;
 
   return (
-    <SettingsCard
-      icon="user"
-      title="Thông tin cá nhân"
-      action={
-        editing ? null : (
-          <Button
-            variant="outline"
-            onClick={() => {
-              setSaved(false);
-              setEditing(true);
+    <>
+      <SettingsCard
+        icon="user"
+        title="Thông tin cá nhân"
+        action={
+          editing ? null : (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSaved(false);
+                setEditing(true);
+              }}
+            >
+              Chỉnh sửa
+            </Button>
+          )
+        }
+      >
+        {saved && !editing ? <Alert tone="success">Đã cập nhật thông tin cá nhân.</Alert> : null}
+        {editing ? (
+          <ProfileForm
+            account={account}
+            onSaved={() => {
+              setSaved(true);
+              setEditing(false);
             }}
-          >
-            Chỉnh sửa
-          </Button>
-        )
-      }
-    >
-      {saved && !editing ? <Alert tone="success">Đã cập nhật thông tin cá nhân.</Alert> : null}
-      {editing ? (
-        <ProfileForm
-          account={account}
-          onSaved={() => {
-            setSaved(true);
-            setEditing(false);
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <dl className="divide-y divide-border">
-          <DetailRow label="Họ và tên" value={account.displayName} />
-          <DetailRow label="Email" value={account.email} />
-          <DetailRow label="Số điện thoại" value={account.phone} />
-          <DetailRow label="Xác thực email" value={formatDateTime(account.emailVerifiedAt)} />
-          <DetailRow label="Ngày tạo" value={formatDateTime(account.createdAt)} />
-        </dl>
-      )}
-    </SettingsCard>
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <dl className="divide-y divide-border">
+            <DetailRow label="Họ và tên" value={account.displayName} />
+            <DetailRow label="Email" value={account.email} />
+            <DetailRow label="Số điện thoại cá nhân" value={account.phone} />
+            <DetailRow label="Xác thực email" value={formatDateTime(account.emailVerifiedAt)} />
+            <DetailRow label="Ngày tạo" value={formatDateTime(account.createdAt)} />
+          </dl>
+        )}
+      </SettingsCard>
+      {accessContext.status === 'resolved' && accessContext.role === 'BUSINESS_OWNER' ? (
+        <PersonalBusinessCard key={account.displayName} />
+      ) : null}
+    </>
   );
 }

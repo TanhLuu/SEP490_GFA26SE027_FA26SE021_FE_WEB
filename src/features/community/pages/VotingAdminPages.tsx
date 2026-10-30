@@ -1,3 +1,7 @@
+import { VOTING_STATUSES, type VotingStatus } from '../model/contracts';
+import { ActivityCard } from '../components/ActivityCard';
+import { StatusTabs } from '@/shared/ui/SectionTabs';
+import { normalizeError } from '@/core/errors';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -6,9 +10,7 @@ import {
   Alert,
   Button,
   buttonClassName,
-  CheckboxField,
   ConfirmDialog,
-  DataTable,
   DetailList,
   PageHeader,
   Panel,
@@ -36,14 +38,12 @@ import {
   type DecisionRule,
   type ResultVisibility,
   type VotingDto,
-  type VotingSummary,
   type VotingWriteRequest,
 } from '../model/contracts';
 import { fromLocalInput, isBefore, toLocalInput } from '../model/dateTime';
 import { DECISION_RULE_LABELS, RESULT_VISIBILITY_LABELS, votingStatus } from '../model/labels';
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
 import { useCommunityAuthority } from '../model/scopeContext';
-import { useTenantCatalog, type TenantCatalog } from '../model/useTenantCatalog';
 
 const PAGE_SIZE = 20;
 
@@ -74,27 +74,23 @@ function VotingUnavailable() {
 export function VotingListPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<VotingStatus | ''>('');
   const loader = useCallback(
-    (signal: AbortSignal) => votingApi.list(tenantId, { page, pageSize: PAGE_SIZE }, signal),
-    [tenantId, page],
+    (signal: AbortSignal) =>
+      votingApi.list(tenantId, { page, pageSize: PAGE_SIZE, status: status || undefined }, signal),
+    [tenantId, page, status],
   );
   const sessions = useAsyncResource(loader);
   const disabled = sessions.status === 'error' && sessions.error.category === 'forbidden';
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage) && !disabled;
-
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title="Biểu quyết"
-        description="Danh sách hội viên đủ điều kiện được chốt khi mở phiên. Lá phiếu là phiếu kín: chỉ có số liệu tổng hợp."
-        breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
-          { label: 'Biểu quyết' },
-        ]}
         actions={
           canManage ? (
             <Link className={buttonClassName('primary')} to={communityAdminPaths.newVoting}>
-              Tạo phiên biểu quyết
+              <span aria-hidden>+</span> Tạo phiên biểu quyết
             </Link>
           ) : undefined
         }
@@ -102,7 +98,19 @@ export function VotingListPage() {
       {disabled ? (
         <VotingUnavailable />
       ) : (
-        <Panel title="Phiên biểu quyết" flush>
+        <>
+          <StatusTabs<VotingStatus | ''>
+            label="Trạng thái biểu quyết"
+            value={status}
+            options={[
+              { value: '', label: 'Tất cả' },
+              ...VOTING_STATUSES.map((value) => ({ value, label: votingStatus(value).label })),
+            ]}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
           <ResourceView resource={sessions} errorCopy={VOTING_ERRORS}>
             {(data) => (
               <PagedList
@@ -111,59 +119,42 @@ export function VotingListPage() {
                 onPage={setPage}
                 empty={{
                   icon: 'shield',
-                  title: 'Chưa có phiên biểu quyết',
-                  description: 'Tạo phiên ở trạng thái nháp, thêm phương án rồi mở khi sẵn sàng.',
-                  action: canManage ? (
-                    <Link className={buttonClassName('primary')} to={communityAdminPaths.newVoting}>
-                      Tạo phiên biểu quyết
-                    </Link>
-                  ) : undefined,
+                  title: status
+                    ? 'Không có phiên biểu quyết ở trạng thái này'
+                    : 'Chưa có phiên biểu quyết',
+                  description: 'Tạo phiên nháp, thêm phương án và mở khi sẵn sàng.',
                 }}
               >
                 {(items) => (
-                  <DataTable<VotingSummary>
-                    caption="Phiên biểu quyết"
-                    rows={items}
-                    rowKey={(row) => row.votingSessionId}
-                    columns={[
-                      {
-                        header: 'Phiên',
-                        cell: (row) => (
-                          <Link
-                            to={communityAdminPaths.votingSession(row.votingSessionId)}
-                            className="font-semibold text-primary hover:underline"
-                          >
-                            {row.title}
-                          </Link>
-                        ),
-                      },
-                      {
-                        header: 'Trạng thái',
-                        cell: (row) => <StatusBadge {...votingStatus(row.status)} />,
-                      },
-                      {
-                        header: 'Mở',
-                        hideOnMobile: true,
-                        cell: (row) => <When value={row.opensAt} />,
-                      },
-                      {
-                        header: 'Đóng',
-                        hideOnMobile: true,
-                        cell: (row) => <When value={row.closesAt} />,
-                      },
-                    ]}
-                  />
+                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {items.map((item) => (
+                      <ActivityCard
+                        key={item.votingSessionId}
+                        title={item.title}
+                        to={communityAdminPaths.votingSession(item.votingSessionId)}
+                        status={votingStatus(item.status)}
+                        eyebrow={<span>Biểu quyết hội viên</span>}
+                      >
+                        <p>
+                          Mở: <When value={item.opensAt} />
+                        </p>
+                        <p>
+                          Đóng: <When value={item.closesAt} />
+                        </p>
+                        <p>Phiếu kín · Kết quả tổng hợp theo quyền được cấp</p>
+                      </ActivityCard>
+                    ))}
+                  </div>
                 )}
               </PagedList>
             )}
           </ResourceView>
-        </Panel>
+        </>
       )}
     </div>
   );
 }
 
-/** `/association/community/voting/:sessionId`. */
 export function VotingDetailPage() {
   const { sessionId = '' } = useParams();
   const { tenantId, allows } = useCommunityAuthority();
@@ -172,7 +163,6 @@ export function VotingDetailPage() {
     [tenantId, sessionId],
   );
   const session = useAsyncResource(loader);
-  const catalog = useTenantCatalog(tenantId);
   const [opening, setOpening] = useState(false);
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage);
 
@@ -236,7 +226,7 @@ export function VotingDetailPage() {
                 meta={<StatusBadge {...votingStatus(data.status)} />}
                 description={data.description ?? undefined}
                 breadcrumbs={[
-                  { label: 'Cộng đồng', to: communityAdminPaths.home },
+                  { label: 'Cộng đồng' },
                   { label: 'Biểu quyết', to: communityAdminPaths.voting },
                   { label: data.title },
                 ]}
@@ -271,6 +261,13 @@ export function VotingDetailPage() {
                     { label: 'Đóng lúc', value: <When value={data.closesAt} /> },
                     { label: 'Quy tắc quyết định', value: DECISION_RULE_LABELS[data.decisionRule] },
                     {
+                      label: 'Tỷ lệ tham gia tối thiểu',
+                      value:
+                        data.minimumTurnoutPercent == null
+                          ? 'Phiên cũ chưa áp dụng'
+                          : `${data.minimumTurnoutPercent}%`,
+                    },
+                    {
                       label: 'Ngưỡng',
                       value: data.thresholdPercent !== null ? `${data.thresholdPercent}%` : null,
                     },
@@ -299,13 +296,15 @@ export function VotingDetailPage() {
                 )}
               </Panel>
               {data.status === 'OPEN' || data.status === 'CLOSED' ? (
-                <ManagementResults tenantId={tenantId} session={data} />
+                <>
+                  <ManagementResults tenantId={tenantId} session={data} />
+                  <VotingParticipants tenantId={tenantId} sessionId={data.votingSessionId} />
+                </>
               ) : null}
               <OpenSessionDialog
                 open={opening}
                 tenantId={tenantId}
                 session={data}
-                catalog={catalog.data}
                 onClose={(updated) => {
                   setOpening(false);
                   if (updated) session.setData(() => updated);
@@ -316,6 +315,68 @@ export function VotingDetailPage() {
         }}
       </ResourceView>
     </div>
+  );
+}
+
+function VotingParticipants({ tenantId, sessionId }: { tenantId: string; sessionId: string }) {
+  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState('');
+  const loader = useCallback(
+    (signal: AbortSignal) =>
+      votingApi.participants(
+        tenantId,
+        sessionId,
+        { page, pageSize: 20, hasVoted: filter === '' ? undefined : filter === 'true' },
+        signal,
+      ),
+    [tenantId, sessionId, page, filter],
+  );
+  const participants = useAsyncResource(loader);
+  return (
+    <Panel
+      title="Danh sách tham gia"
+      description="Chỉ hiện trạng thái tham gia, không hiện lựa chọn hoặc thời điểm bỏ phiếu."
+      actions={
+        <Button variant="outline" onClick={participants.reload}>
+          Làm mới
+        </Button>
+      }
+    >
+      <SelectField
+        label="Tham gia"
+        value={filter}
+        placeholder="Tất cả"
+        options={[
+          { value: 'true', label: 'Đã bỏ phiếu' },
+          { value: 'false', label: 'Chưa bỏ phiếu' },
+        ]}
+        onChange={(event) => {
+          setFilter(event.target.value);
+          setPage(1);
+        }}
+      />
+      <ResourceView resource={participants} errorCopy={VOTING_ERRORS}>
+        {(data) => (
+          <PagedList
+            page={data}
+            loading={participants.status === 'loading'}
+            onPage={setPage}
+            empty={{ icon: 'members', title: 'Không có doanh nghiệp khớp bộ lọc' }}
+          >
+            {(items) => (
+              <ul className="divide-y divide-border">
+                {items.map((item) => (
+                  <li key={item.membershipId} className="flex justify-between gap-3 py-3">
+                    <span>{item.companyName}</span>
+                    <span>{item.hasVoted ? 'Đã bỏ phiếu' : 'Chưa bỏ phiếu'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PagedList>
+        )}
+      </ResourceView>
+    </Panel>
   );
 }
 
@@ -349,28 +410,17 @@ function OpenSessionDialog({
   open,
   tenantId,
   session,
-  catalog,
   onClose,
 }: {
   open: boolean;
   tenantId: string;
   session: VotingDto;
-  catalog: TenantCatalog | null;
   onClose: (updated: VotingDto | null) => void;
 }) {
-  const [tierIds, setTierIds] = useState<string[]>([]);
-  const [unitIds, setUnitIds] = useState<string[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const action = useSubmitAction((signal) =>
-    votingApi.open(
-      tenantId,
-      session.votingSessionId,
-      { membershipTierIds: tierIds, organizationUnitIds: unitIds },
-      signal,
-    ),
+    votingApi.open(tenantId, session.votingSessionId, {}, signal),
   );
-  const toggle = (list: string[], id: string, checked: boolean) =>
-    checked ? [...list, id] : list.filter((item) => item !== id);
 
   return (
     <ConfirmDialog
@@ -379,7 +429,7 @@ function OpenSessionDialog({
       confirmLabel="Mở phiên và chốt danh sách"
       confirmVariant="primary"
       busy={action.pending}
-      description="Danh sách doanh nghiệp đủ điều kiện được chốt ngay khi mở và không thay đổi trong suốt phiên. Không chọn tiêu chí nào: mọi hội viên đang hoạt động."
+      description="Mọi doanh nghiệp đang hoạt động, có hội viên còn hiệu lực được chốt vào danh sách. Mỗi doanh nghiệp một phiếu kín. Danh sách không thay đổi sau khi mở phiên."
       onCancel={() => {
         setFailure(null);
         onClose(null);
@@ -399,51 +449,6 @@ function OpenSessionDialog({
       }
     >
       <div className="flex max-h-[50vh] flex-col gap-4 overflow-y-auto">
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-body font-medium text-fg-secondary">
-            Giới hạn theo hạng hội viên
-          </legend>
-          {catalog?.tiersError ? (
-            <p className="text-caption text-fg-muted">Không tải được danh sách hạng.</p>
-          ) : (catalog?.tiers ?? []).length === 0 ? (
-            <p className="text-caption text-fg-muted">Không có hạng đang hoạt động.</p>
-          ) : (
-            catalog?.tiers.map((tier) => (
-              <CheckboxField
-                key={tier.tierId}
-                label={`${tier.name} (${tier.code})`}
-                checked={tierIds.includes(tier.tierId)}
-                onChange={(checked) => setTierIds(toggle(tierIds, tier.tierId, checked))}
-              />
-            ))
-          )}
-        </fieldset>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-body font-medium text-fg-secondary">Giới hạn theo đơn vị</legend>
-          {catalog?.unitsError ? (
-            <p className="text-caption text-fg-muted">Không tải được danh sách đơn vị.</p>
-          ) : (catalog?.units ?? []).filter((unit) => unit.status === 'ACTIVE').length === 0 ? (
-            <p className="text-caption text-fg-muted">Không có đơn vị đang hoạt động.</p>
-          ) : (
-            catalog?.units
-              .filter((unit) => unit.status === 'ACTIVE')
-              .map((unit) => (
-                <CheckboxField
-                  key={unit.organizationUnitId}
-                  label={unit.name}
-                  checked={unitIds.includes(unit.organizationUnitId)}
-                  onChange={(checked) =>
-                    setUnitIds(toggle(unitIds, unit.organizationUnitId, checked))
-                  }
-                />
-              ))
-          )}
-        </fieldset>
-        {tierIds.length > 0 && unitIds.length > 0 ? (
-          <p className="text-caption text-fg-secondary">
-            Khi chọn cả hạng và đơn vị, doanh nghiệp phải thỏa cả hai điều kiện.
-          </p>
-        ) : null}
         <MutationError message={failure} />
       </div>
     </ConfirmDialog>
@@ -460,6 +465,7 @@ interface VotingDraft {
   resultVisibility: ResultVisibility;
   decisionRule: DecisionRule;
   threshold: string;
+  minimumTurnout: string;
   options: { key: string; optionText: string }[];
 }
 
@@ -478,6 +484,7 @@ function votingDraftFrom(session: VotingDto | null): VotingDraft {
       session?.thresholdPercent !== null && session?.thresholdPercent !== undefined
         ? String(session.thresholdPercent)
         : '',
+    minimumTurnout: String(session?.minimumTurnoutPercent ?? 50),
     options: (
       session?.options ?? [
         { votingOptionId: '', optionText: '', sortOrder: 0 },
@@ -491,12 +498,19 @@ function validateVoting(draft: VotingDraft): Record<string, string> {
   const errors: Record<string, string> = {};
   if (!draft.title.trim()) errors.title = 'Nhập tiêu đề phiên.';
   else if (draft.title.trim().length > 250) errors.title = 'Tiêu đề tối đa 250 ký tự.';
+  if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
   const opensAt = fromLocalInput(draft.opensAt);
   const closesAt = fromLocalInput(draft.closesAt);
   if (!opensAt) errors.opensAt = 'Chọn thời điểm mở.';
   if (!closesAt) errors.closesAt = 'Chọn thời điểm đóng.';
   else if (opensAt && !isBefore(opensAt, closesAt))
     errors.closesAt = 'Thời điểm đóng phải sau thời điểm mở.';
+  const turnout = Number(draft.minimumTurnout.replace(',', '.'));
+  if (
+    !/^\d+(?:[.,]\d{1,2})?$/.test(draft.minimumTurnout.trim()) ||
+    !(turnout > 0 && turnout <= 100)
+  )
+    errors.minimumTurnout = 'Nhập tỷ lệ lớn hơn 0, tối đa 100 và tối đa 2 chữ số thập phân.';
   if (draft.decisionRule === 'SUPERMAJORITY_PERCENT') {
     const value = Number(draft.threshold.replace(',', '.'));
     if (!/^\d+(?:[.,]\d{1,2})?$/.test(draft.threshold.trim()) || !(value > 0 && value <= 100))
@@ -506,6 +520,11 @@ function validateVoting(draft: VotingDraft): Record<string, string> {
     errors.options = 'Phương án không được để trống.';
   else if (draft.options.some((option) => option.optionText.trim().length > 500))
     errors.options = 'Mỗi phương án tối đa 500 ký tự.';
+  if (
+    new Set(draft.options.map((o) => o.optionText.trim().toLocaleLowerCase('vi-VN'))).size !==
+    draft.options.length
+  )
+    errors.options = 'Các phương án phải khác nhau.';
   return errors;
 }
 
@@ -517,6 +536,7 @@ function votingRequest(draft: VotingDraft): VotingWriteRequest {
     closesAt: fromLocalInput(draft.closesAt) ?? '',
     resultVisibility: draft.resultVisibility,
     decisionRule: draft.decisionRule,
+    minimumTurnoutPercent: Number(draft.minimumTurnout.replace(',', '.')),
     thresholdPercent:
       draft.decisionRule === 'SUPERMAJORITY_PERCENT'
         ? Number(draft.threshold.replace(',', '.'))
@@ -544,9 +564,9 @@ export function VotingEditorPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <PageHeader
         title={sessionId ? 'Chỉnh sửa phiên biểu quyết' : 'Tạo phiên biểu quyết'}
-        description="Phiên được lưu nháp. Danh sách đủ điều kiện được chọn và chốt khi mở phiên."
+        description="Phiên được lưu nháp. Danh sách hội viên còn hiệu lực được chốt khi mở phiên."
         breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
+          { label: 'Cộng đồng' },
           { label: 'Biểu quyết', to: communityAdminPaths.voting },
           { label: sessionId ? 'Chỉnh sửa' : 'Phiên mới' },
         ]}
@@ -594,8 +614,20 @@ function VotingForm({ tenantId, session }: { tenantId: string; session: VotingDt
     const outcome = await save.run(votingRequest(draft));
     if (outcome.status === 'success')
       void navigate(communityAdminPaths.votingSession(outcome.value.votingSessionId));
-    else if (outcome.status === 'error')
-      setFailure(communityErrorMessage(outcome.error, VOTING_ERRORS));
+    else if (outcome.status === 'error') {
+      const message = communityErrorMessage(outcome.error, VOTING_ERRORS);
+      setFailure(message);
+      const field = normalizeError(outcome.error).field;
+      if (field)
+        setErrors((current) => ({
+          ...current,
+          [field === 'minimumTurnoutPercent'
+            ? 'minimumTurnout'
+            : field === 'thresholdPercent'
+              ? 'threshold'
+              : field]: message,
+        }));
+    }
   }
 
   return (
@@ -612,6 +644,8 @@ function VotingForm({ tenantId, session }: { tenantId: string; session: VotingDt
         <TextAreaField
           label="Mô tả"
           rows={3}
+          maxLength={10000}
+          error={errors.description}
           value={draft.description}
           onChange={(event) => set('description', event.target.value)}
         />
@@ -635,6 +669,15 @@ function VotingForm({ tenantId, session }: { tenantId: string; session: VotingDt
         </div>
       </Panel>
       <Panel title="Kết quả và quy tắc">
+        <TextField
+          label="Tỷ lệ tham gia tối thiểu (%)"
+          required
+          inputMode="decimal"
+          value={draft.minimumTurnout}
+          error={errors.minimumTurnout}
+          hint="Mặc định 50%. Số phiếu tối thiểu được làm tròn lên trên danh sách đủ điều kiện; chỉ sửa khi còn nháp."
+          onChange={(event) => set('minimumTurnout', event.target.value)}
+        />
         <SelectField
           label="Hiển thị kết quả"
           value={draft.resultVisibility}

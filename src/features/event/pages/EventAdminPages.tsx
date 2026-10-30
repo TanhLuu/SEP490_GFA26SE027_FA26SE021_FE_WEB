@@ -1,4 +1,6 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { StatusTabs } from '@/shared/ui/SectionTabs';
+import { ActivityCard } from '@/features/community/components/ActivityCard';
+import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { communityAdminPaths } from '@/features/community/communityPaths';
 import {
@@ -8,34 +10,31 @@ import {
   When,
   type LifecycleAction,
 } from '@/features/community/components/CommunityUi';
-import {
-  communityErrorMessage,
-  type CommunityErrorCopy,
-} from '@/features/community/model/communityErrors';
+import { type CommunityErrorCopy } from '@/features/community/model/communityErrors';
 import { COMMUNITY_PERMISSIONS } from '@/features/community/model/permissions';
 import { useCommunityAuthority } from '@/features/community/model/scopeContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
   Alert,
-  Button,
   buttonClassName,
   DataTable,
   PageHeader,
   Panel,
   SelectField,
   StatusBadge,
-  TextField,
 } from '@/shared/ui';
 import { checkInApi, eventApi } from '../api/eventApi';
 import { EventForm } from '../components/EventForm';
+import { EventFeePanel } from '../components/EventFee';
 import { EventScheduleList } from '../components/EventScheduleList';
 import { EventSummaryPanel } from '../components/EventSummaryPanel';
+import { VenueQrPanel } from '../components/VenueQrPanel';
 import {
   REGISTRATION_STATUSES,
   type EventDto,
   type EventRegistrationDto,
-  type EventSummary,
+  EVENT_STATUSES,
+  type EventStatus,
   type RegistrationCheckInDto,
   type RegistrationStatus,
 } from '../model/contracts';
@@ -59,96 +58,108 @@ const EVENT_ERRORS: CommunityErrorCopy = {
     'Không thể hoàn tất vì dịch vụ liên quan (ví dụ cấu hình phí sự kiện) đang gián đoạn. Trạng thái sự kiện chưa thay đổi.',
 };
 
-const shortRef = (id: string) => `…${id.slice(-8)}`;
-
 /** `/association/community/events`. */
 export function EventListPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<EventStatus | ''>('');
   const loader = useCallback(
-    (signal: AbortSignal) => eventApi.list(tenantId, { page, pageSize: PAGE_SIZE }, signal),
-    [tenantId, page],
+    (signal: AbortSignal) =>
+      eventApi.list(tenantId, { page, pageSize: PAGE_SIZE, status: status || undefined }, signal),
+    [tenantId, page, status],
   );
   const events = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.eventManage);
-  const canPlan = allows(COMMUNITY_PERMISSIONS.eventAiPlan);
-
-  const createActions = (
-    <>
-      {canPlan ? (
-        <Link className={buttonClassName('outline')} to={communityAdminPaths.planEvent}>
-          Lên kế hoạch với AI
-        </Link>
-      ) : null}
-      {canManage ? (
-        <Link className={buttonClassName('primary')} to={communityAdminPaths.newEvent}>
-          Tạo sự kiện
-        </Link>
-      ) : null}
-    </>
-  );
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title="Sự kiện"
-        description="Sự kiện mới luôn ở trạng thái nháp. Công bố, mở và đóng đăng ký là các bước riêng."
-        breadcrumbs={[{ label: 'Cộng đồng', to: communityAdminPaths.home }, { label: 'Sự kiện' }]}
-        actions={createActions}
+        actions={
+          canManage ? (
+            <Link className={buttonClassName('primary')} to={communityAdminPaths.newEvent}>
+              <span aria-hidden>+</span> Tạo sự kiện
+            </Link>
+          ) : undefined
+        }
       />
-      <Panel title="Danh sách sự kiện" flush>
-        <ResourceView resource={events} errorCopy={EVENT_ERRORS}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={events.status === 'loading'}
-              onPage={setPage}
-              empty={{
-                icon: 'events',
-                title: 'Chưa có sự kiện nào',
-                description: 'Tạo sự kiện thủ công hoặc để AI gợi ý kế hoạch rồi bạn xác nhận.',
-                action: <div className="flex flex-wrap justify-center gap-2">{createActions}</div>,
-              }}
-            >
-              {(items) => (
-                <DataTable<EventSummary>
-                  caption="Sự kiện"
-                  rows={items}
-                  rowKey={(row) => row.eventId}
-                  columns={[
-                    {
-                      header: 'Sự kiện',
-                      cell: (row) => (
-                        <div>
-                          <Link
-                            to={communityAdminPaths.event(row.eventId)}
-                            className="font-semibold text-primary hover:underline"
-                          >
-                            {row.title}
-                          </Link>
-                          <p className="text-caption text-fg-secondary">
-                            {EVENT_VISIBILITY_LABELS[row.visibility]}
-                            {row.paymentRequired ? ' · Có thu phí' : ''}
-                          </p>
+      <StatusTabs<EventStatus | ''>
+        label="Trạng thái sự kiện"
+        value={status}
+        options={[
+          { value: '', label: 'Tất cả' },
+          ...EVENT_STATUSES.map((value) => ({ value, label: eventStatus(value).label })),
+        ]}
+        onChange={(value) => {
+          setStatus(value);
+          setPage(1);
+        }}
+      />
+      <ResourceView resource={events} errorCopy={EVENT_ERRORS}>
+        {(data) => (
+          <PagedList
+            page={data}
+            loading={events.status === 'loading'}
+            onPage={setPage}
+            empty={{
+              icon: 'events',
+              title: status ? 'Không có sự kiện ở trạng thái này' : 'Chưa có sự kiện nào',
+              description:
+                'Tạo sự kiện, bổ sung lịch trình và kiểm tra thông tin trước khi công bố.',
+            }}
+          >
+            {(items) => (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {items.map((item) => {
+                  const percent =
+                    item.capacity && item.registeredCount !== undefined
+                      ? Math.min(100, Math.round((item.registeredCount * 100) / item.capacity))
+                      : null;
+                  return (
+                    <ActivityCard
+                      key={item.eventId}
+                      title={item.title}
+                      to={communityAdminPaths.event(item.eventId)}
+                      status={eventStatus(item.status)}
+                      eyebrow={<When value={item.startsAt} />}
+                    >
+                      <p>
+                        {item.venueName || item.addressText || 'Xem địa điểm trong chi tiết'}
+                        {item.venueName && item.addressText ? ` · ${item.addressText}` : ''}
+                      </p>
+                      <p>
+                        {EVENT_VISIBILITY_LABELS[item.visibility]} ·{' '}
+                        {item.paymentRequired ? 'Có thu phí' : 'Miễn phí'}
+                      </p>
+                      {item.registeredCount !== undefined ? (
+                        <div className="pt-2">
+                          <div className="mb-2 flex justify-between gap-2">
+                            <span>
+                              {item.registeredCount.toLocaleString('vi-VN')}
+                              {item.capacity
+                                ? `/${item.capacity.toLocaleString('vi-VN')}`
+                                : ''}{' '}
+                              đăng ký đã xác nhận
+                            </span>
+                            {percent !== null ? <span>{percent}%</span> : null}
+                          </div>
+                          {item.capacity ? (
+                            <progress
+                              className="h-1.5 w-full overflow-hidden rounded-pill accent-primary"
+                              value={Math.min(item.registeredCount, item.capacity)}
+                              max={item.capacity}
+                              aria-label={`Đăng ký ${item.title}`}
+                            />
+                          ) : null}
                         </div>
-                      ),
-                    },
-                    {
-                      header: 'Trạng thái',
-                      cell: (row) => <StatusBadge {...eventStatus(row.status)} />,
-                    },
-                    { header: 'Bắt đầu', cell: (row) => <When value={row.startsAt} /> },
-                    {
-                      header: 'Kết thúc',
-                      hideOnMobile: true,
-                      cell: (row) => <When value={row.endsAt} />,
-                    },
-                  ]}
-                />
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
+                      ) : null}
+                    </ActivityCard>
+                  );
+                })}
+              </div>
+            )}
+          </PagedList>
+        )}
+      </ResourceView>
     </div>
   );
 }
@@ -162,7 +173,8 @@ const COMMAND_COPY: Record<string, { description: string; danger?: boolean }> = 
   close: { description: 'Không nhận thêm đăng ký mới.' },
   complete: { description: 'Đánh dấu sự kiện đã kết thúc.' },
   cancel: {
-    description: 'Sự kiện bị hủy không thể khôi phục. Đăng ký hiện có vẫn được lưu để đối soát.',
+    description:
+      'Chỉ hủy khi chưa thu tiền. Sự kiện đã có khoản phí được thanh toán thì không thể hủy. Bạn có thể đóng đăng ký để ngừng nhận người tham dự mới.',
     danger: true,
   },
 };
@@ -211,7 +223,7 @@ export function EventDetailPage() {
                 title={data.title}
                 meta={<StatusBadge {...eventStatus(data.status)} />}
                 breadcrumbs={[
-                  { label: 'Cộng đồng', to: communityAdminPaths.home },
+                  { label: 'Cộng đồng' },
                   { label: 'Sự kiện', to: communityAdminPaths.events },
                   { label: data.title },
                 ]}
@@ -236,18 +248,16 @@ export function EventDetailPage() {
                   </>
                 }
               />
-              {data.visibility === 'TARGETED' && data.status === 'DRAFT' ? (
-                <Alert tone="warning">
-                  Sự kiện “Nhóm mục tiêu” chưa thể công bố vì hệ thống chưa hỗ trợ chọn đối tượng
-                  cho sự kiện. Đổi sang “Chỉ hội viên” hoặc “Công khai” để công bố.
-                </Alert>
-              ) : null}
+
               <LifecycleActions
                 actions={actions}
                 errorCopy={EVENT_ERRORS}
                 onDone={(_, result) => event.setData(() => result as EventDto)}
               />
               <EventSummaryPanel event={data} />
+              {data.paymentRequired ? (
+                <EventFeePanel tenantId={tenantId} eventId={data.eventId} canManage={canManage} />
+              ) : null}
               <Panel title="Chương trình">
                 <EventScheduleList schedule={data.schedule} />
               </Panel>
@@ -276,7 +286,7 @@ export function EventEditorPage() {
         title={eventId ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện'}
         description="Sự kiện được lưu ở trạng thái nháp. Công bố là bước riêng trên trang chi tiết."
         breadcrumbs={[
-          { label: 'Cộng đồng', to: communityAdminPaths.home },
+          { label: 'Cộng đồng' },
           { label: 'Sự kiện', to: communityAdminPaths.events },
           { label: eventId ? 'Chỉnh sửa' : 'Sự kiện mới' },
         ]}
@@ -336,18 +346,17 @@ export function EventAttendeesPage() {
               description={data.title}
               meta={<StatusBadge {...eventStatus(data.status)} />}
               breadcrumbs={[
-                { label: 'Cộng đồng', to: communityAdminPaths.home },
+                { label: 'Cộng đồng' },
                 { label: 'Sự kiện', to: communityAdminPaths.events },
                 { label: data.title, to: communityAdminPaths.event(data.eventId) },
                 { label: 'Đăng ký & điểm danh' },
               ]}
             />
             <Alert tone="info">
-              Danh sách chỉ hiển thị thông tin hệ thống sự kiện cung cấp (mã tham chiếu đăng ký,
-              doanh nghiệp, tài khoản). Tên doanh nghiệp/người tham dự chưa có trong hợp đồng dữ
-              liệu này.
+              Mỗi người đăng ký chiếm một chỗ. Chờ thanh toán cũng giữ chỗ; danh sách chờ chưa chiếm
+              chỗ. Người trong danh sách chờ được đôn theo thứ tự khi có chỗ trống.
             </Alert>
-            {canCheckIn ? <QrCheckInPanel tenantId={tenantId} eventId={data.eventId} /> : null}
+            {canCheckIn ? <VenueQrPanel tenantId={tenantId} eventId={data.eventId} /> : null}
             {canReadAttendance ? (
               <CheckInRegistrations
                 tenantId={tenantId}
@@ -418,15 +427,13 @@ function RegistrationList({ tenantId, eventId }: { tenantId: string; eventId: st
                 rowKey={(row) => row.registrationId}
                 columns={[
                   {
-                    header: 'Đăng ký',
-                    cell: (row) => (
-                      <span className="font-mono">{shortRef(row.registrationId)}</span>
-                    ),
+                    header: 'Người tham dự',
+                    cell: (row) => row.accountName ?? 'Chưa có tên người đăng ký',
                   },
                   {
                     header: 'Doanh nghiệp',
                     hideOnMobile: true,
-                    cell: (row) => <span className="font-mono">{shortRef(row.companyId)}</span>,
+                    cell: (row) => row.companyName ?? 'Không còn trong danh bạ',
                   },
                   {
                     header: 'Trạng thái',
@@ -532,15 +539,13 @@ function CheckInRegistrations({
                 rowKey={(row) => row.registrationId}
                 columns={[
                   {
-                    header: 'Đăng ký',
-                    cell: (row) => (
-                      <span className="font-mono">{shortRef(row.registrationId)}</span>
-                    ),
+                    header: 'Người tham dự',
+                    cell: (row) => row.accountName ?? 'Chưa có tên người đăng ký',
                   },
                   {
                     header: 'Doanh nghiệp',
                     hideOnMobile: true,
-                    cell: (row) => <span className="font-mono">{shortRef(row.companyId)}</span>,
+                    cell: (row) => row.companyName ?? 'Không còn trong danh bạ',
                   },
                   {
                     header: 'Trạng thái',
@@ -571,7 +576,7 @@ function CheckInRegistrations({
                               key: 'manual',
                               label: 'Điểm danh thủ công',
                               confirm: {
-                                title: `Điểm danh đăng ký ${shortRef(row.registrationId)}?`,
+                                title: 'Điểm danh đăng ký này?',
                                 description:
                                   'Chỉ thực hiện khi đã xác minh người tham dự tại sự kiện.',
                                 confirmLabel: 'Điểm danh',
@@ -602,63 +607,3 @@ function CheckInRegistrations({
  * Staff check-in from the attendee's event QR (a one-time secret the attendee shows). A handheld
  * scanner types the code into the field. Event QR codes are unrelated to business digital cards.
  */
-function QrCheckInPanel({ tenantId, eventId }: { tenantId: string; eventId: string }) {
-  const [token, setToken] = useState('');
-  const [message, setMessage] = useState<{
-    tone: 'success' | 'danger' | 'info';
-    text: string;
-  } | null>(null);
-  const action = useSubmitAction((signal, value: string) =>
-    checkInApi.qr(tenantId, eventId, value, signal),
-  );
-  async function submit(submitEvent: FormEvent<HTMLFormElement>) {
-    submitEvent.preventDefault();
-    const value = token.trim();
-    if (!value) return;
-    setMessage(null);
-    const outcome = await action.run(value);
-    setToken('');
-    if (outcome.status === 'success') {
-      setMessage(
-        outcome.value.duplicate
-          ? { tone: 'info', text: 'Người tham dự đã được điểm danh trước đó.' }
-          : { tone: 'success', text: 'Điểm danh thành công.' },
-      );
-    } else if (outcome.status === 'error') {
-      setMessage({
-        tone: 'danger',
-        text: communityErrorMessage(outcome.error, {
-          validation: 'Mã QR không đúng định dạng.',
-          forbidden: 'Mã QR không hợp lệ, đã hết hạn hoặc đã bị thay thế.',
-          conflict: 'Chưa đến giờ sự kiện hoặc đăng ký không đủ điều kiện điểm danh.',
-        }),
-      });
-    }
-  }
-  return (
-    <Panel
-      title="Điểm danh bằng mã QR"
-      description="Quét mã QR sự kiện của người tham dự hoặc dán mã vào ô dưới đây."
-    >
-      <form
-        noValidate
-        onSubmit={(submitEvent) => void submit(submitEvent)}
-        className="flex flex-wrap items-end gap-3"
-      >
-        <div className="min-w-[16rem] flex-1">
-          <TextField
-            label="Mã QR sự kiện"
-            autoComplete="off"
-            value={token}
-            maxLength={70}
-            onChange={(changeEvent) => setToken(changeEvent.target.value)}
-          />
-        </div>
-        <Button type="submit" loading={action.pending} disabled={!token.trim()}>
-          Điểm danh
-        </Button>
-      </form>
-      {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
-    </Panel>
-  );
-}

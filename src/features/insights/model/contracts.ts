@@ -1,7 +1,6 @@
 /**
- * Insights & Audit public contract, exactly as recorded in Backend
- * `.artifacts/insights-api-handoff/INSIGHTS-AUDIT-API-HANDOFF.md` (b2b44e6). Nothing here is
- * computed by the client: values are rendered as the Backend returns them.
+ * Insights & Audit public contract: contracts/openapi/insights-audit.md.
+ * Values and synchronization status come from Backend; no client aggregation.
  */
 
 export const REPORT_CODES = [
@@ -9,8 +8,6 @@ export const REPORT_CODES = [
   'EVENT_AND_COMMUNICATION',
   'TRADE_PROMOTION',
   'PAYMENT',
-  'ENGAGEMENT',
-  'PLATFORM',
 ] as const;
 export type ReportCode = (typeof REPORT_CODES)[number];
 
@@ -29,9 +26,6 @@ export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 export const AUDIT_RESULTS = ['SUCCESS', 'FAILURE', 'DENIED'] as const;
 export type AuditResult = (typeof AUDIT_RESULTS)[number];
 
-export const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH'] as const;
-export type RiskLevel = (typeof RISK_LEVELS)[number];
-
 export interface PeriodFilter {
   start: string;
   end: string;
@@ -42,6 +36,11 @@ export interface PageResult<T> {
   page: number;
   size: number;
   total: number;
+  /** Platform lifecycle reconciliation only; absent on tenant/engagement pages. */
+  synchronization?: {
+    status: 'UPDATED' | 'UNAVAILABLE' | 'NOT_CONFIGURED';
+    lastSynchronizedAt: string | null;
+  } | null;
 }
 
 export interface MetricRow {
@@ -57,7 +56,7 @@ export interface MetricRow {
   capturedAt: string;
 }
 
-export type ReportAvailability = 'OBSERVED_DATA' | 'NOT_AVAILABLE' | 'LATEST_AI_PROJECTION';
+export type ReportAvailability = 'OBSERVED_DATA' | 'NOT_AVAILABLE';
 
 export interface ReportResult {
   code: string;
@@ -66,8 +65,6 @@ export interface ReportResult {
   current: MetricRow[];
   previous: MetricRow[];
   availability: ReportAvailability;
-  aggregationScope?: string | null;
-  sourceTenantCount?: number | null;
 }
 
 /** AuditFilter (POST body) and the GET query fields of the same names (PascalCase as published). */
@@ -81,6 +78,7 @@ export interface AuditFilter {
   actorId: string | null;
   result: AuditResult | null;
   correlationId: string | null;
+  search?: string | null;
   page: number;
   size: number;
 }
@@ -103,20 +101,68 @@ export interface AuditEvent {
   ingestedAt: string;
 }
 
-export interface EngagementRiskProjection {
-  engagementRiskProjectionId: string;
-  tenantId: string;
+export interface EngagementDashboardRow {
   companyId: string;
   membershipId: string | null;
-  score: number;
-  riskLevel: RiskLevel;
-  explanationSummary: string | null;
-  sourceCalculatedAt: string;
-  updatedAt: string;
+  companyName: string | null;
+  industries: string[];
+  analyzedAt: string | null;
+  observations: string[];
+  analysisVersion: string | null;
+  recommendation: EngagementNarrativeResult | null;
+  canExplain: boolean;
+  assessment?: MemberAssessment | null;
+  facts?: MemberAssessmentFacts | null;
 }
 
-export interface AnalyzeResult {
-  status: 'APPLIED' | 'REPLAY' | 'STALE';
+export interface MemberAssessment {
+  observations: string[];
+  suggestedActions: string[];
+}
+export interface MemberAssessmentFacts {
+  tenantId: string;
+  companyId: string;
+  membershipId: string;
+  companyName: string | null;
+  industries: string[];
+  windowStart: string;
+  windowEnd: string;
+  membershipEndsAt: string | null;
+  alreadyRenewed: boolean;
+  activeSellPosts: number | null;
+  financialRead: boolean;
+  overdueInvoices: number | null;
+  oldestDueAt: string | null;
+  activities: { code: string; count: number; opportunities: number | null; available: boolean }[];
+}
+
+export interface EngagementDashboardPage extends PageResult<EngagementDashboardRow> {
+  evaluatedAt: string;
+}
+
+export interface EngagementNarrativeResult {
+  analysisId: string;
+  engagementLevel: string;
+  rationaleText: string;
+  duplicate: boolean;
+  /** Historical RULES results are never displayed as model assessments. */
+  source?: 'AI' | 'RULES';
+  assessment?: MemberAssessment | null;
+  facts?: MemberAssessmentFacts | null;
+}
+
+/** Durable explanation job; status reads are scoped to the requesting account and tenant. */
+export interface EngagementNarrativeJob {
+  jobId: string;
+  tenantId: string;
+  companyId: string;
+  status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+  requestedAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  retryAfterSeconds: number;
+  result: EngagementNarrativeResult | null;
+  errorCode: string | null;
 }
 
 export interface ExportInput {
@@ -139,7 +185,7 @@ export interface ExportStatus {
   checksum: string | null;
 }
 
-/** `{ type: 'tenant', tenantId }` uses `/api/insights/tenants/{id}`; `admin` uses `/api/admin/insights`. */
+/** `{ type: 'tenant', tenantId }` uses `/api/insights/tenants/{id}`; `admin` (audit) uses `/api/admin/insights`. */
 export type InsightsScope = { type: 'tenant'; tenantId: string } | { type: 'admin' };
 
 export const INSIGHTS_PERMISSIONS = {

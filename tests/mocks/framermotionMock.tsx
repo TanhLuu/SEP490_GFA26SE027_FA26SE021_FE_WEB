@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars, react-refresh/only-export-components -- test stand-in drops animation props on purpose */
 /**
  * Lightweight framer-motion mock for jsdom/vitest tests.
  * Replaces animation primitives with transparent React wrappers so components

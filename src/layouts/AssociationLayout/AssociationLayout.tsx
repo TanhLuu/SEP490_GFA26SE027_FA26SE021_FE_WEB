@@ -1,7 +1,19 @@
+import { Link, useLocation } from 'react-router';
+import { MutationAvailabilityProvider } from '@/core/permissions/MutationAvailability';
+import { useAssociationAvailability } from '@/features/tenant/model/useAssociationAvailability';
 import { useAuth } from '@/core/auth';
+import { usePortalTenant } from '@/core/tenantSite';
+import { Alert } from '@/shared/ui';
 import { staffCanOpen } from '@/features/tenant/model/staffAccess';
-import { tenantPaths } from '@/features/tenant';
+import {
+  tenantPaths,
+  useTenantDisplayName,
+  useTenantHomeHref,
+  useTenantId,
+} from '@/features/tenant';
+import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
+import type { ReactNode } from 'react';
 
 /** ASSOCIATION_ADMIN area navigation (presentation only; services authorize every request). */
 const NAVIGATION: readonly AreaNavGroup[] = [
@@ -11,47 +23,22 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [{ to: tenantPaths.home, label: 'Tổng quan', end: true }],
   },
   {
-    label: 'Hiệp hội',
-    icon: 'association',
-    items: [
-      { to: tenantPaths.profile, label: 'Hồ sơ' },
-      { to: tenantPaths.branding, label: 'Nhận diện' },
-      { to: tenantPaths.settings, label: 'Cấu hình' },
-      { to: '/association/access/roles', label: 'Vai trò nhân sự' },
-      { to: '/association/access/permissions', label: 'Danh mục quyền' },
-      { to: '/association/access/invitations', label: 'Mời nhân sự' },
-      { to: '/association/access/assignments', label: 'Gán quyền nhân sự' },
-      { to: tenantPaths.usage, label: 'Hạn mức' },
-      { to: tenantPaths.export, label: 'Xuất dữ liệu' },
-    ],
-  },
-  {
     label: 'Hội viên',
     icon: 'members',
-    items: [
-      { to: '/association/membership-applications', label: 'Hồ sơ gia nhập' },
-      { to: '/association/memberships', label: 'Hội viên' },
-      { to: '/association/membership-invitations', label: 'Lời mời' },
-      { to: '/association/membership-changes', label: 'Yêu cầu thay đổi' },
-      { to: '/association/member-offers', label: 'Ưu đãi hội viên' },
-    ],
+    section: 'Vận hành',
+    items: [{ to: '/association/memberships', label: 'Hội viên' }],
   },
   {
-    label: 'Tổ chức',
-    icon: 'platform',
-    items: [
-      { to: '/association/membership-tiers', label: 'Hạng & quyền lợi' },
-      { to: '/association/membership-requirements', label: 'Yêu cầu hồ sơ' },
-      { to: '/association/membership-tags', label: 'Nhãn hội viên' },
-      { to: '/association/unit-types', label: 'Loại đơn vị' },
-      { to: '/association/units', label: 'Đơn vị' },
-    ],
+    label: 'Gói hội viên',
+    icon: 'sparkles',
+    section: 'Vận hành',
+    items: [{ to: '/association/membership-packages', label: 'Gói hội viên' }],
   },
   {
     label: 'Cộng đồng',
     icon: 'events',
+    section: 'Vận hành',
     items: [
-      { to: '/association/community', label: 'Tổng quan', end: true },
       { to: '/association/community/content', label: 'Tin tức' },
       { to: '/association/community/surveys', label: 'Khảo sát' },
       { to: '/association/community/voting', label: 'Biểu quyết' },
@@ -59,33 +46,46 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     ],
   },
   {
-    label: 'Xúc tiến thương mại',
-    icon: 'network',
-    items: [
-      { to: '/association/trade/opportunities', label: 'Cơ hội giao thương' },
-      { to: '/association/trade/introductions', label: 'Giới thiệu doanh nghiệp' },
-    ],
-  },
-  {
     label: 'Báo cáo',
     icon: 'compass',
+    section: 'Vận hành',
     items: [
-      { to: '/association/insights', label: 'Tổng quan', end: true },
-      { to: '/association/insights/engagement', label: 'Mức độ gắn kết' },
-      { to: '/association/insights/audit', label: 'Nhật ký kiểm toán' },
+      { to: '/association/insights/engagement', label: 'Gợi ý chăm sóc hội viên' },
+      { to: '/association/insights/audit', label: 'Lịch sử hoạt động' },
     ],
   },
   {
-    label: 'Gói & thanh toán',
-    icon: 'payments',
+    label: 'Hiệp hội',
+    icon: 'association',
+    section: 'Thiết lập',
     items: [
-      { to: tenantPaths.subscription, label: 'Gói nền tảng' },
-      { to: '/association/billing', label: 'Hóa đơn hội phí', end: true },
-      { to: '/association/billing/fee-rules', label: 'Biểu phí' },
-      { to: '/association/billing/receiving', label: 'Tài khoản nhận tiền' },
+      { to: tenantPaths.profile, label: 'Hồ sơ & trang giới thiệu' },
+      { to: tenantPaths.settings, label: 'Cấu hình' },
+      {
+        to: '/association/access/staff',
+        label: 'Nhân sự & phân quyền',
+        activePaths: ['/association/access/roles'],
+      },
     ],
   },
-  { label: 'Hỗ trợ', icon: 'help', items: [{ to: tenantPaths.support, label: 'Hỗ trợ' }] },
+  {
+    label: 'Phí & thanh toán',
+    icon: 'payments',
+    section: 'Thiết lập',
+    items: [
+      {
+        to: '/association/billing',
+        label: 'Phí & thanh toán',
+        activePaths: ['/association/subscription', '/association/usage'],
+      },
+    ],
+  },
+  {
+    label: 'Hỗ trợ',
+    icon: 'help',
+    section: 'Thiết lập',
+    items: [{ to: tenantPaths.support, label: 'Hỗ trợ' }],
+  },
 ];
 
 /**
@@ -94,6 +94,14 @@ const NAVIGATION: readonly AreaNavGroup[] = [
  */
 export function AssociationLayout() {
   const { accessContext } = useAuth();
+  const tenantId = useTenantId();
+  const availability = useAssociationAvailability(tenantId);
+  const location = useLocation();
+  const suspended = availability.data?.status === 'SUSPENDED';
+  const supportOrAccount =
+    location.pathname.startsWith('/association/support') ||
+    location.pathname === '/account' ||
+    location.pathname.startsWith('/account/');
   const navigation =
     accessContext.status === 'resolved' && accessContext.role === 'CUSTOM'
       ? NAVIGATION.map((group) => ({
@@ -101,5 +109,93 @@ export function AssociationLayout() {
           items: group.items.filter((item) => staffCanOpen(item.to, accessContext.permissions)),
         })).filter((group) => group.items.length > 0)
       : NAVIGATION;
-  return <ApplicationShell areaLabel="Hiệp hội" navigation={navigation} />;
+  // Opened through another association's portal: say so, never switch the signed-in scope.
+  const portal = usePortalTenant();
+  const notice =
+    portal && tenantId && portal.tenantId.toLowerCase() !== tenantId.toLowerCase() ? (
+      <Alert tone="warning">
+        Bạn đang mở cổng của {portal.displayName}, nhưng tài khoản này quản trị một hiệp hội khác.
+        Dữ liệu bên dưới là của hiệp hội của bạn.
+      </Alert>
+    ) : null;
+  return (
+    <MutationAvailabilityProvider blocked={suspended && !supportOrAccount}>
+      <TenantColorScope tenantId={tenantId}>
+        <AssociationShell
+          navigation={navigation}
+          suspended={suspended}
+          notice={
+            <>
+              {notice}
+              {suspended ? (
+                <Alert tone="warning">
+                  Hiệp hội đang tạm đình chỉ
+                  {availability.data?.reason ? `: ${availability.data.reason}` : ''}. Bạn vẫn xem
+                  được thông tin, hóa đơn và{' '}
+                  <Link className="underline" to="/association/support">
+                    gửi hỗ trợ
+                  </Link>
+                  .
+                </Alert>
+              ) : null}
+            </>
+          }
+        />
+      </TenantColorScope>
+    </MutationAvailabilityProvider>
+  );
+}
+
+/**
+ * The Association Admin shell inside the association's color scope: its sidebar takes the chosen
+ * brand color, shows the association's identity and links to its public page.
+ */
+function AssociationShell({
+  navigation,
+  notice,
+  suspended,
+}: {
+  navigation: readonly AreaNavGroup[];
+  notice: ReactNode;
+  suspended: boolean;
+}) {
+  const name = useTenantDisplayName();
+  const homeHref = useTenantHomeHref();
+  const monogram = (name ?? 'Hiệp hội')
+    .split(/\s+/)
+    .filter((word) => /^\p{L}/u.test(word))
+    .slice(-2)
+    .map((word) => word[0]?.toUpperCase())
+    .join('');
+  return (
+    <ApplicationShell
+      areaLabel="Hiệp hội"
+      tone="brand"
+      navigation={navigation}
+      notice={notice}
+      publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
+      identity={
+        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.07] p-3">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/30 font-serif text-lg text-white"
+          >
+            {monogram || 'HH'}
+          </span>
+          <div className="min-w-0">
+            <p className="line-clamp-2 text-body font-semibold leading-snug text-white">
+              {name ?? 'Hiệp hội của bạn'}
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-caption text-white/70">
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${suspended ? 'bg-amber-500' : 'bg-emerald-500'}`}
+              />
+              {suspended ? 'Hiệp hội tạm đình chỉ' : 'Hiệp hội đang hoạt động'}
+            </p>
+          </div>
+        </div>
+      }
+    />
+  );
 }

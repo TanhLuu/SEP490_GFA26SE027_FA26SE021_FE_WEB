@@ -26,6 +26,9 @@ export interface Permission {
   status: string;
 }
 export interface Assignment {
+  accountName?: string | null;
+  roleName?: string | null;
+  revokedByAccountName?: string | null;
   assignmentId: string;
   accountId: string;
   roleId: string;
@@ -40,28 +43,13 @@ export interface Assignment {
   grantSourceType: string;
   version: number;
 }
-export interface Invitation {
-  invitationId: string;
-  inviterAccountId: string;
-  inviteeEmail: string;
-  roleId: string;
-  targetScopeType: ScopeType;
-  targetScopeId: string;
-  status: string;
-  expiresAt: string;
-  createdAt: string;
-  acceptedByAccountId: string | null;
-  acceptedAt: string | null;
-  cancelledAt: string | null;
-  version: number;
-}
 export const iam = (path: string) => iamPath(`/api/${path}`);
 export const readIam = <T>(
   path: string,
   signal?: AbortSignal,
   query?: Record<string, string | number | undefined | null>,
 ) => apiRequest<T>(iam(path), { authenticated: true, signal, query });
-export const scopeQuery = (scope: Scope) => ({ scopeType: scope.type, scopeId: scope.id });
+const scopeQuery = (scope: Scope) => ({ scopeType: scope.type, scopeId: scope.id });
 export const liveAuthority = (scope: Scope, signal?: AbortSignal) =>
   readIam<EffectivePermissionsDto>('accounts/me/permissions', signal, scopeQuery(scope));
 export const permissionsFor = (scope: Scope, signal?: AbortSignal) =>
@@ -91,38 +79,3 @@ export const customDelegable = (p: Permission, scope: ScopeType) =>
   p.isCustomAssignable &&
   p.allowedScopes.includes(scope) &&
   !['iam.roles.manage', 'iam.role_permissions.manage'].includes(p.code);
-
-export async function loadCustomDelegation(
-  scope: Scope,
-  roleId: string,
-  signal?: AbortSignal,
-  requiredRole: GovernanceRole = 'SUPER_ADMIN',
-) {
-  const [role, permissions] = await Promise.all([
-    readIam<Role>(`roles/${roleId}`, signal),
-    readIam<Permission[]>(`roles/${roleId}/permissions`, signal),
-  ]);
-  const owner: Scope = { type: role.ownerScopeType, id: role.ownerScopeId };
-  const [authority, targetAuthority] = await Promise.all([
-    liveAuthority(owner, signal),
-    liveAuthority(scope, signal),
-  ]);
-  const allowed =
-    role.roleType === 'CUSTOM' &&
-    role.status === 'ACTIVE' &&
-    role.ownerScopeType === 'TENANT' &&
-    (scope.type === 'UNIT' ||
-      (scope.type === 'TENANT' && role.ownerScopeId?.toLowerCase() === scope.id?.toLowerCase())) &&
-    provenAuthority(authority, owner, requiredRole) &&
-    provenAuthority(targetAuthority, scope, requiredRole) &&
-    authority.permissions.includes('iam.role_assignments.manage') &&
-    targetAuthority.permissions.includes('iam.role_assignments.manage') &&
-    permissions.every(
-      (p) =>
-        customDelegable(p, 'TENANT') &&
-        p.allowedScopes.includes(scope.type) &&
-        authority.permissions.includes(p.code) &&
-        targetAuthority.permissions.includes(p.code),
-    );
-  return { role, permissions, authority, targetAuthority, owner, allowed };
-}

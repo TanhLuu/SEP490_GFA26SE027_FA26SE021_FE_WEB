@@ -1,12 +1,15 @@
-import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { NewsCard } from '../components/ParticipationCards';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { PageHeader, Panel } from '@/shared/ui';
 import { contentApi } from '../api/contentApi';
+import type { ContentQuery } from '../model/contracts';
+import { ArticleFilters } from '../components/ArticleFilters';
+import { ArticleReadReceipt } from '../components/ArticleReadReceipt';
 import { communityMemberPaths } from '../communityPaths';
 import { PagedList, ResourceView, When } from '../components/CommunityUi';
 import type { CommunityErrorCopy } from '../model/communityErrors';
-import { visibilityLabel } from '../model/labels';
 import { useBusinessCommunity } from '../model/scopeContext';
 import { ArticleBody } from '../components/ArticleBody';
 
@@ -19,9 +22,11 @@ const READER_ERRORS: CommunityErrorCopy = {
 export function NewsFeedPage() {
   const { current } = useBusinessCommunity();
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<Omit<ContentQuery, 'page' | 'pageSize'>>({});
   const loader = useCallback(
-    (signal: AbortSignal) => contentApi.feed(current.tenantId, { page, pageSize: 10 }, signal),
-    [current.tenantId, page],
+    (signal: AbortSignal) =>
+      contentApi.feed(current.tenantId, { ...filters, page, pageSize: 10 }, signal),
+    [current.tenantId, page, filters],
   );
   const feed = useAsyncResource(loader);
   return (
@@ -31,6 +36,14 @@ export function NewsFeedPage() {
         description="Bài viết hiệp hội đã xuất bản và cho phép doanh nghiệp của bạn đọc."
         breadcrumbs={[{ label: 'Cộng đồng', to: communityMemberPaths.home }, { label: 'Tin tức' }]}
       />
+      <Panel title="Tìm tin tức">
+        <ArticleFilters
+          onApply={(query) => {
+            setFilters(query);
+            setPage(1);
+          }}
+        />
+      </Panel>
       <Panel flush>
         <ResourceView resource={feed} errorCopy={READER_ERRORS}>
           {(data) => (
@@ -46,32 +59,11 @@ export function NewsFeedPage() {
               }}
             >
               {(items) => (
-                <ul className="divide-y divide-border">
+                <div className="grid gap-4 p-5 md:grid-cols-2">
                   {items.map((article) => (
-                    <li key={article.articleId} className="px-5 py-4">
-                      <article className="flex flex-col gap-1">
-                        <h2 className="text-title">
-                          <Link
-                            className="text-fg hover:text-primary hover:underline"
-                            to={communityMemberPaths.article(article.articleId)}
-                          >
-                            {article.title}
-                          </Link>
-                        </h2>
-                        <p className="text-caption text-fg-secondary">
-                          <When value={article.publishedAt} />
-                          {article.categoryName ? ` · ${article.categoryName}` : ''} ·{' '}
-                          {visibilityLabel(article.visibility)}
-                        </p>
-                        {article.summary ? (
-                          <p className="line-clamp-3 text-body text-fg-secondary">
-                            {article.summary}
-                          </p>
-                        ) : null}
-                      </article>
-                    </li>
+                    <NewsCard key={article.articleId} article={article} />
                   ))}
-                </ul>
+                </div>
               )}
             </PagedList>
           )}
@@ -84,10 +76,21 @@ export function NewsFeedPage() {
 /** `/business/community/news/:articleId`. */
 export function NewsArticlePage() {
   const { articleId = '' } = useParams();
-  const { current } = useBusinessCommunity();
+  const [params] = useSearchParams();
+  const { current, associations, select } = useBusinessCommunity();
+  const requestedTenant = params.get('tenantId');
+  const tenantId = requestedTenant || current.tenantId;
+  useEffect(() => {
+    if (
+      requestedTenant &&
+      requestedTenant !== current.tenantId &&
+      associations.some((a) => a.tenantId === requestedTenant)
+    )
+      select(requestedTenant);
+  }, [requestedTenant, current.tenantId, associations, select]);
   const loader = useCallback(
-    (signal: AbortSignal) => contentApi.feedArticle(current.tenantId, articleId, signal),
-    [current.tenantId, articleId],
+    (signal: AbortSignal) => contentApi.feedArticle(tenantId, articleId, signal),
+    [tenantId, articleId],
   );
   const article = useAsyncResource(loader);
   return (
@@ -100,7 +103,6 @@ export function NewsArticlePage() {
               description={
                 <>
                   <When value={data.publishedAt} />
-                  {data.category ? ` · ${data.category.name}` : ''}
                 </>
               }
               breadcrumbs={[
@@ -109,6 +111,7 @@ export function NewsArticlePage() {
                 { label: data.title },
               ]}
             />
+            <ArticleReadReceipt tenantId={data.tenantId} articleId={data.articleId} />
             <ArticleBody article={data} />
           </>
         )}

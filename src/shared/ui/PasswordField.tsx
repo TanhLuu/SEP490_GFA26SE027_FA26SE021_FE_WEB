@@ -21,7 +21,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
             aria-label={
               visible ? `Ẩn ${props.label.toLowerCase()}` : `Hiện ${props.label.toLowerCase()}`
             }
-            className="mr-1 inline-flex min-h-7 items-center justify-center rounded-none px-2 font-sans text-[10px] font-medium uppercase tracking-wider text-[#647890] transition-colors hover:bg-[#EBF2FE] hover:text-[#1A56DB]"
+            className="mr-1.5 inline-flex min-h-7 items-center justify-center rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
           >
             {visible ? 'Ẩn' : 'Hiện'}
           </button>

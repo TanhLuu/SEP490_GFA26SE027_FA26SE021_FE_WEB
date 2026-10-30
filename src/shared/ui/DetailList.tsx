@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SmartText } from './ExpandableText';
 
 export interface DetailItem {
   label: string;
@@ -13,12 +14,12 @@ export function DetailList({ items }: { items: readonly DetailItem[] }) {
     <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
       {items.map((item) => (
         <div key={item.label} className={`min-w-0 ${item.wide ? 'sm:col-span-2' : ''}`}>
-          <dt className="text-caption text-fg-muted">{item.label}</dt>
+          <dt className="text-caption text-fg-muted font-medium">{item.label}</dt>
           <dd className="mt-0.5 break-words text-body text-fg">
             {item.value === null || item.value === undefined || item.value === '' ? (
               <span className="text-fg-muted">—</span>
             ) : (
-              item.value
+              <SmartText value={item.value} maxLength={130} />
             )}
           </dd>
         </div>
@@ -47,12 +48,12 @@ export function Timeline({ entries, label }: { entries: readonly TimelineEntry[]
             aria-hidden="true"
             className="relative mt-1.5 h-[11px] w-[11px] shrink-0 rounded-pill border-2 border-primary bg-surface"
           />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="text-body font-medium text-fg">{entry.title}</div>
             {entry.meta ? <div className="text-caption text-fg-muted">{entry.meta}</div> : null}
             {entry.description ? (
               <div className="mt-1 whitespace-pre-line break-words text-body text-fg-secondary">
-                {entry.description}
+                <SmartText value={entry.description} maxLength={90} />
               </div>
             ) : null}
           </div>
@@ -61,3 +62,4 @@ export function Timeline({ entries, label }: { entries: readonly TimelineEntry[]
     </ol>
   );
 }
+

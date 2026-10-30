@@ -6,7 +6,6 @@ import {
   ResourceView,
   When,
 } from '@/features/community/components/CommunityUi';
-import { useBusinessCommunity } from '@/features/community/model/scopeContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
@@ -28,250 +27,22 @@ import type {
   ConnectionView,
   IntroductionView,
   InteractionKind,
-  InvitationView,
-  SavedOpportunityView,
 } from '../../model/contracts';
-import {
-  b2bErrorMessage,
-  connectionStatus,
-  introductionStatus,
-  invitationStatus,
-  shortId,
-} from '../../model/b2bModel';
+import { b2bErrorMessage, connectionStatus, introductionStatus } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 
 const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths.home }, { label }];
 
-// ── Opportunity invitations ──────────────────────────────────────────────────────────────
-
-/** `/business/networking/invitations`: association invitations to INVITED_ONLY opportunities. */
-export function InvitationsPage() {
-  const { companyId } = useOwnerScope();
-  const [page, setPage] = useState(1);
-  const loader = useCallback(
-    (signal: AbortSignal) => b2bOwnerApi.invitations(companyId, { page, pageSize: 20 }, signal),
-    [companyId, page],
-  );
-  const invitations = useAsyncResource(loader);
-  const replace = (next: InvitationView) =>
-    invitations.setData((current) => ({
-      ...(current ?? { items: [], page: 1, pageSize: 20, totalCount: 0 }),
-      items: (current?.items ?? []).map((item) =>
-        item.opportunityInvitationId === next.opportunityInvitationId ? next : item,
-      ),
-    }));
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Lời mời tham gia cơ hội"
-        description="Hiệp hội mời riêng doanh nghiệp của bạn tham gia cơ hội giao thương."
-        breadcrumbs={crumbs('Lời mời')}
-      />
-      <Panel flush>
-        <ResourceView resource={invitations} describe={describeB2B}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={invitations.status === 'loading'}
-              onPage={setPage}
-              empty={{ icon: 'mail', title: 'Chưa có lời mời nào' }}
-            >
-              {(items) => (
-                <ul className="divide-y divide-border">
-                  {items.map((invitation) => (
-                    <li
-                      key={invitation.opportunityInvitationId}
-                      className="flex flex-col gap-3 px-5 py-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <p className="text-body font-semibold text-fg">
-                            Lời mời {shortId(invitation.opportunityInvitationId)}
-                          </p>
-                          <p className="text-caption text-fg-secondary">
-                            Nhận lúc <When value={invitation.invitedAt} />
-                            {invitation.respondedAt ? (
-                              <>
-                                {' '}
-                                · Phản hồi <When value={invitation.respondedAt} />
-                              </>
-                            ) : null}
-                          </p>
-                        </div>
-                        <StatusBadge {...invitationStatus(invitation.status)} />
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Link
-                          className="text-primary underline"
-                          to={networkingPaths.opportunity(invitation.tradeOpportunityId)}
-                        >
-                          Xem cơ hội
-                        </Link>
-                        {invitation.status === 'PENDING' ? (
-                          <LifecycleActions
-                            describe={describeB2B}
-                            actions={[
-                              {
-                                key: 'accept',
-                                label: 'Nhận lời',
-                                variant: 'primary',
-                                run: (signal) =>
-                                  b2bOwnerApi.respondInvitation(
-                                    companyId,
-                                    invitation.opportunityInvitationId,
-                                    true,
-                                    signal,
-                                  ),
-                              },
-                              {
-                                key: 'decline',
-                                label: 'Từ chối',
-                                confirm: {
-                                  title: 'Từ chối lời mời?',
-                                  description: 'Bạn không thể đổi lại phản hồi sau khi từ chối.',
-                                  confirmLabel: 'Từ chối',
-                                  danger: true,
-                                },
-                                run: (signal) =>
-                                  b2bOwnerApi.respondInvitation(
-                                    companyId,
-                                    invitation.opportunityInvitationId,
-                                    false,
-                                    signal,
-                                  ),
-                              },
-                            ]}
-                            onDone={(_, result) => replace(result as InvitationView)}
-                          />
-                        ) : null}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
-      <p className="text-caption text-fg-muted">
-        Cơ hội được mở trong hiệp hội đang chọn; nếu lời mời đến từ hiệp hội khác, hãy chọn hiệp hội
-        đó ở phía trên để xem chi tiết.
-      </p>
-    </div>
-  );
-}
-
-// ── Saved items ──────────────────────────────────────────────────────────────────────────
-
-/** `/business/networking/saved`. */
-export function SavedItemsPage() {
-  const { companyId } = useOwnerScope();
-  const [query, setQuery] = useState({ objectType: '', page: 1 });
-  const loader = useCallback(
-    (signal: AbortSignal) =>
-      b2bOwnerApi.saved(
-        companyId,
-        { page: query.page, pageSize: 20, objectType: query.objectType },
-        signal,
-      ),
-    [companyId, query],
-  );
-  const saved = useAsyncResource(loader);
-  const remove = useSubmitAction((signal, item: SavedOpportunityView) =>
-    b2bOwnerApi.unsave(companyId, item.savedOpportunityId, signal),
-  );
-  const [error, setError] = useState<string | null>(null);
-  async function unsave(item: SavedOpportunityView) {
-    setError(null);
-    const outcome = await remove.run(item);
-    if (outcome.status === 'success') saved.reload();
-    else if (outcome.status === 'error') setError(b2bErrorMessage(outcome.error));
-  }
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Đã lưu" breadcrumbs={crumbs('Đã lưu')} />
-      <Panel flush>
-        <div className="max-w-xs p-5 pb-0">
-          <SelectField
-            label="Loại"
-            value={query.objectType}
-            placeholder="Tất cả"
-            options={[
-              { value: 'BUSINESS_NEED', label: 'Nhu cầu kinh doanh' },
-              { value: 'TRADE_OPPORTUNITY', label: 'Cơ hội giao thương' },
-            ]}
-            onChange={(event) => setQuery({ objectType: event.target.value, page: 1 })}
-          />
-        </div>
-        {error ? (
-          <div className="p-5 pb-0">
-            <Alert tone="danger">{error}</Alert>
-          </div>
-        ) : null}
-        <ResourceView resource={saved} describe={describeB2B}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={saved.status === 'loading'}
-              onPage={(page) => setQuery((current) => ({ ...current, page }))}
-              empty={{ icon: 'check', title: 'Chưa lưu mục nào' }}
-            >
-              {(items) => (
-                <ul className="divide-y divide-border">
-                  {items.map((item) => (
-                    <li
-                      key={item.savedOpportunityId}
-                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          className="text-body-lg font-semibold text-primary underline"
-                          to={
-                            item.objectType === 'BUSINESS_NEED'
-                              ? networkingPaths.need(item.objectId)
-                              : networkingPaths.opportunity(item.objectId)
-                          }
-                        >
-                          {item.title}
-                        </Link>
-                        <p className="text-caption text-fg-secondary">
-                          {item.objectType === 'BUSINESS_NEED'
-                            ? 'Nhu cầu kinh doanh'
-                            : 'Cơ hội giao thương'}{' '}
-                          · Lưu lúc <When value={item.savedAt} />
-                        </p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        disabled={remove.pending}
-                        onClick={() => void unsave(item)}
-                      >
-                        Bỏ lưu
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
-    </div>
-  );
-}
-
 // ── Introductions ────────────────────────────────────────────────────────────────────────
 
 const INTRODUCER_LABELS: Record<string, string> = {
-  ASSOCIATION: 'Hiệp hội giới thiệu',
   BUSINESS: 'Doanh nghiệp giới thiệu',
-  SYSTEM_SUGGESTION: 'Gợi ý hệ thống',
 };
 
 /** `/business/networking/introductions`: received/sent introductions and member referrals. */
 export function IntroductionsPage() {
   const { companyId, tenantId } = useOwnerScope();
-  const { associations } = useBusinessCommunity();
+
   const [query, setQuery] = useState({ status: '', page: 1 });
   const loader = useCallback(
     (signal: AbortSignal) =>
@@ -291,17 +62,12 @@ export function IntroductionsPage() {
         item.introductionId === next.introductionId ? next : item,
       ),
     }));
-  /** The association that made an ASSOCIATION introduction is the connection context tenant. */
-  const contextTenant = (item: IntroductionView) =>
-    item.introducerType === 'ASSOCIATION' && item.introducerId
-      ? (associations.find((a) => a.tenantId.toLowerCase() === item.introducerId?.toLowerCase())
-          ?.tenantId ?? null)
-      : tenantId;
+  const contextTenant = () => tenantId;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Giới thiệu"
-        description="Lời giới thiệu giữa doanh nghiệp từ hiệp hội hoặc từ doanh nghiệp hội viên."
+        description="Lời giới thiệu giữa các doanh nghiệp hội viên."
         breadcrumbs={crumbs('Giới thiệu')}
       />
       <Panel flush>
@@ -331,7 +97,7 @@ export function IntroductionsPage() {
                     const recipient = item.toCompanyId.toLowerCase() === own;
                     const other = recipient ? item.fromCompanyId : item.toCompanyId;
                     const involved = recipient || item.fromCompanyId.toLowerCase() === own;
-                    const contextTenantId = contextTenant(item);
+                    const contextTenantId = contextTenant();
                     return (
                       <li key={item.introductionId} className="flex flex-col gap-3 px-5 py-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -525,7 +291,7 @@ function DirectoryPicker({
           <TextField
             label={label}
             value={draft}
-            placeholder="Tìm trong danh bạ giao thương"
+            placeholder="Tìm doanh nghiệp trong hiệp hội"
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -611,7 +377,7 @@ function SendIntroduction({ onSent }: { onSent: () => void }) {
         value={fromSelf ? 'self' : 'other'}
         options={[
           { value: 'self', label: 'Doanh nghiệp của tôi' },
-          { value: 'other', label: 'Một doanh nghiệp khác trong danh bạ' },
+          { value: 'other', label: 'Một doanh nghiệp khác trong hiệp hội' },
         ]}
         onChange={(event) => setFromSelf(event.target.value === 'self')}
       />
@@ -645,8 +411,6 @@ const KIND_LABELS: Record<InteractionKind, string> = {
   CONNECTION_CONTEXT: 'Bối cảnh kết nối',
   CONNECTION_TRANSITION: 'Thay đổi trạng thái kết nối',
   MEETING_EVENT: 'Lịch hẹn',
-  CONNECTION_OUTCOME: 'Kết quả kết nối',
-  OUTCOME_CONFIRMATION: 'Phản hồi kết quả',
 };
 
 /** `/business/networking/history`: the Company's own B2B activity timeline (metadata only). */

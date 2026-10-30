@@ -1,43 +1,130 @@
-import { getErrorMessage, type AppError } from '@/core/errors';
-export const BILLING = '/billing-payment/api/billing';
-export const PLATFORM_SELECTOR = { iamScopeType: 'PLATFORM' };
-export interface ReconciliationItem {
-  itemId: string;
-  paymentTransactionId: string | null;
-  providerTransactionId: string;
-  providerAmount: number;
-  systemAmount: number | null;
-  matchStatus: string;
-  note: string | null;
+export const FINANCE_API = '/billing-payment/api/admin/billing/finance/invoices';
+export interface FinanceInvoice {
+  invoiceId: string;
+  invoiceNumber: string;
+  tenantId: string;
+  sourceType: 'PLATFORM_SUBSCRIPTION' | 'MEMBERSHIP_FEE' | 'EVENT_FEE';
+  sourceId: string;
+  payerType: 'TENANT' | 'COMPANY';
+  payerId: string;
+  payeeType: 'PLATFORM' | 'TENANT';
+  payeeId: string | null;
+  subtotal: number;
+  totalAmount: number;
+  paidAmount: number;
+  status: string;
+  issuedAt: string | null;
+  dueAt: string | null;
+  paidAt: string | null;
+  version: number;
+  discountAmount: number;
+  discountDescription: string | null;
 }
-export interface Reconciliation {
-  batchId: string;
-  providerCode: string;
-  periodStart: string;
-  periodEnd: string;
-  status: 'OPEN' | 'MATCHED' | 'NEED_REVIEW' | 'CLOSED';
-  closedAt: string | null;
-  items: ReconciliationItem[];
+export interface FinancePage<T> {
+  items: T[];
+  pageNumber: number;
+  pageSize: number;
+  total: number;
 }
-export interface ReconciliationRequest {
-  batchId: string;
-  periodStart: string;
-  periodEnd: string;
+export interface FinanceInvoiceRow {
+  invoice: FinanceInvoice;
+  createdAt: string;
+  remainingAmount: number;
+  attemptCount: number;
+  verifiedTransactionCount: number;
+  latestAttemptStatus: string | null;
+  canCancel: boolean;
 }
-const messages: Record<string, string> = {
-  RECONCILIATION_UNRESOLVED: 'Batch còn chênh lệch, không thể đóng.',
-  RECONCILIATION_REQUEST_CONFLICT:
-    'Batch ID đã tồn tại với kỳ khác; giữ nguyên yêu cầu và kiểm tra batch.',
-  RECONCILIATION_BATCH_TOO_LARGE: 'Kỳ đối soát có quá nhiều payment intents. Backend giới hạn 500.',
-  MOMO_SECRETS_NOT_CONFIGURED: 'Chưa có cấu hình provider cho đối soát.',
-  TRUSTED_IDENTITY_ADAPTER_NOT_CONFIGURED: 'Billing chưa cấu hình xác minh danh tính IAM.',
-  IAM_DEPENDENCY_UNAVAILABLE: 'Billing chưa kết nối được IAM.',
-  OUTBOX_NOT_FOUND: 'Không tìm thấy outbox event.',
-  OUTBOX_NOT_FAILED: 'Outbox event không ở trạng thái FAILED.',
-  UNSUPPORTED_OUTBOX_CONTRACT: 'Contract sự kiện chưa được hỗ trợ.',
-  INVALID_OUTBOX_CONTRACT: 'Contract outbox không hợp lệ; không thể retry.',
-  INBOX_NOT_FOUND: 'Không tìm thấy inbox event.',
-  INBOX_NOT_RECOVERABLE: 'Inbox không thể retry: cần FAILED và đúng một handler phù hợp.',
-  RECONCILIATION_FORBIDDEN: 'Không có quyền Super Admin PLATFORM để đối soát.',
+export interface FinanceInvoicePage extends FinancePage<FinanceInvoiceRow> {
+  unlinkedTransactions: FinancePage<FinanceTransaction>;
+  summary: {
+    invoiceCount: number;
+    unpaidInvoiceCount: number;
+    paidInvoiceCount: number;
+    remainingAmount: number;
+    platformReceivedAmount: number;
+    associationReceivedAmount: number;
+  };
+}
+export interface FinanceAttempt {
+  paymentIntentId: string;
+  amount: number;
+  status: string;
+  provider: string;
+  providerReference: string | null;
+  createdAt: string;
+  updatedAt: string;
+  paidAt: string | null;
+  providerStatus: string | null;
+  providerAmountPaid: number | null;
+  expiresAt: string | null;
+  providerSyncedAt: string | null;
+  providerDetails?: import('@/features/payment/model/payOsContracts').PayOsIntentFacts['providerDetails'];
+}
+export interface FinanceTransaction {
+  paymentTransactionId: string;
+  paymentIntentId: string | null;
+  providerTransactionId: string | null;
+  transactionType: string;
+  status: string;
+  amount: number;
+  occurredAt: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+}
+export interface FinanceReceipt {
+  receiptId: string;
+  invoiceId: string;
+  paymentTransactionId: string;
+  receiptNumber: string;
+  issuedAt: string;
+}
+export interface FinanceInvoiceDetail {
+  invoice: {
+    invoice: FinanceInvoice;
+    lines: {
+      invoiceLineId: string;
+      descriptionSnapshot: string;
+      quantity: number;
+      unitPrice: number;
+      amount: number;
+    }[];
+    history: {
+      invoiceStatusHistoryId: string;
+      fromStatus: string | null;
+      toStatus: string;
+      reason: string | null;
+      changedByType: string;
+      changedById: string | null;
+      changedAt: string;
+    }[];
+  };
+  createdAt: string;
+  remainingAmount: number;
+  canCancel: boolean;
+  attempts: FinancePage<{ attempt: FinanceAttempt; canRefresh: boolean }>;
+  transactions: FinancePage<FinanceTransaction>;
+  receipts: FinanceReceipt[];
+}
+const sourceNames: Record<string, string> = {
+  PLATFORM_SUBSCRIPTION: 'Gói nền tảng',
+  MEMBERSHIP_FEE: 'Phí hội viên',
+  EVENT_FEE: 'Phí sự kiện',
 };
-export const financeError = (e: AppError) => messages[e.code ?? ''] ?? getErrorMessage(e);
+export const financeSourceName = (source: string) => sourceNames[source] ?? source;
+
+export function financeTransactionStatus(transaction: FinanceTransaction): {
+  label: string;
+  tone: import('@/shared/ui').StatusTone;
+} {
+  if (transaction.status === 'SUCCEEDED')
+    return transaction.verifiedAt
+      ? { label: 'Đã xác minh thành công', tone: 'success' }
+      : { label: 'Thành công (thiếu thời điểm xác minh)', tone: 'warning' };
+  const states: Record<string, { label: string; tone: 'warning' | 'danger' | 'neutral' }> = {
+    PENDING: { label: 'Đang chờ', tone: 'warning' },
+    FAILED: { label: 'Thất bại', tone: 'danger' },
+    REVERSED: { label: 'Đã đảo giao dịch', tone: 'neutral' },
+  };
+  return states[transaction.status] ?? { label: transaction.status, tone: 'neutral' };
+}

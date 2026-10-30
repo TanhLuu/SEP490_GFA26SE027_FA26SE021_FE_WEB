@@ -14,6 +14,7 @@ export interface RegisteredAccountDto {
   email: string;
   displayName: string;
   status: string;
+  onboardingRole?: 'BUSINESS_OWNER';
 }
 
 /** IAM `LoginDevice`: descriptive browser metadata, never authorization evidence. */

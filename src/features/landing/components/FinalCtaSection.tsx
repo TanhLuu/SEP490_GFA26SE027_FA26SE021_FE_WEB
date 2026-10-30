@@ -14,8 +14,8 @@ const CTA_OPTIONS = [
     audience: 'Dành cho tổ chức',
     title: 'Bạn đại diện cho một Hiệp hội?',
     description:
-      'Xây dựng cộng đồng hội viên gắn kết, tổ chức sự kiện chuyên nghiệp với QR check-in, và thúc đẩy các chương trình xúc tiến thương mại B2B thực chất.',
-    action: 'Bắt đầu với Hiệp hội',
+      'Xây dựng cộng đồng hội viên gắn kết, tổ chức sự kiện chuyên nghiệp với QR check-in, và thúc đẩy các chương trình xúc tiến thương mại B2B thực chất. Hiệp hội và tài khoản quản trị được quản trị nền tảng tạo và cấp quyền.',
+    action: 'Đăng nhập quản trị hiệp hội',
     guestDestination: authPaths.login,
     buttonClassName:
       'bg-gradient-to-r from-blue-500 to-cyan-400 text-slate-950 hover:from-blue-600 hover:to-cyan-500',
@@ -26,7 +26,7 @@ const CTA_OPTIONS = [
     title: 'Bạn là Doanh nghiệp?',
     description:
       'Tìm kiếm đối tác chuỗi cung ứng chính xác bằng AI, chia sẻ nhu cầu giao thương, và tham gia đàm phán 1-on-1 trong cộng đồng doanh nghiệp chính danh.',
-    action: 'Bắt đầu với Doanh nghiệp',
+    action: 'Đăng ký doanh nghiệp',
     guestDestination: authPaths.register,
     buttonClassName:
       'bg-gradient-to-r from-violet-400 to-blue-500 text-slate-950 hover:from-violet-500 hover:to-blue-600',

@@ -1,7 +1,7 @@
 import type { AccountStatus } from '@/core/auth';
 
 /** Labels for the IAM `AccountStatus` enum values. */
-export const ACCOUNT_STATUS_LABELS: Record<AccountStatus, string> = {
+const ACCOUNT_STATUS_LABELS: Record<AccountStatus, string> = {
   PENDING_VERIFICATION: 'Chờ xác thực email',
   ACTIVE: 'Đang hoạt động',
   SUSPENDED: 'Tạm ngưng',

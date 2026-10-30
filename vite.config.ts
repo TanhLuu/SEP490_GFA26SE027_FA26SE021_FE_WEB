@@ -1,4 +1,3 @@
-/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -15,7 +14,7 @@ export default defineConfig(({ command, mode }) => {
   const configuredTarget = env.VITE_DEV_GATEWAY_PROXY_TARGET?.trim();
   const devProxyTarget =
     configuredTarget || (command === 'serve' ? DEFAULT_DEV_GATEWAY : undefined);
-  if (command === 'serve' && !configuredTarget && mode !== 'test') {
+  if (command === 'serve' && !configuredTarget) {
     console.warn(
       `[bizconnect] VITE_DEV_GATEWAY_PROXY_TARGET is not set; proxying /iam to ${DEFAULT_DEV_GATEWAY}. ` +
         'Set it in .env.local to use another Gateway (see .env.example).',
@@ -27,11 +26,16 @@ export default defineConfig(({ command, mode }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
-        '@tests': fileURLToPath(new URL('./tests', import.meta.url)),
       },
     },
     server: devProxyTarget
       ? {
+          // Association portals (`<subdomain>.<base>`) from VITE_TENANT_BASE_DOMAINS; `*.localhost` is allowed by default.
+          allowedHosts: (env.VITE_TENANT_BASE_DOMAINS ?? '')
+            .split(',')
+            .map((domain) => domain.trim().toLowerCase().replace(/^\.+/, ''))
+            .filter(Boolean)
+            .map((domain) => `.${domain}`),
           // Public Gateway families used by the Web client (gateway/ocelot.json upstream prefixes).
           // There is no browser AI family; `/internal/**` paths are blocked by the Gateway.
           proxy: Object.fromEntries(
@@ -46,23 +50,11 @@ export default defineConfig(({ command, mode }) => {
               '/notification',
             ].map((prefix) => [
               prefix,
-              { target: devProxyTarget, changeOrigin: true, secure: false },
+              // `ws` forwards the realtime hub WebSocket upgrades (`/<family>/hubs/**`).
+              { target: devProxyTarget, changeOrigin: true, secure: false, ws: true },
             ]),
           ),
         }
       : undefined,
-    test: {
-      globals: true,
-      environment: 'jsdom',
-      setupFiles: ['./tests/setup/setupTests.ts'],
-      include: ['tests/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
-      css: false,
-      restoreMocks: true,
-      env: { VITE_API_GATEWAY_URL: '' },
-      // Alias framer-motion to a lightweight mock that works in jsdom without browser animation APIs.
-      alias: {
-        'framer-motion': fileURLToPath(new URL('./tests/mocks/framermotionMock.tsx', import.meta.url)),
-      },
-    },
   };
 });

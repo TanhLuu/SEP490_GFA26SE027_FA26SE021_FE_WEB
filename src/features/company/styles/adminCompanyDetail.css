@@ -1,0 +1,128 @@
+/* SA company/registration detail only, including its portaled dialogs.
+   No styles are applied to Business/AA or the standalone company list. */
+.sa-theme .sa-company-detail {
+  min-width: 0;
+}
+
+.sa-theme .sa-company-detail .management-page-heading h1 {
+  font-weight: 700;
+  background: linear-gradient(
+    90deg,
+    var(--bc-color-action-primary),
+    var(--color-indigo-600, var(--bc-color-action-primary-hover))
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.sa-theme .sa-company-detail .sa-company-facts > div {
+  min-width: 0;
+  box-shadow: none;
+}
+
+.sa-theme .sa-company-detail .sa-company-facts p:first-child {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.sa-theme .sa-company-detail .sa-company-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-xl);
+  background: var(--bc-color-bg-surface);
+}
+
+.sa-theme .sa-company-detail .sa-company-tabs [role='tab'] {
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+  border: 0;
+  margin: 0;
+  border-radius: var(--radius-lg);
+}
+
+.sa-theme .sa-company-detail .sa-company-tabs [role='tab'] svg {
+  flex-shrink: 0;
+}
+
+.sa-theme .sa-company-detail [role='tabpanel'] {
+  min-width: 0;
+  border-radius: var(--radius-xl);
+}
+
+.sa-theme .sa-company-detail .sa-company-status-actions {
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--bc-color-border);
+}
+
+:is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+  :is(button, a) {
+  transition:
+    transform 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+@media (hover: hover) {
+  :is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+    :is(button, a):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+
+:is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+  :is(button, a):not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+}
+
+:is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+  :is(button, a):focus-visible {
+  outline: 2px solid var(--bc-color-focus-ring);
+  outline-offset: 3px;
+}
+
+:is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+  button:disabled {
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Reserve the existing loading indicator's slot before submitting, so confirm
+   buttons keep their label and dimensions while ConfirmDialog.busy is true. */
+body:has(.sa-theme .sa-company-detail) .management-dialog-footer button[type='submit'] {
+  position: relative;
+  padding-inline: 2.5rem;
+}
+
+body:has(.sa-theme .sa-company-detail)
+  .management-dialog-footer
+  button[type='submit'][aria-busy='true']
+  > .animate-spin {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: calc(50% - 0.5rem);
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 40rem) {
+  .sa-theme .sa-company-detail .sa-company-tabs [role='tab'] {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+    :is(button, a) {
+    transition: none;
+    transform: none !important;
+    scale: 1;
+  }
+}

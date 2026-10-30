@@ -29,12 +29,15 @@ function parseRetryAfter(header: string | null): number | undefined {
  */
 export async function errorFromResponse(response: Response): Promise<AppError> {
   let code: string | undefined;
+  let field: string | undefined;
   let correlationId = response.headers.get('X-Correlation-ID') ?? undefined;
 
   try {
     const body: unknown = await response.json();
     if (body !== null && typeof body === 'object') {
       const record = body as Record<string, unknown>;
+      const candidate = readString(record, 'field');
+      if (candidate && /^[A-Za-z][A-Za-z0-9.[\]]{0,79}$/.test(candidate)) field = candidate;
       code =
         readString(record, 'code') ??
         (typeof record.extensions === 'object' && record.extensions !== null
@@ -56,6 +59,7 @@ export async function errorFromResponse(response: Response): Promise<AppError> {
     category: categoryForStatus(response.status),
     status: response.status,
     code,
+    field,
     correlationId,
     retryAfterSeconds: parseRetryAfter(response.headers.get('Retry-After')),
   });

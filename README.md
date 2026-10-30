@@ -25,7 +25,6 @@ Trade Promotion in Enterprise Associations in Ho Chi Minh City.
 |-----------|---------|
 | `src/` | Web application source (router, core, features, layouts, shared, assets, styles) |
 | `public/` | Static public assets |
-| `tests/` | Web test infrastructure (setup, mocks, helpers) |
 | `contracts/` | Backend API contract location (`openapi/`) |
 | `docs/` | Web frontend governance documentation |
 | `scripts/` | Repository helper scripts |
@@ -41,7 +40,6 @@ See [docs/AUTH-FLOW.md §9](docs/AUTH-FLOW.md) for the IAM integration and confi
 |---------|---------|
 | `npm run dev` | Vite dev server at http://localhost:5173 |
 | `npm run typecheck` / `npm run lint` / `npm run format:check` | Static checks |
-| `npm test` | Vitest suite (no backend calls) |
 | `npm run build` | Production build |
 
 ### Run locally

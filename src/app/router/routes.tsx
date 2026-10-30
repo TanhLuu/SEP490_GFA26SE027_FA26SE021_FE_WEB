@@ -1,12 +1,16 @@
 import type { ReactElement } from 'react';
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
 import { accountRoutes } from '@/features/account';
+import { AccountAreaLayout } from '@/features/account/pages/AccountAreaLayout';
 import { accountAdministrationRoutes } from '@/features/adminAccounts/routes';
-import { accessGovernanceRoutes, associationAssignmentRoutes } from '@/features/accessControl/routes';
+import {
+  accessGovernanceRoutes,
+  associationAssignmentRoutes,
+} from '@/features/accessControl/routes';
 import { GovernanceLayout } from '@/features/accessControl/components/GovernanceLayout';
-import { staffInvitationRoutes } from '@/features/staffInvitations/routes';
 import { notificationAdministrationRoutes } from '@/features/notificationAdmin/routes';
+import { notificationInboxRoutes } from '@/features/notification';
 import { financeOperationsRoutes } from '@/features/financeOperations/routes';
 import { associationOnboardingRoutes } from '@/features/associationOnboarding';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
@@ -15,7 +19,7 @@ import {
   CommunityAuthorityScope,
 } from '@/features/community/components/CommunityScopes';
 import { communityAssociationRoutes, communityOwnerRoutes } from '@/features/community/routes';
-import { CapabilityHome, ScopeGate } from '@/features/company/pages/CapabilityPages';
+import { ScopeGate } from '@/features/company/pages/CapabilityPages';
 import {
   companyAdminRoutes,
   companyApplicantRoutes,
@@ -24,14 +28,20 @@ import {
 } from '@/features/company/routes';
 import { eventAssociationRoutes, eventOwnerRoutes } from '@/features/event/routes';
 import { insightsAdminRoutes, insightsAssociationRoutes } from '@/features/insights/routes';
-import { networkingAssociationRoutes, networkingOwnerRoutes } from '@/features/networking/routes';
-import { LandingPage } from '@/features/landing';
+import {
+  networkingOwnerRoutes,
+  networkingCompanyRoutes,
+  networkingAdminRoutes,
+} from '@/features/networking/routes';
+import { HomePage } from '@/features/landing';
 import { membershipAssociationRoutes, membershipOwnerRoutes } from '@/features/membership/routes';
 import { paymentAssociationRoutes, paymentOwnerRoutes } from '@/features/payment/routes';
 import { platformAdminRoutes } from '@/features/platform/routes';
 import { tenantWorkspaceRoutes } from '@/features/tenant/routes';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
+import { AssociationOnboardingLayout } from '@/layouts/AssociationOnboardingLayout';
 import { BusinessLayout } from '@/layouts/BusinessLayout';
+import { BusinessShell } from '@/layouts/BusinessShell';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
@@ -54,7 +64,11 @@ function applicationArea(
       {
         path: surfacePaths[role],
         element: layout,
-        children: [...areaRoutes, { path: '*', element: <NotFoundPage /> }],
+        children: [
+          ...areaRoutes,
+          ...notificationInboxRoutes,
+          { path: '*', element: <NotFoundPage /> },
+        ],
       },
     ],
   };
@@ -68,6 +82,7 @@ function applicationArea(
 const superAdminRoutes: RouteObject[] = [
   ...platformAdminRoutes,
   ...companyAdminRoutes,
+  ...networkingAdminRoutes,
   {
     element: <GovernanceLayout />,
     children: [
@@ -89,16 +104,18 @@ const associationRoutes: RouteObject[] = [
     element: <ScopeGate type="TENANT" />,
     children: [
       ...tenantWorkspaceRoutes,
-      ...staffInvitationRoutes,
       ...associationAssignmentRoutes,
       ...membershipAssociationRoutes,
+      {
+        path: 'ai-documents',
+        element: <Navigate to="/association/settings?tab=documents" replace />,
+      },
       ...paymentAssociationRoutes,
       {
         element: <CommunityAuthorityScope />,
         children: [
           ...communityAssociationRoutes,
           ...eventAssociationRoutes,
-          ...networkingAssociationRoutes,
           ...insightsAssociationRoutes,
         ],
       },
@@ -111,8 +128,14 @@ const businessRoutes: RouteObject[] = [
   {
     element: <ScopeGate type="COMPANY" />,
     children: [
-      { index: true, element: <CapabilityHome /> },
+      {
+        index: true,
+        lazy: async () => ({
+          Component: (await import('@/features/company/pages/BusinessHomePage')).BusinessHomePage,
+        }),
+      },
       ...companyOwnerRoutes,
+      ...networkingCompanyRoutes,
       ...membershipOwnerRoutes,
       ...paymentOwnerRoutes,
       {
@@ -125,13 +148,14 @@ const businessRoutes: RouteObject[] = [
 
 /**
  * Composition only: features own their route lists; this file decides layouts and guard placement.
- *   /                      LandingPage (public introduction, session-aware CTAs)
+ *   /                      HomePage: association page on its portal subdomain, else LandingPage
  *   /app                   AppEntry: resolves the signed-in account's area (or /login)
  *   /login, /register, …   PublicLayout (guest-only or public)
  *   /public/companies/:id  PublicLayout — public Company profile
- *   /account, /platform-plans, /association-registration/**, /business-registration/**,
- *   /company-access, /membership-access
- *                          PublicLayout, authenticated — self-service, applicants, scope checks
+ *   /platform-plans, /association-registration/**  AssociationOnboardingLayout (authenticated)
+ *   /business-registration/**, /company-access, /membership-access
+ *                          BusinessShell, authenticated — applicants and scope checks
+ *   /account/**             AccountAreaLayout — keeps the account's workspace shell
  *   /admin/*               SuperAdminLayout   (SUPER_ADMIN)
  *   /association/*         AssociationLayout  (ASSOCIATION_ADMIN)
  *   /business/*            BusinessLayout     (BUSINESS_OWNER)
@@ -140,7 +164,7 @@ export const appRoutes: RouteObject[] = [
   {
     errorElement: <RouteErrorPage />,
     children: [
-      { index: true, element: <LandingPage /> },
+      { index: true, element: <HomePage /> },
       { path: APP_ENTRY_PATH, element: <AppEntry /> },
       {
         element: <PublicLayout />,
@@ -148,22 +172,30 @@ export const appRoutes: RouteObject[] = [
           { element: <GuestOnly />, children: authGuestRoutes },
           ...authPublicRoutes,
           ...companyPublicRoutes,
-          {
-            element: <RequireAuth />,
-            children: [...associationOnboardingRoutes, ...companyApplicantRoutes],
-          },
-          { path: '*', element: <NotFoundPage /> },
         ],
       },
       {
         element: <RequireAuth />,
         children: [
+          { element: <BusinessShell />, children: companyApplicantRoutes },
+          { element: <AssociationOnboardingLayout />, children: associationOnboardingRoutes },
           ...accountRoutes,
+          {
+            element: <AccountAreaLayout />,
+            children: ['payment/return', 'payment/cancel'].map((path) => ({
+              path,
+              lazy: async () => ({
+                Component: (await import('@/features/payment/pages/PaymentReturnPage'))
+                  .PaymentReturnPage,
+              }),
+            })),
+          },
           applicationArea('SUPER_ADMIN', <SuperAdminLayout />, superAdminRoutes),
           applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />, associationRoutes),
           applicationArea('BUSINESS_OWNER', <BusinessLayout />, businessRoutes),
         ],
       },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ];

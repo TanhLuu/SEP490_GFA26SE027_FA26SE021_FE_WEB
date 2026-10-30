@@ -26,7 +26,7 @@ import {
 import { b2bOwnerApi } from '../../api/b2bApi';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
 import { MEETING_STATUSES, type MeetingDetailView, type MeetingView } from '../../model/contracts';
-import { b2bErrorMessage, isVersionConflict, meetingStatus, shortId } from '../../model/b2bModel';
+import { b2bErrorMessage, isVersionConflict, meetingStatus } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 
 const RESPONSE_LABELS: Record<string, string> = {
@@ -41,6 +41,8 @@ const HISTORY_LABELS: Record<string, string> = {
   CONFIRMED: 'Đã xác nhận',
   CANCELLED: 'Đã hủy',
   COMPLETED: 'Đã diễn ra',
+  DECLINED: 'Đối tác từ chối',
+  EXPIRED: 'Tự hủy do quá giờ chưa xác nhận',
 };
 
 /** `/business/networking/meetings`. */
@@ -130,7 +132,7 @@ function meetingActions(
     (item) => !!accountId && item.accountId.toLowerCase() === accountId.toLowerCase(),
   );
   const active = meeting.status === 'PROPOSED' || meeting.status === 'CONFIRMED';
-  if (active && mine?.responseStatus === 'PENDING') {
+  if (active && Date.parse(meeting.startsAt) > now && mine?.responseStatus === 'PENDING') {
     actions.push({
       key: 'accept',
       label: 'Đồng ý tham gia',
@@ -190,8 +192,13 @@ export function MeetingDetailPage() {
       <ResourceView resource={resource} describe={describeB2B}>
         {(data) => {
           const { meeting } = data;
-          const isCreator =
-            !!account && meeting.createdByAccountId.toLowerCase() === account.id.toLowerCase();
+          const isParticipant =
+            !!account &&
+            data.participants.some(
+              (participant) =>
+                participant.accountId.toLowerCase() === account.id.toLowerCase() &&
+                participant.companyId.toLowerCase() === companyId.toLowerCase(),
+            );
           return (
             <>
               <PageHeader
@@ -250,11 +257,11 @@ export function MeetingDetailPage() {
                       <span>
                         {item.companyId.toLowerCase() === companyId.toLowerCase()
                           ? 'Doanh nghiệp của bạn'
-                          : 'Đối tác'}{' '}
+                          : item.companyName || 'Đối tác'}{' '}
                         ·
                         {account && item.accountId.toLowerCase() === account.id.toLowerCase()
                           ? ' Bạn'
-                          : ` Đại diện ${shortId(item.accountId)}`}
+                          : ` ${item.accountName || 'Người đại diện chưa có tên'}`}
                       </span>
                       <StatusBadge
                         label={RESPONSE_LABELS[item.responseStatus] ?? item.responseStatus}
@@ -285,12 +292,13 @@ export function MeetingDetailPage() {
                   </p>
                 ) : null}
               </Panel>
-              {isCreator && (meeting.status === 'PROPOSED' || meeting.status === 'CONFIRMED') ? (
+              {isParticipant &&
+              (meeting.status === 'PROPOSED' || meeting.status === 'CONFIRMED') ? (
                 <Panel
                   title="Đổi thời gian"
-                  description="Đổi thời gian sẽ đưa lịch hẹn về trạng thái đề xuất để các bên xác nhận lại."
+                  description="Cả hai bên đều có thể đổi thời gian. Bên đổi đồng ý với giờ mới; bên còn lại cần xác nhận lại."
                 >
-                  <Reschedule meeting={meeting} onDone={resource.reload} />
+                  <Reschedule key={meeting.version} meeting={meeting} onDone={resource.reload} />
                 </Panel>
               ) : null}
               <Panel title="Lịch sử">
