@@ -49,14 +49,23 @@
   border-color: rgb(255 255 255 / 12%);
 }
 
-.association-workspace .application-topbar {
-  background-color: #ffffff;
-  border-color: var(--bc-color-border);
+.association-workspace header {
+  background-color: color-mix(
+    in srgb,
+    var(--association-primary, var(--primary)) 4%,
+    var(--surface)
+  );
+  border-color: color-mix(in srgb, var(--association-primary, var(--primary)) 20%, var(--border));
 }
 
 .bizconnect-card {
   border-color: color-mix(in srgb, var(--primary) 16%, var(--border));
-  background-color: var(--surface, #ffffff);
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary) 3%, var(--surface)),
+    var(--surface) 58%,
+    color-mix(in srgb, var(--violet) 3%, var(--surface))
+  );
   box-shadow:
     0 1px 3px rgb(15 29 48 / 6%),
     0 10px 24px -18px color-mix(in srgb, var(--primary) 36%, transparent);
