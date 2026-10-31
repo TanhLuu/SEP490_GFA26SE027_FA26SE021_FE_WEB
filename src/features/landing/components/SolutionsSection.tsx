@@ -4,7 +4,6 @@ import { Layers, Users, Target, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { authPaths } from '@/features/auth';
 import { LANDING_SECTIONS } from '../model/landingContent';
-import { useLandingTheme } from '../context/ThemeContext';
 
 const SOLUTIONS = [
   {
@@ -44,7 +43,7 @@ const SOLUTIONS = [
  * Section: GIẢI PHÁP (Solutions - Light Theme)
  */
 export function SolutionsSection() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.solutions}-title`;
 
@@ -99,8 +98,8 @@ export function SolutionsSection() {
                   isDark
                     ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
                     : i === 0
-                      ? 'border-slate-400 bg-gradient-to-br from-white/90 via-sky-50/80 to-blue-100/70 hover:border-slate-500'
-                      : 'border-slate-400 bg-gradient-to-br from-white/90 via-indigo-50/80 to-violet-100/70 hover:border-slate-500'
+                      ? 'border-slate-200 bg-white hover:border-slate-300'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
                 }`}
               >
                 <div>

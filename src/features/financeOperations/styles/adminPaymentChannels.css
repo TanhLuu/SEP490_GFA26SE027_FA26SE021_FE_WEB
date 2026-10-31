@@ -36,6 +36,113 @@
   overflow-wrap: anywhere;
 }
 
+/* Platform PayOS card follows the spacious receiving-account layout in the reference. */
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-card {
+  overflow: hidden;
+  border-radius: 1.5rem;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-card > div:first-child {
+  align-items: center;
+  padding: 1.25rem 1.75rem;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-card > div:first-child h2 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+
+.sa-theme
+  .sa-payment-channels
+  .sa-platform-payment-channel-card
+  > div:first-child
+  > div:last-child {
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sa-theme
+  .sa-payment-channels
+  .sa-platform-payment-channel-card
+  > div:first-child
+  span.rounded-pill.border {
+  min-height: 3rem;
+  min-width: 12rem;
+  justify-content: center;
+  padding-inline: 1rem;
+  border-radius: 9999px;
+  border-color: var(--bc-color-success);
+  background: var(--bc-color-bg-surface);
+  color: var(--bc-color-text-primary);
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-card > div:first-child button {
+  min-height: 2.75rem;
+  border-radius: 9999px;
+  padding-inline: 1.125rem;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-card > div:last-child {
+  gap: 1.25rem;
+  padding: 1.25rem 1.75rem;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-card dl {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  column-gap: 2rem;
+  row-gap: 1rem;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-card dl dt {
+  font-size: 0.9rem;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-card dl dd {
+  margin-top: 0.25rem;
+  font-size: 1.125rem;
+  line-height: 1.6rem;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-card dl > div {
+  padding-block: 0;
+  border: 0;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-actions {
+  gap: 0.75rem;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-actions button {
+  min-height: 3rem;
+  border-radius: 9999px;
+  padding-inline: 1.25rem;
+}
+
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-warning > [data-tone],
+.sa-theme .sa-payment-channels .sa-platform-payment-channel-note > [data-tone] {
+  padding: 1rem 1.25rem;
+  font-size: 1rem;
+  line-height: 1.75rem;
+}
+
+@media (max-width: 40rem) {
+  .sa-theme .sa-payment-channels .sa-platform-payment-channel-card > div:first-child,
+  .sa-theme .sa-payment-channels .sa-platform-payment-channel-card > div:last-child {
+    padding: 1rem 1.25rem;
+  }
+
+  .sa-theme
+    .sa-payment-channels
+    .sa-platform-payment-channel-card
+    > div:first-child
+    span.rounded-pill.border {
+    min-width: 0;
+  }
+}
+
 :is(.sa-theme .sa-payment-channels, body:has(.sa-theme .sa-payment-channels) [role='dialog'])
   :is(button, a) {
   position: relative;

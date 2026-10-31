@@ -2,7 +2,6 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion
 import { Sparkles, Building2, Globe2, TrendingUp, CalendarClock } from 'lucide-react';
 import { LANDING_SECTIONS } from '../model/landingContent';
 import { LandingActions } from './LandingActions';
-import { useLandingTheme } from '../context/ThemeContext';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -97,7 +96,7 @@ function Network() {
  * Section 2: HERO SECTION (Light Theme Crisp Design)
  */
 export function HeroSection() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.about}-title`;
   const { scrollY } = useScroll();

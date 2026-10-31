@@ -98,6 +98,7 @@ export function SurveyListPage() {
         {(data) => (
           <PagedList
             page={data}
+            controlsBesideSummary
             loading={surveys.status === 'loading'}
             onPage={setPage}
             empty={{
@@ -440,6 +441,7 @@ function SurveyTextAnswers({
         {(data) => (
           <PagedList
             page={data}
+            controlsBesideSummary
             loading={answers.status === 'loading'}
             onPage={setPage}
             empty={{

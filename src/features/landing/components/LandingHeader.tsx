@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sun, Moon, Menu, X, ChevronDown } from 'lucide-react';
+import { Menu, X, ChevronDown } from 'lucide-react';
 import { LANDING_NAV } from '../model/landingContent';
-import { useLandingTheme } from '../context/ThemeContext';
 import { LandingActions } from './LandingActions';
 
 const PRIMARY_NAV_LINKS = LANDING_NAV.slice(0, 3);
@@ -13,7 +12,7 @@ const DISCOVERY_NAV_LINKS = LANDING_NAV.slice(3);
  * Section 1: HEADER – Floating Navigation Island
  */
 export function LandingHeader() {
-  const { theme, toggleTheme } = useLandingTheme();
+  const theme: string = 'light';
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -141,34 +140,6 @@ export function LandingHeader() {
 
         {/* Right Action Controls: Theme toggle, Login, Start button */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={`Chuyển sang giao diện ${theme === 'dark' ? 'sáng' : 'tối'}`}
-            className={`glass grid h-9 w-9 place-items-center rounded-full active:scale-90 cursor-pointer transition-all ${
-              theme === 'dark'
-                ? 'text-slate-300 hover:text-white hover:bg-white/10 border border-white/10'
-                : 'text-slate-700 hover:text-slate-950 hover:bg-slate-900/5 border border-slate-200'
-            }`}
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={theme}
-                initial={{ rotate: -90, opacity: 0 }}
-                animate={{ rotate: 0, opacity: 1 }}
-                exit={{ rotate: 90, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="flex items-center justify-center"
-              >
-                {theme === 'dark' ? (
-                  <Sun className="h-4 w-4 text-amber-400" />
-                ) : (
-                  <Moon className="h-4 w-4 text-cyan-400" />
-                )}
-              </motion.span>
-            </AnimatePresence>
-          </button>
-
           {/* Desktop Auth CTAs */}
           <LandingActions compact />
 

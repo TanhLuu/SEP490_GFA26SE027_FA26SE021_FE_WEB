@@ -115,6 +115,7 @@ export function VotingListPage() {
             {(data) => (
               <PagedList
                 page={data}
+                controlsBesideSummary
                 loading={sessions.status === 'loading'}
                 onPage={setPage}
                 empty={{
@@ -359,6 +360,7 @@ function VotingParticipants({ tenantId, sessionId }: { tenantId: string; session
         {(data) => (
           <PagedList
             page={data}
+            controlsBesideSummary
             loading={participants.status === 'loading'}
             onPage={setPage}
             empty={{ icon: 'members', title: 'Không có doanh nghiệp khớp bộ lọc' }}

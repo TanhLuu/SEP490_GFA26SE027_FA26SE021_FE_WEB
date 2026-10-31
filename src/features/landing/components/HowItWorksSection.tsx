@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion';
 import { Search, Brain, Send, Handshake, CalendarCheck, Trophy } from 'lucide-react';
 import { LANDING_SECTIONS } from '../model/landingContent';
-import { useLandingTheme } from '../context/ThemeContext';
 
 const STEPS = [
   { icon: Search, title: 'Xác định nhu cầu' },
@@ -16,7 +15,7 @@ const STEPS = [
  * Section: CÁCH HOẠT ĐỘNG (How It Works - Light Theme)
  */
 export function HowItWorksSection() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.howItWorks}-title`;
 

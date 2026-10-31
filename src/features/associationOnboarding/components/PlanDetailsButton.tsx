@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getDialogPortalTarget } from '@/shared/ui/dialogPortal';
 import { platformApi, platformErrorMessage } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, ErrorBlock, LoadingBlock } from '@/shared/ui';
@@ -120,7 +121,7 @@ function PlanDetailsDialog({
         )}
       </div>
     </div>,
-    document.body,
+    getDialogPortalTarget(),
   );
 }
 

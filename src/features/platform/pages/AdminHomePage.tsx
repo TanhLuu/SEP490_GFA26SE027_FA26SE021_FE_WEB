@@ -149,46 +149,56 @@ export function AdminHomePage() {
       <section aria-labelledby="quick-access-heading" className="sa-dashboard-quick-access">
         <h2 id="quick-access-heading">Truy cập nhanh</h2>
         <div className="sa-dashboard-quick-grid">
-          <Link to={platformPaths.tenants} className="sa-dashboard-quick-card">
+          <Link
+            to={platformPaths.tenants}
+            className="sa-dashboard-quick-card assoc-settings-card group"
+          >
             <span className="sa-dashboard-quick-icon">
               <Icon name="association" className="h-5 w-5" />
             </span>
-            <div>
+            <div className="sa-dashboard-quick-copy">
               <h3>Quản lý hiệp hội</h3>
               <p title="Thông tin, trạng thái và kỳ đăng ký.">
                 Thông tin, trạng thái và kỳ đăng ký.
               </p>
             </div>
-            <span className="sa-dashboard-open">
-              Mở <Icon name="arrowRight" className="h-4 w-4" />
-            </span>
+            <Icon
+              name="chevron"
+              className="sa-dashboard-quick-chevron h-4 w-4 -rotate-90 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
+            />
           </Link>
-          <Link to="/admin/companies" className="sa-dashboard-quick-card">
+          <Link to="/admin/companies" className="sa-dashboard-quick-card assoc-settings-card group">
             <span className="sa-dashboard-quick-icon">
               <Icon name="business" className="h-5 w-5" />
             </span>
-            <div>
+            <div className="sa-dashboard-quick-copy">
               <h3>Xem doanh nghiệp</h3>
               <p title="Xem hồ sơ và xử lý đăng ký.">Xem hồ sơ và xử lý đăng ký.</p>
             </div>
-            <span className="sa-dashboard-open">
-              Mở <Icon name="arrowRight" className="h-4 w-4" />
-            </span>
+            <Icon
+              name="chevron"
+              className="sa-dashboard-quick-chevron h-4 w-4 -rotate-90 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
+            />
           </Link>
           {WORKSPACES.flatMap((group) => group.items)
             .filter((item) => QUICK_ACCESS[item.to])
             .map((item) => (
-              <Link key={item.to} to={item.to} className="sa-dashboard-quick-card">
+              <Link
+                key={item.to}
+                to={item.to}
+                className="sa-dashboard-quick-card assoc-settings-card group"
+              >
                 <span className="sa-dashboard-quick-icon">
                   <Icon name={QUICK_ACCESS[item.to] ?? 'arrowRight'} className="h-5 w-5" />
                 </span>
-                <div>
+                <div className="sa-dashboard-quick-copy">
                   <h3>{item.title}</h3>
                   <p title={item.description}>{item.description}</p>
                 </div>
-                <span className="sa-dashboard-open">
-                  Mở <Icon name="arrowRight" className="h-4 w-4" />
-                </span>
+                <Icon
+                  name="chevron"
+                  className="sa-dashboard-quick-chevron h-4 w-4 -rotate-90 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
+                />
               </Link>
             ))}
         </div>

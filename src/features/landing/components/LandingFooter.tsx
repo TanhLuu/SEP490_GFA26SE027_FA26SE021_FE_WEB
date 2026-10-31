@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import { authPaths } from '@/features/auth';
-import { useLandingTheme } from '../context/ThemeContext';
 
 const COLS = [
   {
@@ -33,7 +32,7 @@ const COLS = [
  * Section: FOOTER
  */
 export function LandingFooter() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
 
   const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (href.startsWith('#')) {

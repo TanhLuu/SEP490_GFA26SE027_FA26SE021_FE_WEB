@@ -84,6 +84,7 @@ export function AvailableEventsPage() {
           {(data) => (
             <PagedList
               page={data}
+              controlsBesideSummary
               loading={events.status === 'loading'}
               onPage={setPage}
               empty={{

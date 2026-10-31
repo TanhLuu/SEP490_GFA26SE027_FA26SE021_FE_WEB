@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion';
-import { useLandingTheme } from '../context/ThemeContext';
 
 export interface SectionHeadingProps {
   id: string;
@@ -12,7 +11,7 @@ export interface SectionHeadingProps {
  * Standardized Section Heading matching mockup-matchmaker-magic
  */
 export function SectionHeading({ id, eyebrow, title, description }: SectionHeadingProps) {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
 
   return (

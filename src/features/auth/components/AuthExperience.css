@@ -10,42 +10,6 @@
   color: #f8fafc;
 }
 
-.auth-theme-toggle {
-  position: absolute;
-  z-index: 3;
-  top: 16px;
-  right: 16px;
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 1px solid #293548;
-  border-radius: 9999px;
-  background: rgb(17 24 39 / 82%);
-  color: #cbd5e1;
-  transition:
-    background-color 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease,
-    transform 180ms ease;
-}
-
-.auth-theme-toggle:hover {
-  transform: translateY(-1px);
-  border-color: #64748b;
-  color: #f8fafc;
-}
-
-.auth-theme-toggle:focus-visible {
-  outline: 2px solid #38bdf8;
-  outline-offset: 3px;
-}
-
-.auth-theme-toggle svg {
-  width: 17px;
-  height: 17px;
-}
-
 .auth-experience-layout {
   position: relative;
   z-index: 1;
@@ -358,17 +322,6 @@
     radial-gradient(ellipse at 85% 75%, rgb(139 92 246 / 8%), transparent 42%);
 }
 
-.auth-experience[data-theme='light'] .auth-theme-toggle {
-  border-color: #dbe3ef;
-  background: rgb(255 255 255 / 84%);
-  color: #334155;
-}
-
-.auth-experience[data-theme='light'] .auth-theme-toggle:hover {
-  border-color: #94a3b8;
-  color: #0f172a;
-}
-
 .auth-experience[data-theme='light'] .auth-logo-name,
 .auth-experience[data-theme='light'] .auth-brand-copy h2 {
   color: #0f172a;
@@ -388,7 +341,7 @@
 
 .auth-experience[data-theme='light'] .auth-card {
   border-color: #dbe3ef;
-  background: rgb(255 255 255 / 92%);
+  background: #fff;
   color: #0f172a;
   box-shadow: 0 24px 80px rgb(15 23 42 / 12%);
 }
@@ -471,11 +424,6 @@
 }
 
 @media (min-width: 1024px) {
-  .auth-theme-toggle {
-    top: 24px;
-    right: 24px;
-  }
-
   .auth-experience-layout {
     min-height: 100%;
     grid-template-columns: minmax(0, 1.1fr) minmax(440px, 0.9fr);

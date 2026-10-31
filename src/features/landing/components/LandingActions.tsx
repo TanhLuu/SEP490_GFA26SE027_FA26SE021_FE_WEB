@@ -4,7 +4,6 @@ import { useAuth } from '@/core/auth';
 import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { Button } from '@/components/ui/button';
-import { useLandingTheme } from '../context/ThemeContext';
 
 export interface LandingActionsProps {
   startLabel?: string;
@@ -18,7 +17,7 @@ export function LandingActions({
   compact = false,
   className = '',
 }: LandingActionsProps) {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const { status } = useAuth();
   const layout = compact

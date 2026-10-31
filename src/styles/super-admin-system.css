@@ -1,24 +1,41 @@
-/* Minimal Dashboard. Presentation is scoped to SA and its existing portaled dialogs.
-   Change only --color-accent to switch the theme. Darker derivatives keep white text AA. */
+/* Fixed Super Admin palette, scoped to SA and its existing portaled dialogs. */
 .sa-theme,
 .sa-theme main,
 body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
-  --color-accent: #2a9d8f;
-  --sa-accent-ink: color-mix(in srgb, var(--color-accent) 75%, #1f2328);
+  /* Keep Tailwind semantic surfaces light across every SA feature and portal modal. */
+  --background: #f4f7fb;
+  --foreground: #111827;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --secondary: #eef3f9;
+  --secondary-foreground: #111827;
+  --muted: #eef3f9;
+  --muted-foreground: #64748b;
+  --border: #e4eaf2;
+  --glass: #ffffff;
+  --glass-border: #e4eaf2;
+  --grid-line: #e4eaf2;
+  --color-accent: #2563eb;
+  --sa-accent-ink: color-mix(in srgb, var(--color-accent) 76%, #0e2347);
+  --primary: var(--sa-accent-ink);
+  --primary-foreground: #ffffff;
+  --primary-hover: color-mix(in srgb, var(--color-accent) 68%, #0e2347);
+  --primary-pressed: color-mix(in srgb, var(--color-accent) 60%, #0e2347);
   --bc-color-action-primary: var(--sa-accent-ink);
-  --bc-color-action-primary-hover: color-mix(in srgb, var(--color-accent) 68%, #1f2328);
-  --bc-color-action-primary-pressed: color-mix(in srgb, var(--color-accent) 60%, #1f2328);
+  --bc-color-action-primary-hover: color-mix(in srgb, var(--color-accent) 68%, #0e2347);
+  --bc-color-action-primary-pressed: color-mix(in srgb, var(--color-accent) 60%, #0e2347);
   --bc-color-action-primary-subtle: color-mix(in srgb, var(--color-accent) 12%, white);
   --bc-color-text-on-action: #fff;
-  --bc-color-bg-page: #f4f5f6;
+  --bc-color-bg-page: #f4f7fb;
   --bc-color-bg-surface: #fff;
-  --bc-color-bg-subtle: #f1f2f4;
-  --bc-color-text-primary: #1f2328;
-  --bc-color-text-secondary: color-mix(in srgb, #6b7280 95%, #1f2328);
+  --bc-color-bg-subtle: #eef3f9;
+  --bc-color-text-primary: #111827;
+  --bc-color-text-secondary: #334155;
   --bc-color-text-muted: var(--bc-color-text-secondary);
   --bc-color-text-placeholder: var(--bc-color-text-secondary);
-  --bc-color-border: #ecedef;
-  --bc-color-border-strong: #d5d8dc;
+  --bc-color-border: #e4eaf2;
+  --bc-color-border-strong: #ced8e6;
   --bc-color-focus-ring: var(--color-accent);
   --bc-color-success: #16a34a;
   --bc-color-warning: #d97706;
@@ -115,7 +132,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
     top: 0;
     z-index: 1;
     padding: 12px 24px;
-    background: #f9fafb;
+    background: #f7f9fc;
     color: var(--bc-color-text-secondary);
     font-size: 12px;
     line-height: 20px;
@@ -141,26 +158,26 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
     font-family: var(--font-sans);
     font-size: 14px;
   }
-  & :is(button, a.inline-flex) {
+  & :is(button, a.inline-flex):not(.bc-system-button) {
     border-radius: 8px;
     transition-duration: 150ms;
   }
-  & button {
+  & button:not(.bc-system-button) {
     min-height: 36px;
   }
-  & :is(button, a).bg-primary {
+  & :is(button, a).bg-primary:not(.bc-system-button) {
     background: var(--bc-color-action-primary);
     color: #fff;
     box-shadow: var(--shadow-card);
   }
-  & :is(button, a).bg-primary:hover:not(:disabled) {
+  & :is(button, a).bg-primary:not(.bc-system-button):hover:not(:disabled) {
     background: var(--bc-color-action-primary-hover);
   }
-  & :is(button, a).bg-primary:active:not(:disabled) {
+  & :is(button, a).bg-primary:not(.bc-system-button):active:not(:disabled) {
     background: var(--bc-color-action-primary-pressed);
   }
   &
-    :is(button, a).border.bg-white:not(
+    :is(button, a).border.bg-white:not(.bc-system-button):not(
       .text-danger,
       .sa-ai-delete,
       [class*='text-rose-'],
@@ -170,10 +187,10 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
     color: var(--bc-color-action-primary);
     box-shadow: none;
   }
-  & :is(button, a).border.bg-white:hover:not(:disabled) {
+  & :is(button, a).border.bg-white:not(.bc-system-button):hover:not(:disabled) {
     background: var(--bc-color-action-primary-subtle);
   }
-  & :is(button, a, summary):focus-visible {
+  & :is(button, a, summary):not(.bc-system-button):focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
     box-shadow: none;
@@ -263,7 +280,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   }
   & span.rounded-pill.border-border-strong {
     border-color: transparent;
-    background: #f1f2f4;
+    background: #eef3f9;
     color: #4b5563;
   }
   & :is([class*='bg-gradient-'], [class*='bg-linear-']) {
@@ -271,31 +288,32 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   }
 }
 
-/* Fixed dark rail; all current route matching, disclosure and permissions are retained. */
+/* White Super Admin rail; keep navigation contrast consistent with the workspace header. */
 .sa-theme aside.application-sidebar {
-  --bc-color-text-primary: #fff;
-  --bc-color-text-secondary: #b8bbc0;
-  --bc-color-text-muted: #969ba3;
-  --bc-color-border: transparent;
-  --bc-color-border-strong: #414145;
-  --bc-color-bg-surface: #1c1c1e;
-  --bc-color-bg-subtle: rgb(255 255 255 / 0.06);
+  --bc-color-text-primary: #111827;
+  --bc-color-text-secondary: #334155;
+  --bc-color-text-muted: #64748b;
+  --bc-color-border: #e4eaf2;
+  --bc-color-border-strong: #cbd5e1;
+  --bc-color-bg-surface: #ffffff;
+  --bc-color-bg-subtle: #f1f5f9;
   --bc-color-focus-ring: var(--color-accent);
   width: 264px;
-  background: #1c1c1e;
-  color: #b8bbc0;
-  border: 0;
+  background: #ffffff;
+  color: #111827;
+  border-right: 1px solid #e4eaf2;
   box-shadow: none;
 }
 .sa-theme aside.application-sidebar[data-collapsed='true'] {
-  width: 72px;
+  width: 80px;
 }
 .sa-theme .application-sidebar .application-sidebar-header {
-  padding: 24px 20px;
-  border: 0;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid #e4eaf2;
 }
 .sa-theme .application-sidebar .sa-brand {
-  color: #fff;
+  color: #111827;
 }
 .sa-theme .application-sidebar .sa-brand-wordmark {
   font-size: 20px;
@@ -305,11 +323,52 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   width: 36px;
   height: 36px;
 }
+.sa-theme .application-sidebar[data-collapsed='true'] .sa-brand-symbol {
+  width: 32px;
+  height: 32px;
+}
 .sa-theme .application-sidebar .sa-navigation-identity {
-  display: none;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e4eaf2;
+  border-radius: 16px;
+  background: #f8fafc;
+}
+.sa-theme .application-sidebar .sa-navigation-identity-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+
+/* Keep sidebar navigation scrollable without showing a scrollbar track or thumb. */
+.sa-theme .application-sidebar .application-navigation {
+  scrollbar-width: none !important;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: auto;
+}
+
+.sa-theme .application-sidebar .application-navigation::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.sa-theme .application-sidebar .sa-nav-items {
+  scrollbar-width: none !important;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: auto;
+}
+
+.sa-theme .application-sidebar .sa-nav-items::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 .sa-theme .application-navigation.sa-sidebar-navigation {
-  padding: 0 16px 16px;
+  padding: 12px 12px 16px;
 }
 .sa-theme .sa-nav-group {
   margin-bottom: 8px;
@@ -320,7 +379,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme .application-sidebar .sa-nav-items .application-navigation-section {
   padding: 16px 12px 8px;
   margin: 0;
-  color: #969ba3;
+  color: #64748b;
   font-size: 11px;
   line-height: 16px;
   font-weight: 500;
@@ -332,14 +391,14 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   .sa-sidebar-navigation
   :is(a.sa-nav-link, button.sa-nav-group-toggle) {
   min-height: 44px;
-  border-radius: 10px;
-  color: #b8bbc0;
+  border-radius: 14px;
+  color: #334155;
   font-size: 14px;
   font-weight: 400;
   background: transparent;
 }
 .sa-theme .application-sidebar :is(a, button) {
-  color: #b8bbc0;
+  color: #334155;
 }
 .sa-theme .application-sidebar :is(a, button) svg {
   width: 20px;
@@ -352,91 +411,84 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   .application-sidebar
   .sa-sidebar-navigation
   :is(.sa-nav-link, .sa-nav-group-toggle):hover {
-  color: #fff;
-  background: rgb(255 255 255 / 0.06);
+  color: #111827;
+  background: #f1f5f9;
 }
 .sa-theme
   .application-sidebar
   .sa-sidebar-navigation
   button.sa-nav-group-toggle[data-active='true'] {
-  color: #fff;
+  color: #111827;
   background: transparent;
 }
 .sa-theme .application-sidebar .sa-sidebar-navigation a[aria-current='page'] {
-  color: #fff;
-  background: var(--bc-color-action-primary);
+  color: #111827;
+  background: #eff6ff;
   box-shadow: none;
   font-weight: 500;
 }
 .sa-theme .application-sidebar .sa-sidebar-navigation a[aria-current='page']:hover {
-  background: var(--bc-color-action-primary-hover);
-  color: #fff;
+  background: #dbeafe;
+  color: #111827;
 }
 .sa-theme
   .application-sidebar[data-collapsed='true']
   .sa-sidebar-navigation
   button.sa-nav-group-toggle[data-active='true'] {
-  background: var(--bc-color-action-primary);
-  color: #fff;
+  background: #eff6ff;
+  color: #111827;
 }
 .sa-theme .application-sidebar .sa-nav-subitems {
-  margin: 4px 0 4px 16px;
-  padding-left: 0;
-  border: 0;
+  margin: 4px 0 8px 18px;
+  padding: 2px 0 2px 10px;
+  border-left: 1px solid #ced8e6;
 }
 .sa-theme .application-sidebar .sa-nav-subitems a {
-  position: relative;
-  min-height: 40px;
-  padding: 8px 12px 8px 28px;
-  border-radius: 10px;
-  color: #b8bbc0;
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  color: #334155;
   font-size: 14px;
   background: transparent;
 }
-.sa-theme .application-sidebar .sa-nav-subitems a::before {
-  content: '';
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  margin-top: -2px;
-  border-radius: 50%;
-  background: currentColor;
+.sa-theme .application-sidebar .sa-nav-subitems a[aria-current='page'] {
+  color: #111827;
+  background: #eff6ff;
+  font-weight: 600;
 }
 .sa-theme .application-sidebar .sa-nav-search-feedback {
   margin: 0 12px 12px;
   font-size: 12px;
-  color: #b8bbc0;
+  color: #334155;
 }
 .sa-theme .application-sidebar .sa-nav-empty {
-  color: #b8bbc0;
+  color: #334155;
 }
 .sa-theme .application-sidebar .application-sidebar-footer {
-  border: 0;
+  border-top: 1px solid #e4eaf2;
   padding: 12px 16px 16px;
-  background: #1c1c1e;
+  background: #ffffff;
 }
 .sa-theme .application-sidebar .application-sidebar-footer a p:first-child {
-  color: #fff;
+  color: #111827;
   font-weight: 500;
 }
 .sa-theme .application-sidebar .application-sidebar-footer a p:last-child {
-  color: #b8bbc0;
+  color: #334155;
 }
 .sa-theme .application-sidebar .application-sidebar-avatar {
-  background: #303033;
-  color: #b8bbc0;
+  background: #eff6ff;
+  color: #334155;
 }
 .sa-theme .application-sidebar .application-sidebar-footer a[aria-current='page'] {
-  color: #fff;
-  background: rgb(255 255 255 / 0.06);
+  color: #111827;
+  background: #eff6ff;
   box-shadow: none;
 }
 .sa-theme .application-sidebar .application-sidebar-logout {
   min-height: 44px;
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.04);
+  border-radius: 14px;
+  background: #f8fafc;
   box-shadow: none;
 }
 .sa-theme .application-sidebar .sa-sidebar-toggle {
@@ -444,7 +496,13 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   height: 40px;
   border: 0;
   background: transparent;
-  color: #b8bbc0;
+  color: #334155;
+}
+.sa-theme .application-sidebar[data-collapsed='true'] .sa-sidebar-toggle {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
 }
 .sa-theme .application-sidebar :is(a, button):focus-visible {
   outline: 2px solid var(--color-accent);
@@ -452,7 +510,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   box-shadow: none;
 }
 .sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-header {
-  padding: 24px 18px;
+  padding: 12px 4px;
 }
 .sa-theme
   .application-sidebar[data-collapsed='true']
@@ -470,16 +528,17 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   background: #fff;
   backdrop-filter: none;
   padding-inline: 24px;
-  border-color: #ecedef;
+  border-color: #e4eaf2;
 }
 .sa-theme .sa-header-search-slot {
   width: 240px;
   order: 0;
 }
 .sa-theme .application-sidebar .sa-nav-search-field {
-  border-color: #414145;
+  border-color: #cbd5e1;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.06);
+  background: #ffffff;
+  color: #111827;
 }
 .sa-theme .sa-search-shortcut {
   display: none;
@@ -502,9 +561,9 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   min-height: 40px;
   width: 100%;
   padding: 0 12px;
-  border: 1px solid #ecedef;
+  border: 1px solid #e4eaf2;
   border-radius: 999px;
-  background: #f9fafb;
+  background: #f7f9fc;
   color: var(--bc-color-text-secondary);
 }
 .sa-theme .sa-header-search-slot .sa-nav-search-field:focus-within {
@@ -520,7 +579,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #1f2328;
+  color: #1e293b;
   outline: none;
   box-shadow: none;
   font: inherit;
@@ -559,11 +618,11 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #f1f2f4;
-  color: #6b7280;
+  background: #eef3f9;
+  color: #64748b;
 }
 .sa-theme :is(.sa-header-search, .sa-header-account-trigger):hover {
-  background: #f1f2f4;
+  background: #eef3f9;
 }
 .sa-theme :is(.sa-header-search, .sa-header-account-trigger):focus-visible {
   outline: 2px solid var(--color-accent);
@@ -582,7 +641,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   box-shadow: none;
 }
 .sa-theme header button[aria-label^='Thông báo'] {
-  color: #6b7280;
+  color: #64748b;
 }
 .sa-theme .sa-topbar-account-popover {
   position: fixed;
@@ -591,10 +650,10 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   max-width: calc(100vw - 32px);
   margin: 0;
   padding: 4px;
-  border: 1px solid #ecedef;
+  border: 1px solid #e4eaf2;
   border-radius: 12px;
   background: #fff;
-  color: #1f2328;
+  color: #1e293b;
   box-shadow: var(--shadow-card);
 }
 .sa-theme .sa-topbar-account-popover .application-sidebar-footer {
@@ -603,21 +662,21 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   background: none;
 }
 .sa-theme .sa-topbar-account-popover .application-sidebar-footer a p:first-child {
-  color: #1f2328;
+  color: #1e293b;
 }
 .sa-theme .sa-topbar-account-popover .application-sidebar-footer a p:last-child {
   color: var(--bc-color-text-secondary);
 }
 .sa-theme .sa-topbar-account-popover :is(a, button) {
-  color: #1f2328;
+  color: #1e293b;
   box-shadow: none;
 }
 .sa-theme .sa-topbar-account-popover :is(a, button):hover {
-  background: #f9fafb;
+  background: #f7f9fc;
 }
 .sa-theme .sa-topbar-account-popover .application-sidebar-avatar {
-  background: #f1f2f4;
-  color: #6b7280;
+  background: #eef3f9;
+  color: #64748b;
 }
 
 /* One compact page introduction; repeated category labels are hidden only within SA. */
@@ -637,7 +696,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme .management-page-heading h1,
 .sa-theme .sa-tenant-list-heading .page-header h1,
 .sa-theme .sa-dashboard-header h1 {
-  color: #1f2328;
+  color: #1e293b;
   font-size: 24px;
   line-height: 32px;
   font-weight: 500;
@@ -645,13 +704,31 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   -webkit-text-fill-color: currentColor;
 }
 .sa-theme main .management-workspace .management-page-heading .page-header h1 {
-  color: #1f2328;
+  color: #1e293b;
   font-size: 24px;
   line-height: 32px;
   font-weight: 500;
   background: none;
   -webkit-text-fill-color: currentColor;
 }
+
+/* SA cards stay white with dark readable text, matching the fixed header surface. */
+.sa-theme
+  main
+  :is(
+    .management-section,
+    .management-toolbar,
+    .management-guide,
+    .sa-list-toolbar,
+    .sa-action-card,
+    .sa-dashboard-quick-card,
+    .sa-dashboard-attention > ul > li,
+    [class~='shadow-card']
+  ) {
+  background-color: #ffffff;
+  color: #111827;
+}
+
 .sa-theme .management-back {
   margin-bottom: 12px;
 }
@@ -669,10 +746,40 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   font-size: 12px;
 }
 .sa-theme :is(.management-section, .management-toolbar, .management-guide, .sa-list-toolbar) {
-  border-color: #ecedef;
-  border-radius: 12px;
+  border-color: #e4eaf2;
+  border-radius: 20px;
   background-image: none;
-  box-shadow: var(--shadow-card);
+  box-shadow:
+    0 1px 3px rgb(15 29 48 / 6%),
+    0 10px 24px -18px color-mix(in srgb, var(--color-accent) 36%, transparent);
+}
+.sa-theme
+  main
+  :is(
+    .management-section,
+    .management-toolbar,
+    .management-guide,
+    .sa-list-toolbar,
+    .sa-action-card,
+    .sa-dashboard-quick-card,
+    .sa-dashboard-attention > ul > li,
+    [class~='shadow-card']
+  ):not(.sa-dashboard-attention) {
+  border-color: color-mix(in srgb, var(--color-accent) 16%, var(--bc-color-border));
+  border-radius: 20px;
+  box-shadow:
+    0 1px 3px rgb(15 29 48 / 6%),
+    0 10px 24px -18px color-mix(in srgb, var(--color-accent) 36%, transparent);
+}
+.sa-theme main .management-guide {
+  border-top-color: var(--color-accent);
+}
+.sa-theme main :is(.sa-action-card, .sa-dashboard-quick-card):hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-accent) 32%, var(--bc-color-border));
+  box-shadow:
+    0 2px 4px rgb(15 29 48 / 6%),
+    0 16px 36px color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 .sa-theme :is(.management-section-heading, .management-toolbar) {
   padding: 24px;
@@ -683,7 +790,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 }
 .sa-theme :is(.sa-list-count, .sa-list-filter-chip) {
   border: 0;
-  background: #f1f2f4;
+  background: #eef3f9;
   color: var(--bc-color-text-secondary);
   font-size: 12px;
 }
@@ -697,7 +804,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   padding: 0;
   gap: 20px;
   border: 0;
-  border-bottom: 1px solid #ecedef;
+  border-bottom: 1px solid #e4eaf2;
   border-radius: 0;
   background: transparent;
 }
@@ -730,8 +837,8 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   top: 0;
   z-index: 1;
   padding: 12px 24px;
-  border-bottom: 1px solid #ecedef;
-  background: #f9fafb;
+  border-bottom: 1px solid #e4eaf2;
+  background: #f7f9fc;
   color: var(--bc-color-text-secondary);
   font-size: 12px;
   line-height: 20px;
@@ -743,7 +850,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme main tbody td {
   padding: 16px 24px;
   vertical-align: middle;
-  border-bottom: 1px solid #ecedef;
+  border-bottom: 1px solid #e4eaf2;
   overflow-wrap: anywhere;
 }
 .sa-theme main tbody tr:last-child td {
@@ -755,7 +862,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 }
 .sa-theme main tbody tr:hover,
 .sa-theme main tbody tr:focus-within {
-  background: #f9fafb;
+  background: #f7f9fc;
 }
 .sa-theme main nav[aria-label='Phân trang'] {
   flex-wrap: wrap;
@@ -784,12 +891,12 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   gap: 8px;
   padding: 16px 0 0;
   margin-top: 24px;
-  border-top: 1px solid #ecedef;
+  border-top: 1px solid #e4eaf2;
   background: #fff;
 }
 body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   border-radius: 12px;
-  border-color: #ecedef;
+  border-color: #e4eaf2;
   box-shadow: var(--shadow-card);
 }
 body:has(.sa-theme) [role='dialog']:not(.application-sidebar) > div:first-child {
@@ -881,7 +988,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   align-items: center;
   gap: 16px;
   padding: 24px;
-  border: 1px solid #ecedef;
+  border: 1px solid #e4eaf2;
   border-radius: 12px;
   background: #fff;
   box-shadow: var(--shadow-card);
@@ -890,8 +997,8 @@ body:has(.sa-theme .sa-tenant-workspace)
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: #f1f2f4;
-  color: #6b7280;
+  background: #eef3f9;
+  color: #64748b;
 }
 .sa-theme .sa-dashboard-attention li > div {
   min-width: 0;
@@ -906,7 +1013,7 @@ body:has(.sa-theme .sa-tenant-workspace)
 }
 .sa-theme .sa-attention-value {
   margin-top: 4px;
-  color: #1f2328;
+  color: #1e293b;
   font-size: 28px;
   font-weight: 600;
   line-height: 32px;
@@ -930,75 +1037,79 @@ body:has(.sa-theme .sa-tenant-workspace)
 }
 .sa-theme .sa-dashboard-quick-grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
-.sa-theme .sa-dashboard-quick-card {
-  grid-column: span 4;
+.sa-theme main .sa-dashboard-quick-card {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   min-width: 0;
-  height: 100%;
-  min-height: 112px;
+  min-height: 72px;
   gap: 12px;
-  padding: 24px;
-  border: 1px solid #ecedef;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--bc-color-border) 80%, transparent);
   border-radius: 12px;
   background: #fff;
-  box-shadow: var(--shadow-card);
-  transition: border-color 150ms;
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
-.sa-theme .sa-dashboard-quick-card:hover {
-  border-color: var(--color-accent);
+.sa-theme .sa-dashboard-quick-card::before {
+  display: none;
 }
-.sa-theme .sa-dashboard-quick-card > div {
+.sa-theme main .sa-dashboard-quick-card:hover {
+  border-color: color-mix(in srgb, var(--bc-color-action-primary) 50%, var(--bc-color-border));
+  transform: translateY(-1.5px);
+}
+.sa-theme .sa-dashboard-quick-copy {
   min-width: 0;
   flex: 1;
 }
 .sa-theme .sa-dashboard-quick-card h3 {
-  color: #1f2328;
-  font-weight: 500;
+  color: var(--bc-color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
 }
 .sa-theme .sa-dashboard-quick-card p {
-  overflow: hidden;
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--bc-color-text-secondary);
-  font-size: 14px;
-  line-height: 20px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 18px;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
 }
 .sa-theme .sa-dashboard-quick-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 40px;
+  width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: #f1f2f4;
-  color: #6b7280;
+  background: #eef3f9;
+  color: #64748b;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
 }
-.sa-theme .sa-dashboard-open {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 36px;
-  padding: 8px;
-  border: 1px solid var(--bc-color-action-primary);
-  border-radius: 8px;
-  color: var(--bc-color-action-primary);
-  font-size: 12px;
-  font-weight: 500;
-}
-.sa-theme .sa-dashboard-quick-card:hover .sa-dashboard-open {
+.sa-theme .sa-dashboard-quick-card:hover .sa-dashboard-quick-icon {
   background: var(--bc-color-action-primary-subtle);
+  color: var(--bc-color-action-primary);
+  transform: none;
+}
+.sa-theme .sa-dashboard-quick-card:hover .sa-dashboard-quick-chevron {
+  color: var(--bc-color-action-primary);
 }
 
 @media (max-width: 79.999rem) {
-  .sa-theme .sa-dashboard-quick-card {
-    grid-column: span 6;
+  .sa-theme .sa-dashboard-quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .sa-theme .sa-header-account-name {
     display: none;
@@ -1015,9 +1126,10 @@ body:has(.sa-theme .sa-tenant-workspace)
     max-width: 85vw;
   }
   .sa-theme .application-sidebar .sa-nav-search-field {
-    border-color: #414145;
+    border-color: #cbd5e1;
     border-radius: 10px;
-    background: rgb(255 255 255 / 0.06);
+    background: #ffffff;
+    color: #111827;
   }
 }
 @media (max-width: 47.999rem) {
@@ -1030,9 +1142,12 @@ body:has(.sa-theme .sa-tenant-workspace)
   .sa-theme .sa-dashboard-attention > ul {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sa-theme .sa-dashboard-quick-card {
-    grid-column: span 12;
-    min-height: 104px;
+  .sa-theme .sa-dashboard-quick-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+  .sa-theme main .sa-dashboard-quick-card {
+    min-height: 72px;
   }
   :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
     :is(button, select, .min-h-10, .min-h-11) {

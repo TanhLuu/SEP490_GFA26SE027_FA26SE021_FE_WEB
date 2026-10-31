@@ -103,7 +103,8 @@
   outline-offset: 2px;
 }
 
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']) :is(button, a).bg-primary {
+:is(.sa-theme main, body:has(.sa-theme) [role='dialog'])
+  :is(button, a).bg-primary:not(.bc-system-button) {
   border-radius: var(--radius-pill);
   background-image: linear-gradient(
     110deg,
@@ -113,7 +114,7 @@
 }
 
 :is(.sa-theme main, body:has(.sa-theme) [role='dialog'])
-  :is(button, a).bg-primary:hover:not(:disabled) {
+  :is(button, a).bg-primary:not(.bc-system-button):hover:not(:disabled) {
   background-image: none;
 }
 

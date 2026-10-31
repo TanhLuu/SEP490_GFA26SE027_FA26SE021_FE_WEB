@@ -1,13 +1,12 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { B2B_STEPS, LANDING_SECTIONS } from '../model/landingContent';
-import { useLandingTheme } from '../context/ThemeContext';
 
 /**
  * Section 7: XÚC TIẾN THƯƠNG MẠI B2B
  */
 export function B2bTradeSection() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.b2b}-title`;
 
@@ -76,8 +75,8 @@ export function B2bTradeSection() {
                 isDark
                   ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
                   : index % 2 === 0
-                    ? 'border-slate-400 bg-gradient-to-br from-white/90 via-cyan-50/80 to-blue-100/80 hover:border-slate-500'
-                    : 'border-slate-400 bg-gradient-to-br from-white/90 via-blue-50/80 to-indigo-100/80 hover:border-slate-500'
+                    ? 'border-slate-200 bg-white hover:border-slate-300'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
               }`}
             >
               <div>
@@ -128,9 +127,7 @@ export function B2bTradeSection() {
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.3 }}
           className={`mx-auto mt-12 max-w-3xl rounded-3xl border p-7 text-center sm:mt-16 sm:p-8 ${
-            isDark
-              ? 'border-slate-700 bg-slate-900/80'
-              : 'border-slate-300 bg-gradient-to-r from-blue-50 to-cyan-50'
+            isDark ? 'border-slate-700 bg-slate-900/80' : 'border-slate-300 bg-white'
           }`}
         >
           <p

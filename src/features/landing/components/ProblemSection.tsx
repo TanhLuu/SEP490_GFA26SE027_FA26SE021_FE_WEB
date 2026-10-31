@@ -1,13 +1,12 @@
 import { motion } from 'framer-motion';
 import { Icon } from '@/shared/ui';
 import { LANDING_SECTIONS, PROBLEMS } from '../model/landingContent';
-import { useLandingTheme } from '../context/ThemeContext';
 
 /**
  * Section 3: VẤN ĐỀ – "Kết nối đúng đối tác vẫn là thách thức"
  */
 export function ProblemSection() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.problem}-title`;
 
@@ -84,7 +83,7 @@ export function ProblemSection() {
             className={`group relative overflow-hidden rounded-3xl border p-7 transition-colors duration-300 sm:p-8 ${
               isDark
                 ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
-                : 'border-slate-400 bg-gradient-to-br from-white/90 via-sky-50/90 to-blue-100/80 hover:border-slate-500'
+                : 'border-slate-200 bg-white hover:border-slate-300'
             }`}
           >
             <div className="flex items-center gap-3.5">
@@ -141,7 +140,7 @@ export function ProblemSection() {
             className={`group relative overflow-hidden rounded-3xl border p-7 transition-colors duration-300 sm:p-8 ${
               isDark
                 ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
-                : 'border-slate-400 bg-gradient-to-br from-white/90 via-violet-50/80 to-blue-100/80 hover:border-slate-500'
+                : 'border-slate-200 bg-white hover:border-slate-300'
             }`}
           >
             <div className="flex items-center gap-3.5">

@@ -47,6 +47,7 @@ export interface ApplicationShellProps {
   compactBrandMark?: ReactNode;
   /** Optional desktop presentation controls; supplied only by the SA shell. */
   desktopSidebarCollapsed?: boolean;
+  onDesktopSidebarCollapsedChange?: (collapsed: boolean) => void;
   sidebarControl?: ReactNode;
   /** Optional SA navigation presentation. Other workspaces retain SidebarNav. */
   renderSidebarNavigation?: (options: { compact: boolean; onNavigate?: () => void }) => ReactNode;
@@ -177,7 +178,7 @@ function SidebarNav({
         const heading =
           group.section && group.section !== navigation[index - 1]?.section ? (
             <p
-              className={`application-navigation-section px-3 pb-1.5 pt-4 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] ${tone.section}`}
+              className={`${compact ? 'sr-only' : 'application-navigation-section px-3 pb-1.5 pt-4 text-[0.6875rem] font-semibold uppercase tracking-[0.14em]'} ${tone.section}`}
             >
               {group.section}
             </p>
@@ -195,7 +196,7 @@ function SidebarNav({
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
                 className={[
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-body transition-colors duration-200',
+                  `flex items-center ${compact ? 'justify-center px-2' : 'gap-3 px-3'} rounded-xl py-2.5 text-body transition-colors duration-200`,
                   FOCUS,
                   active ? tone.itemActive : tone.item,
                 ].join(' ')}
@@ -206,7 +207,7 @@ function SidebarNav({
                     className={`h-[1.125rem] w-[1.125rem] shrink-0 ${active ? tone.iconActive : tone.icon}`}
                   />
                 )}
-                <span className="truncate">{group.label}</span>
+                <span className={compact ? 'sr-only' : 'truncate'}>{group.label}</span>
               </Link>
             </div>
           );
@@ -222,7 +223,7 @@ function SidebarNav({
                 title={compact ? group.label : undefined}
                 onClick={onNavigate}
                 className={[
-                  'flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-body transition-colors duration-200',
+                  `flex min-w-0 flex-1 items-center ${compact ? 'justify-center px-2' : 'gap-3 px-3'} rounded-xl py-2.5 text-body transition-colors duration-200`,
                   FOCUS,
                   isGroupActive ? tone.groupActive : tone.item,
                 ].join(' ')}
@@ -233,14 +234,14 @@ function SidebarNav({
                     className={`h-[1.125rem] w-[1.125rem] shrink-0 ${isGroupActive && tone === LIGHT ? tone.iconActive : tone.icon}`}
                   />
                 )}
-                <span className="truncate">{group.label}</span>
+                <span className={compact ? 'sr-only' : 'truncate'}>{group.label}</span>
               </Link>
               <button
                 type="button"
                 onClick={() => toggleGroup(group.label, isGroupActive)}
                 aria-label={`Mở rộng ${group.label}`}
                 aria-expanded={isOpen}
-                className={`mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${tone.toggle} ${FOCUS}`}
+                className={`mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${compact ? 'hidden' : ''} ${tone.toggle} ${FOCUS}`}
               >
                 <span
                   className={`inline-flex transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
@@ -253,7 +254,7 @@ function SidebarNav({
 
             {/* Height animates open and closed; closed links leave the tab order. */}
             <div
-              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${compact ? 'hidden' : ''} ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
             >
               <div className="overflow-hidden" inert={!isOpen}>
                 <ul className={`ml-[1.3rem] space-y-0.5 border-l py-1 pl-3 ${tone.subRail}`}>
@@ -320,10 +321,10 @@ function SidebarFooter({
       onClick={() => void signOut()}
       aria-label="Đăng xuất"
       title={compact ? 'Đăng xuất' : undefined}
-      className={`application-sidebar-logout w-full justify-start ${tone.signOut}`}
+      className={`application-sidebar-logout w-full ${compact ? 'justify-center px-0' : 'justify-start'} ${tone.signOut}`}
     >
       {signingOut ? null : <Icon name="logout" className="h-4 w-4" />}
-      Đăng xuất
+      <span className={compact ? 'sr-only' : ''}>Đăng xuất</span>
     </Button>
   );
 
@@ -334,10 +335,10 @@ function SidebarFooter({
           to={homeHref}
           title={compact ? 'Về Trang chủ' : undefined}
           onClick={onNavigate}
-          className={`flex items-center gap-3 rounded-xl px-3 py-2 text-body font-medium transition-colors ${tone.footerLink} ${FOCUS}`}
+          className={`flex items-center ${compact ? 'justify-center px-0' : 'gap-3 px-3'} rounded-xl py-2 text-body font-medium transition-colors ${tone.footerLink} ${FOCUS}`}
         >
           <Icon name="home" className={`h-4 w-4 ${tone.icon}`} />
-          <span>Về Trang chủ</span>
+          <span className={compact ? 'sr-only' : ''}>Về Trang chủ</span>
         </Link>
         <Link
           to={accountPaths.home}
@@ -346,6 +347,7 @@ function SidebarFooter({
           aria-current={isAccountActive ? 'page' : undefined}
           className={[
             'flex items-center gap-3 rounded-xl p-2 text-body font-medium transition-colors',
+            compact ? 'justify-center px-0' : '',
             FOCUS,
             isAccountActive ? tone.itemActive : tone.footerLink,
           ].join(' ')}
@@ -355,7 +357,7 @@ function SidebarFooter({
           >
             <Icon name="user" className="h-4 w-4" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className={compact ? 'sr-only' : 'min-w-0 flex-1'}>
             <p
               className={`truncate text-body font-semibold leading-tight ${isAccountActive ? '' : tone.name}`}
             >
@@ -368,14 +370,12 @@ function SidebarFooter({
             </p>
           </div>
         </Link>
-        {sidebarControl ? (
-          <div className="application-sidebar-actions">
-            {logoutButton}
-            {sidebarControl}
-          </div>
-        ) : (
-          logoutButton
-        )}
+        <div
+          className={`application-sidebar-actions flex items-center gap-1 ${compact ? 'flex-col' : ''}`}
+        >
+          {logoutButton}
+          {sidebarControl}
+        </div>
       </nav>
     </div>
   );
@@ -387,32 +387,49 @@ function SidebarHeader({
   identity,
   brand,
   brandMark,
+  compactBrandMark,
+  compact,
+  sidebarControl,
 }: {
   areaLabel: string;
   tone: ToneClasses;
   identity?: ReactNode;
   brand: boolean;
   brandMark?: ReactNode;
+  compactBrandMark?: ReactNode;
+  compact: boolean;
+  sidebarControl?: ReactNode;
 }) {
+  const renderedBrandMark = compact
+    ? (compactBrandMark ?? <BrandMark tone={brand ? 'inverse' : 'default'} compact />)
+    : (brandMark ?? <BrandMark tone={brand ? 'inverse' : 'default'} />);
   return (
     <div
-      className={`application-sidebar-header flex shrink-0 flex-col gap-3 border-b px-4 py-4 ${tone.divider}`}
+      className={`application-sidebar-header flex shrink-0 flex-col gap-3 border-b ${compact ? 'px-1' : 'px-4'} py-4 ${tone.divider}`}
     >
-      <Link
-        to={APP_ENTRY_PATH}
-        className={`inline-flex self-start rounded-md ${FOCUS}`}
-        aria-label={`BizConnect — ${areaLabel}`}
+      <div
+        className={`flex w-full items-center ${compact ? 'justify-center gap-1' : 'justify-between gap-2'}`}
       >
-        {brandMark ?? <BrandMark tone={brand ? 'inverse' : 'default'} />}
-      </Link>
-      {identity ?? (
-        <div className="flex items-center">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-            <span className="truncate">{areaLabel}</span>
-          </span>
-        </div>
-      )}
+        <Link
+          to={APP_ENTRY_PATH}
+          className={`inline-flex ${compact ? 'self-center' : 'self-start'} rounded-md ${FOCUS}`}
+          aria-label={`BizConnect — ${areaLabel}`}
+        >
+          {renderedBrandMark}
+        </Link>
+        {sidebarControl}
+      </div>
+      {!compact &&
+        (identity !== undefined ? (
+          identity
+        ) : (
+          <div className="flex items-center">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+              <span className="truncate">{areaLabel}</span>
+            </span>
+          </div>
+        ))}
     </div>
   );
 }
@@ -474,6 +491,7 @@ export function ApplicationShell({
   brandMark,
   compactBrandMark,
   desktopSidebarCollapsed = false,
+  onDesktopSidebarCollapsedChange,
   sidebarControl,
   renderSidebarNavigation,
   headerActions,
@@ -481,6 +499,8 @@ export function ApplicationShell({
   const { pathname } = useLocation();
   const active = activeSelection(navigation, pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [localSidebarCollapsed, setLocalSidebarCollapsed] = useState(false);
+  const isSidebarCollapsed = desktopSidebarCollapsed || localSidebarCollapsed;
   const mobileSidebar = useRef<HTMLElement>(null);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const unread = useUnreadNotifications();
@@ -488,6 +508,24 @@ export function ApplicationShell({
   const brand = toneName === 'brand';
   const tone = brand ? BRAND : LIGHT;
   const page = usePageEntrance(pathname);
+  const toggleSidebar = () => {
+    const next = !isSidebarCollapsed;
+    if (onDesktopSidebarCollapsedChange) onDesktopSidebarCollapsedChange(next);
+    else setLocalSidebarCollapsed(next);
+  };
+  const desktopCollapseControl = sidebarControl ?? (
+    <button
+      type="button"
+      className={`application-sidebar-collapse inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${brand ? 'border-white/20 bg-white/10' : 'border-border bg-surface hover:bg-subtle'} ${tone.toggle} ${FOCUS}`}
+      aria-label={isSidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+      title={isSidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+      aria-expanded={!isSidebarCollapsed}
+      aria-controls="application-desktop-sidebar"
+      onClick={toggleSidebar}
+    >
+      <Icon name={isSidebarCollapsed ? 'sidebarExpand' : 'sidebarCollapse'} className="h-4 w-4" />
+    </button>
+  );
 
   // SA's modal drawer contains keyboard focus and returns it to the trigger on close.
   // The default sidebar implementation in the other workspaces is unchanged.
@@ -577,9 +615,9 @@ export function ApplicationShell({
       {/* Desktop Sidebar (fixed/sticky) */}
       <aside
         id="application-desktop-sidebar"
-        data-collapsed={desktopSidebarCollapsed ? 'true' : undefined}
+        data-collapsed={isSidebarCollapsed ? 'true' : undefined}
         aria-label={`Thanh bên ${areaLabel}`}
-        className={`application-sidebar hidden overflow-hidden lg:flex lg:h-full lg:shrink-0 lg:flex-col ${brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
+        className={`application-sidebar hidden overflow-hidden transition-[width] duration-200 lg:flex lg:h-full lg:shrink-0 lg:flex-col ${isSidebarCollapsed ? 'lg:w-20' : brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
       >
         <SidebarHeader
           areaLabel={areaLabel}
@@ -587,23 +625,21 @@ export function ApplicationShell({
           identity={identity}
           brand={brand}
           brandMark={brandMark}
+          compactBrandMark={compactBrandMark}
+          compact={isSidebarCollapsed}
+          sidebarControl={desktopCollapseControl}
         />
         {renderSidebarNavigation ? (
-          renderSidebarNavigation({ compact: desktopSidebarCollapsed })
+          renderSidebarNavigation({ compact: isSidebarCollapsed })
         ) : (
           <SidebarNav
             navigation={navigation}
             areaLabel={areaLabel}
             tone={tone}
-            compact={desktopSidebarCollapsed}
+            compact={isSidebarCollapsed}
           />
         )}
-        <SidebarFooter
-          areaLabel={areaLabel}
-          tone={tone}
-          sidebarControl={sidebarControl}
-          compact={desktopSidebarCollapsed}
-        />
+        <SidebarFooter areaLabel={areaLabel} tone={tone} compact={isSidebarCollapsed} />
       </aside>
 
       {/* Mobile Backdrop & Drawer (only mounted when mobileOpen is true to avoid duplicate DOM landmarks) */}
@@ -638,6 +674,8 @@ export function ApplicationShell({
               identity={identity}
               brand={brand}
               brandMark={brandMark}
+              compactBrandMark={compactBrandMark}
+              compact={false}
             />
             {renderSidebarNavigation ? (
               renderSidebarNavigation({ compact: false, onNavigate: () => setMobileOpen(false) })
@@ -664,7 +702,7 @@ export function ApplicationShell({
         inert={customNavigation && mobileOpen ? true : undefined}
       >
         {/* Mobile Top Header */}
-        <header className="sa-mobile-header flex h-16 shrink-0 w-full items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
+        <header className="sa-mobile-header relative z-30 flex h-16 shrink-0 w-full items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
           <div className="flex items-center gap-3">
             <button
               ref={menuTrigger}
@@ -691,7 +729,7 @@ export function ApplicationShell({
 
         {/* Desktop Top Header (Breadcrumb / Status bar) - FIXED at top, never moves */}
         <header
-          className={`application-topbar hidden shrink-0 items-center gap-4 border-b border-border bg-surface/90 backdrop-blur lg:flex ${brand ? 'h-[4.25rem] px-8' : 'h-14 px-6'}`}
+          className={`application-topbar relative z-30 hidden shrink-0 items-center gap-4 border-b border-border bg-surface/90 backdrop-blur lg:flex ${brand ? 'h-[4.25rem] px-8' : 'h-14 px-6'}`}
         >
           <div className="flex min-w-0 items-center gap-2 text-body">
             <span className={brand ? 'text-fg-secondary' : 'font-semibold text-fg'}>

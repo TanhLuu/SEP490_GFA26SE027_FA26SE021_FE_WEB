@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { getDialogPortalTarget } from './dialogPortal';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import type { ButtonVariant } from './buttonStyles';
@@ -93,7 +94,7 @@ export function ConfirmDialog({
 
   // Association theme tokens are scoped to the workspace. Keep dialogs inside that scope so
   // dark mode and association branding resolve the same semantic colors as the page underneath.
-  const portalTarget = document.querySelector('.association-workspace') ?? document.body;
+  const portalTarget = getDialogPortalTarget();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

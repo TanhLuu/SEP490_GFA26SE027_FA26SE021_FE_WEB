@@ -98,6 +98,7 @@ export function EventListPage() {
         {(data) => (
           <PagedList
             page={data}
+            controlsBesideSummary
             loading={events.status === 'loading'}
             onPage={setPage}
             empty={{
@@ -413,6 +414,7 @@ function RegistrationList({ tenantId, eventId }: { tenantId: string; eventId: st
         {(data) => (
           <PagedList
             page={data}
+            controlsBesideSummary
             loading={registrations.status === 'loading'}
             onPage={setPage}
             empty={{
@@ -525,6 +527,7 @@ function CheckInRegistrations({
         {(data) => (
           <PagedList
             page={data}
+            controlsBesideSummary
             loading={registrations.status === 'loading'}
             onPage={setPage}
             empty={{

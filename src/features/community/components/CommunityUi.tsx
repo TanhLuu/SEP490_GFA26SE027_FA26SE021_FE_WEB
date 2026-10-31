@@ -69,12 +69,14 @@ export function PagedList<T>({
   page,
   loading,
   onPage,
+  controlsBesideSummary = false,
   empty,
   children,
 }: {
   page: CommunityPage<T>;
   loading: boolean;
   onPage: (page: number) => void;
+  controlsBesideSummary?: boolean;
   empty: { icon?: IconName; title: string; description?: ReactNode; action?: ReactNode };
   children: (items: T[]) => ReactNode;
 }) {
@@ -87,6 +89,7 @@ export function PagedList<T>({
         totalPages={Math.ceil(page.totalCount / Math.max(page.pageSize, 1))}
         totalCount={page.totalCount}
         disabled={loading}
+        controlsBesideSummary={controlsBesideSummary}
         onPageChange={onPage}
       />
     </>

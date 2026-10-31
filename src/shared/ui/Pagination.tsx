@@ -5,6 +5,7 @@ export interface PaginationProps {
   totalPages: number;
   totalCount?: number;
   disabled?: boolean;
+  controlsBesideSummary?: boolean;
   onPageChange: (page: number) => void;
 }
 
@@ -14,13 +15,14 @@ export function Pagination({
   totalPages,
   totalCount,
   disabled,
+  controlsBesideSummary = false,
   onPageChange,
 }: PaginationProps) {
   const lastPage = Math.max(totalPages, 1);
   return (
     <nav
       aria-label="Phân trang"
-      className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-body text-fg-secondary"
+      className={`flex flex-wrap items-center gap-3 px-5 py-3 text-body text-fg-secondary ${controlsBesideSummary ? 'justify-start' : 'justify-between'}`}
     >
       <p>
         Trang {page} / {lastPage}

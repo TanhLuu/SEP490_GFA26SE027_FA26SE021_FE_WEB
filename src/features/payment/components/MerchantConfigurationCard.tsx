@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { withFormSections } from '@/shared/ui/formSections';
 import { useState, type ReactNode } from 'react';
 import { apiRequest, billingPath } from '@/core/api';
@@ -16,6 +15,7 @@ import {
 } from '@/shared/ui';
 import { DataForm, Facts, type FormField } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
+import '../styles/associationPaymentDialog.css';
 
 interface MerchantConfiguration {
   merchantId: string | null;
@@ -176,6 +176,7 @@ function PayOsMerchantConfigurationCard({
   ];
   return (
     <Panel
+      className={!tenantId ? 'sa-platform-payment-channel-card' : undefined}
       title={channel.displayName || 'PayOS (VietQR)'}
       description={
         tenantId
@@ -185,27 +186,26 @@ function PayOsMerchantConfigurationCard({
       actions={
         <>
           <StatusBadge
-            label={stateLabel}
+            label={!tenantId && channel.status === 'ACTIVE' ? 'Đang nhận thanh toán' : stateLabel}
             tone={
               !resource.error && (tenantId ? !!receiving : channel.status === 'ACTIVE')
                 ? 'success'
                 : 'neutral'
             }
           />
-          <ReloadButton
+          <Button
             variant="outline"
             disabled={resource.busy || receivingAction.pending}
+            loading={resource.status === 'loading'}
             onClick={() => {
               setReceivingError(undefined);
               setReceivingNotice('');
               resource.reload();
               onReload?.();
             }}
-            refreshing={resource.status === 'loading'}
           >
             Tải lại
-          </ReloadButton>
-          {channelAction}
+          </Button>
         </>
       }
     >
@@ -229,11 +229,13 @@ function PayOsMerchantConfigurationCard({
             }}
           />
           {resource.data.sharedWithOtherUnits ? (
-            <Alert tone="warning">
-              Kênh PayOS này đang được nhiều đơn vị sử dụng. Tiền về tài khoản ngân hàng gắn với
-              kênh; người giữ bộ khóa PayOS có thể truy cập giao dịch trên kênh đó. Hóa đơn và quyền
-              xem trong BizConnect vẫn tách theo đơn vị.
-            </Alert>
+            <div className={!tenantId ? 'sa-platform-payment-channel-warning' : undefined}>
+              <Alert tone="warning">
+                Kênh PayOS này đang được nhiều đơn vị sử dụng. Tiền về tài khoản ngân hàng gắn với
+                kênh; người giữ bộ khóa PayOS có thể truy cập giao dịch trên kênh đó. Hóa đơn và
+                quyền xem trong BizConnect vẫn tách theo đơn vị.
+              </Alert>
+            </div>
           ) : null}
           {tenantId && receiving && !selected ? (
             <Alert tone="warning">
@@ -243,7 +245,7 @@ function PayOsMerchantConfigurationCard({
                 : 'Thiết lập tài khoản ở trên để thay đổi tài khoản nhận tiền.'}
             </Alert>
           ) : null}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="sa-platform-payment-channel-actions flex flex-wrap items-center gap-3">
             <Button
               variant="primary"
               disabled={!writable}
@@ -251,6 +253,7 @@ function PayOsMerchantConfigurationCard({
             >
               {resource.data.credentialConfigured ? 'Chỉnh sửa tài khoản' : 'Thiết lập tài khoản'}
             </Button>
+            {channelAction}
             {tenantId && saved && resource.data.credentialConfigured && !selected ? (
               <Button
                 variant="outline"
@@ -305,6 +308,7 @@ function PayOsMerchantConfigurationCard({
           {draft ? (
             <FormDialog
               open
+              className={tenantId ? 'association-payment-config-dialog' : undefined}
               title={
                 draft.credentialConfigured
                   ? 'Chỉnh sửa tài khoản PayOS'
@@ -323,7 +327,7 @@ function PayOsMerchantConfigurationCard({
                 })}
                 initial={{ merchantId: draft.merchantId ?? '' }}
                 busy={!resource.writable}
-                onCancel={tenantId ? undefined : () => setDraft(undefined)}
+                onCancel={() => setDraft(undefined)}
                 preservePasswordsOnFailure
                 label="Lưu cấu hình tài khoản"
                 validate={(values) => {
@@ -354,22 +358,15 @@ function PayOsMerchantConfigurationCard({
                   return false;
                 }}
               />
-              {tenantId ? (
-                <Button
-                  variant="ghost"
-                  disabled={resource.busy}
-                  onClick={() => setDraft(undefined)}
-                >
-                  Hủy bỏ
-                </Button>
-              ) : null}
             </FormDialog>
           ) : null}
           {webhookNotice ? <Alert tone={webhookNotice.tone}>{webhookNotice.message}</Alert> : null}
-          <Alert>
-            Khóa kết nối được mã hóa và không hiển thị lại. Lưu tài khoản không tự bật nhận thanh
-            toán.
-          </Alert>
+          <div className={!tenantId ? 'sa-platform-payment-channel-note' : undefined}>
+            <Alert>
+              Khóa kết nối được mã hóa và không hiển thị lại. Lưu tài khoản không tự bật nhận thanh
+              toán.
+            </Alert>
+          </div>
         </>
       ) : null}
     </Panel>

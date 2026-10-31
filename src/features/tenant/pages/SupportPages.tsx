@@ -79,6 +79,7 @@ function SupportDetail({ tenantId, requestId }: { tenantId: string; requestId: s
       requestId={requestId}
       canReply={canReply}
       listPath={tenantPaths.support}
+      showBreadcrumbs={false}
     />
   );
 }
@@ -104,6 +105,7 @@ function ReceivedSupportDetail({ tenantId, requestId }: { tenantId: string; requ
       requestId={requestId}
       canReply={canReply}
       listPath="/association/support?tab=received"
+      showBreadcrumbs={false}
     />
   );
 }

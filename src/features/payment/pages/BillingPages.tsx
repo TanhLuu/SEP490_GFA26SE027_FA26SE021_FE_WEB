@@ -54,7 +54,7 @@ export function BillingCatalogPage({ embedded = false }: { embedded?: boolean } 
   );
   const channels = (channel.data ?? []).filter((item) => item.providerCode === 'PAYOS');
   return (
-    <div className="w-full max-w-4xl space-y-5">
+    <div className={`w-full space-y-5${embedded ? '' : ' max-w-4xl'}`}>
       {!embedded ? (
         <PageHeader
           title="Tài khoản nhận tiền"
@@ -206,7 +206,7 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
     },
   ];
   return (
-    <div className="w-full max-w-6xl space-y-5">
+    <div className={`w-full space-y-5${embedded ? '' : ' max-w-6xl'}`}>
       {!embedded ? (
         <PageHeader
           title="Hóa đơn & thanh toán"

@@ -1,7 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { Building, Gift, QrCode, Brain, Ship, BarChart3 } from 'lucide-react';
 import { LANDING_SECTIONS } from '../model/landingContent';
-import { useLandingTheme } from '../context/ThemeContext';
 
 const FEATURES = [
   {
@@ -40,7 +39,7 @@ const FEATURES = [
  * Section: NỀN TẢNG (Features Grid - Light Theme)
  */
 export function FeatureGridSection() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.features}-title`;
   const reduce = useReducedMotion();
@@ -131,7 +130,7 @@ export function FeatureGridSection() {
               className={`group relative flex flex-col justify-start overflow-hidden rounded-3xl border p-7 transition-colors duration-300 ${
                 isDark
                   ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
-                  : 'border-slate-400 bg-gradient-to-br from-white/90 via-sky-50/80 to-blue-100/70 hover:border-slate-500'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
               }`}
             >
               <span

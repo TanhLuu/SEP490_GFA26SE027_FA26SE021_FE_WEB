@@ -234,7 +234,7 @@ function AccountTable({
                     <th className="px-5 py-3.5">Tài khoản</th>
                     <th className="px-4 py-3.5">Email</th>
                     <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-4 py-3.5 text-center">MFA</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 text-center">MFA</th>
                     <th className="px-4 py-3.5 text-center">Phiên hoạt động</th>
                     <th className="px-5 py-3.5 text-right">Thao tác</th>
                   </tr>
@@ -277,9 +277,9 @@ function AccountTable({
                       <td className="px-4 py-4">
                         <StatusBadge value={a.status} />
                       </td>
-                      <td className="px-4 py-4 text-center">
+                      <td className="whitespace-nowrap px-4 py-4 text-center">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          className={`sa-account-mfa-badge inline-flex min-w-max flex-nowrap items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
                             a.mfaEnabled
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900'
                               : 'bg-subtle text-fg-muted'
@@ -288,7 +288,7 @@ function AccountTable({
                           {a.mfaEnabled ? (
                             <>
                               <Icon name="lock" className="h-3 w-3" />
-                              <span>Bật</span>
+                              <span className="shrink-0 whitespace-nowrap">Bật</span>
                             </>
                           ) : (
                             'Tắt'

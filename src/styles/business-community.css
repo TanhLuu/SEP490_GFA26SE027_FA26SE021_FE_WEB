@@ -132,7 +132,7 @@
 }
 
 .biz-community-stat > .text-h2 {
-  font-family: 'Sora', 'Inter Variable', system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 2rem;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;

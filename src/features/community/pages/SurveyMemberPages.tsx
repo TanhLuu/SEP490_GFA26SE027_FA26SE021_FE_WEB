@@ -75,6 +75,7 @@ export function AvailableSurveysPage() {
           {(data) => (
             <PagedList
               page={data}
+              controlsBesideSummary
               loading={surveys.status === 'loading'}
               onPage={setPage}
               empty={{

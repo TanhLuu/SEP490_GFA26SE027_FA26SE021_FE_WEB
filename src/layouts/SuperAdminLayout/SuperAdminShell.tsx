@@ -32,6 +32,7 @@ export function SuperAdminShell({ areaLabel, navigation, notice }: SuperAdminShe
         brandMark={<SuperAdminBrand />}
         compactBrandMark={<SuperAdminBrand compact />}
         desktopSidebarCollapsed={sidebarCollapsed}
+        onDesktopSidebarCollapsedChange={setSidebarCollapsed}
         renderSidebarNavigation={({ compact, onNavigate }) => (
           <SuperAdminNavigation
             navigation={navigation.map((group) => ({ ...group, section: group.category }))}
@@ -50,22 +51,15 @@ export function SuperAdminShell({ areaLabel, navigation, notice }: SuperAdminShe
             aria-controls="application-desktop-sidebar"
             onClick={() => setSidebarCollapsed((value) => !value)}
           >
-            <Icon name={sidebarCollapsed ? 'arrowRight' : 'arrowLeft'} className="h-4 w-4" />
+            <Icon
+              name={sidebarCollapsed ? 'sidebarExpand' : 'sidebarCollapse'}
+              className="h-5 w-5"
+            />
           </button>
         }
         navigation={navigation.map((group) => ({ ...group, section: group.category }))}
         notice={notice}
-        identity={
-          <div className="sa-navigation-identity">
-            <span className="sa-navigation-identity-icon">
-              <Icon name="shield" className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-body font-semibold text-fg">Quản trị nền tảng</p>
-              <p className="mt-0.5 text-caption text-fg-secondary">Không gian Super Admin</p>
-            </div>
-          </div>
-        }
+        identity={null}
       />
     </div>
   );

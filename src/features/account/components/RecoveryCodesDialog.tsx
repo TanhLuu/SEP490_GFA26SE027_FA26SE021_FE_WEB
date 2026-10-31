@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { RecoveryCodesPanel } from '@/features/auth';
 import { Alert } from '@/shared/ui';
+import { getDialogPortalTarget } from '@/shared/ui/dialogPortal';
 import type { MfaRecoveryDto } from '../model/types';
 
 /** One-time secret result. Never fetched again, persisted, or logged. The explicit
@@ -77,6 +78,6 @@ export function RecoveryCodesDialog({
         </div>
       </div>
     </div>,
-    document.body,
+    getDialogPortalTarget(),
   );
 }

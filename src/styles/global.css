@@ -16,49 +16,6 @@
   --secondary-foreground: #0f1d30;
   --muted-foreground: #647890;
   --border: #e2e7ed;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease;
-}
-.association-workspace[data-theme='dark'] {
-  color-scheme: dark;
-  --bc-color-bg-page: #080b14;
-  --bc-color-bg-surface: #111827;
-  --bc-color-bg-subtle: #1a2435;
-  --bc-color-text-primary: #f1f5f9;
-  --bc-color-text-secondary: #cbd5e1;
-  --bc-color-text-muted: #94a3b8;
-  --bc-color-text-placeholder: #64748b;
-  --bc-color-text-on-action: #ffffff;
-  --bc-color-border: #293548;
-  --bc-color-border-strong: #3a4960;
-  --bc-color-action-primary: #60a5fa;
-  --bc-color-action-primary-hover: #3b82f6;
-  --bc-color-action-primary-pressed: #2563eb;
-  --bc-color-action-primary-subtle: #1e3353;
-  --bc-color-action-secondary: #1a2435;
-  --bc-color-action-secondary-text: #e2e8f0;
-  --bc-color-focus-ring: #38bdf8;
-  --surface: #111827;
-  --card: #111827;
-  --primary: #60a5fa;
-  --primary-foreground: #080b14;
-  --secondary: #1a2435;
-  --secondary-foreground: #e2e8f0;
-  --muted-foreground: #94a3b8;
-  --border: #293548;
-}
-.association-workspace[data-theme='dark'] [role='status'][data-tone],
-.association-workspace[data-theme='dark'] [role='alert'][data-tone] {
-  background-color: color-mix(in srgb, var(--bc-color-bg-subtle) 72%, var(--bc-color-bg-surface));
-}
-.association-workspace[data-theme='dark'] .association-home-cta {
-  background-color: rgb(255 255 255 / 10%);
-  color: #ffffff;
-  border: 1px solid rgb(255 255 255 / 24%);
-}
-.association-workspace[data-theme='dark'] .association-home-cta:hover {
-  background-color: rgb(255 255 255 / 20%);
 }
 .association-dashboard-hero {
   background:
@@ -88,40 +45,21 @@
 
 .association-workspace aside[aria-label='Thanh bên Hiệp hội'],
 .association-workspace aside[aria-label='Menu Hiệp hội'] {
-  background-color: color-mix(
-    in srgb,
-    var(--association-primary, var(--primary)) 5%,
-    var(--surface)
-  );
-  border-color: color-mix(in srgb, var(--association-primary, var(--primary)) 18%, var(--border));
+  background-color: color-mix(in srgb, var(--bc-color-action-primary) 78%, #050b18);
+  border-color: rgb(255 255 255 / 12%);
 }
 
-.association-workspace header {
-  background-color: color-mix(
-    in srgb,
-    var(--association-primary, var(--primary)) 4%,
-    var(--surface)
-  );
-  border-color: color-mix(in srgb, var(--association-primary, var(--primary)) 20%, var(--border));
+.association-workspace .application-topbar {
+  background-color: #ffffff;
+  border-color: var(--bc-color-border);
 }
 
 .bizconnect-card {
   border-color: color-mix(in srgb, var(--primary) 16%, var(--border));
-  background-image: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--primary) 3%, var(--surface)),
-    var(--surface) 58%,
-    color-mix(in srgb, var(--violet) 3%, var(--surface))
-  );
+  background-color: var(--surface, #ffffff);
   box-shadow:
     0 1px 3px rgb(15 29 48 / 6%),
     0 10px 24px -18px color-mix(in srgb, var(--primary) 36%, transparent);
-}
-
-.association-workspace[data-theme='dark'] .bizconnect-card {
-  box-shadow:
-    0 1px 3px rgb(0 0 0 / 24%),
-    0 12px 28px -20px color-mix(in srgb, var(--electric) 38%, transparent);
 }
 
 /*
@@ -208,11 +146,7 @@
 
 .assoc-task-card:first-child .assoc-task-icon {
   color: var(--association-primary, var(--primary));
-  background-color: color-mix(
-    in srgb,
-    var(--association-primary, var(--primary)) 14%,
-    transparent
-  );
+  background-color: color-mix(in srgb, var(--association-primary, var(--primary)) 14%, transparent);
 }
 
 .assoc-task-card:hover .assoc-task-icon {
@@ -327,8 +261,8 @@
   --font-*: initial;
 
   --font-sans:
-    'Inter Variable', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: 'Playfair Display', Georgia, Cambria, 'Times New Roman', serif;
+    'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: var(--font-sans);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -389,11 +323,14 @@
   --color-border-strong: var(--bc-color-border-strong);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover, var(--bc-color-action-primary-hover));
+  --color-primary-pressed: var(--primary-pressed, var(--bc-color-action-primary-pressed));
   --color-primary-subtle: var(--bc-color-action-primary-subtle);
   --color-electric: var(--electric);
   --color-violet: var(--violet);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover, color-mix(in srgb, var(--secondary) 90%, #000));
   --color-danger: var(--bc-color-danger);
   --color-success: var(--bc-color-success);
   --color-warning: var(--bc-color-warning);
@@ -576,13 +513,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    font-family:
-      'Plus Jakarta Sans',
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      sans-serif;
+    font-family: var(--font-sans);
   }
 
   body {
@@ -608,7 +539,7 @@
 }
 
 .font-serif {
-  font-family: 'Playfair Display', Georgia, Cambria, 'Times New Roman', serif;
+  font-family: var(--font-sans);
 }
 
 /* Hide all scrollbars in dialogs, popups, and popovers while preserving smooth scrollability */

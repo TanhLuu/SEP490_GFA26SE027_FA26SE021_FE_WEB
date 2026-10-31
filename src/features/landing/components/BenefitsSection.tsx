@@ -1,13 +1,12 @@
 import { motion } from 'framer-motion';
 import { ArrowUpRight, BadgeCheck } from 'lucide-react';
 import { BENEFITS, LANDING_SECTIONS } from '../model/landingContent';
-import { useLandingTheme } from '../context/ThemeContext';
 
 /**
  * Section: GIÁ TRỊ CỐT LÕI
  */
 export function BenefitsSection() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.benefits}-title`;
 
@@ -86,8 +85,8 @@ export function BenefitsSection() {
                 isDark
                   ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
                   : index % 3 === 1
-                    ? 'border-slate-400 bg-gradient-to-br from-blue-100/80 via-indigo-100/80 to-violet-100/70 hover:border-slate-500'
-                    : 'border-slate-400 bg-gradient-to-br from-white/90 via-sky-50/90 to-blue-100/80 hover:border-slate-500'
+                    ? 'border-slate-400 bg-white hover:border-slate-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
               }`}
             >
               <div className="flex items-center justify-between gap-4">

@@ -27,6 +27,10 @@
   letter-spacing: normal;
 }
 
+.sa-theme .sa-account-detail .sa-account-record dt[data-fact-label='Bảo mật MFA'] {
+  white-space: nowrap;
+}
+
 .sa-theme .sa-account-detail .sa-account-fact-section + .sa-account-fact-section {
   padding-top: 1rem;
   border-top: 1px solid var(--bc-color-border);

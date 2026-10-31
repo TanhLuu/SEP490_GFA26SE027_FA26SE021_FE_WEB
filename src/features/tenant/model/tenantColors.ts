@@ -30,16 +30,27 @@ export function tenantColorStyle(colors: TenantColors | null | undefined): CSSPr
   const style: Record<string, string> = {};
   if (colors?.primaryColor && HEX.test(colors.primaryColor)) {
     const base = actionColor(rgb(colors.primaryColor));
+    const primary = hex(base);
     style['--bc-color-action-primary'] = hex(base);
     style['--bc-color-action-primary-hover'] = hex(blend(base, 0, 0.12));
     style['--bc-color-action-primary-pressed'] = hex(blend(base, 0, 0.24));
     style['--bc-color-action-primary-subtle'] = hex(blend(base, 255, 0.92));
     style['--bc-color-focus-ring'] = hex(base);
+    style['--primary'] = primary;
+    style['--primary-foreground'] = '#ffffff';
+    style['--primary-hover'] = hex(blend(base, 0, 0.12));
+    style['--primary-pressed'] = hex(blend(base, 0, 0.24));
+    style['--bc-color-text-on-action'] = '#ffffff';
   }
   if (colors?.secondaryColor && HEX.test(colors.secondaryColor)) {
     const base = rgb(colors.secondaryColor);
-    style['--bc-color-action-secondary'] = hex(blend(base, 255, 0.9));
-    style['--bc-color-action-secondary-text'] = hex(actionColor(base));
+    const secondary = hex(blend(base, 255, 0.9));
+    const secondaryForeground = '#0f1d30';
+    style['--bc-color-action-secondary'] = secondary;
+    style['--bc-color-action-secondary-text'] = secondaryForeground;
+    style['--secondary'] = secondary;
+    style['--secondary-foreground'] = secondaryForeground;
+    style['--secondary-hover'] = hex(blend(base, 255, 0.82));
   }
   return style as CSSProperties;
 }

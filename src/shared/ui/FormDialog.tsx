@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
+import { getDialogPortalTarget } from './dialogPortal';
 
 export interface FormDialogProps {
   open: boolean;
@@ -16,6 +17,8 @@ export interface FormDialogProps {
   dismissOnBackdrop?: boolean;
   /** Width size of the modal. Defaults to 'lg' (max-w-2xl). */
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Optional styling hook for a feature-specific form layout. */
+  className?: string;
   onClose: () => void;
 }
 
@@ -35,6 +38,7 @@ export function FormDialog({
   busy = false,
   dismissOnBackdrop = true,
   size = 'lg',
+  className = '',
   onClose,
 }: FormDialogProps) {
   const titleId = useId();
@@ -101,7 +105,7 @@ export function FormDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className={`management-form-dialog flex w-full ${maxWidthClass} flex-col overflow-hidden border border-border bg-surface shadow-2xl max-h-[calc(100dvh-2rem)] rounded-2xl`}
+        className={`management-form-dialog flex w-full ${maxWidthClass} flex-col overflow-hidden border border-border bg-surface shadow-2xl max-h-[calc(100dvh-2rem)] rounded-2xl${className ? ` ${className}` : ''}`}
       >
         <div className="management-form-dialog-header flex items-start justify-between gap-4 border-b border-slate-200/80 px-6 py-4 bg-slate-50/50">
           <div className="flex-1 min-w-0">
@@ -157,6 +161,6 @@ export function FormDialog({
         ) : null}
       </div>
     </div>,
-    document.body,
+    getDialogPortalTarget(),
   );
 }

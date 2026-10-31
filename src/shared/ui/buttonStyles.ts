@@ -1,19 +1,18 @@
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'warning';
 
 export const BUTTON_BASE_CLASSES =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-sans font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 active:scale-[0.98] select-none shadow-xs';
+  'bc-system-button inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-button font-sans font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 focus-visible:ring-offset-2 active:scale-[0.98] select-none shadow-xs hover:shadow-sm';
 
 export const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
   // Brand tokens, so an association's chosen color (TenantColorScope) reaches its buttons.
-  primary:
-    'bg-primary hover:bg-primary-hover active:bg-primary-pressed text-fg-on-action shadow-xs hover:shadow-sm transition-all',
-  secondary:
-    'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/80 shadow-xs transition-all',
+  primary: 'bg-primary hover:bg-primary-hover active:bg-primary-pressed text-fg-on-action',
+  secondary: 'bg-secondary hover:bg-secondary-hover text-secondary-foreground border border-border',
   outline:
-    'border border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 shadow-xs transition-all',
-  ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all',
-  warning: 'border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 active:bg-amber-200 shadow-xs transition-all',
-  danger: 'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-xs hover:shadow-sm transition-all',
+    'border border-border bg-surface text-fg-secondary hover:bg-subtle hover:border-border-strong hover:text-fg',
+  ghost: 'bg-transparent text-fg-secondary hover:bg-subtle hover:text-fg',
+  warning:
+    'border border-warning/30 bg-warning/10 text-amber-800 hover:bg-warning/15 active:bg-warning/20',
+  danger: 'bg-danger text-fg-on-action hover:brightness-95 active:brightness-90',
 };
 
 /**

@@ -6,7 +6,6 @@ import { useAuth } from '@/core/auth';
 import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { LANDING_SECTIONS } from '../model/landingContent';
-import { useLandingTheme } from '../context/ThemeContext';
 
 const CTA_OPTIONS = [
   {
@@ -37,7 +36,7 @@ const CTA_OPTIONS = [
  * Section: FINAL CALL TO ACTION
  */
 export function FinalCtaSection() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const { status } = useAuth();
   const headingId = `${LANDING_SECTIONS.cta}-title`;

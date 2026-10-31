@@ -85,6 +85,7 @@ export function AvailableVotingPage() {
             {(data) => (
               <PagedList
                 page={data}
+                controlsBesideSummary
                 loading={sessions.status === 'loading'}
                 onPage={setPage}
                 empty={{

@@ -44,7 +44,9 @@ export function Facts({ values }: { values: Record<string, unknown> }) {
     <dl className="grid gap-3 sm:grid-cols-2">
       {Object.entries(values).map(([label, value]) => (
         <div key={label}>
-          <dt className="text-caption text-fg-muted">{label}</dt>
+          <dt className="text-caption text-fg-muted" data-fact-label={label}>
+            {label}
+          </dt>
           <dd className="break-words text-body">
             {isValidElement(value)
               ? value

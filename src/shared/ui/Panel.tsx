@@ -5,17 +5,25 @@ export interface PanelProps {
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
+  className?: string;
   /** Removes inner padding (for edge-to-edge tables). */
   flush?: boolean;
 }
 
 /** Bordered content section; its heading labels the region for assistive technology. */
-export function Panel({ title, description, actions, children, flush = false }: PanelProps) {
+export function Panel({
+  title,
+  description,
+  actions,
+  children,
+  flush = false,
+  className = '',
+}: PanelProps) {
   const headingId = useId();
   return (
     <section
       aria-labelledby={title ? headingId : undefined}
-      className="bizconnect-card flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-card"
+      className={`bizconnect-card flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-card${className ? ` ${className}` : ''}`}
     >
       {title || actions ? (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">

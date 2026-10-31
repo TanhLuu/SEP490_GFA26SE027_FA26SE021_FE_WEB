@@ -101,6 +101,18 @@ const PATHS = {
     </>
   ),
   chevron: <path d="M6 9l6 6 6-6" />,
+  sidebarCollapse: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16M16 9l-3 3 3 3" />
+    </>
+  ),
+  sidebarExpand: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16M12 9l3 3-3 3" />
+    </>
+  ),
   help: (
     <>
       <circle cx="12" cy="12" r="9" />

@@ -5,13 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/shared/ui';
 import { authPaths } from '@/features/auth';
 import { BUSINESS_FEATURES, LANDING_SECTIONS } from '../model/landingContent';
-import { useLandingTheme } from '../context/ThemeContext';
 
 /**
  * Section 6: DÀNH CHO DOANH NGHIỆP
  */
 export function BusinessSection() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
   const isDark = theme === 'dark';
   const headingId = `${LANDING_SECTIONS.business}-title`;
 
@@ -96,7 +95,7 @@ export function BusinessSection() {
               className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border p-6 transition-colors duration-300 ${
                 isDark
                   ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
-                  : 'border-slate-400 bg-gradient-to-br from-white/90 via-violet-50/80 to-blue-100/70 hover:border-slate-500'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
               } xl:col-span-3 ${idx === 4 ? 'xl:col-start-3' : ''}`}
             >
               {/* Top Accent Highlight */}

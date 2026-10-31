@@ -1,4 +1,3 @@
-import { ThemeProvider, useLandingTheme } from '../context/ThemeContext';
 import { LandingHeader } from '../components/LandingHeader';
 import { HeroSection } from '../components/HeroSection';
 import { FeatureGridSection } from '../components/FeatureGridSection';
@@ -15,7 +14,7 @@ import { LandingFooter } from '../components/LandingFooter';
  * Trang chủ BizConnect (/) - Light Theme Crisp Design
  */
 function LandingPageContent() {
-  const { theme } = useLandingTheme();
+  const theme: string = 'light';
 
   const containerClasses =
     theme === 'dark' ? 'dark bg-[#080B14] text-slate-100' : 'light bg-[#F5F8FF] text-slate-900';
@@ -48,11 +47,10 @@ function LandingPageContent() {
         <SolutionsSection />
 
         <BusinessSection />
-        
+
         <AssociationSection />
 
         <B2bTradeSection />
-
 
         {/* 6. Bảo mật & niềm tin */}
         <BenefitsSection />
@@ -68,9 +66,5 @@ function LandingPageContent() {
 }
 
 export function LandingPage() {
-  return (
-    <ThemeProvider>
-      <LandingPageContent />
-    </ThemeProvider>
-  );
+  return <LandingPageContent />;
 }

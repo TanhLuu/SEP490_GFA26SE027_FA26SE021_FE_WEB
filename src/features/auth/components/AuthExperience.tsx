@@ -1,13 +1,6 @@
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from 'framer-motion';
-import { Moon, Network, ShieldCheck, Sparkles, Sun, TrendingUp } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { Network, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import './AuthExperience.css';
 
@@ -62,7 +55,6 @@ function AuthLogo() {
 }
 
 export function AuthExperience({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const reduceMotion = useReducedMotion();
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -72,27 +64,8 @@ export function AuthExperience({ children }: { children: ReactNode }) {
   const illustrationY = useTransform(springY, (value) => value * 18);
 
   return (
-    <div className="auth-experience" data-theme={theme}>
+    <div className="auth-experience" data-theme="light">
       <div className="auth-ambient" aria-hidden="true" />
-      <button
-        type="button"
-        className="auth-theme-toggle"
-        aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-        aria-pressed={theme === 'light'}
-        onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={theme}
-            initial={reduceMotion ? false : { opacity: 0, rotate: -90 }}
-            animate={{ opacity: 1, rotate: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0, rotate: 90 }}
-            transition={{ duration: 0.2 }}
-          >
-            {theme === 'dark' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-          </motion.span>
-        </AnimatePresence>
-      </button>
       <div className="auth-experience-layout">
         <aside
           className="auth-brand-panel"

@@ -39,7 +39,7 @@ function Channels() {
         <>
           <PageHeader
             title="Kênh thanh toán"
-            description="Cấu hình cổng PayOS để nhận thanh toán phí gói nền tảng từ các Hiệp hội qua VietQR."
+            description="Thiết lập PayOS để nhận phí gói hội viên và sự kiện từ doanh nghiệp."
           />
         </>
       }
@@ -70,11 +70,11 @@ function Channels() {
             onReload={resource.reload}
             channelAction={
               <ConfirmOperation
-                title={isActive ? 'Tạm dừng' : 'Kích hoạt'}
+                title={isActive ? 'Ngừng nhận thanh toán' : 'Bật nhận thanh toán'}
                 description={
                   isActive
-                    ? 'Tạm dừng nhận thanh toán mới qua kênh này?'
-                    : 'Kích hoạt kênh này để bắt đầu nhận thanh toán?'
+                    ? 'Ngừng nhận các khoản thanh toán mới qua kênh này?'
+                    : 'Bật lại kênh để tiếp tục nhận thanh toán?'
                 }
                 disabled={!resource.writable}
                 busy={resource.busy}

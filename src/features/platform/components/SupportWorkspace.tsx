@@ -136,11 +136,13 @@ export function SupportRequestDetail({
   requestId,
   canReply,
   listPath,
+  showBreadcrumbs = true,
 }: {
   owner: SupportOwner;
   requestId: string;
   canReply: boolean;
   listPath: string;
+  showBreadcrumbs?: boolean;
 }) {
   const loader = useCallback(
     (signal: AbortSignal) => api.get(owner, requestId, signal),
@@ -167,7 +169,9 @@ export function SupportRequestDetail({
       <PageHeader
         title={data.subject}
         meta={<StatusBadge {...supportStatus(data.status)} />}
-        breadcrumbs={[{ label: 'Hỗ trợ', to: listPath }, { label: data.subject }]}
+        breadcrumbs={
+          showBreadcrumbs ? [{ label: 'Hỗ trợ', to: listPath }, { label: data.subject }] : undefined
+        }
       />
       <Panel title="Nội dung">
         <DetailList

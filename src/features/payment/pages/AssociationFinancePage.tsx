@@ -32,7 +32,7 @@ export function AssociationFinancePage() {
   const platform = tab === 'platform';
   const receiving = tab === 'receiving';
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <PageHeader
         title="Phí & thanh toán"
         description="Theo dõi khoản thu của hiệp hội và quản lý gói nền tảng trong cùng một nơi."
