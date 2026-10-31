@@ -18,6 +18,7 @@ import { ResourceFeedback } from '@/shared/ui/RecordView';
 import {
   DOCUMENT_TYPES_ADMIN as path,
   documentTypeErrors,
+  type DocumentAudience,
   type RegistrationDocumentType,
 } from '../model/documentTypes';
 interface Page {
@@ -30,19 +31,26 @@ export function DocumentTypeCatalogPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
-  const resource = useResource<Page>(path, { page, pageSize: 20, search, status: status || null });
+  const [audience, setAudience] = useState<DocumentAudience | ''>('');
+  const resource = useResource<Page>(path, {
+    page,
+    pageSize: 20,
+    search,
+    status: status || null,
+    audience: audience || null,
+  });
   const [editing, setEditing] = useState<RegistrationDocumentType | null | undefined>();
   const [deleting, setDeleting] = useState<RegistrationDocumentType>();
   const [error, setError] = useState('');
   return (
     <ManagementWorkspace
-      category="Hồ sơ pháp lý doanh nghiệp"
+      category="Hồ sơ pháp lý"
       icon="shield"
       header={
         <>
           <PageHeader
-            title="Loại giấy tờ doanh nghiệp"
-            description="Danh mục dùng khi doanh nghiệp tải giấy tờ đăng ký. Tên loại được hiển thị thống nhất trên hồ sơ của SA, hiệp hội và doanh nghiệp."
+            title="Loại giấy tờ"
+            description="Một danh mục dùng chung. Với từng loại, chọn hiện cho doanh nghiệp (hồ sơ đăng ký, xác minh) và/hoặc hiệp hội (hồ sơ pháp lý, yêu cầu thay đổi hồ sơ)."
             actions={
               <Button
                 disabled={!resource.writable}
@@ -66,7 +74,7 @@ export function DocumentTypeCatalogPage() {
       toolbar={
         <>
           <Panel>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <TextField
                 label="Tìm loại giấy tờ"
                 value={search}
@@ -88,6 +96,19 @@ export function DocumentTypeCatalogPage() {
                   setPage(1);
                 }}
               />
+              <SelectField
+                label="Hiện cho"
+                value={audience}
+                options={[
+                  { value: '', label: 'Tất cả đối tượng' },
+                  { value: 'BUSINESS', label: 'Doanh nghiệp' },
+                  { value: 'ASSOCIATION', label: 'Hiệp hội' },
+                ]}
+                onChange={(e) => {
+                  setAudience(e.target.value as DocumentAudience | '');
+                  setPage(1);
+                }}
+              />
             </div>
           </Panel>
         </>
@@ -95,8 +116,9 @@ export function DocumentTypeCatalogPage() {
       aside={
         <>
           <ManagementGuide title="Quy định giấy tờ">
-            Cấu hình loại giấy tờ và yêu cầu bắt buộc trước khi doanh nghiệp nộp hồ sơ. Giấy tờ đã
-            sử dụng vẫn được bảo toàn trong các hồ sơ cũ.
+            Chọn loại giấy tờ hiện cho doanh nghiệp, hiệp hội hoặc cả hai, và bắt buộc với bên nào.
+            Hiệp hội phải được duyệt hồ sơ pháp lý trước khi chọn gói. Giấy tờ đã nộp vẫn giữ trong
+            các hồ sơ cũ khi danh mục thay đổi.
           </ManagementGuide>
         </>
       }
@@ -171,15 +193,30 @@ export function DocumentTypeCatalogPage() {
                     tone={item.status === 'ACTIVE' ? 'success' : 'neutral'}
                     label={item.status === 'ACTIVE' ? 'Đang sử dụng' : 'Ngừng sử dụng'}
                   />
-                  {item.isRequired ? <StatusBadge tone="info" label="Bắt buộc" /> : null}
+                  {item.forBusiness ? (
+                    <StatusBadge
+                      tone={item.isRequired ? 'info' : 'neutral'}
+                      label={item.isRequired ? 'Doanh nghiệp · bắt buộc' : 'Doanh nghiệp'}
+                    />
+                  ) : null}
+                  {item.forAssociation ? (
+                    <StatusBadge
+                      tone={item.requiredForAssociation ? 'info' : 'neutral'}
+                      label={item.requiredForAssociation ? 'Hiệp hội · bắt buộc' : 'Hiệp hội'}
+                    />
+                  ) : null}
                 </div>
                 {item.description ? (
                   <p className="mt-2 text-body text-fg-secondary">{item.description}</p>
                 ) : null}
-                {item.isRequired ? (
+                {item.isRequired || item.requiredForAssociation ? (
                   <p className="mt-2 text-caption text-fg-muted">
-                    Doanh nghiệp phải tải loại giấy tờ này. Bỏ bắt buộc trong Chỉnh sửa nếu không
-                    còn yêu cầu.
+                    {item.isRequired && item.requiredForAssociation
+                      ? 'Doanh nghiệp và hiệp hội'
+                      : item.isRequired
+                        ? 'Doanh nghiệp'
+                        : 'Hiệp hội'}{' '}
+                    phải tải loại giấy tờ này. Bỏ bắt buộc trong Chỉnh sửa nếu không còn yêu cầu.
                   </p>
                 ) : null}
               </div>
@@ -194,7 +231,7 @@ export function DocumentTypeCatalogPage() {
                 >
                   Chỉnh sửa
                 </Button>
-                {!item.isRequired ? (
+                {!item.isRequired && !item.requiredForAssociation ? (
                   <Button
                     variant="ghost"
                     disabled={!resource.writable}
@@ -249,19 +286,32 @@ function EditForm({
   const [name, setName] = useState(item?.name ?? '');
   const [description, setDescription] = useState(item?.description ?? '');
   const [status, setStatus] = useState(item?.status ?? 'ACTIVE');
+  const [forBusiness, setForBusiness] = useState(item?.forBusiness ?? true);
   const [required, setRequired] = useState(item?.isRequired ?? false);
+  const [forAssociation, setForAssociation] = useState(item?.forAssociation ?? false);
+  const [requiredForAssociation, setRequiredForAssociation] = useState(
+    item?.requiredForAssociation ?? false,
+  );
   const [invalid, setInvalid] = useState('');
+  const anyRequired = (forBusiness && required) || (forAssociation && requiredForAssociation);
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     if (!name.trim()) {
       setInvalid('Nhập tên loại giấy tờ.');
       return;
     }
+    if (status === 'ACTIVE' && !forBusiness && !forAssociation) {
+      setInvalid('Chọn hiện cho Doanh nghiệp, Hiệp hội hoặc cả hai.');
+      return;
+    }
     void onSave({
       name: name.trim(),
       description: description.trim() || null,
       status,
-      isRequired: required,
+      forBusiness,
+      isRequired: forBusiness && required,
+      forAssociation,
+      requiredForAssociation: forAssociation && requiredForAssociation,
       ...(item ? { version: item.version } : {}),
     });
   };
@@ -292,20 +342,56 @@ function EditForm({
           disabled={busy}
           onChange={(e) => setDescription(e.target.value)}
         />
-        <CheckboxField
-          label="Bắt buộc khi nộp hồ sơ"
-          checked={required}
-          disabled={busy}
-          onChange={(value) => {
-            setRequired(value);
-            if (value) setStatus('ACTIVE');
-          }}
-          description="Doanh nghiệp phải tải ít nhất một tệp thuộc loại này trước khi tiếp tục và gửi hồ sơ."
-        />
+        <fieldset className="flex flex-col gap-2 rounded-lg border border-border p-3">
+          <legend className="px-1 text-body font-medium text-fg">Doanh nghiệp</legend>
+          <CheckboxField
+            label="Hiện cho doanh nghiệp"
+            checked={forBusiness}
+            disabled={busy}
+            onChange={(value) => {
+              setForBusiness(value);
+              if (!value) setRequired(false);
+            }}
+            description="Dùng trong hồ sơ đăng ký, xác minh lại và yêu cầu thay đổi của doanh nghiệp."
+          />
+          <CheckboxField
+            label="Bắt buộc với doanh nghiệp"
+            checked={forBusiness && required}
+            disabled={busy || !forBusiness}
+            onChange={(value) => {
+              setRequired(value);
+              if (value) setStatus('ACTIVE');
+            }}
+            description="Doanh nghiệp phải tải ít nhất một tệp thuộc loại này trước khi gửi hồ sơ."
+          />
+        </fieldset>
+        <fieldset className="flex flex-col gap-2 rounded-lg border border-border p-3">
+          <legend className="px-1 text-body font-medium text-fg">Hiệp hội</legend>
+          <CheckboxField
+            label="Hiện cho hiệp hội"
+            checked={forAssociation}
+            disabled={busy}
+            onChange={(value) => {
+              setForAssociation(value);
+              if (!value) setRequiredForAssociation(false);
+            }}
+            description="Dùng trong hồ sơ pháp lý, xác minh lại và yêu cầu thay đổi hồ sơ của hiệp hội."
+          />
+          <CheckboxField
+            label="Bắt buộc với hiệp hội"
+            checked={forAssociation && requiredForAssociation}
+            disabled={busy || !forAssociation}
+            onChange={(value) => {
+              setRequiredForAssociation(value);
+              if (value) setStatus('ACTIVE');
+            }}
+            description="Hiệp hội phải tải loại này trước khi gửi hồ sơ pháp lý; chưa được duyệt thì chưa chọn gói được."
+          />
+        </fieldset>
         <SelectField
           label="Sử dụng"
           value={status}
-          disabled={busy || required}
+          disabled={busy || anyRequired}
           options={[
             { value: 'ACTIVE', label: 'Đang sử dụng' },
             { value: 'INACTIVE', label: 'Ngừng sử dụng' },

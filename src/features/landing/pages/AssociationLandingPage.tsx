@@ -11,6 +11,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, Icon } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { PublicPackagePrice } from '../components/PublicPackagePrice';
+import { LegalVerifiedBadge } from '../components/LegalVerifiedBadge';
 import { PublicPackageBenefits, PublicPackageDialog } from '../components/PublicPackageDetails';
 import {
   portalApi,
@@ -82,7 +83,13 @@ function Section({
   );
 }
 
-function Notice({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'danger' }) {
+function Notice({
+  children,
+  tone = 'neutral',
+}: {
+  children: ReactNode;
+  tone?: 'neutral' | 'danger';
+}) {
   return (
     <div
       className={`rounded-2xl border p-6 text-body ${tone === 'danger' ? 'border-danger/30 bg-danger/5 text-fg' : 'border-border bg-surface text-fg-secondary'}`}
@@ -271,6 +278,9 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
               <h1 className="mt-5 font-serif text-[2.25rem] font-medium leading-[1.12] sm:text-[3.25rem] lg:text-[3.75rem]">
                 {name}
               </h1>
+              <div className="mt-4">
+                <LegalVerifiedBadge tenantId={site.tenantId} />
+              </div>
               {landing?.tagline ? (
                 <p className="mt-5 max-w-2xl text-body-lg text-white/80 sm:text-[1.125rem] sm:leading-8">
                   {landing.tagline}
@@ -515,7 +525,10 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                 desc: 'Khi hiệp hội chấp nhận, chọn gói hội viên và thanh toán. Tư cách hội viên được kích hoạt khi hệ thống xác nhận thanh toán thành công.',
               },
             ].map((item, index) => (
-              <li key={item.title} className="flex flex-col gap-3 rounded-3xl bg-surface p-6 shadow-card">
+              <li
+                key={item.title}
+                className="flex flex-col gap-3 rounded-3xl bg-surface p-6 shadow-card"
+              >
                 <span
                   aria-hidden="true"
                   className={`inline-flex h-11 w-11 items-center justify-center rounded-full font-serif text-lg text-white ${BRAND_SURFACE}`}
@@ -598,7 +611,9 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                 ))}
               </dl>
             ) : (
-              <p className="mt-4 text-body text-white/70">Hiệp hội chưa cập nhật thông tin liên hệ.</p>
+              <p className="mt-4 text-body text-white/70">
+                Hiệp hội chưa cập nhật thông tin liên hệ.
+              </p>
             )}
           </div>
         </div>

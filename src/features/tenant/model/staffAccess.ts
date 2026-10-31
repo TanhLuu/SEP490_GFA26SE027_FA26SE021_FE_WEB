@@ -1,6 +1,7 @@
 /** CUSTOM navigation for existing permission-aware sections; downstream authority is final. */
 const SECTIONS: readonly [string, readonly string[]][] = [
   ['/association/profile', ['TENANT_PROFILE_READ', 'TENANT_BRANDING_READ']],
+  ['/association/legal-documents', ['TENANT_PROFILE_READ']],
   ['/association/settings', ['TENANT_FEATURE_CONFIGURE']],
   ['/association/subscription', ['TENANT_SUBSCRIPTION_READ']],
   ['/association/usage', ['TENANT_QUOTA_READ', 'TENANT_USAGE_READ']],

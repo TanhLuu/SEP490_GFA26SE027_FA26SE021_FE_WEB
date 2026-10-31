@@ -2,6 +2,7 @@
 export const tenantPaths = {
   home: '/association',
   profile: '/association/profile',
+  legalDocuments: '/association/legal-documents',
   settings: '/association/settings',
   aiDocuments: '/association/settings?tab=documents',
   subscription: '/association/subscription',

@@ -25,6 +25,7 @@ import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { billingApi } from '../api/billingApi';
 import { platformApi } from '../api/platformApi';
 import { ActionFeedbackAlert } from '../components/ActionFeedbackAlert';
+import { AdminLegalPanel } from '../components/AdminLegalPanel';
 import { TenantChangeRequestsTab } from '../components/TenantChangeReview';
 import { TenantSitePanel } from '../components/TenantSitePanel';
 import { TenantStoragePanel } from '../components/TenantStoragePanel';
@@ -274,9 +275,13 @@ export function TenantDetailPage() {
   const action = useResourceAction(tenant.reload);
   const [pending, setPending] = useState<LifecycleAction | 'provision' | null>(null);
   const [supportQuery] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<'overview' | 'billing' | 'changes' | 'history'>(() => {
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'billing' | 'legal' | 'changes' | 'history'
+  >(() => {
     const requested = supportQuery.get('tab');
-    return requested === 'billing' || requested === 'changes' ? requested : 'overview';
+    return requested === 'billing' || requested === 'changes' || requested === 'legal'
+      ? requested
+      : 'overview';
   });
 
   const data = tenant.data;
@@ -552,6 +557,23 @@ export function TenantDetailPage() {
             <button
               type="button"
               role="tab"
+              id="sa-tenant-legal-tab"
+              aria-controls="sa-tenant-tab-panel"
+              tabIndex={activeTab === 'legal' ? 0 : -1}
+              aria-selected={activeTab === 'legal'}
+              onClick={() => setActiveTab('legal')}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+                activeTab === 'legal'
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
+                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
+              }`}
+            >
+              <Icon name="document" className="h-4 w-4" />
+              <span>Hồ sơ pháp lý</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
               id="sa-tenant-changes-tab"
               aria-controls="sa-tenant-tab-panel"
               tabIndex={activeTab === 'changes' ? 0 : -1}
@@ -661,6 +683,8 @@ export function TenantDetailPage() {
             <PlatformInvoicesPanel tenantId={tenantId} />
           </div>
         )}
+
+        {activeTab === 'legal' && <AdminLegalPanel tenantId={tenantId} onChanged={tenant.reload} />}
 
         {activeTab === 'changes' && (
           <TenantChangeRequestsTab tenantId={tenantId} onApplied={tenant.reload} />

@@ -9,6 +9,7 @@ export const platformPaths = {
   quotas: '/admin/platform/quotas',
   tenants: '/admin/tenants',
   tenant: (tenantId: string) => `/admin/tenants/${enc(tenantId)}`,
+  legalVerifications: '/admin/association-verifications',
   support: '/admin/support-requests',
   supportRequest: (id: string) => `/admin/support-requests/${enc(id)}`,
 } as const;

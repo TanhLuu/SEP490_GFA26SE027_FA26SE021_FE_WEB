@@ -6,9 +6,17 @@ export interface RegistrationDocumentType extends Row {
   name: string;
   description?: string | null;
   status: 'ACTIVE' | 'INACTIVE';
+  /** Required in the business registration. */
   isRequired: boolean;
+  /** Shown in business registration and verification. */
+  forBusiness: boolean;
+  /** Shown in the association legal dossier and change requests. */
+  forAssociation: boolean;
+  requiredForAssociation: boolean;
   version: number;
 }
+
+export type DocumentAudience = 'BUSINESS' | 'ASSOCIATION';
 export const documentTypeErrors: Record<string, string> = {
   DOCUMENT_TYPE_ALREADY_UPLOADED: 'Loại giấy tờ này đã có 1 file. Xóa file cũ trước khi tải lại.',
   DOCUMENT_TYPE_IN_USE:
@@ -20,6 +28,10 @@ export const documentTypeErrors: Record<string, string> = {
   DOCUMENT_TYPE_NOT_ACTIVE: 'Loại giấy tờ đã ngừng sử dụng. Tải lại danh mục và chọn loại khác.',
   DOCUMENT_TYPE_NOT_FOUND: 'Loại giấy tờ không còn tồn tại. Tải lại danh sách.',
   CONCURRENCY_CONFLICT: 'Dữ liệu đã thay đổi. Tải lại danh sách trước khi sửa tiếp.',
+  DOCUMENT_TYPE_AUDIENCE_REQUIRED:
+    'Chọn hiện loại giấy tờ cho Doanh nghiệp, Hiệp hội hoặc cả hai (hoặc chuyển sang ngừng sử dụng).',
+  DOCUMENT_TYPE_REQUIRED_AUDIENCE_MISMATCH:
+    'Chỉ đặt bắt buộc cho đối tượng đang được hiện loại giấy tờ này.',
 };
 
 export interface RegistrationDocumentChecklist {

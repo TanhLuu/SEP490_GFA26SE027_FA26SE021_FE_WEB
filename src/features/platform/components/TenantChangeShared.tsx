@@ -68,6 +68,7 @@ export function TenantAttachmentList({
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{file.fileName}</p>
             <p className="text-caption text-fg-secondary">
+              {file.documentTypeName ? `${file.documentTypeName} · ` : ''}
               {size(file.size)} · {formatDateTime(file.createdAt)}
               {file.submitted ? ' · Đã gửi cho nền tảng' : ''}
             </p>

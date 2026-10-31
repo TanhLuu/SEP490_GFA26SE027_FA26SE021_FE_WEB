@@ -61,6 +61,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     section: 'Thiết lập',
     items: [
       { to: tenantPaths.profile, label: 'Hồ sơ & trang giới thiệu' },
+      { to: tenantPaths.legalDocuments, label: 'Hồ sơ pháp lý' },
       { to: tenantPaths.settings, label: 'Cấu hình' },
       {
         to: '/association/access/staff',
@@ -99,8 +100,10 @@ export function AssociationLayout() {
   const availability = useAssociationAvailability(tenantId);
   const location = useLocation();
   const suspended = availability.data?.status === 'SUSPENDED';
+  // A suspended association can still ask for help and send the documents that would restore it.
   const supportOrAccount =
     location.pathname.startsWith('/association/support') ||
+    location.pathname.startsWith('/association/legal-documents') ||
     location.pathname === '/account' ||
     location.pathname.startsWith('/account/');
   const navigation =

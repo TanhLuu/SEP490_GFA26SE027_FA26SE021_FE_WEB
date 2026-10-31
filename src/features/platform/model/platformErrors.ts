@@ -1,5 +1,6 @@
 import { getErrorMessage, normalizeError, type AppError } from '@/core/errors';
 import { paymentLifecycleError } from '@/features/payment/model/paymentConfigurationError';
+import { LEGAL_ERRORS } from './legalVerification';
 import { TENANT_CHANGE_ERRORS } from './tenantChangeRequests';
 
 /**
@@ -36,7 +37,9 @@ export function platformErrorMessage(error: unknown, context: PlatformErrorConte
     };
     return `${fields[appError.field ?? ''] ?? 'Thông tin hồ sơ'} chưa hợp lệ. Vui lòng kiểm tra lại.`;
   }
-  const changeMessage = appError.code ? TENANT_CHANGE_ERRORS[appError.code] : undefined;
+  const changeMessage = appError.code
+    ? (TENANT_CHANGE_ERRORS[appError.code] ?? LEGAL_ERRORS[appError.code])
+    : undefined;
   if (changeMessage) return changeMessage;
   const paymentMessage = paymentLifecycleError(appError);
   if (paymentMessage) return paymentMessage;

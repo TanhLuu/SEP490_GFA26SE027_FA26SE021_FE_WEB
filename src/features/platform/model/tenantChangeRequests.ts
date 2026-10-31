@@ -44,6 +44,17 @@ export interface TenantChangeAttachment {
   size: number;
   createdAt: string;
   submitted: boolean;
+  /** Association document type (Super Admin catalog) the file proves; null on older files. */
+  documentTypeCode?: string | null;
+  documentTypeName?: string | null;
+}
+
+/** A document type the Super Admin shows to associations. */
+export interface AssociationDocumentType {
+  code: string;
+  name: string;
+  description: string | null;
+  required: boolean;
 }
 
 export interface TenantChangeRequestView {
@@ -133,6 +144,9 @@ export const TENANT_CHANGE_ERRORS: Record<string, string> = {
   CONCURRENCY_CONFLICT: 'Yêu cầu vừa được cập nhật ở nơi khác. Dữ liệu đã được tải lại.',
   DECISION_REASON_REQUIRED: 'Nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.',
   DECISION_REASON_INVALID: 'Lý do tối đa 2.000 ký tự.',
+  DOCUMENT_TYPE_REQUIRED: 'Chọn loại giấy tờ cho tệp trước khi đính kèm.',
+  DOCUMENT_TYPE_NOT_ACTIVE:
+    'Loại giấy tờ này không còn dùng cho hiệp hội. Tải lại trang và chọn loại khác.',
 };
 
 function call<T>(
@@ -188,9 +202,18 @@ export const tenantChangeApi = {
       { version },
     );
   },
-  upload(tenantId: string, requestId: string, version: number, file: File) {
+  documentTypes(tenantId: string, signal?: AbortSignal) {
+    return call<AssociationDocumentType[]>(
+      `${tenantBase(tenantId)}/change-requests/document-types`,
+      'GET',
+      undefined,
+      signal,
+    );
+  },
+  upload(tenantId: string, requestId: string, version: number, file: File, documentType: string) {
     const form = new FormData();
     form.append('version', String(version));
+    form.append('documentType', documentType);
     form.append('file', file);
     return call<TenantChangeAttachment>(
       `${tenantBase(tenantId)}/change-requests/${id(requestId)}/attachments`,
