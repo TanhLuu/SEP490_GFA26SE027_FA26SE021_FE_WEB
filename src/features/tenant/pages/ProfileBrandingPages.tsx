@@ -26,6 +26,8 @@ import { TenantVerifiedInfoPanel } from '../components/TenantChangeRequestsPanel
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { WORKSPACE_ERRORS } from '../model/tenantScope';
 import { portalUrls } from '@/core/tenantSite';
+import { ConfirmDialog } from '@/shared/ui';
+import { BrandingImageField } from '../components/BrandingImageField';
 
 const optional = (value: string) => (value.trim() ? value.trim() : null);
 
@@ -142,15 +144,10 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
 
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 
-type BrandingValues = Record<
-  'logoObjectKey' | 'faviconObjectKey' | 'primaryColor' | 'secondaryColor',
-  string
->;
+type BrandingValues = Record<'primaryColor' | 'secondaryColor', string>;
 
 function toBranding(branding: TenantBranding): BrandingValues {
   return {
-    logoObjectKey: branding.logoObjectKey ?? '',
-    faviconObjectKey: branding.faviconObjectKey ?? '',
     primaryColor: branding.primaryColor ?? '',
     secondaryColor: branding.secondaryColor ?? '',
   };
@@ -204,12 +201,15 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
   const action = useResourceAction(branding.reload);
   const [values, setValues] = useState<BrandingValues | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof BrandingValues, string>>>({});
+  const [removing, setRemoving] = useState<'logo' | 'favicon' | null>(null);
+  const [imagePending, setImagePending] = useState<'logo' | 'favicon' | null>(null);
 
   if (branding.status === 'error' && !branding.data) {
     return <WorkspaceError error={branding.error} onRetry={branding.reload} />;
   }
   if (!branding.data) return <LoadingBlock />;
 
+  const savedBranding = branding.data;
   const current = values ?? toBranding(branding.data);
   const set = (field: keyof BrandingValues, value: string) =>
     setValues({ ...current, [field]: value });
@@ -232,8 +232,6 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
           tenantId,
           {
             expectedUpdatedAt,
-            logoObjectKey: optional(current.logoObjectKey),
-            faviconObjectKey: optional(current.faviconObjectKey),
             primaryColor: optional(current.primaryColor),
             secondaryColor: optional(current.secondaryColor),
           },
@@ -252,52 +250,112 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
     );
   }
 
+  async function changeImage(kind: 'logo' | 'favicon', file?: File) {
+    if (!canEdit || action.pending || !branding.data) return;
+    setImagePending(kind);
+    const expected = branding.data.updatedAt;
+    try {
+      await action.execute(
+        (signal) =>
+          file
+            ? kind === 'logo'
+              ? platformApi.uploadTenantLogo(tenantId, file, expected, signal)
+              : platformApi.uploadTenantFavicon(tenantId, file, expected, signal)
+            : kind === 'logo'
+              ? platformApi.deleteTenantLogo(tenantId, expected, signal)
+              : platformApi.deleteTenantFavicon(tenantId, expected, signal),
+        {
+          success: file ? 'Đã cập nhật ảnh hiệp hội.' : 'Đã xóa ảnh hiệp hội.',
+          errors: WORKSPACE_ERRORS,
+          reloadOnSuccess: false,
+          onSuccess: (value) => {
+            branding.setData(() => value);
+            refreshColors?.();
+            window.dispatchEvent(new Event('tenant-branding-changed'));
+            setRemoving(null);
+          },
+        },
+      );
+    } finally {
+      setImagePending(null);
+    }
+  }
+
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <ActionFeedbackAlert feedback={action.feedback} />
-      <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-5">
-        <div className="grid gap-4 md:grid-cols-2">
-          <ColorField
-            label="Màu chủ đạo"
-            name="primaryColor"
-            value={current.primaryColor}
-            error={errors.primaryColor}
-            onChange={(value) => set('primaryColor', value)}
-          />
-          <ColorField
-            label="Màu phụ"
-            name="secondaryColor"
-            value={current.secondaryColor}
-            error={errors.secondaryColor}
-            onChange={(value) => set('secondaryColor', value)}
-          />
-        </div>
-        <p className="text-caption text-fg-secondary">
-          Để trống để dùng màu BizConnect. Màu áp dụng cho không gian hiệp hội và trang doanh nghiệp
-          đang xem hiệp hội này. Hệ thống điều chỉnh sắc độ để chữ và nút dễ đọc; màu cảnh báo, lỗi
-          và thành công giữ nguyên.
-        </p>
-        <div style={tenantColorStyle(current)} className="rounded-md border border-border p-4">
-          <p className="mb-3 font-semibold text-primary">Xem trước màu sắc</p>
-          <div className="flex flex-wrap gap-3">
-            <Button type="button">Nút chính</Button>
-            <Button type="button" variant="secondary">
-              Nút phụ
-            </Button>
+    <>
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <ActionFeedbackAlert feedback={action.feedback} />
+        <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-5">
+          <div className="grid grid-cols-2 gap-4">
+            {(['logo', 'favicon'] as const).map((kind) => (
+              <BrandingImageField
+                key={kind}
+                favicon={kind === 'favicon'}
+                url={
+                  (kind === 'favicon' ? savedBranding.faviconUrl : savedBranding.logoUrl) ?? null
+                }
+                disabled={!canEdit || action.pending}
+                pending={imagePending === kind && action.pending}
+                onUpload={(file) => void changeImage(kind, file)}
+                onDelete={() => setRemoving(kind)}
+                onInvalid={(message) => action.setFeedback({ tone: 'danger', message })}
+              />
+            ))}
           </div>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-caption text-fg-muted">
-            Cập nhật lần cuối: {formatDateTime(branding.data.updatedAt)}
+          <div className="grid gap-4 md:grid-cols-2">
+            <ColorField
+              label="Màu chủ đạo"
+              name="primaryColor"
+              value={current.primaryColor}
+              error={errors.primaryColor}
+              onChange={(value) => set('primaryColor', value)}
+            />
+            <ColorField
+              label="Màu phụ"
+              name="secondaryColor"
+              value={current.secondaryColor}
+              error={errors.secondaryColor}
+              onChange={(value) => set('secondaryColor', value)}
+            />
+          </div>
+          <p className="text-caption text-fg-secondary">
+            Để trống để dùng màu BizConnect. Màu áp dụng cho không gian hiệp hội và trang doanh
+            nghiệp đang xem hiệp hội này. Hệ thống điều chỉnh sắc độ để chữ và nút dễ đọc; màu cảnh
+            báo, lỗi và thành công giữ nguyên.
           </p>
-          {canEdit ? (
-            <Button type="submit" loading={action.pending}>
-              Lưu nhận diện
-            </Button>
-          ) : null}
-        </div>
-      </fieldset>
-    </form>
+          <div style={tenantColorStyle(current)} className="rounded-md border border-border p-4">
+            <p className="mb-3 font-semibold text-primary">Xem trước màu sắc</p>
+            <div className="flex flex-wrap gap-3">
+              <Button type="button">Nút chính</Button>
+              <Button type="button" variant="secondary">
+                Nút phụ
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-caption text-fg-muted">
+              Cập nhật lần cuối: {formatDateTime(branding.data.updatedAt)}
+            </p>
+            {canEdit ? (
+              <Button type="submit" loading={action.pending}>
+                Lưu nhận diện
+              </Button>
+            ) : null}
+          </div>
+        </fieldset>
+      </form>
+      <ConfirmDialog
+        open={removing !== null}
+        title={removing === 'favicon' ? 'Xóa biểu tượng trang?' : 'Xóa logo hiệp hội?'}
+        description="Ảnh hiện tại sẽ được gỡ. Bạn có thể tải ảnh mới sau đó."
+        confirmLabel="Xóa ảnh"
+        busy={action.pending}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing) void changeImage(removing);
+        }}
+      />
+    </>
   );
 }
 

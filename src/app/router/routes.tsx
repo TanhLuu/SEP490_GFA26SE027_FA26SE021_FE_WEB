@@ -34,6 +34,7 @@ import {
   networkingAdminRoutes,
 } from '@/features/networking/routes';
 import { HomePage } from '@/features/landing';
+import { associationPublicNewsRoutes } from '@/features/landing/newsRoutes';
 import { membershipAssociationRoutes, membershipOwnerRoutes } from '@/features/membership/routes';
 import { paymentAssociationRoutes, paymentOwnerRoutes } from '@/features/payment/routes';
 import { platformAdminRoutes } from '@/features/platform/routes';
@@ -165,6 +166,7 @@ export const appRoutes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <HomePage /> },
+      ...associationPublicNewsRoutes,
       { path: APP_ENTRY_PATH, element: <AppEntry /> },
       {
         element: <PublicLayout />,

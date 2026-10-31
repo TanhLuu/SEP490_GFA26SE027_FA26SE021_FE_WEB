@@ -9,6 +9,7 @@ import { Alert, Button, PasswordField, TEXT_LINK_CLASS, TextField } from '@/shar
 import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
+import { BrandImage } from '@/shared/ui/BrandImage';
 import { getAuthErrorMessage, toAuthError } from '../model/authErrorMessages';
 import { browserDevice } from '../model/browserDevice';
 import { readAuthNavigationState, type LoginNotice } from '../model/navigationState';
@@ -102,6 +103,13 @@ export function LoginPage() {
         </>
       }
     >
+      {portal.status === 'resolved' && portal.site.logoUrl ? (
+        <BrandImage
+          src={portal.site.logoUrl}
+          alt={`Logo ${portal.site.displayName}`}
+          className="mb-5 h-16 max-w-48 object-contain"
+        />
+      ) : null}
       <form noValidate onSubmit={handleSubmit} className="auth-form flex flex-col gap-3">
         {portal.status === 'unknown' ? (
           <Alert tone="warning">
@@ -165,4 +173,3 @@ export function LoginPage() {
     </AuthCard>
   );
 }
-

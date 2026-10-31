@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { appConfig } from '@/app/config/env';
+import { gatewayUrl } from '@/core/api';
 import {
   fetchTenantSite,
   subdomainOf,
@@ -21,16 +22,41 @@ export function TenantSiteProvider({
   const [state, setState] = useState<TenantSiteState>(() =>
     subdomain ? { status: 'loading', subdomain } : { status: 'none' },
   );
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setVersion(Date.now());
+    window.addEventListener('tenant-branding-changed', refresh);
+    return () => window.removeEventListener('tenant-branding-changed', refresh);
+  }, []);
   useEffect(() => {
     if (!subdomain) return;
     const controller = new AbortController();
-    fetchTenantSite(subdomain, controller.signal).then(
-      (site) => setState({ status: 'resolved', site }),
+    fetchTenantSite(subdomain, controller.signal, version).then(
+      (site) => {
+        if (!controller.signal.aborted) setState({ status: 'resolved', site });
+      },
       () => {
         if (!controller.signal.aborted) setState({ status: 'unknown', subdomain });
       },
     );
     return () => controller.abort();
-  }, [subdomain]);
+  }, [subdomain, version]);
+  const faviconUrl =
+    state.status === 'resolved' && state.site.subdomain === subdomain
+      ? state.site.faviconUrl
+      : null;
+  useEffect(() => {
+    if (!faviconUrl) return;
+    const previous = [...document.head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')];
+    previous.forEach((link) => link.remove());
+    const icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.href = gatewayUrl(faviconUrl);
+    document.head.append(icon);
+    return () => {
+      icon.remove();
+      previous.forEach((link) => document.head.append(link));
+    };
+  }, [faviconUrl]);
   return <TenantSiteContext.Provider value={state}>{children}</TenantSiteContext.Provider>;
 }

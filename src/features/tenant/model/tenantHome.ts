@@ -12,3 +12,8 @@ export const TenantNameContext = createContext<string | null>(null);
 export function useTenantDisplayName() {
   return useContext(TenantNameContext);
 }
+
+export const TenantLogoContext = createContext<string | null>(null);
+export function useTenantLogoUrl() {
+  return useContext(TenantLogoContext);
+}

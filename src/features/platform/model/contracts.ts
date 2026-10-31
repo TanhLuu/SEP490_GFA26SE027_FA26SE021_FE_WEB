@@ -221,6 +221,8 @@ export interface TenantBranding {
   primaryColor: string | null;
   secondaryColor: string | null;
   updatedAt: string;
+  logoUrl: string | null;
+  faviconUrl: string | null;
 }
 
 export interface TenantStatusHistory {

@@ -24,6 +24,15 @@ const DEFAULT_CONFLICT =
 
 export function platformErrorMessage(error: unknown, context: PlatformErrorContext = {}): string {
   const appError: AppError = normalizeError(error);
+  if (appError.code === 'BRANDING_IMAGE_SIZE_INVALID')
+    return 'Ảnh vượt dung lượng cho phép hoặc không có nội dung. Logo tối đa 2 MB, favicon tối đa 512 KB.';
+  if (appError.code === 'BRANDING_IMAGE_TYPE_INVALID')
+    return 'Ảnh không hợp lệ. Logo nhận PNG/JPEG/WebP; favicon nhận PNG/ICO. Không hỗ trợ SVG.';
+  if (appError.code === 'BRANDING_VERSION_CONFLICT') return context.conflict ?? DEFAULT_CONFLICT;
+  if (appError.code === 'BRANDING_VERSION_REQUIRED')
+    return 'Vui lòng tải lại nhận diện hiệp hội trước khi lưu ảnh.';
+  if (appError.code === 'BRANDING_TENANT_NOT_ACTIVE')
+    return 'Hiệp hội đang bị đình chỉ hoặc không còn hoạt động.';
   if (appError.code === 'SUBSCRIPTION_RENEWAL_UNAVAILABLE') {
     return 'Gói hiện tại đã ngừng bán hoặc chưa có cấu hình được phép gia hạn. Vui lòng chọn Đổi gói.';
   }

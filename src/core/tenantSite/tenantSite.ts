@@ -10,6 +10,8 @@ export interface TenantSite {
   shortName: string | null;
   primaryColor: string | null;
   secondaryColor: string | null;
+  logoUrl?: string | null;
+  faviconUrl?: string | null;
   description?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
@@ -76,10 +78,14 @@ export function tenantHomeHref(
   return new URL(href).origin === location.origin ? '/' : href;
 }
 
-export function fetchTenantSite(subdomain: string, signal?: AbortSignal): Promise<TenantSite> {
+export function fetchTenantSite(
+  subdomain: string,
+  signal?: AbortSignal,
+  revision?: number,
+): Promise<TenantSite> {
   return apiRequest<TenantSite>(
     platformTenantPath(`/api/public/tenant-sites/${encodeURIComponent(subdomain)}`),
-    { signal },
+    { signal, query: revision ? { brandingRevision: revision } : undefined },
   );
 }
 

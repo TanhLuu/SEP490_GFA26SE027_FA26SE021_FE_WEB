@@ -1,9 +1,10 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { PublicArticleDialog } from '@/features/community/components/PublicArticleDialog';
-import { ArticleImage } from '@/features/community/components/ArticleContent';
+import { PublicNewsCard } from '../components/PublicNewsCard';
+import { publicNewsPaths } from '../model/publicNews';
 import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
 import type { TenantSite } from '@/core/tenantSite';
+import { BrandImage } from '@/shared/ui/BrandImage';
 import { authPaths } from '@/features/auth';
 import { tenantColorStyle } from '@/features/tenant/model/tenantColors';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
@@ -20,7 +21,7 @@ import {
 } from '../api/portalApi';
 
 /** Display bounds only; the association chooses the content. */
-const LIMITS = { featured: 12, events: 6, articles: 6 } as const;
+const LIMITS = { featured: 12, events: 6, articles: 3 } as const;
 const JOIN_PATH = '/business/membership-applications/new';
 
 /** Deep surface in the association's own color (tenantColorStyle keeps it readable with white). */
@@ -105,7 +106,6 @@ function Notice({
  */
 export function AssociationLandingPage({ site }: { site: TenantSite }) {
   const { status, accessContext } = useAuth();
-  const [articleId, setArticleId] = useState<string | null>(null);
   const [packageSelection, setPackageSelection] = useState<{
     tenantId: string;
     packageId: string;
@@ -135,7 +135,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
             site.tenantId,
             {
               events: landing?.showEvents ? LIMITS.events : 0,
-              articles: landing?.showNews ? LIMITS.articles : 0,
+              articles: landing?.showNews ? LIMITS.articles + 1 : 0,
             },
             signal,
           )
@@ -199,26 +199,25 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
         />
       ) : null}
 
-      {articleId ? (
-        <PublicArticleDialog
-          tenantId={site.tenantId}
-          articleId={articleId}
-          onClose={() => setArticleId(null)}
-        />
-      ) : null}
-
       <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <a
             href="#main-content"
             className={`flex min-w-0 flex-[1_1_0%] items-center gap-3 rounded-xl xl:flex-none ${FOCUS}`}
           >
-            <span
-              aria-hidden="true"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary font-serif text-base text-fg-on-action"
-            >
-              {monogram}
-            </span>
+            <BrandImage
+              src={site.logoUrl}
+              alt={`Logo ${site.displayName}`}
+              className="h-11 w-11 shrink-0 object-contain"
+              fallback={
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary font-serif text-base text-fg-on-action"
+                >
+                  {monogram}
+                </span>
+              }
+            />
             <span className="min-w-0">
               <span className="block truncate text-body font-bold text-fg">{site.displayName}</span>
               {site.shortName ? (
@@ -447,56 +446,24 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
               <Notice>Chưa có bài viết công khai.</Notice>
             ) : (
               <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {community.data?.articles.map((a) => (
-                  <li
-                    key={a.articleId}
-                    className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-[#f8fafd] transition-all duration-200 hover:-translate-y-1 hover:bg-surface hover:shadow-[0_18px_40px_rgb(14_35_71/0.1)]"
-                  >
-                    {a.coverObjectKey ? (
-                      <ArticleImage
-                        key={a.coverObjectKey}
-                        path={`/community-event/api/public/tenants/${encodeURIComponent(site.tenantId)}/articles/${encodeURIComponent(a.articleId)}/files/${encodeURIComponent(a.coverObjectKey)}`}
-                        alt={`Ảnh bìa: ${a.title}`}
-                        authenticated={false}
-                        className="aspect-video w-full object-cover"
-                      />
-                    ) : (
-                      <div
-                        aria-hidden="true"
-                        className="flex aspect-video w-full items-center justify-center bg-primary-subtle text-primary/50"
-                      >
-                        <Icon name="document" className="h-9 w-9" />
-                      </div>
-                    )}
-                    <div className="flex flex-1 flex-col gap-2 p-5">
-                      <p className="text-caption text-fg-muted">{formatDateTime(a.publishedAt)}</p>
-                      <h3 className="font-serif text-[1.3rem] leading-snug text-fg">
-                        <button
-                          type="button"
-                          className={`rounded text-left transition-colors hover:text-primary ${FOCUS}`}
-                          onClick={() => setArticleId(a.articleId)}
-                        >
-                          {a.title}
-                        </button>
-                      </h3>
-                      {a.summary ? (
-                        <p className="line-clamp-3 text-body text-fg-secondary">{a.summary}</p>
-                      ) : null}
-                      <div className="mt-auto pt-3">
-                        <Button
-                          variant="outline"
-                          aria-label={`Đọc bài viết: ${a.title}`}
-                          onClick={() => setArticleId(a.articleId)}
-                        >
-                          Đọc bài viết
-                          <Icon name="arrowRight" className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
+                {community.data?.articles.slice(0, LIMITS.articles).map((a) => (
+                  <li key={a.articleId}>
+                    <PublicNewsCard article={a} tenantId={site.tenantId} />
                   </li>
                 ))}
               </ul>
             )}
+            {community.status === 'success' &&
+            (community.data?.articles.length ?? 0) > LIMITS.articles ? (
+              <div className="mt-8 flex justify-center">
+                <Link
+                  to={publicNewsPaths.list}
+                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-6 py-3 text-body font-semibold text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  Xem danh sách tin tức <Icon name="arrowRight" className="h-4 w-4" />
+                </Link>
+              </div>
+            ) : null}
           </Section>
         ) : null}
 

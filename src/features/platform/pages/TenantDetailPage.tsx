@@ -1,4 +1,5 @@
 import { SupportSubscriptionDetail } from '../components/SupportSubscriptionDetail';
+import { BrandImage } from '@/shared/ui/BrandImage';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { InvoicePaymentAttempts } from '@/features/payment/components/InvoicePaymentAttempts';
@@ -373,6 +374,14 @@ export function TenantDetailPage() {
       }
       header={
         <>
+          {data.branding?.logoUrl ? (
+            <BrandImage
+              src={data.branding.logoUrl}
+              authenticated
+              alt={`Logo ${data.legalName}`}
+              className="mb-3 h-14 max-w-40 object-contain"
+            />
+          ) : null}
           <PageHeader
             title={data.legalName}
             meta={

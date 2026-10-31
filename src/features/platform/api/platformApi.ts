@@ -35,6 +35,38 @@ function call<T>(path: `/api/${string}`, options: Omit<ApiRequestOptions, 'authe
 
 const id = encodeURIComponent;
 
+function uploadBrandingImage(
+  tenantId: string,
+  kind: 'logo' | 'favicon',
+  file: File,
+  expectedUpdatedAt: string,
+  signal?: AbortSignal,
+) {
+  const body = new FormData();
+  body.append('file', file);
+  body.append('expectedUpdatedAt', expectedUpdatedAt);
+  return call<TenantBranding>(`/api/tenants/${id(tenantId)}/branding/${kind}`, {
+    method: 'POST',
+    body,
+    signal,
+    replayOnUnauthorized: false,
+  });
+}
+
+function deleteBrandingImage(
+  tenantId: string,
+  kind: 'logo' | 'favicon',
+  expectedUpdatedAt: string,
+  signal?: AbortSignal,
+) {
+  return call<TenantBranding>(`/api/tenants/${id(tenantId)}/branding/${kind}`, {
+    method: 'DELETE',
+    body: { expectedUpdatedAt },
+    signal,
+    replayOnUnauthorized: false,
+  });
+}
+
 function submitSupportRequest(
   path: `/api/${string}`,
   input: CreateSupportInput,
@@ -263,9 +295,26 @@ export const platformApi = {
   tenantBranding(tenantId: string, signal?: AbortSignal) {
     return call<TenantBranding>(`/api/tenants/${id(tenantId)}/branding`, { signal });
   },
+  uploadTenantLogo(tenantId: string, file: File, expectedUpdatedAt: string, signal?: AbortSignal) {
+    return uploadBrandingImage(tenantId, 'logo', file, expectedUpdatedAt, signal);
+  },
+  uploadTenantFavicon(
+    tenantId: string,
+    file: File,
+    expectedUpdatedAt: string,
+    signal?: AbortSignal,
+  ) {
+    return uploadBrandingImage(tenantId, 'favicon', file, expectedUpdatedAt, signal);
+  },
+  deleteTenantLogo(tenantId: string, expectedUpdatedAt: string, signal?: AbortSignal) {
+    return deleteBrandingImage(tenantId, 'logo', expectedUpdatedAt, signal);
+  },
+  deleteTenantFavicon(tenantId: string, expectedUpdatedAt: string, signal?: AbortSignal) {
+    return deleteBrandingImage(tenantId, 'favicon', expectedUpdatedAt, signal);
+  },
   updateTenantBranding(
     tenantId: string,
-    body: Omit<TenantBranding, 'updatedAt'> & { expectedUpdatedAt: string },
+    body: Pick<TenantBranding, 'primaryColor' | 'secondaryColor'> & { expectedUpdatedAt: string },
     signal?: AbortSignal,
   ) {
     return call<TenantBranding>(`/api/tenants/${id(tenantId)}/branding`, {
@@ -460,6 +509,7 @@ export const platformApi = {
       secondaryColor: string | null;
       displayName?: string | null;
       subdomain?: string | null;
+      logoUrl?: string | null;
     }>(`/api/associations/${id(tenantId)}/colors`, { signal });
   },
 };

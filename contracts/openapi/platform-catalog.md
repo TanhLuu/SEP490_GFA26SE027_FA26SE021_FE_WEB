@@ -136,4 +136,5 @@ Web scopes color variables to the Association shell or the Business page display
 specific association. Colors are not global document settings. Invalid/missing/error
 responses use the BizConnect defaults. Status colors remain unchanged; contrast-safe
 action variants are derived from the saved color. Successful branding saves refresh the
-scoped theme. Logo references are preserved but are no longer editable in the color form.
+scoped theme. Color saves preserve logo/favicon references. Images are managed by separate upload/delete
+actions documented in `association-branding-images.md`.

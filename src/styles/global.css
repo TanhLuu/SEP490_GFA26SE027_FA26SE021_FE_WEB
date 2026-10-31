@@ -194,28 +194,30 @@
 /*
  * BizConnect Semantic Tokens & Mockup-Matchmaker-Magic Theme
  */
+/* Light is the default: the theme toggle that used to add `.light` to <html> was removed. */
 :root {
+  color-scheme: light;
   --radius: 1rem;
-  --background: #080b14;
-  --foreground: #f8fafc;
-  --surface: #0d1322;
-  --card: #0d1322;
-  --card-foreground: #f8fafc;
-  --primary: #38bdf8;
-  --primary-foreground: #080b14;
-  --electric: #38bdf8;
-  --violet: #818cf8;
-  --secondary: #162032;
-  --secondary-foreground: #f8fafc;
-  --muted: #162032;
-  --muted-foreground: #94a3b8;
-  --border: rgba(255, 255, 255, 0.08);
-  --glass: rgba(13, 19, 34, 0.65);
-  --glass-border: rgba(255, 255, 255, 0.09);
-  --grid-line: rgba(255, 255, 255, 0.04);
+  --background: #f5f8ff;
+  --foreground: #0f1d30;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #0f1d30;
+  --primary: #1a56db;
+  --primary-foreground: #ffffff;
+  --electric: #0284c7;
+  --violet: #6366f1;
+  --secondary: #f1f4f8;
+  --secondary-foreground: #0f1d30;
+  --muted: #f1f4f8;
+  --muted-foreground: #647890;
+  --border: #e2e7ed;
+  --glass: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(15, 29, 48, 0.1);
+  --grid-line: rgba(15, 29, 48, 0.06);
   --shadow-depth:
-    0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 2px 4px rgba(0, 0, 0, 0.3),
-    0 16px 32px -8px rgba(0, 0, 0, 0.5), 0 40px 100px -20px rgba(56, 189, 248, 0.25);
+    0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 2px 4px rgba(15, 29, 48, 0.04),
+    0 16px 32px -8px rgba(15, 29, 48, 0.08), 0 40px 100px -20px rgba(56, 189, 248, 0.12);
 }
 
 .dark {

@@ -1,5 +1,6 @@
 import { apiRequest } from '@/core/api';
 import type { PackagePromotionOffer } from '@/features/membership/model/promotionContracts';
+import type { ArticleResponse, CommunityPage } from '@/features/community/model/contracts';
 
 /** A benefit a package includes; `limit` null = unlimited. Names and units are catalog data. */
 export interface PublicPackageLimit {
@@ -63,6 +64,19 @@ const e = encodeURIComponent;
 
 /** Anonymous portal reads; the services return only public offers and PUBLIC published content. */
 export const portalApi = {
+  articles: (tenantId: string, page: number, pageSize: number, signal?: AbortSignal) =>
+    apiRequest<CommunityPage<PublicArticle>>(
+      `/community-event/api/public/tenants/${e(tenantId)}/articles`,
+      {
+        query: { page, pageSize },
+        signal,
+      },
+    ),
+  article: (tenantId: string, articleId: string, signal?: AbortSignal) =>
+    apiRequest<ArticleResponse>(
+      `/community-event/api/public/tenants/${e(tenantId)}/articles/${e(articleId)}`,
+      { signal },
+    ),
   membership: (tenantId: string, featuredLimit: number, signal?: AbortSignal) =>
     apiRequest<PublicMembershipLanding>(
       `/company-membership/api/public/tenants/${e(tenantId)}/landing`,

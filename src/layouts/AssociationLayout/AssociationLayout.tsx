@@ -15,6 +15,9 @@ import { TenantColorScope } from '@/features/tenant/components/TenantColorScope'
 import { AssociationWorkspace } from '@/features/tenant/components/AssociationWorkspace';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 import type { ReactNode } from 'react';
+import { BrandMark } from '@/shared/ui/BrandMark';
+import { BrandImage } from '@/shared/ui/BrandImage';
+import { useTenantLogoUrl } from '@/features/tenant/model/tenantHome';
 
 /** ASSOCIATION_ADMIN area navigation (presentation only; services authorize every request). */
 const NAVIGATION: readonly AreaNavGroup[] = [
@@ -166,6 +169,7 @@ function AssociationShell({
   suspended: boolean;
 }) {
   const name = useTenantDisplayName();
+  const logoUrl = useTenantLogoUrl();
   const homeHref = useTenantHomeHref();
   const monogram = (name ?? 'Hiệp hội')
     .split(/\s+/)
@@ -177,6 +181,24 @@ function AssociationShell({
     <ApplicationShell
       areaLabel="Hiệp hội"
       tone="brand"
+      brandMark={
+        <BrandImage
+          src={logoUrl}
+          authenticated
+          alt={name ?? 'Logo hiệp hội'}
+          className="h-10 max-w-44 object-contain"
+          fallback={<BrandMark tone="inverse" />}
+        />
+      }
+      compactBrandMark={
+        <BrandImage
+          src={logoUrl}
+          authenticated
+          alt={name ?? 'Logo hiệp hội'}
+          className="h-9 w-9 object-contain"
+          fallback={<BrandMark compact />}
+        />
+      }
       navigation={navigation}
       notice={notice}
       publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
