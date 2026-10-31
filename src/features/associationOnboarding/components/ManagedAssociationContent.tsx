@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, Button, LoadingBlock, PageHeader, Panel, StatusBadge } from '@/shared/ui';
 import { platformApi, platformErrorMessage } from '@/features/platform';
+import { LegalDossierPanel } from '@/features/platform/components/LegalDossierPanel';
+import { legalApi, type LegalScope } from '@/features/platform/model/legalVerification';
 import { onboardingPaths } from '../onboardingPaths';
 import { associationProgress } from '../model/associationProgress';
 import { ActivationCheck } from './ActivationCheck';
@@ -17,11 +19,23 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
   );
   const registration = useAsyncResource(loader);
   const association = registration.data;
+  const scope: LegalScope = { kind: 'onboarding', registrationId };
+  const legalLoader = useCallback(
+    (signal: AbortSignal) => legalApi.get({ kind: 'onboarding', registrationId }, signal),
+    [registrationId],
+  );
+  const legal = useAsyncResource(legalLoader);
+  const established =
+    association?.status === 'ESTABLISHED' && Boolean(association.approvedTenantId);
+  const reloadAll = () => {
+    registration.reload();
+    legal.reload();
+  };
   return (
     <div className="space-y-5">
       <PageHeader
         title={association?.legalName ?? 'Hiệp hội được cấp'}
-        description="Hiệp hội do Super Admin tạo. Chọn gói và thanh toán để được hoạt động với các quyền lợi của gói."
+        description="Hiệp hội do Super Admin tạo. Nộp hồ sơ pháp lý để nền tảng duyệt, sau đó chọn gói và thanh toán để hiệp hội hoạt động."
       />
       {association ? (
         <Panel
@@ -93,10 +107,27 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
             Hóa đơn và thanh toán kỳ đầu
           </Link>
         </Panel>
+      ) : legal.status === 'error' && !legal.data ? (
+        <Alert tone="danger">{platformErrorMessage(legal.error)}</Alert>
+      ) : !legal.data ? (
+        <LoadingBlock label="Đang tải hồ sơ pháp lý…" />
+      ) : !legal.data.canPurchase ? (
+        // No refunds: the plan is chosen only after the platform approves the legal dossier.
+        <LegalDossierPanel scope={scope} view={legal.data} reload={reloadAll} canWrite />
       ) : (
         <InitialPlanSelection registrationId={registrationId} />
       )}
-      <Button variant="outline" onClick={() => void registration.reload()}>
+      {established && legal.data?.canPurchase ? (
+        <details className="rounded-lg border border-border bg-surface p-4">
+          <summary className="cursor-pointer font-semibold">
+            Hồ sơ pháp lý và giấy tờ đã nộp
+          </summary>
+          <div className="mt-4">
+            <LegalDossierPanel scope={scope} view={legal.data} reload={reloadAll} canWrite />
+          </div>
+        </details>
+      ) : null}
+      <Button variant="outline" onClick={reloadAll}>
         Tải lại
       </Button>
     </div>

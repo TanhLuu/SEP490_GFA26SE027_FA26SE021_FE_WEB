@@ -108,6 +108,9 @@ export function uploadTypes(view: Row): RegistrationDocumentType[] {
     name: text(item, 'name'),
     status: 'ACTIVE',
     isRequired: false,
+    forBusiness: true,
+    forAssociation: false,
+    requiredForAssociation: false,
     version: 0,
   }));
 }

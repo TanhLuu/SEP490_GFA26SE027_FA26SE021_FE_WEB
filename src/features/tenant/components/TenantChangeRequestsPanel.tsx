@@ -10,6 +10,7 @@ import {
   tenantChangeApi,
   tenantChangeStatus,
   tenantVerifiedFields,
+  type AssociationDocumentType,
   type TenantChangeInput,
   type TenantChangeRequestView,
   type TenantVerifiedField,
@@ -24,6 +25,7 @@ import {
   FormDialog,
   Icon,
   LoadingBlock,
+  SelectField,
   StatusBadge,
   TextAreaField,
   TextField,
@@ -37,6 +39,17 @@ type DraftValues = Record<FieldKey | 'reason', string>;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ACCEPTED = ['application/pdf', 'image/png', 'image/jpeg'];
 const MAX_BYTES = 5 * 1024 * 1024;
+
+/** A chosen evidence file and the association document type it proves. */
+export interface TypedFile {
+  file: File;
+  documentType: string;
+}
+
+const typeOptions = (types: readonly AssociationDocumentType[]) => [
+  { value: '', label: 'Chọn loại giấy tờ' },
+  ...types.map((type) => ({ value: type.code, label: type.name })),
+];
 
 function validateDraft(values: DraftValues, current: Record<FieldKey, string | null>) {
   const errors: Partial<Record<FieldKey | 'reason' | 'form', string>> = {};
@@ -74,15 +87,18 @@ function ChangeRequestDialog({
   current,
   editing,
   busy,
+  types,
   onClose,
   onSave,
 }: {
   current: Record<FieldKey, string | null>;
   editing: TenantChangeRequestView | null;
   busy: boolean;
+  /** Document types the Super Admin shows to associations. */
+  types: readonly AssociationDocumentType[];
   onClose: () => void;
   /** Creating takes files right away and can send the request in the same step. */
-  onSave: (input: TenantChangeInput, files: File[], send: boolean) => Promise<boolean>;
+  onSave: (input: TenantChangeInput, files: TypedFile[], send: boolean) => Promise<boolean>;
 }) {
   const [values, setValues] = useState<DraftValues>(() => {
     const initial = { reason: editing?.request.reason ?? '' } as DraftValues;
@@ -91,7 +107,7 @@ function ChangeRequestDialog({
     return initial;
   });
   const [errors, setErrors] = useState<ReturnType<typeof validateDraft>>({});
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<TypedFile[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const creating = editing === null;
   const legalChange =
@@ -102,6 +118,8 @@ function ChangeRequestDialog({
     if (creating && send && legalChange && files.length === 0)
       next.form =
         'Đổi tên pháp lý cần đính kèm quyết định hoặc giấy tờ chứng minh trước khi gửi duyệt.';
+    if (files.some((item) => !item.documentType))
+      next.form = 'Chọn loại giấy tờ cho từng tệp đính kèm.';
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
     if (await onSave(toInput(values), files, send)) onClose();
@@ -114,7 +132,7 @@ function ChangeRequestDialog({
     setFileError(
       valid.length < chosen.length ? 'Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.' : null,
     );
-    setFiles((list) => [...list, ...valid].slice(0, 5));
+    setFiles((list) => [...list, ...valid.map((file) => ({ file, documentType: '' }))].slice(0, 5));
   }
 
   return (
@@ -189,9 +207,24 @@ function ChangeRequestDialog({
               </p>
               {files.length > 0 ? (
                 <ul className="divide-y divide-border rounded-md border border-border">
-                  {files.map((file, index) => (
-                    <li key={`${file.name}-${index}`} className="flex items-center gap-3 px-3 py-2">
-                      <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                  {files.map((item, index) => (
+                    <li
+                      key={`${item.file.name}-${index}`}
+                      className="flex flex-wrap items-end gap-3 px-3 py-2"
+                    >
+                      <span className="min-w-0 flex-1 truncate">{item.file.name}</span>
+                      <SelectField
+                        label="Loại giấy tờ"
+                        value={item.documentType}
+                        options={typeOptions(types)}
+                        onChange={(event) =>
+                          setFiles((list) =>
+                            list.map((entry, i) =>
+                              i === index ? { ...entry, documentType: event.target.value } : entry,
+                            ),
+                          )
+                        }
+                      />
                       <Button
                         variant="ghost"
                         onClick={() => setFiles((list) => list.filter((_, i) => i !== index))}
@@ -246,31 +279,39 @@ function OpenRequestCard({
   busy,
   onEdit,
   run,
+  types,
 }: {
   tenantId: string;
   view: TenantChangeRequestView;
   canEdit: boolean;
   busy: boolean;
   onEdit: () => void;
+  types: readonly AssociationDocumentType[];
   run: (task: () => Promise<unknown>, success: string) => Promise<boolean>;
 }) {
   const { request } = view;
   const fileInput = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [documentType, setDocumentType] = useState('');
   const drafting = request.status === 'AWAITING_TENANT';
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    if (!documentType) {
+      setFileError('Chọn loại giấy tờ trước khi đính kèm tệp.');
+      return;
+    }
     if (!ACCEPTED.includes(file.type) || file.size > MAX_BYTES) {
       setFileError('Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.');
       return;
     }
     setFileError(null);
     await run(
-      () => tenantChangeApi.upload(tenantId, request.requestId, request.version, file),
+      () =>
+        tenantChangeApi.upload(tenantId, request.requestId, request.version, file, documentType),
       'Đã đính kèm tệp.',
     );
   }
@@ -333,7 +374,13 @@ function OpenRequestCard({
         {fileError ? <Alert tone="danger">{fileError}</Alert> : null}
       </div>
       {canEdit && drafting ? (
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap items-end justify-end gap-2">
+          <SelectField
+            label="Loại giấy tờ của tệp"
+            value={documentType}
+            options={typeOptions(types)}
+            onChange={(event) => setDocumentType(event.target.value)}
+          />
           <input
             ref={fileInput}
             type="file"
@@ -347,7 +394,7 @@ function OpenRequestCard({
           </Button>
           <Button
             variant="outline"
-            disabled={busy || view.attachments.length >= 5}
+            disabled={busy || view.attachments.length >= 5 || !documentType}
             onClick={() => fileInput.current?.click()}
           >
             Đính kèm tệp
@@ -437,6 +484,12 @@ export function TenantVerifiedInfoPanel({
     [tenantId],
   );
   const requests = useAsyncResource(loader);
+  const typesLoader = useCallback(
+    (signal: AbortSignal) => tenantChangeApi.documentTypes(tenantId, signal),
+    [tenantId],
+  );
+  const documentTypes = useAsyncResource(typesLoader);
+  const types = documentTypes.data ?? [];
   const reload = requests.reload;
   const action = useResourceAction(reload);
   const [dialog, setDialog] = useState<'create' | 'edit' | null>(null);
@@ -467,7 +520,7 @@ export function TenantVerifiedInfoPanel({
   const run = async (task: () => Promise<unknown>, success: string) =>
     (await action.execute(() => task(), { success })) !== undefined;
 
-  async function save(input: TenantChangeInput, files: File[], send: boolean) {
+  async function save(input: TenantChangeInput, files: TypedFile[], send: boolean) {
     if (dialog === 'edit' && open) {
       const saved = await action.execute(
         () =>
@@ -486,8 +539,8 @@ export function TenantVerifiedInfoPanel({
         const created = await tenantChangeApi.create(tenantId, input);
         requestId = created.request.requestId;
         let version = created.request.version;
-        for (const file of files) {
-          await tenantChangeApi.upload(tenantId, requestId, version, file);
+        for (const item of files) {
+          await tenantChangeApi.upload(tenantId, requestId, version, item.file, item.documentType);
           version = (await tenantChangeApi.get(tenantId, requestId)).request.version;
         }
         return send ? tenantChangeApi.transition(tenantId, requestId, 'submit', version) : created;
@@ -527,6 +580,7 @@ export function TenantVerifiedInfoPanel({
           busy={action.pending}
           onEdit={() => setDialog('edit')}
           run={run}
+          types={types}
         />
       ) : canEdit ? (
         <div className="flex justify-end">
@@ -571,6 +625,7 @@ export function TenantVerifiedInfoPanel({
           current={current}
           editing={dialog === 'edit' ? open : null}
           busy={action.pending}
+          types={types}
           onClose={() => setDialog(null)}
           onSave={save}
         />

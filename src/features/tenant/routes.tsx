@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import { SubscriptionDetailPage } from '@/features/subscription/pages/SubscriptionDetailPage';
 import { TenantProfilePage } from './pages/ProfileBrandingPages';
 import { TenantSettingsPage } from './pages/SettingsPage';
+import { LegalDocumentsPage } from './pages/LegalDocumentsPage';
 import {
   TenantSupportDetailPage,
   TenantSupportPage,
@@ -13,6 +14,7 @@ import { WorkspaceHomePage } from './pages/WorkspaceHomePage';
 export const tenantWorkspaceRoutes: RouteObject[] = [
   { index: true, element: <WorkspaceHomePage /> },
   { path: 'profile', element: <TenantProfilePage /> },
+  { path: 'legal-documents', element: <LegalDocumentsPage /> },
   { path: 'branding', element: <Navigate to="/association/profile" replace /> },
   { path: 'settings', element: <TenantSettingsPage /> },
   { path: 'subscription', element: <Navigate to="/association/billing?tab=platform" replace /> },

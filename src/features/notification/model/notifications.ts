@@ -45,6 +45,13 @@ export function notificationTarget(
   if (areaRoot === '/association' && objectType === 'PLATFORM_SUBSCRIPTION')
     return '/association/subscription';
   if (areaRoot === '/association' && objectType === 'TENANT') return '/association';
+  // Legal dossier: the platform opens the association (objectId = tenant); the association its documents.
+  if (objectType === 'ASSOCIATION_VERIFICATION') {
+    if (areaRoot === '/admin') return `/admin/tenants/${id}?tab=legal`;
+    if (areaRoot === '/association') return '/association/legal-documents';
+    if (areaRoot !== '/business') return '/association-registration';
+    return null;
+  }
   if (areaRoot === '/association' && objectType === 'MEMBERSHIP')
     return `/association/memberships/${id}`;
   if (areaRoot !== '/business') return null;

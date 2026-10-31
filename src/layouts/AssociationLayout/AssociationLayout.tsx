@@ -63,6 +63,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     section: 'Thiết lập',
     items: [
       { to: tenantPaths.profile, label: 'Hồ sơ & trang giới thiệu' },
+      { to: tenantPaths.legalDocuments, label: 'Hồ sơ pháp lý' },
       { to: tenantPaths.settings, label: 'Cấu hình' },
       {
         to: '/association/access/staff',
@@ -121,8 +122,10 @@ export function AssociationLayout() {
   const availability = useAssociationAvailability(tenantId);
   const location = useLocation();
   const suspended = availability.data?.status === 'SUSPENDED';
+  // A suspended association can still ask for help and send the documents that would restore it.
   const supportOrAccount =
     location.pathname.startsWith('/association/support') ||
+    location.pathname.startsWith('/association/legal-documents') ||
     location.pathname === '/account' ||
     location.pathname.startsWith('/account/');
   const navigation =
@@ -143,30 +146,30 @@ export function AssociationLayout() {
     ) : null;
   return (
     <AssociationThemeProvider>
-    <MutationAvailabilityProvider blocked={suspended && !supportOrAccount}>
-      <TenantColorScope tenantId={tenantId}>
-        <AssociationShell
-          navigation={navigation}
-          suspended={suspended}
-          notice={
-            <>
-              {notice}
-              {suspended ? (
-                <Alert tone="warning">
-                  Hiệp hội đang tạm đình chỉ
-                  {availability.data?.reason ? `: ${availability.data.reason}` : ''}. Bạn vẫn xem
-                  được thông tin, hóa đơn và{' '}
-                  <Link className="underline" to="/association/support">
-                    gửi hỗ trợ
-                  </Link>
-                  .
-                </Alert>
-              ) : null}
-            </>
-          }
-        />
-      </TenantColorScope>
-    </MutationAvailabilityProvider>
+      <MutationAvailabilityProvider blocked={suspended && !supportOrAccount}>
+        <TenantColorScope tenantId={tenantId}>
+          <AssociationShell
+            navigation={navigation}
+            suspended={suspended}
+            notice={
+              <>
+                {notice}
+                {suspended ? (
+                  <Alert tone="warning">
+                    Hiệp hội đang tạm đình chỉ
+                    {availability.data?.reason ? `: ${availability.data.reason}` : ''}. Bạn vẫn xem
+                    được thông tin, hóa đơn và{' '}
+                    <Link className="underline" to="/association/support">
+                      gửi hỗ trợ
+                    </Link>
+                    .
+                  </Alert>
+                ) : null}
+              </>
+            }
+          />
+        </TenantColorScope>
+      </MutationAvailabilityProvider>
     </AssociationThemeProvider>
   );
 }

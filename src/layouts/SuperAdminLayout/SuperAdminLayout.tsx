@@ -12,7 +12,10 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Hiệp hội',
     icon: 'association',
     category: 'Vận hành',
-    items: [{ to: platformPaths.tenants, label: 'Danh sách hiệp hội' }],
+    items: [
+      { to: platformPaths.tenants, label: 'Danh sách hiệp hội' },
+      { to: platformPaths.legalVerifications, label: 'Hồ sơ pháp lý' },
+    ],
   },
   {
     label: 'Doanh nghiệp',
@@ -56,7 +59,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     category: 'Quản trị & thiết lập',
     items: [
       { to: '/admin/industries', label: 'Ngành nghề' },
-      { to: '/admin/registration-document-types', label: 'Loại giấy tờ doanh nghiệp' },
+      { to: '/admin/registration-document-types', label: 'Loại giấy tờ' },
       { to: '/admin/measurement-units', label: 'Đơn vị tính' },
     ],
   },
@@ -85,9 +88,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Báo cáo & nhật ký',
     icon: 'compass',
     category: 'Giám sát',
-    items: [
-      { to: '/admin/insights/audit', label: 'Nhật ký hoạt động' },
-    ],
+    items: [{ to: '/admin/insights/audit', label: 'Nhật ký hoạt động' }],
   },
 ];
 

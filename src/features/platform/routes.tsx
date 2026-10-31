@@ -8,6 +8,7 @@ import { PlansPage } from './pages/PlansPage';
 import { PlanVersionsPage } from './pages/PlanVersionsPage';
 import { SupportDetailPage, SupportQueuePage } from './pages/SupportPages';
 import { TenantDetailPage } from './pages/TenantDetailPage';
+import { LegalVerificationQueuePage } from './pages/LegalVerificationQueuePage';
 import { TenantsPage } from './pages/TenantsPage';
 
 /** Children of the `/admin` area (SUPER_ADMIN); the app router supplies guard and layout. */
@@ -38,6 +39,7 @@ export const platformAdminRoutes: RouteObject[] = [
   { path: 'platform/quotas', element: <Navigate to="/admin/platform/plans" replace /> },
   { path: 'tenants', element: <TenantsPage /> },
   { path: 'tenants/:tenantId', element: <TenantDetailPage /> },
+  { path: 'association-verifications', element: <LegalVerificationQueuePage /> },
   { path: 'support-requests', element: <SupportQueuePage /> },
   { path: 'support-requests/:id', element: <SupportDetailPage /> },
 ];
