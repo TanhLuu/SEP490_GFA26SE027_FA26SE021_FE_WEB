@@ -157,6 +157,7 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
                 page={subscriptions.data.page}
                 totalPages={subscriptions.data.totalPages}
                 totalCount={subscriptions.data.totalCount}
+                displayedCount={subscriptions.data.items.length}
                 onPageChange={setPage}
               />
             </div>

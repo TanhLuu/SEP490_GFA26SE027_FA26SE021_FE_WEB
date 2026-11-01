@@ -131,14 +131,18 @@ export function RegisterPage() {
         </>
       }
     >
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-2.5 sm:gap-3">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        className="ivory-register-form flex flex-col gap-2.5 sm:gap-3"
+      >
         {formError ? (
           <Alert tone="danger" title="Không thể đăng ký">
             {getAuthErrorMessage(formError)}
           </Alert>
         ) : null}
         {/* Two columns from `sm` keep the form compact and fit within 1 screen */}
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="ivory-register-grid grid gap-2.5 sm:grid-cols-2">
           <TextField
             label="Họ và tên"
             name="displayName"

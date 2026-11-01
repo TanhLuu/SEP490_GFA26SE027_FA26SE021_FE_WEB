@@ -292,6 +292,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                 page={page.page}
                 totalPages={Math.ceil(page.total / Math.max(page.size, 1))}
                 totalCount={page.total}
+                displayedCount={scope.type === 'admin' ? page.items.length : undefined}
                 disabled={events.status === 'loading'}
                 onPageChange={(next) =>
                   setFilter((current) => (current ? { ...current, page: next } : current))

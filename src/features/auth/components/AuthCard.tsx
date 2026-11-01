@@ -8,33 +8,25 @@ export interface AuthCardProps {
 }
 
 /**
- * Thẻ đơn chứa giao diện cho toàn bộ các bước xác thực; không kèm panel giới thiệu bên trái.
+ * Khung nội dung chung cho các bước xác thực, không dùng thẻ nổi.
  */
 export function AuthCard({ title, description, children, footer }: AuthCardProps) {
   const headingId = useId();
   return (
-    <div className="auth-card w-full max-w-xl overflow-hidden rounded-3xl border">
-      <section
-        aria-labelledby={headingId}
-        className="auth-panel flex flex-col justify-between p-5 sm:p-7 lg:p-9"
-      >
+    <div className="auth-card">
+      <section aria-labelledby={headingId} className="auth-panel">
         <div>
-          <h1 id={headingId} className="text-2xl font-bold tracking-tight sm:text-[1.75rem]">
+          <p className="ivory-eyebrow">Kết nối hiệp hội & doanh nghiệp</p>
+          <h1 id={headingId} className="ivory-form-title">
             {title}
           </h1>
 
-          {description ? (
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
-          ) : null}
+          {description ? <p className="ivory-form-description">{description}</p> : null}
 
-          <div className="mt-6 sm:mt-7">{children}</div>
+          <div className="ivory-form-body">{children}</div>
         </div>
 
-        {footer ? (
-          <div className="mt-7 border-t border-slate-200/70 pt-4 text-center text-xs text-slate-500">
-            {footer}
-          </div>
-        ) : null}
+        {footer ? <div className="ivory-form-footer">{footer}</div> : null}
       </section>
     </div>
   );

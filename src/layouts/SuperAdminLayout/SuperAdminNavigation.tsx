@@ -1,21 +1,22 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 import { Icon } from '@/shared/ui';
 import type { AreaNavGroup } from '../ApplicationShell';
 
 /** The navigation received from the shell is the only source of links. */
 export function SuperAdminNavigation({
+  active: pathname,
   navigation,
   compact,
   onExpand,
   onNavigate,
 }: {
+  active: string;
   navigation: readonly AreaNavGroup[];
   compact: boolean;
   onExpand: () => void;
   onNavigate?: () => void;
 }) {
-  const { pathname } = useLocation();
   const id = useId();
   const menuItems = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState<{ path: string; groups: Record<string, boolean> }>({

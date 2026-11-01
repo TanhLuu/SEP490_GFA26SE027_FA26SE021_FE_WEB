@@ -316,6 +316,7 @@ export function TenantsPage() {
                 page={tenants.data.page}
                 totalPages={tenants.data.totalPages}
                 totalCount={tenants.data.totalCount}
+                displayedCount={filteredItems.length}
                 disabled={tenants.status === 'loading'}
                 onPageChange={setPage}
               />

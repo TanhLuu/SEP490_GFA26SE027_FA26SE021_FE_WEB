@@ -79,7 +79,27 @@ export function AdminCompaniesPage() {
       }
       toolbar={
         <>
-          <div className="flex border-b border-border gap-2">
+          <div
+            role="tablist"
+            aria-label="Phạm vi doanh nghiệp"
+            className="flex border-b border-border gap-2"
+            onKeyDown={(event) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+              event.preventDefault();
+              const tabs = Array.from(
+                event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+              );
+              const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+              const next =
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? tabs.length - 1
+                    : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+              tabs[next]?.focus();
+              tabs[next]?.click();
+            }}
+          >
             <button
               id="company-tab-verified"
               aria-controls="company-tab-panel"
@@ -189,40 +209,47 @@ function CompanyDirectory() {
       {/* Search & Filter Toolbar */}
       <div className="sa-filter-section rounded-xl border border-border bg-surface p-4 shadow-xs">
         <form
-          className="flex flex-col md:flex-row items-stretch md:items-center gap-3"
+          className="flex flex-col md:flex-row items-stretch md:items-end gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             setFilters({ search: search.trim(), status });
             setPage(1);
           }}
         >
-          <div className="relative flex-1">
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
-              <Icon name="search" className="h-4 w-4" />
-            </span>
-            <input
-              type="text"
-              className="w-full min-h-10 rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition-colors"
-              placeholder="Tìm theo tên doanh nghiệp hoặc mã số thuế..."
-              maxLength={255}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
+          <div className="flex flex-1 flex-col gap-1.5">
+            <label htmlFor="sa-company-query">Tìm doanh nghiệp</label>
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
+                <Icon name="search" className="h-4 w-4" />
+              </span>
+              <input
+                id="sa-company-query"
+                type="text"
+                className="w-full min-h-10 rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs transition-colors"
+                placeholder="Tìm theo tên doanh nghiệp hoặc mã số thuế..."
+                maxLength={255}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">Tất cả trạng thái</option>
-              {['ACTIVE', 'SUSPENDED', 'DEACTIVATED'].map((value) => (
-                <option key={value} value={value}>
-                  {statuses[value]}
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1.5">
+              <span>Trạng thái</span>
+              <select
+                className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                <option value="">Tất cả trạng thái</option>
+                {['ACTIVE', 'SUSPENDED', 'DEACTIVATED'].map((value) => (
+                  <option key={value} value={value}>
+                    {statuses[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <Button type="submit" variant="primary" className="min-h-10">
               <Icon name="search" className="h-4 w-4 mr-1.5" />
@@ -363,6 +390,7 @@ function CompanyDirectory() {
             <PageControls
               page={page}
               total={totalCount}
+              displayedCount={items.length}
               onPage={(value) => {
                 setPage(value);
               }}

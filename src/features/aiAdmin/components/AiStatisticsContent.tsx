@@ -75,6 +75,7 @@ export function AiStatisticsContent() {
             page={page}
             totalPages={Math.ceil(tenants.data.totalCount / 20)}
             totalCount={tenants.data.totalCount}
+            displayedCount={tenants.data.items.length}
             onPageChange={setPage}
           />
         </Panel>
