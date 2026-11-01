@@ -659,8 +659,8 @@ export function TenantDetailPage() {
         className="rounded-xl"
       >
         {activeTab === 'overview' && (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Panel title="Thông tin hiệp hội">
+          <div className="sa-tenant-overview grid gap-6 lg:grid-cols-2">
+            <Panel title="Thông tin hiệp hội" className="sa-tenant-profile">
               <DetailList
                 items={[
                   { label: 'Tên pháp lý', value: data.legalName },

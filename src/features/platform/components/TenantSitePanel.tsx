@@ -75,6 +75,7 @@ export function TenantSitePanel({ tenantId }: { tenantId: string }) {
 
   return (
     <Panel
+      className="sa-tenant-site"
       title="Cổng riêng của hiệp hội"
       description="Hội viên mở địa chỉ riêng để đăng nhập trên trang mang tên hiệp hội. Chỉ hiệp hội đang hoạt động mới mở được cổng."
     >

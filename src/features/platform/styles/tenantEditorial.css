@@ -1,0 +1,313 @@
+﻿/* Ivory Editorial details for Super Admin > Associations only. */
+.sa-theme.sa-editorial main .sa-tenant-workspace {
+  gap: 28px;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace .page-header h1 {
+  font: 400 48px/1.1 var(--font-serif);
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace table :is(thead, th) {
+  background: transparent !important;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail .page-header > div:last-child {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 20px;
+}
+.sa-theme.sa-editorial
+  main
+  .sa-tenant-detail
+  .page-header
+  > div:last-child
+  > div:last-child:has(.sa-tenant-actions) {
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  justify-content: flex-end;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail .sa-tenant-actions {
+  width: 100%;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail .page-header .font-mono {
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 400 12px/1.6 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail .management-toolbar {
+  padding: 0;
+  border-top: 0;
+  border-bottom: 0;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail .management-toolbar-label {
+  display: none;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail [role='tablist'] {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 24px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: 1px solid var(--rule);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail [role='tab'] {
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 14px 0;
+  font: 500 13px/1.5 var(--font-sans);
+  white-space: nowrap;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail [role='tab'] > svg {
+  width: 16px;
+  height: 16px;
+}
+.sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail [role='tabpanel'] {
+  padding-top: 4px;
+  outline-offset: 4px;
+}
+.sa-theme.sa-editorial main .sa-tenant-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 32px;
+  align-items: start;
+}
+.sa-theme.sa-editorial main .sa-tenant-overview > :last-child {
+  grid-column: 1 / -1;
+}
+.sa-theme.sa-editorial
+  main
+  .sa-tenant-workspace.sa-tenant-detail
+  .bizconnect-card
+  > div:first-child:has(h2) {
+  padding: 0 0 16px;
+  gap: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.sa-theme.sa-editorial
+  main
+  .sa-tenant-workspace.sa-tenant-detail
+  .bizconnect-card
+  > div:first-child
+  h2 {
+  font: 400 26px/1.25 var(--font-serif);
+}
+.sa-theme.sa-editorial
+  main
+  .sa-tenant-workspace.sa-tenant-detail
+  .bizconnect-card
+  > div:last-child {
+  padding: 20px 0;
+}
+.sa-theme.sa-editorial main .sa-tenant-profile dl {
+  gap: 20px 24px;
+}
+.sa-theme.sa-editorial main .sa-tenant-profile :is(dt, dd) {
+  overflow-wrap: anywhere;
+}
+.sa-theme.sa-editorial main .sa-tenant-profile dt {
+  font: 400 12px/1.6 var(--font-sans);
+  color: var(--muted);
+}
+.sa-theme.sa-editorial main .sa-tenant-profile dd {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.sa-theme.sa-editorial main .sa-tenant-site .sa-subdomain-save {
+  min-width: 164px;
+  width: auto;
+  max-width: 100%;
+}
+.sa-theme.sa-editorial main .sa-tenant-site :is(a, li, p) {
+  overflow-wrap: anywhere;
+}
+.sa-theme.sa-editorial main .sa-tenant-storage {
+  border-top: 1px solid var(--rule);
+  padding-top: 24px;
+}
+.sa-theme.sa-editorial main .sa-tenant-storage > div:first-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.sa-theme.sa-editorial main .sa-tenant-directory-tools {
+  padding: 20px 0 24px !important;
+  gap: 20px;
+}
+.sa-theme.sa-editorial main .sa-tenant-directory-tools > div:last-child {
+  align-items: flex-end;
+}
+.sa-theme.sa-editorial main .sa-tenant-legal-queue .page-header {
+  padding-bottom: 24px;
+}
+.sa-theme.sa-editorial main .sa-tenant-legal-toolbar {
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+  padding: 20px 0;
+}
+.sa-theme.sa-editorial main .sa-tenant-legal-directory {
+  border-top: 0 !important;
+}
+.sa-theme.sa-editorial main .sa-tenant-legal-directory.bizconnect-card > div:first-child {
+  border-top: 0;
+  padding: 0;
+}
+.sa-theme.sa-editorial main .sa-tenant-legal-toolbar > div {
+  max-width: 360px;
+}
+.sa-theme.sa-editorial main .sa-tenant-legal-panel {
+  gap: 32px;
+}
+.sa-theme.sa-editorial main .sa-tenant-document-list,
+.sa-theme.sa-editorial main .sa-tenant-change-record {
+  border-inline: 0;
+  padding-inline: 0;
+}
+.sa-theme.sa-editorial main .sa-tenant-document-list > li {
+  padding: 16px 0;
+  align-items: flex-start;
+}
+.sa-theme.sa-editorial main .sa-tenant-document-list p {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sa-theme.sa-editorial main .sa-tenant-change-record {
+  padding-block: 24px;
+  border-block: 1px solid var(--rule);
+  gap: 20px;
+}
+.sa-theme.sa-editorial
+  main
+  .sa-tenant-workspace.sa-tenant-detail
+  :is(.text-emerald-600, .text-success) {
+  color: var(--accent);
+}
+/* Portalled tenant dialogs need their own tokens, outside the workspace root. */
+body:has(.sa-editorial .sa-tenant-workspace) [role='dialog']:not(.application-sidebar) {
+  --muted: #5a5d61;
+  --accent: #1f4d3f;
+  --rule: #d9d3c4;
+  --bc-color-text-secondary: var(--muted);
+  --bc-color-action-primary: var(--accent);
+  --bc-color-focus-ring: var(--accent);
+}
+body:has(.sa-editorial .sa-tenant-workspace) [role='dialog']:not(.application-sidebar) h2 {
+  font: 400 28px/1.2 var(--font-serif);
+}
+body:has(.sa-editorial .sa-tenant-workspace)
+  [role='dialog']:not(.application-sidebar)
+  :is(div:has(> input):focus-within, textarea:focus-visible) {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+}
+body:has(.sa-theme.sa-editorial) [role='dialog'].sa-tenant-create-dialog {
+  width: 100%;
+  max-width: 720px;
+}
+body:has(.sa-theme.sa-editorial)
+  [role='dialog'].sa-tenant-create-dialog
+  .management-form-dialog-header {
+  padding: 24px;
+  border-bottom: 1px solid var(--rule);
+}
+body:has(.sa-theme.sa-editorial)
+  [role='dialog'].sa-tenant-create-dialog
+  .management-form-dialog-header
+  h2,
+body:has(.sa-editorial) .sa-tenant-decision-dialog h2 {
+  font: 400 28px/1.2 var(--font-serif);
+}
+body:has(.sa-theme.sa-editorial)
+  [role='dialog'].sa-tenant-create-dialog
+  .management-form-dialog-body {
+  padding: 24px;
+}
+body:has(.sa-theme.sa-editorial) [role='dialog'].sa-tenant-create-dialog .management-data-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+body:has(.sa-theme.sa-editorial) [role='dialog'].sa-tenant-create-dialog .management-field-heading {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font: 500 11px/1.6 var(--font-sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+body:has(.sa-theme.sa-editorial)
+  [role='dialog'].sa-tenant-create-dialog
+  .management-field-heading:first-child {
+  margin-top: 0;
+}
+body:has(.sa-theme.sa-editorial) [role='dialog'].sa-tenant-create-dialog .management-form-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+body:has(.sa-theme.sa-editorial)
+  [role='dialog'].sa-tenant-create-dialog
+  .management-form-actions
+  button[type='submit'] {
+  width: 224px;
+  min-width: 0;
+  min-inline-size: 0;
+  max-width: 100%;
+  padding-inline: 16px;
+  gap: 8px;
+}
+body:has(.sa-theme.sa-editorial)
+  [role='dialog'].sa-tenant-create-dialog
+  button[aria-busy='true']
+  > .animate-spin {
+  position: static;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+@media (max-width: 639px) {
+  .sa-theme.sa-editorial main .sa-tenant-workspace .page-header h1 {
+    font-size: 36px;
+  }
+  body:has(.sa-theme.sa-editorial) [role='dialog'].sa-tenant-create-dialog .management-data-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  body:has(.sa-theme.sa-editorial)
+    [role='dialog'].sa-tenant-create-dialog
+    :is(.management-form-dialog-header, .management-form-dialog-body) {
+    padding: 20px;
+  }
+  .sa-theme.sa-editorial main .sa-tenant-workspace.sa-tenant-detail .sa-tenant-actions {
+    justify-content: flex-start;
+  }
+  .sa-theme.sa-editorial main .sa-tenant-profile dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 379px) {
+  body:has(.sa-theme.sa-editorial)
+    [role='dialog'].sa-tenant-create-dialog
+    .management-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  body:has(.sa-theme.sa-editorial)
+    [role='dialog'].sa-tenant-create-dialog
+    .management-form-actions
+    > button[type] {
+    width: 100%;
+  }
+}
