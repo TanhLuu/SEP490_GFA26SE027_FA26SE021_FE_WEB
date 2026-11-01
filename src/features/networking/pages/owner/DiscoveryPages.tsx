@@ -30,7 +30,7 @@ import {
 } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
-import { CompanyCatalog, CompanyBusinessPosts } from '../../components/CompanyCatalog';
+import { CompanyBusinessPosts } from '../../components/CompanyBusinessPosts';
 
 const PAGE_SIZE = 20;
 const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths.home }, { label }];
@@ -219,11 +219,6 @@ export function CompanyProfilePage() {
                 ]}
               />
             </Panel>
-            <CompanyCatalog
-              key={`${tenantId}:${targetId}`}
-              companyId={targetId}
-              tenantId={tenantId}
-            />
             <CompanyBusinessPosts
               key={`posts:${tenantId}:${targetId}`}
               companyId={targetId}
