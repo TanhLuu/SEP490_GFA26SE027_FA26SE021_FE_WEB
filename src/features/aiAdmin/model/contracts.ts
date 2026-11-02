@@ -183,7 +183,7 @@ const outputField: FormField = {
   kind: 'number',
   min: 1,
   maxValue: 2147483647,
-  hint: 'Để trống: không đặt giới hạn tại cấu hình này; vẫn áp dụng chính sách đầu ra và khả năng mô hình.',
+  hint: 'Giới hạn kỹ thuật của mô hình, không phải hạn mức sử dụng. Để trống: không đặt giới hạn tại cấu hình này; vẫn áp dụng chính sách đầu ra và khả năng mô hình.',
 };
 export function providerFields(): FormField[] {
   return [
@@ -223,6 +223,7 @@ export function modelFields(
   providers: AiProvider[],
   editing: boolean,
   available: string[] = [],
+  kind: AiModel['modelKind'] = 'CHAT',
 ): FormField[] {
   return [
     ...(editing
@@ -255,16 +256,28 @@ export function modelFields(
       hint: 'Chọn chức năng mô hình thực sự hỗ trợ. Cùng một tên mô hình có thể có một cấu hình Chat và một cấu hình Embedding.',
       options: { CHAT: 'Hội thoại (Chat)', EMBEDDING: 'Mã hóa ngữ nghĩa (Embedding)' },
     },
-    {
-      key: 'contextWindow',
-      label: 'Cửa sổ ngữ cảnh (token)',
-      kind: 'number',
-      min: 1,
-      maxValue: 2147483647,
-    },
-    outputField,
+    // Token limits only shape chat prompts and answers; embedding requests ignore them.
+    ...(kind === 'EMBEDDING'
+      ? []
+      : [
+          {
+            key: 'contextWindow',
+            label: 'Cửa sổ ngữ cảnh (token)',
+            kind: 'number' as const,
+            min: 1,
+            maxValue: 2147483647,
+            hint: 'Giới hạn kỹ thuật của mô hình, không phải hạn mức sử dụng; dùng để giữ câu hỏi, lịch sử và tài liệu vừa ngữ cảnh.',
+          },
+          outputField,
+        ]),
     enabledField,
   ];
+}
+/** Request body for PUT models/{code}; embedding models carry no token limits. */
+export function modelBody(values: Record<string, string | number | null>) {
+  return values.modelKind === 'EMBEDDING'
+    ? { ...values, contextWindow: null, maxOutputTokens: null }
+    : values;
 }
 export const bodyWithEnabled = (v: Record<string, string | number | null>) => ({
   ...v,
