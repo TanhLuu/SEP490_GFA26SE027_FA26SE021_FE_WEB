@@ -63,6 +63,11 @@ export function AdminCompaniesPage() {
   const tab = params.get('tab');
   const registrations = tab === 'registrations';
   const verification = tab === 'verification';
+  const registrationQueue = useResource<Row>(`${COMPANY_API}/admin/business-registrations`, {
+    page: 1,
+    pageSize: 1,
+  });
+  const registrationCount = Number(registrationQueue.data?.total ?? 0);
   const counts = useVerificationCounts();
   const pending = Number(counts.data?.submitted ?? 0) + Number(counts.data?.underReview ?? 0);
   return (
@@ -79,7 +84,27 @@ export function AdminCompaniesPage() {
       }
       toolbar={
         <>
-          <div className="flex border-b border-border gap-2">
+          <div
+            role="tablist"
+            aria-label="Phạm vi doanh nghiệp"
+            className="flex border-b border-border gap-2"
+            onKeyDown={(event) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+              event.preventDefault();
+              const tabs = Array.from(
+                event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+              );
+              const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+              const next =
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? tabs.length - 1
+                    : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+              tabs[next]?.focus();
+              tabs[next]?.click();
+            }}
+          >
             <button
               id="company-tab-verified"
               aria-controls="company-tab-panel"
@@ -111,6 +136,14 @@ export function AdminCompaniesPage() {
             >
               <Icon name="document" className="h-4 w-4" />
               <span>Hồ sơ đăng ký chờ duyệt</span>
+              {registrationCount > 0 ? (
+                <span
+                  className="rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold leading-none text-white"
+                  aria-label={`${registrationCount} hồ sơ đăng ký chờ duyệt`}
+                >
+                  {registrationCount}
+                </span>
+              ) : null}
             </button>
             <button
               id="company-tab-verification"

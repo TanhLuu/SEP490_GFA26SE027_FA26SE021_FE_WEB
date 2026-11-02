@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useAuth } from '@/core/auth';
 import { useWorkflowResource as useResource } from '@/features/membership/model/useWorkflowResource';
 import { rows, text, type Row } from '@/shared/types/records';
-import { Button, ConfirmDialog, EmptyBlock, Icon, Pagination, TextField } from '@/shared/ui';
+import { Button, ConfirmDialog, EmptyBlock, Pagination, TextField } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { associationPath } from '../model/membershipContracts';
 import { allowanceApi, type AllowanceField } from '../model/allowanceContracts';
@@ -69,59 +69,10 @@ export function PackagesPanel() {
     });
   }, [items, search, statusFilter, cycleFilter]);
 
-  // Key metrics
-  const totalCount = items.length;
-  const activeCount = items.filter((i) => i.status === 'ACTIVE').length;
-  const inactiveCount = items.filter((i) => i.status === 'INACTIVE').length;
-  const promoCount = items.filter((i) => Boolean(i.promotion)).length;
-
   const totalPages = resource.data?.total ? Math.ceil(Number(resource.data.total) / 20) : 1;
 
   return (
     <div className="flex flex-col gap-6">
-      {/* OVERVIEW / KPI STATS */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <div className="flex items-center gap-3.5 rounded-xl border border-border bg-surface p-4 shadow-card">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Icon name="payments" className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-caption font-medium text-fg-secondary">Tổng số gói</div>
-            <div className="text-h3 font-bold text-fg">{totalCount}</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3.5 rounded-xl border border-border bg-surface p-4 shadow-card">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
-            <Icon name="check" className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-caption font-medium text-fg-secondary">Đang mở bán</div>
-            <div className="text-h3 font-bold text-success">{activeCount}</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3.5 rounded-xl border border-border bg-surface p-4 shadow-card">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-subtle text-fg-muted">
-            <Icon name="close" className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-caption font-medium text-fg-secondary">Tạm ngừng bán</div>
-            <div className="text-h3 font-bold text-fg-muted">{inactiveCount}</div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3.5 rounded-xl border border-border bg-surface p-4 shadow-card">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600">
-            <Icon name="sparkles" className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-caption font-medium text-fg-secondary">Có khuyến mãi</div>
-            <div className="text-h3 font-bold text-amber-600">{promoCount}</div>
-          </div>
-        </div>
-      </div>
-
       {/* TOOLBAR: SEARCH, FILTERS & ACTION */}
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-card md:flex-row md:items-center md:justify-between">
         <div className="flex flex-1 flex-wrap items-center gap-3">

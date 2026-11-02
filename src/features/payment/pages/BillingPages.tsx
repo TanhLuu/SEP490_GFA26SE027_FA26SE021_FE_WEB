@@ -1,9 +1,6 @@
 import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
 import { StatusTabs } from '@/shared/ui/SectionTabs';
-import {
-  AssociationBillingSummary,
-  type BillingOverview,
-} from '../components/AssociationBillingSummary';
+import type { BillingOverview } from '../components/AssociationBillingSummary';
 import { InvoicePromotionSummary } from '../components/InvoicePromotionSummary';
 import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
 import {
@@ -78,15 +75,12 @@ export function BillingCatalogPage({ embedded = false }: { embedded?: boolean } 
           key={`${tenantId}-${item.paymentChannelId}`}
           channel={item}
           tenantId={tenantId}
-          onReload={channel.reload}
+          showReload={false}
         />
       ))}
       {!channel.loading && !channel.error && channel.data && channels.length === 0 ? (
         <Panel>
           <p>Chưa có kênh PayOS khả dụng. Vui lòng liên hệ quản trị nền tảng.</p>
-          <Button variant="outline" onClick={channel.reload}>
-            Tải lại
-          </Button>
         </Panel>
       ) : null}
     </div>
@@ -211,19 +205,8 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
         <PageHeader
           title="Hóa đơn & thanh toán"
           description="Theo dõi tiền mua gói hội viên và phí sự kiện của doanh nghiệp."
-          actions={
-            <Button variant="outline" disabled={resource.loading} onClick={resource.reload}>
-              Tải lại
-            </Button>
-          }
         />
       ) : null}
-      <AssociationBillingSummary
-        data={overview.data}
-        loading={overview.loading}
-        error={overview.error}
-        onRetry={overview.reload}
-      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <StatusTabs
           label="Trạng thái hóa đơn"
@@ -251,13 +234,6 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
               setPage(1);
             }}
           />
-          <Button
-            variant="outline"
-            disabled={resource.loading || overview.loading}
-            onClick={reload}
-          >
-            Tải lại
-          </Button>
         </div>
       </div>
       <Panel

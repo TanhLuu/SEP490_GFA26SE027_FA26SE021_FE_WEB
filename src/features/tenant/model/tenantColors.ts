@@ -19,10 +19,10 @@ function luminance(value: RGB) {
   };
   return linear(value[0]) * 0.2126 + linear(value[1]) * 0.7152 + linear(value[2]) * 0.0722;
 }
-function actionColor(value: RGB): RGB {
+function actionColor(value: RGB, background: RGB = [255, 255, 255]): RGB {
   let result = value.map(Math.round) as RGB;
-  // Keep action text white; darken pale input until its contrast is at least 4.5:1.
-  while (1.05 / (luminance(result) + 0.05) < 4.5)
+  // Darken light brand colors until text and its background reach 4.5:1.
+  while ((luminance(background) + 0.05) / (luminance(result) + 0.05) < 4.5)
     result = blend(result, 0, 0.05).map(Math.round) as RGB;
   return result;
 }
@@ -45,12 +45,13 @@ export function tenantColorStyle(colors: TenantColors | null | undefined): CSSPr
   if (colors?.secondaryColor && HEX.test(colors.secondaryColor)) {
     const base = rgb(colors.secondaryColor);
     const secondary = hex(blend(base, 255, 0.9));
-    const secondaryForeground = '#0f1d30';
+    const hover = hex(blend(base, 255, 0.82));
+    const secondaryForeground = hex(actionColor(base, rgb(hover)));
     style['--bc-color-action-secondary'] = secondary;
     style['--bc-color-action-secondary-text'] = secondaryForeground;
     style['--secondary'] = secondary;
     style['--secondary-foreground'] = secondaryForeground;
-    style['--secondary-hover'] = hex(blend(base, 255, 0.82));
+    style['--secondary-hover'] = hover;
   }
   return style as CSSProperties;
 }

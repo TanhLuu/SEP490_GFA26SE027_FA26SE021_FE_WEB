@@ -17,8 +17,6 @@ export function AssociationFinancePage() {
   const { accessContext } = useAuth();
   const [params] = useSearchParams();
   const canReadPlan = useTenantPermission('TENANT_SUBSCRIPTION_READ');
-  const canReadQuota = useTenantPermission('TENANT_QUOTA_READ');
-  const canReadUsage = useTenantPermission('TENANT_USAGE_READ');
   const admin =
     accessContext.status === 'resolved' &&
     accessContext.role === 'ASSOCIATION_ADMIN' &&
@@ -49,11 +47,11 @@ export function AssociationFinancePage() {
                 },
               ]
             : []),
-          ...(canReadPlan || canReadQuota || canReadUsage
+          ...(canReadPlan
             ? [
                 {
                   to: '/association/billing?tab=platform',
-                  label: 'Gói nền tảng & hạn mức',
+                  label: 'Gói nền tảng',
                   active: platform,
                 },
               ]

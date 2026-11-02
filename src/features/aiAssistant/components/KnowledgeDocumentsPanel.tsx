@@ -1,5 +1,5 @@
 import { KnowledgeBatchUpload } from './KnowledgeBatchUpload';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/core/auth';
 import { apiDownload, apiRequest } from '@/core/api';
 import { normalizeError } from '@/core/errors';
@@ -130,13 +130,6 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            disabled={resource.loading || resource.busy}
-            onClick={resource.reload}
-          >
-            Tải lại
-          </Button>
           <Button
             disabled={!resource.writable || !limits.writable || full}
             onClick={() => setEditing(null)}
@@ -408,6 +401,7 @@ function UploadForm({
   const [title, setTitle] = useState(item.title);
   const [file, setFile] = useState<File>();
   const [error, setError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   async function submit() {
     if (busy || blocked) return;
     setError('');
@@ -458,13 +452,26 @@ function UploadForm({
       <label className="block">
         File tài liệu
         <input
-          className="block"
+          ref={fileInputRef}
+          className="sr-only"
           type="file"
           disabled={busy}
           required
           accept={limits.allowedFileTypes.join(',')}
           onChange={(event) => setFile(event.target.files?.[0])}
         />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Chọn tệp
+          </Button>
+          <span className="text-sm text-fg-secondary">
+            {file?.name ?? `Định dạng cho phép: ${limits.allowedFileTypes.join(', ')}`}
+          </span>
+        </div>
       </label>
     </ConfirmDialog>
   );

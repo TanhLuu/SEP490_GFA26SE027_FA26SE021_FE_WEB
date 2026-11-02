@@ -1,16 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useTenantSite } from '@/core/tenantSite';
-import { useAuth } from '@/core/auth';
+import { useOptionalAuth } from '@/core/auth';
 import { BrandImage } from '@/shared/ui/BrandImage';
 import { BrandMark, PageLoader, StatusPanel, buttonClassName } from '@/shared/ui';
 import { tenantColorStyle } from '@/features/tenant/model/tenantColors';
 import { publicNewsPaths } from '../model/publicNews';
+import '@/styles/association-portal.css';
 
 /** Public routes resolve their tenant from the portal host, never from a tenant ID supplied in the URL. */
 export function AssociationNewsLayout() {
   const portal = useTenantSite();
-  const { status } = useAuth();
+  const { status } = useOptionalAuth();
   const location = useLocation();
   const originalTitle = useRef(document.title);
   useEffect(() => {
@@ -40,7 +41,7 @@ export function AssociationNewsLayout() {
     );
   const site = portal.site;
   return (
-    <div style={tenantColorStyle(site)} className="min-h-screen bg-page text-fg">
+    <div style={tenantColorStyle(site)} className="association-portal min-h-screen bg-page text-fg">
       <a
         href="#news-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3"
@@ -69,14 +70,14 @@ export function AssociationNewsLayout() {
             </Link>
             <Link
               to={publicNewsPaths.list}
-              className="text-primary"
+              className="portal-news-active"
               aria-current={location.pathname === publicNewsPaths.list ? 'page' : undefined}
             >
               Tin tức
             </Link>
             <Link
               to={status === 'authenticated' ? '/app' : '/login'}
-              className={buttonClassName('outline')}
+              className={`${buttonClassName('secondary')} portal-secondary-action`}
             >
               {status === 'authenticated' ? 'Vào ứng dụng' : 'Đăng nhập'}
             </Link>

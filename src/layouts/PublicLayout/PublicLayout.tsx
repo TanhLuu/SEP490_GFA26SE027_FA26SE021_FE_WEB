@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router';
 import { AuthExperience } from '@/features/auth/components/AuthExperience';
 import { authPaths } from '@/features/auth/authPaths';
-import { BrandMark, Icon } from '@/shared/ui';
+import { BrandMark, buttonClassName, Icon } from '@/shared/ui';
 
 /**
  * Khung layout công khai cho các trang xác thực (Login, Register, MFA, Password Reset).
@@ -34,27 +34,23 @@ export function PublicLayout() {
 
       {/* Slim Header: 52px with smooth divider line */}
       {!isAuthExperiencePage ? (
-        <header className="shrink-0 border-b border-[#E2E7ED] bg-[#F8F9FA]/90 backdrop-blur-md">
-          <div className="mx-auto flex h-13 w-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <header className="shrink-0 border-b border-border bg-surface">
+          <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-6">
               <Link
                 to="/"
-                className="rounded-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#0F1D30]"
+                className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
                 aria-label="BizConnect — Trang chủ"
               >
-                <BrandMark tone="luxury" />
+                <BrandMark />
               </Link>
             </div>
 
             <div className="flex items-center gap-4">
-              <span className="hidden md:inline font-mono text-[10px] uppercase tracking-widest text-[#B8934A]">
-                SECURE ACCESS PROTOCOL
-              </span>
-
               {/* Nút trở về Landing Page */}
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 border border-[#1A56DB] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-sans font-medium text-[#1A56DB] transition-all hover:bg-[#1A56DB] hover:text-[#FFFFFF] shadow-xs"
+                className={buttonClassName('outline')}
               >
                 <Icon name="arrowLeft" className="h-3.5 w-3.5" />
                 <span>Trở về trang chủ</span>
@@ -69,6 +65,8 @@ export function PublicLayout() {
         id="main-content"
         tabIndex={-1}
         className={`min-h-0 flex-1 overflow-y-auto overscroll-contain focus:outline-none ${
+          pathname === authPaths.verifyEmail ? 'verify-email-main' : ''
+        } ${
           isAuthExperiencePage ? 'p-0' : 'p-3 sm:p-4 lg:p-5'
         }`}
       >
@@ -85,8 +83,8 @@ export function PublicLayout() {
 
       {/* Compact Single-line Footer */}
       {!isAuthExperiencePage ? (
-        <footer className="shrink-0 border-t border-[#E2E7ED] bg-[#FFFFFF] text-[#647890]">
-          <div className="mx-auto flex h-10 w-full max-w-6xl items-center justify-between px-4 text-xs font-light sm:px-6 lg:px-8">
+        <footer className="shrink-0 border-t border-border bg-surface text-fg-muted">
+          <div className="mx-auto flex h-10 w-full max-w-7xl items-center justify-between px-4 text-xs font-light sm:px-6 lg:px-8">
             <span>
               © {new Date().getFullYear()} BizConnect. Hệ thống định danh & điều hành liên minh
               thương mại.

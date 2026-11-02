@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
 import { useAuth, useAuthSession } from '@/core/auth';
 import { accountPaths } from '@/features/account';
@@ -53,6 +53,8 @@ export interface ApplicationShellProps {
   renderSidebarNavigation?: (options: { compact: boolean; onNavigate?: () => void }) => ReactNode;
   /** Shortcut in the top bar and sidebar footer, such as the association's public page. */
   publicLink?: { href: string; label: string };
+  /** Optional destination for the sidebar's system home shortcut. */
+  homeLinkHref?: string;
   /** Extra top-bar actions supplied by an area layout (the association theme toggle). */
   headerActions?: ReactNode;
 }
@@ -294,23 +296,28 @@ function SidebarFooter({
   tone,
   sidebarControl,
   compact = false,
+  homeLinkHref,
 }: {
   onNavigate?: () => void;
   areaLabel: string;
   tone: ToneClasses;
   sidebarControl?: ReactNode;
   compact?: boolean;
+  homeLinkHref?: string;
 }) {
-  const homeHref = useTenantHomeHref();
+  const tenantHomeHref = useTenantHomeHref();
+  const homeHref = homeLinkHref ?? tenantHomeHref;
   const session = useAuthSession();
   const { account } = useAuth();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
 
   async function signOut() {
     if (signingOut) return;
     setSigningOut(true);
     await session.logout();
+    navigate('/', { replace: true });
   }
 
   const isAccountActive = pathname.startsWith(accountPaths.home);
@@ -495,6 +502,7 @@ export function ApplicationShell({
   sidebarControl,
   renderSidebarNavigation,
   headerActions,
+  homeLinkHref,
 }: ApplicationShellProps) {
   const { pathname } = useLocation();
   const active = activeSelection(navigation, pathname);
@@ -639,7 +647,12 @@ export function ApplicationShell({
             compact={isSidebarCollapsed}
           />
         )}
-        <SidebarFooter areaLabel={areaLabel} tone={tone} compact={isSidebarCollapsed} />
+        <SidebarFooter
+          areaLabel={areaLabel}
+          tone={tone}
+          compact={isSidebarCollapsed}
+          homeLinkHref={homeLinkHref}
+        />
       </aside>
 
       {/* Mobile Backdrop & Drawer (only mounted when mobileOpen is true to avoid duplicate DOM landmarks) */}
@@ -690,6 +703,7 @@ export function ApplicationShell({
             <SidebarFooter
               areaLabel={areaLabel}
               tone={tone}
+              homeLinkHref={homeLinkHref}
               onNavigate={() => setMobileOpen(false)}
             />
           </aside>

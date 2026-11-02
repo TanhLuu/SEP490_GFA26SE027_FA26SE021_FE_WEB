@@ -6,11 +6,11 @@ import { DocumentViewButton } from '@/features/company/components/DocumentPrevie
 import { NamedRecordFacts as RecordFacts } from '@/features/directory/components/DisplayNames';
 import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
-import { Button, Alert, PageHeader, StatusBadge } from '@/shared/ui';
+import { Button, Alert, FormDialog, PageHeader, StatusBadge } from '@/shared/ui';
 import { RecordForm } from '@/shared/ui/RecordForm';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { DocumentDownload } from '@/features/company/components/DocumentFiles';
@@ -23,12 +23,13 @@ import {
 export function ApplicationDetailPage({ association = false }: { association?: boolean }) {
   const { id = '' } = useParams();
   const { accessContext } = useAuth();
+  const navigate = useNavigate();
   const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
   const base = association
     ? `${associationPath(scopeId ?? '')}/membership-applications/${id}`
     : `${MEMBERSHIP_API}/membership-applications/${id}`;
   const resource = useResource<Row>(base);
-  const [accepted, setAccepted] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
   const app = resource.data ? row(resource.data.application) : null;
   const company = row(resource.data?.company ?? {});
   const approved = row(resource.data?.approvedBusinessRegistration ?? {});
@@ -57,11 +58,6 @@ export function ApplicationDetailPage({ association = false }: { association?: b
           }
         />
         <ResourceFeedback {...resource} />
-        {accepted ? (
-          <Alert tone="success">
-            Đã chấp nhận gia nhập. Doanh nghiệp có thể chọn gói hội viên và thanh toán.
-          </Alert>
-        ) : null}
         {app && resource.data ? (
           <>
             <RecordPanel title="Thông tin yêu cầu">
@@ -197,46 +193,63 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                 )}
               </RecordPanel>
             </div>
-            {association && app.status === 'SUBMITTED' ? (
-              <RecordPanel title="Quyết định gia nhập">
-                <RecordForm
-                  fields={[]}
-                  busy={!resource.writable || !verified}
-                  label="Chấp nhận gia nhập"
-                  onSave={async () => {
-                    const outcome = await resource.mutate(`${base}/approve`, {
-                      version: version(app),
-                    });
-                    if (outcome.status === 'success') setAccepted(true);
-                  }}
-                />
-                <details>
-                  <summary>Từ chối gia nhập</summary>
-                  <RecordForm
-                    fields={[
-                      {
-                        key: 'reason',
-                        label: 'Lý do từ chối',
-                        required: true,
-                        max: 2000,
-                        kind: 'multiline',
-                      },
-                    ]}
-                    busy={!resource.writable}
-                    label="Từ chối gia nhập"
-                    onSave={async (input) => {
-                      if (window.confirm('Từ chối yêu cầu gia nhập hiệp hội này?'))
-                        await resource.mutate(`${base}/reject`, {
-                          ...input,
-                          version: version(app),
-                        });
-                    }}
-                  />
-                </details>
-              </RecordPanel>
-            ) : null}
           </>
         ) : null}
+        {association && app?.status === 'SUBMITTED' ? (
+          <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-5">
+            <Button
+              disabled={!resource.writable || !verified}
+              onClick={() =>
+                void resource
+                  .mutate(`${base}/approve`, { version: version(app) })
+                  .then((outcome) => {
+                    if (outcome.status === 'success')
+                      navigate('/association/memberships', { replace: true });
+                  })
+              }
+            >
+              Chấp nhận gia nhập
+            </Button>
+            <Button
+              variant="danger"
+              disabled={!resource.writable}
+              onClick={() => setRejecting(true)}
+            >
+              Từ chối gia nhập
+            </Button>
+          </div>
+        ) : null}
+        <FormDialog
+          open={rejecting}
+          title="Từ chối gia nhập"
+          description="Nhập lý do để doanh nghiệp biết quyết định của hiệp hội."
+          onClose={() => setRejecting(false)}
+          size="md"
+        >
+          <RecordForm
+            fields={[
+              {
+                key: 'reason',
+                label: 'Lý do từ chối',
+                required: true,
+                max: 2000,
+                kind: 'multiline',
+              },
+            ]}
+            busy={!resource.writable}
+            label="Xác nhận từ chối"
+            onSave={async (input) => {
+              const outcome = await resource.mutate(`${base}/reject`, {
+                ...input,
+                version: version(app ?? {}),
+              });
+              if (outcome.status === 'success') {
+                setRejecting(false);
+                navigate('/association/memberships', { replace: true });
+              }
+            }}
+          />
+        </FormDialog>
       </div>
     </TenantColorScope>
   );

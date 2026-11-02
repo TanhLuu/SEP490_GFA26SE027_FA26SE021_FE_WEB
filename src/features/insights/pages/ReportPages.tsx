@@ -4,7 +4,6 @@ import { useCommunityAuthority } from '@/features/community/model/scopeContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
-  Button,
   ErrorBlock,
   LoadingBlock,
   PageHeader,
@@ -66,16 +65,6 @@ export function ReportBlock({
   if (!report.data) return <LoadingBlock label="Đang tải báo cáo…" />;
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={report.status === 'loading'}
-          onClick={report.reload}
-        >
-          {report.status === 'loading' ? 'Đang tải số liệu…' : 'Tải lại số liệu'}
-        </Button>
-      </div>
       {report.status === 'error' ? (
         <Alert tone="danger">{insightsErrorMessage(report.error)}</Alert>
       ) : null}

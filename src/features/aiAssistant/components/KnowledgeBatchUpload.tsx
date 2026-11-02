@@ -27,6 +27,7 @@ export function KnowledgeBatchUpload({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [stopped, setStopped] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
@@ -140,13 +141,26 @@ export function KnowledgeBatchUpload({
       <label className="block">
         File tài liệu
         <input
+          ref={fileInputRef}
           type="file"
           multiple
           accept={limits.allowedFileTypes.join(',')}
           disabled={busy || stopped}
           onChange={(event) => select(event.target.files)}
-          className="mt-2 block w-full text-sm"
+          className="sr-only"
         />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            disabled={busy || stopped}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Chọn tệp
+          </Button>
+          <span className="text-sm text-fg-secondary">
+            Định dạng cho phép: {limits.allowedFileTypes.join(', ')}
+          </span>
+        </div>
       </label>
       {items.length ? (
         <p role="status" className="text-sm text-fg-secondary">

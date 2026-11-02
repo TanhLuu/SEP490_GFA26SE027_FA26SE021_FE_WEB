@@ -202,6 +202,7 @@ function AssociationShell({
       navigation={navigation}
       notice={notice}
       publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
+      homeLinkHref="/"
       identity={
         <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.07] p-3">
           <span

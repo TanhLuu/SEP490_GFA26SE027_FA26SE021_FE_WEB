@@ -1,9 +1,9 @@
 import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
-import { useRefreshTenantColors } from '../model/tenantColorContext';
+import { useRefreshTenantColors, useSavedTenantColors } from '../model/tenantColorContext';
 import { useTenantDisplayName, useTenantHomeHref } from '../model/tenantHome';
 import { tenantColorStyle } from '../model/tenantColors';
 import { useTenantPermission } from '../model/useTenantPermission';
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ActionFeedbackAlert,
   platformApi,
@@ -113,7 +113,13 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
     <div className="flex flex-col gap-6">
       <PortalAddress subdomain={profile.data.subdomain} />
       <TenantVerifiedInfoPanel tenantId={tenantId} profile={profile.data} />
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        data-profile-save-form
+        data-dirty={current !== (profile.data.description ?? '')}
+        className="flex flex-col gap-4"
+      >
         <ActionFeedbackAlert feedback={action.feedback} />
         <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-4">
           <TextAreaField
@@ -126,16 +132,9 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
             value={current}
             onChange={(event) => setDescription(event.target.value)}
           />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-caption text-fg-muted">
-              Cập nhật lần cuối: {formatDateTime(profile.data.updatedAt)}
-            </p>
-            {canEdit ? (
-              <Button type="submit" loading={action.pending}>
-                Lưu giới thiệu
-              </Button>
-            ) : null}
-          </div>
+          <p className="text-caption text-fg-muted">
+            Cập nhật lần cuối: {formatDateTime(profile.data.updatedAt)}
+          </p>
         </fieldset>
       </form>
     </div>
@@ -243,6 +242,7 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
         onSuccess: (value) => {
           branding.setData(() => value);
           refreshColors?.();
+          window.dispatchEvent(new Event('tenant-branding-changed'));
           setValues(null);
         },
         reloadOnSuccess: false,
@@ -283,7 +283,13 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
 
   return (
     <>
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        data-profile-save-form
+        data-dirty={current.primaryColor !== (savedBranding.primaryColor ?? '') || current.secondaryColor !== (savedBranding.secondaryColor ?? '')}
+        className="flex flex-col gap-5"
+      >
         <ActionFeedbackAlert feedback={action.feedback} />
         <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-5">
           <div className="grid grid-cols-2 gap-4">
@@ -319,29 +325,13 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
             />
           </div>
           <p className="text-caption text-fg-secondary">
-            Để trống để dùng màu BizConnect. Màu áp dụng cho không gian hiệp hội và trang doanh
-            nghiệp đang xem hiệp hội này. Hệ thống điều chỉnh sắc độ để chữ và nút dễ đọc; màu cảnh
-            báo, lỗi và thành công giữ nguyên.
+            Màu chỉ áp dụng trên các trang thuộc tên miền riêng của hiệp hội. Các trang ở tên miền
+            chính dùng màu mặc định BizConnect. Để trống để dùng màu BizConnect; hệ thống điều chỉnh
+            sắc độ để chữ và nút dễ đọc.
           </p>
-          <div style={tenantColorStyle(current)} className="rounded-md border border-border p-4">
-            <p className="mb-3 font-semibold text-primary">Xem trước màu sắc</p>
-            <div className="flex flex-wrap gap-3">
-              <Button type="button">Nút chính</Button>
-              <Button type="button" variant="secondary">
-                Nút phụ
-              </Button>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-caption text-fg-muted">
-              Cập nhật lần cuối: {formatDateTime(branding.data.updatedAt)}
-            </p>
-            {canEdit ? (
-              <Button type="submit" loading={action.pending}>
-                Lưu nhận diện
-              </Button>
-            ) : null}
-          </div>
+          <p className="text-caption text-fg-muted">
+            Cập nhật lần cuối: {formatDateTime(branding.data.updatedAt)}
+          </p>
         </fieldset>
       </form>
       <ConfirmDialog
@@ -367,9 +357,10 @@ const PROFILE_SECTIONS = [
 ] as const;
 
 /** Side card: how the public page looks with the saved colors, plus jumps to each section. */
-function PublicPagePreview() {
+function PublicPagePreview({ actions }: { actions: ReactNode }) {
   const name = useTenantDisplayName();
   const homeHref = useTenantHomeHref();
+  const colors = useSavedTenantColors();
   return (
     <aside aria-label="Trang giới thiệu" className="flex flex-col gap-4 lg:sticky lg:top-0">
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
@@ -378,7 +369,12 @@ function PublicPagePreview() {
           <span className="h-2 w-2 rounded-full bg-border-strong" />
           <span className="h-2 w-2 rounded-full bg-border-strong" />
         </div>
-        <div className="relative overflow-hidden bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] px-5 py-6 text-white">
+        <div
+          role="region"
+          aria-label="Xem trước màu trang giới thiệu"
+          style={tenantColorStyle(colors)}
+          className="relative overflow-hidden bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] px-5 py-6 text-white"
+        >
           <span
             aria-hidden="true"
             className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full border border-white/15"
@@ -389,9 +385,14 @@ function PublicPagePreview() {
           <p className="relative mt-2 font-serif text-xl leading-snug">
             {name ?? 'Hiệp hội của bạn'}
           </p>
-          <span className="relative mt-4 inline-flex h-8 items-center rounded-lg bg-white px-3 text-caption font-semibold text-primary">
-            Đăng ký gia nhập
-          </span>
+          <div className="relative mt-4 flex flex-wrap gap-2">
+            <span className="inline-flex h-8 items-center rounded-lg bg-white px-3 text-caption font-semibold text-primary">
+              Đăng ký gia nhập
+            </span>
+            <span className="inline-flex h-8 items-center rounded-lg bg-secondary px-3 text-caption font-semibold text-secondary-foreground">
+              Xem gói hội viên
+            </span>
+          </div>
         </div>
         <div className="flex flex-col gap-3 p-4">
           <p className="text-caption text-fg-muted">
@@ -420,38 +421,56 @@ function PublicPagePreview() {
           </a>
         ))}
       </nav>
+      {actions}
     </aside>
   );
 }
 
 export function TenantProfilePage() {
+  const canEditProfile = useTenantPermission('TENANT_PROFILE_UPDATE');
+  const canEditBranding = useTenantPermission('TENANT_BRANDING_UPDATE');
+  const saveChanges = () => {
+    document
+      .querySelectorAll<HTMLFormElement>('[data-profile-save-form][data-dirty="true"]')
+      .forEach((form) => form.requestSubmit());
+  };
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
-        actions={<ReportSupportProblem area="association" />}
         title="Hồ sơ & trang giới thiệu"
         description="Thông tin đã xác minh, nhận diện thương hiệu và nội dung trang giới thiệu công khai của hiệp hội."
       />
       <WithTenant>
         {(tenantId) => (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="flex min-w-0 flex-col gap-6">
-              <div id="thong-tin" className="scroll-mt-6">
-                <Panel title="Thông tin hiệp hội">
-                  <ProfileForm tenantId={tenantId} />
-                </Panel>
+          <>
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="flex min-w-0 flex-col gap-6">
+                <div id="thong-tin" className="scroll-mt-6">
+                  <Panel title="Thông tin hiệp hội">
+                    <ProfileForm tenantId={tenantId} />
+                  </Panel>
+                </div>
+                <div id="nhan-dien" className="scroll-mt-6">
+                  <Panel title="Nhận diện thương hiệu">
+                    <BrandingForm tenantId={tenantId} />
+                  </Panel>
+                </div>
+                <div id="trang-gioi-thieu" className="scroll-mt-6">
+                  <LandingSettingsPanel tenantId={tenantId} />
+                </div>
               </div>
-              <div id="nhan-dien" className="scroll-mt-6">
-                <Panel title="Nhận diện thương hiệu">
-                  <BrandingForm tenantId={tenantId} />
-                </Panel>
-              </div>
-              <div id="trang-gioi-thieu" className="scroll-mt-6">
-                <LandingSettingsPanel tenantId={tenantId} />
-              </div>
+              <PublicPagePreview
+                actions={
+                  <div className="flex flex-wrap justify-end gap-3">
+                    {canEditProfile || canEditBranding ? (
+                      <Button onClick={saveChanges}>Lưu thay đổi</Button>
+                    ) : null}
+                    <ReportSupportProblem area="association" />
+                  </div>
+                }
+              />
             </div>
-            <PublicPagePreview />
-          </div>
+          </>
         )}
       </WithTenant>
     </div>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { apiRequest, platformTenantPath } from '@/core/api';
 import { normalizeError } from '@/core/errors';
 import type { TenantLanding } from '@/core/tenantSite';
@@ -6,7 +6,6 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
   Alert,
-  Button,
   CheckboxField,
   ErrorBlock,
   LoadingBlock,
@@ -75,7 +74,8 @@ export function LandingSettingsPanel({ tenantId }: { tenantId: string }) {
   const current = settings.data;
   const value = draft ?? { ...current, tagline: current.tagline ?? '' };
 
-  async function submit() {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setNotice(null);
     const outcome = await save.run({
       tagline: value.tagline.trim() || null,
@@ -114,7 +114,13 @@ export function LandingSettingsPanel({ tenantId }: { tenantId: string }) {
           : 'Trang hiển thị khi mở bằng cổng riêng (subdomain) của hiệp hội.'
       }
     >
-      <div className="flex flex-col gap-4">
+      <form
+        noValidate
+        onSubmit={(event) => void submit(event)}
+        data-profile-save-form
+        data-dirty={draft !== null}
+        className="flex flex-col gap-4"
+      >
         <TextAreaField
           label="Câu giới thiệu ngắn"
           hint="Hiện dưới tên hiệp hội ở đầu trang; tối đa 200 ký tự."
@@ -135,13 +141,8 @@ export function LandingSettingsPanel({ tenantId }: { tenantId: string }) {
             />
           ))}
         </div>
-        <div className="flex justify-end">
-          <Button loading={save.pending} onClick={() => void submit()}>
-            Lưu cài đặt
-          </Button>
-        </div>
         {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
-      </div>
+      </form>
     </Panel>
   );
 }

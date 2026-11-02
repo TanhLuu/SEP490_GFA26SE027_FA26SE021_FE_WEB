@@ -5,15 +5,16 @@ export interface AuthCardProps {
   description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  className?: string;
 }
 
 /**
  * Thẻ đơn chứa giao diện cho toàn bộ các bước xác thực; không kèm panel giới thiệu bên trái.
  */
-export function AuthCard({ title, description, children, footer }: AuthCardProps) {
+export function AuthCard({ title, description, children, footer, className = '' }: AuthCardProps) {
   const headingId = useId();
   return (
-    <div className="auth-card w-full max-w-xl overflow-hidden rounded-3xl border">
+    <div className={`auth-card w-full max-w-xl overflow-hidden rounded-3xl border ${className}`}>
       <section
         aria-labelledby={headingId}
         className="auth-panel flex flex-col justify-between p-5 sm:p-7 lg:p-9"

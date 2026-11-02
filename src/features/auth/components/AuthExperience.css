@@ -309,6 +309,109 @@
   animation-delay: 250ms;
 }
 
+.auth-card-system {
+  border-color: var(--bc-color-border);
+  background: var(--bc-color-bg-surface);
+  color: var(--bc-color-text-primary);
+  box-shadow: var(--shadow-depth);
+}
+
+.verify-email-main {
+  background-color: color-mix(in srgb, var(--bc-color-action-primary-subtle) 42%, white);
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--bc-color-action-primary) 9%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--bc-color-action-primary) 9%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 56px 56px;
+}
+
+.auth-card-system .auth-panel h1 {
+  color: var(--bc-color-text-primary);
+}
+
+.auth-card-system .auth-panel h1 + p,
+.auth-card-system > section > div:last-child {
+  color: var(--bc-color-text-secondary);
+}
+
+.auth-card-system > section > div:last-child {
+  border-color: var(--bc-color-border);
+}
+
+.auth-card-system a {
+  color: var(--bc-color-action-primary);
+}
+
+.auth-card-system a:hover {
+  color: var(--bc-color-action-primary-hover);
+}
+
+.auth-card-system label {
+  color: var(--bc-color-text-primary);
+}
+
+.auth-card-system label + div {
+  border-color: var(--bc-color-border-strong);
+  background: var(--bc-color-bg-surface);
+}
+
+.auth-card-system label + div:focus-within {
+  border-color: var(--bc-color-focus-ring);
+  --tw-ring-color: color-mix(in srgb, var(--bc-color-focus-ring) 24%, transparent);
+}
+
+.auth-card-system input {
+  color: var(--bc-color-text-primary);
+}
+
+.auth-card-system input::placeholder {
+  color: var(--bc-color-text-placeholder);
+}
+
+.auth-card-system label + div button {
+  color: var(--bc-color-text-muted);
+}
+
+.auth-card-system label + div button:hover {
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-primary);
+}
+
+.auth-card-system [role='alert'],
+.auth-card-system [role='status'] {
+  border-color: var(--bc-color-border);
+  border-left-color: var(--bc-color-info);
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-primary);
+}
+
+.auth-card-system button[type='submit'] {
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--bc-color-action-primary);
+  box-shadow: var(--shadow-xs);
+  color: var(--bc-color-text-on-action);
+  font-family: var(--font-sans);
+}
+
+.auth-card-system button[type='submit']:hover:not(:disabled) {
+  background: var(--bc-color-action-primary-hover);
+}
+
+.auth-card-system button:not([type='submit']) {
+  border-color: var(--bc-color-border);
+  border-radius: var(--radius-md);
+  background: var(--bc-color-action-secondary);
+  color: var(--bc-color-action-secondary-text);
+}
+
 .auth-experience[data-theme='light'] {
   background:
     radial-gradient(ellipse at 34% 35%, rgb(59 130 246 / 11%), transparent 42%),

@@ -39,7 +39,6 @@ export function MembershipPackagesPage() {
       <PageHeader
         title="Gói hội viên & Khuyến mãi"
         description="Quản lý các gói hội viên, hạn mức quyền lợi và các chương trình ưu đãi dành cho doanh nghiệp gia nhập hiệp hội."
-        breadcrumbs={[{ label: 'Hiệp hội' }, { label: 'Gói hội viên' }]}
       />
 
       {/* MODERN TAB NAVIGATION */}

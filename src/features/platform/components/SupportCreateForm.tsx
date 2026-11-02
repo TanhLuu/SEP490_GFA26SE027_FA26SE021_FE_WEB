@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -35,6 +35,7 @@ export function SupportCreateForm({
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const company = owner.kind === 'company';
   const association = company && destination === 'association';
   const loadRecipients = useCallback(
@@ -160,7 +161,8 @@ export function SupportCreateForm({
           <label className="block text-body">
             Hình ảnh đính kèm (không bắt buộc)
             <input
-              className="mt-2 block w-full text-body"
+              ref={fileInputRef}
+              className="sr-only"
               type="file"
               accept={SUPPORT_FILE_ACCEPT}
               multiple
@@ -173,6 +175,18 @@ export function SupportCreateForm({
                 event.target.value = '';
               }}
             />
+            <span className="mt-2 flex flex-wrap items-center gap-3">
+              <Button
+                variant="outline"
+                disabled={action.pending}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Chọn ảnh
+              </Button>
+              <span className="text-caption text-fg-secondary">
+                PNG, JPG/JPEG hoặc WebP
+              </span>
+            </span>
           </label>
           <p className="text-caption text-fg-secondary">
             Tối đa 3 ảnh PNG, JPG/JPEG hoặc WebP, mỗi ảnh không quá 2 MB.

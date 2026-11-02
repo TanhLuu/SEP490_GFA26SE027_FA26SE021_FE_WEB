@@ -1,6 +1,6 @@
 import { BusinessAccountMenu } from './BusinessAccountMenu';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
 import {
   BusinessAssociationProvider,
@@ -93,6 +93,7 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
   const { accessContext } = useAuth();
   const session = useAuthSession();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
   const editingPost = /^\/business\/networking\/my-needs\/(new|[^/]+\/edit)\/?$/.test(pathname);
   const operational =
@@ -119,6 +120,7 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
     if (signingOut) return;
     setSigningOut(true);
     await session.logout();
+    navigate('/', { replace: true });
   }
 
   // One render of every control: a left sidebar on desktop that becomes a top bar on phones.

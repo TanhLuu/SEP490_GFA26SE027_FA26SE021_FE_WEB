@@ -14,7 +14,7 @@ export function PublicNewsCard({
   return (
     <Link
       to={publicNewsPaths.detail(article.articleId)}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="portal-news-card group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       {article.coverObjectKey ? (
         <ArticleImage
@@ -43,7 +43,7 @@ export function PublicNewsCard({
             {article.summary}
           </p>
         ) : null}
-        <span className="mt-auto inline-flex items-center gap-2 pt-3 text-body font-semibold text-primary">
+        <span className="portal-text-link mt-auto inline-flex items-center gap-2 pt-3 text-body font-semibold">
           Đọc bài viết <Icon name="arrowRight" className="h-4 w-4" />
         </span>
       </div>

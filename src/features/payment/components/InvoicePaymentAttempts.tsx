@@ -99,14 +99,16 @@ export function InvoicePaymentAttempts({
     <Panel
       title="Các lần thanh toán"
       actions={
-        <ReloadButton
-          variant="ghost"
-          disabled={attempts.status === 'loading'}
-          onClick={attempts.reload}
-          refreshing={attempts.status === 'loading'}
-        >
-          Tải lại giao dịch
-        </ReloadButton>
+        scopeType !== 'TENANT' ? (
+          <ReloadButton
+            variant="ghost"
+            disabled={attempts.status === 'loading'}
+            onClick={attempts.reload}
+            refreshing={attempts.status === 'loading'}
+          >
+            Tải lại giao dịch
+          </ReloadButton>
+        ) : null
       }
     >
       <p className="text-sm text-fg-muted">

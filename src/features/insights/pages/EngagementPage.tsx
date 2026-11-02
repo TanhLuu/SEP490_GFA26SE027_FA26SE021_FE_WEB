@@ -5,7 +5,6 @@ import { useCommunityAuthority } from '@/features/community/model/scopeContext';
 import { When } from '@/features/community/components/CommunityUi';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
-  Button,
   DataTable,
   ErrorBlock,
   LoadingBlock,
@@ -30,15 +29,6 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
       <PageHeader
         title="Gợi ý chăm sóc hội viên"
         description="AI tổng hợp hoạt động được ghi nhận và gợi ý cách chăm sóc từng doanh nghiệp."
-        actions={
-          <Button
-            variant="outline"
-            disabled={resource.status === 'loading'}
-            onClick={resource.reload}
-          >
-            Tải lại
-          </Button>
-        }
       />
       {resource.status === 'error' ? (
         <ErrorBlock

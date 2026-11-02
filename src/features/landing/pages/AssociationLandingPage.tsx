@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { PublicNewsCard } from '../components/PublicNewsCard';
 import { publicNewsPaths } from '../model/publicNews';
 import { Link } from 'react-router';
-import { useAuth } from '@/core/auth';
+import { useOptionalAuth } from '@/core/auth';
 import type { TenantSite } from '@/core/tenantSite';
 import { BrandImage } from '@/shared/ui/BrandImage';
 import { authPaths } from '@/features/auth';
@@ -105,7 +105,7 @@ function Notice({
  * in the association's colors. Everything shown comes from the association's data and settings.
  */
 export function AssociationLandingPage({ site }: { site: TenantSite }) {
-  const { status, accessContext } = useAuth();
+  const { status, accessContext } = useOptionalAuth();
   const [packageSelection, setPackageSelection] = useState<{
     tenantId: string;
     packageId: string;
@@ -225,25 +225,9 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
               ) : null}
             </span>
           </a>
-          <div className="ml-auto flex items-center gap-2 xl:order-3">
-            {signedIn ? null : (
-              <Link
-                to={authPaths.login}
-                className={`inline-flex h-10 items-center rounded-xl px-3.5 text-body font-semibold text-fg transition-colors hover:bg-subtle ${FOCUS}`}
-              >
-                Đăng nhập
-              </Link>
-            )}
-            <Link
-              to={registrationPath}
-              className={`hidden h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-body font-semibold text-fg-on-action transition-colors hover:bg-primary-hover sm:inline-flex ${FOCUS}`}
-            >
-              {registrationLabel}
-            </Link>
-          </div>
           <nav
             aria-label="Mục trang"
-            className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 xl:order-2 xl:mx-0 xl:w-auto xl:flex-1 xl:justify-center xl:px-0"
+            className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 xl:mx-auto xl:w-auto xl:flex-1 xl:justify-center xl:px-0"
           >
             {navItems.map((item) => (
               <a
@@ -259,7 +243,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
       </header>
 
       <main id="main-content">
-        <section className={`relative overflow-hidden text-white ${BRAND_SURFACE}`}>
+        <section id="about" className={`relative overflow-hidden text-white ${BRAND_SURFACE}`}>
           <span
             aria-hidden="true"
             className="pointer-events-none absolute -right-48 -top-56 h-[40rem] w-[40rem] rounded-full border border-white/15"
@@ -277,6 +261,11 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
               <h1 className="mt-5 font-serif text-[2.25rem] font-medium leading-[1.12] sm:text-[3.25rem] lg:text-[3.75rem]">
                 {name}
               </h1>
+              {site.description ? (
+                <p className="mt-5 max-w-3xl whitespace-pre-line text-body-lg leading-8 text-white/80">
+                  {site.description}
+                </p>
+              ) : null}
               <div className="mt-4">
                 <LegalVerifiedBadge tenantId={site.tenantId} />
               </div>
@@ -285,23 +274,6 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                   {landing.tagline}
                 </p>
               ) : null}
-              <div className="mt-9 flex flex-wrap gap-3">
-                <Link
-                  to={registrationPath}
-                  className="inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 text-body-lg font-semibold text-primary shadow-sm transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                >
-                  {registrationLabel}
-                  <Icon name="arrowRight" className="h-4 w-4" />
-                </Link>
-                {landing?.showPackages ? (
-                  <a
-                    href="#packages"
-                    className="inline-flex h-12 items-center rounded-2xl border border-white/30 px-6 text-body-lg font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                  >
-                    Xem gói hội viên
-                  </a>
-                ) : null}
-              </div>
             </div>
             {memberCount ? (
               <aside
@@ -314,18 +286,6 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
             ) : null}
           </div>
         </section>
-
-        <Section id="about" kicker="Về hiệp hội" title="Giới thiệu">
-          <div className="max-w-3xl">
-            {site.description ? (
-              <p className="whitespace-pre-line text-body-lg leading-8 text-fg-secondary">
-                {site.description}
-              </p>
-            ) : (
-              <p className="text-fg-secondary">Hiệp hội chưa cập nhật phần giới thiệu.</p>
-            )}
-          </div>
-        </Section>
 
         {landing?.showPackages ? (
           <Section

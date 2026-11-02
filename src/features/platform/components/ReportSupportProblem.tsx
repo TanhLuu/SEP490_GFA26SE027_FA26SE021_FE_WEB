@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
+import { buttonClassName } from '@/shared/ui/buttonStyles';
 
 export function ReportSupportProblem({
   area,
@@ -25,7 +26,7 @@ export function ReportSupportProblem({
     return null;
   return (
     <Link
-      className="text-primary underline"
+      className={buttonClassName('outline')}
       to={`${area === 'business' ? '/business/support' : '/association/support'}${area === 'business' && tenantId ? `?associationId=${encodeURIComponent(tenantId)}` : ''}`}
     >
       Báo vấn đề

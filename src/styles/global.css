@@ -58,6 +58,11 @@
   border-color: color-mix(in srgb, var(--association-primary, var(--primary)) 20%, var(--border));
 }
 
+.association-workspace .page-header {
+  background-color: transparent;
+  border-color: transparent;
+}
+
 .bizconnect-card {
   border-color: color-mix(in srgb, var(--primary) 16%, var(--border));
   background-image: linear-gradient(

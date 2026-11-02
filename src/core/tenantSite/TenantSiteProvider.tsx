@@ -29,22 +29,31 @@ export function TenantSiteProvider({
     return () => window.removeEventListener('tenant-branding-changed', refresh);
   }, []);
   useEffect(() => {
-    if (!subdomain) return;
+    const label = subdomain;
+    if (!label) return;
     const controller = new AbortController();
-    fetchTenantSite(subdomain, controller.signal, version).then(
-      (site) => {
+    async function load(label: string) {
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      try {
+        const site = await fetchTenantSite(label, controller.signal, version);
         if (!controller.signal.aborted) setState({ status: 'resolved', site });
-      },
-      () => {
-        if (!controller.signal.aborted) setState({ status: 'unknown', subdomain });
-      },
-    );
+      } catch {
+        if (!controller.signal.aborted) setState({ status: 'unknown', subdomain: label });
+      }
+    }
+    void load(label);
     return () => controller.abort();
   }, [subdomain, version]);
-  const faviconUrl =
-    state.status === 'resolved' && state.site.subdomain === subdomain
-      ? state.site.faviconUrl
-      : null;
+  // Never retain another host's identity/colors while resolving a new host.
+  const currentState: TenantSiteState = !subdomain
+    ? { status: 'none' }
+    : (state.status === 'resolved' && state.site.subdomain === subdomain) ||
+        ((state.status === 'loading' || state.status === 'unknown') &&
+          state.subdomain === subdomain)
+      ? state
+      : { status: 'loading', subdomain };
+  const faviconUrl = currentState.status === 'resolved' ? currentState.site.faviconUrl : null;
   useEffect(() => {
     if (!faviconUrl) return;
     const previous = [...document.head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')];
@@ -58,5 +67,5 @@ export function TenantSiteProvider({
       previous.forEach((link) => document.head.append(link));
     };
   }, [faviconUrl]);
-  return <TenantSiteContext.Provider value={state}>{children}</TenantSiteContext.Provider>;
+  return <TenantSiteContext.Provider value={currentState}>{children}</TenantSiteContext.Provider>;
 }

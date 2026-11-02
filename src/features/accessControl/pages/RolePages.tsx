@@ -122,7 +122,9 @@ function RoleList({ scope, actor, base }: { scope: Scope; actor: GovernanceRole;
   const [size, setSize] = useState(20);
   return (
     <div className="space-y-6">
-      {!authority.allows('iam.roles.read') ? <ScopeAuthorityStatus authority={authority} /> : null}
+      {!authority.allows('iam.roles.read') ? (
+        <ScopeAuthorityStatus authority={authority} showReload={scope.type !== 'TENANT'} />
+      ) : null}
       {authority.allows('iam.roles.read') ? (
         <RolesTable
           key={`${page}.${size}`}
@@ -170,7 +172,12 @@ function RolesTable({
 
   return (
     <>
-      <ResourceStatus {...resource} reload={onReload} errorMessage={governanceError} />
+      <ResourceStatus
+        {...resource}
+        reload={onReload}
+        showReload={scope.type !== 'TENANT'}
+        errorMessage={governanceError}
+      />
       {canCreate ? (
         <div className="flex justify-end">
           <Button disabled={!resource.writable} onClick={() => setCreating(true)}>
@@ -346,7 +353,11 @@ function RoleDetail({
       }
       feedback={
         <>
-          <ResourceStatus {...resource} errorMessage={governanceError} />
+          <ResourceStatus
+            {...resource}
+            showReload={area.scope.type !== 'TENANT'}
+            errorMessage={governanceError}
+          />
           {candidate && !belongsToArea ? (
             <Alert tone="danger">Vai trò không thuộc khu vực quản trị hiện tại.</Alert>
           ) : null}
@@ -415,7 +426,7 @@ function RoleEditor({
     selected.length > 100 || selected.some((c) => !eligible.some((p) => p.code === c));
   return (
     <div className="space-y-5">
-      <ScopeAuthorityStatus authority={authority} />
+      <ScopeAuthorityStatus authority={authority} showReload={false} />
       {authority.allows('iam.roles.manage') ? (
         <>
           <Panel title="Sửa thông tin vai trò">
@@ -455,7 +466,7 @@ function RoleEditor({
       ) : null}
       {authority.allows('iam.role_permissions.manage') ? (
         <Panel title="Chọn quyền cho vai trò">
-          <ResourceStatus {...catalog} />
+          <ResourceStatus {...catalog} showReload={false} />
           <p className="text-body text-fg-secondary">
             Nhân sự giữ vai trò này được làm những việc đã chọn (tối đa 100 quyền).
           </p>

@@ -8,6 +8,7 @@ export { AuthSessionProvider } from './AuthSessionProvider';
 export {
   createAuthSession,
   useAuth,
+  useOptionalAuth,
   useAuthSession,
   type CreateAuthSessionOptions,
 } from './authContext';
