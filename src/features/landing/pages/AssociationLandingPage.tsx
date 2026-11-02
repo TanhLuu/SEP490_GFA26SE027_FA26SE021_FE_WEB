@@ -13,6 +13,7 @@ import { Button, Icon } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { PublicPackagePrice } from '../components/PublicPackagePrice';
 import { LegalVerifiedBadge } from '../components/LegalVerifiedBadge';
+import '@/styles/association-portal.css';
 import { PublicPackageBenefits, PublicPackageDialog } from '../components/PublicPackageDetails';
 import {
   portalApi,
@@ -65,9 +66,9 @@ function Section({
       aria-labelledby={`${id}-title`}
       className={`scroll-mt-20 ${tinted ? 'border-y border-border bg-surface' : ''}`}
     >
-      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-        <div className="mb-10 max-w-2xl">
-          <p className="text-caption font-semibold uppercase tracking-[0.2em] text-primary">
+      <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
+        <div className="mb-8 max-w-2xl sm:mb-10">
+          <p className="portal-section-kicker text-caption font-semibold uppercase tracking-[0.2em]">
             {kicker}
           </p>
           <h2
@@ -188,7 +189,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
 
   return (
     <div
-      className="min-h-screen scroll-smooth bg-[#f4f6fa] pb-24 text-fg antialiased md:pb-0"
+      className="association-portal min-h-screen scroll-smooth bg-[#f4f6fa] pb-24 text-fg antialiased md:pb-0"
       style={tenantColorStyle(site)}
     >
       {selectedPackage ? (
@@ -200,7 +201,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
       ) : null}
 
       <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <a
             href="#main-content"
             className={`flex min-w-0 flex-[1_1_0%] items-center gap-3 rounded-xl xl:flex-none ${FOCUS}`}
@@ -268,8 +269,10 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
             aria-hidden="true"
             className="pointer-events-none absolute -right-16 -top-32 h-[26rem] w-[26rem] rounded-full border border-white/10"
           />
-          <div className="relative mx-auto flex w-full max-w-6xl flex-wrap items-center gap-10 px-4 py-16 sm:px-6 lg:py-24">
-            <div className="min-w-0 flex-[999_1_32rem]">
+          <div
+            className={`relative mx-auto grid w-full max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:gap-10 lg:py-20 ${memberCount ? 'lg:grid-cols-[minmax(0,1fr)_18rem]' : ''}`}
+          >
+            <div className="min-w-0">
               <p className="flex items-center gap-3 text-caption font-semibold uppercase tracking-[0.24em] text-white/75">
                 <span aria-hidden="true" className="h-px w-8 bg-white/60" />
                 Hiệp hội doanh nghiệp
@@ -296,7 +299,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                 {landing?.showPackages ? (
                   <a
                     href="#packages"
-                    className="inline-flex h-12 items-center rounded-2xl border border-white/30 px-6 text-body-lg font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                    className="portal-secondary-action inline-flex min-h-12 items-center rounded-xl border px-5 py-3 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                   >
                     Xem gói hội viên
                   </a>
@@ -306,7 +309,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
             {memberCount ? (
               <aside
                 aria-label="Quy mô hội viên"
-                className="flex-[1_1_18rem] rounded-3xl border border-white/15 bg-white/[0.07] p-7"
+                className="max-w-md rounded-2xl border border-white/15 bg-white/[0.07] p-6"
               >
                 <Icon name="members" className="h-7 w-7 text-white/70" />
                 <p className="mt-4 font-serif text-[1.75rem] leading-snug">{memberCount}</p>
@@ -344,7 +347,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                 {membership.data?.packages.map((p) => (
                   <li
                     key={p.packageId}
-                    className="group flex flex-col gap-4 rounded-3xl border border-border bg-[#f8fafd] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:bg-surface hover:shadow-[0_18px_40px_rgb(14_35_71/0.1)]"
+                    className="portal-package-card group flex flex-col gap-4 rounded-2xl border border-border bg-[#f8fafd] p-6 transition-all duration-200 hover:-translate-y-1 hover:bg-surface hover:shadow-card"
                   >
                     <h3 className="font-serif text-[1.5rem] leading-snug text-fg">{p.name}</h3>
                     <PublicPackagePrice pkg={p} />
@@ -364,7 +367,8 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                         {joinLabel}
                       </Link>
                       <Button
-                        variant="ghost"
+                        variant="secondary"
+                        className="portal-secondary-action min-h-11"
                         aria-label={`Xem chi tiết gói: ${p.name}`}
                         onClick={() =>
                           setPackageSelection({ tenantId: site.tenantId, packageId: p.packageId })
@@ -391,13 +395,13 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                   return (
                     <li
                       key={ev.eventId}
-                      className="flex gap-5 rounded-3xl border border-border bg-surface p-5 transition-shadow duration-200 hover:shadow-[0_14px_32px_rgb(14_35_71/0.08)]"
+                      className="flex items-start gap-4 rounded-2xl border border-border bg-surface p-4 transition-shadow duration-200 hover:shadow-card sm:gap-5 sm:p-5"
                     >
                       <div
                         aria-hidden="true"
-                        className={`flex h-20 w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-2xl text-white ${BRAND_SURFACE}`}
+                        className="portal-event-date flex h-20 w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-xl sm:w-[4.5rem]"
                       >
-                        <span className="text-[0.6875rem] uppercase tracking-widest text-white/70">
+                        <span className="text-caption font-medium uppercase tracking-widest">
                           {date.month}
                         </span>
                         <span className="font-serif text-[1.75rem] leading-none">{date.day}</span>
@@ -458,7 +462,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
               <div className="mt-8 flex justify-center">
                 <Link
                   to={publicNewsPaths.list}
-                  className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-6 py-3 text-body font-semibold text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="portal-secondary-action inline-flex min-h-11 items-center gap-2 rounded-xl border px-5 py-3 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   Xem danh sách tin tức <Icon name="arrowRight" className="h-4 w-4" />
                 </Link>
@@ -494,11 +498,11 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
             ].map((item, index) => (
               <li
                 key={item.title}
-                className="flex flex-col gap-3 rounded-3xl bg-surface p-6 shadow-card"
+                className="portal-join-step flex flex-col gap-3 rounded-2xl bg-surface p-5 sm:p-6"
               >
                 <span
                   aria-hidden="true"
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full font-serif text-lg text-white ${BRAND_SURFACE}`}
+                  className="portal-step-number inline-flex h-10 w-10 items-center justify-center rounded-xl text-body-lg font-semibold"
                 >
                   {index + 1}
                 </span>

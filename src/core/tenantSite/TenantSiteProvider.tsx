@@ -41,10 +41,15 @@ export function TenantSiteProvider({
     );
     return () => controller.abort();
   }, [subdomain, version]);
-  const faviconUrl =
-    state.status === 'resolved' && state.site.subdomain === subdomain
-      ? state.site.faviconUrl
-      : null;
+  // Never retain another host's identity/colors while resolving a new host.
+  const currentState: TenantSiteState = !subdomain
+    ? { status: 'none' }
+    : (state.status === 'resolved' && state.site.subdomain === subdomain) ||
+        ((state.status === 'loading' || state.status === 'unknown') &&
+          state.subdomain === subdomain)
+      ? state
+      : { status: 'loading', subdomain };
+  const faviconUrl = currentState.status === 'resolved' ? currentState.site.faviconUrl : null;
   useEffect(() => {
     if (!faviconUrl) return;
     const previous = [...document.head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')];
@@ -58,5 +63,5 @@ export function TenantSiteProvider({
       previous.forEach((link) => document.head.append(link));
     };
   }, [faviconUrl]);
-  return <TenantSiteContext.Provider value={state}>{children}</TenantSiteContext.Provider>;
+  return <TenantSiteContext.Provider value={currentState}>{children}</TenantSiteContext.Provider>;
 }

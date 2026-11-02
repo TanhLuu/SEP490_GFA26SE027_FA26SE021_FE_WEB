@@ -1,5 +1,5 @@
 import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
-import { useRefreshTenantColors } from '../model/tenantColorContext';
+import { useRefreshTenantColors, useSavedTenantColors } from '../model/tenantColorContext';
 import { useTenantDisplayName, useTenantHomeHref } from '../model/tenantHome';
 import { tenantColorStyle } from '../model/tenantColors';
 import { useTenantPermission } from '../model/useTenantPermission';
@@ -243,6 +243,7 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
         onSuccess: (value) => {
           branding.setData(() => value);
           refreshColors?.();
+          window.dispatchEvent(new Event('tenant-branding-changed'));
           setValues(null);
         },
         reloadOnSuccess: false,
@@ -319,19 +320,10 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
             />
           </div>
           <p className="text-caption text-fg-secondary">
-            Để trống để dùng màu BizConnect. Màu áp dụng cho không gian hiệp hội và trang doanh
-            nghiệp đang xem hiệp hội này. Hệ thống điều chỉnh sắc độ để chữ và nút dễ đọc; màu cảnh
-            báo, lỗi và thành công giữ nguyên.
+            Màu chỉ áp dụng trên các trang thuộc tên miền riêng của hiệp hội. Các trang ở tên miền
+            chính dùng màu mặc định BizConnect. Để trống để dùng màu BizConnect; hệ thống điều chỉnh
+            sắc độ để chữ và nút dễ đọc.
           </p>
-          <div style={tenantColorStyle(current)} className="rounded-md border border-border p-4">
-            <p className="mb-3 font-semibold text-primary">Xem trước màu sắc</p>
-            <div className="flex flex-wrap gap-3">
-              <Button type="button">Nút chính</Button>
-              <Button type="button" variant="secondary">
-                Nút phụ
-              </Button>
-            </div>
-          </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-caption text-fg-muted">
               Cập nhật lần cuối: {formatDateTime(branding.data.updatedAt)}
@@ -367,9 +359,10 @@ const PROFILE_SECTIONS = [
 ] as const;
 
 /** Side card: how the public page looks with the saved colors, plus jumps to each section. */
-function PublicPagePreview() {
+export function PublicPagePreview() {
   const name = useTenantDisplayName();
   const homeHref = useTenantHomeHref();
+  const colors = useSavedTenantColors();
   return (
     <aside aria-label="Trang giới thiệu" className="flex flex-col gap-4 lg:sticky lg:top-0">
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
@@ -378,7 +371,12 @@ function PublicPagePreview() {
           <span className="h-2 w-2 rounded-full bg-border-strong" />
           <span className="h-2 w-2 rounded-full bg-border-strong" />
         </div>
-        <div className="relative overflow-hidden bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] px-5 py-6 text-white">
+        <div
+          role="region"
+          aria-label="Xem trước màu trang giới thiệu"
+          style={tenantColorStyle(colors)}
+          className="relative overflow-hidden bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] px-5 py-6 text-white"
+        >
           <span
             aria-hidden="true"
             className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full border border-white/15"
@@ -389,9 +387,14 @@ function PublicPagePreview() {
           <p className="relative mt-2 font-serif text-xl leading-snug">
             {name ?? 'Hiệp hội của bạn'}
           </p>
-          <span className="relative mt-4 inline-flex h-8 items-center rounded-lg bg-white px-3 text-caption font-semibold text-primary">
-            Đăng ký gia nhập
-          </span>
+          <div className="relative mt-4 flex flex-wrap gap-2">
+            <span className="inline-flex h-8 items-center rounded-lg bg-white px-3 text-caption font-semibold text-primary">
+              Đăng ký gia nhập
+            </span>
+            <span className="inline-flex h-8 items-center rounded-lg bg-secondary px-3 text-caption font-semibold text-secondary-foreground">
+              Xem gói hội viên
+            </span>
+          </div>
         </div>
         <div className="flex flex-col gap-3 p-4">
           <p className="text-caption text-fg-muted">

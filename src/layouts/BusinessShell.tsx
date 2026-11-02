@@ -2,6 +2,8 @@ import { BusinessAccountMenu } from './BusinessAccountMenu';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
+import { usePortalTenant } from '@/core/tenantSite';
+import { tenantColorStyle } from '@/features/tenant/model/tenantColors';
 import {
   BusinessAssociationProvider,
   BusinessAssociationSelector,
@@ -90,6 +92,7 @@ export function BusinessShell({ notice }: { notice?: ReactNode }) {
 }
 
 function BusinessShellContent({ notice }: { notice?: ReactNode }) {
+  const portal = usePortalTenant();
   const { accessContext } = useAuth();
   const session = useAuthSession();
   const { pathname } = useLocation();
@@ -123,7 +126,10 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
 
   // One render of every control: a left sidebar on desktop that becomes a top bar on phones.
   return (
-    <div className="biz-theme biz-dashboard-theme min-h-dvh bg-page text-fg lg:flex">
+    <div
+      className="biz-theme biz-dashboard-theme min-h-dvh bg-page text-fg lg:flex"
+      style={tenantColorStyle(portal)}
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-surface focus:p-3"

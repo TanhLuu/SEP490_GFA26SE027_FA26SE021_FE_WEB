@@ -41,7 +41,7 @@ export function AssociationNewsListPage() {
         <span aria-current="page">Tin tức</span>
       </nav>
       <div className="mb-9 border-b border-border pb-7">
-        <p className="mb-3 text-caption font-semibold uppercase tracking-widest text-primary">
+        <p className="portal-section-kicker mb-3 text-caption font-semibold uppercase tracking-widest">
           Bản tin hiệp hội
         </p>
         <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
@@ -160,7 +160,7 @@ function NewsArticle({ site, articleId }: { site: TenantSite; articleId: string 
           </div>
         </div>
         <aside
-          className="rounded-2xl border border-border bg-surface p-5 lg:sticky lg:top-28"
+          className="portal-news-sidebar rounded-2xl border border-border bg-surface p-5 lg:sticky lg:top-28"
           aria-label="Tin mới nhất"
         >
           <h2 className="border-b border-border pb-4 font-serif text-xl font-semibold">

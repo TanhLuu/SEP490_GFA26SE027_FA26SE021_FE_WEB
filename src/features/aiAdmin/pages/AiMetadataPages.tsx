@@ -27,6 +27,7 @@ import {
   aiError,
   providerBody,
   providerFields,
+  modelBody,
   modelFields,
   bodyWithEnabled,
   type AiProvider,
@@ -116,6 +117,9 @@ function ModelModal({
   const isEdit = Boolean(editing.value);
   const [generatedCode] = useState(() => `model-${crypto.randomUUID()}`);
   const [providerName, setProviderName] = useState(editing.value?.providerModelName ?? '');
+  const [modelKind, setModelKind] = useState<AiModel['modelKind']>(
+    editing.value?.modelKind ?? 'CHAT',
+  );
   const [availableModels, setAvailableModels] = useState<string[]>([]);
   const [discovery, setDiscovery] = useState('Đang lấy danh sách mô hình…');
   useEffect(() => {
@@ -145,7 +149,7 @@ function ModelModal({
       title={isEdit ? `Sửa mô hình: ${editing.value?.displayName}` : 'Thêm mô hình AI'}
       description={
         isEdit
-          ? 'Cập nhật thông tin mô hình, giới hạn token và trạng thái.'
+          ? 'Cập nhật thông tin mô hình, giới hạn kỹ thuật và trạng thái.'
           : 'Khai báo mô hình đang có tại nhà cung cấp này.'
       }
       busy={busy}
@@ -166,6 +170,7 @@ function ModelModal({
             availableModels.length
               ? [...new Set([...availableModels, ...(providerName ? [providerName] : [])])]
               : [],
+            modelKind,
           ).filter((field) => !owner || field.key !== 'providerCode'),
           {
             displayName: 'Thông tin mô hình',
@@ -198,8 +203,11 @@ function ModelModal({
         }}
         onValuesChange={(values) => {
           setProviderName(String(values.providerModelName ?? ''));
+          setModelKind(values.modelKind === 'EMBEDDING' ? 'EMBEDDING' : 'CHAT');
         }}
-        onSave={(values) => onSave({ ...values, code: editing.value?.code ?? generatedCode })}
+        onSave={(values) =>
+          onSave(modelBody({ ...values, code: editing.value?.code ?? generatedCode }))
+        }
       />
     </FormDialog>
   );
@@ -233,13 +241,13 @@ export function AiProviderWorkspace({
   const [params] = useSearchParams();
 
   const isDetail = providerCode !== undefined;
-  const activeTab: 'providers' | 'policy' | 'statistics' = initialTab ?? (
-    location.pathname.endsWith('/policy')
+  const activeTab: 'providers' | 'policy' | 'statistics' =
+    initialTab ??
+    (location.pathname.endsWith('/policy')
       ? 'policy'
       : location.pathname.endsWith('/statistics')
         ? 'statistics'
-        : (params.get('tab') as 'providers' | 'policy' | 'statistics') || 'providers'
-  );
+        : (params.get('tab') as 'providers' | 'policy' | 'statistics') || 'providers');
   const resource = useManagedResource(loadAiCatalog);
   const [editingProvider, setEditingProvider] = useState<{ value: AiProvider | null } | null>(null);
   const [editingModel, setEditingModel] = useState<{ value: AiModel | null } | null>(null);
@@ -590,18 +598,24 @@ export function AiProviderWorkspace({
                           </td>
                           <td className="p-4">{model.modelKind}</td>
                           <td className="p-4 text-caption">
-                            <div>
-                              Ngữ cảnh:{' '}
-                              {model.contextWindow == null
-                                ? 'Mặc định'
-                                : formatMoney(model.contextWindow)}
-                            </div>
-                            <div>
-                              Đầu ra:{' '}
-                              {model.maxOutputTokens == null
-                                ? 'Theo mô hình và gói'
-                                : formatMoney(model.maxOutputTokens)}
-                            </div>
+                            {model.modelKind === 'EMBEDDING' ? (
+                              <div>Không áp dụng</div>
+                            ) : (
+                              <>
+                                <div>
+                                  Ngữ cảnh:{' '}
+                                  {model.contextWindow == null
+                                    ? 'Mặc định'
+                                    : formatMoney(model.contextWindow)}
+                                </div>
+                                <div>
+                                  Đầu ra:{' '}
+                                  {model.maxOutputTokens == null
+                                    ? 'Theo mô hình và gói'
+                                    : formatMoney(model.maxOutputTokens)}
+                                </div>
+                              </>
+                            )}
                           </td>
                           <td className="p-4">{model.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
                           <td className="p-4">
