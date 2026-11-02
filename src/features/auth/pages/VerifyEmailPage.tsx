@@ -6,6 +6,7 @@ import { Alert, Button, TEXT_LINK_CLASS } from '@/shared/ui';
 import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
+import '../components/AuthExperience.css';
 import { ResendVerificationForm } from '../components/ResendVerificationForm';
 import { useActionTokenFromUrl } from '../hooks/useActionTokenFromUrl';
 import { getAuthErrorMessage, toAuthError } from '../model/authErrorMessages';
@@ -36,7 +37,7 @@ export function VerifyEmailPage() {
 
   if (verified) {
     return (
-      <AuthCard title="Email đã được xác thực">
+      <AuthCard title="Email đã được xác thực" className="auth-card-system">
         <div className="flex flex-col gap-4">
           <Alert tone="success">
             Email đã được xác thực. Bạn có thể đăng nhập để hoàn thiện hồ sơ doanh nghiệp.
@@ -55,6 +56,7 @@ export function VerifyEmailPage() {
 
   return (
     <AuthCard
+      className="auth-card-system"
       title="Xác thực email"
       description="Mở liên kết trong email BizConnect để xác thực tài khoản của bạn."
       footer={

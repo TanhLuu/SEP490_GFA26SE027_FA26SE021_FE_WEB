@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
@@ -188,21 +187,6 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
         <Panel
           flush
           title="Hoạt động đã ghi nhận"
-          actions={
-            <ReloadButton
-              type="button"
-              variant="outline"
-              disabled={events.status === 'loading'}
-              onClick={reloadAudit}
-              refreshing={events.status === 'loading'}
-            >
-              {events.status === 'loading'
-                ? 'Đang tải…'
-                : scope.type === 'tenant'
-                  ? 'Tải lại danh sách'
-                  : 'Tải lại nhật ký'}
-            </ReloadButton>
-          }
         >
           {scope.type === 'admin' && page?.synchronization ? (
             <div className="px-5 py-3" role="status">

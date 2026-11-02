@@ -132,7 +132,7 @@ function RoleForm({
       />
       <fieldset className="flex flex-col gap-2">
         <legend className="text-body font-medium text-fg">Quyền của vai trò</legend>
-        <ResourceStatus {...catalog} errorMessage={governanceError} />
+        <ResourceStatus {...catalog} showReload={false} errorMessage={governanceError} />
         {!canGrant ? (
           <Alert>
             Tài khoản chưa có quyền gán quyền cho vai trò; có thể tạo vai trò trước rồi bổ sung sau.

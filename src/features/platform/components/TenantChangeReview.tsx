@@ -199,7 +199,7 @@ export function TenantChangeRequestsTab({
   onApplied,
 }: {
   tenantId: string;
-  /** Called after an approval so the page shows the new identity values. */
+  /** Called after a decision so the parent can refresh tenant data and pending counts. */
   onApplied: () => void;
 }) {
   const loader = useCallback(
@@ -227,10 +227,8 @@ export function TenantChangeRequestsTab({
     // On failure the dialog stays open with the reason, so the decision can be corrected and sent again.
     if (!done) return;
     setPending(null);
-    if (decision === 'approve') {
-      setHistoryKey((value) => value + 1);
-      onApplied();
-    }
+    if (decision === 'approve') setHistoryKey((value) => value + 1);
+    onApplied();
   }
 
   const views = requests.data ?? [];

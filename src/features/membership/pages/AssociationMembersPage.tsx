@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Search } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import type { AppError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
@@ -304,7 +305,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
 }
 
 function ApplicationsTab({ tenantId }: { tenantId: string }) {
-  const [selected, setSelected] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [status, setStatus] = useState('SUBMITTED');
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
@@ -326,8 +327,7 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
         <button
           type="button"
           className="text-left font-medium text-primary hover:underline"
-          aria-expanded={selected === a.applicationId}
-          onClick={() => setSelected(a.applicationId)}
+          onClick={() => navigate(`/association/membership-applications/${encodeURIComponent(a.applicationId)}`)}
         >
           {a.companyName ?? 'Doanh nghiệp'}
         </button>
@@ -346,7 +346,9 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
       cell: (a) => (
         <Button
           variant={a.status === 'SUBMITTED' ? 'primary' : 'ghost'}
-          onClick={() => setSelected(a.applicationId)}
+          onClick={() =>
+            navigate(`/association/membership-applications/${encodeURIComponent(a.applicationId)}`)
+          }
         >
           {a.status === 'SUBMITTED' ? 'Xem và duyệt' : 'Chi tiết'}
         </Button>
@@ -354,19 +356,7 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
     },
   ];
   return (
-    <RecordPreviewLayout
-      preview={
-        selected ? (
-          <MemberRecordPreview
-            key={`${tenantId}:${selected}`}
-            tenantId={tenantId}
-            id={selected}
-            kind="application"
-            onClose={() => setSelected(null)}
-          />
-        ) : null
-      }
-    >
+    <>
       <div className="flex flex-col gap-4">
         {failure(list.error)}
         <div className="flex flex-wrap items-end gap-3">
@@ -381,24 +371,23 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
               ])}
               value={status}
               onChange={(value) => {
-                setSelected(null);
                 setStatus(value);
                 setPage(1);
               }}
             />
           </div>
           <form
-            className="flex flex-1 flex-wrap items-end gap-3"
+            className="flex w-full flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
-              setSelected(null);
               setSearch(draft.trim());
               setPage(1);
             }}
           >
-            <div className="min-w-[14rem] flex-1">
+            <div className="w-full max-w-xl">
               <TextField
                 label="Tìm doanh nghiệp"
+                leading={<Search aria-hidden="true" className="ml-3.5 size-4 shrink-0 text-slate-400" />}
                 maxLength={200}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -423,7 +412,6 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
           <div className="rounded-xl border border-border bg-surface shadow-card">
             <DataTable
               caption="Hồ sơ gia nhập"
-              selectedRowKey={selected}
               columns={columns}
               rows={items}
               rowKey={(a) => a.applicationId}
@@ -435,13 +423,12 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
             page={page}
             total={list.data.total}
             onPage={(value) => {
-              setSelected(null);
               setPage(value);
             }}
             disabled={list.loading}
           />
         ) : null}
       </div>
-    </RecordPreviewLayout>
+    </>
   );
 }

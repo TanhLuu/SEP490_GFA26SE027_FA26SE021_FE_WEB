@@ -79,8 +79,6 @@ export function LoginPage() {
         ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
         : signedOutReason === 'security_changed'
           ? 'Thiết lập bảo mật đã thay đổi và mọi phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.'
-          : signedOutReason === 'signed_out'
-            ? 'Bạn đã đăng xuất.'
             : null;
 
   return (

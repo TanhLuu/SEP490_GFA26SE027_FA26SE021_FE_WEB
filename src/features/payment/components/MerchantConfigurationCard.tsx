@@ -68,6 +68,7 @@ export function MerchantConfigurationCard(props: {
   channel: MerchantChannel;
   tenantId?: string;
   onReload?: () => void;
+  showReload?: boolean;
   channelAction?: ReactNode;
 }) {
   if (props.channel.providerCode !== 'PAYOS') return null;
@@ -77,11 +78,13 @@ function PayOsMerchantConfigurationCard({
   channel,
   tenantId,
   onReload,
+  showReload = true,
   channelAction,
 }: {
   channel: MerchantChannel;
   tenantId?: string;
   onReload?: () => void;
+  showReload?: boolean;
   channelAction?: ReactNode;
 }) {
   const query = tenantId
@@ -193,19 +196,21 @@ function PayOsMerchantConfigurationCard({
                 : 'neutral'
             }
           />
-          <Button
-            variant="outline"
-            disabled={resource.busy || receivingAction.pending}
-            loading={resource.status === 'loading'}
-            onClick={() => {
-              setReceivingError(undefined);
-              setReceivingNotice('');
-              resource.reload();
-              onReload?.();
-            }}
-          >
-            Tải lại
-          </Button>
+          {showReload ? (
+            <Button
+              variant="outline"
+              disabled={resource.busy || receivingAction.pending}
+              loading={resource.status === 'loading'}
+              onClick={() => {
+                setReceivingError(undefined);
+                setReceivingNotice('');
+                resource.reload();
+                onReload?.();
+              }}
+            >
+              Tải lại
+            </Button>
+          ) : null}
         </>
       }
     >

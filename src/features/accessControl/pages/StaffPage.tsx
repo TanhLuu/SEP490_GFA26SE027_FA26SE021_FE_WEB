@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { apiRequest } from '@/core/api';
 import { useAuth } from '@/core/auth';
@@ -88,6 +88,18 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
       pageSize: size,
     }),
   );
+  const queryInitialized = useRef(false);
+  // useManagedResource intentionally keeps its loader stable for the mount; reload when
+  // list-query state changes so status, page, and page-size selections reach the API.
+  useEffect(() => {
+    if (!queryInitialized.current) {
+      queryInitialized.current = true;
+      return;
+    }
+    staff.reload();
+    // The reload function is recreated by the hook; query state is the intended trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, page, size]);
   const customRoles = (roles.data?.items ?? []).filter((role) => role.roleType === 'CUSTOM');
   const reissue = useSubmitAction((signal, accountId: string) =>
     apiRequest<StaffAccountResult>(iam(`staff-accounts/${accountId}/temporary-password`), {
@@ -139,23 +151,25 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
           <Alert>Tài khoản chưa được cấp quyền xem nhân sự của hiệp hội.</Alert>
         ) : null
       ) : (
-        <section className="flex flex-col gap-4">
-          <div className="sm:max-w-xs">
-            <SelectField
-              label="Trạng thái"
-              options={STATUS_FILTERS}
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                setPage(1);
-              }}
-            />
+        <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+          <div className="border-b border-border p-4 sm:p-5">
+            <div className="sm:max-w-xs">
+              <SelectField
+                label="Trạng thái"
+                options={STATUS_FILTERS}
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+            <ResourceStatus {...staff} showReload={false} errorMessage={governanceError} />
+            {staff.data && staff.data.items.length === 0 ? (
+              <EmptyBlock icon="members" title="Chưa có nhân sự nào." />
+            ) : null}
           </div>
-          <ResourceStatus {...staff} errorMessage={governanceError} />
-          {staff.data && staff.data.items.length === 0 ? (
-            <EmptyBlock icon="members" title="Chưa có nhân sự nào." />
-          ) : null}
-          <ul className="grid gap-3">
+          <ul className="divide-y divide-border">
             {staff.data?.items.map((a) => {
               const custom = customRoles.some((role) => role.roleId === a.roleId);
               const state = STATUS[a.status] ?? { label: a.status, tone: 'neutral' as StatusTone };
@@ -164,8 +178,8 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
                 <li
                   key={a.assignmentId}
                   className={[
-                    'flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between',
-                    active ? 'bg-surface shadow-card' : 'bg-subtle/40',
+                    'flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5',
+                    active ? 'bg-surface' : 'bg-subtle/30',
                   ].join(' ')}
                 >
                   <div className="min-w-0">
@@ -264,16 +278,18 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
             })}
           </ul>
           {staff.data ? (
-            <Pagination
-              page={page}
-              size={size}
-              total={staff.data.total}
-              onPage={setPage}
-              onSize={(n) => {
-                setSize(n);
-                setPage(1);
-              }}
-            />
+            <div className="border-t border-border p-4 sm:p-5">
+              <Pagination
+                page={page}
+                size={size}
+                total={staff.data.total}
+                onPage={setPage}
+                onSize={(n) => {
+                  setSize(n);
+                  setPage(1);
+                }}
+              />
+            </div>
           ) : null}
         </section>
       )}

@@ -12,6 +12,16 @@ import { TokenStore } from './tokenStore';
 import type { AuthSnapshot } from './types';
 
 export const AuthSessionContext = createContext<AuthSession | null>(null);
+const SIGNED_OUT_SNAPSHOT: AuthSnapshot = {
+  status: 'unauthenticated',
+  account: null,
+  accessContext: { status: 'unresolved' },
+  pendingChallenge: null,
+  recoveryCodes: null,
+  signedOutReason: null,
+};
+const noAuthSubscription = () => () => {};
+const signedOutSnapshot = () => SIGNED_OUT_SNAPSHOT;
 
 export interface CreateAuthSessionOptions {
   storage?: KeyValueStore;
@@ -48,4 +58,14 @@ export function useAuthSession(): AuthSession {
 export function useAuth(): AuthSnapshot {
   const session = useAuthSession();
   return useSyncExternalStore(session.subscribe, session.getSnapshot);
+}
+
+/** Public association pages may render without creating or bootstrapping an account session. */
+export function useOptionalAuth(): AuthSnapshot {
+  const session = useContext(AuthSessionContext);
+  return useSyncExternalStore(
+    session?.subscribe ?? noAuthSubscription,
+    session?.getSnapshot ?? signedOutSnapshot,
+    session?.getSnapshot ?? signedOutSnapshot,
+  );
 }

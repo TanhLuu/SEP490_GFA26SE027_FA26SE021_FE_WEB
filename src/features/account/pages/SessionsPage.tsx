@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useAuthSession } from '@/core/auth';
 import { normalizeError, type AppError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -67,6 +68,7 @@ type PendingRevoke =
 /** `/account/sessions`: active sessions, known devices and sign-out actions. */
 export function SessionsPage() {
   const session = useAuthSession();
+  const navigate = useNavigate();
   const sessions = useAsyncResource(loadSessions);
   const devices = useAsyncResource(loadDevices);
   const [now, setNow] = useState(Date.now);
@@ -119,6 +121,7 @@ export function SessionsPage() {
       if (target.kind === 'device' && target.isCurrentDevice) {
         // This browser's session used the revoked device, so IAM ended it too.
         session.endAfterSecurityChange();
+        navigate('/', { replace: true });
         return;
       }
       setNotice(
@@ -134,8 +137,8 @@ export function SessionsPage() {
   async function signOut(scope: 'current' | 'all') {
     if (signingOut) return;
     setSigningOut(scope);
-    // The route guard sends the user to login once local state is cleared.
     await session.logout(scope);
+    navigate('/', { replace: true });
   }
 
   return (

@@ -20,7 +20,9 @@ function normalizeOrigin(value: string | undefined): string {
 
 function parseBaseDomains(value: string | undefined): readonly string[] {
   return Object.freeze(
-    (value ?? '')
+    // Local Vite development commonly runs on `<label>.localhost`; `.env.example` is
+    // intentionally not loaded automatically, so keep that flow working in a fresh clone.
+    (value ?? (import.meta.env.DEV ? 'localhost' : ''))
       .split(',')
       .map((domain) =>
         domain

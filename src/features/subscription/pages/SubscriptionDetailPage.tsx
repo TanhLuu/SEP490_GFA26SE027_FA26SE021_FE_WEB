@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router';
 import { platformApi, platformErrorMessage } from '@/features/platform';
 import { tenantPaths, useTenantId } from '@/features/tenant';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, Button, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
+import { Alert, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { TermSummary } from '../components/TermSummary';
 import { TermPayment } from '../components/TermPayment';
 
@@ -24,11 +24,6 @@ function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId
           { label: 'Gói & thanh toán', to: tenantPaths.subscription },
           { label: 'Chi tiết kỳ' },
         ]}
-        actions={
-          <Button variant="outline" onClick={term.reload}>
-            Tải lại
-          </Button>
-        }
       />
       <Panel title="Thông tin kỳ đăng ký">
         {term.status === 'error' ? (

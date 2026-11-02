@@ -36,12 +36,9 @@ export function MemberRecordPreview({
   const companyName = text(company, 'displayName') || text(company, 'legalName') || 'Doanh nghiệp';
   const status = record ? text(record, 'status') : '';
   const label = kind === 'member' ? membershipStatus[status] : applicationStatus[status]?.label;
-  return (
-    <RecordPreview
-      title={kind === 'member' ? 'Hồ sơ hội viên' : 'Hồ sơ gia nhập'}
-      subtitle={source ? companyName : undefined}
-      onClose={onClose}
-    >
+  const title = kind === 'member' ? 'Hồ sơ hội viên' : 'Hồ sơ gia nhập';
+  const content = (
+    <>
       <ResourceFeedback {...detail} />
       {kind === 'member' ? <ResourceFeedback {...profile} /> : null}
       {record ? (
@@ -104,6 +101,11 @@ export function MemberRecordPreview({
           </div>
         </>
       ) : null}
+    </>
+  );
+  return (
+    <RecordPreview title={title} subtitle={source ? companyName : undefined} onClose={onClose}>
+      {content}
     </RecordPreview>
   );
 }

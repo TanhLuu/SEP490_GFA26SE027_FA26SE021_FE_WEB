@@ -28,6 +28,7 @@ import { platformApi } from '../api/platformApi';
 import { ActionFeedbackAlert } from '../components/ActionFeedbackAlert';
 import { AdminLegalPanel } from '../components/AdminLegalPanel';
 import { TenantChangeRequestsTab } from '../components/TenantChangeReview';
+import { tenantChangeApi } from '../model/tenantChangeRequests';
 import { TenantSitePanel } from '../components/TenantSitePanel';
 import { TenantStoragePanel } from '../components/TenantStoragePanel';
 import type { BillingInvoice } from '../model/billingContracts';
@@ -274,6 +275,11 @@ export function TenantDetailPage() {
     [tenantId],
   );
   const tenant = useAsyncResource(loader);
+  const changeRequestsLoader = useCallback(
+    (signal: AbortSignal) => tenantChangeApi.queue(tenantId, 'SUBMITTED', signal),
+    [tenantId],
+  );
+  const changeRequests = useAsyncResource(changeRequestsLoader);
   const action = useResourceAction(tenant.reload);
   const [pending, setPending] = useState<LifecycleAction | 'provision' | null>(null);
   const [supportQuery] = useSearchParams();
@@ -508,7 +514,7 @@ export function TenantDetailPage() {
       toolbar={
         <>
           <div
-            className="flex border-b border-border gap-2"
+            className="flex flex-nowrap gap-1 overflow-x-auto border-b border-border"
             role="tablist"
             aria-label="Thông tin hiệp hội"
             onKeyDown={(event) => {
@@ -538,7 +544,7 @@ export function TenantDetailPage() {
               tabIndex={activeTab === 'overview' ? 0 : -1}
               aria-selected={activeTab === 'overview'}
               onClick={() => setActiveTab('overview')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
                 activeTab === 'overview'
                   ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
                   : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
@@ -555,7 +561,7 @@ export function TenantDetailPage() {
               tabIndex={activeTab === 'billing' ? 0 : -1}
               aria-selected={activeTab === 'billing'}
               onClick={() => setActiveTab('billing')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
                 activeTab === 'billing'
                   ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
                   : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
@@ -572,7 +578,7 @@ export function TenantDetailPage() {
               tabIndex={activeTab === 'legal' ? 0 : -1}
               aria-selected={activeTab === 'legal'}
               onClick={() => setActiveTab('legal')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
                 activeTab === 'legal'
                   ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
                   : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
@@ -589,7 +595,7 @@ export function TenantDetailPage() {
               tabIndex={activeTab === 'changes' ? 0 : -1}
               aria-selected={activeTab === 'changes'}
               onClick={() => setActiveTab('changes')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
                 activeTab === 'changes'
                   ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
                   : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
@@ -597,6 +603,11 @@ export function TenantDetailPage() {
             >
               <Icon name="shield" className="h-4 w-4" />
               <span>Thay đổi thông tin</span>
+              {changeRequests.data && changeRequests.data.length > 0 ? (
+                <span className="rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-fg">
+                  {changeRequests.data.length}
+                </span>
+              ) : null}
             </button>
             <button
               type="button"
@@ -606,7 +617,7 @@ export function TenantDetailPage() {
               tabIndex={activeTab === 'history' ? 0 : -1}
               aria-selected={activeTab === 'history'}
               onClick={() => setActiveTab('history')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
                 activeTab === 'history'
                   ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
                   : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
@@ -697,7 +708,13 @@ export function TenantDetailPage() {
         {activeTab === 'legal' && <AdminLegalPanel tenantId={tenantId} onChanged={tenant.reload} />}
 
         {activeTab === 'changes' && (
-          <TenantChangeRequestsTab tenantId={tenantId} onApplied={tenant.reload} />
+          <TenantChangeRequestsTab
+            tenantId={tenantId}
+            onApplied={() => {
+              tenant.reload();
+              changeRequests.reload();
+            }}
+          />
         )}
 
         {activeTab === 'history' && (

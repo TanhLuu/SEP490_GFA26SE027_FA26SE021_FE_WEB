@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { tenantPaths } from '@/features/tenant';
@@ -14,7 +14,6 @@ import {
   subscriptionStatus,
   useResourceAction,
   type PlatformPlanListItem,
-  type QuotaChangeWarning,
   type Subscription,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -68,13 +67,7 @@ function pendingHeading(term: Subscription): string {
     : 'Yêu cầu mua gói — chờ thanh toán';
 }
 
-function SubscriptionWorkspace({
-  tenantId,
-  usageContent,
-}: {
-  tenantId: string;
-  usageContent?: ReactNode;
-}) {
+function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
   const canManage = useTenantPermission('TENANT_SUBSCRIPTION_MANAGE');
   const { accessContext } = useAuth();
   const canPay = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
@@ -118,7 +111,6 @@ function SubscriptionWorkspace({
   const [dialog, setDialog] = useState<Dialog>(null);
   const [target, setTarget] = useState('');
   const [fieldError, setFieldError] = useState<string | undefined>();
-  const [warnings, setWarnings] = useState<QuotaChangeWarning[]>([]);
 
   const pendingTerm = history.data?.find((term) => term.status === 'PENDING_PAYMENT') ?? null;
   const syncActivation =
@@ -221,7 +213,6 @@ function SubscriptionWorkspace({
       {
         success:
           'Đã tạo yêu cầu đổi gói. Gói cũ vẫn hoạt động cho đến khi thanh toán gói mới được xác nhận.',
-        onSuccess: (value) => setWarnings(value.warnings),
         errors: {
           conflict:
             'Không thể tạo kỳ mới: đã có kỳ đang chờ xử lý, hiệp hội chưa hoạt động hoặc phiên bản gói không hợp lệ. Dữ liệu đã được tải lại.',
@@ -234,19 +225,6 @@ function SubscriptionWorkspace({
   return (
     <>
       <ActionFeedbackAlert feedback={action.feedback} />
-      {warnings.length > 0 ? (
-        <Alert tone="warning" title="Lưu ý hạn mức của kỳ mới">
-          <ul className="list-disc pl-5">
-            {warnings.map((warning) => (
-              <li key={warning.quotaId}>
-                Mức đang dùng {warning.usageValue.toLocaleString('vi-VN')} vượt giới hạn mới{' '}
-                {warning.targetLimit.toLocaleString('vi-VN')}.
-              </li>
-            ))}
-          </ul>
-        </Alert>
-      ) : null}
-
       <Panel
         title="Gói đang sử dụng"
         actions={
@@ -300,17 +278,6 @@ function SubscriptionWorkspace({
             onRetry={history.reload}
           />
         ) : null}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <p className="rounded-lg border border-border p-3 text-caption text-fg-secondary">
-            <strong className="text-fg">Gia hạn gói hiện tại:</strong> mua thêm kỳ sử dụng nối tiếp.
-            Gói và hạn mức của kỳ gia hạn chỉ áp dụng khi kỳ đó bắt đầu.
-          </p>
-          <p className="rounded-lg border border-border p-3 text-caption text-fg-secondary">
-            <strong className="text-fg">Đổi gói ngay:</strong> gói và hạn mức mới tự động áp dụng
-            ngay sau xác nhận thanh toán. Thời gian còn lại của gói cũ kết thúc, không hoàn tiền
-            hoặc quy đổi.
-          </p>
-        </div>
         <p className="text-caption text-fg-muted">
           Gói không tự động gia hạn hoặc thu tiền. Kỳ gia hạn giữ ngày bắt đầu và kết thúc đã đăng
           ký. Thanh toán trễ không dời thời hạn sử dụng; yêu cầu mới có hạn thanh toán 1 ngày khi hệ
@@ -320,11 +287,11 @@ function SubscriptionWorkspace({
           <p className="text-caption text-fg-muted">
             {pendingTerm.activatesImmediatelyOnPayment
               ? pendingTerm.paymentVerified
-                ? 'Thanh toán đổi gói đã được xác nhận. Hệ thống đang cập nhật gói và hạn mức mới; không cần bấm kích hoạt thêm.'
-                : 'Đây là yêu cầu đổi gói ngay. Gói và hạn mức mới tự động áp dụng sau xác nhận thanh toán; trước đó bạn vẫn dùng gói hiện tại.'
+                ? 'Thanh toán đổi gói đã được xác nhận. Hệ thống đang cập nhật gói; không cần bấm kích hoạt thêm.'
+                : 'Đây là yêu cầu đổi gói ngay. Gói mới tự động áp dụng sau xác nhận thanh toán; trước đó bạn vẫn dùng gói hiện tại.'
               : pendingTerm.paymentVerified
                 ? pendingTerm.operation === 'RENEW'
-                  ? `Đã gia hạn đến ${formatDate(pendingTerm.endsAt)}. Gói và hạn mức của kỳ mới áp dụng từ ${formatDate(pendingTerm.startsAt)}; trước ngày đó vẫn dùng hạn mức hiện tại. Muốn dùng kỳ đã thanh toán ngay, chọn “Áp dụng gói đã thanh toán ngay” và xác nhận kết thúc sớm gói hiện tại. Không thu thêm tiền. Chưa tạo thêm kỳ gia hạn trong lúc chờ.`
+                  ? `Đã gia hạn đến ${formatDate(pendingTerm.endsAt)}. Kỳ mới áp dụng từ ${formatDate(pendingTerm.startsAt)}. Muốn dùng kỳ đã thanh toán ngay, chọn “Áp dụng gói đã thanh toán ngay” và xác nhận kết thúc sớm gói hiện tại. Không thu thêm tiền. Chưa tạo thêm kỳ gia hạn trong lúc chờ.`
                   : `Kỳ kế tiếp đã được thanh toán, bắt đầu từ ${formatDate(pendingTerm.startsAt)}. Chưa thể tạo thêm kỳ đăng ký trong lúc chờ hiệu lực.`
                 : 'Đang có một kỳ chờ thanh toán; hãy thanh toán hoặc hủy kỳ đó trước khi tạo thay đổi khác.'}
           </p>
@@ -367,9 +334,6 @@ function SubscriptionWorkspace({
         </Panel>
       ) : null}
 
-      <div key={`${current.data?.subscriptionId ?? 'none'}:${current.data?.updatedAt ?? ''}`}>
-        {usageContent}
-      </div>
       <Panel title="Lịch sử kỳ đăng ký" flush>
         {terms.status === 'error' && !terms.data ? (
           <ErrorBlock
@@ -435,8 +399,7 @@ function SubscriptionWorkspace({
           tenantId={tenantId}
           onCancel={() => setDialog(null)}
           onChangePlan={currentEffective ? () => open({ kind: 'change-plan' }) : undefined}
-          onPurchased={(value) => {
-            setWarnings(value.warnings);
+          onPurchased={() => {
             action.setFeedback({
               tone: 'success',
               message: 'Đã tạo kỳ gia hạn gói đang sử dụng, chờ xác nhận thanh toán.',
@@ -474,7 +437,7 @@ function SubscriptionWorkspace({
       <ConfirmDialog
         open={dialog?.kind === 'activate-now'}
         title="Áp dụng gói đã thanh toán ngay?"
-        description="Bạn sẽ dùng đúng phiên bản gói đã thanh toán, không mua một gói khác. Gói hiện tại sẽ kết thúc ngay sau khi xác nhận. Thời gian sử dụng còn lại không được hoàn tiền hoặc chuyển sang gói mới. Gói và hạn mức của kỳ đã thanh toán áp dụng từ bây giờ, bắt đầu một chu kỳ đầy đủ; giữ nguyên hóa đơn và không thu thêm tiền."
+        description="Bạn sẽ dùng đúng phiên bản gói đã thanh toán, không mua một gói khác. Gói hiện tại sẽ kết thúc ngay sau khi xác nhận. Thời gian sử dụng còn lại không được hoàn tiền hoặc chuyển sang gói mới. Kỳ đã thanh toán bắt đầu một chu kỳ đầy đủ từ bây giờ; giữ nguyên hóa đơn và không thu thêm tiền."
         confirmLabel="Xác nhận áp dụng ngay"
         busy={action.pending}
         onCancel={() => setDialog(null)}
@@ -496,21 +459,20 @@ function SubscriptionWorkspace({
 /** `/association/subscription`: Platform subscription terms of the tenant and their payment. */
 export function SubscriptionPage({
   embedded = false,
-  usageContent,
-}: { embedded?: boolean; usageContent?: ReactNode } = {}) {
+}: { embedded?: boolean } = {}) {
   const tenantId = useTenantId();
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       {!embedded ? (
         <PageHeader
           title="Gói dịch vụ & thanh toán"
-          description="Gia hạn để dùng tiếp sau khi hết kỳ; đổi gói để áp dụng gói và hạn mức mới ngay sau thanh toán."
+          description="Theo dõi gói nền tảng đang sử dụng và lịch sử đăng ký của hiệp hội."
         />
       ) : (
         <h2 className="text-h3 font-semibold text-fg">Gói nền tảng đang sử dụng</h2>
       )}
       {tenantId ? (
-        <SubscriptionWorkspace tenantId={tenantId} usageContent={usageContent} />
+        <SubscriptionWorkspace tenantId={tenantId} />
       ) : (
         <Alert tone="warning">Không xác định được hiệp hội. Vui lòng đăng nhập lại.</Alert>
       )}
