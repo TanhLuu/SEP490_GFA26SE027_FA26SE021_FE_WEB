@@ -1,17 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useTenantSite } from '@/core/tenantSite';
-import { useOptionalAuth } from '@/core/auth';
-import { BrandImage } from '@/shared/ui/BrandImage';
-import { BrandMark, PageLoader, StatusPanel, buttonClassName } from '@/shared/ui';
+import { PageLoader, StatusPanel, buttonClassName } from '@/shared/ui';
 import { tenantColorStyle } from '@/features/tenant/model/tenantColors';
-import { publicNewsPaths } from '../model/publicNews';
+import { AssociationPortalHeader } from './AssociationPortalHeader';
 import '@/styles/association-portal.css';
 
 /** Public routes resolve their tenant from the portal host, never from a tenant ID supplied in the URL. */
 export function AssociationNewsLayout() {
   const portal = useTenantSite();
-  const { status } = useOptionalAuth();
   const location = useLocation();
   const originalTitle = useRef(document.title);
   useEffect(() => {
@@ -48,42 +45,7 @@ export function AssociationNewsLayout() {
       >
         Bỏ qua đến nội dung
       </a>
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
-          <Link to="/" className="flex min-w-0 items-center gap-3">
-            <BrandImage
-              src={site.logoUrl}
-              alt={`Logo ${site.displayName}`}
-              className="h-11 w-11 object-contain"
-              fallback={<BrandMark compact />}
-            />
-            <span className="max-w-64 truncate font-serif text-lg font-semibold">
-              {site.shortName || site.displayName}
-            </span>
-          </Link>
-          <nav
-            aria-label="Điều hướng trang tin"
-            className="flex items-center gap-5 text-body font-medium"
-          >
-            <Link to="/" className="text-fg-secondary hover:text-primary">
-              Trang chủ
-            </Link>
-            <Link
-              to={publicNewsPaths.list}
-              className="portal-news-active"
-              aria-current={location.pathname === publicNewsPaths.list ? 'page' : undefined}
-            >
-              Tin tức
-            </Link>
-            <Link
-              to={status === 'authenticated' ? '/app' : '/login'}
-              className={`${buttonClassName('secondary')} portal-secondary-action`}
-            >
-              {status === 'authenticated' ? 'Vào ứng dụng' : 'Đăng nhập'}
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <AssociationPortalHeader site={site} />
       <main
         id="news-main"
         tabIndex={-1}
@@ -93,7 +55,9 @@ export function AssociationNewsLayout() {
       </main>
       <footer className="border-t border-border bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-caption text-fg-muted sm:px-6">
-          <span>{site.displayName} · Tin tức công khai</span>
+          <span className="portal-association-name min-w-0">
+            {site.displayName} · Tin tức công khai
+          </span>
           <Link to="/" className="font-medium text-primary hover:underline">
             Về trang chủ hiệp hội
           </Link>

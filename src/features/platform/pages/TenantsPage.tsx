@@ -138,9 +138,9 @@ export function TenantsPage() {
         </>
       }
     >
-      <Panel flush>
+      <Panel flush className="sa-tenant-directory">
         {/* Filter Toolbar */}
-        <div className="flex flex-col gap-4 border-b border-border p-5">
+        <div className="sa-tenant-directory-tools flex flex-col gap-4 border-b border-border p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-title font-semibold text-fg">Danh sách hiệp hội</h2>
             <span className="text-caption text-fg-muted">
@@ -316,6 +316,7 @@ export function TenantsPage() {
                 page={tenants.data.page}
                 totalPages={tenants.data.totalPages}
                 totalCount={tenants.data.totalCount}
+                displayedCount={filteredItems.length}
                 disabled={tenants.status === 'loading'}
                 onPageChange={setPage}
               />

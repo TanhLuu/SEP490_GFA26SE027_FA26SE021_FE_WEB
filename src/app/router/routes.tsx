@@ -148,7 +148,7 @@ const businessRoutes: RouteObject[] = [
 
 /**
  * Composition only: features own their route lists; this file decides layouts and guard placement.
- *   /                      HomePage: association page on its portal subdomain, else LandingPage
+ *   /                      HomePage: main BizConnect introduction (public portals have their own router)
  *   /app                   AppEntry: resolves the signed-in account's area (or /login)
  *   /login, /register, …   PublicLayout (guest-only or public)
  *   /public/companies/:id  PublicLayout — public Company profile

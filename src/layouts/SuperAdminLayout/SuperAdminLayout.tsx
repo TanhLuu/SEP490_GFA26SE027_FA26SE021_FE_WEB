@@ -54,6 +54,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     ],
   },
   {
+    label: 'Nhật ký hoạt động',
+    icon: 'compass',
+    category: 'Quản trị & thiết lập',
+    items: [{ to: '/admin/insights/audit', label: 'Nhật ký hoạt động' }],
+  },
+  {
     label: 'Danh mục hệ thống',
     icon: 'platform',
     category: 'Quản trị & thiết lập',
@@ -83,12 +89,6 @@ const NAVIGATION: readonly AreaNavGroup[] = [
         activePaths: ['/admin/ai/policy', '/admin/ai/statistics', '/admin/ai/tenants'],
       },
     ],
-  },
-  {
-    label: 'Báo cáo & nhật ký',
-    icon: 'compass',
-    category: 'Giám sát',
-    items: [{ to: '/admin/insights/audit', label: 'Nhật ký hoạt động' }],
   },
 ];
 

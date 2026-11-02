@@ -19,7 +19,7 @@ export function PublicPackageBenefits({
           <li key={limit.name} className="flex items-start gap-2.5">
             <span
               aria-hidden="true"
-              className="mt-0.5 inline-flex h-[1.125rem] w-[1.125rem] shrink-0 items-center justify-center rounded-full bg-primary-subtle text-primary"
+              className="portal-benefit-mark mt-0.5 inline-flex h-[1.125rem] w-[1.125rem] shrink-0 items-center justify-center rounded-full"
             >
               <Icon name="check" className="h-3 w-3" />
             </span>
@@ -56,6 +56,7 @@ export function PublicPackageDialog({
       open
       title={`Chi tiết gói: ${pkg.name}`}
       description={associationName}
+      className="association-portal-dialog"
       onClose={onClose}
     >
       <div className="space-y-6">

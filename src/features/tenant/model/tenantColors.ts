@@ -53,5 +53,17 @@ export function tenantColorStyle(colors: TenantColors | null | undefined): CSSPr
     style['--secondary-foreground'] = secondaryForeground;
     style['--secondary-hover'] = hover;
   }
+  const accent =
+    colors?.secondaryColor && HEX.test(colors.secondaryColor)
+      ? colors.secondaryColor
+      : colors?.primaryColor && HEX.test(colors.primaryColor)
+        ? colors.primaryColor
+        : null;
+  if (accent) {
+    const base = rgb(accent);
+    style['--bc-color-brand-accent'] = hex(actionColor(base, rgb(hex(blend(base, 255, 0.82)))));
+    style['--bc-color-brand-accent-subtle'] = hex(blend(base, 255, 0.9));
+    style['--bc-color-brand-accent-border'] = hex(blend(base, 255, 0.68));
+  }
   return style as CSSProperties;
 }

@@ -4,6 +4,8 @@ import { ApplicationShell, type AreaNavGroup as ShellNavGroup } from '../Applica
 import { Icon } from '@/shared/ui';
 import { SuperAdminBrand } from './SuperAdminBrand';
 import { SuperAdminNavigation } from './SuperAdminNavigation';
+import '@/styles/super-admin-editorial.css';
+import '@/features/platform/styles/tenantEditorial.css';
 
 export interface AreaNavGroup extends ShellNavGroup {
   category?: string;
@@ -25,7 +27,7 @@ export function SuperAdminShell({ areaLabel, navigation, notice }: SuperAdminShe
   }, [pathname]);
 
   return (
-    <div className="sa-theme">
+    <div className="sa-theme sa-editorial">
       <ApplicationShell
         areaLabel={areaLabel}
         tone="brand"
@@ -35,6 +37,7 @@ export function SuperAdminShell({ areaLabel, navigation, notice }: SuperAdminShe
         onDesktopSidebarCollapsedChange={setSidebarCollapsed}
         renderSidebarNavigation={({ compact, onNavigate }) => (
           <SuperAdminNavigation
+            active={pathname}
             navigation={navigation.map((group) => ({ ...group, section: group.category }))}
             compact={compact}
             onExpand={() => setSidebarCollapsed(false)}

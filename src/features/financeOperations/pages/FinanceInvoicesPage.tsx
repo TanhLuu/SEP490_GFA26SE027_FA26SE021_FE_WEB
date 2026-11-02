@@ -225,6 +225,7 @@ function InvoiceList() {
               data.data.unlinkedTransactions.total / data.data.unlinkedTransactions.pageSize,
             )}
             totalCount={data.data.unlinkedTransactions.total}
+            displayedCount={data.data.unlinkedTransactions.items.length}
             disabled={data.loading}
             onPageChange={(next) => {
               const q = new URLSearchParams(search);
@@ -424,6 +425,7 @@ function InvoiceList() {
                 page={page}
                 totalPages={Math.ceil(data.data.total / 20)}
                 totalCount={data.data.total}
+                displayedCount={data.data.items.length}
                 disabled={data.loading}
                 onPageChange={(next) => {
                   const q = new URLSearchParams(search);

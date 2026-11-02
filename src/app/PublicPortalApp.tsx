@@ -1,43 +1,13 @@
 import { useState } from 'react';
-import { createBrowserRouter, redirect, RouterProvider, type RouteObject } from 'react-router';
-import { TenantSiteProvider, tenantHomeHref, useTenantSite } from '@/core/tenantSite';
-import { authPaths } from '@/features/auth/authPaths';
-import { AssociationLandingPage } from '@/features/landing/pages/AssociationLandingPage';
+import { createBrowserRouter, RouterProvider } from 'react-router';
+import { TenantSiteProvider } from '@/core/tenantSite';
+import { PortalColorScope } from '@/features/tenant/components/PortalColorScope';
+import {
+  AssociationHomePage,
+  PortalStatusPage,
+} from '@/features/landing/pages/AssociationHomePage';
 import { associationPublicNewsRoutes } from '@/features/landing/newsRoutes';
-import { PageLoader, StatusPanel, buttonClassName } from '@/shared/ui';
-import { NotFoundPage, RouteErrorPage } from './router/statusPages';
-
-function AssociationPortalHome() {
-  const portal = useTenantSite();
-  if (portal.status === 'loading') return <PageLoader />;
-  if (portal.status === 'resolved') return <AssociationLandingPage site={portal.site} />;
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-page px-4">
-      <StatusPanel
-        icon="association"
-        title="Không tìm thấy trang hiệp hội"
-        description="Bạn có thể trở về trang chính BizConnect."
-        actions={
-          <a href={tenantHomeHref(null)} className={buttonClassName('outline')}>
-            Về trang chính
-          </a>
-        }
-      />
-    </div>
-  );
-}
-
-function redirectToApplicationHost(path: string, requestUrl: string) {
-  const current = new URL(requestUrl);
-  const destination = new URL(path, tenantHomeHref(null));
-  destination.search = current.search;
-  return redirect(destination.toString());
-}
-
-const applicationAuthRoutes: RouteObject[] = Object.values(authPaths).map((path) => ({
-  path: path.replace(/^\//, ''),
-  loader: ({ request }) => redirectToApplicationHost(path, request.url),
-}));
+import { PageLoader } from '@/shared/ui/PageLoader';
 
 export default function PublicPortalApp({
   hostname,
@@ -49,20 +19,21 @@ export default function PublicPortalApp({
   const [router] = useState(() =>
     createBrowserRouter([
       {
-        errorElement: <RouteErrorPage />,
+        hydrateFallbackElement: <PageLoader />,
+        errorElement: <PortalStatusPage unavailable />,
         children: [
-          { index: true, element: <AssociationPortalHome /> },
+          { index: true, element: <AssociationHomePage /> },
           ...associationPublicNewsRoutes,
-          ...applicationAuthRoutes,
-          { path: '*', element: <NotFoundPage /> },
+          { path: '*', element: <PortalStatusPage /> },
         ],
       },
     ]),
   );
-
   return (
     <TenantSiteProvider hostname={hostname} baseDomains={baseDomains}>
-      <RouterProvider router={router} />
+      <PortalColorScope>
+        <RouterProvider router={router} />
+      </PortalColorScope>
     </TenantSiteProvider>
   );
 }

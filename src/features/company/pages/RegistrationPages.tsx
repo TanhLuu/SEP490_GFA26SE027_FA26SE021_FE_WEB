@@ -371,6 +371,7 @@ export function RegistrationQueuePage() {
             <PageControls
               page={page}
               total={total}
+              displayedCount={items.length}
               onPage={(value) => {
                 setPage(value);
               }}

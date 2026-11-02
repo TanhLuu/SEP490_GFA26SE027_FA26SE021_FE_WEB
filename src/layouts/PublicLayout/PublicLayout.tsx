@@ -15,13 +15,15 @@ export function PublicLayout() {
     pathname === authPaths.login ||
     pathname === authPaths.mfa ||
     pathname === authPaths.register ||
-    pathname === authPaths.forgotPassword;
+    pathname === authPaths.forgotPassword ||
+    pathname === authPaths.verifyEmail ||
+    pathname === authPaths.resetPassword;
 
   return (
     <div
       className={`flex h-dvh max-h-dvh flex-col overflow-hidden antialiased ${
         isAuthExperiencePage
-          ? 'bg-[#080B14] text-slate-100 selection:bg-sky-500 selection:text-white'
+          ? 'bg-ivory-bg text-ivory-ink'
           : 'bg-[#F8F9FA] text-[#0F1D30] selection:bg-[#0F1D30] selection:text-[#FFFFFF]'
       }`}
     >

@@ -12,7 +12,7 @@
 
 | Nhóm | Route hiện có | Thành phần / nhiệm vụ |
 |---|---|---|
-| Tổng quan | `/admin` | `AdminHomePage`, `SystemStatusPanel`, `PendingApprovalsPanel` |
+| Tổng quan | `/admin` | `AdminHomePage`, `PendingApprovalsPanel` |
 | Hiệp hội | `/admin/tenants`, `/:tenantId` | Danh sách, tạo mới, chi tiết, subdomain, subscription, hóa đơn, yêu cầu thay đổi |
 | Doanh nghiệp | `/admin/companies`, `/:companyId`, `/admin/companies/registrations/:id` | Danh sách, hồ sơ đăng ký, hàng đợi xác minh, chi tiết và quyết định duyệt |
 | Hỗ trợ | `/admin/support-requests`, `/:id` | Bộ lọc, danh sách, hội thoại, ảnh đính kèm và xử lý yêu cầu |
@@ -114,8 +114,7 @@ Script, ảnh và log chạy thực tế nằm trong `.local/sa-refresh-20261029
 - Kiểm tra đọc màn hình trên thiết bị sử dụng thực tế. Native popover yêu cầu trình duyệt hiện đại; Chrome đã được thử.
 - Chứng nhận SMTP, nhận webhook PayOS, trạng thái infrastructure và dark mode nằm ngoài task này.
 
-## 8. Cập nhật 30/10/2026: gộp tình trạng hệ thống vào Tổng quan
+## 8. Cập nhật 02/11/2026: Tổng quan tập trung vào công việc quản trị
 
-- Trang `/admin/system-health` bỏ khỏi menu; route cũ chuyển hướng về `/admin`. Mục “Tình trạng hệ thống” (`SystemStatusPanel`) ở đầu Tổng quan: trạng thái chung, 3 chỉ số, ô từng service, tự cập nhật 15 giây.
-- Bỏ biểu đồ lịch sử P95/5xx cùng API `GET /api/admin/platform/system-health/history`; ngưỡng P95/5xx trả kèm `GET /api/admin/platform/system-health`.
+- Tổng quan hiển thị hồ sơ cần xử lý và các lối truy cập nhanh. Số liệu vận hành được xem qua Grafana; Web không còn gọi API giám sát hoặc tải lại số liệu định kỳ.
 - Bỏ disclosure “Tình hình hiệp hội” (`PlatformOverviewPanel`) cùng API `GET /api/admin/platform/overview` và Function FN-019-01. Các mục phía trên mô tả trạng thái ngày 29/10.

@@ -578,7 +578,7 @@
 
 /*
  * Association Admin workspace (desktop): a calmer page, rounder surfaces and softer depth for every
- * page under the shell. Brand colors still come from TenantColorScope (the association's choice).
+ * page under the shell. Custom brand colors apply only on a resolved association subdomain.
  */
 /* Shared calm workspace surface; the Business workspace also takes BizConnect navy. */
 .aa-theme,
@@ -641,8 +641,7 @@
   opacity: 0.55;
 }
 
-/* Business owner workspace: BizConnect navy brand. An association page inside keeps its own
-   colors, because TenantColorScope sets them closer to the content. */
+/* Business owner workspace: BizConnect navy by default; a resolved portal host can override it. */
 .biz-theme {
   --bc-color-action-primary: #0e2347;
   --bc-color-action-primary-hover: #0a1a36;

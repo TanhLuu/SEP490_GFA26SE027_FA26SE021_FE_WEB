@@ -23,6 +23,19 @@ import type {
   PlanRequest,
 } from '../model/contracts';
 
+/** AI admission shares: an empty value means the AI server default, never "unlimited". */
+const AI_CAPACITY: Record<string, { min: number; max: number; label: string; empty: string }> = {
+  AI_CONCURRENT_REQUESTS: { min: 1, max: 16, label: 'Yêu cầu AI chạy cùng lúc', empty: '' },
+  AI_RESERVED_SLOTS: {
+    min: 0,
+    max: 16,
+    label: 'Suất AI giữ riêng',
+    empty: 'Để trống = 0 (dùng chung).',
+  },
+  AI_PRIORITY_WEIGHT: { min: 1, max: 10, label: 'Trọng số ưu tiên AI', empty: 'Để trống = 1.' },
+};
+const AI_DEFAULT_CONCURRENCY = 2;
+
 function localDate(iso: string | null | undefined) {
   if (!iso) return '';
   return toLocalInput(iso);
@@ -135,13 +148,31 @@ export function PlanEditorDialog({
           .filter((q) => q.featureCode === f.code && form.limits[q.code]?.trim())
           .map((q) => {
             const limit = Number(form.limits[q.code]);
-            if (!Number.isSafeInteger(limit) || limit < 0)
+            const capacity = AI_CAPACITY[q.code];
+            if (
+              capacity &&
+              (!Number.isSafeInteger(limit) || limit < capacity.min || limit > capacity.max)
+            )
+              next[q.code] =
+                `${capacity.label} phải từ ${capacity.min} đến ${capacity.max}, hoặc để trống.`;
+            else if (!Number.isSafeInteger(limit) || limit < 0)
               next[q.code] = q.required
                 ? 'Nhập số nguyên không âm.'
                 : 'Nhập số nguyên không âm hoặc để trống.';
             return { code: q.code, limitValue: limit };
           }),
       }));
+    if (
+      form.features.AI_ACCESS &&
+      form.limits.AI_RESERVED_SLOTS?.trim() &&
+      !next.AI_RESERVED_SLOTS
+    ) {
+      const concurrent = form.limits.AI_CONCURRENT_REQUESTS?.trim()
+        ? Number(form.limits.AI_CONCURRENT_REQUESTS)
+        : AI_DEFAULT_CONCURRENCY;
+      if (Number(form.limits.AI_RESERVED_SLOTS) > concurrent)
+        next.AI_RESERVED_SLOTS = `Suất giữ riêng không được lớn hơn số yêu cầu chạy cùng lúc (${concurrent}).`;
+    }
     const unchangedLegacy = Boolean(
       plan &&
       baseline &&
@@ -363,22 +394,25 @@ export function PlanEditorDialog({
               {feature.isCore || form.features[feature.code]
                 ? catalog.quotas
                     .filter((q) => q.featureCode === feature.code)
-                    .map((quota) => (
+                    .map((quota, index, group) => (
                       <div key={quota.code} className="mt-3 rounded-lg border border-border p-3">
-                        {quota.groupTitle ? (
+                        {quota.groupTitle && group[index - 1]?.groupTitle !== quota.groupTitle ? (
                           <h4 className="mb-2 font-semibold">{quota.groupTitle}</h4>
                         ) : null}
                         <TextField
                           label={quota.inputLabel ?? quota.name}
                           required={quota.required}
                           type="number"
-                          min={0}
+                          min={AI_CAPACITY[quota.code]?.min ?? 0}
+                          max={AI_CAPACITY[quota.code]?.max}
                           step="1"
                           value={form.limits[quota.code] ?? ''}
                           hint={
                             quota.required
                               ? quota.description
-                              : `${quota.description} Để trống: không giới hạn tại gói; 0: không cho sử dụng thêm.`
+                              : AI_CAPACITY[quota.code]
+                                ? `${quota.description} ${AI_CAPACITY[quota.code]?.empty ?? ''}`.trim()
+                                : `${quota.description} Để trống: không giới hạn tại gói; 0: không cho sử dụng thêm.`
                           }
                           onChange={(e) =>
                             setForm((prev) => ({

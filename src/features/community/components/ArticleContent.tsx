@@ -17,18 +17,22 @@ export function ArticleImage({
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl: string | null = null;
-    void apiDownload(path, { authenticated, signal: controller.signal })
-      .then((file) => {
+    async function load() {
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      try {
+        const file = await apiDownload(path, { authenticated, signal: controller.signal });
         if (controller.signal.aborted) return;
         if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.blob.type))
           throw new Error('image');
         objectUrl = URL.createObjectURL(file.blob);
         setUrl(objectUrl);
         setFailed(false);
-      })
-      .catch(() => {
+      } catch {
         if (!controller.signal.aborted) setFailed(true);
-      });
+      }
+    }
+    void load();
     return () => {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);

@@ -21,7 +21,6 @@ import {
   type AssociationDirectoryItem,
   type MembershipStatus,
 } from '../api/lookupApi';
-import { usePortalTenant } from '@/core/tenantSite';
 import { communityErrorMessage } from '../model/communityErrors';
 import {
   AssociationWorkspaceContext,
@@ -196,8 +195,6 @@ export function BusinessAssociationProvider({ children }: { children: ReactNode 
     [resource.status, resource.error, resource.reload, resource.data, companyId],
   );
 
-  // An association portal (subdomain) preselects its association until the user picks another in this tab.
-  const portal = usePortalTenant();
   const [selection, setSelected] = useState(() => ({
     companyId,
     tenantId: tabSessionStore.get(`${SELECTION_KEY}.${companyId}`),
@@ -224,7 +221,6 @@ export function BusinessAssociationProvider({ children }: { children: ReactNode 
     const list = associations.data ?? [];
     const current =
       list.find((item) => item.tenantId.toLowerCase() === selected?.toLowerCase()) ??
-      list.find((item) => item.tenantId.toLowerCase() === portal?.tenantId.toLowerCase()) ??
       list[0] ??
       null;
     return {
@@ -237,7 +233,7 @@ export function BusinessAssociationProvider({ children }: { children: ReactNode 
         setSelected({ companyId, tenantId });
       },
     };
-  }, [associations, companyId, selected, portal]);
+  }, [associations, companyId, selected]);
   return (
     <AssociationWorkspaceContext.Provider value={value}>
       {children}

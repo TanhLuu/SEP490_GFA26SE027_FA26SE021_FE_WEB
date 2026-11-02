@@ -29,26 +29,26 @@ export function LegalVerificationQueuePage() {
   const loader = useCallback((signal: AbortSignal) => legalApi.queue(filter, signal), [filter]);
   const queue = useAsyncResource(loader);
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+    <div className="sa-tenant-workspace sa-tenant-legal-queue mx-auto flex w-full max-w-7xl flex-col gap-5">
       <PageHeader
         title="Hồ sơ pháp lý hiệp hội"
         description="Hồ sơ hiệp hội đã gửi, cần duyệt trước khi hiệp hội được chọn gói, và các yêu cầu xác minh lại đang mở."
       />
-      <Panel>
-        <SelectField
-          label="Trạng thái"
-          value={filter}
-          options={[
-            { value: 'SUBMITTED', label: 'Chờ duyệt' },
-            { value: 'OPEN', label: 'Đang mở (chờ nộp, bổ sung, duyệt)' },
-            { value: 'NEED_MORE_INFO', label: 'Cần bổ sung' },
-            { value: 'APPROVED', label: 'Đã duyệt' },
-            { value: 'REJECTED', label: 'Bị từ chối' },
-          ]}
-          onChange={(event) => setFilter(event.target.value as Filter)}
-        />
-      </Panel>
-      <Panel flush>
+      <Panel flush className="sa-tenant-legal-directory">
+        <div className="sa-tenant-legal-toolbar">
+          <SelectField
+            label="Trạng thái"
+            value={filter}
+            options={[
+              { value: 'SUBMITTED', label: 'Chờ duyệt' },
+              { value: 'OPEN', label: 'Đang mở (chờ nộp, bổ sung, duyệt)' },
+              { value: 'NEED_MORE_INFO', label: 'Cần bổ sung' },
+              { value: 'APPROVED', label: 'Đã duyệt' },
+              { value: 'REJECTED', label: 'Bị từ chối' },
+            ]}
+            onChange={(event) => setFilter(event.target.value as Filter)}
+          />
+        </div>
         {queue.status === 'error' && !queue.data ? (
           <ErrorBlock
             error={queue.error}

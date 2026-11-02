@@ -7,7 +7,7 @@
 - `/association/billing`: **Phí & thanh toán**. Tab mặc định hóa đơn thu phí; `?tab=platform` gộp gói nền tảng với hạn mức hiện hành; `?tab=receiving` quản lý tài khoản nhận tiền. Đối chiếu PayOS và tải lại giao dịch nằm trong chi tiết từng hóa đơn, không có trang hay tab đối soát riêng. Tiền thu của hiệp hội và khoản hiệp hội trả cho nền tảng vẫn là hai nghiệp vụ riêng.
 - `/association/access/staff`: **Nhân sự & phân quyền**. `?tab=roles` hiển thị danh mục vai trò trong cùng trang. Chi tiết vai trò và các thao tác IAM hiện có giữ nguyên.
 - Đường dẫn cũ subscription, usage, billing/receiving, access/roles chuyển hướng replace sang tab tương ứng; billing/reconciliation về danh sách hóa đơn. Giá trị tab không được hỗ trợ hiển thị danh sách hóa đơn. Chi tiết hóa đơn/gói/vai trò vẫn mở được. Menu giữ trạng thái chọn khi mở các trang chi tiết liên quan.
-- Nhân sự CUSTOM có quyền đọc gói/hạn mức vẫn xem đúng phần được cấp; không tải dữ liệu hóa đơn/PayOS hoặc quản trị nhân sự. Việc gộp menu không cấp thêm quyền. AA dùng màu theo token hiệp hội.
+- Nhân sự CUSTOM có quyền đọc gói/hạn mức vẫn xem đúng phần được cấp; không tải dữ liệu hóa đơn/PayOS hoặc quản trị nhân sự. Việc gộp menu không cấp thêm quyền. Màu hiệp hội chỉ áp dụng trên subdomain đã được API công khai xác nhận; tên miền chính dùng màu BizConnect. Chọn hiệp hội trong nội dung không đổi màu giao diện hay phạm vi IAM.
 - Khi kỳ gói hiện hành thay đổi, phần hạn mức được tải lại; có nút tải lại toàn bộ hạn mức. Gia hạn chờ hiệu lực vẫn hiển thị hạn mức của kỳ hiện tại.
 
 ## Hợp đồng API bổ sung (không đổi DB)

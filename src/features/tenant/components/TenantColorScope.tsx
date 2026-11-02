@@ -3,10 +3,9 @@ import { tenantHomeHref } from '@/core/tenantSite';
 import { platformApi } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { TenantColorContext, TenantSavedColorsContext } from '../model/tenantColorContext';
-import { tenantColorStyle } from '../model/tenantColors';
 import { TenantHomeContext, TenantNameContext, TenantLogoContext } from '../model/tenantHome';
 
-/** Public identity and portal navigation only; services still own permissions and Membership. */
+/** Tenant identity/navigation remain independent of the host's presentation colors. */
 export function TenantColorScope({
   tenantId,
   children,
@@ -27,9 +26,7 @@ export function TenantColorScope({
         <TenantHomeContext.Provider value={tenantId ? tenantHomeHref(colors?.subdomain) : '/'}>
           <TenantNameContext.Provider value={colors?.displayName?.trim() || null}>
             <TenantLogoContext.Provider value={colors?.logoUrl ?? null}>
-              <div style={tenantColorStyle(colors)} data-tenant-colors={tenantId ?? undefined}>
-                {children}
-              </div>
+              {children}
             </TenantLogoContext.Provider>
           </TenantNameContext.Provider>
         </TenantHomeContext.Provider>

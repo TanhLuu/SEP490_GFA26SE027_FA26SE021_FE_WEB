@@ -262,6 +262,7 @@ export function SupportQueuePage() {
                 page={requests.data.page}
                 totalPages={requests.data.totalPages}
                 totalCount={requests.data.totalCount}
+                displayedCount={filteredItems.length}
                 disabled={requests.status === 'loading'}
                 onPageChange={setPage}
               />

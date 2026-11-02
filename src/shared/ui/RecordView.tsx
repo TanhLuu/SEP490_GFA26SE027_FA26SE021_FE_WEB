@@ -72,7 +72,12 @@ export function ResourceFeedback({
                   ? 'Dữ liệu đã thay đổi. Tải lại, kiểm tra và thực hiện lại thao tác.'
                   : getErrorMessage(error))}
             </span>
-            <ReloadButton className="ml-auto" variant="outline" onClick={reload} refreshing={loading}>
+            <ReloadButton
+              className="ml-auto"
+              variant="outline"
+              onClick={reload}
+              refreshing={loading}
+            >
               Tải lại dữ liệu
             </ReloadButton>
           </div>
@@ -113,12 +118,14 @@ export function ConfirmAction({
 export function PageControls({
   page,
   total,
+  displayedCount,
   pageSize = 20,
   onPage,
   disabled = false,
 }: {
   page: number;
   total: number;
+  displayedCount?: number;
   pageSize?: number;
   onPage: (page: number) => void;
   disabled?: boolean;
@@ -128,8 +135,10 @@ export function PageControls({
       <Button variant="outline" disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>
         Trước
       </Button>
-      <span>
-        Trang {page} · {total} kết quả
+      <span className={displayedCount !== undefined ? 'sa-pagination-count' : undefined}>
+        {displayedCount !== undefined ? `Hiển thị ${displayedCount} trong tổng ${total} · ` : ''}
+        Trang {page}
+        {displayedCount === undefined ? ` · ${total} kết quả` : ''}
       </span>
       <Button
         variant="outline"
