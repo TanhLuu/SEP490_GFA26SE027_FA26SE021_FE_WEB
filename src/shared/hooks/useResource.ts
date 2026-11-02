@@ -37,6 +37,9 @@ class RemoteResource<T> {
     const controller = new AbortController();
     this.controller = controller;
     this.update({ loading: true, writable: false, error: undefined });
+    // Skip a load whose effect was already cleaned up during the same mount cycle.
+    await Promise.resolve();
+    if (controller.signal.aborted) return;
     try {
       const data = await apiRequest<T>(this.path, {
         query: this.query,
