@@ -389,7 +389,7 @@ export function PublicPagePreview() {
           </p>
           <div className="relative mt-4 flex flex-wrap gap-2">
             <span className="inline-flex h-8 items-center rounded-lg bg-white px-3 text-caption font-semibold text-primary">
-              Đăng ký gia nhập
+              Về trang chính
             </span>
             <span className="inline-flex h-8 items-center rounded-lg bg-secondary px-3 text-caption font-semibold text-secondary-foreground">
               Xem gói hội viên

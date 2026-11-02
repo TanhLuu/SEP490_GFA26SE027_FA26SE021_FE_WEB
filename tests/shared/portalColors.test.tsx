@@ -100,7 +100,7 @@ test('WEB-THEME-002 resolved subdomain uses host colors, preserving the selected
     container
       .querySelector<HTMLElement>('.association-workspace')
       ?.style.getPropertyValue('--primary'),
-  ).toBe('#123456');
+  ).toBe('');
 });
 
 test('WEB-THEME-003 unknown subdomain falls back to default colors', async () => {

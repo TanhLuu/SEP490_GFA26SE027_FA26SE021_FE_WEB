@@ -1,16 +1,9 @@
 import type { ReactNode } from 'react';
-import { usePortalTenant } from '@/core/tenantSite';
-import { tenantColorStyle } from '../model/tenantColors';
 
-/** Workspace CSS and portaled dialogs inherit branding only from the resolved portal host. */
+/** Main-host association workspace uses the platform's default theme. */
 export function AssociationWorkspace({ children }: { children: ReactNode }) {
-  const portal = usePortalTenant();
   return (
-    <div
-      className="aa-theme association-workspace"
-      data-theme="light"
-      style={tenantColorStyle(portal)}
-    >
+    <div className="aa-theme association-workspace" data-theme="light">
       {children}
     </div>
   );

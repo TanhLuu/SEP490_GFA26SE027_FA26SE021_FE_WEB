@@ -2,7 +2,6 @@ import { Link, useLocation } from 'react-router';
 import { MutationAvailabilityProvider } from '@/core/permissions/MutationAvailability';
 import { useAssociationAvailability } from '@/features/tenant/model/useAssociationAvailability';
 import { useAuth } from '@/core/auth';
-import { usePortalTenant } from '@/core/tenantSite';
 import { Alert } from '@/shared/ui';
 import { staffCanOpen } from '@/features/tenant/model/staffAccess';
 import {
@@ -116,15 +115,6 @@ export function AssociationLayout() {
           items: group.items.filter((item) => staffCanOpen(item.to, accessContext.permissions)),
         })).filter((group) => group.items.length > 0)
       : NAVIGATION;
-  // Opened through another association's portal: say so, never switch the signed-in scope.
-  const portal = usePortalTenant();
-  const notice =
-    portal && tenantId && portal.tenantId.toLowerCase() !== tenantId.toLowerCase() ? (
-      <Alert tone="warning">
-        Bạn đang mở cổng của {portal.displayName}, nhưng tài khoản này quản trị một hiệp hội khác.
-        Dữ liệu bên dưới là của hiệp hội của bạn.
-      </Alert>
-    ) : null;
   return (
     <AssociationWorkspace>
       <MutationAvailabilityProvider blocked={suspended && !supportOrAccount}>
@@ -134,7 +124,6 @@ export function AssociationLayout() {
             suspended={suspended}
             notice={
               <>
-                {notice}
                 {suspended ? (
                   <Alert tone="warning">
                     Hiệp hội đang tạm đình chỉ
@@ -156,8 +145,7 @@ export function AssociationLayout() {
 }
 
 /**
- * The Association Admin shell inside the association's color scope: its sidebar takes the chosen
- * brand color, shows the association's identity and links to its public page.
+ * Main-host administration uses the platform theme, the association's identity and its public-page link.
  */
 function AssociationShell({
   navigation,

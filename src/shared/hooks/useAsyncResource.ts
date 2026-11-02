@@ -31,18 +31,23 @@ export function useAsyncResource<T>(loader: (signal: AbortSignal) => Promise<T>)
       previousLoader.current = loader;
       setState({ status: 'loading', data: null, error: null });
     }
-    loader(controller.signal)
-      .then((data) => {
+    async function load() {
+      // StrictMode can clean up the first effect before any IO needs to start.
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      try {
+        const data = await loader(controller.signal);
         if (!controller.signal.aborted) setState({ status: 'success', data, error: null });
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         if (controller.signal.aborted || isAbortError(error)) return;
         setState((current) => ({
           status: 'error',
           data: current.data,
           error: normalizeError(error),
         }));
-      });
+      }
+    }
+    void load();
     return () => controller.abort();
   }, [loader, version]);
 

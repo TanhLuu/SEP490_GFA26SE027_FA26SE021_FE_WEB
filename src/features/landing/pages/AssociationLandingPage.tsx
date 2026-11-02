@@ -1,13 +1,11 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PublicNewsCard } from '../components/PublicNewsCard';
 import { publicNewsPaths } from '../model/publicNews';
-import { Link } from 'react-router';
-import { useAuth } from '@/core/auth';
-import type { TenantSite } from '@/core/tenantSite';
-import { BrandImage } from '@/shared/ui/BrandImage';
-import { authPaths } from '@/features/auth';
+import { Link, useLocation } from 'react-router';
+import { tenantHomeHref, type TenantSite } from '@/core/tenantSite';
+import { AssociationPortalHeader } from '../components/AssociationPortalHeader';
+import { initials } from '../model/portalIdentity';
 import { tenantColorStyle } from '@/features/tenant/model/tenantColors';
-import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, Icon } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
@@ -23,26 +21,14 @@ import {
 
 /** Display bounds only; the association chooses the content. */
 const LIMITS = { featured: 12, events: 6, articles: 3 } as const;
-const JOIN_PATH = '/business/membership-applications/new';
 
 /** Deep surface in the association's own color (tenantColorStyle keeps it readable with white). */
 const BRAND_SURFACE = 'bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)]';
-const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 
 function parseEventDate(dateStr: string): { day: string; month: string } {
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return { day: '--', month: 'Th --' };
   return { day: String(d.getDate()).padStart(2, '0'), month: `Th ${d.getMonth() + 1}` };
-}
-
-function initials(value: string) {
-  const words = value.split(/\s+/).filter((word) => /^\p{L}/u.test(word));
-  // A one-word short name is usually an acronym (HBBA): keep its first two letters.
-  if (words.length === 1) return (words[0] ?? '').slice(0, 2).toUpperCase();
-  return words
-    .slice(-2)
-    .map((word) => word[0]?.toUpperCase())
-    .join('');
 }
 
 function Section({
@@ -64,7 +50,7 @@ function Section({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={`scroll-mt-20 ${tinted ? 'border-y border-border bg-surface' : ''}`}
+      className={`scroll-mt-40 ${tinted ? 'border-y border-border bg-surface' : ''}`}
     >
       <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
         <div className="mb-8 max-w-2xl sm:mb-10">
@@ -106,7 +92,8 @@ function Notice({
  * in the association's colors. Everything shown comes from the association's data and settings.
  */
 export function AssociationLandingPage({ site }: { site: TenantSite }) {
-  const { status, accessContext } = useAuth();
+  const { hash } = useLocation();
+  const homeHref = tenantHomeHref(null);
   const [packageSelection, setPackageSelection] = useState<{
     tenantId: string;
     packageId: string;
@@ -147,25 +134,19 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
   const membership = useAsyncResource(membershipLoader);
   const community = useAsyncResource(communityLoader);
 
+  useEffect(() => {
+    // The public sections and their positions settle after the landing reads finish.
+    if (membership.status === 'loading' || community.status === 'loading') return;
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+    else window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [hash, membership.status, community.status]);
+
   const selectedPackage =
     landing?.showPackages && packageSelection?.tenantId === site.tenantId
       ? membership.data?.packages.find((pkg) => pkg.packageId === packageSelection.packageId)
       : undefined;
 
   const name = site.shortName ? `${site.displayName} (${site.shortName})` : site.displayName;
-  const signedIn = status === 'authenticated';
-  const canApply =
-    accessContext?.status === 'resolved' &&
-    accessContext.role === 'BUSINESS_OWNER' &&
-    accessContext.scopeType === 'COMPANY';
-  const registrationPath = !signedIn ? authPaths.register : canApply ? JOIN_PATH : APP_ENTRY_PATH;
-  const registrationLabel = !signedIn
-    ? 'Đăng ký doanh nghiệp'
-    : canApply
-      ? 'Tìm hiệp hội để tham gia'
-      : 'Vào ứng dụng';
-  // Package cards and the phone bar invite to join; signed-in visitors keep their own next step.
-  const joinLabel = signedIn ? registrationLabel : 'Đăng ký gia nhập';
   const monogram = initials(site.shortName || site.displayName) || 'HH';
 
   const contact = [
@@ -174,14 +155,6 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
     site.contactEmail ? ['Email', site.contactEmail] : null,
   ].filter((x): x is [string, string] => x !== null);
 
-  const navItems = [
-    { href: '#about', label: 'Giới thiệu', show: true },
-    { href: '#packages', label: 'Gói hội viên', show: !!landing?.showPackages },
-    { href: '#events', label: 'Sự kiện', show: !!landing?.showEvents },
-    { href: '#news', label: 'Tin tức', show: !!landing?.showNews },
-    { href: '#join', label: 'Quy trình gia nhập', show: true },
-    { href: '#contact', label: 'Liên hệ', show: true },
-  ].filter((item) => item.show);
   const memberCount =
     landing?.showMemberCount && membership.data
       ? `${membership.data.activeMemberCount.toLocaleString('vi-VN')} doanh nghiệp hội viên đang hoạt động`
@@ -189,7 +162,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
 
   return (
     <div
-      className="association-portal min-h-screen scroll-smooth bg-[#f4f6fa] pb-24 text-fg antialiased md:pb-0"
+      className="association-portal min-h-screen scroll-smooth bg-[#f4f6fa] text-fg antialiased"
       style={tenantColorStyle(site)}
     >
       {selectedPackage ? (
@@ -200,64 +173,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
         />
       ) : null}
 
-      <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-          <a
-            href="#main-content"
-            className={`flex min-w-0 flex-[1_1_0%] items-center gap-3 rounded-xl xl:flex-none ${FOCUS}`}
-          >
-            <BrandImage
-              src={site.logoUrl}
-              alt={`Logo ${site.displayName}`}
-              className="h-11 w-11 shrink-0 object-contain"
-              fallback={
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary font-serif text-base text-fg-on-action"
-                >
-                  {monogram}
-                </span>
-              }
-            />
-            <span className="min-w-0">
-              <span className="block truncate text-body font-bold text-fg">{site.displayName}</span>
-              {site.shortName ? (
-                <span className="block truncate text-caption text-fg-muted">{site.shortName}</span>
-              ) : null}
-            </span>
-          </a>
-          <div className="ml-auto flex items-center gap-2 xl:order-3">
-            {signedIn ? null : (
-              <Link
-                to={authPaths.login}
-                className={`inline-flex h-10 items-center rounded-xl px-3.5 text-body font-semibold text-fg transition-colors hover:bg-subtle ${FOCUS}`}
-              >
-                Đăng nhập
-              </Link>
-            )}
-            <Link
-              to={registrationPath}
-              className={`hidden h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-body font-semibold text-fg-on-action transition-colors hover:bg-primary-hover sm:inline-flex ${FOCUS}`}
-            >
-              {registrationLabel}
-            </Link>
-          </div>
-          <nav
-            aria-label="Mục trang"
-            className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 xl:order-2 xl:mx-0 xl:w-auto xl:flex-1 xl:justify-center xl:px-0"
-          >
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className={`shrink-0 rounded-lg px-3 py-2 text-body font-medium text-fg-secondary transition-colors hover:bg-subtle hover:text-fg ${FOCUS}`}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </header>
+      <AssociationPortalHeader site={site} />
 
       <main id="main-content">
         <section className={`relative overflow-hidden text-white ${BRAND_SURFACE}`}>
@@ -277,7 +193,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                 <span aria-hidden="true" className="h-px w-8 bg-white/60" />
                 Hiệp hội doanh nghiệp
               </p>
-              <h1 className="mt-5 font-serif text-[2.25rem] font-medium leading-[1.12] sm:text-[3.25rem] lg:text-[3.75rem]">
+              <h1 className="portal-association-name mt-5 font-serif text-[2.25rem] font-medium leading-[1.12] sm:text-[3.25rem] lg:text-[3.75rem]">
                 {name}
               </h1>
               <div className="mt-4">
@@ -289,13 +205,13 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                 </p>
               ) : null}
               <div className="mt-9 flex flex-wrap gap-3">
-                <Link
-                  to={registrationPath}
+                <a
+                  href={homeHref}
                   className="inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 text-body-lg font-semibold text-primary shadow-sm transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                 >
-                  {registrationLabel}
+                  Về trang chính BizConnect
                   <Icon name="arrowRight" className="h-4 w-4" />
-                </Link>
+                </a>
                 {landing?.showPackages ? (
                   <a
                     href="#packages"
@@ -360,12 +276,6 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                       </div>
                     ) : null}
                     <div className="mt-auto flex flex-col gap-2 pt-2">
-                      <Link
-                        to={registrationPath}
-                        className={`inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-body font-semibold text-fg-on-action transition-colors hover:bg-primary-hover ${FOCUS}`}
-                      >
-                        {joinLabel}
-                      </Link>
                       <Button
                         variant="secondary"
                         className="portal-secondary-action min-h-11"
@@ -519,15 +429,15 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
               className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full border border-white/15"
             />
             <p className="relative max-w-xl font-serif text-[1.6rem] leading-snug">
-              Tạo tài khoản trước, chọn hiệp hội sau khi hồ sơ doanh nghiệp được duyệt.
+              Khám phá các chức năng dành cho doanh nghiệp trên BizConnect.
             </p>
-            <Link
-              to={registrationPath}
+            <a
+              href={homeHref}
               className="relative inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 text-body-lg font-semibold text-primary transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             >
-              {registrationLabel}
+              Về trang chính BizConnect
               <Icon name="arrowRight" className="h-4 w-4" />
-            </Link>
+            </a>
           </div>
         </Section>
 
@@ -555,17 +465,19 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
         ) : null}
       </main>
 
-      <footer id="contact" className={`scroll-mt-20 text-white/80 ${BRAND_SURFACE}`}>
+      <footer id="contact" className={`scroll-mt-40 text-white/80 ${BRAND_SURFACE}`}>
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_2fr]">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
+          <div className="min-w-0 space-y-4">
+            <div className="flex min-w-0 items-center gap-3">
               <span
                 aria-hidden="true"
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/30 font-serif text-white"
               >
                 {monogram}
               </span>
-              <p className="text-body-lg font-semibold text-white">{site.displayName}</p>
+              <p className="portal-association-name min-w-0 text-body-lg font-semibold text-white">
+                {site.displayName}
+              </p>
             </div>
           </div>
           <div>
@@ -592,16 +504,6 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
           Vận hành trên BizConnect.
         </div>
       </footer>
-
-      {/* Phones keep the next step one tap away while reading. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 pb-5 pt-3 backdrop-blur md:hidden">
-        <Link
-          to={registrationPath}
-          className={`flex h-12 items-center justify-center rounded-2xl bg-primary text-body-lg font-semibold text-fg-on-action ${FOCUS}`}
-        >
-          {joinLabel}
-        </Link>
-      </div>
     </div>
   );
 }

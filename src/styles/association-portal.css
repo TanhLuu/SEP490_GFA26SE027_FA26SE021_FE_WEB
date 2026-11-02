@@ -15,6 +15,11 @@
   gap: 0.75rem;
   color: var(--portal-accent);
 }
+
+/* Keep full public names readable even when the association enters an unbroken string. */
+.association-portal .portal-association-name {
+  overflow-wrap: anywhere;
+}
 .association-portal .portal-section-kicker::before {
   content: '';
   width: 1.5rem;
@@ -51,10 +56,10 @@
   border-color: var(--portal-accent-border);
 }
 .association-portal .portal-text-link,
-.association-portal .portal-news-active {
+.association-portal .portal-nav-active {
   color: var(--portal-accent);
 }
-.association-portal .portal-news-active {
+.association-portal .portal-nav-active {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.5rem;

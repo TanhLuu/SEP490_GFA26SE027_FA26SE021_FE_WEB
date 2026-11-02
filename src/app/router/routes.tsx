@@ -34,7 +34,6 @@ import {
   networkingAdminRoutes,
 } from '@/features/networking/routes';
 import { HomePage } from '@/features/landing';
-import { associationPublicNewsRoutes } from '@/features/landing/newsRoutes';
 import { membershipAssociationRoutes, membershipOwnerRoutes } from '@/features/membership/routes';
 import { paymentAssociationRoutes, paymentOwnerRoutes } from '@/features/payment/routes';
 import { platformAdminRoutes } from '@/features/platform/routes';
@@ -149,7 +148,7 @@ const businessRoutes: RouteObject[] = [
 
 /**
  * Composition only: features own their route lists; this file decides layouts and guard placement.
- *   /                      HomePage: association page on its portal subdomain, else LandingPage
+ *   /                      HomePage: main BizConnect introduction (public portals have their own router)
  *   /app                   AppEntry: resolves the signed-in account's area (or /login)
  *   /login, /register, …   PublicLayout (guest-only or public)
  *   /public/companies/:id  PublicLayout — public Company profile
@@ -166,7 +165,6 @@ export const appRoutes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <HomePage /> },
-      ...associationPublicNewsRoutes,
       { path: APP_ENTRY_PATH, element: <AppEntry /> },
       {
         element: <PublicLayout />,

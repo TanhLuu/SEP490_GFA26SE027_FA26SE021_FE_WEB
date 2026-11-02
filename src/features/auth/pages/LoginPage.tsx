@@ -3,13 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowUpRight } from 'lucide-react';
 import { useAuth, useAuthSession } from '@/core/auth';
 import type { AppError } from '@/core/errors';
-import { useTenantSite } from '@/core/tenantSite';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, PasswordField, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
 import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
-import { BrandImage } from '@/shared/ui/BrandImage';
 import { getAuthErrorMessage, toAuthError } from '../model/authErrorMessages';
 import { browserDevice } from '../model/browserDevice';
 import { readAuthNavigationState, type LoginNotice } from '../model/navigationState';
@@ -38,7 +36,6 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const navigationState = readAuthNavigationState(location.state);
-  const portal = useTenantSite();
 
   const [email, setEmail] = useState(navigationState.email ?? '');
   const [password, setPassword] = useState('');
@@ -88,12 +85,8 @@ export function LoginPage() {
 
   return (
     <AuthCard
-      title={portal.status === 'resolved' ? `Đăng nhập ${portal.site.displayName}` : 'Đăng nhập'}
-      description={
-        portal.status === 'resolved'
-          ? `Cổng hội viên ${portal.site.shortName ?? portal.site.displayName} trên BizConnect.`
-          : 'Đăng nhập để tiếp tục kết nối và mở rộng cơ hội kinh doanh.'
-      }
+      title="Đăng nhập"
+      description="Đăng nhập để tiếp tục kết nối và mở rộng cơ hội kinh doanh."
       footer={
         <>
           Chưa có tài khoản doanh nghiệp?{' '}
@@ -103,19 +96,7 @@ export function LoginPage() {
         </>
       }
     >
-      {portal.status === 'resolved' && portal.site.logoUrl ? (
-        <BrandImage
-          src={portal.site.logoUrl}
-          alt={`Logo ${portal.site.displayName}`}
-          className="mb-5 h-16 max-w-48 object-contain"
-        />
-      ) : null}
       <form noValidate onSubmit={handleSubmit} className="auth-form flex flex-col gap-3">
-        {portal.status === 'unknown' ? (
-          <Alert tone="warning">
-            Không tìm thấy hiệp hội tại địa chỉ này. Bạn vẫn có thể đăng nhập vào BizConnect.
-          </Alert>
-        ) : null}
         {notice && !formError ? <Alert tone="info">{notice}</Alert> : null}
         {formError ? (
           <Alert

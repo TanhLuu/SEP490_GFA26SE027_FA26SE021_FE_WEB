@@ -83,6 +83,8 @@ async function send(
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   try {
+    // Authentication refresh may outlive the screen that requested this read.
+    options.signal?.throwIfAborted();
     return await fetch(url, {
       method: options.method ?? 'GET',
       headers,
