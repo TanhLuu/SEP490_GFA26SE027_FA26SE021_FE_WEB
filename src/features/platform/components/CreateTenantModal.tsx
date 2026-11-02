@@ -30,6 +30,7 @@ function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, '
   return (
     <FormDialog
       open
+      className="sa-tenant-create-dialog"
       title="Tạo hiệp hội mới"
       description="Tạo hiệp hội và cấp tài khoản ban đầu cho Quản trị viên hiệp hội."
       busy={pending}
