@@ -1,5 +1,5 @@
 import { useAuth } from '@/core/auth';
-import { Button, EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
+import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { useResource } from '@/shared/hooks/useResource';
 import { BILLING_API, billingScope } from '../model/paymentExperience';
 import {
@@ -43,11 +43,6 @@ export function ReceivingAccountPage() {
             icon="payments"
             title="Chưa có kênh PayOS khả dụng"
             description="Vui lòng liên hệ quản trị nền tảng để cấu hình kênh thanh toán cho hiệp hội."
-            action={
-              <Button variant="outline" onClick={channel.reload}>
-                Tải lại
-              </Button>
-            }
           />
         </Panel>
       ) : null}

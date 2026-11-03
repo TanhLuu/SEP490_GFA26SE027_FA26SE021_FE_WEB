@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { paymentConfigurationError } from '@/features/payment/model/paymentConfigurationError';
 import { MerchantConfigurationCard } from '@/features/payment/components/MerchantConfigurationCard';
@@ -96,13 +95,6 @@ function Channels() {
         <Panel>
           <div className="p-8 text-center text-fg-muted">
             <p className="font-medium text-fg">Chưa có kênh thanh toán PayOS nào.</p>
-            <ReloadButton
-              variant="outline"
-              onClick={resource.reload}
-              refreshing={resource.status === 'loading'}
-            >
-              Tải lại
-            </ReloadButton>
           </div>
         </Panel>
       )}

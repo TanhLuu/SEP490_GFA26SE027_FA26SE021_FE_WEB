@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useCallback } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -24,15 +23,6 @@ export function AiTenantStatisticsPage() {
       <PageHeader
         title="Lượt sử dụng AI của hiệp hội"
         description="Tháng dương lịch theo giờ Việt Nam. Lỗi và kết quả phân tích dùng lại không trừ lượt phân tích."
-        actions={
-          <ReloadButton
-            variant="outline"
-            onClick={usage.reload}
-            refreshing={usage.status === 'loading'}
-          >
-            Tải lại
-          </ReloadButton>
-        }
       />
       <Link className="text-primary underline" to="/admin/ai/statistics">
         Về thống kê AI

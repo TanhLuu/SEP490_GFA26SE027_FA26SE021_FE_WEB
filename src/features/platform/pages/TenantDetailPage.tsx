@@ -402,10 +402,6 @@ export function TenantDetailPage() {
               data.profile?.displayName ??
               'Chi tiết thông tin, trang cổng hiệp hội và kỳ đăng ký gói.'
             }
-            breadcrumbs={[
-              { label: 'Hiệp hội', to: platformPaths.tenants },
-              { label: data.legalName },
-            ]}
             actions={
               <div className="sa-tenant-actions flex flex-wrap items-center gap-2">
                 {data.status === 'ACTIVE' || data.status === 'SUSPENDED' ? (
@@ -413,7 +409,7 @@ export function TenantDetailPage() {
                     title={
                       data.status === 'ACTIVE' ? 'Tạm đình chỉ hiệp hội' : 'Khôi phục hoạt động'
                     }
-                    variant={data.status === 'ACTIVE' ? 'danger' : 'primary'}
+                    variant={data.status === 'ACTIVE' ? 'warning' : 'primary'}
                     reason
                     disabled={action.pending}
                     busy={action.pending}
@@ -452,7 +448,13 @@ export function TenantDetailPage() {
                 {actions.map((item) => (
                   <Button
                     key={item}
-                    variant={LIFECYCLE[item].danger ? 'danger' : 'primary'}
+                    variant={
+                      item === 'start-closing'
+                        ? 'danger'
+                        : item === 'reactivate'
+                          ? 'primary'
+                          : 'warning'
+                    }
                     onClick={() => open(item)}
                   >
                     {LIFECYCLE[item].label}

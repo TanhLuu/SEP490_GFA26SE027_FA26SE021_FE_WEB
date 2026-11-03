@@ -139,7 +139,6 @@ export function AdminHomePage() {
         <SystemStatusPanel
           data={health.data}
           error={health.error}
-          loading={health.status === 'loading'}
           onReload={reloadHealth}
         />
       </section>

@@ -67,7 +67,6 @@ export function PlansPage() {
           <PageHeader
             title="Gói dịch vụ nền tảng"
             description="Quản lý biểu phí, chu kỳ thanh toán, danh mục tính năng và hạn mức cho các gói hiệp hội."
-            breadcrumbs={[{ label: 'Gói dịch vụ' }]}
             actions={
               <Button
                 variant="primary"

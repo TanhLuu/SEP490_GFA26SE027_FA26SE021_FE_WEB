@@ -75,7 +75,6 @@ export function BillingCatalogPage({ embedded = false }: { embedded?: boolean } 
           key={`${tenantId}-${item.paymentChannelId}`}
           channel={item}
           tenantId={tenantId}
-          showReload={false}
         />
       ))}
       {!channel.loading && !channel.error && channel.data && channels.length === 0 ? (

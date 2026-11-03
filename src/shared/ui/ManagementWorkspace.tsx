@@ -27,7 +27,8 @@ export function ManagementWorkspace(props: ManagementWorkspaceProps) {
 
 function RoutedWorkspace(props: ManagementWorkspaceProps) {
   const { pathname } = useLocation();
-  return <WorkspaceContent {...props} compact={pathname.startsWith('/admin')} />;
+  const isAdminRoute = pathname.startsWith('/admin');
+  return <WorkspaceContent {...props} compact={isAdminRoute} hideCategory={isAdminRoute} />;
 }
 
 function WorkspaceContent({
@@ -45,7 +46,8 @@ function WorkspaceContent({
   children,
   dialogs,
   compact = true,
-}: ManagementWorkspaceProps & { compact?: boolean }) {
+  hideCategory = false,
+}: ManagementWorkspaceProps & { compact?: boolean; hideCategory?: boolean }) {
   if (!compact)
     return (
       <div className={`space-y-6${className ? ` ${className}` : ''}`}>
@@ -62,10 +64,12 @@ function WorkspaceContent({
     <div className={`management-workspace${className ? ` ${className}` : ''}`}>
       <div className="management-page-heading">
         {back ? <div className="management-back">{back}</div> : null}
-        <p className="management-category">
-          <Icon name={icon} className="h-3.5 w-3.5" />
-          {category}
-        </p>
+        {!hideCategory ? (
+          <p className="management-category">
+            <Icon name={icon} className="h-3.5 w-3.5" />
+            {category}
+          </p>
+        ) : null}
         {header}
       </div>
       {feedback ? (

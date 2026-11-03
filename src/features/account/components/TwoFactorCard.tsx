@@ -360,7 +360,7 @@ export function TwoFactorCard() {
             </div>
           ) : null}
           {status.enabled && status.verifiedAt ? (
-            <div className="rounded-md border border-border bg-subtle p-3 sm:col-span-2">
+            <div className="mt-3 rounded-md border border-border bg-subtle p-3 sm:col-span-2">
               <dt className="text-caption text-fg-muted">Bật từ</dt>
               <dd className="mt-1 text-body text-fg">{formatDateTime(status.verifiedAt)}</dd>
             </div>

@@ -149,18 +149,16 @@ export function IndustryCatalogPage() {
                   <option value="INACTIVE">Ngừng sử dụng</option>
                 </select>
 
-                {(search || status) && (
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setSearch('');
-                      setStatus('');
-                      setPage(1);
-                    }}
-                  >
-                    Đặt lại
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setSearch('');
+                    setStatus('');
+                    setPage(1);
+                  }}
+                >
+                  Xóa bộ lọc
+                </Button>
               </div>
             </div>
           </div>

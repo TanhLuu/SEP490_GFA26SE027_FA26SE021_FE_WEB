@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useCallback, useRef, useState } from 'react';
 import { apiRequest } from '@/core/api';
 import { normalizeError, getErrorMessage } from '@/core/errors';
@@ -47,7 +46,6 @@ export function SupportConversation({
   companyId,
   inboxTenantId,
   onChange,
-  onRefresh,
   canWrite = true,
 }: {
   data: SupportRequest;
@@ -56,7 +54,6 @@ export function SupportConversation({
   companyId?: string;
   inboxTenantId?: string;
   onChange: (value: SupportRequest) => void;
-  onRefresh: () => void;
   canWrite?: boolean;
 }) {
   const scope = inboxTenantId
@@ -176,17 +173,6 @@ export function SupportConversation({
     <Panel title="Trao đổi và kết quả xử lý">
       {data.resolutionText ? <Alert tone="success">{data.resolutionText}</Alert> : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <ReloadButton
-        variant="outline"
-        disabled={busy}
-        onClick={() => {
-          messages.reload();
-          onRefresh();
-        }}
-        refreshing={messages.status === 'loading'}
-      >
-        Cập nhật trao đổi
-      </ReloadButton>
       {canCompose ? (
         <div className="support-reply-composer mt-4 space-y-4">
           <TextAreaField

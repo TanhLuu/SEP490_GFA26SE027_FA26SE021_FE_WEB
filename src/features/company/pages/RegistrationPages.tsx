@@ -596,17 +596,6 @@ export function RegistrationDetailPage({
                       {reason}
                     </Alert>
                   ) : null}
-                  <Button
-                    variant="outline"
-                    disabled={resource.loading || resource.busy}
-                    onClick={() => {
-                      resource.reload();
-                      history.reload();
-                      evidence.reload();
-                    }}
-                  >
-                    Cập nhật trạng thái
-                  </Button>
                 </div>
               </RecordPanel>
               <RecordPanel title="Xét duyệt hồ sơ">

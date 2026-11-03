@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, Button, LoadingBlock, PageHeader, Panel, StatusBadge } from '@/shared/ui';
+import { Alert, LoadingBlock, PageHeader, Panel, StatusBadge } from '@/shared/ui';
 import { platformApi, platformErrorMessage } from '@/features/platform';
 import { LegalDossierPanel } from '@/features/platform/components/LegalDossierPanel';
 import { legalApi, type LegalScope } from '@/features/platform/model/legalVerification';
@@ -127,9 +127,6 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
           </div>
         </details>
       ) : null}
-      <Button variant="outline" onClick={reloadAll}>
-        Tải lại
-      </Button>
     </div>
   );
 }

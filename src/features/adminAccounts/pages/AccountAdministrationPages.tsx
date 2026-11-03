@@ -4,7 +4,6 @@ import { Link, useParams } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
 import {
   Alert,
-  Button,
   EmptyBlock,
   Icon,
   PageHeader,
@@ -74,8 +73,6 @@ export function AccountListPage() {
 
   if (!authority?.permissions.includes('iam.accounts.read'))
     return <Alert tone="danger">Không có quyền đọc tài khoản.</Alert>;
-
-  const hasFilter = Boolean(search || status || source || verified);
 
   return (
     <ManagementWorkspace
@@ -151,25 +148,6 @@ export function AccountListPage() {
                 </select>
               </label>
             </div>
-
-            {hasFilter && (
-              <div className="mt-3 pt-3 border-t border-border flex justify-end">
-                <Button
-                  variant="ghost"
-                  className="text-xs"
-                  onClick={() => {
-                    setSearch('');
-                    setDebounced('');
-                    setStatus('');
-                    setSource('');
-                    setVerified('');
-                    setPage(1);
-                  }}
-                >
-                  Xóa bộ lọc
-                </Button>
-              </div>
-            )}
           </div>
         </>
       }

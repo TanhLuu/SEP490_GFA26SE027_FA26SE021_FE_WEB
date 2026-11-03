@@ -65,7 +65,7 @@ export function ResendVerificationForm({
       ) : emailError ? (
         <Alert tone="danger">{emailError}</Alert>
       ) : null}
-      <Button type="submit" variant="outline" loading={pending}>
+      <Button type="submit" variant="primary" fullWidth loading={pending}>
         Gửi lại email xác thực
       </Button>
     </form>

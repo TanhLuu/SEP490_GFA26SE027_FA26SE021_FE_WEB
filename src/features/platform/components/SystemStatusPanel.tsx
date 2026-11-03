@@ -1,6 +1,5 @@
 import type { AppError } from '@/core/errors';
 import { ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { platformErrorMessage } from '../model/platformErrors';
 import {
@@ -16,22 +15,16 @@ import {
 interface SystemStatusPanelProps {
   data: Health | null;
   error: AppError | null;
-  loading: boolean;
   onReload: () => void;
 }
 
 /** Current state of every service on the platform overview. */
-export function SystemStatusPanel({ data, error, loading, onReload }: SystemStatusPanelProps) {
+export function SystemStatusPanel({ data, error, onReload }: SystemStatusPanelProps) {
   const summary = data ? summarizeHealth(data) : null;
   return (
     <Panel
       title="Tình trạng hệ thống"
       description="Số liệu OpenTelemetry qua Prometheus trong 5 phút gần nhất, tự cập nhật sau mỗi 15 giây."
-      actions={
-        <ReloadButton variant="outline" disabled={loading} refreshing={loading} onClick={onReload}>
-          Cập nhật
-        </ReloadButton>
-      }
     >
       {error ? (
         <ErrorBlock error={error} message={platformErrorMessage(error)} onRetry={onReload} />

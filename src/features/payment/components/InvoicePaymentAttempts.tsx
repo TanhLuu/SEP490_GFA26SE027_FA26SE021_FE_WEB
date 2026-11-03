@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { normalizeError } from '@/core/errors';
 import { PayOsFacts, type PayOsIntentFacts } from './PayOsFacts';
 import { useCallback, useEffect, useRef } from 'react';
@@ -96,21 +95,7 @@ export function InvoicePaymentAttempts({
   usePaymentAutoRefresh(attempts.reload, { busy: attempts.status === 'loading' });
   const items = attempts.data?.items;
   return (
-    <Panel
-      title="Các lần thanh toán"
-      actions={
-        scopeType !== 'TENANT' ? (
-          <ReloadButton
-            variant="ghost"
-            disabled={attempts.status === 'loading'}
-            onClick={attempts.reload}
-            refreshing={attempts.status === 'loading'}
-          >
-            Tải lại giao dịch
-          </ReloadButton>
-        ) : null
-      }
-    >
+    <Panel title="Các lần thanh toán">
       <p className="text-sm text-fg-muted">
         Trạng thái được đối chiếu với PayOS. Hóa đơn chưa nhận tiền được hủy khi các lần thanh toán
         đã đóng; khoản đã nhận tiền được giữ để kiểm tra.

@@ -247,7 +247,12 @@ function CompanyDirectory() {
             <select
               className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setStatus(value);
+                  setFilters((current) => ({ ...current, status: value }));
+                  setPage(1);
+                }}
             >
               <option value="">Tất cả trạng thái</option>
               {['ACTIVE', 'SUSPENDED', 'DEACTIVATED'].map((value) => (
@@ -257,26 +262,19 @@ function CompanyDirectory() {
               ))}
             </select>
 
-            <Button type="submit" variant="primary" className="min-h-10">
-              <Icon name="search" className="h-4 w-4 mr-1.5" />
-              <span>Tìm kiếm</span>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-10"
+              onClick={() => {
+                setSearch('');
+                setStatus('');
+                setFilters({ search: '', status: '' });
+                setPage(1);
+              }}
+            >
+              Xóa bộ lọc
             </Button>
-
-            {(filters.search || filters.status || search || status) && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="min-h-10"
-                onClick={() => {
-                  setSearch('');
-                  setStatus('');
-                  setFilters({ search: '', status: '' });
-                  setPage(1);
-                }}
-              >
-                Đặt lại
-              </Button>
-            )}
           </div>
         </form>
       </div>
@@ -593,83 +591,101 @@ export function AdminCompanyDetailPage() {
 
           {/* Tab 1: Legal Profile & Industries */}
           {detailTab === 'legal' && (
-            <RecordPanel title="Thông tin pháp lý & Hồ sơ">
-              <RecordFacts
-                value={{
-                  ...company,
-                  email: text(company, 'email') || 'Không có',
-                  phone: text(company, 'phone') || 'Không có',
-                  address: text(company, 'address') || 'Không có',
-                }}
-                fields={{
-                  legalName: 'Tên pháp lý',
-                  taxId: 'Mã số thuế',
-                  email: 'Email doanh nghiệp',
-                  phone: 'Số điện thoại doanh nghiệp',
-                  address: 'Địa chỉ doanh nghiệp',
-                  status: 'Trạng thái',
-                  foundedDate: 'Ngày thành lập',
-                  description: 'Giới thiệu',
-                  verifiedAt: 'Ngày duyệt',
-                }}
-                renderValue={(key) =>
-                  key === 'status'
-                    ? (statuses[text(company, key)] ?? 'Chờ xác minh')
-                    : key === 'verifiedAt'
-                      ? date(company[key])
-                      : key === 'foundedDate'
-                        ? new Date(String(company[key])).toLocaleDateString('vi-VN', {
-                            timeZone: 'Asia/Ho_Chi_Minh',
-                          })
-                        : text(company, key) || 'Không có'
-                }
-              />
+            <div className="space-y-4">
+              <RecordPanel title="Thông tin pháp lý & Hồ sơ">
+                <RecordFacts
+                  value={{
+                    ...company,
+                    email: text(company, 'email') || 'Không có',
+                    phone: text(company, 'phone') || 'Không có',
+                    address: text(company, 'address') || 'Không có',
+                  }}
+                  fields={{
+                    legalName: 'Tên pháp lý',
+                    taxId: 'Mã số thuế',
+                    email: 'Email doanh nghiệp',
+                    phone: 'Số điện thoại doanh nghiệp',
+                    address: 'Địa chỉ doanh nghiệp',
+                    status: 'Trạng thái',
+                    foundedDate: 'Ngày thành lập',
+                    description: 'Giới thiệu',
+                    verifiedAt: 'Ngày duyệt',
+                  }}
+                  renderValue={(key) =>
+                    key === 'status'
+                      ? (statuses[text(company, key)] ?? 'Chờ xác minh')
+                      : key === 'verifiedAt'
+                        ? date(company[key])
+                        : key === 'foundedDate'
+                          ? new Date(String(company[key])).toLocaleDateString('vi-VN', {
+                              timeZone: 'Asia/Ho_Chi_Minh',
+                            })
+                          : text(company, key) || 'Không có'
+                  }
+                />
 
-              {profile ? (
-                <div className="mt-5 pt-4 border-t border-border">
-                  <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider mb-2">
-                    Ngành nghề hoạt động
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {rows(profile.industries).length === 0 ? (
-                      <span className="text-sm text-fg-secondary">Chưa phân loại ngành nghề.</span>
-                    ) : (
-                      rows(profile.industries).map((industry) => (
-                        <span
-                          key={text(industry, 'industryId') || text(industry, 'code')}
-                          className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20"
-                        >
-                          {text(industry, 'name')}
+                {profile ? (
+                  <div className="mt-5 pt-4 border-t border-border">
+                    <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider mb-2">
+                      Ngành nghề hoạt động
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {rows(profile.industries).length === 0 ? (
+                        <span className="text-sm text-fg-secondary">
+                          Chưa phân loại ngành nghề.
                         </span>
-                      ))
-                    )}
+                      ) : (
+                        rows(profile.industries).map((industry) => (
+                          <span
+                            key={text(industry, 'industryId') || text(industry, 'code')}
+                            className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20"
+                          >
+                            {text(industry, 'name')}
+                          </span>
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
-              ) : null}
-            </RecordPanel>
+                ) : null}
+              </RecordPanel>
+              <div className="flex justify-end">
+                <Button onClick={() => setDetailTab('management')}>
+                  Tiếp theo <Icon name="arrowRight" className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           )}
 
           {/* Tab 2: Management & Owner Accounts */}
           {detailTab === 'management' && (
-            <div className="management-editor-columns">
-              {companyId && company.verifiedAt ? (
-                <CompanyStatusPanel
-                  company={company}
-                  changedBy={text(resource.data ?? {}, 'statusChangedByAccountId')}
-                  onChanged={resource.reload}
-                />
-              ) : null}
+            <div className="space-y-4">
+              <div className="management-editor-columns">
+                {companyId && company.verifiedAt ? (
+                  <CompanyStatusPanel
+                    company={company}
+                    changedBy={text(resource.data ?? {}, 'statusChangedByAccountId')}
+                    onChanged={resource.reload}
+                  />
+                ) : null}
 
-              {resolvedCompanyId && company.verifiedAt ? (
-                <CompanyOwnerContacts
-                  companyId={resolvedCompanyId}
-                  companyActive={text(company, 'status') === 'ACTIVE'}
-                />
-              ) : (
-                <div className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-fg-muted">
-                  Doanh nghiệp chưa hoàn tất xác minh để thiết lập tài khoản quản trị.
+                {resolvedCompanyId && company.verifiedAt ? (
+                  <CompanyOwnerContacts
+                    companyId={resolvedCompanyId}
+                    companyActive={text(company, 'status') === 'ACTIVE'}
+                  />
+                ) : (
+                  <div className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-fg-muted">
+                    Doanh nghiệp chưa hoàn tất xác minh để thiết lập tài khoản quản trị.
+                  </div>
+                )}
+              </div>
+              {company.verifiedAt ? (
+                <div className="flex justify-end">
+                  <Button onClick={() => setDetailTab('associations')}>
+                    Tiếp theo <Icon name="arrowRight" className="h-4 w-4" />
+                  </Button>
                 </div>
-              )}
+              ) : null}
             </div>
           )}
 
@@ -683,57 +699,66 @@ export function AdminCompanyDetailPage() {
 
           {/* Tab 3: Joined Tenants & Registration */}
           {detailTab === 'associations' && (
-            <div className="management-editor-columns">
-              {profile ? (
-                <RecordPanel title="Hiệp hội đã tham gia">
-                  {rows(resource.data?.memberships).length === 0 ? (
-                    <p className="text-sm text-fg-muted py-2">
-                      Doanh nghiệp chưa tham gia hiệp hội nào trên nền tảng.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-border">
-                      {rows(resource.data?.memberships).map((member) => (
-                        <div
-                          key={text(member, 'membershipId')}
-                          className="py-4 first:pt-0 last:pb-0"
-                        >
-                          <div className="flex items-center justify-between mb-3">
-                            <Link
-                              className="font-semibold text-primary hover:underline flex items-center gap-1.5"
-                              to={`/admin/tenants/${text(member, 'tenantId')}`}
-                            >
-                              <Icon name="association" className="h-4 w-4 text-fg-muted" />
-                              <EntityName kind="tenant" id={text(member, 'tenantId')} />
-                            </Link>
-                            <span className="text-xs px-2.5 py-1 rounded-full bg-subtle text-fg font-medium">
-                              {statuses[text(member, 'status')] ?? text(member, 'status')}
-                            </span>
+            <div className="space-y-4">
+              <div className="management-editor-columns">
+                {profile ? (
+                  <RecordPanel title="Hiệp hội đã tham gia">
+                    {rows(resource.data?.memberships).length === 0 ? (
+                      <p className="text-sm text-fg-muted py-2">
+                        Doanh nghiệp chưa tham gia hiệp hội nào trên nền tảng.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-border">
+                        {rows(resource.data?.memberships).map((member) => (
+                          <div
+                            key={text(member, 'membershipId')}
+                            className="py-4 first:pt-0 last:pb-0"
+                          >
+                            <div className="flex items-center justify-between mb-3">
+                              <Link
+                                className="font-semibold text-primary hover:underline flex items-center gap-1.5"
+                                to={`/admin/tenants/${text(member, 'tenantId')}`}
+                              >
+                                <Icon name="association" className="h-4 w-4 text-fg-muted" />
+                                <EntityName kind="tenant" id={text(member, 'tenantId')} />
+                              </Link>
+                              <span className="text-xs px-2.5 py-1 rounded-full bg-subtle text-fg font-medium">
+                                {statuses[text(member, 'status')] ?? text(member, 'status')}
+                              </span>
+                            </div>
+                            <RecordFacts
+                              value={member}
+                              fields={{
+                                startsAt: 'Bắt đầu',
+                                endsAt: 'Kết thúc',
+                                createdAt: 'Ngày gia nhập',
+                              }}
+                              renderValue={(key) => date(member[key])}
+                            />
                           </div>
-                          <RecordFacts
-                            value={member}
-                            fields={{
-                              startsAt: 'Bắt đầu',
-                              endsAt: 'Kết thúc',
-                              createdAt: 'Ngày gia nhập',
-                            }}
-                            renderValue={(key) => date(member[key])}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </RecordPanel>
-              ) : null}
+                        ))}
+                      </div>
+                    )}
+                  </RecordPanel>
+                ) : null}
 
-              {registrationId ? (
-                <div id="registration" className="scroll-mt-6">
-                  <RegistrationDetailPage
-                    key={registrationId}
-                    admin
-                    embedded
-                    registrationId={registrationId}
-                    onChanged={resource.reload}
-                  />
+                {registrationId ? (
+                  <div id="registration" className="scroll-mt-6">
+                    <RegistrationDetailPage
+                      key={registrationId}
+                      admin
+                      embedded
+                      registrationId={registrationId}
+                      onChanged={resource.reload}
+                    />
+                  </div>
+                ) : null}
+              </div>
+              {company.verifiedAt && companyId ? (
+                <div className="flex justify-end">
+                  <Button onClick={() => setDetailTab('verification')}>
+                    Tiếp theo <Icon name="arrowRight" className="h-4 w-4" />
+                  </Button>
                 </div>
               ) : null}
             </div>

@@ -4,7 +4,7 @@ import { useAuthSession } from '@/core/auth';
 import { normalizeError, type AppError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, ConfirmDialog, Icon, Spinner } from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, Spinner } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { accountApi } from '../api/accountApi';
 import { SettingsCard } from '../components/SettingsCard';
@@ -150,19 +150,6 @@ export function SessionsPage() {
         icon="device"
         title="Phiên đăng nhập đang hoạt động"
         description="Các phiên đã đăng nhập, chưa bị thu hồi và chưa hết hạn. Đây không phải trạng thái đang online; hoạt động gần nhất được IAM cập nhật theo chu kỳ."
-        action={
-          <Button
-            variant="ghost"
-            onClick={() => {
-              sessions.reload();
-              devices.reload();
-            }}
-            disabled={sessions.status === 'loading'}
-          >
-            <Icon name="refresh" className="h-4 w-4" />
-            Tải lại
-          </Button>
-        }
       >
         {sessions.status === 'error' ? (
           <LoadError error={sessions.error} onRetry={sessions.reload} />

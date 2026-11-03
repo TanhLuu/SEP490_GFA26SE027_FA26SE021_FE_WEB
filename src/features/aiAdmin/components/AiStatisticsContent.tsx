@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { platformApi } from '@/features/platform/api/platformApi';
@@ -20,19 +19,6 @@ export function AiStatisticsContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
-        <ReloadButton
-          variant="outline"
-          onClick={() => {
-            tenants.reload();
-            stats.reload();
-          }}
-          refreshing={tenants.status === 'loading' || stats.status === 'loading'}
-        >
-          Tải lại thống kê
-        </ReloadButton>
-      </div>
-
       <ResourceStatus {...stats} errorMessage={aiError} />
       {stats.data ? (
         <Panel title="Sử dụng mô hình">
