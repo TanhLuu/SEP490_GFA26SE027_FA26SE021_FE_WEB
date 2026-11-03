@@ -327,7 +327,6 @@ function AccountTable({
               page={page}
               size={size}
               total={resource.data.total}
-              displayedCount={resource.data.items.length}
               onPage={onPage}
               onSize={onSize}
             />

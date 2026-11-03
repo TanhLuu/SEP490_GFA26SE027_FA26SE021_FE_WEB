@@ -19,9 +19,16 @@
 }
 .association-dashboard-hero {
   background:
-    radial-gradient(ellipse at 88% 15%, rgb(139 92 246 / 36%), transparent 36%),
-    radial-gradient(ellipse at 12% 100%, rgb(56 189 248 / 25%), transparent 45%),
-    linear-gradient(118deg, #123b72, #1d4ed8 54%, #4338ca);
+    radial-gradient(
+      ellipse at 92% 10%,
+      color-mix(in srgb, var(--bc-color-text-on-action) 16%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(
+      118deg,
+      color-mix(in srgb, var(--bc-color-action-primary) 76%, #101713),
+      var(--bc-color-action-primary) 70%
+    );
 }
 .association-hero-orbit {
   position: absolute;
@@ -639,6 +646,58 @@
 .aa-theme input[type='checkbox'].bc-switch:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+/* Association Admin: calmer application surfaces while retaining tenant brand navigation. */
+.association-workspace {
+  --bc-color-bg-page: #f6f5f0;
+  --bc-color-bg-subtle: #efede5;
+  --bc-color-border: #e2ded3;
+  --bc-color-border-strong: #d4cec0;
+  background: var(--bc-color-bg-page);
+}
+.association-workspace .application-topbar {
+  border-color: var(--bc-color-border);
+  background: var(--surface);
+}
+.association-workspace .bizconnect-card {
+  border-color: var(--bc-color-border);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: 0 1px 3px rgb(32 39 34 / 5%);
+}
+.association-workspace .assoc-task-card {
+  min-height: 12rem;
+  border-radius: var(--radius-xl);
+}
+.association-workspace .assoc-task-card::before {
+  left: 1.5rem;
+  right: 1.5rem;
+  height: 1px;
+  background: var(--bc-color-border-strong);
+}
+.association-workspace .assoc-task-card:hover {
+  border-color: var(--bc-color-action-primary);
+  box-shadow: 0 8px 24px rgb(32 39 34 / 8%);
+}
+.association-workspace .assoc-task-card:hover::before {
+  height: 2px;
+  background: var(--bc-color-action-primary);
+}
+.association-workspace .assoc-settings-card {
+  border-radius: var(--radius-lg);
+}
+.association-workspace :is(.page-header h1, main h1) {
+  letter-spacing: -0.025em;
+}
+.association-workspace :is(input, select, textarea):focus-visible {
+  outline-color: var(--bc-color-focus-ring);
+}
+
+@media (max-width: 639px) {
+  .association-workspace .assoc-task-card {
+    min-height: 11rem;
+  }
 }
 
 /* Business owner workspace: BizConnect navy by default; a resolved portal host can override it. */

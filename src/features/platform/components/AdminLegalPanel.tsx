@@ -55,7 +55,7 @@ function CaseDocuments({ tenantId, view }: { tenantId: string; view: LegalVerifi
   if (view.documents.length === 0)
     return <p className="text-body text-fg-secondary">Hiệp hội chưa tải tệp nào.</p>;
   return (
-    <ul className="sa-tenant-document-list divide-y divide-border rounded-md border border-border">
+    <ul className="divide-y divide-border rounded-md border border-border">
       {view.documents.map((doc) => (
         <li key={doc.documentId} className="flex flex-wrap items-center gap-3 px-3 py-2">
           <div className="min-w-0 flex-1">
@@ -173,7 +173,7 @@ export function AdminLegalPanel({
   }
 
   return (
-    <div className="sa-tenant-legal-panel flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <ActionFeedbackAlert feedback={action.feedback} />
       <LegalStanding view={view} />
       {current && status ? (

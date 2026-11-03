@@ -34,7 +34,7 @@ export function Panel({
 }
 export function StatusBadge({ value }: { value: string }) {
   return (
-    <span className="management-status-label inline-flex rounded-pill bg-subtle px-2 py-1 text-caption font-medium">
+    <span className="inline-flex rounded-pill bg-subtle px-2 py-1 text-caption font-medium">
       {value}
     </span>
   );
@@ -116,29 +116,25 @@ export function Pagination({
   page,
   size,
   total,
-  displayedCount,
   onPage,
   onSize,
 }: {
   page: number;
   size: number;
   total: number;
-  displayedCount?: number;
   onPage: (page: number) => void;
   onSize?: (size: number) => void;
 }) {
   return (
     <nav aria-label="Phân trang" className="flex flex-wrap items-center gap-3 text-body">
       <span>
-        {displayedCount !== undefined ? `Hiển thị ${displayedCount} trong tổng ${total} · ` : ''}
-        Trang {page} / {Math.max(1, Math.ceil(total / size))}
-        {displayedCount === undefined ? ` · ${total} bản ghi` : ''}
+        Trang {page} / {Math.max(1, Math.ceil(total / size))} · {total} bản ghi
       </span>
       <Button variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         Trước
       </Button>
       <Button variant="outline" disabled={page * size >= total} onClick={() => onPage(page + 1)}>
-        {displayedCount !== undefined ? 'Sau' : 'Tiếp'}
+        Tiếp
       </Button>
       {onSize ? (
         <label>

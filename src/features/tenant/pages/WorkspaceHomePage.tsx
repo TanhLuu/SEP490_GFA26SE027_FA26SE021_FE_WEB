@@ -214,7 +214,7 @@ export function WorkspaceHomePage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
       {/* Hero section styled with Executive Royal Blue and ambient orbits */}
-      <section className="relative isolate bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] overflow-hidden rounded-3xl px-6 py-8 text-white shadow-card sm:px-9 sm:py-9">
+      <section className="association-dashboard-hero relative isolate overflow-hidden rounded-3xl px-6 py-8 text-white shadow-card sm:px-9 sm:py-9">
         <div aria-hidden="true" className="association-hero-orbit association-hero-orbit-one" />
         <div aria-hidden="true" className="association-hero-orbit association-hero-orbit-two" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">

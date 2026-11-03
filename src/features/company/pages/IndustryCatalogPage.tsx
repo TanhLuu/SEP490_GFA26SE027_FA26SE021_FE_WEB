@@ -301,7 +301,6 @@ export function IndustryCatalogPage() {
           <PageControls
             page={page}
             total={totalCount}
-            displayedCount={items.length}
             onPage={setPage}
             disabled={resource.loading || resource.busy}
           />

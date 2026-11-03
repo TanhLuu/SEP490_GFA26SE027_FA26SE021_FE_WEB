@@ -270,7 +270,6 @@ function RolesTable({
               page={page}
               size={size}
               total={resource.data.total}
-              displayedCount={base.startsWith('/admin') ? items.length : undefined}
               onPage={onPage}
               onSize={onSize}
             />

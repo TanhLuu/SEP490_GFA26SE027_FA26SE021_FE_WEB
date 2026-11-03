@@ -729,21 +729,13 @@ export function ApplicationShell({
             >
               <Icon name="menu" className="h-5 w-5" />
             </button>
-            {!customNavigation ? (
-              <Link to={APP_ENTRY_PATH} aria-label={`BizConnect — ${areaLabel}`}>
-                {compactBrandMark ?? <BrandMark compact />}
-              </Link>
-            ) : null}
-            {customNavigation ? (
-              <span className="sa-mobile-breadcrumb">
-                {areaLabel} / {active?.item.label ?? 'Tổng quan'}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-                <span>{areaLabel}</span>
-              </span>
-            )}
+            <Link to={APP_ENTRY_PATH} aria-label={`BizConnect — ${areaLabel}`}>
+              {compactBrandMark ?? <BrandMark compact />}
+            </Link>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+              <span>{areaLabel}</span>
+            </span>
           </div>
           {headerActions}
           {!customNavigation ? <NotificationBell to={inboxPath} count={unread} /> : null}
@@ -759,14 +751,8 @@ export function ApplicationShell({
             </span>
             {active?.group ? (
               <>
-                {customNavigation ? (
-                  <span aria-hidden="true">/</span>
-                ) : (
-                  <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
-                )}
-                <span className="text-fg-secondary">
-                  {customNavigation ? active.item.label : active.group.label}
-                </span>
+                <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
+                <span className="text-fg-secondary">{active.group.label}</span>
               </>
             ) : pathname.startsWith(accountPaths.home) ? (
               <>
@@ -774,7 +760,7 @@ export function ApplicationShell({
                 <span className="font-semibold text-primary">Cài đặt tài khoản</span>
               </>
             ) : null}
-            {!customNavigation && active?.item && active.item.label !== active.group.label ? (
+            {active?.item && active.item.label !== active.group.label ? (
               <>
                 <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
                 <span className={`font-semibold ${brand ? 'text-fg' : 'text-primary'}`}>
@@ -802,9 +788,6 @@ export function ApplicationShell({
           <div ref={page} className="w-full max-w-7xl">
             <DisplayNamesProvider>
               {notice ? <div className="mb-4">{notice}</div> : null}
-              {customNavigation ? (
-                <p className="sa-shell-eyebrow">{active?.group.section ?? 'Tổng quan'}</p>
-              ) : null}
               <Outlet />
             </DisplayNamesProvider>
           </div>

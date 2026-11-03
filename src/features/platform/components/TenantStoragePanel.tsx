@@ -78,7 +78,7 @@ export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
   const pending = storage.data.services.filter((service) => !DONE.has(service.status));
 
   return (
-    <Panel title="Lưu trữ dữ liệu" className="sa-tenant-storage">
+    <Panel title="Lưu trữ dữ liệu">
       {pending.length === 0 ? (
         <p className="text-body text-fg-secondary">Dữ liệu của hiệp hội đã sẵn sàng.</p>
       ) : (

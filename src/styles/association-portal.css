@@ -72,3 +72,46 @@
 .association-portal .portal-news-sidebar {
   border-top: 2px solid var(--portal-accent-border);
 }
+
+.association-portal :is(section, article) {
+  scroll-margin-top: 8rem;
+}
+.association-portal header {
+  border-color: var(--portal-accent-border);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+}
+.association-portal .portal-package-card,
+.association-portal .portal-news-card {
+  border-color: var(--bc-color-border);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(32 39 34 / 5%);
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.association-portal :is(.portal-package-card, .portal-news-card):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgb(32 39 34 / 8%);
+}
+.association-portal :is(a, button):focus-visible {
+  outline-color: var(--portal-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .association-portal header nav a {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+  .association-portal main > section:first-child h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .association-portal .portal-package-card,
+  .association-portal .portal-news-card {
+    transition: none;
+  }
+}

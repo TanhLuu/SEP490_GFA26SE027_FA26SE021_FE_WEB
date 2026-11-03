@@ -210,7 +210,6 @@ export function VerificationQueue() {
         page={page}
         pageSize={20}
         total={Number(resource.data?.total ?? 0)}
-        displayedCount={items.length}
         onPage={setPage}
       />
       {selected ? (

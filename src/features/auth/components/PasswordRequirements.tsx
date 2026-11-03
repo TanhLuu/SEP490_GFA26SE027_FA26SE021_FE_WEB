@@ -12,11 +12,10 @@ export interface PasswordRequirementsProps {
  */
 export function PasswordRequirements({ password, id }: PasswordRequirementsProps) {
   return (
-    <ul id={id} aria-label="Yêu cầu mật khẩu" className="ivory-password-rules flex flex-wrap gap-1">
+    <ul id={id} aria-label="Yêu cầu mật khẩu" className="flex flex-wrap gap-1">
       {evaluatePasswordRules(password).map((rule) => (
         <li
           key={rule.id}
-          data-met={rule.met}
           className={[
             'inline-flex items-center gap-1 rounded-none border px-2 py-0.5 text-[10px] font-sans transition-colors',
             rule.met

@@ -66,7 +66,7 @@ export function MfaVerifyForm({ challenge, onRestart }: MfaVerifyFormProps) {
   const terminal = error?.code !== undefined && TERMINAL_CHALLENGE_CODES.has(error.code);
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="ivory-mfa-form flex flex-col gap-3">
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
       {error ? (
         <Alert
           tone="danger"
@@ -120,7 +120,7 @@ export function MfaVerifyForm({ challenge, onRestart }: MfaVerifyFormProps) {
       </Button>
       {canUseRecovery ? (
         <Button
-          variant="outline"
+          variant="ghost"
           onClick={() => switchMethod(method === 'totp' ? 'recovery' : 'totp')}
           disabled={pending}
         >

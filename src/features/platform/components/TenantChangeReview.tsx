@@ -88,7 +88,6 @@ function DecisionDialog({
     <FormDialog
       open
       size="md"
-      className="sa-tenant-decision-dialog"
       title={copy.title}
       description={
         decision === 'approve'
@@ -140,7 +139,7 @@ function RequestReview({
   const { request } = view;
   const legalChange = request.proposedLegalName !== null;
   return (
-    <div className="sa-tenant-change-record flex flex-col gap-4 rounded-lg border border-border p-4">
+    <div className="flex flex-col gap-4 rounded-lg border border-border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <StatusBadge {...tenantChangeStatus[request.status]} />
         <p className="text-caption text-fg-secondary">

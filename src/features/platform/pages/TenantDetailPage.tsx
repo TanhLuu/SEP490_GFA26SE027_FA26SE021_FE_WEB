@@ -158,7 +158,6 @@ function SubscriptionsPanel({ tenantId }: { tenantId: string }) {
                 page={subscriptions.data.page}
                 totalPages={subscriptions.data.totalPages}
                 totalCount={subscriptions.data.totalCount}
-                displayedCount={subscriptions.data.items.length}
                 onPageChange={setPage}
               />
             </div>
@@ -670,8 +669,8 @@ export function TenantDetailPage() {
         className="rounded-xl"
       >
         {activeTab === 'overview' && (
-          <div className="sa-tenant-overview grid gap-6 lg:grid-cols-2">
-            <Panel title="Thông tin hiệp hội" className="sa-tenant-profile">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Panel title="Thông tin hiệp hội">
               <DetailList
                 items={[
                   { label: 'Tên pháp lý', value: data.legalName },
