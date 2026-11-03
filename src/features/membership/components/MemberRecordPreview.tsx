@@ -1,9 +1,8 @@
 import { Link } from 'react-router';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { buttonClassName, StatusBadge } from '@/shared/ui';
+import { buttonClassName, FormDialog, StatusBadge } from '@/shared/ui';
 import { RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
-import { RecordPreview } from '@/shared/ui/RecordPreview';
 import { formatDate } from '@/shared/utils/formatMoney';
 import {
   CompanyPreviewContent,
@@ -104,8 +103,14 @@ export function MemberRecordPreview({
     </>
   );
   return (
-    <RecordPreview title={title} subtitle={source ? companyName : undefined} onClose={onClose}>
-      {content}
-    </RecordPreview>
+    <FormDialog
+      open
+      title={title}
+      description={source ? companyName : undefined}
+      size="xl"
+      onClose={onClose}
+    >
+      <div className="space-y-5 [&_dl]:grid-cols-1">{content}</div>
+    </FormDialog>
   );
 }

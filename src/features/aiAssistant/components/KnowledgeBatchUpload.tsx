@@ -81,10 +81,14 @@ export function KnowledgeBatchUpload({
     request.current = controller;
     setBusy(true);
     setError('');
+    let allSucceeded = true;
     try {
       for (let index = 0; index < items.length; index++) {
         const item = items[index];
-        if (!item || item.status !== 'queued' || controller.signal.aborted) break;
+        if (!item || item.status !== 'queued' || controller.signal.aborted) {
+          allSucceeded = false;
+          break;
+        }
         setItems((old) =>
           old.map((entry, at) => (at === index ? { ...entry, status: 'sending' } : entry)),
         );
@@ -99,6 +103,7 @@ export function KnowledgeBatchUpload({
           );
         } catch (failure) {
           if (!mounted.current) return;
+          allSucceeded = false;
           const code = normalizeError(failure).code;
           setItems((old) =>
             old.map((entry, at) => (at === index ? { ...entry, status: 'failed' } : entry)),
@@ -121,6 +126,7 @@ export function KnowledgeBatchUpload({
         refresh();
       }
     }
+    if (allSucceeded && !controller.signal.aborted && mounted.current) close();
   }
   return (
     <ConfirmDialog
