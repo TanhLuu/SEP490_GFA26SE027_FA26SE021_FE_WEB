@@ -280,6 +280,7 @@ export function IndustryCatalogPage() {
                           </Button>
                           <ConfirmAction
                             title={`Xóa ngành ${iName}`}
+                            buttonLabel="Xóa"
                             disabled={!resource.writable}
                             onConfirm={() =>
                               void write(`${base}/${item.industryId}`, undefined, 'DELETE')

@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { LoadingBlock, PageHeader, Panel } from '@/shared/ui';
+import { buttonClassName, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { aiApi, aiError } from '../model/contracts';
@@ -24,8 +24,8 @@ export function AiTenantStatisticsPage() {
         title="Lượt sử dụng AI của hiệp hội"
         description="Tháng dương lịch theo giờ Việt Nam. Lỗi và kết quả phân tích dùng lại không trừ lượt phân tích."
       />
-      <Link className="text-primary underline" to="/admin/ai/statistics">
-        Về thống kê AI
+      <Link className={buttonClassName('outline')} to="/admin/ai/statistics">
+        Về trang thống kê
       </Link>
       <ResourceStatus {...usage} errorMessage={aiError} />
       {!data && usage.status === 'loading' ? <LoadingBlock /> : null}

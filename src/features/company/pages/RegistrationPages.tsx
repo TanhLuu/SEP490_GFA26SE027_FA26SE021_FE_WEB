@@ -549,7 +549,7 @@ export function RegistrationDetailPage({
                     }
                   />
                 ) : null}
-                <div className="space-y-3">
+                <div className="mt-4 space-y-3">
                   {evidence.data?.map((document) => (
                     <div
                       key={text(document, 'documentId')}

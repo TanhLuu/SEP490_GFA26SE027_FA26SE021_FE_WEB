@@ -76,6 +76,7 @@ export function AccountListPage() {
 
   return (
     <ManagementWorkspace
+      className="sa-account-list"
       category="Tài khoản & bảo mật"
       icon="shield"
       header={
@@ -243,10 +244,12 @@ function AccountTable({
                         </div>
                       </td>
                       <td className="px-4 py-4 text-fg-secondary">
-                        <div className="flex items-center gap-1.5">
-                          <span>{a.email}</span>
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="min-w-0 break-words" title={a.email}>
+                            {a.email}
+                          </span>
                           {a.emailVerified ? (
-                            <span className="text-emerald-600" title="Đã xác minh email">
+                            <span className="shrink-0 text-emerald-600" title="Đã xác minh email">
                               <Icon name="check" className="h-3.5 w-3.5" />
                             </span>
                           ) : null}
@@ -259,7 +262,7 @@ function AccountTable({
                         <span
                           className={`sa-account-mfa-badge inline-flex min-w-max flex-nowrap items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
                             a.mfaEnabled
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : 'bg-subtle text-fg-muted'
                           }`}
                         >
@@ -338,32 +341,10 @@ function AccountDetail({ id }: { id: string }) {
       className="sa-account-detail"
       category="Hồ sơ tài khoản"
       icon="user"
-      back={
-        <>
-          <div className="flex items-center gap-2 text-sm text-fg-muted">
-            <Link
-              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-              to="/admin/accounts"
-            >
-              <Icon name="arrowLeft" className="h-4 w-4" />
-              <span>Danh sách tài khoản</span>
-            </Link>
-            <span>/</span>
-            <span className="text-fg font-medium truncate max-w-md">
-              {a?.displayName || 'Chi tiết'}
-            </span>
-          </div>
-        </>
-      }
       header={
         <>
           <PageHeader
             title={a?.displayName || 'Chi tiết tài khoản'}
-            description={
-              a
-                ? `Email: ${a.email} · Nguồn: ${a.creationSource}`
-                : 'Đang tải thông tin tài khoản...'
-            }
             meta={a ? <StatusBadge value={a.status} /> : undefined}
           />
         </>

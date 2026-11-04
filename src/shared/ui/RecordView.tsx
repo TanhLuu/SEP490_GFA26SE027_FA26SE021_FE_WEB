@@ -72,7 +72,12 @@ export function ResourceFeedback({
                   ? 'Dữ liệu đã thay đổi. Tải lại, kiểm tra và thực hiện lại thao tác.'
                   : getErrorMessage(error))}
             </span>
-            <ReloadButton className="ml-auto" variant="outline" onClick={reload} refreshing={loading}>
+            <ReloadButton
+              className="ml-auto"
+              variant="outline"
+              onClick={reload}
+              refreshing={loading}
+            >
               Tải lại dữ liệu
             </ReloadButton>
           </div>
@@ -83,10 +88,12 @@ export function ResourceFeedback({
 }
 export function ConfirmAction({
   title,
+  buttonLabel = title,
   onConfirm,
   disabled = false,
 }: {
   title: string;
+  buttonLabel?: string;
   onConfirm: () => void;
   disabled?: boolean;
 }) {
@@ -94,7 +101,7 @@ export function ConfirmAction({
   return (
     <>
       <Button variant="danger" disabled={disabled} onClick={() => setOpen(true)}>
-        {title}
+        {buttonLabel}
       </Button>
       <ConfirmDialog
         open={open}

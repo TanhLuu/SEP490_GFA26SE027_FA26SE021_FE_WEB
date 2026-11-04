@@ -245,8 +245,18 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
                 cell: (row) => (
                   <div className="space-y-2">
                     <StatusBadge {...invoiceStatus(row.status)} />
-                    <Button variant="ghost" onClick={() => setSelectedInvoice(row.invoiceId)}>
-                      Xem các lần thanh toán
+                    <Button
+                      variant="ghost"
+                      aria-expanded={selectedInvoice === row.invoiceId}
+                      onClick={() =>
+                        setSelectedInvoice((current) =>
+                          current === row.invoiceId ? null : row.invoiceId,
+                        )
+                      }
+                    >
+                      {selectedInvoice === row.invoiceId
+                        ? 'Ẩn các lần thanh toán'
+                        : 'Xem các lần thanh toán'}
                     </Button>
                   </div>
                 ),
@@ -254,11 +264,13 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
             ]}
           />
           {selectedInvoice ? (
-            <InvoicePaymentAttempts
-              key={selectedInvoice}
-              invoiceId={selectedInvoice}
-              scopeType="PLATFORM"
-            />
+            <div className="mt-6">
+              <InvoicePaymentAttempts
+                key={selectedInvoice}
+                invoiceId={selectedInvoice}
+                scopeType="PLATFORM"
+              />
+            </div>
           ) : null}
         </>
       )}

@@ -44,9 +44,15 @@
 }
 
 .sa-theme .sa-email-configuration .management-field-heading {
+  grid-column: 1 / -1;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--bc-color-border);
   color: var(--bc-color-action-primary);
+}
+
+.sa-theme .sa-email-configuration .management-data-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: start;
 }
 
 /* Keep the outer TextField focus frame, including password visibility controls. */
