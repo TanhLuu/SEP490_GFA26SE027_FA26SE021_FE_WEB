@@ -180,6 +180,12 @@ export function DataForm({
   preservePasswordsOnFailure = false,
   onDirtyChange,
   onValuesChange,
+  onSaveSuccess,
+  children,
+  fieldLayout = 'two-column',
+  fieldsPanelTitle,
+  actionsClassName = '',
+  actionsAlign = 'start',
 }: {
   fields: FormField[];
   initial?: Record<string, unknown>;
@@ -192,6 +198,12 @@ export function DataForm({
   preservePasswordsOnFailure?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
   onValuesChange?: (values: Record<string, string>) => void;
+  onSaveSuccess?: () => void;
+  children?: ReactNode;
+  fieldLayout?: 'two-column' | 'single-column';
+  fieldsPanelTitle?: string;
+  actionsClassName?: string;
+  actionsAlign?: 'start' | 'center' | 'end';
 }) {
   const id = useId();
   const [submitting, setSubmitting] = useState(false);
@@ -253,6 +265,7 @@ export function DataForm({
       if (saved) {
         setFormError(undefined);
         onDirtyChange?.(false);
+        onSaveSuccess?.();
       }
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Có lỗi xảy ra khi lưu.');
@@ -271,104 +284,132 @@ export function DataForm({
       className="space-y-4"
     >
       {formError ? <Alert tone="danger">{formError}</Alert> : null}
-      <div className="management-data-fields grid gap-4 md:grid-cols-2">
-        {fields.map((f) => {
-          const props = {
-            label: f.label,
-            hint: f.hint,
-            required: f.required,
-            value: values[f.key] ?? '',
-            disabled: isFormBusy,
-            error: errors[f.key],
-            onChange: (e: { target: { value: string } }) => {
-              const value = e.target.value;
-              const next = { ...values, [f.key]: value };
-              setValues(next);
-              onValuesChange?.(next);
-              onDirtyChange?.(true);
-            },
-          };
-          return (
-            <Fragment key={f.key}>
-              {f.section ? <h3 className="management-field-heading">{f.section}</h3> : null}
-              {f.options || f.kind === 'multiline' ? (
-                <label
-                  key={f.key}
-                  className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700"
-                >
-                  <span>
-                    {f.label}
-                    {f.required ? <span className="text-rose-500 font-bold"> *</span> : ''}
-                  </span>
-                  {f.options ? (
-                    <select
-                      className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
-                      value={props.value}
-                      onChange={props.onChange}
-                      disabled={isFormBusy}
-                      aria-invalid={!!errors[f.key]}
-                      aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
-                    >
-                      <option value="">Chọn…</option>
-                      {Object.entries(f.options).map(([v, s]) => (
-                        <option key={v} value={v}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <textarea
-                      className="min-h-32 rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
-                      value={props.value}
-                      onChange={props.onChange}
-                      disabled={isFormBusy}
-                      maxLength={f.max}
-                      aria-invalid={!!errors[f.key]}
-                      aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
-                    />
-                  )}{' '}
-                  {errors[f.key] ? (
-                    <span id={`${id}-${f.key}`} className="text-xs text-rose-600 font-medium">
-                      {errors[f.key]}
+      <section
+        className={
+          fieldsPanelTitle
+            ? 'bizconnect-card w-full min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5'
+            : 'contents'
+        }
+      >
+        {fieldsPanelTitle ? (
+          <h2 className="text-title font-semibold text-fg">{fieldsPanelTitle}</h2>
+        ) : null}
+        <div
+          className={`management-data-fields grid gap-4 ${fieldLayout === 'single-column' ? 'grid-cols-1' : 'md:grid-cols-2'}`}
+        >
+          {fields.map((f) => {
+            const props = {
+              label: f.label,
+              hint: f.hint,
+              required: f.required,
+              value: values[f.key] ?? '',
+              disabled: isFormBusy,
+              error: errors[f.key],
+              onChange: (e: { target: { value: string } }) => {
+                const value = e.target.value;
+                const next = { ...values, [f.key]: value };
+                setValues(next);
+                onValuesChange?.(next);
+                onDirtyChange?.(true);
+              },
+            };
+            return (
+              <Fragment key={f.key}>
+                {f.section ? <h3 className="management-field-heading">{f.section}</h3> : null}
+                {f.options || f.kind === 'multiline' ? (
+                  <label
+                    key={f.key}
+                    className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700"
+                  >
+                    <span>
+                      {f.label}
+                      {f.required ? <span className="text-rose-500 font-bold"> *</span> : ''}
                     </span>
-                  ) : null}
-                </label>
-              ) : (
-                <TextField
-                  key={f.key}
-                  {...props}
-                  type={
-                    f.kind === 'password'
-                      ? visiblePasswords[f.key]
-                        ? 'text'
-                        : 'password'
-                      : f.kind === 'email' || f.kind === 'number'
-                        ? f.kind
-                        : 'text'
-                  }
-                  autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
-                  trailing={
-                    f.kind === 'password' && f.passwordToggle ? (
-                      <button
-                        type="button"
-                        className="min-h-10 px-3 text-caption font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed"
+                    {f.options ? (
+                      <select
+                        className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
+                        value={props.value}
+                        onChange={props.onChange}
                         disabled={isFormBusy}
-                        aria-label={visiblePasswords[f.key] ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                        aria-pressed={!!visiblePasswords[f.key]}
-                        onClick={() => setVisiblePasswords((v) => ({ ...v, [f.key]: !v[f.key] }))}
+                        aria-invalid={!!errors[f.key]}
+                        aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
                       >
-                        {visiblePasswords[f.key] ? 'Ẩn' : 'Hiện'}
-                      </button>
-                    ) : undefined
-                  }
-                  maxLength={f.max}
-                />
-              )}
-            </Fragment>
-          );
-        })}
-      </div>
-      <div className="management-form-actions">
+                        <option value="">Chọn…</option>
+                        {Object.entries(f.options).map(([v, s]) => (
+                          <option key={v} value={v}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <textarea
+                        className="min-h-32 rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
+                        value={props.value}
+                        onChange={props.onChange}
+                        disabled={isFormBusy}
+                        maxLength={f.max}
+                        aria-invalid={!!errors[f.key]}
+                        aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
+                      />
+                    )}{' '}
+                    {errors[f.key] ? (
+                      <span id={`${id}-${f.key}`} className="text-xs text-rose-600 font-medium">
+                        {errors[f.key]}
+                      </span>
+                    ) : null}
+                  </label>
+                ) : (
+                  <TextField
+                    key={f.key}
+                    {...props}
+                    type={
+                      f.kind === 'password'
+                        ? visiblePasswords[f.key]
+                          ? 'text'
+                          : 'password'
+                        : f.kind === 'email' || f.kind === 'number'
+                          ? f.kind
+                          : 'text'
+                    }
+                    autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
+                    trailing={
+                      f.kind === 'password' && f.passwordToggle ? (
+                        <button
+                          type="button"
+                          className="min-h-10 px-3 text-caption font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed"
+                          disabled={isFormBusy}
+                          aria-label={visiblePasswords[f.key] ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                          aria-pressed={!!visiblePasswords[f.key]}
+                          onClick={() => setVisiblePasswords((v) => ({ ...v, [f.key]: !v[f.key] }))}
+                        >
+                          {visiblePasswords[f.key] ? 'Ẩn' : 'Hiện'}
+                        </button>
+                      ) : undefined
+                    }
+                    maxLength={f.max}
+                  />
+                )}
+              </Fragment>
+            );
+          })}
+        </div>
+      </section>
+
+      {children}
+      <div
+        className={`management-form-actions ${actionsClassName}`}
+        style={{
+          display: 'flex',
+          flexDirection: 'row',
+          justifyContent:
+            actionsAlign === 'end'
+              ? 'flex-end'
+              : actionsAlign === 'center'
+                ? 'center'
+                : 'flex-start',
+          alignItems: 'center',
+        }}
+      >
         {onCancel ? (
           <Button type="button" variant="outline" disabled={isFormBusy} onClick={onCancel}>
             Hủy

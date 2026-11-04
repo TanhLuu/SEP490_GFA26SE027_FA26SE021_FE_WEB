@@ -9,5 +9,4 @@ export const tenantPaths = {
   subscriptionDetail: (id: string) => `/association/subscription/${encodeURIComponent(id)}`,
   usage: '/association/usage',
   support: '/association/support',
-  supportRequest: (id: string) => `/association/support/${encodeURIComponent(id)}`,
 } as const;

@@ -11,7 +11,17 @@ import { useTenantPermission } from '../model/useTenantPermission';
 import { WithTenant } from '../components/WorkspaceStates';
 import { tenantPaths } from '../tenantPaths';
 
-function SupportList({ tenantId, received }: { tenantId: string; received: boolean }) {
+function SupportList({
+  tenantId,
+  received,
+  showList,
+  detailsInModal,
+}: {
+  tenantId: string;
+  received: boolean;
+  showList: boolean;
+  detailsInModal: boolean;
+}) {
   const canCreate = useTenantPermission('TENANT_SUPPORT_CREATE');
   const owner = useMemo<SupportOwner>(
     () => ({ kind: received ? 'inbox' : 'tenant', id: tenantId }),
@@ -20,11 +30,14 @@ function SupportList({ tenantId, received }: { tenantId: string; received: boole
   return (
     <SupportRequestList
       owner={owner}
-      canCreate={!received && canCreate}
+      canCreate={!received && !showList && canCreate}
+      canReply={canCreate}
+      showList={showList}
+      detailsInModal={detailsInModal}
       requestPath={
         received
           ? (id) => `/association/support/inbox/${encodeURIComponent(id)}`
-          : tenantPaths.supportRequest
+          : () => `${tenantPaths.support}?tab=sent`
       }
     />
   );
@@ -36,7 +49,10 @@ export function TenantSupportPage() {
   const { accessContext } = useAuth();
   const canReceive =
     accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
-  const received = canReceive && query.get('tab') === 'received';
+  const tab = query.get('tab');
+  const received = canReceive && tab === 'received';
+  const sent = tab === 'sent';
+  const showList = received || sent;
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
@@ -45,11 +61,18 @@ export function TenantSupportPage() {
       />
       <nav aria-label="Loại yêu cầu hỗ trợ" className="flex flex-wrap gap-3">
         <Link
-          aria-current={!received ? 'page' : undefined}
+          aria-current={!received && !sent ? 'page' : undefined}
           className="rounded-xl border border-border px-4 py-3 font-semibold aria-[current=page]:bg-primary-subtle"
           to="/association/support"
         >
-          Gửi BizConnect
+          Gửi yêu cầu
+        </Link>
+        <Link
+          aria-current={sent ? 'page' : undefined}
+          className="rounded-xl border border-border px-4 py-3 font-semibold aria-[current=page]:bg-primary-subtle"
+          to="/association/support?tab=sent"
+        >
+          Yêu cầu đã gửi
         </Link>
         {canReceive ? (
           <Link
@@ -63,34 +86,14 @@ export function TenantSupportPage() {
       </nav>
       <WithTenant>
         {(tenantId) => (
-          <SupportList key={`${tenantId}-${received}`} tenantId={tenantId} received={received} />
+          <SupportList
+            key={`${tenantId}-${received}-${showList}`}
+            tenantId={tenantId}
+            received={received}
+            showList={showList}
+            detailsInModal={sent}
+          />
         )}
-      </WithTenant>
-    </div>
-  );
-}
-
-function SupportDetail({ tenantId, requestId }: { tenantId: string; requestId: string }) {
-  const canReply = useTenantPermission('TENANT_SUPPORT_CREATE');
-  const owner = useMemo<SupportOwner>(() => ({ kind: 'tenant', id: tenantId }), [tenantId]);
-  return (
-    <SupportRequestDetail
-      owner={owner}
-      requestId={requestId}
-      canReply={canReply}
-      listPath={tenantPaths.support}
-      showBreadcrumbs={false}
-    />
-  );
-}
-
-/** `/association/support/:requestId`. */
-export function TenantSupportDetailPage() {
-  const { requestId = '' } = useParams();
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <WithTenant>
-        {(tenantId) => <SupportDetail tenantId={tenantId} requestId={requestId} />}
       </WithTenant>
     </div>
   );

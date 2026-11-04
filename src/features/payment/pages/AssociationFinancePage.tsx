@@ -1,39 +1,28 @@
-import { lazy, Suspense } from 'react';
-import { useSearchParams } from 'react-router';
+import { Suspense } from 'react';
+import { Navigate, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
-import { useTenantPermission } from '@/features/tenant/model/useTenantPermission';
 import { Alert, LoadingBlock, PageHeader } from '@/shared/ui';
 import { SectionTabs } from '@/shared/ui/SectionTabs';
-import { InvoiceListPage } from './BillingPages';
-
-const Receiving = lazy(async () => ({
-  default: (await import('./BillingPages')).BillingCatalogPage,
-}));
-const Platform = lazy(async () => ({
-  default: (await import('@/features/subscription/pages/PlatformPackagePage')).PlatformPackagePage,
-}));
+import { BillingCatalogPage, InvoiceListPage } from './BillingPages';
 
 export function AssociationFinancePage() {
   const { accessContext } = useAuth();
   const [params] = useSearchParams();
-  const canReadPlan = useTenantPermission('TENANT_SUBSCRIPTION_READ');
   const admin =
     accessContext.status === 'resolved' &&
     accessContext.role === 'ASSOCIATION_ADMIN' &&
     accessContext.scopeType === 'TENANT';
   const requestedTab = params.get('tab');
-  const tab = admin
-    ? requestedTab === 'platform' || requestedTab === 'receiving'
-      ? requestedTab
-      : 'invoices'
-    : 'platform';
-  const platform = tab === 'platform';
+  const tab = admin && requestedTab === 'receiving' ? 'receiving' : 'invoices';
   const receiving = tab === 'receiving';
+  if (requestedTab === 'platform') {
+    return <Navigate to="/association/subscription" replace />;
+  }
   return (
     <div className="flex w-full flex-col gap-5">
       <PageHeader
         title="Phí & thanh toán"
-        description="Theo dõi khoản thu của hiệp hội và quản lý gói nền tảng trong cùng một nơi."
+        description="Theo dõi hóa đơn thu phí và quản lý tài khoản nhận tiền của hiệp hội."
       />
       <SectionTabs
         label="Tài chính hiệp hội"
@@ -43,16 +32,7 @@ export function AssociationFinancePage() {
                 {
                   to: '/association/billing',
                   label: 'Hóa đơn thu phí',
-                  active: !platform && !receiving,
-                },
-              ]
-            : []),
-          ...(canReadPlan
-            ? [
-                {
-                  to: '/association/billing?tab=platform',
-                  label: 'Gói nền tảng',
-                  active: platform,
+                  active: !receiving,
                 },
               ]
             : []),
@@ -68,11 +48,9 @@ export function AssociationFinancePage() {
         ]}
       />
       <Suspense fallback={<LoadingBlock rows={3} />}>
-        {platform ? (
-          <Platform />
-        ) : admin ? (
+        {admin ? (
           receiving ? (
-            <Receiving embedded />
+            <BillingCatalogPage embedded />
           ) : (
             <InvoiceListPage embedded />
           )

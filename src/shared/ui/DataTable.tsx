@@ -5,7 +5,7 @@ export interface Column<T> {
   cell: (row: T) => ReactNode;
   /** Hidden below the `md` breakpoint to keep narrow screens readable. */
   hideOnMobile?: boolean;
-  align?: 'left' | 'right';
+  align?: 'left' | 'center' | 'right';
 }
 
 export interface DataTableProps<T> {
@@ -36,6 +36,7 @@ export function DataTable<T>({
                 scope="col"
                 className={[
                   'px-5 py-3 text-caption font-semibold tracking-wide text-fg-secondary uppercase',
+                  column.align === 'center' ? 'text-center' : '',
                   column.align === 'right' ? 'text-right' : '',
                   column.hideOnMobile ? 'hidden md:table-cell' : '',
                 ].join(' ')}
@@ -63,6 +64,7 @@ export function DataTable<T>({
                   key={column.header}
                   className={[
                     'px-5 py-3 text-fg',
+                    column.align === 'center' ? 'text-center' : '',
                     column.align === 'right' ? 'text-right' : '',
                     column.hideOnMobile ? 'hidden md:table-cell' : '',
                   ].join(' ')}

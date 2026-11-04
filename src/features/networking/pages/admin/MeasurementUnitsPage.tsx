@@ -142,7 +142,7 @@ export function MeasurementUnitsPage() {
                           Sửa
                         </Button>
                         <Button
-                          variant="ghost"
+                          variant="danger"
                           aria-label={`Xóa ${item.name}`}
                           onClick={() => {
                             setError(null);

@@ -1,6 +1,5 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Button,
@@ -12,6 +11,8 @@ import {
   PageHeader,
   Panel,
   StatusBadge,
+  FormDialog,
+  DetailList,
 } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { platformApi } from '../api/platformApi';
@@ -21,7 +22,6 @@ import type { AdminPlan, PlanRequest } from '../model/contracts';
 import { billingPeriodLabel } from '../model/labels';
 import { platformErrorMessage } from '../model/platformErrors';
 import { useResourceAction } from '../model/useResourceAction';
-import { platformPaths } from '../platformPaths';
 
 const loadPlans = (signal: AbortSignal) => platformApi.adminPlans(undefined, signal);
 
@@ -30,6 +30,7 @@ export function PlansPage() {
   const catalog = useAsyncResource(platformApi.catalogCapabilities);
   const action = useResourceAction(plans.reload);
   const [editing, setEditing] = useState<{ plan: AdminPlan | null } | null>(null);
+  const [viewing, setViewing] = useState<AdminPlan | null>(null);
 
   async function save(body: PlanRequest) {
     const result = await action.execute(
@@ -46,6 +47,27 @@ export function PlansPage() {
       },
     );
     if (result !== undefined) setEditing(null);
+  }
+
+  async function toggleSale(plan: AdminPlan) {
+    await action.execute(
+      (signal) =>
+        platformApi.updatePlan(
+          plan.planId,
+          {
+            name: plan.name,
+            description: plan.description,
+            status: plan.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE',
+          },
+          signal,
+        ),
+      {
+        success: plan.status === 'ACTIVE' ? 'Đã ngừng bán gói.' : 'Đã mở bán lại gói.',
+        errors: {
+          conflict: 'Gói đã thay đổi. Hãy tải lại danh sách rồi thử lại.',
+        },
+      },
+    );
   }
 
   const stats = useMemo(() => {
@@ -163,6 +185,84 @@ export function PlansPage() {
               onCancel={() => setEditing(null)}
             />
           ) : null}
+          {viewing ? (
+            <FormDialog
+              open
+              size="xl"
+              title={`Chi tiết gói: ${viewing.name}`}
+              description="Thông tin và quyền lợi hiện tại của gói dịch vụ."
+              onClose={() => setViewing(null)}
+              footer={
+                <div className="flex justify-end">
+                  <Button variant="outline" onClick={() => setViewing(null)}>
+                    Đóng
+                  </Button>
+                </div>
+              }
+            >
+              <div className="space-y-6">
+                <DetailList
+                  items={[
+                    { label: 'Tên gói', value: viewing.name },
+                    { label: 'Mã gói', value: viewing.code },
+                    {
+                      label: 'Trạng thái',
+                      value: viewing.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán',
+                    },
+                    { label: 'Mô tả', value: viewing.description || 'Chưa có mô tả', wide: true },
+                    {
+                      label: 'Giá / chu kỳ',
+                      value: viewing.configuration
+                        ? `${formatMoney(viewing.configuration.priceAmount)} / ${billingPeriodLabel(viewing.configuration.billingPeriod).toLowerCase()}`
+                        : 'Chưa cấu hình',
+                    },
+                    {
+                      label: 'Thời gian áp dụng',
+                      value: viewing.configuration
+                        ? `${viewing.configuration.effectiveFrom} – ${viewing.configuration.effectiveTo ?? 'Không thời hạn'}`
+                        : '—',
+                    },
+                  ]}
+                />
+                <section className="space-y-2">
+                  <h3 className="text-title text-fg">Tính năng & quyền lợi</h3>
+                  {viewing.configuration ? (
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                      {viewing.configuration.features.map((feature) => (
+                        <li key={feature.code} className="rounded-lg border border-border p-3">
+                          <p className="font-semibold text-fg">{feature.name}</p>
+                          {viewing.configuration?.quotas
+                            .filter(
+                              (quota) =>
+                                quota.code &&
+                                catalog.data?.quotas.some(
+                                  (item) =>
+                                    item.code === quota.code && item.featureCode === feature.code,
+                                ),
+                            )
+                            .map((quota) => (
+                              <p key={quota.code} className="mt-1 text-body text-fg-secondary">
+                                {quota.name}: {quota.limitValue} {quota.unit}
+                              </p>
+                            ))}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-body text-fg-muted">Gói chưa có cấu hình quyền lợi.</p>
+                  )}
+                  {viewing.configuration?.aiModels?.length ? (
+                    <p className="text-body text-fg-secondary">
+                      Mô hình AI:{' '}
+                      {viewing.configuration.aiModels
+                        .map((model) => `${model.providerCode} / ${model.modelCode}`)
+                        .join(', ')}
+                    </p>
+                  ) : null}
+                </section>
+              </div>
+            </FormDialog>
+          ) : null}
         </>
       }
       toolbarLabel="Danh sách gói"
@@ -200,14 +300,7 @@ export function PlansPage() {
             columns={[
               {
                 header: 'Tên gói',
-                cell: (row) => (
-                  <Link
-                    to={platformPaths.plan(row.planId)}
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    {row.name}
-                  </Link>
-                ),
+                cell: (row) => <span className="font-semibold text-fg">{row.name}</span>,
               },
               {
                 header: 'Giá / chu kỳ',
@@ -254,12 +347,16 @@ export function PlansPage() {
                 align: 'right',
                 cell: (row) => (
                   <div className="flex items-center justify-end gap-2">
-                    <Link
-                      to={platformPaths.plan(row.planId)}
-                      className="text-xs font-medium text-fg-secondary hover:text-primary transition"
-                    >
+                    <Button variant="outline" onClick={() => setViewing(row)}>
                       Chi tiết
-                    </Link>
+                    </Button>
+                    <Button
+                      variant={row.status === 'ACTIVE' ? 'warning' : 'primary'}
+                      loading={action.pending}
+                      onClick={() => void toggleSale(row)}
+                    >
+                      {row.status === 'ACTIVE' ? 'Ngừng bán' : 'Mở bán lại'}
+                    </Button>
                     <Button
                       variant="ghost"
                       disabled={!catalog.data}

@@ -152,11 +152,11 @@ body:has(.sa-theme .sa-account-detail)
   line-height: 20px;
 }
 .sa-theme .sa-account-mfa-badge {
-  min-width: 56px;
+  min-width: 48px;
   justify-content: center;
 }
 .sa-theme .sa-account-session-badge {
-  min-width: 28px;
+  min-width: 24px;
 }
 .sa-theme .sa-account-mfa-badge--enabled {
   background: color-mix(in srgb, var(--bc-color-success) 8%, var(--bc-color-bg-surface));
@@ -184,16 +184,11 @@ body:has(.sa-theme .sa-account-detail)
 
 /* Preserve readable cells rather than squeezing long email addresses into vertical text. */
 .sa-theme .sa-account-table-region table {
-  min-width: 64rem;
+  min-width: 0;
+  table-layout: fixed;
 }
 .sa-theme .sa-account-table-region th {
   white-space: nowrap;
-}
-.sa-theme .sa-account-table-region td:first-child {
-  min-width: 12rem;
-}
-.sa-theme .sa-account-table-region :is(th, td):nth-child(2) {
-  min-width: 16rem;
 }
 .sa-theme .sa-account-table-region td:nth-child(2) {
   overflow-wrap: anywhere;

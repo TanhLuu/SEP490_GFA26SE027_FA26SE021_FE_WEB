@@ -47,6 +47,8 @@ export function SupportConversation({
   inboxTenantId,
   onChange,
   canWrite = true,
+  replyFormId,
+  onBusyChange,
 }: {
   data: SupportRequest;
   tenantId?: string;
@@ -55,6 +57,8 @@ export function SupportConversation({
   inboxTenantId?: string;
   onChange: (value: SupportRequest) => void;
   canWrite?: boolean;
+  replyFormId?: string;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const scope = inboxTenantId
     ? `tenants/${encodeURIComponent(inboxTenantId)}`
@@ -85,6 +89,7 @@ export function SupportConversation({
   const requestKey = useRef({ id: crypto.randomUUID(), fingerprint: '' });
   const [uncertain, setUncertain] = useState(false);
   const pendingAction = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const canCompose = canWrite && (data.status !== 'RESOLVED' || requester);
 
   async function send(nextAction: string) {
@@ -99,6 +104,7 @@ export function SupportConversation({
     if (requestKey.current.fingerprint !== fingerprint)
       requestKey.current = { id: crypto.randomUUID(), fingerprint };
     sending.current = true;
+    onBusyChange?.(true);
     pendingAction.current = nextAction;
     setBusy(true);
     setError(null);
@@ -133,6 +139,7 @@ export function SupportConversation({
     } finally {
       sending.current = false;
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
   async function upload(selected: FileList | null) {
@@ -148,6 +155,7 @@ export function SupportConversation({
       return;
     }
     sending.current = true;
+    onBusyChange?.(true);
     setBusy(true);
     setError(null);
     try {
@@ -167,14 +175,41 @@ export function SupportConversation({
     } finally {
       sending.current = false;
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
+  const responseActions = canCompose ? (
+    <>
+      <Button
+        loading={busy}
+        onClick={() => void send(requester && data.status === 'RESOLVED' ? 'reopen' : 'messages')}
+      >
+        {uncertain
+          ? 'Kiểm tra và gửi lại'
+          : requester && data.status === 'RESOLVED'
+            ? 'Vẫn cần hỗ trợ'
+            : 'Gửi phản hồi'}
+      </Button>
+      {!requester && data.status === 'IN_PROGRESS' ? (
+        <Button variant="outline" disabled={busy || uncertain} onClick={() => void send('resolve')}>
+          Đánh dấu đã giải quyết
+        </Button>
+      ) : null}
+    </>
+  ) : null;
   return (
     <Panel title="Trao đổi và kết quả xử lý">
       {data.resolutionText ? <Alert tone="success">{data.resolutionText}</Alert> : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {canCompose ? (
-        <div className="support-reply-composer mt-4 space-y-4">
+        <form
+          id={replyFormId}
+          className="support-reply-composer mt-4 space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send(requester && data.status === 'RESOLVED' ? 'reopen' : 'messages');
+          }}
+        >
           <TextAreaField
             label={
               requester && data.status === 'RESOLVED'
@@ -186,10 +221,17 @@ export function SupportConversation({
             onChange={(e) => setBody(e.target.value)}
             disabled={busy || uncertain}
           />
-          <label className="block text-body">
-            Hình ảnh đính kèm (tối đa 3 ảnh, 2 MB/ảnh)
+          <div className="space-y-2">
+            <label
+              htmlFor={`support-image-upload-${data.supportRequestId}`}
+              className="block text-body"
+            >
+              Hình ảnh đính kèm (tối đa 3 ảnh, 2 MB/ảnh)
+            </label>
             <input
-              className="mt-2 block"
+              id={`support-image-upload-${data.supportRequestId}`}
+              ref={fileInputRef}
+              className="sr-only"
               type="file"
               accept={SUPPORT_FILE_ACCEPT}
               multiple
@@ -199,7 +241,14 @@ export function SupportConversation({
                 e.target.value = '';
               }}
             />
-          </label>
+            <Button
+              variant="outline"
+              disabled={busy || uncertain || files.length >= 3}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Tải ảnh lên
+            </Button>
+          </div>
           {files.map((file) => (
             <div key={file.attachmentId} className="flex items-center gap-2 text-body">
               <span>{file.fileName}</span>
@@ -220,30 +269,8 @@ export function SupportConversation({
               tránh trùng.
             </Alert>
           ) : null}
-          <div className="flex flex-wrap gap-3">
-            <Button
-              loading={busy}
-              onClick={() =>
-                void send(requester && data.status === 'RESOLVED' ? 'reopen' : 'messages')
-              }
-            >
-              {uncertain
-                ? 'Kiểm tra và gửi lại'
-                : requester && data.status === 'RESOLVED'
-                  ? 'Vẫn cần hỗ trợ'
-                  : 'Gửi phản hồi'}
-            </Button>
-            {!requester && data.status === 'IN_PROGRESS' ? (
-              <Button
-                variant="outline"
-                disabled={busy || uncertain}
-                onClick={() => void send('resolve')}
-              >
-                Đánh dấu đã giải quyết
-              </Button>
-            ) : null}
-          </div>
-        </div>
+          {!replyFormId ? <div className="flex flex-wrap gap-3">{responseActions}</div> : null}
+        </form>
       ) : null}
       {messages.status === 'loading' && !messages.data ? <LoadingBlock /> : null}
       {messages.status === 'error' ? (
@@ -278,12 +305,14 @@ export function SupportConversation({
           {messages.data.total === 0 ? (
             <p className="mt-4 text-body text-fg-secondary">Chưa có phản hồi.</p>
           ) : null}
-          <Pagination
-            page={page}
-            totalPages={Math.max(1, Math.ceil(messages.data.total / 20))}
-            totalCount={messages.data.total}
-            onPageChange={setPage}
-          />
+          {messages.data.total > 20 ? (
+            <Pagination
+              page={page}
+              totalPages={Math.ceil(messages.data.total / 20)}
+              totalCount={messages.data.total}
+              onPageChange={setPage}
+            />
+          ) : null}
         </>
       ) : null}
     </Panel>

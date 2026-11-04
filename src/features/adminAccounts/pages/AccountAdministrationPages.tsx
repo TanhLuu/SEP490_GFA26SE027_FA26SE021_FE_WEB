@@ -214,8 +214,16 @@ function AccountTable({
                 aria-label="Bảng tài khoản, cuộn ngang để xem đầy đủ"
                 tabIndex={0}
               >
-                <table className="w-full text-left text-sm">
+                <table className="w-full table-fixed text-left text-sm">
                   <caption className="sr-only">Danh sách tài khoản người dùng</caption>
+                  <colgroup>
+                    <col className="w-[22%]" />
+                    <col className="w-[29%]" />
+                    <col className="w-[16%]" />
+                    <col className="w-[8%]" />
+                    <col className="w-[9%]" />
+                    <col className="w-[16%]" />
+                  </colgroup>
                   <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
                     <tr>
                       <th scope="col" className="px-5 py-3.5">
@@ -227,11 +235,15 @@ function AccountTable({
                       <th scope="col" className="px-4 py-3.5">
                         Trạng thái
                       </th>
-                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-center">
+                      <th scope="col" className="whitespace-nowrap px-2 py-3.5 text-center">
                         MFA
                       </th>
-                      <th scope="col" className="px-4 py-3.5 text-center">
-                        Phiên hoạt động
+                      <th scope="col" className="px-2 py-3.5 text-center">
+                        <span className="inline-block leading-tight">
+                          Phiên
+                          <br />
+                          hoạt động
+                        </span>
                       </th>
                       <th scope="col" className="px-5 py-3.5 text-right">
                         Thao tác
@@ -265,7 +277,7 @@ function AccountTable({
                         </td>
                         <td className="px-4 py-4 text-fg-secondary">
                           <div className="flex min-w-0 items-center gap-1.5">
-                            <span className="min-w-0 break-words" title={a.email}>
+                            <span className="block min-w-0 truncate" title={a.email}>
                               {a.email}
                             </span>
                             {a.emailVerified ? (
@@ -278,7 +290,7 @@ function AccountTable({
                         <td className="px-4 py-4">
                           <StatusBadge value={a.status} />
                         </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-center">
+                        <td className="whitespace-nowrap px-2 py-4 text-center">
                           <span
                             className={`sa-account-mfa-badge inline-flex min-w-max flex-nowrap items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
                               a.mfaEnabled
@@ -296,7 +308,7 @@ function AccountTable({
                             )}
                           </span>
                         </td>
-                        <td className="px-4 py-4 text-center">
+                        <td className="px-2 py-4 text-center">
                           <span
                             className={`sa-account-session-badge inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${
                               a.activeSessionCount > 0

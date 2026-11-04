@@ -4,10 +4,12 @@ import { Link } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
+  Button,
   DataTable,
   DetailList,
   EmptyBlock,
   ErrorBlock,
+  FormDialog,
   LoadingBlock,
   PageHeader,
   Pagination,
@@ -44,12 +46,23 @@ export function SupportRequestList({
   owner,
   canCreate,
   requestPath,
+  showList = true,
+  detailsInModal = false,
+  canReply = true,
 }: {
   owner: SupportOwner;
   canCreate: boolean;
   requestPath: (requestId: string) => string;
+  showList?: boolean;
+  detailsInModal?: boolean;
+  canReply?: boolean;
 }) {
   const [page, setPage] = useState(1);
+  const [selectedRequest, setSelectedRequest] = useState<SupportRequestListItem | null>(null);
+  const [replyBusy, setReplyBusy] = useState(false);
+  const replyFormId = selectedRequest
+    ? `support-reply-form-${selectedRequest.supportRequestId}`
+    : undefined;
   const loader = useCallback((signal: AbortSignal) => api.list(owner, page, signal), [owner, page]);
   const requests = useAsyncResource(loader);
 
@@ -58,75 +71,129 @@ export function SupportRequestList({
       {canCreate && owner.kind !== 'inbox' ? (
         <SupportCreateForm owner={owner} requestPath={requestPath} onCreated={requests.reload} />
       ) : null}
-      <Panel title={owner.kind === 'inbox' ? 'Yêu cầu từ doanh nghiệp' : 'Yêu cầu đã gửi'} flush>
-        {requests.status === 'error' && !requests.data ? (
-          <ErrorBlock
-            error={requests.error}
-            message={platformErrorMessage(requests.error)}
-            onRetry={requests.reload}
-          />
-        ) : !requests.data ? (
-          <LoadingBlock rows={2} />
-        ) : requests.data.items.length === 0 ? (
-          <EmptyBlock icon="help" title="Chưa có yêu cầu hỗ trợ nào" />
-        ) : (
-          <>
-            <DataTable<SupportRequestListItem>
-              caption="Yêu cầu hỗ trợ"
-              rows={requests.data.items}
-              rowKey={(row) => row.supportRequestId}
-              columns={[
-                {
-                  header: 'Yêu cầu',
-                  cell: (row) => (
-                    <div>
-                      <Link
-                        to={requestPath(row.supportRequestId)}
-                        className="font-semibold text-primary hover:underline"
-                      >
-                        {row.subject}
-                      </Link>
-                      {owner.kind === 'company' ? (
-                        <p className="text-caption text-fg-secondary">
-                          Nơi nhận:{' '}
-                          {row.recipientTenantId ? row.recipientName || 'Hiệp hội' : 'BizConnect'}
-                        </p>
-                      ) : null}
-                    </div>
-                  ),
-                },
-                ...(owner.kind === 'inbox'
-                  ? [
-                      {
-                        header: 'Doanh nghiệp gửi',
-                        cell: (row: SupportRequestListItem) => (
-                          <EntityName kind="company" id={row.requesterCompanyId} />
-                        ),
-                      },
-                    ]
-                  : []),
-                {
-                  header: 'Gửi lúc',
-                  hideOnMobile: true,
-                  cell: (row) => formatDateTime(row.createdAt),
-                },
-                {
-                  header: 'Trạng thái',
-                  cell: (row) => <StatusBadge {...supportStatus(row.status)} />,
-                },
-              ]}
+      {showList ? (
+        <Panel title={owner.kind === 'inbox' ? 'Yêu cầu từ doanh nghiệp' : 'Yêu cầu đã gửi'} flush>
+          {requests.status === 'error' && !requests.data ? (
+            <ErrorBlock
+              error={requests.error}
+              message={platformErrorMessage(requests.error)}
+              onRetry={requests.reload}
             />
-            {requests.data.totalPages > 1 ? (
-              <Pagination
-                page={requests.data.page}
-                totalPages={requests.data.totalPages}
-                totalCount={requests.data.totalCount}
-                onPageChange={setPage}
+          ) : !requests.data ? (
+            <LoadingBlock rows={2} />
+          ) : requests.data.items.length === 0 ? (
+            <EmptyBlock icon="help" title="Chưa có yêu cầu hỗ trợ nào" />
+          ) : (
+            <>
+              <DataTable<SupportRequestListItem>
+                caption="Yêu cầu hỗ trợ"
+                rows={requests.data.items}
+                rowKey={(row) => row.supportRequestId}
+                columns={[
+                  {
+                    header: 'Yêu cầu',
+                    cell: (row) => (
+                      <div>
+                        {detailsInModal ? (
+                          <span className="font-semibold text-fg">{row.subject}</span>
+                        ) : (
+                          <Link
+                            to={requestPath(row.supportRequestId)}
+                            className="font-semibold text-primary hover:underline"
+                          >
+                            {row.subject}
+                          </Link>
+                        )}
+                        {owner.kind === 'company' ? (
+                          <p className="text-caption text-fg-secondary">
+                            Nơi nhận:{' '}
+                            {row.recipientTenantId ? row.recipientName || 'Hiệp hội' : 'BizConnect'}
+                          </p>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                  ...(owner.kind === 'inbox'
+                    ? [
+                        {
+                          header: 'Doanh nghiệp gửi',
+                          cell: (row: SupportRequestListItem) => (
+                            <EntityName kind="company" id={row.requesterCompanyId} />
+                          ),
+                        },
+                      ]
+                    : []),
+                  {
+                    header: 'Gửi lúc',
+                    hideOnMobile: true,
+                    cell: (row) => formatDateTime(row.createdAt),
+                  },
+                  {
+                    header: 'Trạng thái',
+                    cell: (row) => <StatusBadge {...supportStatus(row.status)} />,
+                  },
+                  ...(detailsInModal
+                    ? [
+                        {
+                          header: 'Thao tác',
+                          align: 'right' as const,
+                          cell: (row: SupportRequestListItem) => (
+                            <Button variant="outline" onClick={() => setSelectedRequest(row)}>
+                              Chi tiết
+                            </Button>
+                          ),
+                        },
+                      ]
+                    : []),
+                ]}
               />
-            ) : null}
-          </>
-        )}
-      </Panel>
+              {requests.data.totalPages > 1 ? (
+                <Pagination
+                  page={requests.data.page}
+                  totalPages={requests.data.totalPages}
+                  totalCount={requests.data.totalCount}
+                  onPageChange={setPage}
+                />
+              ) : null}
+            </>
+          )}
+        </Panel>
+      ) : null}
+      {detailsInModal && selectedRequest ? (
+        <FormDialog
+          open
+          size="xl"
+          title={selectedRequest.subject}
+          description="Chi tiết và trao đổi của yêu cầu hỗ trợ đã gửi."
+          busy={replyBusy}
+          onClose={() => setSelectedRequest(null)}
+          footer={
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                disabled={replyBusy}
+                onClick={() => setSelectedRequest(null)}
+              >
+                Đóng
+              </Button>
+              <Button type="submit" form={replyFormId} loading={replyBusy} disabled={!canReply}>
+                {selectedRequest.status === 'RESOLVED' ? 'Vẫn cần hỗ trợ' : 'Gửi phản hồi'}
+              </Button>
+            </div>
+          }
+        >
+          <SupportRequestDetail
+            owner={owner}
+            requestId={selectedRequest.supportRequestId}
+            canReply={canReply}
+            listPath="/association/support?tab=sent"
+            showBreadcrumbs={false}
+            showHeader={false}
+            replyFormId={replyFormId}
+            onReplyBusyChange={setReplyBusy}
+          />
+        </FormDialog>
+      ) : null}
     </>
   );
 }
@@ -137,12 +204,18 @@ export function SupportRequestDetail({
   canReply,
   listPath,
   showBreadcrumbs = true,
+  showHeader = true,
+  replyFormId,
+  onReplyBusyChange,
 }: {
   owner: SupportOwner;
   requestId: string;
   canReply: boolean;
   listPath: string;
   showBreadcrumbs?: boolean;
+  showHeader?: boolean;
+  replyFormId?: string;
+  onReplyBusyChange?: (busy: boolean) => void;
 }) {
   const loader = useCallback(
     (signal: AbortSignal) => api.get(owner, requestId, signal),
@@ -166,13 +239,17 @@ export function SupportRequestDetail({
 
   return (
     <>
-      <PageHeader
-        title={data.subject}
-        meta={<StatusBadge {...supportStatus(data.status)} />}
-        breadcrumbs={
-          showBreadcrumbs ? [{ label: 'Hỗ trợ', to: listPath }, { label: data.subject }] : undefined
-        }
-      />
+      {showHeader ? (
+        <PageHeader
+          title={data.subject}
+          meta={<StatusBadge {...supportStatus(data.status)} />}
+          breadcrumbs={
+            showBreadcrumbs
+              ? [{ label: 'Hỗ trợ', to: listPath }, { label: data.subject }]
+              : undefined
+          }
+        />
+      ) : null}
       <Panel title="Nội dung">
         <DetailList
           items={[
@@ -207,6 +284,8 @@ export function SupportRequestDetail({
         companyId={owner.kind === 'company' ? owner.id : undefined}
         inboxTenantId={owner.kind === 'inbox' ? owner.id : undefined}
         canWrite={canReply}
+        replyFormId={replyFormId}
+        onBusyChange={onReplyBusyChange}
         onChange={(value) =>
           request.setData((previous) => ({
             ...value,

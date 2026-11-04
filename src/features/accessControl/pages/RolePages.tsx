@@ -8,6 +8,7 @@ import {
   Alert,
   Button,
   EmptyBlock,
+  FormDialog,
   Icon,
   PageHeader,
   StatusBadge as Badge,
@@ -47,7 +48,7 @@ const roleStatus = (status: string) => {
   return <Badge label={s.label} tone={s.tone} />;
 };
 const roleFields: FormField[] = [
-  { key: 'name', label: 'Tên vai trò', required: true, max: 150 },
+  { key: 'name', label: 'Tên vai trò', max: 150 },
   { key: 'description', label: 'Mô tả', kind: 'multiline', max: 2000 },
 ];
 
@@ -185,6 +186,7 @@ function RolesTable({
 }) {
   const resource = useManagedResource((signal) => listRoles(scope, page, size, signal));
   const [creating, setCreating] = useState(false);
+  const [editingRole, setEditingRole] = useState<Role | null>(null);
   const items = resource.data?.items ?? [];
 
   return (
@@ -213,6 +215,16 @@ function RolesTable({
           scope={scope}
           onClose={() => setCreating(false)}
           onCreated={resource.reload}
+        />
+      ) : null}
+      {editingRole ? (
+        <RoleListEditor
+          role={editingRole}
+          actor={scope.type === 'TENANT' ? 'ASSOCIATION_ADMIN' : 'SUPER_ADMIN'}
+          onClose={() => {
+            setEditingRole(null);
+            resource.reload();
+          }}
         />
       ) : null}
       {resource.data ? (
@@ -267,13 +279,20 @@ function RolesTable({
                       </td>
                       <td className="px-4 py-4">{roleStatus(r.status)}</td>
                       <td className="px-5 py-4 text-right">
-                        <Link
-                          to={`${base}/roles/${r.roleId}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
-                        >
-                          <span>Chi tiết</span>
-                          <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                        </Link>
+                        <div className="flex items-center justify-end gap-2">
+                          {r.roleType === 'CUSTOM' && canCreate ? (
+                            <Button variant="secondary" onClick={() => setEditingRole(r)}>
+                              Chỉnh sửa
+                            </Button>
+                          ) : null}
+                          <Link
+                            to={`${base}/roles/${r.roleId}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                          >
+                            <span>Chi tiết</span>
+                            <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -294,6 +313,50 @@ function RolesTable({
         </div>
       ) : null}
     </>
+  );
+}
+
+function RoleListEditor({
+  role,
+  actor,
+  onClose,
+}: {
+  role: Role;
+  actor: GovernanceRole;
+  onClose: () => void;
+}) {
+  const resource = useManagedResource(async (signal) => {
+    const [currentRole, permissions] = await Promise.all([
+      readIam<Role>(`roles/${role.roleId}`, signal),
+      readIam<Permission[]>(`roles/${role.roleId}/permissions`, signal),
+    ]);
+    return { role: currentRole, permissions };
+  });
+
+  if (!resource.data) {
+    return (
+      <FormDialog open title="Chỉnh sửa vai trò" onClose={onClose}>
+        <div className="space-y-4 px-6 py-5">
+          <ResourceStatus {...resource} showReload={false} errorMessage={governanceError} />
+        </div>
+      </FormDialog>
+    );
+  }
+
+  const currentRole = resource.data.role;
+  if (currentRole.roleType !== 'CUSTOM' || currentRole.ownerScopeType !== 'TENANT') return null;
+
+  return (
+    <RoleEditor
+      key={`${currentRole.roleId}.${currentRole.version}`}
+      role={currentRole}
+      actor={actor}
+      assigned={resource.data.permissions}
+      resource={resource}
+      openOnMount
+      showTrigger={false}
+      onClose={onClose}
+    />
   );
 }
 
@@ -423,12 +486,19 @@ function RoleEditor({
   actor,
   assigned,
   resource,
+  openOnMount = false,
+  showTrigger = false,
+  onClose,
 }: {
   role: Role;
   actor: GovernanceRole;
   assigned: Permission[];
   resource: ReturnType<typeof useManagedResource<{ role: Role; permissions: Permission[] }>>;
+  openOnMount?: boolean;
+  showTrigger?: boolean;
+  onClose?: () => void;
 }) {
+  const [editOpen, setEditOpen] = useState(openOnMount);
   const scope: Scope = { type: 'TENANT', id: r.ownerScopeId };
   const authority = useScopedAuthority(scope, actor);
   const catalog = useManagedResource((signal) => permissionsFor(scope, signal));
@@ -442,25 +512,16 @@ function RoleEditor({
   return (
     <div className="space-y-5">
       <ScopeAuthorityStatus authority={authority} showReload={false} />
+      {showTrigger && authority.allows('iam.roles.manage') ? (
+        <div className="flex justify-end">
+          <Button onClick={() => setEditOpen(true)}>Chỉnh sửa</Button>
+        </div>
+      ) : null}
       {authority.allows('iam.roles.manage') ? (
-        <>
-          <Panel title="Sửa thông tin vai trò">
-            <DataForm
-              fields={roleFields}
-              initial={{ name: r.name, description: r.description }}
-              busy={!resource.writable}
-              onSave={async (v) =>
-                (
-                  await resource.mutate(iam(`roles/${r.roleId}`), {
-                    method: 'PATCH',
-                    body: { ...v, version: r.version },
-                  })
-                ).status === 'success'
-              }
-            />
-          </Panel>
+        <div className="flex justify-end">
           <ConfirmOperation
             title={r.status === 'ACTIVE' ? 'Ngừng sử dụng vai trò' : 'Sử dụng lại vai trò'}
+            variant={r.status === 'ACTIVE' ? 'danger' : 'outline'}
             description={
               r.status === 'ACTIVE'
                 ? `Không gán được ${r.name} cho nhân sự mới cho tới khi sử dụng lại.`
@@ -477,65 +538,105 @@ function RoleEditor({
               ).status === 'success'
             }
           />
-        </>
+        </div>
       ) : null}
-      {authority.allows('iam.role_permissions.manage') ? (
-        <Panel title="Chọn quyền cho vai trò">
-          <ResourceStatus {...catalog} showReload={false} />
-          <p className="text-body text-fg-secondary">
-            Nhân sự giữ vai trò này được làm những việc đã chọn (tối đa 100 quyền).
-          </p>
-          {invalid ? (
-            <Alert tone="warning">
-              Một số quyền đang chọn không còn được phép ủy quyền. Bỏ chọn trước khi lưu.
-            </Alert>
-          ) : null}
-          <div className="sa-permission-picker grid gap-3 md:grid-cols-2">
-            {catalog.data
-              ?.filter((p) => customDelegable(p, 'TENANT') || selected.includes(p.code))
-              .map((p) => (
-                <label
-                  key={p.code}
-                  className="flex gap-3 rounded-md border border-border p-3 text-body"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(p.code)}
-                    disabled={
-                      !resource.writable ||
-                      (!eligible.some((e) => e.code === p.code) && !selected.includes(p.code))
-                    }
-                    onChange={(e) =>
-                      setSelected((v) =>
-                        e.target.checked ? [...v, p.code] : v.filter((c) => c !== p.code),
-                      )
-                    }
-                  />
-                  <span>
-                    {p.name}
-                    {p.description ? (
-                      <small className="block text-fg-muted">{p.description}</small>
-                    ) : null}
-                  </span>
-                </label>
-              ))}
-          </div>
-          <ConfirmOperation
-            title="Lưu bộ quyền"
-            description={`${r.name} sẽ có ${selected.length} quyền đã chọn.`}
-            busy={resource.busy}
-            disabled={!resource.writable || catalog.status !== 'success' || invalid}
-            onConfirm={async () =>
-              (
-                await resource.mutate(iam(`roles/${r.roleId}/permissions`), {
-                  method: 'PUT',
-                  body: { permissionCodes: selected, version: r.version },
-                })
-              ).status === 'success'
+      <FormDialog
+        open={editOpen}
+        title="Chỉnh sửa vai trò"
+        description="Cập nhật thông tin và quyền được cấp cho vai trò."
+        size="xl"
+        onClose={() => {
+          setEditOpen(false);
+          onClose?.();
+        }}
+      >
+        <div className="max-h-[calc(100dvh-13rem)] space-y-6 overflow-y-auto px-6 py-5">
+          <DataForm
+            fields={authority.allows('iam.roles.manage') ? roleFields : []}
+            initial={{ name: r.name, description: r.description }}
+            fieldLayout="single-column"
+            fieldsPanelTitle={
+              authority.allows('iam.roles.manage') ? 'Sửa thông tin vai trò' : undefined
             }
-          />
-        </Panel>
-      ) : null}
+            actionsAlign="end"
+            busy={!resource.writable}
+            validate={() =>
+              authority.allows('iam.role_permissions.manage') && invalid
+                ? 'Một số quyền không còn được phép ủy quyền hoặc đã vượt quá giới hạn 100 quyền.'
+                : undefined
+            }
+            onSave={async (v) => {
+              let version = r.version;
+              if (authority.allows('iam.roles.manage')) {
+                const updateRole = await resource.mutate(iam(`roles/${r.roleId}`), {
+                  method: 'PATCH',
+                  body: {
+                    ...v,
+                    name: String(v.name ?? '').trim() || r.name,
+                    version,
+                  },
+                });
+                if (updateRole.status !== 'success') return false;
+                version = (await readIam<Role>(`roles/${r.roleId}`)).version;
+              }
+              if (authority.allows('iam.role_permissions.manage')) {
+                const updatePermissions = await resource.mutate(
+                  iam(`roles/${r.roleId}/permissions`),
+                  { method: 'PUT', body: { permissionCodes: selected, version } },
+                );
+                return updatePermissions.status === 'success';
+              }
+              return true;
+            }}
+            onSaveSuccess={() => {
+              setEditOpen(false);
+              onClose?.();
+            }}
+          >
+            {authority.allows('iam.role_permissions.manage') ? (
+              <Panel title="Chọn quyền cho vai trò">
+                <ResourceStatus {...catalog} showReload={false} />
+                <p className="text-body text-fg-secondary">
+                  Nhân sự giữ vai trò này được làm những việc đã chọn (tối đa 100 quyền).
+                </p>
+                {invalid ? (
+                  <Alert tone="warning">Kiểm tra lại các quyền đã chọn trước khi lưu.</Alert>
+                ) : null}
+                <div className="sa-permission-picker grid gap-3 md:grid-cols-2">
+                  {catalog.data
+                    ?.filter((p) => customDelegable(p, 'TENANT') || selected.includes(p.code))
+                    .map((p) => (
+                      <label
+                        key={p.code}
+                        className="flex gap-3 rounded-md border border-border p-3 text-body"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selected.includes(p.code)}
+                          disabled={
+                            !resource.writable ||
+                            (!eligible.some((e) => e.code === p.code) && !selected.includes(p.code))
+                          }
+                          onChange={(e) =>
+                            setSelected((v) =>
+                              e.target.checked ? [...v, p.code] : v.filter((c) => c !== p.code),
+                            )
+                          }
+                        />
+                        <span>
+                          {p.name}
+                          {p.description ? (
+                            <small className="block text-fg-muted">{p.description}</small>
+                          ) : null}
+                        </span>
+                      </label>
+                    ))}
+                </div>
+              </Panel>
+            ) : null}
+          </DataForm>
+        </div>
+      </FormDialog>
     </div>
   );
 }

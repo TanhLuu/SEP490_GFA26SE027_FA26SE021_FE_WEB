@@ -5,7 +5,6 @@ import { AiStatisticsPage, AiTenantStatisticsPage } from '@/features/aiAdmin/pag
 import { AiPolicyPage } from '@/features/aiAdmin/pages/AiPolicyPage';
 import { Navigate } from 'react-router';
 import { PlansPage } from './pages/PlansPage';
-import { PlanVersionsPage } from './pages/PlanVersionsPage';
 import { SupportDetailPage, SupportQueuePage } from './pages/SupportPages';
 import { TenantDetailPage } from './pages/TenantDetailPage';
 import { LegalVerificationQueuePage } from './pages/LegalVerificationQueuePage';
@@ -30,7 +29,7 @@ export const platformAdminRoutes: RouteObject[] = [
   { path: 'association-registrations', element: <Navigate to="/admin/tenants" replace /> },
   { path: 'association-registrations/:id', element: <Navigate to="/admin/tenants" replace /> },
   { path: 'platform/plans', element: <PlansPage /> },
-  { path: 'platform/plans/:planId', element: <PlanVersionsPage /> },
+  { path: 'platform/plans/:planId', element: <Navigate to="/admin/platform/plans" replace /> },
   { path: 'platform/features', element: <Navigate to="/admin/platform/plans" replace /> },
   { path: 'platform/quotas', element: <Navigate to="/admin/platform/plans" replace /> },
   { path: 'tenants', element: <TenantsPage /> },

@@ -14,7 +14,6 @@ import { TenantColorScope } from '@/features/tenant/components/TenantColorScope'
 import { AssociationWorkspace } from '@/features/tenant/components/AssociationWorkspace';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 import type { ReactNode } from 'react';
-import { BrandMark } from '@/shared/ui/BrandMark';
 import { BrandImage } from '@/shared/ui/BrandImage';
 import { useTenantLogoUrl } from '@/features/tenant/model/tenantHome';
 
@@ -70,17 +69,18 @@ const NAVIGATION: readonly AreaNavGroup[] = [
         label: 'Nhân sự & phân quyền',
         activePaths: ['/association/access/roles'],
       },
+      { to: '/association/subscription', label: 'Gói nền tảng' },
     ],
   },
   {
-    label: 'Phí & thanh toán',
+    label: 'Hóa đơn & Thanh toán',
     icon: 'payments',
     section: 'Thiết lập',
     items: [
       {
         to: '/association/billing',
-        label: 'Phí & thanh toán',
-        activePaths: ['/association/subscription', '/association/usage'],
+        label: 'Hóa đơn & Thanh toán',
+        activePaths: ['/association/usage'],
       },
     ],
   },
@@ -169,35 +169,24 @@ function AssociationShell({
     <ApplicationShell
       areaLabel="Hiệp hội"
       tone="brand"
-      brandMark={
-        <BrandImage
-          src={logoUrl}
-          authenticated
-          alt={name ?? 'Logo hiệp hội'}
-          className="h-10 max-w-44 object-contain"
-          fallback={<BrandMark tone="inverse" />}
-        />
-      }
-      compactBrandMark={
-        <BrandImage
-          src={logoUrl}
-          authenticated
-          alt={name ?? 'Logo hiệp hội'}
-          className="h-9 w-9 object-contain"
-          fallback={<BrandMark compact />}
-        />
-      }
       navigation={navigation}
       notice={notice}
       publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
       homeLinkHref="/"
       identity={
         <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.07] p-3">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/30 font-serif text-lg text-white"
-          >
-            {monogram || 'HH'}
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/10 font-serif text-lg text-white">
+            {logoUrl ? (
+              <BrandImage
+                src={logoUrl}
+                authenticated
+                alt={`Logo ${name ?? 'hiệp hội'}`}
+                className="h-full w-full object-contain"
+                fallback={<span aria-hidden="true">{monogram || 'HH'}</span>}
+              />
+            ) : (
+              <span aria-hidden="true">{monogram || 'HH'}</span>
+            )}
           </span>
           <div className="min-w-0">
             <p className="line-clamp-2 text-body font-semibold leading-snug text-white">

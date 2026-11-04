@@ -12,7 +12,6 @@ export interface AuditDraft {
 export interface AuditFilterBarProps {
   draft: AuditDraft;
   onApplyFilter: (newDraft: AuditDraft) => void;
-  onReset: () => void;
   onReload: () => void;
   isLoading: boolean;
   totalCount?: number;
@@ -37,7 +36,6 @@ const RESULT_LABELS: Record<string, string> = {
 export function AuditFilterBar({
   draft,
   onApplyFilter,
-  onReset,
   isLoading,
   totalCount,
   filteredCount,
@@ -83,14 +81,6 @@ export function AuditFilterBar({
       return val;
     }
   };
-
-  const initial = defaultPeriodDays(7);
-  const hasNonDefaultFilter =
-    draft.category !== '' ||
-    draft.result !== '' ||
-    searchQuery.trim() !== '' ||
-    draft.from !== initial.from ||
-    draft.to !== initial.to;
 
   return (
     <div className="sa-audit-filters flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3.5 sm:p-4 shadow-2xs">
@@ -213,25 +203,6 @@ export function AuditFilterBar({
             <option value="FAILURE">Thất bại</option>
             <option value="DENIED">Bị từ chối</option>
           </select>
-        </div>
-
-        {/* Action Buttons: Reset & Reload */}
-        <div className="sa-audit-actions flex items-center gap-1.5 ml-auto">
-          {hasNonDefaultFilter && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowCustomDate(false);
-                setDateError(null);
-                onReset();
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-2.5 sm:px-3 text-xs font-medium text-fg-secondary hover:border-danger hover:text-danger hover:bg-danger-subtle/20 transition-colors cursor-pointer"
-              title="Đặt lại bộ lọc về mặc định"
-            >
-              <Icon name="close" className="h-3.5 w-3.5" />
-              <span>Đặt lại</span>
-            </button>
-          )}
         </div>
       </div>
 

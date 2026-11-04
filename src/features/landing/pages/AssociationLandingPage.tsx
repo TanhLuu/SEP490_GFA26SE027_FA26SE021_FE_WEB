@@ -13,6 +13,7 @@ import { PublicPackagePrice } from '../components/PublicPackagePrice';
 import { LegalVerifiedBadge } from '../components/LegalVerifiedBadge';
 import '@/styles/association-portal.css';
 import { PublicPackageBenefits, PublicPackageDialog } from '../components/PublicPackageDetails';
+import { BrandImage } from '@/shared/ui/BrandImage';
 import {
   portalApi,
   type PublicCommunityLanding,
@@ -449,11 +450,20 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_2fr]">
           <div className="min-w-0 space-y-4">
             <div className="flex min-w-0 items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/30 font-serif text-white"
-              >
-                {monogram}
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/30">
+                <BrandImage
+                  src={site.logoUrl}
+                  alt={`Logo ${site.displayName}`}
+                  className="h-full w-full object-contain"
+                  fallback={
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex h-full w-full items-center justify-center font-serif text-white"
+                    >
+                      {monogram}
+                    </span>
+                  }
+                />
               </span>
               <p className="portal-association-name min-w-0 text-body-lg font-semibold text-white">
                 {site.displayName}

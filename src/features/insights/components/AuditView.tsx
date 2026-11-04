@@ -149,13 +149,6 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
     if (built.filter) setFilter({ ...built.filter, search: searchQuery.trim() || null });
   }
 
-  function handleReset() {
-    const reset = initialDraft();
-    setDraft(reset);
-    setSearchQuery('');
-    setFilter(buildFilter(reset).filter);
-  }
-
   const page = events.data;
   const FilterBar = scope.type === 'tenant' ? TenantAuditFilterBar : AuditFilterBar;
 
@@ -176,7 +169,6 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
           <FilterBar
             draft={draft}
             onApplyFilter={handleApplyFilter}
-            onReset={handleReset}
             onReload={reloadAudit}
             isLoading={events.status === 'loading'}
             totalCount={page?.total}

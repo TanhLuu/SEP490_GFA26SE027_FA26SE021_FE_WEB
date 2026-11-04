@@ -1,4 +1,4 @@
-import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState } from 'react';
 import { useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -62,10 +62,13 @@ export function PlanVersionsPage() {
             description={plan.description ?? undefined}
             breadcrumbs={[{ label: 'Gói dịch vụ', to: platformPaths.plans }, { label: plan.name }]}
             meta={
-              <StatusBadge
-                label={plan.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}
-                tone={plan.status === 'ACTIVE' ? 'success' : 'neutral'}
-              />
+              <div className="inline-flex shrink-0 items-center gap-2">
+                <StatusBadge
+                  label={plan.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}
+                  tone={plan.status === 'ACTIVE' ? 'success' : 'neutral'}
+                />
+                <PlanHistoryTooltip />
+              </div>
             }
             actions={
               <Button disabled={!catalog.data} onClick={() => setEditing(true)}>
@@ -89,10 +92,6 @@ export function PlanVersionsPage() {
             Kỳ đang sử dụng giữ giá và quyền lợi đã mua đến hết hạn, kể cả khi gói ngừng bán. Lịch
             sử cấu hình dưới đây chỉ để đối chiếu.
           </Alert>
-          <ManagementGuide title="Lịch sử cấu hình">
-            Mỗi kỳ đăng ký giữ cấu hình đã mua. Đối chiếu phiên bản và thời gian áp dụng trước khi
-            chỉnh sửa gói.
-          </ManagementGuide>
         </>
       }
       dialogs={
@@ -197,5 +196,28 @@ export function PlanVersionsPage() {
         </details>
       ))}
     </ManagementWorkspace>
+  );
+}
+
+function PlanHistoryTooltip() {
+  return (
+    <span className="group relative inline-flex shrink-0">
+      <button
+        type="button"
+        aria-label="Thông tin lịch sử cấu hình gói"
+        aria-describedby="plan-history-tooltip"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
+      >
+        <Icon name="help" className="h-5 w-5" />
+      </button>
+      <span
+        id="plan-history-tooltip"
+        role="tooltip"
+        className="pointer-events-none invisible absolute left-1/2 top-full z-50 mt-2 w-72 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-normal text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+      >
+        Mỗi kỳ đăng ký giữ cấu hình đã mua. Đối chiếu phiên bản và thời gian áp dụng trước khi chỉnh
+        sửa gói.
+      </span>
+    </span>
   );
 }

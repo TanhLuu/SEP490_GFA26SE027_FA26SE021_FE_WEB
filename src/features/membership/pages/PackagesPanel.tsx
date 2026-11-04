@@ -2,12 +2,24 @@ import { useState, useMemo } from 'react';
 import { useAuth } from '@/core/auth';
 import { useWorkflowResource as useResource } from '@/features/membership/model/useWorkflowResource';
 import { rows, text, type Row } from '@/shared/types/records';
-import { Button, ConfirmDialog, EmptyBlock, Pagination, TextField } from '@/shared/ui';
+import {
+  Button,
+  ConfirmDialog,
+  DataTable,
+  EmptyBlock,
+  FormDialog,
+  Pagination,
+  Panel,
+  StatusBadge,
+  TextField,
+  DetailList,
+} from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { associationPath } from '../model/membershipContracts';
 import { allowanceApi, type AllowanceField } from '../model/allowanceContracts';
-import { MembershipPackageCard } from '../components/MembershipPackageCard';
 import { MembershipPackageEditorDialog } from '../components/MembershipPackageEditorDialog';
+import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { describeDiscount, type PackagePromotionOffer } from '../model/promotionContracts';
 
 export function PackagesPanel() {
   const { accessContext } = useAuth();
@@ -15,6 +27,7 @@ export function PackagesPanel() {
 
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Row | null | undefined>(); // null = create new, Row = edit, undefined = closed
+  const [viewing, setViewing] = useState<Row | null>(null);
   const [confirmToggle, setConfirmToggle] = useState<{ pkg: Row; active: boolean } | null>(null);
 
   // Search & Filter state
@@ -204,21 +217,125 @@ export function PackagesPanel() {
         </div>
       ) : null}
 
-      {/* PACKAGE CARDS GRID */}
+      {/* PACKAGE LIST */}
       {filteredItems.length > 0 ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredItems.map((pkg) => (
-            <MembershipPackageCard
-              key={text(pkg, 'packageId')}
-              pkg={pkg}
-              fields={fields.data ?? []}
-              writable={resource.writable}
-              editable={canEdit}
-              onEdit={(target) => setEditing(target)}
-              onToggleStatus={(target, active) => setConfirmToggle({ pkg: target, active })}
-            />
-          ))}
-        </div>
+        <Panel title="Danh sách gói hội viên" flush>
+          <DataTable<Row>
+            caption="Danh sách gói hội viên"
+            rows={filteredItems}
+            rowKey={(pkg) => text(pkg, 'packageId')}
+            columns={[
+              {
+                header: 'Gói hội viên',
+                cell: (pkg) => (
+                  <div className="min-w-44">
+                    <p className="font-semibold text-fg">{text(pkg, 'name')}</p>
+                    <p className="text-caption text-fg-muted">{text(pkg, 'code')}</p>
+                    {pkg.description ? (
+                      <p
+                        className="mt-1 max-w-sm truncate text-caption text-fg-secondary"
+                        title={String(pkg.description)}
+                      >
+                        {String(pkg.description)}
+                      </p>
+                    ) : null}
+                  </div>
+                ),
+              },
+              {
+                header: 'Giá / chu kỳ',
+                cell: (pkg) => {
+                  const price = Number(pkg.price);
+                  const cycle = pkg.billingCycle === 'YEARLY' ? 'năm' : 'tháng';
+                  const promotion = pkg.promotion as PackagePromotionOffer | null | undefined;
+                  const discount = promotion
+                    ? (promotion.newPurchaseDiscount ?? promotion.renewalDiscount ?? null)
+                    : null;
+                  const promoPrice = discount && price > discount ? price - discount : null;
+                  return (
+                    <div className="whitespace-nowrap">
+                      {promoPrice !== null ? (
+                        <>
+                          <p className="text-caption text-fg-muted line-through">
+                            {formatMoney(price)} đ
+                          </p>
+                          <p className="font-semibold text-primary">
+                            {formatMoney(promoPrice)} đ / {cycle}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="font-semibold text-fg">
+                          {formatMoney(price)} đ / {cycle}
+                        </p>
+                      )}
+                    </div>
+                  );
+                },
+              },
+              {
+                header: 'Khuyến mãi',
+                cell: (pkg) => {
+                  const promotion = pkg.promotion as PackagePromotionOffer | null | undefined;
+                  return promotion ? (
+                    <div className="min-w-40">
+                      <p className="font-medium text-fg">{promotion.name}</p>
+                      <p className="text-caption text-fg-secondary">
+                        {describeDiscount(
+                          promotion.discountType,
+                          promotion.discountValue,
+                          promotion.maxDiscountAmount,
+                        )}
+                      </p>
+                      <p className="text-caption text-fg-muted">
+                        Đến {formatDate(promotion.endsAt) ?? '—'}
+                        {promotion.remainingRedemptions !== null
+                          ? ` · còn ${promotion.remainingRedemptions} lượt`
+                          : ''}
+                      </p>
+                    </div>
+                  ) : (
+                    <span className="text-fg-muted">—</span>
+                  );
+                },
+              },
+              {
+                header: 'Trạng thái',
+                cell: (pkg) => (
+                  <StatusBadge
+                    label={pkg.status === 'ACTIVE' ? 'Đang mở bán' : 'Tạm ngừng bán'}
+                    tone={pkg.status === 'ACTIVE' ? 'success' : 'neutral'}
+                  />
+                ),
+              },
+              {
+                header: 'Thao tác',
+                align: 'center',
+                cell: (pkg) => (
+                  <div className="flex min-w-max items-center justify-center gap-2">
+                    <Button variant="outline" onClick={() => setViewing(pkg)}>
+                      Chi tiết
+                    </Button>
+                    <Button variant="primary" disabled={!canEdit} onClick={() => setEditing(pkg)}>
+                      Sửa gói
+                    </Button>
+                    <Button
+                      variant={pkg.status === 'ACTIVE' ? 'warning' : 'outline'}
+                      className={
+                        pkg.status === 'INACTIVE'
+                          ? 'border-success text-success hover:bg-success/10'
+                          : ''
+                      }
+                      disabled={!resource.writable}
+                      onClick={() => setConfirmToggle({ pkg, active: pkg.status === 'ACTIVE' })}
+                    >
+                      {pkg.status === 'ACTIVE' ? 'Ngừng bán' : 'Mở bán lại'}
+                    </Button>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </Panel>
       ) : null}
 
       {/* PAGINATION */}
@@ -246,6 +363,116 @@ export function PackagesPanel() {
           onClose={() => setEditing(undefined)}
           onSave={handleSave}
         />
+      ) : null}
+
+      {viewing ? (
+        <FormDialog
+          open
+          size="xl"
+          title={`Chi tiết gói: ${text(viewing, 'name')}`}
+          description="Thông tin giá, quyền lợi và chương trình ưu đãi đang áp dụng cho gói."
+          onClose={() => setViewing(null)}
+          footer={
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setViewing(null)}>
+                Đóng
+              </Button>
+              <Button
+                disabled={!canEdit}
+                onClick={() => {
+                  setEditing(viewing);
+                  setViewing(null);
+                }}
+              >
+                Sửa gói
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-6">
+            <DetailList
+              items={[
+                { label: 'Tên gói', value: text(viewing, 'name') },
+                { label: 'Mã gói', value: text(viewing, 'code') },
+                {
+                  label: 'Trạng thái',
+                  value: viewing.status === 'ACTIVE' ? 'Đang mở bán' : 'Tạm ngừng bán',
+                },
+                {
+                  label: 'Giá / chu kỳ',
+                  value: `${formatMoney(Number(viewing.price)) ?? '—'} đ / ${viewing.billingCycle === 'YEARLY' ? 'năm' : 'tháng'}`,
+                },
+                { label: 'Mô tả', value: viewing.description || 'Chưa có mô tả', wide: true },
+              ]}
+            />
+
+            <section className="space-y-3">
+              <h3 className="text-title text-fg">Hạn mức sử dụng</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(fields.data ?? []).map((field) => {
+                  const value = viewing[field.fieldName];
+                  const limit =
+                    value === 0
+                      ? 'Không cho dùng'
+                      : value == null
+                        ? field.fieldName === 'aiQuestionsPerMonth'
+                          ? 'Theo hạn mức gói hiệp hội'
+                          : 'Không giới hạn'
+                        : `${value} ${field.unit}`;
+                  return (
+                    <div key={field.fieldName} className="rounded-lg border border-border p-3">
+                      <p className="text-caption text-fg-muted">{field.name}</p>
+                      <p className="mt-1 text-body font-medium text-fg">{limit}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {viewing.promotion ? (
+              <section className="space-y-2">
+                <h3 className="text-title text-fg">Khuyến mãi đang áp dụng</h3>
+                {(() => {
+                  const promotion = viewing.promotion as PackagePromotionOffer;
+                  return (
+                    <DetailList
+                      items={[
+                        { label: 'Tên chương trình', value: promotion.name },
+                        {
+                          label: 'Mức ưu đãi',
+                          value: describeDiscount(
+                            promotion.discountType,
+                            promotion.discountValue,
+                            promotion.maxDiscountAmount,
+                          ),
+                        },
+                        {
+                          label: 'Áp dụng cho mua mới',
+                          value: promotion.newPurchaseDiscount === null ? 'Không' : 'Có',
+                        },
+                        {
+                          label: 'Áp dụng khi gia hạn',
+                          value: promotion.renewalDiscount === null ? 'Không' : 'Có',
+                        },
+                        {
+                          label: 'Kết thúc',
+                          value: formatDate(promotion.endsAt) ?? '—',
+                        },
+                        {
+                          label: 'Lượt còn lại',
+                          value:
+                            promotion.remainingRedemptions === null
+                              ? 'Không giới hạn'
+                              : promotion.remainingRedemptions,
+                        },
+                      ]}
+                    />
+                  );
+                })()}
+              </section>
+            ) : null}
+          </div>
+        </FormDialog>
       ) : null}
 
       {/* CONFIRM TOGGLE STATUS DIALOG */}

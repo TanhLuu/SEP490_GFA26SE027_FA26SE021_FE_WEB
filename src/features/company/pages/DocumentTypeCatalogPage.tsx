@@ -175,7 +175,7 @@ export function DocumentTypeCatalogPage() {
       }
     >
       {resource.data?.items.length === 0 ? <Panel>Chưa có loại giấy tờ phù hợp.</Panel> : null}
-      <ul className="space-y-3">
+      <ul className="mt-4 space-y-3">
         {resource.data?.items.map((item) => (
           <li key={item.documentTypeId} className="rounded-xl border border-border bg-surface p-5">
             <div className="flex flex-wrap justify-between gap-4">

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { Icon, PageHeader } from '@/shared/ui';
+import { PageHeader } from '@/shared/ui';
 import { PackagesPanel } from './PackagesPanel';
 import { PromotionsPanel } from './PromotionsPage';
 import { MembershipReminderPanel } from '../components/MembershipReminderPanel';
@@ -9,24 +9,18 @@ type Tab = 'packages' | 'promotions' | 'reminders';
 interface TabItem {
   key: Tab;
   label: string;
-  subLabel: string;
-  icon: 'payments' | 'sparkles';
 }
 
 const TABS: readonly TabItem[] = [
   {
     key: 'packages',
     label: 'Gói hội viên',
-    subLabel: 'Biểu phí & quyền lợi gói',
-    icon: 'payments',
   },
   {
     key: 'promotions',
     label: 'Chương trình khuyến mãi',
-    subLabel: 'Ưu đãi mua mới & gia hạn',
-    icon: 'sparkles',
   },
-  { key: 'reminders', label: 'Nhắc gia hạn', subLabel: 'Mốc nhắc cho hội viên', icon: 'payments' },
+  { key: 'reminders', label: 'Nhắc gia hạn' },
 ];
 
 /** `/association/membership-packages`: the packages the association sells and the promotions on them. */
@@ -41,13 +35,13 @@ export function MembershipPackagesPage() {
         description="Quản lý các gói hội viên, hạn mức quyền lợi và các chương trình ưu đãi dành cho doanh nghiệp gia nhập hiệp hội."
       />
 
-      {/* MODERN TAB NAVIGATION */}
+      {/* PACKAGE MANAGEMENT TABS */}
       <div
         role="tablist"
         aria-label="Quản lý gói hội viên"
-        className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface p-1.5 shadow-xs"
+        className="flex flex-wrap items-center gap-2 border-b border-border px-1"
       >
-        {TABS.map(({ key, label, subLabel, icon }) => {
+        {TABS.map(({ key, label }) => {
           const isSelected = tab === key;
           return (
             <button
@@ -55,26 +49,14 @@ export function MembershipPackagesPage() {
               role="tab"
               type="button"
               aria-selected={isSelected}
-              className={`flex items-center gap-3 rounded-lg px-4 py-2.5 text-left transition-all ${
+              className={`rounded-full border px-5 py-2.5 text-body font-semibold text-left transition-colors ${
                 isSelected
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-fg-secondary hover:bg-subtle hover:text-fg'
+                  ? 'border-primary bg-primary-subtle text-primary'
+                  : 'border-transparent text-fg-secondary hover:bg-subtle hover:text-fg'
               }`}
               onClick={() => setParams(key === 'packages' ? {} : { tab: key }, { replace: true })}
             >
-              <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-subtle text-primary'
-                }`}
-              >
-                <Icon name={icon} className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-body font-semibold">{label}</div>
-                <div className={`text-caption ${isSelected ? 'text-white/80' : 'text-fg-muted'}`}>
-                  {subLabel}
-                </div>
-              </div>
+              {label}
             </button>
           );
         })}

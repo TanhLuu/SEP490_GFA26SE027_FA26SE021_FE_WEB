@@ -148,10 +148,12 @@ function InvoiceList() {
     {
       header: 'Bên trả',
       cell: ({ invoice }) => (
-        <EntityName
-          kind={invoice.payerType === 'COMPANY' ? 'company' : 'tenant'}
-          id={invoice.payerId}
-        />
+        <span className="whitespace-nowrap">
+          <EntityName
+            kind={invoice.payerType === 'COMPANY' ? 'company' : 'tenant'}
+            id={invoice.payerId}
+          />
+        </span>
       ),
     },
     {
@@ -416,9 +418,7 @@ function InvoiceList() {
           ) : !data.data ? (
             <LoadingBlock label="Đang tải hồ sơ thanh toán..." />
           ) : (
-            <Panel
-              title="Hóa đơn và tình trạng thanh toán"
-            >
+            <Panel title="Hóa đơn và tình trạng thanh toán">
               {data.data.items.length ? (
                 <DataTable
                   caption="Hóa đơn và thanh toán"
