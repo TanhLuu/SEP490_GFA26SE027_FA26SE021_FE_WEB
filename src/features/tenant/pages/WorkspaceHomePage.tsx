@@ -63,8 +63,8 @@ const SETTINGS: { to: string; icon: IconName; title: string; description: string
   {
     to: tenantPaths.settings,
     icon: 'shield',
-    title: 'Cấu hình',
-    description: 'Kích hoạt tính năng và thiết lập vận hành hệ thống.',
+    title: 'Tính năng & tài liệu AI',
+    description: 'Xem tính năng được cấp và quản lý tài liệu cho trợ lý AI.',
   },
   {
     to: '/association/billing',
