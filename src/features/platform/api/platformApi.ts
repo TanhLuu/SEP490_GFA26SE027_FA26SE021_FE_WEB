@@ -331,14 +331,19 @@ export const platformApi = {
       signal,
     });
   },
-  setFeaturePreference(
+  adminFeatureSettings(tenantId: string, signal?: AbortSignal) {
+    return call<EffectiveEntitlements>(`/api/admin/tenants/${id(tenantId)}/feature-settings`, {
+      signal,
+    });
+  },
+  setAdminFeatureSetting(
     tenantId: string,
     featureCode: string,
     enabled: boolean,
     signal?: AbortSignal,
   ) {
     return call<EffectiveFeature>(
-      `/api/tenants/${id(tenantId)}/feature-settings/${id(featureCode)}`,
+      `/api/admin/tenants/${id(tenantId)}/feature-settings/${id(featureCode)}`,
       { method: 'PUT', body: { enabled }, signal },
     );
   },

@@ -31,6 +31,7 @@ import { TenantChangeRequestsTab } from '../components/TenantChangeReview';
 import { tenantChangeApi } from '../model/tenantChangeRequests';
 import { TenantSitePanel } from '../components/TenantSitePanel';
 import { TenantStoragePanel } from '../components/TenantStoragePanel';
+import { TenantFeatureSettingsPanel } from '../components/TenantFeatureSettingsPanel';
 import type { BillingInvoice } from '../model/billingContracts';
 import { invoiceStatus } from '../model/billingLabels';
 import type { Subscription, TenantStatus } from '../model/contracts';
@@ -295,10 +296,13 @@ export function TenantDetailPage() {
   const [pending, setPending] = useState<LifecycleAction | 'provision' | null>(null);
   const [supportQuery] = useSearchParams();
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'billing' | 'legal' | 'changes' | 'history'
+    'overview' | 'billing' | 'features' | 'legal' | 'changes' | 'history'
   >(() => {
     const requested = supportQuery.get('tab');
-    return requested === 'billing' || requested === 'changes' || requested === 'legal'
+    return requested === 'billing' ||
+      requested === 'changes' ||
+      requested === 'legal' ||
+      requested === 'features'
       ? requested
       : 'overview';
   });
@@ -586,6 +590,18 @@ export function TenantDetailPage() {
             <button
               type="button"
               role="tab"
+              id="sa-tenant-features-tab"
+              aria-controls="sa-tenant-tab-panel"
+              tabIndex={activeTab === 'features' ? 0 : -1}
+              aria-selected={activeTab === 'features'}
+              onClick={() => setActiveTab('features')}
+              className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold ${activeTab === 'features' ? 'border-primary text-primary' : 'border-transparent text-fg-muted hover:text-fg'}`}
+            >
+              Quyền tính năng
+            </button>
+            <button
+              type="button"
+              role="tab"
               id="sa-tenant-legal-tab"
               aria-controls="sa-tenant-tab-panel"
               tabIndex={activeTab === 'legal' ? 0 : -1}
@@ -716,6 +732,10 @@ export function TenantDetailPage() {
             <SubscriptionsPanel tenantId={tenantId} />
             <PlatformInvoicesPanel tenantId={tenantId} />
           </div>
+        )}
+
+        {activeTab === 'features' && (
+          <TenantFeatureSettingsPanel key={tenantId} tenantId={tenantId} manage />
         )}
 
         {activeTab === 'legal' && <AdminLegalPanel tenantId={tenantId} onChanged={tenant.reload} />}

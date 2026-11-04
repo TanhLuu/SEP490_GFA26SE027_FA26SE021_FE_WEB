@@ -97,10 +97,26 @@ executing services validate each bounded (at most ten seconds) snapshot without 
 
 ## Super Admin association detail
 
-The association detail page shows lifecycle, purchased subscription terms, invoices and
-history. It does not offer per-Tenant feature/quota override controls or call the legacy
-override APIs. Configure package benefits and nested limits in the package editor.
-Backend override endpoints have been removed; historical data is retained.
+The association detail page includes a **Quyền tính năng** tab scoped to the selected tenant.
+GET `/api/admin/tenants/{tenantId}/feature-settings` reads effective rights; PUT
+`/api/admin/tenants/{tenantId}/feature-settings/{featureCode}` accepts `{enabled:boolean}`.
+Both require live IAM SYSTEM SUPER_ADMIN at PLATFORM scope; the mutation additionally requires
+`TENANT_FEATURE_CONFIGURE`, now PLATFORM-only and not custom-assignable.
+GET `/api/tenants/{tenantId}/feature-settings` remains read-only and requires
+`TENANT_FEATURE_READ` for the exact IAM-confirmed tenant. The former tenant PUT is removed.
+AA and custom staff cannot configure features, even with a stale tenant permission grant.
+
+These controls restrict purchased features for one association; they never grant rights outside
+its current paid plan. Core membership cannot be disabled. An absent selection defaults to enabled.
+`tenantEnabled` retains its JSON name and now represents the SA selection; `platformEnabled`
+is the plan entitlement and `operationalEnabled` also checks tenant/subscription availability.
+The existing `tenant_settings` table is retained. A data-only IAM migration changes permission
+scope, revokes non-SA grants and preserves existing per-association selections, plans and quotas.
+Changing a plan does not overwrite SA selections. AI projections use the existing periodic
+synchronization; no usage counters are reset.
+
+AA uses `/association/settings` to view features; its AI documents tab remains AA-only.
+Only package definitions change plan quotas and benefits. Tenant quota overrides remain removed.
 Tenant summary/detail responses no longer contain timezone or locale.
 POST /api/admin/tenants/{tenantId}/reactivate accepts CLOSED without a current
 subscription. It returns ACTIVE with closedAt=null and keeps history; only Super Admin

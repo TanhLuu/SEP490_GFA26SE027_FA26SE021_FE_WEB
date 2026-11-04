@@ -64,7 +64,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: tenantPaths.profile, label: 'Hồ sơ & trang giới thiệu' },
       { to: tenantPaths.legalDocuments, label: 'Hồ sơ pháp lý' },
-      { to: tenantPaths.settings, label: 'Cấu hình' },
+      { to: tenantPaths.settings, label: 'Tính năng & tài liệu AI' },
       {
         to: '/association/access/staff',
         label: 'Nhân sự & phân quyền',
