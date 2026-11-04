@@ -133,3 +133,58 @@ body:has(.sa-theme .sa-account-detail)
     scale: 1;
   }
 }
+
+/* List badges stay on light semantic surfaces even when the OS prefers dark mode. */
+.sa-theme :is(.sa-account-mfa-badge, .sa-account-session-badge) {
+  min-height: 24px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  line-height: 20px;
+}
+.sa-theme .sa-account-mfa-badge {
+  min-width: 56px;
+  justify-content: center;
+}
+.sa-theme .sa-account-session-badge {
+  min-width: 28px;
+}
+.sa-theme .sa-account-mfa-badge--enabled {
+  background: color-mix(in srgb, var(--bc-color-success) 8%, var(--bc-color-bg-surface));
+  color: color-mix(in srgb, var(--bc-color-success) 60%, var(--bc-color-text-primary));
+}
+.sa-theme .sa-account-session-badge--active {
+  background: var(--bc-color-action-primary-subtle);
+  color: var(--bc-color-action-primary-hover);
+}
+.sa-theme .sa-account-badge--neutral {
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
+}
+
+/* Give narrow account tables a discoverable, keyboard-operable horizontal viewport. */
+.sa-theme .sa-account-table-region > [role='region'] {
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bc-color-border-strong) transparent;
+}
+.sa-theme .sa-account-table-region > [role='region']:focus-visible {
+  outline: 2px solid var(--bc-color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Preserve readable cells rather than squeezing long email addresses into vertical text. */
+.sa-theme .sa-account-table-region table {
+  min-width: 64rem;
+}
+.sa-theme .sa-account-table-region th {
+  white-space: nowrap;
+}
+.sa-theme .sa-account-table-region td:first-child {
+  min-width: 12rem;
+}
+.sa-theme .sa-account-table-region :is(th, td):nth-child(2) {
+  min-width: 16rem;
+}
+.sa-theme .sa-account-table-region td:nth-child(2) {
+  overflow-wrap: anywhere;
+}

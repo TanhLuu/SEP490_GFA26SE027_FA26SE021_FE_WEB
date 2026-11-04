@@ -1,64 +1,65 @@
-/* Fixed Super Admin palette, scoped to SA and its existing portaled dialogs. */
+/* Match the association workspace; keep the palette scoped to SA and its portal dialogs. */
 .sa-theme,
 .sa-theme main,
 body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
-  /* Keep Tailwind semantic surfaces light across every SA feature and portal modal. */
-  --background: #f4f5f6;
-  --foreground: #1f2328;
-  --surface: #ffffff;
-  --card: #ffffff;
-  --card-foreground: #1f2328;
-  --secondary: #f1f2f4;
-  --secondary-foreground: #1f2328;
-  --muted: #f1f2f4;
-  --muted-foreground: #6b7280;
-  --border: #ecedef;
-  --glass: #ffffff;
-  --glass-border: #ecedef;
-  --grid-line: #ecedef;
-  --color-accent: #2a9d8f;
-  --sa-accent-ink: color-mix(in srgb, var(--color-accent) 75%, #1f2328);
-  --primary: var(--sa-accent-ink);
-  --primary-foreground: #ffffff;
-  --primary-hover: color-mix(in srgb, var(--color-accent) 68%, #1f2328);
-  --primary-pressed: color-mix(in srgb, var(--color-accent) 60%, #1f2328);
-  --bc-color-action-primary: var(--sa-accent-ink);
-  --bc-color-action-primary-hover: color-mix(in srgb, var(--color-accent) 68%, #1f2328);
-  --bc-color-action-primary-pressed: color-mix(in srgb, var(--color-accent) 60%, #1f2328);
-  --bc-color-action-primary-subtle: color-mix(in srgb, var(--color-accent) 12%, white);
-  --bc-color-text-on-action: #fff;
-  --bc-color-bg-page: #f4f5f6;
-  --bc-color-bg-surface: #fff;
-  --bc-color-bg-subtle: #f1f2f4;
-  --bc-color-text-primary: #1f2328;
-  --bc-color-text-secondary: color-mix(in srgb, #6b7280 95%, #1f2328);
-  --bc-color-text-muted: var(--bc-color-text-secondary);
-  --bc-color-text-placeholder: var(--bc-color-text-secondary);
-  --bc-color-border: #ecedef;
-  --bc-color-border-strong: #d5d8dc;
-  --bc-color-focus-ring: var(--color-accent);
-  --bc-color-success: #16a34a;
-  --bc-color-warning: #d97706;
-  --bc-color-danger: #dc2626;
-  --bc-color-info: #2563eb;
-  --sa-sidebar-width: 264px;
+  color-scheme: light;
+  --background: #f6f5f0;
+  --foreground: var(--bc-navy-900);
+  --surface: var(--bc-white);
+  --card: var(--bc-white);
+  --card-foreground: var(--bc-navy-900);
+  --secondary: #efede5;
+  --secondary-foreground: var(--bc-navy-900);
+  --muted: #efede5;
+  --muted-foreground: #647890;
+  --border: #e2ded3;
+  --glass: var(--bc-white);
+  --glass-border: var(--border);
+  --grid-line: var(--border);
+  --color-accent: var(--bc-brand-primary);
+  --sa-accent-ink: var(--bc-brand-primary);
+  --primary: var(--bc-brand-primary);
+  --primary-foreground: var(--bc-white);
+  --primary-hover: var(--bc-brand-primary-hover);
+  --primary-pressed: var(--bc-brand-primary-pressed);
+  --bc-color-action-primary: var(--bc-brand-primary);
+  --bc-color-action-primary-hover: var(--bc-brand-primary-hover);
+  --bc-color-action-primary-pressed: var(--bc-brand-primary-pressed);
+  --bc-color-action-primary-subtle: var(--bc-brand-primary-subtle);
+  --bc-color-text-on-action: var(--bc-white);
+  --bc-color-bg-page: var(--background);
+  --bc-color-bg-surface: var(--surface);
+  --bc-color-bg-subtle: var(--secondary);
+  --bc-color-text-primary: var(--bc-navy-900);
+  --bc-color-text-secondary: #3e526a;
+  --bc-color-text-muted: #647890;
+  --bc-color-text-placeholder: #647890;
+  --bc-color-border: var(--border);
+  --bc-color-border-strong: #d4cec0;
+  --bc-color-focus-ring: var(--bc-brand-primary);
+  --bc-color-success: var(--bc-green-600);
+  --bc-color-warning: var(--bc-amber-600);
+  --bc-color-danger: var(--bc-red-600);
+  --bc-color-info: var(--bc-sky-600);
+  --sa-sidebar-width: 272px;
   --sa-content-max-width: 1280px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 12px;
-  --radius-2xl: 12px;
-  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.04);
+  --sa-sidebar-background: color-mix(in srgb, var(--bc-brand-primary) 78%, #050b18);
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --shadow-card: 0 1px 2px rgb(14 35 71 / 0.05), 0 8px 24px rgb(14 35 71 / 0.05);
   --sa-text-xs: 12px;
   --sa-text-sm: 14px;
   --sa-text-base: 16px;
-  --sa-text-xl: 24px;
+  --sa-text-xl: 28px;
   --sa-text-display: 28px;
   font-family: var(--font-sans);
   font-size: 14px;
 }
 
 .sa-theme main {
-  padding: 24px 32px 32px;
+  padding: 32px;
   background: var(--bc-color-bg-page);
 }
 .sa-theme main > div {
@@ -66,9 +67,9 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 }
 :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar)) {
   & h1 {
-    font-size: 24px;
-    line-height: 32px;
-    font-weight: 500;
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+    font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--bc-color-text-primary);
     background: none;
@@ -132,7 +133,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
     top: 0;
     z-index: 1;
     padding: 12px 24px;
-    background: #f9fafb;
+    background: var(--bc-color-bg-subtle);
     color: var(--bc-color-text-secondary);
     font-size: 12px;
     line-height: 20px;
@@ -159,11 +160,11 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
     font-size: 14px;
   }
   & :is(button, a.inline-flex):not(.bc-system-button) {
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     transition-duration: 150ms;
   }
   & button:not(.bc-system-button) {
-    min-height: 36px;
+    min-height: var(--sa-control-min-height, 36px);
   }
   & :is(button, a).bg-primary:not(.bc-system-button) {
     background: var(--bc-color-action-primary);
@@ -220,7 +221,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   }
   & select {
     border: 1px solid var(--bc-color-border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--bc-color-bg-subtle);
     color: var(--bc-color-text-primary);
   }
@@ -231,7 +232,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   }
   /* TextField owns the frame, including password controls; never draw another on its input. */
   & div:has(> input.flex-1) {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: #fff;
     box-shadow: none;
   }
@@ -244,7 +245,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   & div > input.flex-1,
   & div > input.flex-1:is(:focus, :focus-visible) {
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     outline: none;
     box-shadow: none;
@@ -280,7 +281,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   }
   & span.rounded-pill.border-border-strong {
     border-color: transparent;
-    background: #f1f2f4;
+    background: var(--bc-color-bg-subtle);
     color: #4b5563;
   }
   & :is([class*='bg-gradient-'], [class*='bg-linear-']) {
@@ -288,20 +289,20 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   }
 }
 
-/* Fixed dark rail; all current route matching, disclosure and permissions are retained. */
+/* Same brand rail as the association shell; route matching and disclosure are unchanged. */
 .sa-theme aside.application-sidebar {
   --bc-color-text-primary: #fff;
-  --bc-color-text-secondary: #b8bbc0;
-  --bc-color-text-muted: #969ba3;
+  --bc-color-text-secondary: #e2edfc;
+  --bc-color-text-muted: #b8ccec;
   --bc-color-border: transparent;
-  --bc-color-border-strong: #414145;
-  --bc-color-bg-surface: #1c1c1e;
+  --bc-color-border-strong: rgb(255 255 255 / 0.18);
+  --bc-color-bg-surface: var(--sa-sidebar-background);
   --bc-color-bg-subtle: rgb(255 255 255 / 0.06);
-  --bc-color-focus-ring: var(--color-accent);
-  width: 264px;
-  background: #1c1c1e;
-  color: #b8bbc0;
-  border-right: 1px solid #1c1c1e;
+  --bc-color-focus-ring: #b8e8ff;
+  width: var(--sa-sidebar-width);
+  background: var(--sa-sidebar-background);
+  color: #e2edfc;
+  border-right: 1px solid var(--sa-sidebar-background);
   box-shadow: none;
 }
 .sa-theme aside.application-sidebar[data-collapsed='true'] {
@@ -333,14 +334,14 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #414145;
+  border: 1px solid rgb(255 255 255 / 0.18);
   border-radius: 16px;
   background: rgb(255 255 255 / 0.04);
 }
 .sa-theme .application-sidebar .sa-navigation-identity-icon {
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 /* Keep sidebar navigation scrollable without showing a scrollbar track or thumb. */
@@ -379,7 +380,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme .application-sidebar .sa-nav-items .application-navigation-section {
   padding: 16px 12px 8px;
   margin: 0;
-  color: #969ba3;
+  color: #b8ccec;
   font-size: 11px;
   line-height: 16px;
   font-weight: 500;
@@ -391,14 +392,14 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   .sa-sidebar-navigation
   :is(a.sa-nav-link, button.sa-nav-group-toggle) {
   min-height: 44px;
-  border-radius: 14px;
-  color: #b8bbc0;
+  border-radius: var(--radius-lg);
+  color: #e2edfc;
   font-size: 14px;
   font-weight: 400;
   background: transparent;
 }
 .sa-theme .application-sidebar :is(a, button) {
-  color: #b8bbc0;
+  color: #e2edfc;
 }
 .sa-theme .application-sidebar :is(a, button) svg {
   width: 20px;
@@ -422,63 +423,63 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   background: transparent;
 }
 .sa-theme .application-sidebar .sa-sidebar-navigation a[aria-current='page'] {
-  color: #fff;
-  background: var(--bc-color-action-primary);
+  color: var(--bc-color-action-primary);
+  background: var(--bc-white);
   box-shadow: none;
   font-weight: 500;
 }
 .sa-theme .application-sidebar .sa-sidebar-navigation a[aria-current='page']:hover {
-  background: var(--bc-color-action-primary-hover);
-  color: #fff;
+  background: var(--bc-color-action-primary-subtle);
+  color: var(--bc-color-action-primary);
 }
 .sa-theme
   .application-sidebar[data-collapsed='true']
   .sa-sidebar-navigation
   button.sa-nav-group-toggle[data-active='true'] {
-  background: var(--bc-color-action-primary);
-  color: #fff;
+  background: var(--bc-white);
+  color: var(--bc-color-action-primary);
 }
 .sa-theme .application-sidebar .sa-nav-subitems {
   margin: 4px 0 8px 18px;
   padding: 2px 0 2px 10px;
-  border-left: 1px solid #414145;
+  border-left: 1px solid rgb(255 255 255 / 0.18);
 }
 .sa-theme .application-sidebar .sa-nav-subitems a {
   min-height: 42px;
   padding: 9px 12px;
-  border-radius: 12px;
-  color: #b8bbc0;
+  border-radius: var(--radius-lg);
+  color: #e2edfc;
   font-size: 14px;
   background: transparent;
 }
 .sa-theme .application-sidebar .sa-nav-subitems a[aria-current='page'] {
-  color: #fff;
-  background: var(--bc-color-action-primary);
+  color: var(--bc-color-action-primary);
+  background: var(--bc-white);
   font-weight: 600;
 }
 .sa-theme .application-sidebar .sa-nav-search-feedback {
   margin: 0 12px 12px;
   font-size: 12px;
-  color: #b8bbc0;
+  color: #e2edfc;
 }
 .sa-theme .application-sidebar .sa-nav-empty {
-  color: #b8bbc0;
+  color: #e2edfc;
 }
 .sa-theme .application-sidebar .application-sidebar-footer {
   border-top: 1px solid rgb(255 255 255 / 0.08);
   padding: 12px 16px 16px;
-  background: #1c1c1e;
+  background: var(--sa-sidebar-background);
 }
 .sa-theme .application-sidebar .application-sidebar-footer a p:first-child {
   color: #fff;
   font-weight: 500;
 }
 .sa-theme .application-sidebar .application-sidebar-footer a p:last-child {
-  color: #b8bbc0;
+  color: #e2edfc;
 }
 .sa-theme .application-sidebar .application-sidebar-avatar {
-  background: #303033;
-  color: #b8bbc0;
+  background: rgb(255 255 255 / 0.15);
+  color: #e2edfc;
 }
 .sa-theme .application-sidebar .application-sidebar-footer a[aria-current='page'] {
   color: #fff;
@@ -487,7 +488,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 }
 .sa-theme .application-sidebar .application-sidebar-logout {
   min-height: 44px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: rgb(255 255 255 / 0.04);
   box-shadow: none;
 }
@@ -496,7 +497,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   height: 40px;
   border: 0;
   background: transparent;
-  color: #b8bbc0;
+  color: #e2edfc;
 }
 .sa-theme .application-sidebar[data-collapsed='true'] .sa-sidebar-toggle {
   width: 32px;
@@ -505,7 +506,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   min-height: 32px;
 }
 .sa-theme .application-sidebar :is(a, button):focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--bc-color-focus-ring);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -523,12 +524,17 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 
 /* SA topbar keeps location only; menu search remains in the sidebar. */
 .sa-theme :is(.application-topbar, .sa-mobile-header) {
-  height: 64px;
-  min-height: 64px;
+  height: 68px;
+  min-height: 68px;
   background: #fff;
   backdrop-filter: none;
   padding-inline: 24px;
-  border-color: #ecedef;
+  border-color: var(--bc-color-border);
+}
+/* The compact mark sits on a light mobile header, unlike the inverse sidebar mark. */
+.sa-theme .sa-mobile-header .sa-brand [aria-hidden='true'] {
+  background: var(--bc-color-action-primary);
+  color: var(--bc-color-text-on-action);
 }
 .sa-theme .sa-header-search-slot {
   width: 240px;
@@ -536,7 +542,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 }
 .sa-theme .application-sidebar .sa-nav-search-field {
   border-color: #414145;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: rgb(255 255 255 / 0.06);
   color: #fff;
 }
@@ -561,9 +567,9 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   min-height: 40px;
   width: 100%;
   padding: 0 12px;
-  border: 1px solid #ecedef;
+  border: 1px solid var(--bc-color-border);
   border-radius: 999px;
-  background: #f9fafb;
+  background: var(--bc-color-bg-subtle);
   color: var(--bc-color-text-secondary);
 }
 .sa-theme .sa-header-search-slot .sa-nav-search-field:focus-within {
@@ -579,7 +585,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #1f2328;
+  color: var(--bc-color-text-primary);
   outline: none;
   box-shadow: none;
   font: inherit;
@@ -618,11 +624,11 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #f1f2f4;
-  color: #6b7280;
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
 }
 .sa-theme :is(.sa-header-search, .sa-header-account-trigger):hover {
-  background: #f1f2f4;
+  background: var(--bc-color-bg-subtle);
 }
 .sa-theme :is(.sa-header-search, .sa-header-account-trigger):focus-visible {
   outline: 2px solid var(--color-accent);
@@ -641,7 +647,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   box-shadow: none;
 }
 .sa-theme header button[aria-label^='Thông báo'] {
-  color: #6b7280;
+  color: var(--bc-color-text-secondary);
 }
 .sa-theme .sa-topbar-account-popover {
   position: fixed;
@@ -650,10 +656,10 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   max-width: calc(100vw - 32px);
   margin: 0;
   padding: 4px;
-  border: 1px solid #ecedef;
-  border-radius: 12px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
   background: #fff;
-  color: #1f2328;
+  color: var(--bc-color-text-primary);
   box-shadow: var(--shadow-card);
 }
 .sa-theme .sa-topbar-account-popover .application-sidebar-footer {
@@ -662,21 +668,21 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   background: none;
 }
 .sa-theme .sa-topbar-account-popover .application-sidebar-footer a p:first-child {
-  color: #1f2328;
+  color: var(--bc-color-text-primary);
 }
 .sa-theme .sa-topbar-account-popover .application-sidebar-footer a p:last-child {
   color: var(--bc-color-text-secondary);
 }
 .sa-theme .sa-topbar-account-popover :is(a, button) {
-  color: #1f2328;
+  color: var(--bc-color-text-primary);
   box-shadow: none;
 }
 .sa-theme .sa-topbar-account-popover :is(a, button):hover {
-  background: #f9fafb;
+  background: var(--bc-color-bg-subtle);
 }
 .sa-theme .sa-topbar-account-popover .application-sidebar-avatar {
-  background: #f1f2f4;
-  color: #6b7280;
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
 }
 
 /* One compact page introduction; repeated category labels are hidden only within SA. */
@@ -696,18 +702,18 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme .management-page-heading h1,
 .sa-theme .sa-tenant-list-heading .page-header h1,
 .sa-theme .sa-dashboard-header h1 {
-  color: #1f2328;
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 500;
+  color: var(--bc-color-text-primary);
+  font-size: var(--text-h1);
+  line-height: var(--text-h1--line-height);
+  font-weight: 700;
   background: none;
   -webkit-text-fill-color: currentColor;
 }
 .sa-theme main .management-workspace .management-page-heading .page-header h1 {
-  color: #1f2328;
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 500;
+  color: var(--bc-color-text-primary);
+  font-size: var(--text-h1);
+  line-height: var(--text-h1--line-height);
+  font-weight: 700;
   background: none;
   -webkit-text-fill-color: currentColor;
 }
@@ -726,7 +732,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
     [class~='shadow-card']
   ) {
   background-color: #ffffff;
-  color: #1f2328;
+  color: var(--bc-color-text-primary);
 }
 
 .sa-theme .management-back {
@@ -746,8 +752,8 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   font-size: 12px;
 }
 .sa-theme :is(.management-section, .management-toolbar, .management-guide, .sa-list-toolbar) {
-  border-color: #ecedef;
-  border-radius: 20px;
+  border-color: var(--bc-color-border);
+  border-radius: var(--radius-xl);
   background-image: none;
   box-shadow: var(--shadow-card);
 }
@@ -763,8 +769,8 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
     .sa-dashboard-attention > ul > li,
     [class~='shadow-card']
   ):not(.sa-dashboard-attention) {
-  border-color: #ecedef;
-  border-radius: 20px;
+  border-color: var(--bc-color-border);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
 }
 .sa-theme main :is(.sa-action-card, .sa-dashboard-quick-card):hover {
@@ -780,7 +786,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 }
 .sa-theme :is(.sa-list-count, .sa-list-filter-chip) {
   border: 0;
-  background: #f1f2f4;
+  background: var(--bc-color-bg-subtle);
   color: var(--bc-color-text-secondary);
   font-size: 12px;
 }
@@ -794,7 +800,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   padding: 0;
   gap: 20px;
   border: 0;
-  border-bottom: 1px solid #ecedef;
+  border-bottom: 1px solid var(--bc-color-border);
   border-radius: 0;
   background: transparent;
 }
@@ -827,8 +833,8 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   top: 0;
   z-index: 1;
   padding: 12px 24px;
-  border-bottom: 1px solid #ecedef;
-  background: #f9fafb;
+  border-bottom: 1px solid var(--bc-color-border);
+  background: var(--bc-color-bg-subtle);
   color: var(--bc-color-text-secondary);
   font-size: 12px;
   line-height: 20px;
@@ -840,7 +846,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme main tbody td {
   padding: 16px 24px;
   vertical-align: middle;
-  border-bottom: 1px solid #ecedef;
+  border-bottom: 1px solid var(--bc-color-border);
   overflow-wrap: anywhere;
 }
 .sa-theme main tbody tr:last-child td {
@@ -852,7 +858,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 }
 .sa-theme main tbody tr:hover,
 .sa-theme main tbody tr:focus-within {
-  background: #f9fafb;
+  background: var(--bc-color-bg-subtle);
 }
 .sa-theme main nav[aria-label='Phân trang'] {
   flex-wrap: wrap;
@@ -867,7 +873,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   .management-data-fields,
 :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
   .management-form-fields {
-  grid-template-columns: minmax(0, 1fr);
+  /* Retain the shared DataForm one/two-column responsive layout used by tenants. */
   gap: 16px;
 }
 :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
@@ -881,12 +887,12 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   gap: 8px;
   padding: 16px 0 0;
   margin-top: 24px;
-  border-top: 1px solid #ecedef;
+  border-top: 1px solid var(--bc-color-border);
   background: #fff;
 }
 body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
-  border-radius: 12px;
-  border-color: #ecedef;
+  border-radius: var(--radius-lg);
+  border-color: var(--bc-color-border);
   box-shadow: var(--shadow-card);
 }
 body:has(.sa-theme) [role='dialog']:not(.application-sidebar) > div:first-child {
@@ -978,17 +984,17 @@ body:has(.sa-theme .sa-tenant-workspace)
   align-items: center;
   gap: 16px;
   padding: 24px;
-  border: 1px solid #ecedef;
-  border-radius: 12px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
   background: #fff;
   box-shadow: var(--shadow-card);
 }
 .sa-theme .sa-dashboard-attention li > span {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  background: #f1f2f4;
-  color: #6b7280;
+  border-radius: var(--radius-md);
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
 }
 .sa-theme .sa-dashboard-attention li > div {
   min-width: 0;
@@ -1003,7 +1009,7 @@ body:has(.sa-theme .sa-tenant-workspace)
 }
 .sa-theme .sa-attention-value {
   margin-top: 4px;
-  color: #1f2328;
+  color: var(--bc-color-text-primary);
   font-size: 28px;
   font-weight: 600;
   line-height: 32px;
@@ -1015,7 +1021,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   flex-shrink: 0;
   min-height: 36px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--bc-color-action-primary);
   background: #fff;
   color: var(--bc-color-action-primary);
@@ -1038,8 +1044,8 @@ body:has(.sa-theme .sa-tenant-workspace)
   min-height: 72px;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #ecedef;
-  border-radius: 12px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
   background: #fff;
   box-shadow: var(--shadow-card);
   transition:
@@ -1080,9 +1086,9 @@ body:has(.sa-theme .sa-tenant-workspace)
   flex: 0 0 40px;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  background: #f1f2f4;
-  color: #6b7280;
+  border-radius: var(--radius-md);
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
   transition:
     background-color 180ms ease,
     color 180ms ease,
@@ -1117,7 +1123,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   }
   .sa-theme .application-sidebar .sa-nav-search-field {
     border-color: #414145;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: rgb(255 255 255 / 0.06);
     color: #fff;
   }
@@ -1178,7 +1184,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   min-width: 0;
   gap: 0;
   border: 1px solid var(--bc-color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bc-color-bg-surface);
   box-shadow: var(--shadow-card);
 }
@@ -1216,7 +1222,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   margin: 0;
   border: 0;
   border-bottom: 1px solid var(--bc-color-border);
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: transparent;
   box-shadow: none;
 }
@@ -1328,7 +1334,7 @@ body:has(.sa-theme .sa-tenant-workspace)
 .sa-theme main .management-guide {
   padding: 16px;
   border: 1px solid var(--bc-color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bc-color-bg-surface);
   box-shadow: none;
 }
@@ -1434,7 +1440,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
 .sa-theme main .sa-support-conversation .support-reply-composer {
   padding: 16px;
   border: 1px solid var(--bc-color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bc-color-bg-page);
 }
 .sa-theme main .sa-support-conversation .support-reply-composer textarea {
@@ -1442,7 +1448,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
 }
 .sa-theme main .sa-plan-version {
   border: 1px solid var(--bc-color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bc-color-bg-surface);
 }
 .sa-theme main .sa-plan-version > summary {
@@ -1515,7 +1521,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
   justify-content: center;
   gap: 8px;
   padding: 8px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 14px;
   line-height: 20px;
 }
@@ -1715,7 +1721,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
 .sa-theme main .sa-template-directory {
   overflow: hidden;
   border: 1px solid var(--bc-color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bc-color-bg-surface);
   box-shadow: var(--shadow-card);
 }
@@ -1761,7 +1767,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bc-color-bg-subtle);
   color: var(--bc-color-text-secondary);
 }
@@ -1791,7 +1797,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
   gap: 6px;
   padding: 8px 12px;
   border: 1px solid var(--bc-color-border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--bc-color-action-primary);
   background: var(--bc-color-bg-surface);
   font-size: 12px;
@@ -1808,7 +1814,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
 .sa-theme main .sa-template-editor > .management-section {
   min-width: 0;
   border: 1px solid var(--bc-color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bc-color-bg-surface);
 }
 .sa-theme main .sa-template-editor > .management-section > .management-content {
@@ -1994,5 +2000,32 @@ body:has(.sa-theme) .management-dialog-footer {
     > button {
     width: 100%;
     max-width: 100%;
+  }
+}
+
+/* Comfortable mobile targets without enlarging password toggles or changing button variants. */
+@media (max-width: 639px) {
+  .sa-theme main table {
+    --sa-control-min-height: 44px;
+  }
+  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']) .bc-system-button,
+  .sa-theme main table :is(a, button).inline-flex {
+    min-height: 44px;
+  }
+}
+
+/* Shared SA guidance for horizontally scrolling operational tables. */
+.sa-theme .sa-table-scroll-hint {
+  display: none;
+  margin: 0;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--bc-color-border);
+  color: var(--bc-color-text-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+@container sa-workspace (max-width: 960px) {
+  .sa-theme .sa-table-scroll-hint {
+    display: block;
   }
 }

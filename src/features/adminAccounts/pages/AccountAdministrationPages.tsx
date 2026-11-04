@@ -227,98 +227,119 @@ function AccountTable({
               />
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
-                  <tr>
-                    <th className="px-5 py-3.5">Tài khoản</th>
-                    <th className="px-4 py-3.5">Email</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="whitespace-nowrap px-4 py-3.5 text-center">MFA</th>
-                    <th className="px-4 py-3.5 text-center">Phiên hoạt động</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {resource.data.items.map((a) => (
-                    <tr key={a.accountId} className="hover:bg-subtle/50 transition-colors">
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
-                            {(a.displayName || a.email).charAt(0).toUpperCase()}
-                          </div>
-                          <div className="min-w-0">
-                            <Link
-                              className="font-semibold text-fg hover:text-primary transition-colors line-clamp-1"
-                              to={`/admin/accounts/${a.accountId}`}
-                            >
-                              {a.displayName}
-                            </Link>
-                            <span className="text-xs text-fg-muted">
-                              {a.creationSource === 'SELF_REGISTRATION'
-                                ? 'Tự đăng ký'
-                                : a.creationSource === 'INVITATION'
-                                  ? 'Được mời'
-                                  : a.creationSource}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-4 text-fg-secondary">
-                        <div className="flex items-center gap-1.5">
-                          <span>{a.email}</span>
-                          {a.emailVerified ? (
-                            <span className="text-emerald-600" title="Đã xác minh email">
-                              <Icon name="check" className="h-3.5 w-3.5" />
-                            </span>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td className="px-4 py-4">
-                        <StatusBadge value={a.status} />
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-center">
-                        <span
-                          className={`sa-account-mfa-badge inline-flex min-w-max flex-nowrap items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                            a.mfaEnabled
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900'
-                              : 'bg-subtle text-fg-muted'
-                          }`}
-                        >
-                          {a.mfaEnabled ? (
-                            <>
-                              <Icon name="lock" className="h-3 w-3" />
-                              <span className="shrink-0 whitespace-nowrap">Bật</span>
-                            </>
-                          ) : (
-                            'Tắt'
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 text-center">
-                        <span
-                          className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                            a.activeSessionCount > 0
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900'
-                              : 'bg-subtle text-fg-muted'
-                          }`}
-                        >
-                          {a.activeSessionCount}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <Link
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
-                          to={`/admin/accounts/${a.accountId}`}
-                        >
-                          <span>Chi tiết</span>
-                          <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                        </Link>
-                      </td>
+            <div className="sa-account-table-region">
+              <p className="sa-table-scroll-hint">Cuộn ngang để xem đầy đủ các cột và thao tác.</p>
+              <div
+                className="overflow-x-auto"
+                role="region"
+                aria-label="Bảng tài khoản, cuộn ngang để xem đầy đủ"
+                tabIndex={0}
+              >
+                <table className="w-full text-left text-sm">
+                  <caption className="sr-only">Danh sách tài khoản người dùng</caption>
+                  <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
+                    <tr>
+                      <th scope="col" className="px-5 py-3.5">
+                        Tài khoản
+                      </th>
+                      <th scope="col" className="px-4 py-3.5">
+                        Email
+                      </th>
+                      <th scope="col" className="px-4 py-3.5">
+                        Trạng thái
+                      </th>
+                      <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-center">
+                        MFA
+                      </th>
+                      <th scope="col" className="px-4 py-3.5 text-center">
+                        Phiên hoạt động
+                      </th>
+                      <th scope="col" className="px-5 py-3.5 text-right">
+                        Thao tác
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {resource.data.items.map((a) => (
+                      <tr key={a.accountId} className="hover:bg-subtle/50 transition-colors">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
+                              {(a.displayName || a.email).charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <Link
+                                className="font-semibold text-fg hover:text-primary transition-colors line-clamp-1"
+                                to={`/admin/accounts/${a.accountId}`}
+                              >
+                                {a.displayName}
+                              </Link>
+                              <span className="text-xs text-fg-muted">
+                                {a.creationSource === 'SELF_REGISTRATION'
+                                  ? 'Tự đăng ký'
+                                  : a.creationSource === 'INVITATION'
+                                    ? 'Được mời'
+                                    : a.creationSource}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 text-fg-secondary">
+                          <div className="flex items-center gap-1.5">
+                            <span>{a.email}</span>
+                            {a.emailVerified ? (
+                              <span className="text-emerald-600" title="Đã xác minh email">
+                                <Icon name="check" className="h-3.5 w-3.5" />
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-4 py-4">
+                          <StatusBadge value={a.status} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-4 text-center">
+                          <span
+                            className={`sa-account-mfa-badge inline-flex min-w-max flex-nowrap items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              a.mfaEnabled
+                                ? 'sa-account-mfa-badge--enabled'
+                                : 'sa-account-badge--neutral'
+                            }`}
+                          >
+                            {a.mfaEnabled ? (
+                              <>
+                                <Icon name="lock" className="h-3 w-3" />
+                                <span className="shrink-0 whitespace-nowrap">Bật</span>
+                              </>
+                            ) : (
+                              'Tắt'
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 text-center">
+                          <span
+                            className={`sa-account-session-badge inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                              a.activeSessionCount > 0
+                                ? 'sa-account-session-badge--active'
+                                : 'sa-account-badge--neutral'
+                            }`}
+                          >
+                            {a.activeSessionCount}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <Link
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                            to={`/admin/accounts/${a.accountId}`}
+                          >
+                            <span>Chi tiết</span>
+                            <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 

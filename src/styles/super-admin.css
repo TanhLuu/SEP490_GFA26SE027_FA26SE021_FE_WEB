@@ -1,5 +1,6 @@
 @import '../features/accessControl/styles/adminRoleDetail.css';
 @import '../features/adminAccounts/styles/adminAccountDetail.css';
+@import '../features/insights/styles/adminAudit.css';
 @import '../features/company/styles/adminCompanyDetail.css';
 @import '../features/financeOperations/styles/adminFinanceInvoices.css';
 @import '../features/financeOperations/styles/adminPaymentChannels.css';
@@ -259,7 +260,7 @@
 
 .sa-theme .application-navigation button[aria-expanded] {
   min-width: 2.25rem;
-  min-height: 2.25rem;
+  min-height: var(--sa-control-min-height, 2.25rem);
   margin-right: 0.25rem;
   border: 1px solid var(--bc-color-border);
   background: var(--bc-color-bg-surface);
@@ -970,11 +971,11 @@ body:has(.sa-theme) .management-form-dialog-body {
   }
 
   & :is(.min-h-10, .min-h-11) {
-    min-height: 2.25rem;
+    min-height: var(--sa-control-min-height, 2.25rem);
   }
 
   & :is(button, select) {
-    min-height: 2.25rem;
+    min-height: var(--sa-control-min-height, 2.25rem);
     font-size: 0.8125rem;
   }
 
@@ -983,7 +984,7 @@ body:has(.sa-theme) .management-form-dialog-body {
       [type='color']
     ),
   & select {
-    min-height: 2.25rem;
+    min-height: var(--sa-control-min-height, 2.25rem);
     border-radius: var(--radius-md);
   }
 
@@ -1964,7 +1965,7 @@ body:has(.sa-theme) .management-form-dialog-body {
   .management-workspace:has(:is(.sa-list-toolbar, .sa-role-list, .sa-ai-list, .sa-audit-list))
   td:last-child
   a {
-  min-height: 2.25rem;
+  min-height: var(--sa-control-min-height, 2.25rem);
   white-space: nowrap;
 }
 

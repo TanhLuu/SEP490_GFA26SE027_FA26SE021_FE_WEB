@@ -184,10 +184,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
             onSearchChange={setSearchQuery}
           />
         </div>
-        <Panel
-          flush
-          title="Hoạt động đã ghi nhận"
-        >
+        <Panel flush title="Hoạt động đã ghi nhận">
           {scope.type === 'admin' && page?.synchronization ? (
             <div className="px-5 py-3" role="status">
               {page.synchronization.status === 'UPDATED' ? (
@@ -220,6 +217,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
             />
           ) : (
             <>
+              <p className="sa-table-scroll-hint">Cuộn ngang để xem đầy đủ các cột và thao tác.</p>
               <DataTable<AuditEvent>
                 caption={scope.type === 'admin' ? 'Nhật ký hoạt động' : 'Lịch sử hoạt động'}
                 rows={page.items}

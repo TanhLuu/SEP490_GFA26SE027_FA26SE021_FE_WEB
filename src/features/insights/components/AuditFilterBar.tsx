@@ -93,16 +93,17 @@ export function AuditFilterBar({
     draft.to !== initial.to;
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3.5 sm:p-4 shadow-2xs">
+    <div className="sa-audit-filters flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3.5 sm:p-4 shadow-2xs">
       {/* 1. Main Compact Toolbar Row */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="sa-audit-controls flex flex-wrap items-center gap-2.5">
         {/* Live Search Input */}
-        <div className="relative flex-1 min-w-[200px] sm:min-w-[240px]">
+        <div className="sa-audit-search relative flex-1 min-w-[200px] sm:min-w-[240px]">
           <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted">
             <Icon name="search" className="h-4 w-4" />
           </div>
           <input
             type="text"
+            aria-label="Tìm kiếm nhật ký"
             maxLength={200}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -113,7 +114,8 @@ export function AuditFilterBar({
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg transition-colors cursor-pointer"
+              className="sa-audit-search-clear absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg transition-colors cursor-pointer"
+              aria-label="Xóa nội dung tìm kiếm"
               title="Xóa tìm kiếm"
             >
               <Icon name="close" className="h-3.5 w-3.5" />
@@ -122,7 +124,11 @@ export function AuditFilterBar({
         </div>
 
         {/* Date Presets Group */}
-        <div className="flex items-center gap-1.5" role="group" aria-label="Khoảng ngày">
+        <div
+          className="sa-audit-presets flex items-center gap-1.5"
+          role="group"
+          aria-label="Khoảng ngày"
+        >
           {presets.map(({ days, label }) => {
             const range = defaultPeriodDays(days);
             const active = !showCustomDate && draft.from === range.from && draft.to === range.to;
@@ -153,6 +159,7 @@ export function AuditFilterBar({
           <button
             type="button"
             aria-expanded={showCustomDate}
+            aria-controls="audit-custom-dates"
             onClick={() => {
               if (!showCustomDate) {
                 setCustomFrom(draft.from);
@@ -177,7 +184,7 @@ export function AuditFilterBar({
         </div>
 
         {/* Category Dropdown */}
-        <div className="relative">
+        <div className="sa-audit-select relative">
           <select
             value={draft.category}
             onChange={(e) => onApplyFilter({ ...draft, category: e.target.value })}
@@ -194,7 +201,7 @@ export function AuditFilterBar({
         </div>
 
         {/* Result Dropdown */}
-        <div className="relative">
+        <div className="sa-audit-select relative">
           <select
             value={draft.result}
             onChange={(e) => onApplyFilter({ ...draft, result: e.target.value })}
@@ -209,7 +216,7 @@ export function AuditFilterBar({
         </div>
 
         {/* Action Buttons: Reset & Reload */}
-        <div className="flex items-center gap-1.5 ml-auto">
+        <div className="sa-audit-actions flex items-center gap-1.5 ml-auto">
           {hasNonDefaultFilter && (
             <button
               type="button"
@@ -225,16 +232,16 @@ export function AuditFilterBar({
               <span>Đặt lại</span>
             </button>
           )}
-
         </div>
       </div>
 
       {/* 2. Custom Date Inline Sub-bar */}
       {showCustomDate && (
         <form
+          id="audit-custom-dates"
           noValidate
           onSubmit={handleCustomDateSubmit}
-          className="flex flex-wrap items-end gap-2.5 rounded-xl border border-primary/20 bg-primary-subtle/15 p-2.5 text-xs transition-all"
+          className="sa-audit-date-form flex flex-wrap items-end gap-2.5 rounded-xl border border-primary/20 bg-primary-subtle/15 p-2.5 text-xs transition-all"
         >
           <div className="flex flex-col gap-1">
             <label
@@ -246,6 +253,8 @@ export function AuditFilterBar({
             <input
               id="audit-filter-from"
               type="date"
+              aria-invalid={dateError ? true : undefined}
+              aria-describedby={dateError ? 'audit-filter-date-error' : undefined}
               value={customFrom}
               onChange={(e) => {
                 setCustomFrom(e.target.value);
@@ -261,6 +270,8 @@ export function AuditFilterBar({
             <input
               id="audit-filter-to"
               type="date"
+              aria-invalid={dateError ? true : undefined}
+              aria-describedby={dateError ? 'audit-filter-date-error' : undefined}
               value={customTo}
               onChange={(e) => {
                 setCustomTo(e.target.value);
@@ -290,30 +301,43 @@ export function AuditFilterBar({
               Đóng
             </button>
           </div>
-          {dateError && <span className="w-full text-xs text-danger font-medium">{dateError}</span>}
+          {dateError && (
+            <span
+              id="audit-filter-date-error"
+              role="alert"
+              className="w-full text-xs text-danger font-medium"
+            >
+              {dateError}
+            </span>
+          )}
         </form>
       )}
 
       {/* 3. Sleek Active Badges & Counter Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-border/50">
+      <div className="sa-audit-summary flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-border/50">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] text-fg-muted">Đang lọc:</span>
 
           {/* Date Chip */}
           <span className="inline-flex items-center gap-1 rounded-md bg-subtle border border-border/60 px-2 py-0.5 text-[11px] text-fg-secondary font-medium">
             <span>
-              📅 {formatDateDisplay(draft.from)} – {formatDateDisplay(draft.to)}
+              {isTenant ? '📅 ' : null}
+              {formatDateDisplay(draft.from)} – {formatDateDisplay(draft.to)}
             </span>
           </span>
 
           {/* Category Chip */}
           {draft.category && (
             <span className="inline-flex items-center gap-1 rounded-md bg-primary-subtle border border-primary/20 px-2 py-0.5 text-[11px] text-primary font-medium">
-              <span>🏷️ {CATEGORY_LABELS[draft.category] ?? draft.category}</span>
+              <span>
+                {isTenant ? '🏷️ ' : null}
+                {CATEGORY_LABELS[draft.category] ?? draft.category}
+              </span>
               <button
                 type="button"
                 onClick={() => onApplyFilter({ ...draft, category: '' })}
                 className="hover:opacity-75 cursor-pointer ml-0.5"
+                aria-label="Bỏ lọc nhóm này"
                 title="Bỏ lọc nhóm này"
               >
                 <Icon name="close" className="h-2.5 w-2.5" />
@@ -332,6 +356,7 @@ export function AuditFilterBar({
                 type="button"
                 onClick={() => onApplyFilter({ ...draft, result: '' })}
                 className="hover:opacity-75 cursor-pointer ml-0.5"
+                aria-label="Bỏ lọc kết quả này"
                 title="Bỏ lọc kết quả này"
               >
                 <Icon name="close" className="h-2.5 w-2.5" />
@@ -342,7 +367,9 @@ export function AuditFilterBar({
           {/* Search Query Chip */}
           {searchQuery.trim() && (
             <span className="inline-flex items-center gap-1 rounded-md bg-subtle border border-border/60 px-2 py-0.5 text-[11px] text-fg-secondary font-medium">
-              <span>🔍 &ldquo;{searchQuery}&rdquo;</span>
+              <span>
+                {isTenant ? '🔍 ' : null}&ldquo;{searchQuery}&rdquo;
+              </span>
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
@@ -355,6 +382,11 @@ export function AuditFilterBar({
           )}
         </div>
 
+        {!isTenant && isLoading ? (
+          <span role="status" className="sa-audit-updating text-fg-secondary">
+            Đang cập nhật nhật ký…
+          </span>
+        ) : null}
         {/* Counter */}
         {totalCount !== undefined && (
           <div className="text-[11px] text-fg-muted ml-auto">

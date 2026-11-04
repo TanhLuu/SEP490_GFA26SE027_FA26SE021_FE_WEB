@@ -25,7 +25,7 @@ export function SuperAdminShell({ areaLabel, navigation, notice }: SuperAdminShe
   }, [pathname]);
 
   return (
-    <div className="sa-theme">
+    <div className="sa-theme" data-theme="light">
       <ApplicationShell
         areaLabel={areaLabel}
         tone="brand"
