@@ -1,4 +1,4 @@
-import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState, type FormEvent } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -8,6 +8,7 @@ import {
   CheckboxField,
   ConfirmDialog,
   FormDialog,
+  Icon,
   PageHeader,
   Panel,
   Pagination,
@@ -56,16 +57,9 @@ export function MeasurementUnitsPage() {
           <PageHeader
             title="Đơn vị tính"
             description="Danh mục dùng chung cho bài mua, bán: cái, lon, thùng, gói dịch vụ… Doanh nghiệp chọn từ danh mục này."
+            meta={<UnitHelpTooltip />}
             actions={<Button onClick={() => setEditing(null)}>Thêm đơn vị tính</Button>}
           />
-        </>
-      }
-      aside={
-        <>
-          <ManagementGuide title="Đơn vị dùng chung">
-            Dùng tên ngắn, dễ hiểu để doanh nghiệp chọn khi đăng bài mua bán. Ngừng sử dụng đơn vị
-            cũ thay vì xóa khi đã có bài đăng liên quan.
-          </ManagementGuide>
         </>
       }
       dialogs={
@@ -177,6 +171,30 @@ export function MeasurementUnitsPage() {
     </ManagementWorkspace>
   );
 }
+
+function UnitHelpTooltip() {
+  return (
+    <span className="unit-help-tooltip group relative inline-flex shrink-0">
+      <button
+        type="button"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        aria-label="Hướng dẫn về đơn vị tính"
+        aria-describedby="unit-help-tooltip-content"
+      >
+        <Icon name="help" className="h-5 w-5" />
+      </button>
+      <span
+        id="unit-help-tooltip-content"
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-border bg-surface p-4 text-left text-sm font-normal leading-relaxed text-fg-secondary opacity-0 shadow-overlay transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
+      >
+        Dùng tên ngắn, dễ hiểu để doanh nghiệp chọn khi đăng bài mua bán. Ngừng sử dụng đơn vị cũ
+        thay vì xóa khi đã có bài đăng liên quan.
+      </span>
+    </span>
+  );
+}
+
 function UnitEditor({
   unit,
   onClose,

@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { apiRequest } from '@/core/api';
@@ -109,16 +108,6 @@ export function FinanceInvoiceDetailPage() {
         <div className="sa-invoice-sections space-y-5">
           <Panel
             title="Tổng quan khoản thu"
-            actions={
-              <ReloadButton
-                variant="outline"
-                onClick={record.reload}
-                disabled={record.loading}
-                refreshing={record.loading}
-              >
-                Tải lại hồ sơ
-              </ReloadButton>
-            }
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>

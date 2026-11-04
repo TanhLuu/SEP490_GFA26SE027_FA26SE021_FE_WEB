@@ -45,18 +45,11 @@ export function RegistrationReviewActions({
   return (
     <div className="space-y-4">
       <p className="text-body text-fg-secondary">
-        {status === 'SUBMITTED'
-          ? 'Nhận hồ sơ để bắt đầu kiểm tra thông tin và giấy tờ.'
-          : status === 'UNDER_REVIEW'
-            ? 'Kiểm tra giấy tờ trước khi quyết định. Yêu cầu bổ sung cần ghi rõ thông tin hoặc giấy tờ phải chỉnh sửa.'
-            : 'Hồ sơ hiện không chờ quyết định xét duyệt.'}
+        {['SUBMITTED', 'UNDER_REVIEW'].includes(status)
+          ? 'Kiểm tra giấy tờ trước khi quyết định. Yêu cầu bổ sung cần ghi rõ thông tin hoặc giấy tờ phải chỉnh sửa.'
+          : 'Hồ sơ hiện không chờ quyết định xét duyệt.'}
       </p>
       <div className="flex flex-wrap gap-3">
-        {actions.includes('start-review') ? (
-          <Button disabled={!writable} loading={busy} onClick={() => void onAction('start-review')}>
-            Bắt đầu xét duyệt
-          </Button>
-        ) : null}
         {(['approve', 'request-more-info'] as const)
           .filter((action) => actions.includes(action))
           .map((action) => (

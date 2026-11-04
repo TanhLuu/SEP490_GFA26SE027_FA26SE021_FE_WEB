@@ -75,7 +75,7 @@ export function PackagesPanel() {
     <div className="flex flex-col gap-6">
       {/* TOOLBAR: SEARCH, FILTERS & ACTION */}
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-card md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-3">
+        <div className="flex flex-1 flex-col items-start gap-3">
           <div className="w-full md:max-w-xs">
             <TextField
               label="Tìm kiếm gói"
@@ -85,78 +85,80 @@ export function PackagesPanel() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-caption font-medium text-fg-secondary">Trạng thái:</span>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('all')}
-              className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                statusFilter === 'all'
-                  ? 'bg-primary text-white'
-                  : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-              }`}
-            >
-              Tất cả
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ACTIVE')}
-              className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                statusFilter === 'ACTIVE'
-                  ? 'bg-success text-white'
-                  : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-              }`}
-            >
-              Đang bán
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('INACTIVE')}
-              className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                statusFilter === 'INACTIVE'
-                  ? 'bg-fg-muted text-white'
-                  : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-              }`}
-            >
-              Ngừng bán
-            </button>
-          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-caption font-medium text-fg-secondary">Trạng thái:</span>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
+                  statusFilter === 'all'
+                    ? 'bg-primary text-white'
+                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
+                }`}
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('ACTIVE')}
+                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
+                  statusFilter === 'ACTIVE'
+                    ? 'bg-success text-white'
+                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
+                }`}
+              >
+                Đang bán
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('INACTIVE')}
+                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
+                  statusFilter === 'INACTIVE'
+                    ? 'bg-fg-muted text-white'
+                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
+                }`}
+              >
+                Ngừng bán
+              </button>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 border-l border-border pl-3">
-            <span className="text-caption font-medium text-fg-secondary">Chu kỳ:</span>
-            <button
-              type="button"
-              onClick={() => setCycleFilter('all')}
-              className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                cycleFilter === 'all'
-                  ? 'bg-primary text-white'
-                  : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-              }`}
-            >
-              Tất cả
-            </button>
-            <button
-              type="button"
-              onClick={() => setCycleFilter('YEARLY')}
-              className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                cycleFilter === 'YEARLY'
-                  ? 'bg-primary text-white'
-                  : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-              }`}
-            >
-              Năm
-            </button>
-            <button
-              type="button"
-              onClick={() => setCycleFilter('MONTHLY')}
-              className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                cycleFilter === 'MONTHLY'
-                  ? 'bg-primary text-white'
-                  : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-              }`}
-            >
-              Tháng
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5 border-l border-border pl-3">
+              <span className="text-caption font-medium text-fg-secondary">Chu kỳ:</span>
+              <button
+                type="button"
+                onClick={() => setCycleFilter('all')}
+                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
+                  cycleFilter === 'all'
+                    ? 'bg-primary text-white'
+                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
+                }`}
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                onClick={() => setCycleFilter('YEARLY')}
+                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
+                  cycleFilter === 'YEARLY'
+                    ? 'bg-primary text-white'
+                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
+                }`}
+              >
+                Năm
+              </button>
+              <button
+                type="button"
+                onClick={() => setCycleFilter('MONTHLY')}
+                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
+                  cycleFilter === 'MONTHLY'
+                    ? 'bg-primary text-white'
+                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
+                }`}
+              >
+                Tháng
+              </button>
+            </div>
           </div>
         </div>
 

@@ -118,7 +118,6 @@ export function AdminLegalPanel({
   const current = view.current;
   const status = current?.verification.status;
   const open = status ? isOpenLegal(status) : false;
-  const operating = view.tenantStatus === 'ACTIVE' || view.tenantStatus === 'SUSPENDED';
   const canSuspend =
     current?.verification.kind === 'REVERIFICATION' &&
     current.verification.severity === 'SUSPEND' &&
@@ -266,19 +265,6 @@ export function AdminLegalPanel({
           <p className="text-body text-fg-secondary">Hiệp hội chưa bắt đầu nộp hồ sơ pháp lý.</p>
         </Panel>
       )}
-      {operating && !open ? (
-        <div className="flex justify-end">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setInvalid('');
-              setReverifying(true);
-            }}
-          >
-            Yêu cầu xác minh lại
-          </Button>
-        </div>
-      ) : null}
       <Panel title="Giấy tờ hiệp hội đã nộp">
         <SubmittedDocumentsTable view={view} scope={{ kind: 'admin', tenantId }} />
       </Panel>

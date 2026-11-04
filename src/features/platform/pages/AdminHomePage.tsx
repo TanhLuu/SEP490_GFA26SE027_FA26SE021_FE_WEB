@@ -1,12 +1,8 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Icon, type IconName } from '@/shared/ui';
 import { platformPaths } from '../platformPaths';
 
 import { PendingApprovalsPanel } from '../components/PendingApprovalsPanel';
-import { SystemStatusPanel } from '../components/SystemStatusPanel';
-import { HEALTH_REFRESH_MS, loadHealth } from '../model/systemHealth';
 
 interface WorkspaceGroup {
   title: string;
@@ -116,33 +112,16 @@ const QUICK_ACCESS: Record<string, IconName> = {
 };
 
 export function AdminHomePage() {
-  // System status (formerly its own page) lives on the overview and refreshes every 15 s.
-  const health = useAsyncResource(loadHealth);
-  const reloadHealth = health.reload;
-  useEffect(() => {
-    const timer = window.setInterval(reloadHealth, HEALTH_REFRESH_MS);
-    return () => window.clearInterval(timer);
-  }, [reloadHealth]);
-
   return (
     <div className="sa-dashboard pb-6">
       <header className="sa-dashboard-header">
         <div>
           <h1 className="text-h1 font-semibold tracking-tight text-fg">Tổng quan nền tảng</h1>
           <p className="sa-dashboard-description">
-            Tình trạng hệ thống, việc cần xử lý và truy cập nhanh chức năng.
+            Việc cần xử lý và truy cập nhanh các chức năng quản trị nền tảng.
           </p>
         </div>
       </header>
-
-      <section id="system-status" aria-label="Tình trạng hệ thống">
-        <SystemStatusPanel
-          data={health.data}
-          error={health.error}
-          loading={health.status === 'loading'}
-          onReload={reloadHealth}
-        />
-      </section>
 
       <PendingApprovalsPanel />
 

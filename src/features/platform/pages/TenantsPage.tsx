@@ -75,7 +75,6 @@ export function TenantsPage() {
           <PageHeader
             title="Quản lý Hiệp hội"
             description="Theo dõi trạng thái hoạt động, kỳ đăng ký và mở chi tiết để quản lý từng hiệp hội."
-            breadcrumbs={[{ label: 'Hiệp hội' }]}
             actions={
               <Button
                 className="sa-create-tenant-trigger"
@@ -143,17 +142,11 @@ export function TenantsPage() {
         <div className="flex flex-col gap-4 border-b border-border p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-title font-semibold text-fg">Danh sách hiệp hội</h2>
-            <span className="text-caption text-fg-muted">
-              Chọn tên hiệp hội để xem thông tin chi tiết
-            </span>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="w-full sm:max-w-md">
-              <label
-                htmlFor="sa-tenant-search"
-                className="mb-1.5 block text-caption font-medium text-fg-secondary"
-              >
-                Tìm trong trang hiện tại
+              <label htmlFor="sa-tenant-search" className="sr-only">
+                Tìm hiệp hội
               </label>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-fg-muted">
@@ -170,7 +163,7 @@ export function TenantsPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full justify-end sm:ml-auto sm:w-auto">
               <div className="w-full sm:w-56">
                 <label
                   htmlFor="sa-tenant-status"
@@ -195,19 +188,6 @@ export function TenantsPage() {
                   ))}
                 </select>
               </div>
-
-              {(status || search) && (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setStatus('');
-                    setSearch('');
-                    setPage(1);
-                  }}
-                >
-                  Xóa lọc
-                </Button>
-              )}
             </div>
           </div>
         </div>

@@ -362,26 +362,12 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
           ) : null}
           {policy.error ? (
             <Alert tone="warning">
-              Chưa tải được thông báo của trợ lý.{' '}
-              <Button variant="outline" onClick={policy.reload}>
-                Tải lại
-              </Button>
+              Chưa tải được thông báo của trợ lý.
             </Alert>
           ) : null}
           {accessMessage ? (
             <Alert tone="warning">
               {accessMessage}
-              {current.membershipStatus === 'ACTIVE' && !benefits.loading ? (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setRestriction('');
-                    benefits.reload();
-                  }}
-                >
-                  Kiểm tra lại quyền AI
-                </Button>
-              ) : null}
             </Alert>
           ) : null}
           {benefit?.limit !== null && benefit?.remaining !== null && benefit ? (

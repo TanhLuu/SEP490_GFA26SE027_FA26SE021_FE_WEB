@@ -549,7 +549,7 @@ export function RegistrationDetailPage({
                     }
                   />
                 ) : null}
-                <div className="space-y-3">
+                <div className="mt-4 space-y-3">
                   {evidence.data?.map((document) => (
                     <div
                       key={text(document, 'documentId')}
@@ -596,17 +596,6 @@ export function RegistrationDetailPage({
                       {reason}
                     </Alert>
                   ) : null}
-                  <Button
-                    variant="outline"
-                    disabled={resource.loading || resource.busy}
-                    onClick={() => {
-                      resource.reload();
-                      history.reload();
-                      evidence.reload();
-                    }}
-                  >
-                    Cập nhật trạng thái
-                  </Button>
                 </div>
               </RecordPanel>
               <RecordPanel title="Xét duyệt hồ sơ">

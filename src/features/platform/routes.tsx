@@ -14,10 +14,6 @@ import { TenantsPage } from './pages/TenantsPage';
 /** Children of the `/admin` area (SUPER_ADMIN); the app router supplies guard and layout. */
 export const platformAdminRoutes: RouteObject[] = [
   {
-    path: 'system-health',
-    element: <Navigate to="/admin" replace />,
-  },
-  {
     path: 'finance/transactions',
     element: <Navigate to="/admin/finance/invoices" replace />,
   },

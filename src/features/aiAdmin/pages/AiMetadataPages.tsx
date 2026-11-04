@@ -3,7 +3,6 @@ import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useEffect, useState } from 'react';
 
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ConnectionCheck } from '../components/ConnectionCheck';
 import { UsagePolicyPanel } from '../components/UsagePolicyPanel';
 import { AiStatisticsContent } from '../components/AiStatisticsContent';
 import {
@@ -16,6 +15,7 @@ import {
   FormDialog,
   DetailList,
   Icon,
+  buttonClassName,
 } from '@/shared/ui';
 import { DataForm, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
@@ -303,10 +303,7 @@ export function AiProviderWorkspace({
           }
           actions={
             isDetail ? (
-              <Link
-                to="/admin/ai/providers"
-                className="text-body font-medium text-primary hover:underline"
-              >
+              <Link to="/admin/ai/providers" className={buttonClassName('outline')}>
                 Quay lại danh sách nhà cung cấp
               </Link>
             ) : activeTab === 'providers' ? (
@@ -467,14 +464,13 @@ export function AiProviderWorkspace({
                           </Link>
                           <div className="text-caption text-fg-muted">{provider.code}</div>
                         </td>
-                        <td className="p-4 break-all">{provider.baseUrl}</td>
+                        <td className="whitespace-nowrap p-4">{provider.baseUrl}</td>
                         <td className="p-4">{provider.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
                         <td className="p-4">
                           {models.filter((model) => model.providerId === provider.id).length}
                         </td>
                         <td className="p-4">
-                          <div className="flex flex-wrap gap-2">
-                            <ConnectionCheck kind="providers" code={provider.code} />
+                          <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
                             <Button
                               variant="outline"
                               disabled={!resource.writable}
@@ -513,8 +509,7 @@ export function AiProviderWorkspace({
             <Panel
               title="Thông tin nhà cung cấp"
               actions={
-                <div className="flex flex-wrap gap-2">
-                  <ConnectionCheck kind="providers" code={selected.code} />
+                <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
                   <Button
                     variant="outline"
                     disabled={!resource.writable}
@@ -596,7 +591,7 @@ export function AiProviderWorkspace({
                               {model.code} · {model.providerModelName}
                             </div>
                           </td>
-                          <td className="p-4">{model.modelKind}</td>
+                          <td className="whitespace-nowrap p-4">{model.modelKind}</td>
                           <td className="p-4 text-caption">
                             {model.modelKind === 'EMBEDDING' ? (
                               <div>Không áp dụng</div>
@@ -619,12 +614,7 @@ export function AiProviderWorkspace({
                           </td>
                           <td className="p-4">{model.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
                           <td className="p-4">
-                            <div className="flex flex-wrap gap-2">
-                              <ConnectionCheck
-                                kind="models"
-                                code={model.code}
-                                providerCode={selected.code}
-                              />
+                            <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
                               <Button
                                 variant="outline"
                                 disabled={!resource.writable}

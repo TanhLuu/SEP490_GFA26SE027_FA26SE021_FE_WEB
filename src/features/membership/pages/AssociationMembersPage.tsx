@@ -20,7 +20,6 @@ import { PageControls } from '@/shared/ui/RecordView';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { associationPath } from '../model/membershipContracts';
 import { InvitationsPanel } from './InvitationsPage';
-import { RecordPreviewLayout } from '@/shared/ui/RecordPreview';
 import { MemberRecordPreview } from '../components/MemberRecordPreview';
 
 type Tab = 'members' | 'applications' | 'invitations';
@@ -83,7 +82,7 @@ const failure = (error: AppError | undefined) =>
 
 /**
  * `/association/memberships`: one place for the membership lifecycle of the association: invitations, join
- * applications awaiting review and members. Each stage keeps its own table; selected records open beside their list; full management links remain available.
+ * applications awaiting review and members. Each stage keeps its own table; selected member records open in a modal; full management links remain available.
  */
 export function AssociationMembersPage() {
   const { accessContext } = useAuth();
@@ -98,6 +97,11 @@ export function AssociationMembersPage() {
     page: 1,
     pageSize: 1,
   });
+  const cancelledMembers = useResource<Page<unknown>>(base && `${base}/memberships`, {
+    status: 'CANCELLED',
+    page: 1,
+    pageSize: 1,
+  });
   const waiting = useResource<Page<unknown>>(base && `${base}/membership-applications`, {
     status: 'SUBMITTED',
     page: 1,
@@ -109,7 +113,10 @@ export function AssociationMembersPage() {
     pageSize: 1,
   });
   const counts: Record<Tab, number | undefined> = {
-    members: members.data?.total,
+    members:
+      members.data?.total !== undefined && cancelledMembers.data?.total !== undefined
+        ? Math.max(0, members.data.total - cancelledMembers.data.total)
+        : undefined,
     applications: waiting.data?.total,
     invitations: open.data?.total,
   };
@@ -246,19 +253,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
     },
   ];
   return (
-    <RecordPreviewLayout
-      preview={
-        selected ? (
-          <MemberRecordPreview
-            key={`${tenantId}:${selected}`}
-            tenantId={tenantId}
-            id={selected}
-            kind="member"
-            onClose={() => setSelected(null)}
-          />
-        ) : null
-      }
-    >
+    <>
       <div className="flex flex-col gap-4">
         {failure(list.error)}
         <FilterChips
@@ -300,7 +295,16 @@ function MembersTab({ tenantId }: { tenantId: string }) {
           />
         ) : null}
       </div>
-    </RecordPreviewLayout>
+      {selected ? (
+        <MemberRecordPreview
+          key={`${tenantId}:${selected}`}
+          tenantId={tenantId}
+          id={selected}
+          kind="member"
+          onClose={() => setSelected(null)}
+        />
+      ) : null}
+    </>
   );
 }
 

@@ -24,7 +24,6 @@ export function AdminAuditPage() {
           <PageHeader
             title="Nhật ký hoạt động"
             description="Theo dõi người thực hiện, thời điểm và kết quả hoạt động."
-            breadcrumbs={[{ label: 'Nhật ký hoạt động' }]}
           />
         </>
       }

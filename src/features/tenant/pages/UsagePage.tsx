@@ -1,5 +1,5 @@
 import { useTenantPermission } from '../model/useTenantPermission';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { useAuth } from '@/core/auth';
 import { membershipQuotaApi } from '@/features/membership/api/quotaApi';
 import { eventApi } from '@/features/event/api/eventApi';
@@ -10,7 +10,7 @@ import {
   type TenantUsage,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, Button, DataTable, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
+import { Alert, DataTable, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 
@@ -135,7 +135,6 @@ function CurrentEventUsage({ tenantId }: { tenantId: string }) {
 
 /** `/association/usage`: effective quotas and the usage snapshots recorded by the platform. */
 export function UsagePage({ embedded = false }: { embedded?: boolean } = {}) {
-  const [revision, setRevision] = useState(0);
   const canReadQuotas = useTenantPermission('TENANT_QUOTA_READ');
   const canReadUsage = useTenantPermission('TENANT_USAGE_READ');
   const { accessContext } = useAuth();
@@ -152,12 +151,7 @@ export function UsagePage({ embedded = false }: { embedded?: boolean } = {}) {
         Theo dõi hạn mức của gói đang có hiệu lực. Số liệu đã ghi nhận có kèm thời điểm cập nhật để
         bạn đối chiếu.
       </Alert>
-      <div className="flex justify-end">
-        <Button variant="outline" onClick={() => setRevision((value) => value + 1)}>
-          Tải lại hạn mức
-        </Button>
-      </div>
-      <WithTenant key={revision}>
+      <WithTenant>
         {(tenantId) => (
           <>
             {admin ? (

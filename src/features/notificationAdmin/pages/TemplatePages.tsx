@@ -1,8 +1,4 @@
-import {
-  ManagementWorkspace,
-  ManagementGuide,
-  ManagementSection,
-} from '@/shared/ui/ManagementWorkspace';
+import { ManagementWorkspace, ManagementSection } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { apiRequest } from '@/core/api';
@@ -41,20 +37,13 @@ export function TemplateListPage() {
           <PageHeader
             title="Mẫu email thông báo"
             description="Chọn mẫu để xem nội dung và quản lý phiên bản gửi email."
+            meta={<TemplateHelpTooltip />}
           />
         </>
       }
       feedback={
         <>
           <ResourceStatus {...resource} errorMessage={notificationError} />
-        </>
-      }
-      aside={
-        <>
-          <ManagementGuide title="Quản lý nội dung gửi">
-            Mở một mẫu để xem các phiên bản, nội dung và biến thay thế được hỗ trợ. Phiên bản đang
-            hoạt động được dùng khi gửi email.
-          </ManagementGuide>
         </>
       }
     >
@@ -115,6 +104,29 @@ export function TemplateListPage() {
         </ul>
       </section>
     </ManagementWorkspace>
+  );
+}
+
+function TemplateHelpTooltip() {
+  return (
+    <span className="group relative inline-flex shrink-0">
+      <button
+        type="button"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        aria-label="Hướng dẫn quản lý mẫu email"
+        aria-describedby="template-help-tooltip"
+      >
+        <Icon name="help" className="h-5 w-5" />
+      </button>
+      <span
+        id="template-help-tooltip"
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border border-border bg-surface p-4 text-left text-sm font-normal leading-relaxed text-fg-secondary opacity-0 shadow-overlay transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
+      >
+        Mở một mẫu để xem các phiên bản, nội dung và biến thay thế được hỗ trợ. Phiên bản đang hoạt
+        động được dùng khi gửi email.
+      </span>
+    </span>
   );
 }
 

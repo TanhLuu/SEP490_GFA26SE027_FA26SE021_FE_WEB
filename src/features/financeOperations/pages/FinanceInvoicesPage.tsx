@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
@@ -291,7 +290,17 @@ function InvoiceList() {
                     className={inputClass}
                     aria-label="Trạng thái"
                     value={draft.status}
-                    onChange={(e) => change('status', e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      change('status', value);
+                      setSearch((current) => {
+                        const next = new URLSearchParams(current);
+                        if (value) next.set('status', value);
+                        else next.delete('status');
+                        next.delete('page');
+                        return next;
+                      });
+                    }}
                   >
                     <option value="">Tất cả trạng thái</option>
                     {invoiceStatusOptions.map((s) => (
@@ -302,11 +311,23 @@ function InvoiceList() {
                   </select>
                 </label>
                 <div className="sa-invoice-search-actions">
-                  <Button type="submit">
-                    <Icon name="search" className="h-4 w-4" />
-                    Tìm kiếm
-                  </Button>
-                  <Button variant="outline" type="button" onClick={() => setSearch({})}>
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => {
+                      setDraft({
+                        tenantId: '',
+                        sourceType: '',
+                        status: '',
+                        search: '',
+                        fromDate: '',
+                        toDate: '',
+                        dateField: 'CREATED',
+                      });
+                      setError('');
+                      setSearch({});
+                    }}
+                  >
                     Xóa bộ lọc
                   </Button>
                 </div>
@@ -397,16 +418,6 @@ function InvoiceList() {
           ) : (
             <Panel
               title="Hóa đơn và tình trạng thanh toán"
-              actions={
-                <ReloadButton
-                  variant="outline"
-                  onClick={data.reload}
-                  disabled={data.loading}
-                  refreshing={data.loading}
-                >
-                  Tải lại
-                </ReloadButton>
-              }
             >
               {data.data.items.length ? (
                 <DataTable

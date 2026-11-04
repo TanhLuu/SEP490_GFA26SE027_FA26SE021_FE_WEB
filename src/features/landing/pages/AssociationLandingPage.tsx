@@ -196,6 +196,15 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
               <h1 className="portal-association-name mt-5 font-serif text-[2.25rem] font-medium leading-[1.12] sm:text-[3.25rem] lg:text-[3.75rem]">
                 {name}
               </h1>
+              <div id="about" className="mt-5 max-w-3xl">
+                {site.description ? (
+                  <p className="whitespace-pre-line text-body-lg leading-8 text-white/80">
+                    {site.description}
+                  </p>
+                ) : (
+                  <p className="text-white/80">Hiệp hội chưa cập nhật phần giới thiệu.</p>
+                )}
+              </div>
               <div className="mt-4">
                 <LegalVerifiedBadge tenantId={site.tenantId} />
               </div>
@@ -204,23 +213,6 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
                   {landing.tagline}
                 </p>
               ) : null}
-              <div className="mt-9 flex flex-wrap gap-3">
-                <a
-                  href={homeHref}
-                  className="inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 text-body-lg font-semibold text-primary shadow-sm transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                >
-                  Về trang chính BizConnect
-                  <Icon name="arrowRight" className="h-4 w-4" />
-                </a>
-                {landing?.showPackages ? (
-                  <a
-                    href="#packages"
-                    className="portal-secondary-action inline-flex min-h-12 items-center rounded-xl border px-5 py-3 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                  >
-                    Xem gói hội viên
-                  </a>
-                ) : null}
-              </div>
             </div>
             {memberCount ? (
               <aside
@@ -233,18 +225,6 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
             ) : null}
           </div>
         </section>
-
-        <Section id="about" kicker="Về hiệp hội" title="Giới thiệu">
-          <div className="max-w-3xl">
-            {site.description ? (
-              <p className="whitespace-pre-line text-body-lg leading-8 text-fg-secondary">
-                {site.description}
-              </p>
-            ) : (
-              <p className="text-fg-secondary">Hiệp hội chưa cập nhật phần giới thiệu.</p>
-            )}
-          </div>
-        </Section>
 
         {landing?.showPackages ? (
           <Section

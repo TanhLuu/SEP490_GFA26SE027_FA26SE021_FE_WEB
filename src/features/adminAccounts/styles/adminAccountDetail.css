@@ -17,6 +17,16 @@
   overflow-wrap: anywhere;
 }
 
+.sa-theme .sa-account-list .page-header-description {
+  max-width: none;
+}
+
+@media (min-width: 64rem) {
+  .sa-theme .sa-account-list .page-header-description {
+    white-space: nowrap;
+  }
+}
+
 .sa-theme .sa-account-detail .sa-account-summary > div,
 .sa-theme .sa-account-detail dl > div {
   min-width: 0;

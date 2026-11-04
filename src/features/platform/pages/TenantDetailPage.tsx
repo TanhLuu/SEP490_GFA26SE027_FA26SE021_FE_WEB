@@ -31,6 +31,7 @@ import { TenantChangeRequestsTab } from '../components/TenantChangeReview';
 import { tenantChangeApi } from '../model/tenantChangeRequests';
 import { TenantSitePanel } from '../components/TenantSitePanel';
 import { TenantStoragePanel } from '../components/TenantStoragePanel';
+import { TenantFeatureSettingsPanel } from '../components/TenantFeatureSettingsPanel';
 import type { BillingInvoice } from '../model/billingContracts';
 import { invoiceStatus } from '../model/billingLabels';
 import type { Subscription, TenantStatus } from '../model/contracts';
@@ -245,8 +246,18 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
                 cell: (row) => (
                   <div className="space-y-2">
                     <StatusBadge {...invoiceStatus(row.status)} />
-                    <Button variant="ghost" onClick={() => setSelectedInvoice(row.invoiceId)}>
-                      Xem các lần thanh toán
+                    <Button
+                      variant="ghost"
+                      aria-expanded={selectedInvoice === row.invoiceId}
+                      onClick={() =>
+                        setSelectedInvoice((current) =>
+                          current === row.invoiceId ? null : row.invoiceId,
+                        )
+                      }
+                    >
+                      {selectedInvoice === row.invoiceId
+                        ? 'Ẩn các lần thanh toán'
+                        : 'Xem các lần thanh toán'}
                     </Button>
                   </div>
                 ),
@@ -254,11 +265,13 @@ function PlatformInvoicesPanel({ tenantId }: { tenantId: string }) {
             ]}
           />
           {selectedInvoice ? (
-            <InvoicePaymentAttempts
-              key={selectedInvoice}
-              invoiceId={selectedInvoice}
-              scopeType="PLATFORM"
-            />
+            <div className="mt-6">
+              <InvoicePaymentAttempts
+                key={selectedInvoice}
+                invoiceId={selectedInvoice}
+                scopeType="PLATFORM"
+              />
+            </div>
           ) : null}
         </>
       )}
@@ -283,10 +296,13 @@ export function TenantDetailPage() {
   const [pending, setPending] = useState<LifecycleAction | 'provision' | null>(null);
   const [supportQuery] = useSearchParams();
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'billing' | 'legal' | 'changes' | 'history'
+    'overview' | 'billing' | 'features' | 'legal' | 'changes' | 'history'
   >(() => {
     const requested = supportQuery.get('tab');
-    return requested === 'billing' || requested === 'changes' || requested === 'legal'
+    return requested === 'billing' ||
+      requested === 'changes' ||
+      requested === 'legal' ||
+      requested === 'features'
       ? requested
       : 'overview';
   });
@@ -402,10 +418,6 @@ export function TenantDetailPage() {
               data.profile?.displayName ??
               'Chi tiết thông tin, trang cổng hiệp hội và kỳ đăng ký gói.'
             }
-            breadcrumbs={[
-              { label: 'Hiệp hội', to: platformPaths.tenants },
-              { label: data.legalName },
-            ]}
             actions={
               <div className="sa-tenant-actions flex flex-wrap items-center gap-2">
                 {data.status === 'ACTIVE' || data.status === 'SUSPENDED' ? (
@@ -413,7 +425,7 @@ export function TenantDetailPage() {
                     title={
                       data.status === 'ACTIVE' ? 'Tạm đình chỉ hiệp hội' : 'Khôi phục hoạt động'
                     }
-                    variant={data.status === 'ACTIVE' ? 'danger' : 'primary'}
+                    variant={data.status === 'ACTIVE' ? 'warning' : 'primary'}
                     reason
                     disabled={action.pending}
                     busy={action.pending}
@@ -452,7 +464,13 @@ export function TenantDetailPage() {
                 {actions.map((item) => (
                   <Button
                     key={item}
-                    variant={LIFECYCLE[item].danger ? 'danger' : 'primary'}
+                    variant={
+                      item === 'start-closing'
+                        ? 'danger'
+                        : item === 'reactivate'
+                          ? 'primary'
+                          : 'warning'
+                    }
                     onClick={() => open(item)}
                   >
                     {LIFECYCLE[item].label}
@@ -568,6 +586,18 @@ export function TenantDetailPage() {
             >
               <Icon name="payments" className="h-4 w-4" />
               <span>Gói dịch vụ & Hóa đơn</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="sa-tenant-features-tab"
+              aria-controls="sa-tenant-tab-panel"
+              tabIndex={activeTab === 'features' ? 0 : -1}
+              aria-selected={activeTab === 'features'}
+              onClick={() => setActiveTab('features')}
+              className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold ${activeTab === 'features' ? 'border-primary text-primary' : 'border-transparent text-fg-muted hover:text-fg'}`}
+            >
+              Quyền tính năng
             </button>
             <button
               type="button"
@@ -702,6 +732,10 @@ export function TenantDetailPage() {
             <SubscriptionsPanel tenantId={tenantId} />
             <PlatformInvoicesPanel tenantId={tenantId} />
           </div>
+        )}
+
+        {activeTab === 'features' && (
+          <TenantFeatureSettingsPanel key={tenantId} tenantId={tenantId} manage />
         )}
 
         {activeTab === 'legal' && <AdminLegalPanel tenantId={tenantId} onChanged={tenant.reload} />}

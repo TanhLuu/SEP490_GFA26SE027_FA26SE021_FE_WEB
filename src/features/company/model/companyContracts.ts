@@ -17,7 +17,7 @@ export const registrationFields: Field[] = [
 export function registrationActions(status: string, admin: boolean): string[] {
   return admin
     ? status === 'SUBMITTED'
-      ? ['start-review']
+      ? ['approve']
       : status === 'UNDER_REVIEW'
         ? ['request-more-info', 'approve']
         : []

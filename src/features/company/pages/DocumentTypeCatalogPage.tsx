@@ -1,4 +1,4 @@
-import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState, type FormEvent } from 'react';
 import { normalizeError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
@@ -7,6 +7,7 @@ import {
   CheckboxField,
   Button,
   ConfirmDialog,
+  Icon,
   PageHeader,
   Panel,
   SelectField,
@@ -51,6 +52,7 @@ export function DocumentTypeCatalogPage() {
           <PageHeader
             title="Loại giấy tờ"
             description="Một danh mục dùng chung. Với từng loại, chọn hiện cho doanh nghiệp (hồ sơ đăng ký, xác minh) và/hoặc hiệp hội (hồ sơ pháp lý, yêu cầu thay đổi hồ sơ)."
+            meta={<HelpTooltip />}
             actions={
               <Button
                 disabled={!resource.writable}
@@ -111,15 +113,6 @@ export function DocumentTypeCatalogPage() {
               />
             </div>
           </Panel>
-        </>
-      }
-      aside={
-        <>
-          <ManagementGuide title="Quy định giấy tờ">
-            Chọn loại giấy tờ hiện cho doanh nghiệp, hiệp hội hoặc cả hai, và bắt buộc với bên nào.
-            Hiệp hội phải được duyệt hồ sơ pháp lý trước khi chọn gói. Giấy tờ đã nộp vẫn giữ trong
-            các hồ sơ cũ khi danh mục thay đổi.
-          </ManagementGuide>
         </>
       }
       dialogs={
@@ -270,6 +263,30 @@ export function DocumentTypeCatalogPage() {
     </ManagementWorkspace>
   );
 }
+function HelpTooltip() {
+  return (
+    <span className="group relative inline-flex shrink-0">
+      <button
+        type="button"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        aria-label="Hướng dẫn về loại giấy tờ"
+        aria-describedby="document-type-help"
+      >
+        <Icon name="help" className="h-5 w-5" />
+      </button>
+      <span
+        id="document-type-help"
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border border-border bg-surface p-4 text-left text-sm font-normal leading-relaxed text-fg-secondary opacity-0 shadow-overlay transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
+      >
+        Chọn loại giấy tờ hiện cho doanh nghiệp, hiệp hội hoặc cả hai, và bắt buộc với bên nào. Hiệp
+        hội phải được duyệt hồ sơ pháp lý trước khi chọn gói. Giấy tờ đã nộp vẫn giữ trong các hồ sơ
+        cũ khi danh mục thay đổi.
+      </span>
+    </span>
+  );
+}
+
 function EditForm({
   item,
   busy,

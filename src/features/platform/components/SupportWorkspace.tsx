@@ -213,7 +213,6 @@ export function SupportRequestDetail({
             recipientName: value.recipientName ?? previous?.recipientName,
           }))
         }
-        onRefresh={request.reload}
       />
     </>
   );

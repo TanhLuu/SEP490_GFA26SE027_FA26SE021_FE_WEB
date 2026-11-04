@@ -157,19 +157,17 @@ export function SupportQueuePage() {
                   <option value="AA_TO_SA">Hiệp hội → BizConnect</option>
                   <option value="BUSINESS_TO_SA">Doanh nghiệp → BizConnect</option>
                 </select>
-                {(search || statusFilter || channelFilter) && (
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setSearch('');
-                      setStatusFilter('');
-                      setChannelFilter('');
-                      setPage(1);
-                    }}
-                  >
-                    Đặt lại
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setSearch('');
+                    setStatusFilter('');
+                    setChannelFilter('');
+                    setPage(1);
+                  }}
+                >
+                  Xóa bộ lọc
+                </Button>
               </div>
             </div>
           </div>
@@ -366,7 +364,6 @@ export function SupportDetailPage() {
           key={id}
           data={data}
           onChange={(value) => request.setData(() => value)}
-          onRefresh={request.reload}
         />
       </div>
     </ManagementWorkspace>

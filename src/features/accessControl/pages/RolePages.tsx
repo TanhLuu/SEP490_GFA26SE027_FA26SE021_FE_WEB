@@ -1,4 +1,4 @@
-import { ManagementWorkspace, ManagementGuide } from '@/shared/ui/ManagementWorkspace';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { EntityName } from '@/features/directory/components/DisplayNames';
 import { useAuth } from '@/core/auth';
 import { useScopedAuthority } from '@/features/accessControl/hooks/useScopedAuthority';
@@ -90,20 +90,13 @@ export function RoleListPage({ embedded = false }: { embedded?: boolean } = {}) 
         <>
           <PageHeader
             title={area?.actor === 'SUPER_ADMIN' ? 'Vai trò hệ thống' : 'Vai trò nhân sự'}
+            meta={<RoleHelpTooltip system={area?.actor === 'SUPER_ADMIN'} />}
             description={
               area?.actor === 'SUPER_ADMIN'
                 ? 'Danh mục các vai trò cốt lõi toàn nền tảng do BizConnect quản lý, áp dụng cho phân quyền truy cập và chức năng quản trị.'
                 : 'Mỗi vai trò là một nhóm quyền hạn nhất định. Bạn có thể định nghĩa và gán vai trò tương ứng khi phân công nhân sự hiệp hội.'
             }
           />
-        </>
-      }
-      aside={
-        <>
-          <ManagementGuide title="Phạm vi vai trò">
-            Các vai trò hệ thống được cấu hình sẵn. Mở từng vai trò để đối chiếu danh sách quyền và
-            phạm vi được phép sử dụng.
-          </ManagementGuide>
         </>
       }
     >
@@ -113,6 +106,30 @@ export function RoleListPage({ embedded = false }: { embedded?: boolean } = {}) 
         <Alert>Chưa xác nhận quyền quản trị vai trò.</Alert>
       )}
     </ManagementWorkspace>
+  );
+}
+
+function RoleHelpTooltip({ system }: { system: boolean }) {
+  return (
+    <span className="group relative inline-flex shrink-0">
+      <button
+        type="button"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        aria-label="Hướng dẫn về vai trò"
+        aria-describedby="role-help-tooltip"
+      >
+        <Icon name="help" className="h-5 w-5" />
+      </button>
+      <span
+        id="role-help-tooltip"
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-border bg-surface p-4 text-left text-sm font-normal leading-relaxed text-fg-secondary opacity-0 shadow-overlay transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
+      >
+        {system
+          ? 'Các vai trò hệ thống được cấu hình sẵn. Mở từng vai trò để đối chiếu danh sách quyền và phạm vi được phép sử dụng.'
+          : 'Mở từng vai trò để đối chiếu danh sách quyền và phạm vi được phép sử dụng. Bạn có thể tạo vai trò nhân sự theo quyền quản trị được cấp.'}
+      </span>
+    </span>
   );
 }
 
@@ -319,35 +336,18 @@ function RoleDetail({
       className="sa-role-detail-heading"
       category="Chi tiết vai trò"
       icon="shield"
-      back={
-        <>
-          <div className="flex items-center gap-2 text-sm text-fg-muted">
-            <Link
-              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-              to={`${area.base}/roles`}
-            >
-              <Icon name="arrowLeft" className="h-4 w-4" />
-              <span>Danh sách vai trò</span>
-            </Link>
-            <span>/</span>
-            <span className="text-fg font-medium truncate max-w-md">
-              {r?.name ?? 'Chi tiết vai trò'}
-            </span>
-          </div>
-        </>
-      }
       header={
         <>
           <PageHeader
             title={r?.name ?? 'Chi tiết vai trò'}
-            description={
-              r
-                ? r.roleType === 'SYSTEM'
-                  ? 'Vai trò cấp hệ thống được cấu hình sẵn.'
-                  : 'Vai trò tùy chỉnh của hiệp hội.'
-                : 'Đang tải thông tin...'
+            meta={
+              r ? (
+                <div className="flex items-center gap-2">
+                  {roleStatus(r.status)}
+                  <RoleDetailHelpTooltip />
+                </div>
+              ) : undefined
             }
-            meta={r ? roleStatus(r.status) : undefined}
           />
         </>
       }
@@ -361,14 +361,6 @@ function RoleDetail({
           {candidate && !belongsToArea ? (
             <Alert tone="danger">Vai trò không thuộc khu vực quản trị hiện tại.</Alert>
           ) : null}
-        </>
-      }
-      aside={
-        <>
-          <ManagementGuide title="Đối chiếu quyền">
-            Kiểm tra mô tả và danh sách quyền để hiểu phạm vi sử dụng của vai trò. Vai trò hệ thống
-            được quản lý sẵn.
-          </ManagementGuide>
         </>
       }
     >
@@ -403,6 +395,29 @@ function RoleDetail({
     </ManagementWorkspace>
   );
 }
+function RoleDetailHelpTooltip() {
+  return (
+    <span className="group relative inline-flex shrink-0">
+      <button
+        type="button"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        aria-label="Hướng dẫn xem chi tiết vai trò"
+        aria-describedby="role-detail-help-tooltip"
+      >
+        <Icon name="help" className="h-5 w-5" />
+      </button>
+      <span
+        id="role-detail-help-tooltip"
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-border bg-surface p-4 text-left text-sm font-normal leading-relaxed text-fg-secondary opacity-0 shadow-overlay transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
+      >
+        Kiểm tra mô tả và danh sách quyền để hiểu phạm vi sử dụng của vai trò. Vai trò hệ thống được
+        quản lý sẵn.
+      </span>
+    </span>
+  );
+}
+
 function RoleEditor({
   role: r,
   actor,

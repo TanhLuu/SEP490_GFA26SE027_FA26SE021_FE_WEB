@@ -149,18 +149,16 @@ export function IndustryCatalogPage() {
                   <option value="INACTIVE">Ngừng sử dụng</option>
                 </select>
 
-                {(search || status) && (
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setSearch('');
-                      setStatus('');
-                      setPage(1);
-                    }}
-                  >
-                    Đặt lại
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setSearch('');
+                    setStatus('');
+                    setPage(1);
+                  }}
+                >
+                  Xóa bộ lọc
+                </Button>
               </div>
             </div>
           </div>
@@ -282,6 +280,7 @@ export function IndustryCatalogPage() {
                           </Button>
                           <ConfirmAction
                             title={`Xóa ngành ${iName}`}
+                            buttonLabel="Xóa"
                             disabled={!resource.writable}
                             onConfirm={() =>
                               void write(`${base}/${item.industryId}`, undefined, 'DELETE')

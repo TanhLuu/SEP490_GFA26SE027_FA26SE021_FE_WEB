@@ -1,4 +1,3 @@
-import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory/components/DisplayNames';
@@ -92,16 +91,6 @@ export function AssociationInvoicesPage() {
               { label: 'Khoản thu hiệp hội', to: backTo },
               { label: 'Hóa đơn đã thanh toán' },
             ]}
-            actions={
-              <ReloadButton
-                variant="outline"
-                disabled={invoices.loading}
-                onClick={invoices.reload}
-                refreshing={invoices.loading}
-              >
-                Tải lại hóa đơn
-              </ReloadButton>
-            }
           />
         </>
       }
