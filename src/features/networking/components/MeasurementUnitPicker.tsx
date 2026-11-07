@@ -59,6 +59,8 @@ function UnitChoices({ id, excludeId, onChange, onClose }: Props & { onClose: ()
   );
   const units = useMemo(() => rankUnits(catalog, search), [catalog, search]);
   const recent = useMemo(() => {
+    // Shortcuts only help when the list is longer than one screen of choices.
+    if (catalog.length <= 8) return [];
     const byId = new Map(catalog.map((unit) => [unit.measurementUnitId, unit]));
     return recentUnitIds().flatMap((unitId) => byId.get(unitId) ?? []);
   }, [catalog]);
