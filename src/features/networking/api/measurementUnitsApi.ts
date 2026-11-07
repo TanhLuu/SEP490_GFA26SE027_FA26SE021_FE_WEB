@@ -14,7 +14,13 @@ export const measurementUnitsApi = {
     }),
   save: (
     id: string | undefined,
-    input: { name: string; isActive: boolean; expectedVersion?: number },
+    input: {
+      name: string;
+      isActive: boolean;
+      expectedVersion?: number;
+      baseUnitId?: string | null;
+      factorToBase?: number | null;
+    },
     signal?: AbortSignal,
   ) =>
     apiRequest<MeasurementUnit>(b2bPath(id ? `${admin}/${encodeURIComponent(id)}` : admin), {

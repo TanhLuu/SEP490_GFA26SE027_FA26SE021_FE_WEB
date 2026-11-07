@@ -249,7 +249,7 @@ function NeedForm({
     else if (draft.title.trim().length > 250) next.title = 'Tiêu đề tối đa 250 ký tự.';
     if (!draft.description.trim()) next.description = 'Nhập mô tả bài đăng.';
     else if (draft.description.trim().length > 4000) next.description = 'Mô tả tối đa 4000 ký tự.';
-    const trade = parseTrade(draft.trade);
+    const trade = parseTrade(draft.trade, draft.needType === 'BUY');
     if (need?.trade) {
       const original = tradeDraft(need);
       for (const field of ['requiredFrom', 'requiredUntil'] as const)

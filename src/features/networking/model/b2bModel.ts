@@ -120,6 +120,15 @@ const CODE_MESSAGES: Record<string, string> = {
   NEED_DELIVERY_WINDOW_ELAPSED:
     'Thời hạn giao hàng đã qua. Cập nhật thời gian trước khi công bố hoặc tiếp tục hiển thị bài.',
   INVALID_NEED_DELIVERY_WINDOW: 'Thời gian kết thúc giao/triển khai phải từ ngày bắt đầu trở đi.',
+  INVALID_NEED_SPECIFICATION: 'Quy cách sản phẩm tối đa 300 ký tự.',
+  INVALID_NEED_MIN_ORDER:
+    'Đơn tối thiểu chỉ dùng cho bài muốn bán, phải lớn hơn 0 và không vượt số lượng có thể cung cấp.',
+  INVALID_NEED_PACKAGING:
+    'Quy cách đóng gói cần cả số lượng và đơn vị bên trong, khác đơn vị của bài.',
+  NEED_PACKAGING_NOT_ALLOWED_FOR_STANDARD_UNIT:
+    'Đơn vị này đã có quy đổi chuẩn (ví dụ tấn, kg) nên không cần khai quy cách đóng gói.',
+  INVALID_MEASUREMENT_UNIT_CONVERSION:
+    'Quy đổi không hợp lệ: cần cả đơn vị gốc và hệ số dương; đơn vị gốc không được có gốc khác, và đơn vị đang làm gốc không được gán gốc.',
   MEASUREMENT_UNIT_ADMIN_REQUIRED:
     'Chỉ quản trị nền tảng đã xác thực MFA được quản lý đơn vị tính.',
   INVALID_MEASUREMENT_UNIT: 'Kiểm tra tên và phiên bản đơn vị tính.',
@@ -128,7 +137,7 @@ const CODE_MESSAGES: Record<string, string> = {
   MEASUREMENT_UNIT_VERSION_CONFLICT: 'Đơn vị vừa được thay đổi. Tải lại để tiếp tục.',
   MEASUREMENT_UNIT_SAVE_CONFLICT: 'Chưa lưu được đơn vị. Vui lòng thử lại.',
   MEASUREMENT_UNIT_IN_USE:
-    'Đơn vị đã được bài đăng sử dụng nên không thể xóa. Hãy ngừng sử dụng thay thế.',
+    'Đơn vị đang được bài đăng hoặc quy đổi khác sử dụng nên không thể xóa. Hãy ngừng sử dụng thay thế.',
   MEASUREMENT_UNIT_CATALOG_UNAVAILABLE: 'Chưa tải được danh mục đơn vị tính. Vui lòng thử lại.',
   AI_MATCHING_NOT_CONFIGURED: 'Gợi ý đối tác bằng AI chưa được cấu hình trên hệ thống.',
   AI_MATCHING_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',

@@ -21,6 +21,23 @@ export function TradeDetails({ need }: { need: BusinessNeedView }) {
                 ? `${t.quantity.toLocaleString('vi-VN')} ${need.unitName ?? ''}`
                 : 'Chưa cung cấp',
           },
+          ...(need.needType === 'SELL' && t.minOrderQuantity != null
+            ? [
+                {
+                  label: 'Đơn tối thiểu',
+                  value: `${t.minOrderQuantity.toLocaleString('vi-VN')} ${need.unitName ?? ''}`,
+                },
+              ]
+            : []),
+          ...(t.packContentQuantity != null
+            ? [
+                {
+                  label: 'Quy cách đóng gói',
+                  value: `1 ${need.unitName ?? 'đơn vị'} = ${t.packContentQuantity.toLocaleString('vi-VN')} ${need.packContentUnitName ?? ''}`,
+                },
+              ]
+            : []),
+          { label: 'Quy cách sản phẩm', wide: true, value: t.specification || 'Chưa cung cấp' },
           { label: 'Địa điểm giao/triển khai', wide: true, value: t.location || 'Chưa cung cấp' },
           {
             label: 'Giao/triển khai từ',

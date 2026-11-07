@@ -4,6 +4,7 @@ import type { TradeCondition } from '../model/contracts';
 const LABELS: Record<TradeCondition['code'], string> = {
   PRICE: 'Giá',
   QUANTITY: 'Số lượng',
+  MIN_ORDER: 'Đơn tối thiểu',
   TIME: 'Thời gian',
 };
 const STATUS: Record<TradeCondition['status'], { label: string; tone: StatusTone }> = {
@@ -23,7 +24,7 @@ export function TradeConditions({ conditions }: { conditions?: TradeCondition[] 
     <ul className="grid gap-1.5" aria-label="Đối chiếu điều kiện giao dịch">
       {known.map((condition) => (
         <li key={condition.code} className="flex flex-wrap items-start gap-2 text-caption">
-          <span className="w-20 shrink-0 font-semibold text-fg">{LABELS[condition.code]}</span>
+          <span className="w-24 shrink-0 font-semibold text-fg">{LABELS[condition.code]}</span>
           <StatusBadge
             label={STATUS[condition.status].label}
             tone={STATUS[condition.status].tone}

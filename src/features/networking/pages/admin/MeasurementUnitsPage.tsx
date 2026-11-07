@@ -1,5 +1,5 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
@@ -20,6 +20,21 @@ import { ResourceView } from '@/features/community/components/CommunityUi';
 import { measurementUnitsApi } from '../../api/measurementUnitsApi';
 import type { MeasurementUnit } from '../../model/contracts';
 import { b2bErrorMessage } from '../../model/b2bModel';
+import { MeasurementUnitPicker } from '../../components/MeasurementUnitPicker';
+
+/** "m2" → "m²", "cm3" → "cm³", "ft2" → "ft²": a 2 or 3 written right after a unit letter. */
+function superscriptPowers(name: string) {
+  return name.replace(
+    /([a-zA-Z])([23])(?![0-9])/g,
+    (_, unit: string, power: string) => unit + (power === '2' ? '²' : '³'),
+  );
+}
+
+/** "1 tấn = 1.000 kg" for a unit with a standard conversion. */
+function conversionText(unit: MeasurementUnit) {
+  if (!unit.baseUnitId || unit.factorToBase == null) return null;
+  return `1 ${unit.name} = ${unit.factorToBase.toLocaleString('vi-VN', { maximumFractionDigits: 10 })} ${unit.baseUnitName ?? ''}`;
+}
 
 export function MeasurementUnitsPage() {
   const [query, setQuery] = useState({ search: '', active: '', page: 1, pageSize: 20 });
@@ -128,6 +143,13 @@ export function MeasurementUnitsPage() {
                       <div>
                         <p className="font-semibold text-fg">{item.name}</p>
                         <p className="break-all text-caption text-fg-muted">Mã: {item.code}</p>
+                        {conversionText(item) ? (
+                          <p className="text-caption text-fg-secondary">
+                            Quy đổi: {conversionText(item)}
+                          </p>
+                        ) : item.isStandard ? (
+                          <p className="text-caption text-fg-secondary">Đơn vị gốc của quy đổi</p>
+                        ) : null}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge
@@ -190,6 +212,11 @@ function UnitHelpTooltip() {
       >
         Dùng tên ngắn, dễ hiểu để doanh nghiệp chọn khi đăng bài mua bán. Ngừng sử dụng đơn vị cũ
         thay vì xóa khi đã có bài đăng liên quan.
+        <span className="mt-2 block">
+          Quy đổi chuẩn: khai đơn vị gốc và hệ số cho quy đổi cố định (1 tấn = 1.000 kg). Chỉ một
+          cấp; không khai quy đổi phụ thuộc vùng hoặc mặt hàng (chục, sào, kg ↔ lít). Thùng, bao… do
+          doanh nghiệp khai quy cách đóng gói trong bài.
+        </span>
       </span>
     </span>
   );
@@ -207,12 +234,35 @@ function UnitEditor({
   const [draft, setDraft] = useState({
     name: unit?.name ?? '',
     isActive: unit?.isActive ?? true,
+    baseUnitId: unit?.baseUnitId ?? '',
+    baseUnitName: unit?.baseUnitName ?? '',
+    factorToBase: unit?.factorToBase?.toString() ?? '',
   });
   const [error, setError] = useState<string | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  /** Inserts a symbol at the cursor of the name field (or at the end) and keeps focus there. */
+  function insertSymbol(symbol: string) {
+    const input = nameInput.current;
+    const start = input?.selectionStart ?? draft.name.length;
+    const end = input?.selectionEnd ?? draft.name.length;
+    const name = (draft.name.slice(0, start) + symbol + draft.name.slice(end)).slice(0, 100);
+    setDraft({ ...draft, name });
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + symbol.length, start + symbol.length);
+    });
+  }
+  const factor = draft.factorToBase.trim() === '' ? null : Number(draft.factorToBase);
   const save = useSubmitAction((signal) =>
     measurementUnitsApi.save(
       unit?.measurementUnitId,
-      { ...draft, expectedVersion: unit?.version },
+      {
+        name: draft.name,
+        isActive: draft.isActive,
+        expectedVersion: unit?.version,
+        baseUnitId: draft.baseUnitId || null,
+        factorToBase: draft.baseUnitId ? factor : null,
+      },
       signal,
     ),
   );
@@ -220,6 +270,16 @@ function UnitEditor({
     event.preventDefault();
     if (!draft.name.trim() || draft.name.trim().length > 100) {
       setError('Nhập tên đơn vị, tối đa 100 ký tự.');
+      return;
+    }
+    if (
+      draft.baseUnitId &&
+      (factor === null ||
+        !Number.isFinite(factor) ||
+        factor <= 0 ||
+        Number(factor.toFixed(10)) !== factor)
+    ) {
+      setError('Nhập hệ số quy đổi là số dương, tối đa 10 số thập phân.');
       return;
     }
     setError(null);
@@ -240,13 +300,71 @@ function UnitEditor({
           {unit ? `Mã đơn vị: ${unit.code}` : 'Mã đơn vị được tạo tự động sau khi lưu.'}
         </p>
         <TextField
+          ref={nameInput}
           label="Tên đơn vị"
           required
           maxLength={100}
           value={draft.name}
           disabled={save.pending}
+          hint="Gõ m2, m3… rồi bấm “Đổi m2 → m², m3 → m³”, hoặc chèn ký tự bằng các nút bên dưới."
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
+        <div className="-mt-2 flex flex-wrap items-center gap-2" aria-label="Chèn ký tự đặc biệt">
+          <span className="text-caption text-fg-secondary">Chèn ký tự:</span>
+          {['²', '³', '°', 'µ'].map((symbol) => (
+            <Button
+              key={symbol}
+              type="button"
+              variant="outline"
+              disabled={save.pending}
+              aria-label={`Chèn ký tự ${symbol}`}
+              onClick={() => insertSymbol(symbol)}
+            >
+              {symbol}
+            </Button>
+          ))}
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={save.pending || !/[23]/.test(draft.name)}
+            onClick={() => setDraft({ ...draft, name: superscriptPowers(draft.name) })}
+          >
+            Đổi m2 → m², m3 → m³
+          </Button>
+        </div>
+        <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-4">
+          <legend className="px-1 text-body font-medium text-fg">Quy đổi chuẩn (tùy chọn)</legend>
+          <p className="text-caption text-fg-secondary">
+            Ví dụ: tấn có đơn vị gốc kg, hệ số 1.000. Để trống nếu đơn vị không có quy đổi cố định.
+          </p>
+          <MeasurementUnitPicker
+            label="Đơn vị gốc"
+            id={draft.baseUnitId}
+            name={draft.baseUnitName}
+            excludeId={unit?.measurementUnitId}
+            disabled={save.pending}
+            onChange={(baseUnitId, baseUnitName) =>
+              setDraft({
+                ...draft,
+                baseUnitId,
+                baseUnitName,
+                factorToBase: baseUnitId ? draft.factorToBase : '',
+              })
+            }
+          />
+          {draft.baseUnitId ? (
+            <TextField
+              label={`1 ${draft.name.trim() || 'đơn vị này'} bằng bao nhiêu ${draft.baseUnitName}`}
+              type="number"
+              min="0.0000000001"
+              step="any"
+              required
+              value={draft.factorToBase}
+              disabled={save.pending}
+              onChange={(event) => setDraft({ ...draft, factorToBase: event.target.value })}
+            />
+          ) : null}
+        </fieldset>
         <CheckboxField
           label="Đang sử dụng"
           checked={draft.isActive}

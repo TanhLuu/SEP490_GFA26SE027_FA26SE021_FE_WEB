@@ -44,15 +44,25 @@ export interface CompanyRecommendationView {
   industries: IndustryView[];
   rank: number;
   lexicalScore: number;
-  relatedPost?: { businessNeedId: string; title: string; direction: NeedType } | null;
+  relatedPost?: {
+    businessNeedId: string;
+    title: string;
+    direction: NeedType;
+    /** The partner's own product specification, shown beside yours; not compared. */
+    specification?: string | null;
+  } | null;
   scoreKind?: 'LEXICAL_FTS' | 'EMBEDDING_COSINE';
   /** Trade terms compared with the related post; separate from the relevance score. */
   conditions?: TradeCondition[] | null;
 }
 
-/** One trade term compared between the user's post and the partner's related post. */
+/**
+ * One trade term compared between the user's post and the partner's related post, judged for the
+ * post owner (a buyer: is the need covered; a seller: is the whole offer taken). MIN_ORDER only
+ * appears when the selling post states a minimum order.
+ */
 export interface TradeCondition {
-  code: 'PRICE' | 'QUANTITY' | 'TIME';
+  code: 'PRICE' | 'QUANTITY' | 'MIN_ORDER' | 'TIME';
   status: 'MET' | 'NOT_MET' | 'UNKNOWN';
   detail: string;
 }
@@ -64,6 +74,50 @@ export interface RecommendationsView {
   rankingMethod: string;
   explanationStatus: string;
   items: CompanyRecommendationView[];
+  supplyPlan?: SupplyPlanView | null;
+}
+
+/** One partner's share of a plan; quantities and unitPrice are in the post owner's unit. */
+export interface SupplyPlanPart {
+  companyId: string;
+  displayName: string;
+  rank: number;
+  businessNeedId: string;
+  postTitle: string;
+  specification?: string | null;
+  location?: string | null;
+  /** The partner's amount, with the original unit when it was converted. */
+  partnerQuantityText: string;
+  availableQuantity: number;
+  allocatedQuantity: number;
+  sharePercent: number;
+  minOrderQuantity?: number | null;
+  timeStatus: TradeCondition['status'];
+  priceStatus: TradeCondition['status'];
+  /** The partner's unit price (sourcing) or unit budget (distribution); null when not per unit. */
+  unitPrice?: number | null;
+  /** Cost (sourcing) or revenue (distribution) of this part; null when it cannot be computed. */
+  partAmount?: number | null;
+}
+
+/**
+ * Advisory plan over the most relevant suggestions: combine suppliers for a BUY post or spread a
+ * SELL offer over buyers. Nothing is ordered, reserved or sent; notes are full Vietnamese sentences.
+ */
+export interface SupplyPlanView {
+  mode: 'BUYER_SOURCING' | 'SELLER_DISTRIBUTION';
+  status: 'NOT_APPLICABLE' | 'SINGLE_PARTNER' | 'COMBINED' | 'PARTIAL';
+  reason?: 'MISSING_QUANTITY' | 'MISSING_UNIT' | 'LOT_PRICE' | 'NO_COMPARABLE_PARTNER' | null;
+  targetQuantity?: number | null;
+  unitName?: string | null;
+  allocatedQuantity: number;
+  coveragePercent: number;
+  sufficientPartnerCount: number;
+  parts: SupplyPlanPart[];
+  estimatedAmount?: number | null;
+  budget?: number | null;
+  amountStatus?: TradeCondition['status'] | null;
+  notes: string[];
 }
 
 /** A partner from the stored list, re-checked against current eligibility when read. */
@@ -90,6 +144,8 @@ export interface StoredRecommendationsView {
   refreshing: boolean;
   lastErrorCode: string | null;
   items: StoredCompanyRecommendationView[];
+  /** Null while PENDING. */
+  supplyPlan?: SupplyPlanView | null;
 }
 
 export interface NeedRecommendationsSummary {
@@ -116,6 +172,13 @@ export interface BusinessNeedTrade {
   location?: string | null;
   requiredFrom?: string | null;
   requiredUntil?: string | null;
+  /** Short product specification (max 300). */
+  specification?: string | null;
+  /** SELL posts only; in the post unit, at most the quantity. */
+  minOrderQuantity?: number | null;
+  /** Packaging: one post unit contains packContentQuantity of packContentUnitId. */
+  packContentQuantity?: number | null;
+  packContentUnitId?: string | null;
 }
 export interface MeasurementUnit {
   measurementUnitId: string;
@@ -123,6 +186,12 @@ export interface MeasurementUnit {
   name: string;
   isActive: boolean;
   version: number;
+  /** Standard conversion: one unit = factorToBase of the base unit (one level). */
+  baseUnitId?: string | null;
+  baseUnitName?: string | null;
+  factorToBase?: number | null;
+  /** Has a standard conversion or is the base of one; packaging cannot be declared for it. */
+  isStandard?: boolean;
 }
 
 export interface BusinessNeedInput {
@@ -139,6 +208,7 @@ export interface BusinessNeedView {
   expiresAt?: string | null;
   trade?: BusinessNeedTrade | null;
   unitName?: string | null;
+  packContentUnitName?: string | null;
   businessNeedId: string;
   companyId: string;
   createdByAccountId: string;

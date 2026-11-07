@@ -1,5 +1,7 @@
 import { RelatedPost } from './RelatedPost';
 import { TradeConditions } from './TradeConditions';
+import { SupplyPlan } from './SupplyPlan';
+import { recommendationCardId } from '../model/supplyPlan';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { HUBS, useHubEvent } from '@/core/realtime';
@@ -144,6 +146,8 @@ function StoredRecommendations({
         items: data.items.filter((x) => x.companyId !== item.companyId),
       }));
     polls.current = 0;
+    // The plan is recomputed without the hidden partner on the next read.
+    reload();
   }
 
   async function restore() {
@@ -218,11 +222,13 @@ function StoredRecommendations({
             tin sản phẩm hoặc quay lại khi có bài đăng mới.
           </p>
         ) : null}
+        {data?.status === 'READY' ? <SupplyPlan plan={data.supplyPlan} /> : null}
         {items.length > 0 ? (
           <ol className="flex flex-col gap-3" aria-label="Doanh nghiệp được gợi ý">
             {items.map((item) => (
               <li
                 key={item.companyId}
+                id={recommendationCardId(item.companyId)}
                 className="flex flex-col gap-1 rounded-xl border border-border p-4"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
