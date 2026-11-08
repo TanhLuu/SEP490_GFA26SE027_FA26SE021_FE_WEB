@@ -19,6 +19,10 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
       'Có quyền lợi đã ngừng bán nên không thể thêm hoặc đổi hạn mức. Tải lại trang rồi lưu lại.',
     PACKAGE_PRICE_OUT_OF_RANGE: 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
     PROMOTION_PRICE_OUT_OF_RANGE: 'Giá sau khuyến mãi phải từ 1.000 đến 50.000.000 đồng.',
+    PACKAGE_PAYMENT_CANCELLATION_PENDING:
+      'Cổng thanh toán chưa xác nhận đóng giao dịch. Vui lòng thử lại sau ít phút.',
+    BILLING_RULE_UNAVAILABLE:
+      'Chưa xác minh được giao dịch với cổng thanh toán của hiệp hội. Kiểm tra cấu hình nhận tiền PayOS rồi thử lại.',
     PACKAGE_PAYMENT_ALREADY_COLLECTED:
       'Đã có tiền thanh toán. Không thể hủy khoản mua hoặc rời hiệp hội; vui lòng liên hệ hiệp hội.',
     INVALID_PACKAGE_PRICE: 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.',

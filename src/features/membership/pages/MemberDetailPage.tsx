@@ -86,6 +86,8 @@ export function MemberDetailPage({ association = false }: { association?: boolea
   const [pendingResolving, setPendingResolving] = useState(false);
   const [pendingFailure, setPendingFailure] = useState<string>();
   const needsReason = action === 'suspend' || action === 'cancel';
+  // Leaving (business) and terminating (association) can first void an unpaid purchase.
+  const clearsPending = cancelPending && (action === 'leave' || action === 'cancel');
   const m = member.data;
   async function cancelPendingPurchase() {
     if (!pendingCancellation || pendingResolving || !member.writable) return;
@@ -127,14 +129,14 @@ export function MemberDetailPage({ association = false }: { association?: boolea
         {
           version: version(m),
           ...(needsReason ? { reason: reason.trim() } : {}),
-          ...(action === 'leave' && cancelPending ? { cancelPendingPurchase: true } : {}),
+          ...(clearsPending ? { cancelPendingPurchase: true } : {}),
         },
         context,
       ),
     );
     if (
       result.status === 'error' &&
-      action === 'leave' &&
+      (action === 'leave' || action === 'cancel') &&
       normalizeError(result.error).code === 'MEMBERSHIP_PAYMENT_IN_PROGRESS'
     ) {
       setCancelPending(true);
@@ -251,6 +253,7 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                     disabled={!member.writable}
                     onClick={() => {
                       setReason('');
+                      setCancelPending(false);
                       setAction(a);
                     }}
                   >
@@ -360,15 +363,19 @@ export function MemberDetailPage({ association = false }: { association?: boolea
         <ConfirmDialog
           open={action !== null}
           title={
-            action === 'leave' && cancelPending
-              ? 'Hủy khoản đang chờ và rời hiệp hội?'
+            clearsPending
+              ? action === 'leave'
+                ? 'Hủy khoản đang chờ và rời hiệp hội?'
+                : 'Hủy khoản đang chờ và chấm dứt tư cách hội viên?'
               : action
                 ? actions[action]
                 : ''
           }
           confirmLabel={
-            action === 'leave' && cancelPending
-              ? 'Hủy khoản chờ và rời hiệp hội'
+            clearsPending
+              ? action === 'leave'
+                ? 'Hủy khoản chờ và rời hiệp hội'
+                : 'Hủy khoản chờ và chấm dứt'
               : action
                 ? actions[action]
                 : 'Xác nhận'
@@ -379,8 +386,10 @@ export function MemberDetailPage({ association = false }: { association?: boolea
           onConfirm={() => void confirm()}
           onCancel={() => setAction(null)}
           description={
-            action === 'leave' && cancelPending
-              ? 'Hệ thống sẽ kiểm tra và đóng khoản chưa thanh toán trước khi kết thúc tư cách hội viên. Nếu đã nhận tiền thì không thể thực hiện.'
+            clearsPending
+              ? action === 'leave'
+                ? 'Hệ thống sẽ kiểm tra và đóng khoản chưa thanh toán trước khi kết thúc tư cách hội viên. Nếu đã nhận tiền thì không thể thực hiện.'
+                : 'Doanh nghiệp còn khoản mua gói chưa thanh toán. Hệ thống sẽ hủy hóa đơn đó trước (chỉ khi chưa nhận tiền, doanh nghiệp được thông báo) rồi chấm dứt tư cách hội viên.'
               : action === 'restore'
                 ? 'Chỉ khôi phục quyền sử dụng khi còn kỳ gói đã thanh toán. Nếu hết hạn, doanh nghiệp cần mua gói tiếp.'
                 : action === 'suspend'

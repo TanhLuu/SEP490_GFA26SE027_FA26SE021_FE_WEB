@@ -278,7 +278,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
         ) : null}
         <p className="text-caption text-fg-muted">
           Gói không tự động gia hạn hoặc thu tiền. Kỳ gia hạn giữ ngày bắt đầu và kết thúc đã đăng
-          ký. Thanh toán trễ không dời thời hạn sử dụng; yêu cầu mới có hạn thanh toán 1 ngày khi hệ
+          ký. Thanh toán trễ không dời thời hạn sử dụng; yêu cầu mới có hạn thanh toán 2 giờ khi hệ
           thống xác nhận chưa thu tiền.
         </p>
         {pendingTerm ? (

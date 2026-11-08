@@ -54,7 +54,7 @@ export function MembershipRenewalDialog({
       confirmDisabled={!quote || !preview.writable}
       onCancel={onClose}
       onConfirm={() => quote && onConfirm(quote)}
-      description="Gia hạn cùng gói theo cấu hình đang bán. Kỳ mới nối tiếp kỳ hiện tại; nếu đã hết hạn, kỳ mới bắt đầu khi đăng ký. Giá và quyền lợi chỉ áp dụng sau xác nhận thanh toán. Hạn thanh toán yêu cầu mới là 1 ngày."
+      description="Gia hạn cùng gói theo cấu hình đang bán. Kỳ mới nối tiếp kỳ hiện tại; nếu đã hết hạn, kỳ mới bắt đầu khi đăng ký. Giá và quyền lợi chỉ áp dụng sau xác nhận thanh toán. Hạn thanh toán yêu cầu mới là 2 giờ."
     >
       <ResourceFeedback {...preview} />
       {quote ? (

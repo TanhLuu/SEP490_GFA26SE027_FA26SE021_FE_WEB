@@ -266,7 +266,7 @@ export function MembershipPackagePanel({
           . Lượt đã dùng được giữ nguyên khi đổi gói.
         </Alert>
       ) : null}
-      <p className="mb-4 text-caption text-fg-secondary">Yêu cầu mới có hạn thanh toán 1 ngày.</p>
+      <p className="mb-4 text-caption text-fg-secondary">Yêu cầu mới có hạn thanh toán 2 giờ.</p>
       {current ? (
         <p className="mb-4">
           Kỳ đang dùng: {formatDate(text(row(current.subscription), 'startsAt'))} –{' '}
@@ -421,7 +421,7 @@ export function MembershipPackagePanel({
         description={
           mode === 'change'
             ? 'Khi thanh toán được xác nhận, gói cũ kết thúc ngay; thời gian còn lại không hoàn tiền hoặc quy đổi. Gói mới bắt đầu một chu kỳ đầy đủ từ lúc đó. Trước khi thanh toán thành công, gói cũ vẫn hoạt động.'
-            : 'Tạo hóa đơn có hạn thanh toán 1 ngày. Gói chỉ có hiệu lực sau khi thanh toán được xác nhận.'
+            : 'Tạo hóa đơn có hạn thanh toán 2 giờ. Gói chỉ có hiệu lực sau khi thanh toán được xác nhận.'
         }
         onCancel={() => {
           setSelected(undefined);
