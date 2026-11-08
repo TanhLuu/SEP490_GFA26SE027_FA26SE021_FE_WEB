@@ -26,7 +26,6 @@ Trade Promotion in Enterprise Associations in Ho Chi Minh City.
 | `src/` | Web application source (router, core, features, layouts, shared, assets, styles) |
 | `public/` | Static public assets |
 | `contracts/` | Backend API contract location (`openapi/`) |
-| `docs/` | Web frontend governance documentation |
 | `scripts/` | Repository helper scripts |
 
 ## Current State
@@ -34,7 +33,6 @@ Trade Promotion in Enterprise Associations in Ho Chi Minh City.
 **Initialized (React + Vite + TypeScript + TailwindCSS). Identity & Access phase 1 implemented.**
 
 Only authentication/account foundations exist; no other business feature is implemented yet.
-See [docs/AUTH-FLOW.md §9](docs/AUTH-FLOW.md) for the IAM integration and configuration.
 
 | Command | Purpose |
 |---------|---------|

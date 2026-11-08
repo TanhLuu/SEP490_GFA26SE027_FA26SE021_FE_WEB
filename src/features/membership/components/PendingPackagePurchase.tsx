@@ -5,8 +5,7 @@ import {
   membershipCheckout,
   membershipCheckoutError,
   createdMembershipCheckout,
-} from '@/features/payment/model/membershipCheckout';
-import { apiRequest } from '@/core/api';
+} from '../api/membershipCheckout';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { row, text, type Row } from '@/shared/types/records';
@@ -20,13 +19,14 @@ import {
 } from '@/shared/ui';
 import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { BILLING_API, billingScope } from '@/features/payment/model/paymentExperience';
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import { invoiceApi, usePaymentAutoRefresh } from '@/features/payment';
+import { purchaseApi } from '../api/membershipApi';
 
 function usePendingInvoice(
   companyId: string,
+  membershipId: string,
+  subscriptionId: string,
   invoiceId: string,
-  base: string,
   onChanged: () => void,
 ) {
   const changed = useRef(onChanged);
@@ -36,18 +36,9 @@ function usePendingInvoice(
   const loader = useCallback(
     async (signal: AbortSignal) => {
       if (!invoiceId) return null;
-      const summary = await apiRequest<Row>(
-        `${BILLING_API}/invoices/${encodeURIComponent(invoiceId)}/checkout-summary`,
-        {
-          authenticated: true,
-          signal,
-          query: billingScope('COMPANY', companyId),
-        },
-      );
+      const summary = await invoiceApi.checkoutSummary('COMPANY', companyId, invoiceId, signal);
       if (summary.status === 'VOID' || summary.status === 'PAID') {
-        await apiRequest(`${base}/reconcile`, {
-          method: 'POST',
-          authenticated: true,
+        await purchaseApi.reconcile(companyId, membershipId, subscriptionId, {
           replayOnUnauthorized: false,
           signal,
         });
@@ -55,7 +46,7 @@ function usePendingInvoice(
       }
       return summary;
     },
-    [companyId, invoiceId, base],
+    [companyId, membershipId, subscriptionId, invoiceId],
   );
   return useAsyncResource(loader);
 }
@@ -83,8 +74,7 @@ export function PendingPackagePurchase({
   const invoiceId = typeof term.billingInvoiceId === 'string' ? term.billingInvoiceId : '';
   const renewal = term.operation !== 'CHANGE_PLAN' && term.purchaseKind === 'RENEWAL';
   const changing = term.operation === 'CHANGE_PLAN';
-  const base = `/company-membership/api/companies/${companyId}/memberships/${membershipId}/package-subscriptions/${id}`;
-  const invoice = usePendingInvoice(companyId, invoiceId, base, onChanged);
+  const invoice = usePendingInvoice(companyId, membershipId, id, invoiceId, onChanged);
   const changed = useRef(onChanged);
   useEffect(() => {
     changed.current = onChanged;
@@ -108,11 +98,8 @@ export function PendingPackagePurchase({
     setBusy(true);
     setFailure(undefined);
     try {
-      const outcome = await apiRequest(`${base}/${action}`, {
-        method: 'POST',
-        authenticated: true,
+      const outcome = await purchaseApi.act(companyId, membershipId, id, action, {
         replayOnUnauthorized: false,
-        body: {},
       });
       setCancelling(false);
       if (action === 'billing-invoice/retry') {

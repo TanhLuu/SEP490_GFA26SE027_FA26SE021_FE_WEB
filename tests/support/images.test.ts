@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import {
   supportFileError,
   SUPPORT_FILE_MAX_BYTES as max,
-} from '@/features/platform/model/supportFiles';
+} from '@/features/support/model/supportFiles';
 const file = (size: number, name = 'image.png', type = 'image/png') =>
   new File([new Uint8Array(size)], name, { type });
 test('WEB-SUPPORT-007 [B] accepts exactly three images and the 2 MiB size limit', () => {

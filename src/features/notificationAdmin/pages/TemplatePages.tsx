@@ -1,7 +1,7 @@
 import { ManagementWorkspace, ManagementSection } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { apiRequest } from '@/core/api';
+import { notificationAdminApi } from '../api/notificationAdminApi';
 import { Alert, Button, EmptyBlock, Icon, PageHeader, StatusBadge } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
@@ -12,18 +12,15 @@ import {
   ConfirmOperation,
 } from '@/shared/ui/ManagementControls';
 import {
-  NOTIFICATION_ADMIN,
   templateFields,
   validateTemplate,
   notificationError,
   type EmailTemplate,
 } from '../model/notificationContracts';
 
-const base = `${NOTIFICATION_ADMIN}/email-templates`;
-
 export function TemplateListPage() {
   const resource = useManagedResource((signal) =>
-    apiRequest<EmailTemplate[]>(base, { authenticated: true, signal }),
+    notificationAdminApi.templates<EmailTemplate[]>(signal),
   );
   const items = resource.data ?? [];
 
@@ -137,7 +134,7 @@ export function TemplateDetailPage() {
 
 function TemplateDetail({ id }: { id: string }) {
   const resource = useManagedResource((signal) =>
-    apiRequest<EmailTemplate>(`${base}/${id}`, { authenticated: true, signal }),
+    notificationAdminApi.template<EmailTemplate>(id, signal),
   );
   const [seed, setSeed] = useState<{
     subjectTemplate: string | null;
@@ -219,8 +216,8 @@ function TemplateDetail({ id }: { id: string }) {
                   return (
                     (
                       await resource.mutate(
-                        `${base}/${id}/versions`,
-                        { method: 'POST', body: payload },
+                        (context) =>
+                          notificationAdminApi.createTemplateVersion(id, payload, context),
                         'Đã tạo phiên bản mới, chưa kích hoạt.',
                       )
                     ).status === 'success'
@@ -279,15 +276,14 @@ function TemplateDetail({ id }: { id: string }) {
                           onConfirm={async () =>
                             (
                               await resource.mutate(
-                                `${base}/${id}/versions/${v.templateVersionId}/activate`,
-                                {
-                                  method: 'POST',
-                                  body: {
-                                    expectedActiveVersionId:
-                                      t.versions.find((version) => version.isActive)
-                                        ?.templateVersionId ?? null,
-                                  },
-                                },
+                                (context) =>
+                                  notificationAdminApi.activateTemplateVersion(
+                                    id,
+                                    v.templateVersionId,
+                                    t.versions.find((version) => version.isActive)
+                                      ?.templateVersionId ?? null,
+                                    context,
+                                  ),
                                 'Backend đã kích hoạt phiên bản được chọn.',
                               )
                             ).status === 'success'

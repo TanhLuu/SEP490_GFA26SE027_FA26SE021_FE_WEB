@@ -1,12 +1,11 @@
-import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
+import { ReportSupportProblem } from '@/features/support';
 import { useCallback } from 'react';
 import { useAuth } from '@/core/auth';
 import { Link, useParams } from 'react-router';
-import { platformApi, platformErrorMessage } from '@/features/platform';
+import { platformApi, platformErrorMessage, TermSummary } from '@/features/platform';
 import { tenantPaths, useTenantId } from '@/features/tenant';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
-import { TermSummary } from '../components/TermSummary';
 import { TermPayment } from '../components/TermPayment';
 
 function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId: string }) {

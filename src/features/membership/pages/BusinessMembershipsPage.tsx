@@ -3,7 +3,7 @@ import { MembershipTabs } from '../components/MembershipTabs';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
-import { EntityName } from '@/features/directory/components/DisplayNames';
+import { EntityName } from '@/features/directory';
 import { useResource } from '@/shared/hooks/useResource';
 import {
   Alert,
@@ -16,7 +16,7 @@ import {
 } from '@/shared/ui';
 import { PageControls, ResourceFeedback } from '@/shared/ui/RecordView';
 import { formatDate } from '@/shared/utils/formatMoney';
-import { ownerPath } from '../model/membershipContracts';
+import { applicationApi, invitationApi } from '../api/membershipApi';
 import { InvitationsPanel } from './InvitationsPage';
 import { OwnMemberships } from './MembershipLists';
 import '@/styles/business-memberships.css';
@@ -56,17 +56,25 @@ export function BusinessMembershipsPage() {
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
   const tab: Tab = isTab(requested) ? requested : 'members';
-  const base = companyId ? ownerPath(companyId) : null;
+  const scope = { association: false, scopeId: companyId ?? '' };
   // Application count includes all requests; invitation count highlights pending responses.
-  const applications = useResource<Page<unknown>>(base && `${base}/membership-applications`, {
-    page: 1,
-    pageSize: 1,
-  });
-  const invitations = useResource<Page<unknown>>(base && `${base}/membership-invitations`, {
-    status: 'PENDING',
-    page: 1,
-    pageSize: 1,
-  });
+  const applications = useResource<Page<unknown>>(
+    companyId
+      ? (signal) => applicationApi.list<Page<unknown>>(scope, { page: 1, pageSize: 1 }, signal)
+      : null,
+    [companyId],
+  );
+  const invitations = useResource<Page<unknown>>(
+    companyId
+      ? (signal) =>
+          invitationApi.list<Page<unknown>>(
+            scope,
+            { status: 'PENDING', page: 1, pageSize: 1 },
+            signal,
+          )
+      : null,
+    [companyId],
+  );
   const counts: Partial<Record<Tab, number>> = {
     applications: applications.data?.total,
     invitations: invitations.data?.total,
@@ -131,11 +139,13 @@ export function BusinessMembershipsPage() {
 function ApplicationsTab({ companyId }: { companyId: string }) {
   const [page, setPage] = useState(1);
   const list = useResource<Page<ApplicationRow>>(
-    `${ownerPath(companyId)}/membership-applications`,
-    {
-      page,
-      pageSize: 20,
-    },
+    (signal) =>
+      applicationApi.list<Page<ApplicationRow>>(
+        { association: false, scopeId: companyId },
+        { page, pageSize: 20 },
+        signal,
+      ),
+    [companyId, page],
   );
   const items = list.data?.items ?? [];
   return (

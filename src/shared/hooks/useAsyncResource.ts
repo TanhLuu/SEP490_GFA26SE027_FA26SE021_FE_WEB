@@ -15,8 +15,14 @@ export type ResourceState<T> =
  * The loader must be referentially stable (module function, API method or `useCallback`). A new
  * loader identity (for example a different route parameter) starts a fresh load and drops the data
  * of the previous resource so it is never shown under the new one.
+ *
+ * `refreshKey` reloads the same resource when something the loader does not read changes (a
+ * lifecycle status, a revision counter): like `reload`, the previous data stays visible.
  */
-export function useAsyncResource<T>(loader: (signal: AbortSignal) => Promise<T>) {
+export function useAsyncResource<T>(
+  loader: (signal: AbortSignal) => Promise<T>,
+  refreshKey?: string | number | null,
+) {
   const [state, setState] = useState<ResourceState<T>>({
     status: 'loading',
     data: null,
@@ -24,13 +30,17 @@ export function useAsyncResource<T>(loader: (signal: AbortSignal) => Promise<T>)
   });
   const [version, setVersion] = useState(0);
   const previousLoader = useRef(loader);
+  const previousKey = useRef(refreshKey);
 
   useEffect(() => {
     const controller = new AbortController();
     if (previousLoader.current !== loader) {
       previousLoader.current = loader;
       setState({ status: 'loading', data: null, error: null });
+    } else if (previousKey.current !== refreshKey) {
+      setState((current) => ({ status: 'loading', data: current.data, error: null }));
     }
+    previousKey.current = refreshKey;
     async function load() {
       // StrictMode can clean up the first effect before any IO needs to start.
       await Promise.resolve();
@@ -49,7 +59,7 @@ export function useAsyncResource<T>(loader: (signal: AbortSignal) => Promise<T>)
     }
     void load();
     return () => controller.abort();
-  }, [loader, version]);
+  }, [loader, version, refreshKey]);
 
   const reload = useCallback(() => {
     setState((current) => ({ status: 'loading', data: current.data, error: null }));

@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { PagedList, ResourceView, When } from '@/features/community/components/CommunityUi';
+import { PagedList, ResourceView, When } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
@@ -16,7 +16,7 @@ import {
   TextField,
 } from '@/shared/ui';
 import { b2bOwnerApi } from '../../api/b2bApi';
-import { IndustryPicker } from '@/features/company/components/IndustryPicker';
+import { IndustryPicker } from '@/features/company';
 import { PostNavigation } from '../../components/PostNavigation';
 import { TradeDetails } from '../../components/TradeDetails';
 import { OwnPostDetails } from '../../components/OwnPostDetails';

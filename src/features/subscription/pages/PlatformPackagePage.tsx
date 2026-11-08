@@ -1,4 +1,4 @@
-import { useTenantPermission } from '@/features/tenant/model/useTenantPermission';
+import { useTenantPermission } from '@/features/tenant';
 import { Alert } from '@/shared/ui';
 import { SubscriptionPage } from './SubscriptionPage';
 

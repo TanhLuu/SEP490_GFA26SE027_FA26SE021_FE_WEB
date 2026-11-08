@@ -1,17 +1,15 @@
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import { usePaymentAutoRefresh } from '../model/usePaymentAutoRefresh';
 import { useCallback } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
-import { apiRequest, billingPath } from '@/core/api';
+import { platformApi, paymentLifecycleError, safePaymentReturnPath } from '@/features/platform';
+import { paymentIntentApi } from '../api/paymentApi';
 import { useAuth } from '@/core/auth';
 import { Alert, Button, Icon, PageHeader, Panel, buttonClassName } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { getErrorMessage } from '@/core/errors';
 import { PayOsFacts, type PayOsIntentFacts } from '../components/PayOsFacts';
-import { platformTenantPath } from '@/core/api';
-import { paymentLifecycleError } from '../model/paymentConfigurationError';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { isGuid } from '@/shared/types/serverRecords';
-import { safePaymentReturnPath } from '../model/paymentAttempt';
 
 interface PaymentStatus {
   intent: PayOsIntentFacts & {
@@ -85,18 +83,11 @@ function Result({
 }) {
   const { pathname } = useLocation();
   const fromCancellation = pathname === '/payment/cancel';
-  const path = billingPath(`/api/billing/payment-intents/${encodeURIComponent(id)}`);
   const loader = useCallback(
     async (signal: AbortSignal) => {
       const query = { iamScopeType: scopeType, iamScopeId: scopeId };
-      await apiRequest(`${path}/refresh`, {
-        method: 'POST',
-        authenticated: true,
-        replayOnUnauthorized: false,
-        query,
-        signal,
-      });
-      const result = await apiRequest<PaymentStatus>(path, { authenticated: true, query, signal });
+      await paymentIntentApi.refresh(id, query, { signal, replayOnUnauthorized: false });
+      const result = await paymentIntentApi.get<PaymentStatus>(id, query, signal);
       if (
         result.invoice.status === 'VOID' &&
         result.invoice.sourceType === 'PLATFORM_SUBSCRIPTION' &&
@@ -104,21 +95,15 @@ function Result({
         result.invoice.tenantId &&
         scopeType === 'TENANT'
       ) {
-        await apiRequest(
-          platformTenantPath(
-            `/api/tenants/${result.invoice.tenantId}/subscriptions/${result.invoice.sourceId}/reconcile`,
-          ),
-          {
-            method: 'POST',
-            authenticated: true,
-            replayOnUnauthorized: false,
-            signal,
-          },
+        await platformApi.reconcileSubscription(
+          result.invoice.tenantId,
+          result.invoice.sourceId,
+          signal,
         );
       }
       return result;
     },
-    [path, scopeType, scopeId],
+    [id, scopeType, scopeId],
   );
   const resource = useAsyncResource(loader);
   const paid = resource.data?.invoice.status === 'PAID';

@@ -1,10 +1,12 @@
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import {
+  usePaymentAutoRefresh,
+  PayOsFacts,
+  usePlatformPaymentChannel,
+  PlatformPaymentChannelInfo,
+} from '@/features/payment';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { PayOsFacts } from '@/features/payment/components/PayOsFacts';
 import { normalizeError } from '@/core/errors';
-import { usePlatformPaymentChannel } from '@/features/payment/model/usePlatformPaymentChannel';
-import { PlatformPaymentChannelInfo } from '@/features/payment/components/PlatformPaymentChannelInfo';
 import {
   invoiceStatus,
   isFailedIntent,

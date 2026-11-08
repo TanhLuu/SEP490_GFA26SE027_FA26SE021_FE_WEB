@@ -1,11 +1,7 @@
 import { useMemo } from 'react';
 import { useAuth } from '@/core/auth';
 import { Link, useParams, useSearchParams } from 'react-router';
-import {
-  SupportRequestDetail,
-  SupportRequestList,
-  type SupportOwner,
-} from '@/features/platform/components/SupportWorkspace';
+import { SupportRequestDetail, SupportRequestList, type SupportOwner } from '@/features/support';
 import { PageHeader } from '@/shared/ui';
 import { useTenantPermission } from '../model/useTenantPermission';
 import { WithTenant } from '../components/WorkspaceStates';

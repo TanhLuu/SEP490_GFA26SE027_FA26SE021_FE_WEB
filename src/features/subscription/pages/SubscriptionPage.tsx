@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
-import { tenantPaths } from '@/features/tenant';
-import { useTenantPermission } from '@/features/tenant/model/useTenantPermission';
-import { TermSummary } from '../components/TermSummary';
 import { normalizeError } from '@/core/errors';
-import { useTenantId } from '@/features/tenant';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { tenantPaths, useTenantPermission, useTenantId } from '@/features/tenant';
 import {
+  TermSummary,
   ActionFeedbackAlert,
   billingPeriodLabel,
   platformApi,
@@ -16,7 +15,6 @@ import {
   type PlatformPlanListItem,
   type Subscription,
 } from '@/features/platform';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
   Button,
@@ -457,9 +455,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
 }
 
 /** `/association/subscription`: Platform subscription terms of the tenant and their payment. */
-export function SubscriptionPage({
-  embedded = false,
-}: { embedded?: boolean } = {}) {
+export function SubscriptionPage({ embedded = false }: { embedded?: boolean } = {}) {
   const tenantId = useTenantId();
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">

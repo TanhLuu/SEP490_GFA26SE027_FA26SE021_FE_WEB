@@ -3,6 +3,9 @@ import type {
   ArticleStatus,
   ArticleVisibility,
   DecisionRule,
+  NoticeAudienceType,
+  NoticePriority,
+  NoticeStatus,
   ResultVisibility,
   SurveyAudienceType,
   SurveyQuestionType,
@@ -66,3 +69,28 @@ export const DECISION_RULE_LABELS: Record<DecisionRule, string> = {
   SIMPLE_MAJORITY: 'Đa số quá bán (> 50%)',
   SUPERMAJORITY_PERCENT: 'Đa số theo ngưỡng %',
 };
+
+export const NOTICE_PRIORITY_LABELS: Record<NoticePriority, string> = {
+  NORMAL: 'Thông thường',
+  IMPORTANT: 'Quan trọng',
+};
+
+export const NOTICE_AUDIENCE_LABELS: Record<NoticeAudienceType, string> = {
+  ALL_MEMBERS: 'Tất cả hội viên',
+  MEMBERSHIP_PACKAGE: 'Theo gói hội viên',
+  EXPIRING_MEMBERS: 'Hội viên sắp hết hạn',
+};
+
+const NOTICE_STATUS: Record<NoticeStatus, StatusLabel> = {
+  SENDING: { label: 'Đang gửi', tone: 'info' },
+  SENT: { label: 'Đã gửi', tone: 'success' },
+};
+export const noticeStatus = (value: string) =>
+  NOTICE_STATUS[value as NoticeStatus] ?? unknown(value);
+
+/** Read rate as "read / recipients (percent)"; a dash before anyone received the notice. */
+export function readRate(read: number, total: number): string {
+  if (total <= 0) return '—';
+  const percent = Math.round((read / total) * 100);
+  return `${read.toLocaleString('vi-VN')} / ${total.toLocaleString('vi-VN')} (${percent}%)`;
+}

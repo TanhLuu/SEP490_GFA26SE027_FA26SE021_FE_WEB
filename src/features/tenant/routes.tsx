@@ -1,6 +1,4 @@
 import { Navigate, type RouteObject } from 'react-router';
-import { SubscriptionDetailPage } from '@/features/subscription/pages/SubscriptionDetailPage';
-import { PlatformPackagePage } from '@/features/subscription/pages/PlatformPackagePage';
 import { TenantProfilePage } from './pages/ProfileBrandingPages';
 import { TenantSettingsPage } from './pages/SettingsPage';
 import { LegalDocumentsPage } from './pages/LegalDocumentsPage';
@@ -14,8 +12,6 @@ export const tenantWorkspaceRoutes: RouteObject[] = [
   { path: 'legal-documents', element: <LegalDocumentsPage /> },
   { path: 'branding', element: <Navigate to="/association/profile" replace /> },
   { path: 'settings', element: <TenantSettingsPage /> },
-  { path: 'subscription', element: <PlatformPackagePage /> },
-  { path: 'subscription/:subscriptionId', element: <SubscriptionDetailPage /> },
   { path: 'usage', element: <Navigate to="/association/subscription" replace /> },
   { path: 'support', element: <TenantSupportPage /> },
   { path: 'support/:requestId', element: <Navigate to="/association/support?tab=sent" replace /> },

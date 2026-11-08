@@ -1,5 +1,5 @@
 import { getErrorMessage, normalizeError, type AppError } from '@/core/errors';
-import { paymentLifecycleError } from '@/features/payment/model/paymentConfigurationError';
+import { paymentLifecycleError } from './paymentErrors';
 import { LEGAL_ERRORS } from './legalVerification';
 import { TENANT_CHANGE_ERRORS } from './tenantChangeRequests';
 

@@ -4,13 +4,18 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { buttonClassName, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { aiApi, aiError } from '../model/contracts';
+import { aiApi } from '../api/aiAdminApi';
+import { aiError } from '../model/contracts';
 import { AiProviderWorkspace } from './AiMetadataPages';
 
 const number = (n: number | null) => (n === null ? 'Chưa có số liệu' : n.toLocaleString('vi-VN'));
 
 export function AiStatisticsPage() {
   return <AiProviderWorkspace initialTab="statistics" />;
+}
+
+export function AiEngagementModelsPage() {
+  return <AiProviderWorkspace initialTab="engagement" />;
 }
 
 export function AiTenantStatisticsPage() {

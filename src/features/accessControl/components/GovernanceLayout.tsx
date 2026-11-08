@@ -4,7 +4,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { Alert } from '@/shared/ui';
 import { liveAuthority, provenAuthority } from '../api/governanceApi';
-import { AuthorityContext } from '../hooks/authorityContext';
+import { AuthorityContext } from '../model/authorityContext';
 // Module-level loader: useAsyncResource reloads whenever the loader identity changes.
 const loadPlatformAuthority = (signal: AbortSignal) =>
   liveAuthority({ type: 'PLATFORM', id: null }, signal);

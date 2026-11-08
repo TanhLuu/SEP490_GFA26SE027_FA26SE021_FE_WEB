@@ -2,9 +2,13 @@ import { useCallback } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, LoadingBlock, PageHeader, Panel, StatusBadge } from '@/shared/ui';
-import { platformApi, platformErrorMessage } from '@/features/platform';
-import { LegalDossierPanel } from '@/features/platform/components/LegalDossierPanel';
-import { legalApi, type LegalScope } from '@/features/platform/model/legalVerification';
+import {
+  platformApi,
+  platformErrorMessage,
+  LegalDossierPanel,
+  legalApi,
+} from '@/features/platform';
+import type { LegalScope } from '@/features/platform';
 import { onboardingPaths } from '../onboardingPaths';
 import { associationProgress } from '../model/associationProgress';
 import { ActivationCheck } from './ActivationCheck';

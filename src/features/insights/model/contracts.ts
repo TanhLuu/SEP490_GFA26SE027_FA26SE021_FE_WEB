@@ -3,12 +3,7 @@
  * Values and synchronization status come from Backend; no client aggregation.
  */
 
-export const REPORT_CODES = [
-  'MEMBERSHIP',
-  'EVENT_AND_COMMUNICATION',
-  'TRADE_PROMOTION',
-  'PAYMENT',
-] as const;
+export const REPORT_CODES = ['MEMBERSHIP', 'TRADE_PROMOTION', 'PAYMENT'] as const;
 export type ReportCode = (typeof REPORT_CODES)[number];
 
 export const EXPORT_FORMATS = ['CSV', 'XLSX', 'PDF'] as const;
@@ -113,6 +108,73 @@ export interface EngagementDashboardRow {
   canExplain: boolean;
   assessment?: MemberAssessment | null;
   facts?: MemberAssessmentFacts | null;
+  /** Latest classification of the member by the trained model (null = not evaluated yet). */
+  flag?: EngagementFlag | null;
+}
+
+export const ENGAGEMENT_CLASSIFICATIONS = [
+  'NEEDS_ATTENTION',
+  'NORMAL',
+  'INSUFFICIENT_DATA',
+] as const;
+export type EngagementClassification = (typeof ENGAGEMENT_CLASSIFICATIONS)[number];
+export type EngagementSort = 'name' | 'attention' | 'term_end';
+
+export interface EngagementFlag {
+  classification: EngagementClassification;
+  /** Non-renewal probability from the model; null when decided without it. */
+  probability: number | null;
+  reasons: { code: string; effect: 'RAISES' | 'LOWERS' | 'NONE'; text: string }[];
+  /** Thirty-day counts now and in the thirty days before (null current = not applicable). */
+  activities: { code: string; current: number | null; previous: number | null }[];
+  daysToTermEnd: number | null;
+  alreadyRenewed: boolean;
+  evaluatedAt: string;
+}
+
+export interface EngagementSummary {
+  members: number;
+  needsAttention: number;
+  normal: number;
+  insufficientData: number;
+  notEvaluated: number;
+  expiringSoon: number;
+  activeMembers: number;
+  activeMembersPrevious: number;
+  needsAttentionPrevious: number | null;
+  lastEvaluatedAt: string | null;
+}
+
+export interface EngagementModel {
+  modelVersion: string;
+  algorithm: 'logistic_regression' | 'random_forest';
+  threshold: number;
+  synthetic: boolean;
+  trainedAt: string;
+  trainingRows: number;
+  testMetrics: Record<string, number>;
+  /** Threshold used for this association (its own, or the model's). */
+  appliedThreshold?: number | null;
+}
+
+/** The association's own classification choices (only its administrator can change them). */
+export interface EngagementSettings {
+  shareForTraining: boolean;
+  /** null follows the shared model's threshold. */
+  threshold: number | null;
+  updatedAt: string | null;
+  version: number;
+}
+
+export interface EngagementEvaluationResult {
+  tenantId: string;
+  evaluatedAt: string;
+  members: number;
+  needsAttention: number;
+  insufficientData: number;
+  skipped: number;
+  newlyFlagged: number;
+  modelVersion: string | null;
 }
 
 export interface MemberAssessment {
@@ -138,6 +200,8 @@ export interface MemberAssessmentFacts {
 
 export interface EngagementDashboardPage extends PageResult<EngagementDashboardRow> {
   evaluatedAt: string;
+  summary?: EngagementSummary | null;
+  model?: EngagementModel | null;
 }
 
 export interface EngagementNarrativeResult {

@@ -81,6 +81,14 @@ export const recommendationExplanationPath = (
 ) =>
   `${company(companyId)}/needs/${e(needId)}/recommendations/${e(partnerId)}/explanation` as const;
 
+/** Asks for the AI explanation of one recommendation; the client request id deduplicates retries. */
+export const requestRecommendationExplanation = (
+  path: `/api/${string}`,
+  tenantId: string,
+  clientRequestId: string,
+  signal?: AbortSignal,
+) => post<{ explanationText: string }>(path, { tenantId, clientRequestId }, signal);
+
 export interface PageQuery {
   page: number;
   pageSize: number;
@@ -98,7 +106,7 @@ export const b2bOwnerApi = {
     get<CompanyView>(`${tenant(tenantId)}/companies/${e(companyId)}`, signal),
   discoverNeeds: (
     tenantId: string,
-    query: PageQuery & { keyword?: string; needType?: string },
+    query: PageQuery & { keyword?: string; needType?: string; companyId?: string },
     signal?: AbortSignal,
   ) => get<B2BPage<BusinessNeedView>>(`${tenant(tenantId)}/needs`, signal, { ...query }),
   discoverNeed: (tenantId: string, needId: string, signal?: AbortSignal) =>

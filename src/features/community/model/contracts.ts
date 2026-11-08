@@ -367,3 +367,62 @@ export interface VotingResults {
   options: VotingOptionResult[];
   decision: VotingDecision | null;
 }
+
+// ── Association notices ──────────────────────────────────────────────────────────────────
+
+export const NOTICE_PRIORITIES = ['NORMAL', 'IMPORTANT'] as const;
+export type NoticePriority = (typeof NOTICE_PRIORITIES)[number];
+export const NOTICE_AUDIENCES = ['ALL_MEMBERS', 'MEMBERSHIP_PACKAGE', 'EXPIRING_MEMBERS'] as const;
+export type NoticeAudienceType = (typeof NOTICE_AUDIENCES)[number];
+/** SENDING while recipients are being frozen page by page; SENT once every page was delivered. */
+export type NoticeStatus = 'SENDING' | 'SENT';
+
+/** `POST /notices`: sent immediately in-app (and push); there is no draft. */
+export interface NoticeWriteRequest {
+  title: string;
+  body: string;
+  priority: NoticePriority;
+  audienceType: NoticeAudienceType;
+  packageIds?: string[];
+  expiringWithinDays?: number;
+}
+
+export interface NoticeDto {
+  noticeId: string;
+  tenantId: string;
+  title: string;
+  body: string;
+  priority: NoticePriority;
+  audienceType: NoticeAudienceType;
+  packageIds: string[];
+  expiringWithinDays: number | null;
+  status: NoticeStatus;
+  recipientCount: number;
+  readCount: number;
+  reminderCount: number;
+  lastRemindedAt: string | null;
+  /** Why "remind unread" is unavailable now (NOTICE_REMINDER_LIMIT, …), or null when allowed. */
+  reminderBlockedBy: string | null;
+  createdAt: string;
+  sentAt: string | null;
+  version: number;
+}
+
+export interface NoticeRecipient {
+  companyId: string;
+  companyName: string | null;
+  accountId: string;
+  deliveredAt: string;
+  readAt: string | null;
+}
+
+/** A notice as its recipient sees it (`/my-notices`). */
+export interface MemberNotice {
+  noticeId: string;
+  tenantId: string;
+  title: string;
+  body: string;
+  priority: NoticePriority;
+  deliveredAt: string;
+  readAt: string | null;
+}

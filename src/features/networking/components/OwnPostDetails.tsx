@@ -5,8 +5,8 @@ import {
   LifecycleActions,
   When,
   type LifecycleAction,
-} from '@/features/community/components/CommunityUi';
-import { useBusinessCommunity } from '@/features/community/model/scopeContext';
+  useBusinessCommunity,
+} from '@/features/community';
 import {
   buttonClassName,
   DetailList,

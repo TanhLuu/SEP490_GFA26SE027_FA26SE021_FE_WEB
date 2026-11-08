@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { apiDownload } from '@/core/api';
+import { articleFileApi } from '../api/articleFileApi';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { Alert, Button, Icon } from '@/shared/ui';
 import type { ArticleResponse } from '../model/contracts';
 import { ArticleContent, ArticleImage } from './ArticleContent';
+import './publicArticle.css';
 
 const DATE = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'long' });
 const TIME = new Intl.DateTimeFormat('vi-VN', {
@@ -27,7 +28,8 @@ function safeVideo(value: string | null) {
 export function PublicArticleReader({ article }: { article: ArticleResponse }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const root = `/community-event/api/public/tenants/${encodeURIComponent(article.tenantId)}/articles/${encodeURIComponent(article.articleId)}/files/`;
+  const fileOf = (key: string) =>
+    articleFileApi.published(article.tenantId, article.articleId, key, 'public');
   const orderedMedia = [...article.media].sort((a, b) => a.sortOrder - b.sortOrder);
   const inlineImages = new Set(
     article.bodyFormat === 'MARKDOWN'
@@ -38,13 +40,7 @@ export function PublicArticleReader({ article }: { article: ArticleResponse }) {
   );
   const image = (key: string, alt: string) =>
     orderedMedia.some((item) => item.mediaType === 'IMAGE' && item.objectKey === key) ? (
-      <ArticleImage
-        key={key}
-        path={root + encodeURIComponent(key)}
-        authenticated={false}
-        alt={alt}
-        className="public-news-image"
-      />
+      <ArticleImage key={key} file={fileOf(key)} alt={alt} className="public-news-image" />
     ) : (
       <span>{alt}</span>
     );
@@ -69,7 +65,7 @@ export function PublicArticleReader({ article }: { article: ArticleResponse }) {
     setBusy(key);
     setError(null);
     try {
-      const result = await apiDownload(root + encodeURIComponent(key), { authenticated: false });
+      const result = await articleFileApi.download(fileOf(key));
       const url = URL.createObjectURL(result.blob);
       const link = document.createElement('a');
       link.href = url;

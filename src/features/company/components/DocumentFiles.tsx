@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { apiDownload, apiRequest } from '@/core/api';
 import { normalizeError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, Icon, SelectField } from '@/shared/ui';
 import type { Row } from '@/shared/types/records';
 import { documentTypeErrors, type RegistrationDocumentType } from '../model/documentTypes';
 import { companyFailureMessage } from '../model/companyProfileValidation';
-import { documentFileError } from './documentFileRules';
+import { documentFileError } from '../model/documentFileRules';
 export function DocumentUpload({
-  path,
+  upload: send,
   version,
   disabled,
   onUploaded,
@@ -20,7 +19,8 @@ export function DocumentUpload({
   catalogTypes: RegistrationDocumentType[];
   documentCount?: number;
   uploadedTypes?: string[];
-  path: string;
+  /** Sends one file to the record that owns it (registration or verification case). */
+  upload: (form: FormData, signal: AbortSignal) => Promise<Row>;
   version: number;
   disabled?: boolean;
   onUploaded: () => void;
@@ -32,15 +32,7 @@ export function DocumentUpload({
   const [dragging, setDragging] = useState(false);
   const options = catalogTypes.filter((type) => !uploadedTypes.includes(type.code));
   const code = options.some((x) => x.code === selected) ? selected : (options[0]?.code ?? '');
-  const upload = useSubmitAction((signal: AbortSignal, input: FormData) =>
-    apiRequest<Row>(`${path}/documents/upload`, {
-      method: 'POST',
-      body: input,
-      authenticated: true,
-      replayOnUnauthorized: false,
-      signal,
-    }),
-  );
+  const upload = useSubmitAction((signal: AbortSignal, input: FormData) => send(input, signal));
   const blocked = !!disabled || upload.pending || !code || documentCount >= 20;
   function chooseFile(candidate?: File) {
     if (blocked) return;
@@ -159,36 +151,5 @@ export function DocumentUpload({
         Tải tài liệu lên
       </Button>
     </form>
-  );
-}
-export function DocumentDownload({ path, fileName }: { path: string; fileName: string }) {
-  const [error, setError] = useState('');
-  const download = useSubmitAction((signal: AbortSignal) =>
-    apiDownload(path, { authenticated: true, signal }),
-  );
-  return (
-    <div className="my-3">
-      <Button
-        variant="outline"
-        loading={download.pending}
-        onClick={() => {
-          void download.run().then((result) => {
-            if (result.status === 'success') {
-              const url = URL.createObjectURL(result.value.blob);
-              const anchor = document.createElement('a');
-              anchor.href = url;
-              anchor.download = result.value.fileName ?? fileName;
-              anchor.click();
-              URL.revokeObjectURL(url);
-              setError('');
-            } else if (result.status === 'error')
-              setError('Không tải được tài liệu. Kiểm tra quyền truy cập hoặc thử lại.');
-          });
-        }}
-      >
-        Tải xuống {fileName}
-      </Button>
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-    </div>
   );
 }

@@ -1,8 +1,7 @@
 import { useCallback, useState } from 'react';
-import { apiRequest } from '@/core/api';
 import { useAuth } from '@/core/auth';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { rows, text, type Row } from '@/shared/types/records';
+import { rows, text } from '@/shared/types/records';
 import {
   Alert,
   Button,
@@ -15,9 +14,9 @@ import {
 import { PageControls } from '@/shared/ui/RecordView';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { EntityName } from '@/features/directory/components/DisplayNames';
+import { EntityName } from '@/features/directory';
 import { invoiceStatus } from '@/features/platform';
-import { BILLING_API, billingScope } from '../model/paymentExperience';
+import { invoiceApi } from '../api/paymentApi';
 import { usePaymentAutoRefresh } from '../model/usePaymentAutoRefresh';
 import { PayerInvoiceDetails } from '../components/PayerInvoiceDetails';
 
@@ -31,17 +30,12 @@ export function TransactionHistoryPage() {
   const loader = useCallback(
     async (signal: AbortSignal) => {
       if (!companyId) return null;
-      return apiRequest<Row>(`${BILLING_API}/invoices`, {
-        authenticated: true,
+      return invoiceApi.list(
+        'COMPANY',
+        companyId,
+        { page, pageSize: 20, status: status || undefined, sourceType: sourceType || undefined },
         signal,
-        query: {
-          ...billingScope('COMPANY', companyId),
-          page,
-          pageSize: 20,
-          status: status || undefined,
-          sourceType: sourceType || undefined,
-        },
-      });
+      );
     },
     [companyId, page, status, sourceType],
   );

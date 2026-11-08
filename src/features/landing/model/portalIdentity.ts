@@ -7,3 +7,6 @@ export function initials(value: string) {
     .map((word) => word[0]?.toUpperCase())
     .join('');
 }
+
+/** Deep surface in the association's own color (tenantColorStyle keeps it readable with white). */
+export const BRAND_SURFACE = 'bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)]';

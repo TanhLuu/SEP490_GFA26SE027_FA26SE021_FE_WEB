@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router';
 import { tenantHomeHref, type TenantSite } from '@/core/tenantSite';
 import { BrandImage } from '@/shared/ui/BrandImage';
 import { initials } from '../model/portalIdentity';
-import { publicNewsPaths } from '../model/publicNews';
+import { publicNewsPaths } from '@/core/tenantSite';
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 

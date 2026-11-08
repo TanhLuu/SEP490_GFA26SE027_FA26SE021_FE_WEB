@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useCommunityAuthority } from '@/features/community/model/scopeContext';
+import { useCommunityAuthority } from '@/features/community';
 import { PageHeader } from '@/shared/ui';
 import { AuditView } from '../components/AuditView';
 import { INSIGHTS_PERMISSIONS, type InsightsScope } from '../model/contracts';

@@ -1,4 +1,4 @@
-import { apiRequest, b2bPath } from '@/core/api';
+import { requestRecommendationExplanation } from '../api/b2bApi';
 
 type Entry = {
   requestId: string;
@@ -58,13 +58,12 @@ export function acquireExplanation(
       current.controller = controller;
       const deadline = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
       try {
-        const result = await apiRequest<{ explanationText: string }>(b2bPath(path), {
-          method: 'POST',
-          signal: controller.signal,
-          body: { tenantId, clientRequestId: current.requestId },
-          authenticated: true,
-          replayOnUnauthorized: false,
-        });
+        const result = await requestRecommendationExplanation(
+          path,
+          tenantId,
+          current.requestId,
+          controller.signal,
+        );
         const text = result?.explanationText;
         if (typeof text !== 'string' || !text.trim() || text.length > 8000)
           throw new Error('Invalid explanation');

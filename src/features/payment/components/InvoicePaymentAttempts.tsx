@@ -3,13 +3,12 @@ import { PayOsFacts, type PayOsIntentFacts } from './PayOsFacts';
 import { useCallback, useEffect, useRef } from 'react';
 import { usePaymentAutoRefresh } from '../model/usePaymentAutoRefresh';
 import { payOsStatus } from '../model/payOsStatus';
-import { apiRequest } from '@/core/api';
 import { paymentIntentStatus } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { BILLING_API } from '../model/paymentExperience';
+import { invoiceApi, paymentIntentApi } from '../api/paymentApi';
 
 /** One checkout of an invoice (Billing `GET invoices/{id}/payment-attempts`), cancelled or failed ones included. */
 interface PaymentAttempt extends PayOsIntentFacts {
@@ -46,18 +45,11 @@ export function InvoicePaymentAttempts({
   }, [onSynchronized]);
   const loader = useCallback(
     async (signal: AbortSignal) => {
-      const read = () =>
-        apiRequest<PaymentAttempt[]>(
-          `${BILLING_API}/invoices/${encodeURIComponent(invoiceId)}/payment-attempts`,
-          {
-            authenticated: true,
-            signal,
-            query: {
-              iamScopeType: scopeType,
-              iamScopeId: scopeType !== 'PLATFORM' ? scopeId : undefined,
-            },
-          },
-        );
+      const query = {
+        iamScopeType: scopeType,
+        iamScopeId: scopeType !== 'PLATFORM' ? scopeId : undefined,
+      };
+      const read = () => invoiceApi.paymentAttempts<PaymentAttempt[]>(invoiceId, query, signal);
       const known = await read();
       const realOrders = known.filter(
         (item) => item.provider === 'PAYOS' && /^\d{1,16}$/.test(item.providerReference ?? ''),
@@ -65,19 +57,10 @@ export function InvoicePaymentAttempts({
       if (realOrders.length === 0) return { items: known, synchronizationError: null };
       const synchronized = await Promise.allSettled(
         realOrders.map((item) =>
-          apiRequest(
-            `${BILLING_API}/payment-intents/${encodeURIComponent(item.paymentIntentId)}/refresh`,
-            {
-              method: 'POST',
-              authenticated: true,
-              replayOnUnauthorized: false,
-              signal,
-              query: {
-                iamScopeType: scopeType,
-                iamScopeId: scopeType !== 'PLATFORM' ? scopeId : undefined,
-              },
-            },
-          ),
+          paymentIntentApi.refresh(item.paymentIntentId, query, {
+            signal,
+            replayOnUnauthorized: false,
+          }),
         ),
       );
       const latest = await read();

@@ -15,7 +15,10 @@ function useAsyncRead(path: string) {
   return useAsyncResource(loader);
 }
 function useRemoteRead(path: string) {
-  return useResource<Payload>(path);
+  return useResource<Payload>(
+    (signal) => apiRequest<Payload>(path, { authenticated: true, signal }),
+    [path],
+  );
 }
 const hooks = [
   { name: 'useAsyncResource', useRead: useAsyncRead },
@@ -132,10 +135,17 @@ test('WEB-REQUEST-006 a synchronous loader error becomes a recoverable resource 
 
 test('WEB-REQUEST-007 an explicit mutation still sends one POST then reloads once', async () => {
   fetchMock.mockImplementation(async (url: string) => response(url));
-  const { result } = renderHook(() => useResource<Payload>('/fixture/a'), { wrapper: StrictMode });
+  const { result } = renderHook(() => useRemoteRead('/fixture/a'), { wrapper: StrictMode });
   await waitFor(() => expect(result.current.writable).toBe(true));
   await act(async () => {
-    await result.current.mutate('/fixture/a', { value: 1 });
+    await result.current.mutate((context) =>
+      apiRequest('/fixture/a', {
+        method: 'POST',
+        body: { value: 1 },
+        authenticated: true,
+        ...context,
+      }),
+    );
   });
   expect(fetchMock.mock.calls.map((call) => (call[1] as RequestInit).method)).toEqual([
     'GET',
@@ -143,4 +153,18 @@ test('WEB-REQUEST-007 an explicit mutation still sends one POST then reloads onc
     'GET',
   ]);
   expect(result.current.writable).toBe(true);
+});
+
+test('WEB-REQUEST-008 a new refreshKey reloads the same loader once and keeps the shown data', async () => {
+  let call = 0;
+  const loader = vi.fn(async () => ({ path: `load-${++call}` }));
+  const { result, rerender } = renderHook(({ key }) => useAsyncResource(loader, key), {
+    initialProps: { key: 'OPEN' },
+  });
+  await waitFor(() => expect(result.current.data).toEqual({ path: 'load-1' }));
+  rerender({ key: 'CLOSED' });
+  expect(result.current.data).toEqual({ path: 'load-1' });
+  await waitFor(() => expect(result.current.data).toEqual({ path: 'load-2' }));
+  rerender({ key: 'CLOSED' });
+  expect(loader).toHaveBeenCalledTimes(2);
 });

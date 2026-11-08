@@ -3,8 +3,8 @@ import { useAuth } from '@/core/auth';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button } from '@/shared/ui';
-import { paymentLifecycleError } from '../model/paymentConfigurationError';
-import { resumeInvoiceCheckout } from '../model/invoiceCheckout';
+import { paymentLifecycleError } from '@/features/platform';
+import { resumeInvoiceCheckout } from '../api/invoiceCheckout';
 
 export function ContinueInvoicePayment({
   invoiceId,

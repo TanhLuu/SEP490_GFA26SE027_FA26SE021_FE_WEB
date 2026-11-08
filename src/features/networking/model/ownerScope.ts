@@ -1,9 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { useAuth } from '@/core/auth';
-import {
-  BusinessCommunityContext,
-  useBusinessAssociations,
-} from '@/features/community/model/scopeContext';
+import { BusinessCommunityContext, useBusinessAssociations } from '@/features/community';
 import { b2bOwnerApi } from '../api/b2bApi';
 import type { CompanyView } from './contracts';
 import { b2bErrorMessage } from './b2bModel';

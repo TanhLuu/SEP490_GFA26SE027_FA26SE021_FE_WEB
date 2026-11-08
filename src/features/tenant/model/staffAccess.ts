@@ -7,6 +7,7 @@ const SECTIONS: readonly [string, readonly string[]][] = [
   ['/association/usage', ['TENANT_QUOTA_READ', 'TENANT_USAGE_READ']],
   ['/association/support', ['TENANT_SUPPORT_READ']],
   ['/association/community/content', ['COMMUNITY_CONTENT_READ']],
+  ['/association/community/notices', ['COMMUNITY_CONTENT_MANAGE']],
   ['/association/community/surveys', ['COMMUNITY_SURVEY_READ']],
   ['/association/community/voting', ['COMMUNITY_VOTING_READ']],
   ['/association/community/events', ['COMMUNITY_EVENT_READ']],

@@ -1,8 +1,7 @@
-﻿import { useMutationsBlocked } from '@/core/permissions/mutationAvailabilityState';
+import { useMutationsBlocked } from '@/core/permissions/mutationAvailabilityState';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { apiRequest, type HttpMethod } from '@/core/api/httpClient';
+import type { RequestContext } from '@/core/api/httpClient';
 import { normalizeError } from '@/core/errors';
-type Query = Record<string, string | number | null | undefined>;
 interface State<T> {
   data?: T;
   error?: ReturnType<typeof normalizeError>;
@@ -14,11 +13,7 @@ class RemoteResource<T> {
   private state: State<T> = { loading: false, busy: false, writable: false };
   private listeners = new Set<() => void>();
   private controller?: AbortController;
-  constructor(
-    private path: string | null,
-    private query: Query,
-    private authenticated = true,
-  ) {}
+  constructor(private loader: ((signal: AbortSignal) => Promise<T>) | null) {}
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => {
@@ -32,7 +27,7 @@ class RemoteResource<T> {
   }
   cancel = () => this.controller?.abort();
   private async load() {
-    if (!this.path) return;
+    if (!this.loader) return;
     this.controller?.abort();
     const controller = new AbortController();
     this.controller = controller;
@@ -41,11 +36,7 @@ class RemoteResource<T> {
     await Promise.resolve();
     if (controller.signal.aborted) return;
     try {
-      const data = await apiRequest<T>(this.path, {
-        query: this.query,
-        authenticated: this.authenticated,
-        signal: controller.signal,
-      });
+      const data = await this.loader(controller.signal);
       if (!controller.signal.aborted) this.update({ data, writable: true });
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -59,18 +50,13 @@ class RemoteResource<T> {
   reload = () => {
     if (!this.state.busy) void this.load().catch(() => {});
   };
-  mutate = async (target: string, body: unknown, method: HttpMethod = 'POST', selector?: Query) => {
+  /** Runs one feature API write (never replayed after token rotation), then reloads. */
+  mutate = async (operation: (context: RequestContext) => Promise<unknown>) => {
     if (!this.state.writable || this.state.busy || this.state.loading)
       return { status: 'skipped' } as const;
     this.update({ busy: true, writable: false });
     try {
-      const value = await apiRequest<unknown>(target, {
-        method,
-        body,
-        query: selector,
-        authenticated: true,
-        replayOnUnauthorized: false,
-      });
+      const value = await operation({ replayOnUnauthorized: false });
       await this.load();
       return { status: 'success', value } as const;
     } catch (error) {
@@ -81,13 +67,19 @@ class RemoteResource<T> {
     }
   };
 }
-export function useResource<T>(path: string | null, query: Query = {}, authenticated = true) {
+/**
+ * Loads one resource through a feature API function. `deps` identify the resource (route
+ * parameters, filters): a change creates a new resource; the loader itself may be an inline arrow.
+ */
+export function useResource<T>(
+  loader: ((signal: AbortSignal) => Promise<T>) | null,
+  deps: readonly unknown[] = [],
+) {
   const blocked = useMutationsBlocked();
-  const key = JSON.stringify(query);
-  const resource = useMemo(
-    () => new RemoteResource<T>(path, JSON.parse(key) as Query, authenticated),
-    [path, key, authenticated],
-  );
+  const key = JSON.stringify([loader === null, ...deps]);
+  // The resource is keyed by its identity (deps), not by the inline loader's referential identity.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const resource = useMemo(() => new RemoteResource<T>(loader), [key]);
   const state = useSyncExternalStore(resource.subscribe, resource.getSnapshot);
   useEffect(() => {
     resource.reload();

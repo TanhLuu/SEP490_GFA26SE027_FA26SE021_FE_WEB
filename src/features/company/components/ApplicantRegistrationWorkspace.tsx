@@ -1,101 +1,31 @@
-import { apiRequest } from '@/core/api';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import type { RegistrationDocumentChecklist } from '../model/documentTypes';
 import { DocumentChecklistNotice } from './DocumentChecklistNotice';
+import {
+  RegistrationDocumentList,
+  RegistrationProgressAside,
+  RegistrationReviewStep,
+} from './ApplicantRegistrationSections';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { useResource } from '@/shared/hooks/useResource';
 import { rows, text, version, type Row } from '@/shared/types/records';
 import { Alert, Button, Icon, StatusBadge } from '@/shared/ui';
-import { RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
+import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { BusinessRegistrationForm } from './BusinessRegistrationForm';
 import { DocumentUpload } from './DocumentFiles';
-import { DocumentViewButton } from './DocumentPreview';
+
+import { registrationApi } from '../api/companyApi';
 import { RegistrationTimeline } from './RegistrationTimeline';
-import { registrationDate, registrationStatusLabels } from '../model/registrationPresentation';
-
-const STEPS = [
-  { title: 'Thông tin doanh nghiệp', hint: 'Điền theo giấy đăng ký kinh doanh' },
-  { title: 'Giấy tờ xác minh', hint: 'Tải giấy chứng nhận của doanh nghiệp' },
-  { title: 'Kiểm tra và gửi', hint: 'Xem lại trước khi gửi xét duyệt' },
-];
-
-export function RegistrationJourney({
-  active,
-  onSelect,
-  disabled = false,
-  canReview = true,
-}: {
-  active: number;
-  onSelect?: (step: number) => void;
-  disabled?: boolean;
-  canReview?: boolean;
-}) {
-  return (
-    <ol aria-label="Các bước đăng ký doanh nghiệp" className="grid gap-2 sm:grid-cols-3">
-      {STEPS.map((step, index) => (
-        <li key={step.title}>
-          <button
-            type="button"
-            disabled={!onSelect || disabled || (index === 2 && !canReview)}
-            onClick={() => onSelect?.(index + 1)}
-            aria-current={active === index + 1 ? 'step' : undefined}
-            aria-label={`Bước ${index + 1}: ${step.title}`}
-            className={`flex h-full w-full items-center gap-3 rounded-xl border p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-default ${active === index + 1 ? 'border-primary bg-primary-subtle' : 'border-border bg-surface'}`}
-          >
-            <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-body font-semibold ${active === index + 1 ? 'bg-primary text-white' : 'bg-subtle text-fg-secondary'}`}
-            >
-              {index + 1}
-            </span>
-            <span>
-              <span className="block text-body font-semibold text-fg">{step.title}</span>
-              <span className="mt-1 hidden text-caption text-fg-secondary sm:block">
-                {step.hint}
-              </span>
-            </span>
-          </button>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-const factFields = {
-  legalName: 'Tên pháp lý',
-  displayName: 'Tên hiển thị',
-  taxId: 'Mã số thuế',
-  foundedDate: 'Ngày thành lập',
-  email: 'Email doanh nghiệp',
-  phone: 'Số điện thoại doanh nghiệp',
-  address: 'Địa chỉ doanh nghiệp',
-  description: 'Giới thiệu',
-};
-function CompanySummary({ company, industries }: { company: Row; industries: Row[] }) {
-  return (
-    <div className="space-y-5">
-      <RecordFacts
-        value={company}
-        fields={factFields}
-        renderValue={(key) =>
-          key === 'foundedDate'
-            ? new Date(text(company, key)).toLocaleDateString('vi-VN', {
-                timeZone: 'Asia/Ho_Chi_Minh',
-              })
-            : text(company, key) || 'Chưa có'
-        }
-      />
-      <div>
-        <p className="text-caption text-fg-muted">Ngành nghề</p>
-        <p className="mt-1 text-body">
-          {industries.map((x) => text(x, 'name')).join(', ') || 'Chưa chọn'}
-        </p>
-      </div>
-    </div>
-  );
-}
+import {
+  REGISTRATION_CARD,
+  registrationDate,
+  registrationStatusLabels,
+} from '../model/registrationPresentation';
+import { RegistrationJourney } from './RegistrationJourney';
+import { CompanySummary } from './RegistrationCompanySummary';
 
 export function ApplicantRegistrationWorkspace({
-  base,
+  registrationId,
   resource,
   evidence,
   history,
@@ -106,7 +36,7 @@ export function ApplicantRegistrationWorkspace({
   onDelete,
   onRefresh,
 }: {
-  base: string;
+  registrationId: string;
   resource: ReturnType<typeof useResource<Row>>;
   evidence: ReturnType<typeof useResource<Row[]>>;
   history: ReturnType<typeof useResource<Row[]>>;
@@ -149,7 +79,7 @@ export function ApplicantRegistrationWorkspace({
       !evidence.loading &&
       !evidence.error);
   const check = useSubmitAction((signal: AbortSignal) =>
-    apiRequest<Row>(base, { authenticated: true, signal }),
+    registrationApi.get(registrationId, false, signal),
   );
   async function continueToReview() {
     if (!filesReady) {
@@ -174,7 +104,7 @@ export function ApplicantRegistrationWorkspace({
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
   }, [editable, busy, editing, onRefresh]);
-  const card = 'rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-7';
+  const card = REGISTRATION_CARD;
   const statusHint = editable
     ? returned
       ? 'Bổ sung trên hồ sơ này và gửi lại. Bạn không cần tạo hồ sơ mới.'
@@ -382,47 +312,23 @@ export function ApplicantRegistrationWorkspace({
             {checkError ? (
               <Alert tone="danger">Chưa kiểm tra được giấy tờ. Vui lòng thử lại.</Alert>
             ) : null}
-            <div className="mt-5 space-y-3">
-              {documents.map((document) => (
-                <div
-                  key={text(document, 'documentId')}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-page p-4"
-                >
-                  <div className="flex min-w-0 gap-3">
-                    <Icon name="document" className="mt-1 h-5 w-5 shrink-0 text-primary" />
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold">{text(document, 'fileName')}</p>
-                      <p className="mt-1 text-caption text-fg-secondary">
-                        Đã tải lên · {text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp'}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <DocumentViewButton
-                      path={`${base}/documents/${text(document, 'documentId')}/view`}
-                      name={text(document, 'fileName')}
-                    />
-                    {editable ? (
-                      <Button
-                        variant="ghost"
-                        disabled={
-                          !resource.writable || busy || evidence.loading || !!evidence.error
-                        }
-                        onClick={() => onDelete(document)}
-                        aria-label={`Xóa tệp ${text(document, 'fileName')}`}
-                      >
-                        Xóa tệp
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <RegistrationDocumentList
+              registrationId={registrationId}
+              documents={documents}
+              editable={editable}
+              deleteDisabled={!resource.writable || busy || evidence.loading || !!evidence.error}
+              onDelete={onDelete}
+            />
             {editable ? (
               <div className="mt-5">
                 <DocumentUpload
                   key={version(registration)}
-                  path={base}
+                  upload={(form, signal) =>
+                    registrationApi.uploadDocument(registrationId, form, {
+                      signal,
+                      replayOnUnauthorized: false,
+                    })
+                  }
                   documentCount={documents.length}
                   uploadedTypes={documents.map((document) => text(document, 'documentType'))}
                   catalogTypes={checklist?.types ?? []}
@@ -451,62 +357,18 @@ export function ApplicantRegistrationWorkspace({
             ) : null}
           </section>
           {editable && active === 3 ? (
-            <section
-              data-active-step="true"
-              className={card}
-              aria-labelledby="registration-review-title"
-            >
-              <h2
-                id="registration-review-title"
-                tabIndex={-1}
-                className="scroll-mt-48 text-h3 font-semibold focus:outline-none"
-              >
-                Kiểm tra trước khi gửi
-              </h2>
-              <p className="mb-6 mt-2 text-body text-fg-secondary">
-                Thông tin và giấy tờ dưới đây sẽ được gửi tới quản trị nền tảng BizConnect.
-              </p>
-              <CompanySummary
-                company={company}
-                industries={rows(resource.data?.industries ?? [])}
-              />
-              <div className="mt-6 border-t border-border pt-5">
-                <h3 className="font-semibold">Giấy tờ kèm theo</h3>
-                <ul className="mt-3 space-y-2">
-                  {documents.map((document) => (
-                    <li
-                      key={text(document, 'documentId')}
-                      className="flex items-center gap-2 text-body"
-                    >
-                      <Icon name="check" className="h-4 w-4 text-success" />
-                      {text(document, 'fileName')}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              {!filesReady ? (
-                <div className="mt-4">
-                  <Alert tone="warning">
-                    Cần tải đủ các loại giấy tờ bắt buộc trước khi gửi hồ sơ.
-                  </Alert>
-                </div>
-              ) : null}
-              <p className="mt-5 text-caption text-fg-secondary">
-                Sau khi gửi, bạn có thể xem lại hồ sơ. Việc chỉnh sửa sẽ mở khi có yêu cầu bổ sung.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-                <Button variant="outline" disabled={busy} onClick={() => setStep(2)}>
-                  Quay lại giấy tờ
-                </Button>
-                <Button
-                  loading={resource.busy}
-                  disabled={!resource.writable || !filesReady || uploading}
-                  onClick={() => void onAction(returned ? 'resubmit' : 'submit')}
-                >
-                  {returned ? 'Gửi lại' : 'Gửi xét duyệt'}
-                </Button>
-              </div>
-            </section>
+            <RegistrationReviewStep
+              company={company}
+              industries={rows(resource.data?.industries ?? [])}
+              documents={documents}
+              filesReady={filesReady}
+              returned={returned}
+              busy={busy}
+              submitting={resource.busy}
+              canSubmit={resource.writable && filesReady && !uploading}
+              onBack={() => setStep(2)}
+              onSubmit={() => void onAction(returned ? 'resubmit' : 'submit')}
+            />
           ) : null}
           <details className="rounded-xl border border-border bg-surface p-5">
             <summary className="cursor-pointer text-body font-semibold">Lịch sử hồ sơ</summary>
@@ -516,41 +378,12 @@ export function ApplicantRegistrationWorkspace({
             </div>
           </details>
         </div>
-        <aside className="space-y-4 lg:sticky lg:top-48" aria-label="Hướng dẫn hồ sơ">
-          <section className="rounded-2xl border border-border bg-surface p-5">
-            <h2 className="font-semibold">{editable ? 'Hồ sơ của bạn' : 'Các bước đã hoàn tất'}</h2>
-            <ul className="mt-4 space-y-4">
-              {[
-                ['Thông tin doanh nghiệp', true],
-                ['Giấy tờ bắt buộc', filesReady],
-                ['Gửi xét duyệt', !editable],
-              ].map(([label, complete]) => (
-                <li key={String(label)} className="flex gap-3 text-body">
-                  <Icon
-                    name={complete ? 'check' : 'clock'}
-                    className={`mt-0.5 h-4 w-4 shrink-0 ${complete ? 'text-success' : 'text-fg-muted'}`}
-                  />
-                  <span>{label}</span>
-                </li>
-              ))}
-            </ul>
-            {editable ? (
-              <p className="mt-5 border-t border-border pt-4 text-caption text-fg-secondary">
-                {editing
-                  ? 'Lưu hoặc hủy chỉnh sửa trước khi chuyển bước.'
-                  : uploading
-                    ? 'Đang tải tệp. Vui lòng đợi trước khi chuyển bước.'
-                    : !filesReady
-                      ? 'Bước tiếp theo: tải đủ các giấy tờ còn thiếu.'
-                      : 'Đã có giấy tờ. Bạn có thể kiểm tra và gửi hồ sơ.'}
-              </p>
-            ) : null}
-          </section>
-          <p className="px-1 text-caption leading-relaxed text-fg-secondary">
-            Mỗi tài khoản đăng ký một doanh nghiệp. Tài liệu được dùng để xác minh hồ sơ trên
-            BizConnect.
-          </p>
-        </aside>
+        <RegistrationProgressAside
+          editable={editable}
+          filesReady={filesReady}
+          editing={editing}
+          uploading={uploading}
+        />
       </div>
     </div>
   );

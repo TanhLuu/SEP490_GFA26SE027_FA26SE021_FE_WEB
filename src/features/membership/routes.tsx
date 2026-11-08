@@ -25,6 +25,19 @@ function application(path: string, association = false): RouteObject {
 }
 export const membershipOwnerRoutes: RouteObject[] = [
   {
+    path: 'payments/membership/:id/history',
+    lazy: async () => ({
+      Component: (await import('./pages/MembershipPaymentHistoryPage'))
+        .MembershipPaymentHistoryPage,
+    }),
+  },
+  {
+    path: 'payments/membership/:id',
+    lazy: async () => ({
+      Component: (await import('./pages/ScopedPaymentPage')).ScopedPaymentPage,
+    }),
+  },
+  {
     path: 'memberships',
     lazy: async () => ({
       Component: (await import('./pages/BusinessMembershipsPage')).BusinessMembershipsPage,

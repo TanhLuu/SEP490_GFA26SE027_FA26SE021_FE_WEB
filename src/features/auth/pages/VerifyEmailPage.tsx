@@ -8,7 +8,7 @@ import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
 import '../components/AuthExperience.css';
 import { ResendVerificationForm } from '../components/ResendVerificationForm';
-import { useActionTokenFromUrl } from '../hooks/useActionTokenFromUrl';
+import { useActionTokenFromUrl } from '../model/useActionTokenFromUrl';
 import { getAuthErrorMessage, toAuthError } from '../model/authErrorMessages';
 import { readAuthNavigationState } from '../model/navigationState';
 import { validateActionToken } from '../model/validation';

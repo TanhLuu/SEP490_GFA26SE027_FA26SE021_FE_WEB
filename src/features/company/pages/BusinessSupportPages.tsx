@@ -1,11 +1,7 @@
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
-import {
-  SupportRequestDetail,
-  SupportRequestList,
-  type SupportOwner,
-} from '@/features/platform/components/SupportWorkspace';
+import { SupportRequestDetail, SupportRequestList, type SupportOwner } from '@/features/support';
 import { Alert, PageHeader } from '@/shared/ui';
 
 const listPath = '/business/support';

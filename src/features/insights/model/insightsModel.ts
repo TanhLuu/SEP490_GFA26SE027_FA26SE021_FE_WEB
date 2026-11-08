@@ -4,22 +4,15 @@ import type { ExportJobStatus, ReportAvailability, ReportCode } from './contract
 
 export const REPORT_LABELS: Record<ReportCode, string> = {
   MEMBERSHIP: 'Hội viên',
-  EVENT_AND_COMMUNICATION: 'Sự kiện & truyền thông',
   TRADE_PROMOTION: 'Xúc tiến thương mại (B2B)',
   PAYMENT: 'Thanh toán',
 };
 
 /** Names for the fixed Backend metric catalog (no catalog endpoint exists). Unknown codes show raw. */
 export const METRIC_LABELS: Record<string, string> = {
-  EVENT_TOTAL: 'Tổng số sự kiện',
   MEMBERSHIP_ACTIVE: 'Hội viên đang hoạt động',
   MEMBERSHIP_SUSPENDED: 'Hội viên tạm ngưng',
   MEMBERSHIP_CREATED: 'Quan hệ hội viên tạo trong kỳ',
-  EVENT_CREATED: 'Sự kiện tạo trong kỳ',
-  REGISTRATION_CONFIRMED: 'Đăng ký sự kiện đã xác nhận',
-  ATTENDANCE_RECORDED: 'Lượt điểm danh trong kỳ',
-  CONTENT_PUBLISHED: 'Bài viết đã xuất bản',
-  SURVEY_RESPONSES: 'Phản hồi khảo sát trong kỳ',
   BUSINESS_NEEDS: 'Bài đăng B2B',
   CONNECTIONS: 'Kết nối doanh nghiệp',
   MEETINGS: 'Lịch hẹn',
@@ -107,6 +100,14 @@ const CODE_MESSAGES: Record<string, string> = {
     'Dịch vụ tính mức độ gắn kết đang gián đoạn. Kết quả cũ vẫn được giữ nguyên.',
   AI_CONTRACT_INVALID:
     'Kết quả tính mức độ gắn kết không hợp lệ và đã bị bỏ qua. Kết quả cũ vẫn được giữ nguyên.',
+  INVALID_ENGAGEMENT_THRESHOLD: 'Ngưỡng gắn cờ phải từ 5% đến 95%.',
+  ENGAGEMENT_SETTINGS_CONFLICT: 'Cài đặt vừa được thay đổi ở nơi khác. Tải lại trang rồi lưu tiếp.',
+  ENGAGEMENT_EVALUATION_TOO_SOON:
+    'Vừa đánh giá xong. Mỗi lần đánh giá lại cách nhau ít nhất 10 phút.',
+  AI_CLASSIFIER_UNAVAILABLE:
+    'Chưa gọi được mô hình phân loại. Kết quả phân loại trước vẫn được giữ nguyên.',
+  AI_ENGAGEMENT_MODEL_UNAVAILABLE:
+    'Chưa có mô hình phân loại đang dùng. Quản trị nền tảng cần huấn luyện và kích hoạt mô hình.',
   FORBIDDEN: 'Tài khoản không có quyền xem mục báo cáo này.',
   MEMBERSHIP_NOT_FOUND: 'Doanh nghiệp không còn là hội viên của hiệp hội.',
 };

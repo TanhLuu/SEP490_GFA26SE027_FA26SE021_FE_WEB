@@ -1,4 +1,4 @@
-import { platformPaths } from '@/features/platform';
+import { platformPaths } from '@/features/platformAdmin';
 import { SuperAdminShell, type AreaNavGroup } from './SuperAdminShell';
 
 /** Presentation groups only. Route and backend authorization are unchanged. */
@@ -80,7 +80,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       {
         to: '/admin/ai/providers',
         label: 'Quản trị AI',
-        activePaths: ['/admin/ai/policy', '/admin/ai/statistics', '/admin/ai/tenants'],
+        activePaths: [
+          '/admin/ai/policy',
+          '/admin/ai/statistics',
+          '/admin/ai/tenants',
+          '/admin/ai/engagement-models',
+        ],
       },
     ],
   },

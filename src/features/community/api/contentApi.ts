@@ -22,12 +22,19 @@ export const contentApi = {
     body: ArticleUpdateRequest,
     signal?: AbortSignal,
   ) => write<ArticleResponse>(tenantId, `/articles/${id(articleId)}`, 'PUT', body, signal),
-  publishArticle: (tenantId: string, articleId: string, version: number, signal?: AbortSignal) =>
+  /** `notifyMembers` false publishes quietly (no in-app notice to members). */
+  publishArticle: (
+    tenantId: string,
+    articleId: string,
+    version: number,
+    signal?: AbortSignal,
+    notifyMembers = true,
+  ) =>
     write<ArticleResponse>(
       tenantId,
       `/articles/${id(articleId)}/publish`,
       'POST',
-      { version },
+      { version, notifyMembers },
       signal,
     ),
   restoreArticle: (tenantId: string, articleId: string, version: number, signal?: AbortSignal) =>

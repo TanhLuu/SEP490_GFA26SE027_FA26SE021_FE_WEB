@@ -2,7 +2,7 @@ import { RelatedPost } from '../../components/RelatedPost';
 import { TradeConditions } from '../../components/TradeConditions';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
-import { ResourceView } from '@/features/community/components/CommunityUi';
+import { ResourceView } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { buttonClassName, PageHeader, Pagination, Panel, StatusBadge } from '@/shared/ui';
 import { b2bOwnerApi, recommendationExplanationPath } from '../../api/b2bApi';

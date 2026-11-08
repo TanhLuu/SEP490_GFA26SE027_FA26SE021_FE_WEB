@@ -1,5 +1,5 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
+import { usePlatformAuthority } from '@/features/accessControl';
 import { PageHeader, StatusPanel } from '@/shared/ui';
 import { AuditView } from '../components/AuditView';
 import { INSIGHTS_PERMISSIONS, type InsightsScope } from '../model/contracts';

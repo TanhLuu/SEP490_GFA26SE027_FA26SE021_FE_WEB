@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
-import { EntityName } from '@/features/directory/components/DisplayNames';
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import { EntityName } from '@/features/directory';
+import { usePaymentAutoRefresh, financeApi } from '@/features/payment';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
 import {
@@ -42,8 +42,14 @@ export function AssociationRevenuePanel() {
     setSearch(params);
   };
   const report = useResource<Row>(
-    valid ? '/billing-payment/api/admin/billing/association-revenue' : null,
-    { iamScopeType: 'PLATFORM', fromDate, toDate, page, pageSize: PAGE_SIZE },
+    valid
+      ? (signal) =>
+          financeApi.associationRevenue(
+            { iamScopeType: 'PLATFORM', fromDate, toDate, page, pageSize: PAGE_SIZE },
+            signal,
+          )
+      : null,
+    [valid, fromDate, toDate, page],
   );
   usePaymentAutoRefresh(report.reload, { enabled: valid, busy: report.loading });
   const totals = (report.data?.totals ?? {}) as Row;

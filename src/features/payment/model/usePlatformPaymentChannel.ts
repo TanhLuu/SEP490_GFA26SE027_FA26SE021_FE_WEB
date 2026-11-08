@@ -1,4 +1,4 @@
-import { apiRequest, billingPath } from '@/core/api';
+import { paymentChannelApi } from '../api/paymentApi';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 
 interface PlatformPaymentChannel {
@@ -7,12 +7,7 @@ interface PlatformPaymentChannel {
   displayName: string | null;
 }
 const loadChannel = async (signal: AbortSignal): Promise<PlatformPaymentChannel> => {
-  const channel = await apiRequest<PlatformPaymentChannel>(
-    billingPath('/api/billing/platform-payment-channel'),
-    {
-      signal,
-    },
-  );
+  const channel = await paymentChannelApi.platform<PlatformPaymentChannel>(signal);
   return channel.providerCode === 'PAYOS'
     ? channel
     : { available: false, providerCode: null, displayName: null };

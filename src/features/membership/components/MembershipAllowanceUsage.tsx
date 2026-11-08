@@ -1,9 +1,6 @@
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
-import {
-  allowanceApi,
-  type AllowanceField,
-  type MembershipAllowancesView,
-} from '../model/allowanceContracts';
+import { membershipApi } from '../api/membershipApi';
+import { type AllowanceField, type MembershipAllowancesView } from '../model/allowanceContracts';
 import { Alert } from '@/shared/ui';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import type { Row } from '@/shared/types/records';
@@ -41,10 +38,12 @@ export function MembershipAllowanceUsage({
   companyId: string;
   association?: boolean;
 }) {
-  const path = association
-    ? `${allowanceApi}/association/tenants/${tenantId}/companies/${companyId}/membership-allowances`
-    : `${allowanceApi}/companies/${companyId}/tenants/${tenantId}/membership-allowances`;
-  const resource = useResource<MembershipAllowancesView>(tenantId && companyId ? path : null);
+  const resource = useResource<MembershipAllowancesView>(
+    tenantId && companyId
+      ? (signal) => membershipApi.allowances(association, tenantId, companyId, signal)
+      : null,
+    [association, tenantId, companyId],
+  );
   return (
     <RecordPanel title="Hạn mức và mức sử dụng">
       {resource.error?.code === 'MEMBERSHIP_NOT_ACTIVE' ? (

@@ -1,3 +1,4 @@
+import { createWebStore } from '@/core/storage';
 import type { MeasurementUnit } from './contracts';
 
 /**
@@ -59,11 +60,12 @@ export function rankUnits(units: MeasurementUnit[], term: string) {
 
 const RECENT_KEY = 'bizconnect.networking.recentUnits';
 const RECENT_LIMIT = 6;
+const recentStore = createWebStore(() => window.localStorage);
 
 /** Units this browser chose recently (ids only); empty when storage is unavailable. */
 export function recentUnitIds(): string[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+    const value: unknown = JSON.parse(recentStore.get(RECENT_KEY) ?? '[]');
     return Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : [];
   } catch {
     return [];
@@ -71,10 +73,7 @@ export function recentUnitIds(): string[] {
 }
 
 export function rememberUnit(id: string) {
-  try {
-    const next = [id, ...recentUnitIds().filter((x) => x !== id)].slice(0, RECENT_LIMIT);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-  } catch {
-    // A private window or blocked storage only loses the shortcut list.
-  }
+  // A private window or blocked storage only loses the shortcut list.
+  const next = [id, ...recentUnitIds().filter((x) => x !== id)].slice(0, RECENT_LIMIT);
+  recentStore.set(RECENT_KEY, JSON.stringify(next));
 }

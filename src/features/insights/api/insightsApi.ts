@@ -4,6 +4,10 @@ import type {
   AuditFilter,
   EngagementNarrativeJob,
   EngagementDashboardPage,
+  EngagementClassification,
+  EngagementEvaluationResult,
+  EngagementSettings,
+  EngagementSort,
   ExportInput,
   ExportStatus,
   InsightsScope,
@@ -85,11 +89,46 @@ export const insightsApi = {
   audit: (scope: InsightsScope, filter: AuditFilter, signal?: AbortSignal) =>
     get<PageResult<AuditEvent>>(`${base(scope)}/audit`, signal, auditQuery(filter)),
   /** Tenant only: there is no admin/global engagement route. */
-  engagement: (tenantId: string, query: { page: number; size: number }, signal?: AbortSignal) =>
+  engagement: (
+    tenantId: string,
+    query: {
+      page: number;
+      size: number;
+      classification?: EngagementClassification | null;
+      sort?: EngagementSort;
+    },
+    signal?: AbortSignal,
+  ) =>
     get<EngagementDashboardPage>(`/api/insights/tenants/${e(tenantId)}/engagement`, signal, {
       page: query.page,
       size: query.size,
+      classification: query.classification,
+      sort: query.sort,
     }),
+  /** Classify every member now (at most every 10 minutes per association). */
+  evaluateEngagement: (tenantId: string, signal?: AbortSignal) =>
+    post<EngagementEvaluationResult>(
+      `/api/insights/tenants/${e(tenantId)}/engagement/evaluations`,
+      {},
+      signal,
+    ),
+  engagementSettings: (tenantId: string, signal?: AbortSignal) =>
+    get<EngagementSettings>(`/api/insights/tenants/${e(tenantId)}/engagement/settings`, signal),
+  updateEngagementSettings: (
+    tenantId: string,
+    body: { shareForTraining: boolean; threshold: number | null; version: number },
+    signal?: AbortSignal,
+  ) =>
+    apiRequest<EngagementSettings>(
+      insightsPath(`/api/insights/tenants/${e(tenantId)}/engagement/settings`),
+      {
+        method: 'PUT',
+        authenticated: true,
+        replayOnUnauthorized: false,
+        body,
+        signal,
+      },
+    ),
   queueReportExport: (scope: InsightsScope, input: ExportInput, signal?: AbortSignal) =>
     post<ExportStatus>(`${base(scope)}/report-exports`, input, signal),
   queueAuditExport: (scope: InsightsScope, filter: AuditFilter, signal?: AbortSignal) =>

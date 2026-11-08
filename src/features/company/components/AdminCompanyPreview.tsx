@@ -5,8 +5,8 @@ import { buttonClassName, StatusBadge } from '@/shared/ui';
 import { RecordPreview } from '@/shared/ui/RecordPreview';
 import { RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
 import { formatDate } from '@/shared/utils/formatMoney';
-import { EntityName } from '@/features/directory/components/DisplayNames';
-import { COMPANY_API } from '../model/companyContracts';
+import { EntityName } from '@/features/directory';
+import { adminCompanyApi, registrationApi } from '../api/companyApi';
 import { registrationStatusLabels } from '../model/registrationPresentation';
 import { CompanyPreviewContent, CompanyPreviewDocumentResource } from './CompanyPreviewContent';
 
@@ -20,7 +20,11 @@ export function AdminCompanyPreview({
   onClose: () => void;
 }) {
   const resource = useResource<Row>(
-    `${COMPANY_API}/admin/${kind === 'company' ? 'companies' : 'business-registrations'}/${encodeURIComponent(id)}`,
+    (signal) =>
+      kind === 'company'
+        ? adminCompanyApi.company(encodeURIComponent(id), signal)
+        : registrationApi.get(encodeURIComponent(id), true, signal),
+    [kind, id],
   );
   const data = resource.data;
   const profile = row(data?.profile ?? {});
@@ -84,7 +88,12 @@ export function AdminCompanyPreview({
           {registrationId ? (
             <CompanyPreviewDocumentResource
               key={registrationId}
-              base={`${COMPANY_API}/admin/business-registrations/${encodeURIComponent(registrationId)}/documents`}
+              load={(signal) =>
+                registrationApi.documents(encodeURIComponent(registrationId), true, signal)
+              }
+              view={(documentId, signal) =>
+                registrationApi.viewDocument(registrationId, true, documentId, signal)
+              }
             />
           ) : null}
           {kind === 'company' ? (

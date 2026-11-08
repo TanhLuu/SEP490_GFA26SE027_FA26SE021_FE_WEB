@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
+import { packageApi } from '../api/membershipApi';
 import { Alert, Button, Panel } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 
@@ -12,10 +13,10 @@ interface ReminderPolicy {
 export function MembershipReminderPanel() {
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
-  const path = tenantId
-    ? `/company-membership/api/association/tenants/${encodeURIComponent(tenantId)}/membership-reminder-policy`
-    : null;
-  const resource = useResource<ReminderPolicy>(path);
+  const resource = useResource<ReminderPolicy>(
+    tenantId ? (signal) => packageApi.reminderPolicy<ReminderPolicy>(tenantId, signal) : null,
+    [tenantId],
+  );
   const [saved, setSaved] = useState(false);
   return (
     <Panel
@@ -24,7 +25,7 @@ export function MembershipReminderPanel() {
     >
       <ResourceFeedback {...resource} />
       {saved ? <Alert tone="success">Đã lưu mốc nhắc gia hạn.</Alert> : null}
-      {resource.data && path ? (
+      {resource.data && tenantId ? (
         <ReminderForm
           key={`${tenantId}:${resource.data.version}`}
           initial={resource.data}
@@ -32,8 +33,16 @@ export function MembershipReminderPanel() {
           onSave={async (daysBefore) => {
             if (!resource.data) return false;
             const success =
-              (await resource.mutate(path, { daysBefore, version: resource.data.version }, 'PUT'))
-                .status === 'success';
+              (
+                await resource.mutate((context) =>
+                  packageApi.saveReminderPolicy(
+                    tenantId ?? '',
+                    daysBefore,
+                    resource.data?.version ?? 0,
+                    context,
+                  ),
+                )
+              ).status === 'success';
             setSaved(success);
             return success;
           }}

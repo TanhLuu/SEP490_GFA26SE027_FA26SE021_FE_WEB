@@ -32,7 +32,7 @@ afterEach(() => {
 test('WEB-PORTAL-007 public article image dispatches once in StrictMode without consulting authentication and releases its blob', async () => {
   const { unmount } = render(
     <StrictMode>
-      <ArticleImage path={path} alt="Ảnh bài viết" authenticated={false} />
+      <ArticleImage file={{ path, authenticated: false }} alt="Ảnh bài viết" />
     </StrictMode>,
   );
   expect(await screen.findByRole('img', { name: 'Ảnh bài viết' })).toHaveAttribute(
@@ -52,7 +52,7 @@ test('WEB-PORTAL-007 public article image dispatches once in StrictMode without 
 });
 
 test('WEB-PORTAL-008 unmount before dispatch does not start an image request', async () => {
-  const { unmount } = render(<ArticleImage path={path} alt="Cover" authenticated={false} />);
+  const { unmount } = render(<ArticleImage file={{ path, authenticated: false }} alt="Cover" />);
   unmount();
   await Promise.resolve();
   expect(fetch).not.toHaveBeenCalled();
@@ -62,7 +62,7 @@ test('WEB-PORTAL-009 non-image response is rejected and no blob URL is created',
   vi.mocked(fetch).mockResolvedValue(
     new Response('invalid', { headers: { 'Content-Type': 'text/html' } }),
   );
-  render(<ArticleImage path={path} alt="Cover" authenticated={false} />);
+  render(<ArticleImage file={{ path, authenticated: false }} alt="Cover" />);
   await waitFor(() => expect(screen.getByText('Không tải được ảnh: Cover')).toBeInTheDocument());
   expect(URL.createObjectURL).not.toHaveBeenCalled();
 });

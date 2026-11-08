@@ -1,17 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { apiDownload } from '@/core/api';
+import { articleFileApi } from '../api/articleFileApi';
+import type { ArticleFileLocation } from '../model/articleMedia';
 
 export function ArticleImage({
-  path,
+  file,
   alt,
-  authenticated = true,
   className = 'my-3 max-h-96 max-w-full rounded-md object-contain',
 }: {
-  path: string;
+  file: ArticleFileLocation;
   alt: string;
-  authenticated?: boolean;
   className?: string;
 }) {
+  const { path, authenticated } = file;
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -21,11 +21,11 @@ export function ArticleImage({
       await Promise.resolve();
       if (controller.signal.aborted) return;
       try {
-        const file = await apiDownload(path, { authenticated, signal: controller.signal });
+        const image = await articleFileApi.download({ path, authenticated }, controller.signal);
         if (controller.signal.aborted) return;
-        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.blob.type))
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(image.blob.type))
           throw new Error('image');
-        objectUrl = URL.createObjectURL(file.blob);
+        objectUrl = URL.createObjectURL(image.blob);
         setUrl(objectUrl);
         setFailed(false);
       } catch {

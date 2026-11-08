@@ -1,11 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import {
-  LifecycleActions,
-  PagedList,
-  ResourceView,
-  When,
-} from '@/features/community/components/CommunityUi';
+import { LifecycleActions, PagedList, ResourceView, When } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { apiDownload } from '@/core/api';
+import { articleFileApi } from '../api/articleFileApi';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { Alert, Button, Panel } from '@/shared/ui';
 import { ArticleContent, ArticleImage } from './ArticleContent';
@@ -16,19 +16,18 @@ export function ArticleBody({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const root = `/community-event/api/${mode === 'public' ? 'public/' : ''}tenants/${encodeURIComponent(article.tenantId)}`;
-  const filePath = (id: string) =>
+  const fileOf = (id: string) =>
     mode === 'draft' && !originalFileKeys.includes(id)
-      ? `${root}/articles/uploads/${encodeURIComponent(id)}`
-      : `${root}/${mode === 'reader' ? 'content/feed' : 'articles'}/${encodeURIComponent(article.articleId)}/files/${encodeURIComponent(id)}`;
+      ? articleFileApi.pending(article.tenantId, id)
+      : articleFileApi.published(
+          article.tenantId,
+          article.articleId,
+          id,
+          mode === 'draft' ? 'management' : mode,
+        );
   const image = (id: string, alt: string) =>
     article.media.some((m) => m.mediaType === 'IMAGE' && m.objectKey === id) ? (
-      <ArticleImage
-        key={`${mode}:${id}`}
-        path={filePath(id)}
-        alt={alt}
-        authenticated={mode !== 'public'}
-      />
+      <ArticleImage key={`${mode}:${id}`} file={fileOf(id)} alt={alt} />
     ) : (
       <span>{alt}</span>
     );
@@ -36,7 +35,7 @@ export function ArticleBody({
     setBusy(id);
     setError(null);
     try {
-      const result = await apiDownload(filePath(id), { authenticated: mode !== 'public' });
+      const result = await articleFileApi.download(fileOf(id));
       const url = URL.createObjectURL(result.blob);
       const link = document.createElement('a');
       link.href = url;

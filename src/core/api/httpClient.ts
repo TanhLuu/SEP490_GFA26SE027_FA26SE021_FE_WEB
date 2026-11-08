@@ -1,4 +1,4 @@
-import { appConfig } from '@/app/config/env';
+import { appConfig } from '@/core/config/env';
 import {
   AppError,
   errorFromResponse,
@@ -40,6 +40,15 @@ export function gatewayUrl(path: string): string {
 }
 
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+/**
+ * What a feature API function needs from its caller: cancellation and, for writes run through a
+ * managed resource, whether a session-challenge 401 may replay the request after token rotation.
+ */
+export interface RequestContext {
+  signal?: AbortSignal;
+  replayOnUnauthorized?: boolean;
+}
 
 export interface ApiRequestOptions {
   method?: HttpMethod;

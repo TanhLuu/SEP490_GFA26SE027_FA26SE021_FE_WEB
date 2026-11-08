@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router';
 import { Layers, Users, Target, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { LandingButton } from './LandingButton';
 import { authPaths } from '@/features/auth';
 import { LANDING_SECTIONS } from '../model/landingContent';
 
@@ -156,7 +156,7 @@ export function SolutionsSection() {
                     isDark ? 'border-slate-700' : 'border-slate-300'
                   }`}
                 >
-                  <Button
+                  <LandingButton
                     asChild
                     variant="ghost"
                     className={`font-semibold rounded-full px-6 transition-all duration-200 ${
@@ -169,7 +169,7 @@ export function SolutionsSection() {
                       <span>{s.actionLabel}</span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
-                  </Button>
+                  </LandingButton>
                 </div>
               </motion.div>
             );

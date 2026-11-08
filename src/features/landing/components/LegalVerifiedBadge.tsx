@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { legalApi } from '@/features/platform/model/legalVerification';
+import { legalApi } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Icon } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';

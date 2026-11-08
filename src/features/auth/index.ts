@@ -1,10 +1,9 @@
 export { authPaths } from './authPaths';
-export { authGuestRoutes, authPublicRoutes } from './routes';
 
 // Building blocks shared with account self-service (same IAM password/MFA policies).
 export { PasswordRequirements } from './components/PasswordRequirements';
 export { RecoveryCodesPanel } from './components/RecoveryCodesPanel';
-export { groupManualKey, useQrDataUrl } from './hooks/useQrDataUrl';
+export { groupManualKey, useQrDataUrl } from './model/useQrDataUrl';
 export { getAuthErrorMessage } from './model/authErrorMessages';
 export {
   hasErrors,
@@ -15,3 +14,5 @@ export {
   validateTotpCode,
   type FieldErrors,
 } from './model/validation';
+export { AuthExperience } from './components/AuthExperience';
+export { RecoveryCodesNotice } from './components/RecoveryCodesNotice';

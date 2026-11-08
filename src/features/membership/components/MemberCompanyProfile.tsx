@@ -2,11 +2,21 @@ import { useState } from 'react';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
 import { Button } from '@/shared/ui';
-import { DocumentPreview } from '@/features/company/components/DocumentPreview';
+import { FilePreview } from '@/shared/ui/FilePreview';
+import { membershipApi, type MembershipScope } from '../api/membershipApi';
 import { RecordFacts, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 
-export function MemberCompanyProfile({ base }: { base: string }) {
-  const resource = useResource<Row>(`${base}/profile`);
+export function MemberCompanyProfile({
+  scope,
+  membershipId,
+}: {
+  scope: MembershipScope;
+  membershipId: string;
+}) {
+  const resource = useResource<Row>(
+    (signal) => membershipApi.profile(scope, membershipId, signal),
+    [scope.association, scope.scopeId, membershipId],
+  );
   const [document, setDocument] = useState<Row>();
   const company = row(resource.data?.company ?? {});
   const registration = row(resource.data?.registration ?? {});
@@ -110,9 +120,11 @@ export function MemberCompanyProfile({ base }: { base: string }) {
         </>
       ) : null}
       {document ? (
-        <DocumentPreview
+        <FilePreview
           key={text(document, 'documentId')}
-          path={`${base}/documents/${text(document, 'documentId')}/view`}
+          load={(signal) =>
+            membershipApi.viewDocument(scope, membershipId, text(document, 'documentId'), signal)
+          }
           name={text(document, 'fileName')}
           onClose={() => setDocument(undefined)}
         />

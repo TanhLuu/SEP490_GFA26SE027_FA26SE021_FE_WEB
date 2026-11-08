@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { appConfig } from '@/app/config/env';
+import { appConfig } from '@/core/config/env';
 import { gatewayUrl } from '@/core/api';
 import {
   fetchTenantSite,

@@ -1,6 +1,4 @@
-import { apiRequest } from '@/core/api';
-import { platformApi } from '@/features/platform';
-import { associationPath, ownerPath } from '@/features/membership/model/membershipContracts';
+import { directoryApi } from '../api/directoryApi';
 import { rows, text, row, type Row } from '@/shared/types/records';
 
 export type EntityKind = 'tenant' | 'company' | 'package' | 'membership' | 'role' | 'account';
@@ -54,15 +52,8 @@ export function createNameResolver(scope: NameScope) {
     if (!work) {
       work = (async () => {
         const all: Row[] = [];
-        const base =
-          scope.scopeType === 'TENANT'
-            ? associationPath(scope.scopeId ?? '')
-            : ownerPath(scope.scopeId ?? '');
         for (let page = 1; page <= 100; page++) {
-          const result = await apiRequest<Row>(`${base}/memberships`, {
-            authenticated: true,
-            query: { page, pageSize: 100 },
-          });
+          const result = await directoryApi.memberships(scope.scopeType, scope.scopeId ?? '', page);
           all.push(...rows(result.items));
           if (all.length >= Number(result.total) || rows(result.items).length === 0) break;
         }
@@ -78,35 +69,31 @@ export function createNameResolver(scope: NameScope) {
     if (kind === 'account') return id === scope.accountId ? scope.accountName : null;
     if (kind === 'tenant') {
       if (scope.scopeType === 'PLATFORM') {
-        const tenant = await platformApi.adminTenant(id);
-        return tenant.profile?.displayName || tenant.legalName || null;
+        const tenant = await directoryApi.adminTenant(id);
+        const profile = tenant.profile as Row | null | undefined;
+        return (profile && text(profile, 'displayName')) || text(tenant, 'legalName') || null;
       }
       const profile =
         scope.scopeType === 'TENANT' && scope.scopeId === id
-          ? await platformApi.tenantProfile(id).catch(() => platformApi.associationColors(id))
-          : await platformApi.associationColors(id);
-      return profile.displayName || null;
+          ? await directoryApi
+              .ownTenantProfile(id)
+              .catch(() => directoryApi.associationBranding(id))
+          : await directoryApi.associationBranding(id);
+      return text(profile, 'displayName') || null;
     }
     if (kind === 'role') {
-      const role = await apiRequest<Row>(`/iam/api/roles/${encodeURIComponent(id)}`, {
-        authenticated: true,
-      });
+      const role = await directoryApi.role(id);
       return text(role, 'name') || null;
     }
     if (kind === 'company' && scope.scopeType === 'PLATFORM') {
-      const detail = await apiRequest<Row>(
-        `/company-membership/api/admin/companies/${encodeURIComponent(id)}`,
-        {
-          authenticated: true,
-        },
-      );
+      const detail = await directoryApi.adminCompany(id);
       const company = row(row(detail.profile).company);
       return text(company, 'displayName') || text(company, 'legalName') || null;
     }
     if (!scope.scopeId) return null;
     if (kind === 'company') {
       if (scope.scopeType === 'COMPANY' && id === scope.scopeId) {
-        const profile = await apiRequest<Row>(ownerPath(id), { authenticated: true });
+        const profile = await directoryApi.ownCompany(id);
         const company = row(profile.company ?? profile);
         return text(company, 'displayName') || text(company, 'legalName') || null;
       }
@@ -121,14 +108,7 @@ export function createNameResolver(scope: NameScope) {
         null
       );
     if (scope.scopeType !== 'TENANT') return null;
-    const paths = {
-      package: 'membership-packages',
-      membership: 'memberships',
-    };
-    const record = await apiRequest<Row>(
-      `${associationPath(scope.scopeId)}/${paths[kind]}/${encodeURIComponent(id)}`,
-      { authenticated: true },
-    );
+    const record = await directoryApi.associationRecord(scope.scopeId, kind, id);
     return text(record, kind === 'membership' ? 'companyName' : 'name') || null;
   }
   return (kind: EntityKind, id: string) => {

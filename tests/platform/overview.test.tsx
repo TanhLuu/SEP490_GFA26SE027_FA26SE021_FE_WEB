@@ -2,10 +2,10 @@ import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 import * as api from '@/core/api';
-import { AdminHomePage } from '@/features/platform/pages/AdminHomePage';
+import { AdminHomePage } from '@/features/platformAdmin/pages/AdminHomePage';
 
 // Approval data has its own feature tests; this check covers the overview's composition and IO.
-vi.mock('@/features/platform/components/PendingApprovalsPanel', () => ({
+vi.mock('@/features/platformAdmin/components/PendingApprovalsPanel', () => ({
   PendingApprovalsPanel: () => <section aria-label="Hồ sơ cần xử lý">Hồ sơ cần xử lý</section>,
 }));
 

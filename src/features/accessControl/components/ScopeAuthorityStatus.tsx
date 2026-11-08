@@ -1,6 +1,6 @@
 import { Alert } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
-import type { useScopedAuthority } from '../hooks/useScopedAuthority';
+import type { useScopedAuthority } from '../model/useScopedAuthority';
 
 export function ScopeAuthorityStatus({
   authority,

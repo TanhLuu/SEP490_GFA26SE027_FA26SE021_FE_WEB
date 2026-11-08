@@ -1,30 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { apiRequest, apiStream } from '@/core/api';
 import { Alert, Button, Icon, PageHeader } from '@/shared/ui';
 import { AiMarkdown } from '@/shared/ui/AiMarkdown';
-import {
-  useBusinessCommunity,
-  type BusinessCommunity,
-} from '@/features/community/model/scopeContext';
+import { useBusinessCommunity, type BusinessCommunity } from '@/features/community';
 
 import { useResource } from '@/shared/hooks/useResource';
 import { normalizeError } from '@/core/errors';
-import type { AiPolicy } from '../model/knowledgeContracts';
+import { assistantApi } from '../api/aiAssistantApi';
 import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 interface ChatMessage {
   role: string;
   text: string;
   disclaimer?: string;
-}
-interface Answer {
-  status: string;
-  content: string | null;
-  duplicate: boolean;
-  disclaimer: string;
-}
-interface Benefits {
-  maxQuestionChars: number;
-  allowances: { fieldName: string; limit: number | null; remaining: number | null }[];
 }
 const denialMessages: Record<string, string> = {
   MEMBERSHIP_BENEFIT_LIMIT_REACHED:
@@ -41,16 +27,20 @@ export function BusinessAiAssistantPage() {
 function Assistant({ scope }: { scope: BusinessCommunity }) {
   const { companyId: company, current, associations, select } = scope;
   const tenant = current.tenantId;
-  const base = `/company-membership/api/companies/${encodeURIComponent(company)}/tenants/${encodeURIComponent(tenant)}/ai/conversations`;
-  const policyPath = `/company-membership/api/companies/${encodeURIComponent(company)}/tenants/${encodeURIComponent(tenant)}/ai/policy`;
-  const policy = useResource<AiPolicy>(policyPath);
-  const benefits = useResource<Benefits>(
+  const policy = useResource(
+    (signal) => assistantApi.policy(company, tenant, signal),
+    [company, tenant],
+  );
+  const benefits = useResource(
     current.membershipStatus === 'ACTIVE'
-      ? `/company-membership/api/companies/${encodeURIComponent(company)}/tenants/${encodeURIComponent(tenant)}/membership-allowances`
+      ? (signal) => assistantApi.benefits(company, tenant, signal)
       : null,
+    [company, tenant],
   );
   const [restriction, setRestriction] = useState('');
-  const benefit = benefits.data?.allowances?.find((item) => item.fieldName === 'aiQuestionsPerMonth');
+  const benefit = benefits.data?.allowances?.find(
+    (item) => item.fieldName === 'aiQuestionsPerMonth',
+  );
   const accessMessage =
     current.membershipStatus !== 'ACTIVE'
       ? denialMessages.ACTIVE_MEMBERSHIP_REQUIRED
@@ -100,10 +90,7 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
     try {
       let id = conversation;
       if (!id) {
-        const created = await apiRequest<{ conversationId: string }>(base, {
-          method: 'POST',
-          body: {},
-          authenticated: true,
+        const created = await assistantApi.start(company, tenant, {
           replayOnUnauthorized: false,
           signal: controller.signal,
         });
@@ -112,14 +99,10 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
         setConversation(id);
       }
       setPending(text);
-      const answer = await apiStream<Answer>(`${base}/${encodeURIComponent(id)}/messages/stream`, {
-        method: 'POST',
-        body: { message: text, clientRequestId: requestId },
-        authenticated: true,
+      // A provider delta is not an approved answer, including during a rolling backend update.
+      const answer = await assistantApi.ask(company, tenant, id, text, requestId, {
         replayOnUnauthorized: false,
         signal: controller.signal,
-        // A provider delta is not an approved answer, including during a rolling backend update.
-        onDelta: () => {},
       });
       if (!active.current) return;
       if (answer.status === 'FAILED' || answer.status === 'CANCELLED') {
@@ -194,10 +177,7 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
     setError('');
     try {
       if (conversation)
-        await apiRequest(`${base}/${encodeURIComponent(conversation)}/deactivate`, {
-          method: 'POST',
-          body: {},
-          authenticated: true,
+        await assistantApi.close(company, tenant, conversation, {
           replayOnUnauthorized: false,
           signal: controller.signal,
         });
@@ -360,16 +340,8 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
                 : error}
             </Alert>
           ) : null}
-          {policy.error ? (
-            <Alert tone="warning">
-              Chưa tải được thông báo của trợ lý.
-            </Alert>
-          ) : null}
-          {accessMessage ? (
-            <Alert tone="warning">
-              {accessMessage}
-            </Alert>
-          ) : null}
+          {policy.error ? <Alert tone="warning">Chưa tải được thông báo của trợ lý.</Alert> : null}
+          {accessMessage ? <Alert tone="warning">{accessMessage}</Alert> : null}
           {benefit?.limit !== null && benefit?.remaining !== null && benefit ? (
             <p className="text-caption text-fg-secondary">
               Còn {benefit.remaining}/{benefit.limit} lượt hỏi tháng này

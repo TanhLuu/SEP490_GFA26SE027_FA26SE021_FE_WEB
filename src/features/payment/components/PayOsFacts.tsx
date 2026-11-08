@@ -1,8 +1,8 @@
 import { payOsStatus } from '../model/payOsStatus';
 import { formatMoney } from '@/shared/utils/formatMoney';
 
-import type { PayOsIntentFacts } from '../model/payOsContracts';
-export type { PayOsIntentFacts } from '../model/payOsContracts';
+import type { PayOsIntentFacts } from '@/features/platform';
+export type { PayOsIntentFacts };
 const dateTime = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'medium',
   timeStyle: 'medium',

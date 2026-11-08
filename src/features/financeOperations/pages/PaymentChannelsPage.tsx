@@ -1,7 +1,6 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { paymentConfigurationError } from '@/features/payment/model/paymentConfigurationError';
-import { MerchantConfigurationCard } from '@/features/payment/components/MerchantConfigurationCard';
-import { apiRequest, billingPath } from '@/core/api';
+import { paymentConfigurationError } from '@/features/platform';
+import { MerchantConfigurationCard, paymentChannelApi } from '@/features/payment';
 import { useAuth } from '@/core/auth';
 import { Alert, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
@@ -14,9 +13,6 @@ interface PaymentChannel {
   status: 'ACTIVE' | 'INACTIVE';
 }
 
-const path = billingPath('/api/admin/billing/payment-channels');
-const query = { iamScopeType: 'PLATFORM' };
-
 export function PaymentChannelsPage() {
   const { account } = useAuth();
   return <Channels key={account?.id} />;
@@ -24,7 +20,7 @@ export function PaymentChannelsPage() {
 
 function Channels() {
   const resource = useManagedResource((signal) =>
-    apiRequest<PaymentChannel[]>(path, { authenticated: true, query, signal }),
+    paymentChannelApi.adminChannels<PaymentChannel[]>(signal),
   );
 
   const payOsChannels = (resource.data ?? []).filter((channel) => channel.providerCode === 'PAYOS');
@@ -80,8 +76,12 @@ function Channels() {
                 onConfirm={async () =>
                   (
                     await resource.mutate(
-                      `${path}/${encodeURIComponent(channel.paymentChannelId)}/${isActive ? 'deactivate' : 'activate'}`,
-                      { method: 'POST', query },
+                      (context) =>
+                        paymentChannelApi.setAdminChannelActive(
+                          channel.paymentChannelId,
+                          !isActive,
+                          context,
+                        ),
                       'Đã cập nhật trạng thái kênh.',
                     )
                   ).status === 'success'

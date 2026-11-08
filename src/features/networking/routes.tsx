@@ -19,11 +19,6 @@ const meetings = () => import('./pages/owner/MeetingPages');
  */
 export const networkingOwnerRoutes: RouteObject[] = [
   page(
-    'ai-assistant',
-    async () =>
-      (await import('@/features/aiAssistant/pages/AiAssistantPage')).BusinessAiAssistantPage,
-  ),
-  page(
     'networking',
     async () => (await import('./pages/owner/NetworkingHomePage')).NetworkingHomePage,
   ),

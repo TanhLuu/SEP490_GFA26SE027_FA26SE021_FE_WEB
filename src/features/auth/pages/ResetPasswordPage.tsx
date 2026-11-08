@@ -8,7 +8,7 @@ import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
 import { PasswordRequirements } from '../components/PasswordRequirements';
-import { useActionTokenFromUrl } from '../hooks/useActionTokenFromUrl';
+import { useActionTokenFromUrl } from '../model/useActionTokenFromUrl';
 import { fieldForErrorCode, getAuthErrorMessage, toAuthError } from '../model/authErrorMessages';
 import {
   hasErrors,
@@ -85,7 +85,8 @@ export function ResetPasswordPage() {
             </Link>
           }
         >
-          Vui lòng mở liên kết được gửi trong email. Nếu chưa nhận được email, hãy yêu cầu liên kết mới.
+          Vui lòng mở liên kết được gửi trong email. Nếu chưa nhận được email, hãy yêu cầu liên kết
+          mới.
         </Alert>
       </AuthCard>
     );

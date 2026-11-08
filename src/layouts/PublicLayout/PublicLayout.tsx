@@ -1,6 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router';
-import { AuthExperience } from '@/features/auth/components/AuthExperience';
-import { authPaths } from '@/features/auth/authPaths';
+import { AuthExperience, authPaths } from '@/features/auth';
 import { BrandMark, buttonClassName, Icon } from '@/shared/ui';
 
 /**
@@ -50,10 +49,7 @@ export function PublicLayout() {
 
             <div className="flex items-center gap-4">
               {/* Nút trở về Landing Page */}
-              <Link
-                to="/"
-                className={buttonClassName('outline')}
-              >
+              <Link to="/" className={buttonClassName('outline')}>
                 <Icon name="arrowLeft" className="h-3.5 w-3.5" />
                 <span>Trở về trang chủ</span>
               </Link>
@@ -68,9 +64,7 @@ export function PublicLayout() {
         tabIndex={-1}
         className={`min-h-0 flex-1 overflow-y-auto overscroll-contain focus:outline-none ${
           pathname === authPaths.verifyEmail ? 'verify-email-main' : ''
-        } ${
-          isAuthExperiencePage ? 'p-0' : 'p-3 sm:p-4 lg:p-5'
-        }`}
+        } ${isAuthExperiencePage ? 'p-0' : 'p-3 sm:p-4 lg:p-5'}`}
       >
         {isAuthExperiencePage ? (
           <AuthExperience>

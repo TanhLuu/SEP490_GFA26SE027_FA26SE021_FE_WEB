@@ -1,4 +1,5 @@
 import { useResource } from '@/shared/hooks/useResource';
+import { platformApi } from '@/features/platform';
 export interface AssociationAvailability {
   tenantId: string;
   status: string;
@@ -9,7 +10,8 @@ export interface AssociationAvailability {
 export function useAssociationAvailability(tenantId: string | null) {
   return useResource<AssociationAvailability>(
     tenantId
-      ? `/platform-tenant/api/associations/${encodeURIComponent(tenantId)}/availability`
+      ? (signal) => platformApi.associationAvailability<AssociationAvailability>(tenantId, signal)
       : null,
+    [tenantId],
   );
 }

@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { apiRequest } from '@/core/api';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, ConfirmDialog } from '@/shared/ui';
-import { BILLING_API } from '../model/paymentExperience';
-import { paymentLifecycleError } from '../model/paymentConfigurationError';
+import { invoiceApi } from '../api/paymentApi';
+import { paymentLifecycleError } from '@/features/platform';
 
 /** Only PLATFORM receivables: SA's read access to tenant invoices never grants cancellation. */
 export function ReceiverInvoiceCancellation({
@@ -23,14 +22,13 @@ export function ReceiverInvoiceCancellation({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
   const action = useSubmitAction((signal) =>
-    apiRequest(`${BILLING_API}/invoices/${encodeURIComponent(invoiceId)}/void`, {
-      method: 'POST',
-      authenticated: true,
-      replayOnUnauthorized: false,
-      signal,
-      query: { iamScopeType: 'PLATFORM', tenantId },
-      body: { version },
-    }),
+    invoiceApi.act(
+      invoiceId,
+      'void',
+      version,
+      { iamScopeType: 'PLATFORM', tenantId },
+      { signal, replayOnUnauthorized: false },
+    ),
   );
   return (
     <>

@@ -4,25 +4,31 @@ import { row, text, type Row } from '@/shared/types/records';
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import type { AllowanceField } from '../model/allowanceContracts';
+import { purchaseApi } from '../api/membershipApi';
 import { PackagePromotionNote } from './PackagePromotionNote';
 import { packagePayableAmount } from '../model/packagePrice';
 
 export function MembershipRenewalDialog({
-  base,
+  companyId,
+  membershipId,
   busy,
   fields,
   packages,
   onClose,
   onConfirm,
 }: {
-  base: string;
+  companyId: string;
+  membershipId: string;
   busy: boolean;
   fields: AllowanceField[];
   packages: Row[];
   onClose: () => void;
   onConfirm: (quote: Row) => void;
 }) {
-  const preview = useResource<Row>(`${base}/renewal-preview`);
+  const preview = useResource<Row>(
+    (signal) => purchaseApi.renewalPreview(companyId, membershipId, signal),
+    [companyId, membershipId],
+  );
   const quote = preview.data;
   const current = row(quote?.currentConfiguration);
   const next = row(quote?.renewalConfiguration);

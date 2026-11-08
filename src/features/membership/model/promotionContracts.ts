@@ -1,6 +1,5 @@
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import type { StatusTone } from '@/shared/ui';
-import { associationPath } from './membershipContracts';
 
 export type PromotionDiscountType = 'PERCENT' | 'AMOUNT';
 export type PromotionState = 'SCHEDULED' | 'RUNNING' | 'FULL' | 'ENDED';
@@ -39,9 +38,6 @@ export interface PackagePromotionOffer {
   newPurchaseDiscount: number | null;
   renewalDiscount: number | null;
 }
-
-export const promotionsPath = (tenantId: string) =>
-  `${associationPath(tenantId)}/membership-promotions`;
 
 export const PROMOTION_STATE: Record<PromotionState, { label: string; tone: StatusTone }> = {
   SCHEDULED: { label: 'Sắp diễn ra', tone: 'info' },

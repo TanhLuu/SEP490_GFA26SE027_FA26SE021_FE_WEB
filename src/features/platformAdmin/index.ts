@@ -1,0 +1,1 @@
+export { platformPaths } from './platformPaths';

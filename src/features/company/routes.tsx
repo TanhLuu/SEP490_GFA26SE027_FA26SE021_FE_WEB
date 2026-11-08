@@ -10,7 +10,7 @@ export const companyApplicantRoutes: RouteObject[] = [
   {
     path: '/business-registration/:id',
     lazy: async () => ({
-      Component: (await import('./pages/RegistrationPages')).RegistrationDetailPage,
+      Component: (await import('./pages/RegistrationDetailPage')).RegistrationDetailPage,
     }),
   },
   { path: '/company-access', element: <CompanyAccessPage /> },
@@ -44,7 +44,7 @@ export const companyAdminRoutes: RouteObject[] = [
   {
     path: 'companies/:companyId',
     lazy: async () => ({
-      Component: (await import('./pages/AdminCompaniesPage')).AdminCompanyDetailPage,
+      Component: (await import('./pages/AdminCompanyDetailPage')).AdminCompanyDetailPage,
     }),
   },
   {
@@ -54,7 +54,7 @@ export const companyAdminRoutes: RouteObject[] = [
   {
     path: 'companies/registrations/:id',
     lazy: async () => ({
-      Component: (await import('./pages/AdminCompaniesPage')).AdminCompanyDetailPage,
+      Component: (await import('./pages/AdminCompanyDetailPage')).AdminCompanyDetailPage,
     }),
   },
   {

@@ -1,5 +1,5 @@
 import type { BusinessNeedTrade, BusinessNeedView } from './contracts';
-import { fromLocalInput, toLocalInput } from '@/features/community/model/dateTime';
+import { fromLocalInput, toLocalInput } from '@/shared/utils/dateTimeInput';
 export interface TradeDraft {
   priceBasis: BusinessNeedTrade['priceBasis'];
   price: string;

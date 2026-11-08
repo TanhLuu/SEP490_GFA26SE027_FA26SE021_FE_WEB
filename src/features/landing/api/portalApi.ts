@@ -1,6 +1,6 @@
 import { apiRequest } from '@/core/api';
-import type { PackagePromotionOffer } from '@/features/membership/model/promotionContracts';
-import type { ArticleResponse, CommunityPage } from '@/features/community/model/contracts';
+import type { PackagePromotionOffer } from '@/features/membership';
+import type { ArticleResponse, CommunityPage } from '@/features/community';
 
 /** A benefit a package includes; `limit` null = unlimited. Names and units are catalog data. */
 export interface PublicPackageLimit {

@@ -2,10 +2,11 @@ import { useCommunityClock } from '../model/useCommunityClock';
 import { Link } from 'react-router';
 import { buttonClassName, StatusBadge } from '@/shared/ui';
 import type { ArticleSummary, SurveySummary, VotingSummary } from '../model/contracts';
-import type { EventSummary } from '@/features/event/model/contracts';
-import { eventStatus, registrationStatus } from '@/features/event/model/eventModel';
+import type { EventSummary } from '../model/eventContracts';
+import { eventStatus, registrationStatus } from '../model/eventModel';
 import { votingStatus } from '../model/labels';
 import { communityMemberPaths as paths } from '../communityPaths';
+import { articleFileApi } from '../api/articleFileApi';
 import { ArticleImage } from './ArticleContent';
 import { When } from './CommunityUi';
 
@@ -49,7 +50,7 @@ export function NewsCard({ article }: { article: ArticleSummary }) {
         >
           <ArticleImage
             key={`${article.tenantId}:${article.articleId}:${cover}`}
-            path={`/community-event/api/tenants/${encodeURIComponent(article.tenantId)}/content/feed/${encodeURIComponent(article.articleId)}/files/${encodeURIComponent(cover)}`}
+            file={articleFileApi.published(article.tenantId, article.articleId, cover, 'reader')}
             alt={article.title}
             className="h-full w-full object-cover"
           />

@@ -1,8 +1,7 @@
 import { useTenantPermission } from '../model/useTenantPermission';
 import { useCallback } from 'react';
 import { useAuth } from '@/core/auth';
-import { membershipQuotaApi } from '@/features/membership/api/quotaApi';
-import { eventApi } from '@/features/event/api/eventApi';
+import { usageApi } from '../api/usageApi';
 import {
   entitlementSourceLabel,
   platformApi,
@@ -88,7 +87,7 @@ function Usage({ tenantId }: { tenantId: string }) {
 
 function CurrentMembershipUsage({ tenantId }: { tenantId: string }) {
   const load = useCallback(
-    (signal: AbortSignal) => membershipQuotaApi.usage(tenantId, signal),
+    (signal: AbortSignal) => usageApi.activeMembers(tenantId, signal),
     [tenantId],
   );
   const resource = useAsyncResource(load);
@@ -111,7 +110,7 @@ function CurrentMembershipUsage({ tenantId }: { tenantId: string }) {
 }
 function CurrentEventUsage({ tenantId }: { tenantId: string }) {
   const load = useCallback(
-    (signal: AbortSignal) => eventApi.quotaUsage(tenantId, signal),
+    (signal: AbortSignal) => usageApi.eventsThisMonth(tenantId, signal),
     [tenantId],
   );
   const resource = useAsyncResource(load);

@@ -1,4 +1,4 @@
-import { apiRequest, iamPath } from '@/core/api';
+import { apiRequest, iamPath, type HttpMethod, type RequestContext } from '@/core/api';
 import type { EffectivePermissionsDto, ScopeType } from '@/core/auth';
 import type { ServerPage } from '@/shared/types/serverRecords';
 export interface Scope {
@@ -43,13 +43,20 @@ export interface Assignment {
   grantSourceType: string;
   version: number;
 }
-export const iam = (path: string) => iamPath(`/api/${path}`);
-export const readIam = <T>(
+const iam = (path: string) => iamPath(`/api/${path}`);
+const readIam = <T>(
   path: string,
   signal?: AbortSignal,
   query?: Record<string, string | number | undefined | null>,
 ) => apiRequest<T>(iam(path), { authenticated: true, signal, query });
+const writeIam = <T>(
+  path: string,
+  method: HttpMethod,
+  body: unknown,
+  context: RequestContext = {},
+) => apiRequest<T>(iam(path), { method, body, authenticated: true, ...context });
 const scopeQuery = (scope: Scope) => ({ scopeType: scope.type, scopeId: scope.id });
+const targetScope = (scope: Scope) => ({ targetScopeType: scope.type, targetScopeId: scope.id });
 export const liveAuthority = (scope: Scope, signal?: AbortSignal) =>
   readIam<EffectivePermissionsDto>('accounts/me/permissions', signal, scopeQuery(scope));
 export const permissionsFor = (scope: Scope, signal?: AbortSignal) =>
@@ -79,3 +86,73 @@ export const customDelegable = (p: Permission, scope: ScopeType) =>
   p.isCustomAssignable &&
   p.allowedScopes.includes(scope) &&
   !['iam.roles.manage', 'iam.role_permissions.manage'].includes(p.code);
+
+export interface StaffAccountResult {
+  accountId: string;
+  assignmentId: string;
+  emailSent: boolean;
+}
+export interface StaffAccountDetail {
+  accountId: string;
+  displayName: string;
+  email: string;
+  phone: string | null;
+  accountStatus: string;
+  createdAt: string;
+  createdByName: string | null;
+  /** Still signing in with the emailed temporary password. */
+  awaitingFirstPassword: boolean;
+  lastSignInAt: string | null;
+  /** Roles held in this association, oldest first. */
+  assignments: Assignment[];
+  /** What the current (or last) role allows. */
+  permissions: Permission[];
+}
+type Query = Record<string, string | number | undefined | null>;
+
+export const roleApi = {
+  get: (roleId: string, signal?: AbortSignal) => readIam<Role>(`roles/${roleId}`, signal),
+  permissions: (roleId: string, signal?: AbortSignal) =>
+    readIam<Permission[]>(`roles/${roleId}/permissions`, signal),
+  create: (role: Record<string, unknown>, context?: RequestContext) =>
+    writeIam<Role>('roles', 'POST', role, context),
+  update: (roleId: string, body: Record<string, unknown>, context?: RequestContext) =>
+    writeIam<Role>(`roles/${roleId}`, 'PATCH', body, context),
+  setPermissions: (
+    roleId: string,
+    permissionCodes: string[],
+    version: number,
+    context?: RequestContext,
+  ) => writeIam<Role>(`roles/${roleId}/permissions`, 'PUT', { permissionCodes, version }, context),
+  setActive: (roleId: string, active: boolean, version: number, context?: RequestContext) =>
+    writeIam(`roles/${roleId}/${active ? 'activate' : 'deactivate'}`, 'POST', { version }, context),
+};
+
+export const staffApi = {
+  list: (scope: Scope, query: Query, signal?: AbortSignal) =>
+    readIam<ServerPage<Assignment>>('staff-accounts', signal, { ...targetScope(scope), ...query }),
+  get: (accountId: string, scope: Scope, signal?: AbortSignal) =>
+    readIam<StaffAccountDetail>(`staff-accounts/${accountId}`, signal, targetScope(scope)),
+  create: (body: Record<string, unknown>, context?: RequestContext) =>
+    writeIam<StaffAccountResult>('staff-accounts', 'POST', body, context),
+  reissueTemporaryPassword: (accountId: string, scope: Scope, context?: RequestContext) =>
+    writeIam<StaffAccountResult>(
+      `staff-accounts/${accountId}/temporary-password`,
+      'POST',
+      targetScope(scope),
+      context,
+    ),
+  reinstate: (accountId: string, roleId: string, scope: Scope, context?: RequestContext) =>
+    writeIam(
+      `staff-accounts/${accountId}/reinstate`,
+      'POST',
+      { roleId, ...targetScope(scope) },
+      context,
+    ),
+  revokeAssignment: (
+    assignmentId: string,
+    version: number,
+    reason: string,
+    context?: RequestContext,
+  ) => writeIam(`role-assignments/${assignmentId}/revoke`, 'POST', { version, reason }, context),
+};

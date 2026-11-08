@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { useQrDataUrl } from '@/features/auth';
-import { ResourceView } from '@/features/community/components/CommunityUi';
+import { ResourceView } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, Button, DetailList, FormDialog } from '@/shared/ui';
 import { b2bOwnerApi } from '../api/b2bApi';

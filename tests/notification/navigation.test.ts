@@ -24,3 +24,9 @@ test('WEB-NOTIFY-004 [A] unknown objects and missing identifiers do not produce 
   expect(notificationTarget('/business', { objectType: 'UNKNOWN', objectId: 'a' })).toBeNull();
   expect(notificationTarget('/business', { objectType: 'MEMBERSHIP', objectId: null })).toBeNull();
 });
+test('WEB-NOTIFY-005 [N] association notice opens the member notice in its association', () => {
+  expect(
+    notificationTarget('/business', { objectType: 'NOTICE', objectId: 'n/1', tenantId: 't-1' }),
+  ).toBe('/business/community/notices/n%2F1?tenantId=t-1');
+  expect(notificationTarget('/association', { objectType: 'NOTICE', objectId: 'n-1' })).toBeNull();
+});

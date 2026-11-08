@@ -4,11 +4,8 @@ import { row, rows, text, type Row } from '@/shared/types/records';
 import { buttonClassName, FormDialog, StatusBadge } from '@/shared/ui';
 import { RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
 import { formatDate } from '@/shared/utils/formatMoney';
-import {
-  CompanyPreviewContent,
-  CompanyPreviewDocuments,
-} from '@/features/company/components/CompanyPreviewContent';
-import { associationPath } from '../model/membershipContracts';
+import { CompanyPreviewContent, CompanyPreviewDocuments } from '@/features/company';
+import { applicationApi, membershipApi } from '../api/membershipApi';
 import { applicationStatus, membershipStatus } from '../model/businessMembershipPresentation';
 
 export function MemberRecordPreview({
@@ -22,9 +19,19 @@ export function MemberRecordPreview({
   kind: 'member' | 'application';
   onClose: () => void;
 }) {
-  const base = `${associationPath(tenantId)}/${kind === 'member' ? 'memberships' : 'membership-applications'}/${encodeURIComponent(id)}`;
-  const detail = useResource<Row>(base);
-  const profile = useResource<Row>(kind === 'member' ? `${base}/profile` : null);
+  const scope = { association: true, scopeId: tenantId };
+  const recordId = encodeURIComponent(id);
+  const detail = useResource<Row>(
+    (signal) =>
+      kind === 'member'
+        ? membershipApi.membership(scope, recordId, signal)
+        : applicationApi.get(scope, recordId, signal),
+    [tenantId, kind, id],
+  );
+  const profile = useResource<Row>(
+    kind === 'member' ? (signal) => membershipApi.profile(scope, recordId, signal) : null,
+    [tenantId, kind, id],
+  );
   const source = kind === 'member' ? profile.data : detail.data;
   const record =
     kind === 'member' ? detail.data : detail.data ? row(detail.data.application) : undefined;
@@ -83,7 +90,11 @@ export function MemberRecordPreview({
           {source ? (
             <CompanyPreviewDocuments
               documents={rows(registration.documents ?? [])}
-              base={kind === 'member' ? `${base}/documents` : `${base}/approved-business-documents`}
+              view={(documentId, signal) =>
+                kind === 'member'
+                  ? membershipApi.viewDocument(scope, recordId, documentId, signal)
+                  : applicationApi.viewApprovedDocument(scope, recordId, documentId, signal)
+              }
             />
           ) : null}
           <div className="border-t border-border pt-4">

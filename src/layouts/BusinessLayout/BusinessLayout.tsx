@@ -1,4 +1,4 @@
-import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
+import { useCompanyStanding } from '@/features/company';
 import { Link } from 'react-router';
 import { Alert } from '@/shared/ui';
 import { BusinessShell } from '../BusinessShell';

@@ -1,7 +1,8 @@
 import { useAuth } from '@/core/auth';
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { useResource } from '@/shared/hooks/useResource';
-import { BILLING_API, billingScope } from '../model/paymentExperience';
+import { paymentChannelApi } from '../api/paymentApi';
+import { billingScope } from '../api/paymentExperience';
 import {
   MerchantConfigurationCard,
   type MerchantChannel,
@@ -12,8 +13,8 @@ export function ReceivingAccountPage() {
   const tenantId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
   const selector = { ...billingScope('TENANT', tenantId), tenantId };
   const channel = useResource<MerchantChannel[]>(
-    tenantId ? `${BILLING_API}/payment-channels/available` : null,
-    selector,
+    tenantId ? (signal) => paymentChannelApi.available<MerchantChannel[]>(selector, signal) : null,
+    [tenantId],
   );
   const channels = (channel.data ?? []).filter((item) => item.providerCode === 'PAYOS');
 

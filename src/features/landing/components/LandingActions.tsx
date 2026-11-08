@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/core/auth';
 import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
-import { Button } from '@/components/ui/button';
+import { LandingButton } from './LandingButton';
 
 export interface LandingActionsProps {
   startLabel?: string;
@@ -27,7 +27,7 @@ export function LandingActions({
   if (status === 'authenticated') {
     return (
       <div className={`${layout} ${className}`.trim()}>
-        <Button
+        <LandingButton
           asChild
           variant="primary"
           size={compact ? 'sm' : 'default'}
@@ -37,7 +37,7 @@ export function LandingActions({
             <span>Vào ứng dụng</span>
             <ArrowRight className="h-4 w-4 shrink-0" />
           </Link>
-        </Button>
+        </LandingButton>
       </div>
     );
   }
@@ -53,7 +53,7 @@ export function LandingActions({
         >
           Đăng nhập
         </Link>
-        <Button
+        <LandingButton
           asChild
           variant="primary"
           size="sm"
@@ -62,14 +62,14 @@ export function LandingActions({
           <Link to={authPaths.register}>
             <span>Bắt đầu</span>
           </Link>
-        </Button>
+        </LandingButton>
       </div>
     );
   }
 
   return (
     <div className={`${layout} ${className}`.trim()}>
-      <Button
+      <LandingButton
         asChild
         variant="primary"
         size="lg"
@@ -79,8 +79,8 @@ export function LandingActions({
           <span>{startLabel}</span>
           <ArrowRight className="h-4 w-4 shrink-0" />
         </Link>
-      </Button>
-      <Button
+      </LandingButton>
+      <LandingButton
         asChild
         variant="ghost"
         size="lg"
@@ -93,7 +93,7 @@ export function LandingActions({
         <a href="#how">
           <span>Xem cách hoạt động</span>
         </a>
-      </Button>
+      </LandingButton>
     </div>
   );
 }

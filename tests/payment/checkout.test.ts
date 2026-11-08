@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { resumeInvoiceCheckout } from '@/features/payment/model/invoiceCheckout';
-import { membershipCheckout } from '@/features/payment/model/membershipCheckout';
-import type { PaymentRequest } from '@/features/payment/model/paymentExperience';
+import { resumeInvoiceCheckout } from '@/features/payment/api/invoiceCheckout';
+import { membershipCheckout } from '@/features/membership/api/membershipCheckout';
+import type { PaymentRequest } from '@/features/payment/api/paymentExperience';
 import { AppError } from '@/core/errors';
 import { createWebStore } from '@/core/storage';
 const transport = vi.fn<PaymentRequest>();

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Alert, Icon, PageHeader, Panel } from '@/shared/ui';
 import { CommunityPageHero } from '../components/CommunityPageHero';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { eventApi } from '@/features/event/api/eventApi';
+import { eventApi } from '../api/eventApi';
 import { contentApi } from '../api/contentApi';
 import { surveyApi } from '../api/surveyApi';
 import { votingApi } from '../api/votingApi';

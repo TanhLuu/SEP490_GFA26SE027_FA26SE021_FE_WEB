@@ -3,7 +3,7 @@ import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
 import { Button } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
-import { COMPANY_API } from '../model/companyContracts';
+import { companyApi } from '../api/companyApi';
 
 export function IndustryPicker({
   value,
@@ -23,9 +23,15 @@ export function IndustryPicker({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const query = {
+    search: search || null,
+    page,
+    pageSize: 20,
+    ...(admin ? { status: 'ACTIVE' } : {}),
+  };
   const resource = useResource<Row | Row[]>(
-    open ? `${COMPANY_API}/${admin ? 'admin/' : ''}industries` : null,
-    { search: search || null, page, pageSize: 20, ...(admin ? { status: 'ACTIVE' } : {}) },
+    open ? (signal) => companyApi.industries(admin, query, signal) : null,
+    [admin, query],
   );
   const items = Array.isArray(resource.data)
     ? rows(resource.data)

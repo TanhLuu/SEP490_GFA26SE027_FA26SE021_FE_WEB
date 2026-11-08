@@ -4,7 +4,7 @@ import type { AppError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, TextField } from '@/shared/ui';
 import { authApi } from '../api/authApi';
-import { groupManualKey, useQrDataUrl } from '../hooks/useQrDataUrl';
+import { groupManualKey, useQrDataUrl } from '../model/useQrDataUrl';
 import {
   getAuthErrorMessage,
   TERMINAL_CHALLENGE_CODES,

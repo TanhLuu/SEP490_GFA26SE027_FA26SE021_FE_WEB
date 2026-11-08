@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { EntityName } from '@/features/directory/components/DisplayNames';
-import { invoiceStatus, invoiceStatusOptions } from '@/features/platform/model/billingLabels';
+import { EntityName } from '@/features/directory';
+import { invoiceStatus, invoiceStatusOptions } from '@/features/platform';
 import { useResource } from '@/shared/hooks/useResource';
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import { financeApi, usePaymentAutoRefresh } from '@/features/payment';
 import {
   Alert,
   Button,
@@ -24,7 +24,6 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { AssociationRevenuePanel } from '../components/AssociationRevenuePanel';
 import { FinanceTenantFilter } from '../components/FinanceTenantFilter';
 import {
-  FINANCE_API,
   financeSourceName,
   financeTransactionStatus,
   type FinanceInvoicePage,
@@ -89,13 +88,17 @@ function InvoiceList() {
   );
   const [error, setError] = useState('');
   const query = Object.fromEntries(keys.map((key) => [key, search.get(key) || undefined]));
-  const data = useResource<FinanceInvoicePage>(FINANCE_API, {
+  const filters = {
     ...query,
     iamScopeType: 'PLATFORM',
     page,
     pageSize: 20,
     unlinkedPage: revenuePage(search.get('unlinkedPage')),
-  });
+  };
+  const data = useResource<FinanceInvoicePage>(
+    (signal) => financeApi.invoices<FinanceInvoicePage>(filters, signal),
+    [filters],
+  );
   usePaymentAutoRefresh(data.reload, { busy: data.loading || data.busy });
   const change = (key: FilterKey, value: string) => setDraft((old) => ({ ...old, [key]: value }));
   const apply = (event: FormEvent) => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/core/auth';
-import { usePlatformAuthority } from '@/features/accessControl/hooks/authorityContext';
+import { usePlatformAuthority } from '@/features/accessControl';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,

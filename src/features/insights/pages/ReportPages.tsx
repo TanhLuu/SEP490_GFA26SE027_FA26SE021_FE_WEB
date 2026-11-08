@@ -1,15 +1,8 @@
 import { useCallback } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { useCommunityAuthority } from '@/features/community/model/scopeContext';
+import { useCommunityAuthority } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  Alert,
-  ErrorBlock,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-  StatusPanel,
-} from '@/shared/ui';
+import { Alert, ErrorBlock, LoadingBlock, PageHeader, Panel, StatusPanel } from '@/shared/ui';
 import { insightsApi } from '../api/insightsApi';
 import {
   AvailabilityNote,
@@ -21,12 +14,7 @@ import { INSIGHTS_PERMISSIONS, type InsightsScope, type ReportCode } from '../mo
 import { insightsErrorMessage, REPORT_LABELS } from '../model/insightsModel';
 import { usePeriod } from '../model/usePeriod';
 
-const TENANT_REPORTS: readonly ReportCode[] = [
-  'MEMBERSHIP',
-  'EVENT_AND_COMMUNICATION',
-  'TRADE_PROMOTION',
-  'PAYMENT',
-];
+const TENANT_REPORTS: readonly ReportCode[] = ['MEMBERSHIP', 'TRADE_PROMOTION', 'PAYMENT'];
 
 /** One report for one scope and period; loads independently so a forbidden family does not block others. */
 export function ReportBlock({

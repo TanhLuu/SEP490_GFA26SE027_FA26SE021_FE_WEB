@@ -76,7 +76,7 @@ export function ArticleImageDialog({
               </div>
             </fieldset>
             {image ? (
-              <ArticleImage key={image.fileId} path={image.previewPath} alt={image.fileName} />
+              <ArticleImage key={image.fileId} file={image.preview} alt={image.fileName} />
             ) : null}
           </>
         ) : null}

@@ -1,24 +1,25 @@
 import { PendingPackagePurchase } from './PendingPackagePurchase';
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import { usePaymentAutoRefresh } from '@/features/payment';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import {
   createdMembershipCheckout,
   membershipCheckout,
   membershipCheckoutError,
-} from '@/features/payment/model/membershipCheckout';
+} from '../api/membershipCheckout';
 import { Link } from 'react-router';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
-import { ownerPath } from '../model/membershipContracts';
+import { applicationApi, membershipApi, purchaseApi } from '../api/membershipApi';
 import { row, rows, text, type Row } from '@/shared/types/records';
 import { Alert, Button, ConfirmDialog, FormDialog, Icon } from '@/shared/ui';
 import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
-import { useCompanyStanding } from '@/features/company/model/useCompanyStanding';
+import { useCompanyStanding } from '@/features/company';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
-import { PackageAllowancePreview } from './MembershipAllowanceUsage';
+
 import { PackagePromotionNote } from './PackagePromotionNote';
+import { MembershipPackageOffers } from './MembershipPackageOffers';
 import { packagePayableAmount } from '../model/packagePrice';
-import { allowanceApi, type AllowanceField } from '../model/allowanceContracts';
+import type { AllowanceField } from '../model/allowanceContracts';
 import { MembershipRenewalDialog } from './MembershipRenewalDialog';
 import { normalizeError } from '@/core/errors';
 import { MembershipSectionHeading } from './MembershipSectionHeading';
@@ -40,12 +41,15 @@ export function MembershipPackagePanel({
   const [opening, setOpening] = useState(false);
   const [checkoutFailure, setCheckoutFailure] = useState<string>();
   const id = text(membership, 'membershipId');
-  const base = `${ownerPath(companyId)}/memberships/${id}/package-subscriptions`;
   const offers = useResource<Row>(
-    `${ownerPath(companyId)}/associations/${membership.tenantId}/membership-options`,
+    (signal) => applicationApi.options(companyId, String(membership.tenantId), signal),
+    [companyId, membership.tenantId],
   );
-  const purchases = useResource<Row[]>(base);
-  const fields = useResource<AllowanceField[]>(allowanceApi + '/membership-allowance-fields');
+  const purchases = useResource<Row[]>(
+    (signal) => purchaseApi.list(companyId, id, signal),
+    [companyId, id],
+  );
+  const fields = useResource<AllowanceField[]>((signal) => membershipApi.allowanceFields(signal));
   const [request, setRequest] = useState<{
     packageVersionId: string;
     clientRequestId: string;
@@ -113,8 +117,6 @@ export function MembershipPackagePanel({
       expectedSubscriptionId,
     };
     setRequest(payload);
-    const endpoint =
-      mode === 'change' ? `${base}/change-plan` : mode === 'renew' ? `${base}/renew` : base;
     const body =
       mode === 'renew'
         ? {
@@ -131,7 +133,15 @@ export function MembershipPackagePanel({
     setOpening(true);
     setCheckoutFailure(undefined);
     try {
-      const outcome = await purchases.mutate(endpoint, body);
+      const outcome = await purchases.mutate((context) =>
+        purchaseApi.open(
+          companyId,
+          id,
+          mode === 'change' ? 'change' : mode === 'renew' ? 'renew' : 'buy',
+          body,
+          context,
+        ),
+      );
       if (outcome.status === 'success') {
         setRequest(undefined);
         setResult(text(row(outcome.value), 'invoiceProvisioningStatus'));
@@ -177,9 +187,13 @@ export function MembershipPackagePanel({
   };
   async function activate() {
     if (!scheduled || !paidTermOpen || !canBuy || pending) return;
-    const outcome = await purchases.mutate(
-      `${base}/${text(row(scheduled.subscription), 'subscriptionId')}/activate-now`,
-      { acceptRemainingTimeLoss: true },
+    const outcome = await purchases.mutate((context) =>
+      purchaseApi.activateNow(
+        companyId,
+        id,
+        text(row(scheduled.subscription), 'subscriptionId'),
+        context,
+      ),
     );
     if (outcome.status === 'success') {
       setApplying(false);
@@ -191,52 +205,22 @@ export function MembershipPackagePanel({
       mode !== 'change' || offer.currentVersionId !== row(current?.subscription).packageVersionId,
   );
   const choices = (
-    <>
-      {paidTermOpen ? (
-        <Alert>
-          Đổi gói áp dụng ngay sau xác nhận thanh toán. Gói cũ kết thúc sớm; thời gian còn lại không
-          hoàn tiền hoặc quy đổi.
-        </Alert>
-      ) : null}
-      <div className="grid gap-4 md:grid-cols-2">
-        {available.map((offer) => (
-          <div
-            key={text(offer, 'packageId')}
-            className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5"
-          >
-            <h3 className="font-semibold">{text(offer, 'name')}</h3>
-            <p className="text-h2 font-bold text-primary">
-              {formatMoney(Number(offer.price))} đ{' '}
-              <span className="text-body font-normal text-fg-secondary">
-                / {offer.billingCycle === 'YEARLY' ? 'năm' : 'tháng'}
-              </span>
-            </p>
-            <details>
-              <summary className="cursor-pointer">Xem quyền lợi</summary>
-              <PackageAllowancePreview pkg={offer} fields={fields.data ?? []} />
-            </details>
-            <PackagePromotionNote pkg={offer} renewal={false} />
-            <Button
-              disabled={
-                opening ||
-                !canBuy ||
-                !!scheduled ||
-                !purchases.writable ||
-                !offers.writable ||
-                (!!unresolvedRequest &&
-                  unresolvedRequest.packageVersionId !== offer.currentVersionId)
-              }
-              onClick={() => setSelected(offer)}
-            >
-              {mode === 'change' ? 'Đổi sang gói này' : 'Chọn gói này'}
-            </Button>
-          </div>
-        ))}
-        {!offers.loading && available.length === 0 ? (
-          <Alert>Chưa có gói phù hợp để đăng ký. Vui lòng liên hệ hiệp hội.</Alert>
-        ) : null}
-      </div>
-    </>
+    <MembershipPackageOffers
+      available={available}
+      fields={fields.data ?? []}
+      mode={mode}
+      paidTermOpen={paidTermOpen}
+      loading={offers.loading}
+      canChoose={(offer) =>
+        !opening &&
+        canBuy &&
+        !scheduled &&
+        purchases.writable &&
+        offers.writable &&
+        (!unresolvedRequest || unresolvedRequest.packageVersionId === offer.currentVersionId)
+      }
+      onChoose={setSelected}
+    />
   );
   return (
     <RecordPanel
@@ -406,7 +390,8 @@ export function MembershipPackagePanel({
       </FormDialog>
       {choosing && mode === 'renew' ? (
         <MembershipRenewalDialog
-          base={base}
+          companyId={companyId}
+          membershipId={id}
           busy={purchases.busy || opening}
           packages={rows(offers.data?.packages ?? [])}
           fields={fields.data ?? []}

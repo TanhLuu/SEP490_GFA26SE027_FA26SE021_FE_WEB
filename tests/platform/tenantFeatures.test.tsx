@@ -6,20 +6,20 @@ import * as api from '@/core/api';
 import type { AccessContext } from '@/core/auth/types';
 import { platformApi } from '@/features/platform/api/platformApi';
 import { TenantFeatureSettingsPanel } from '@/features/platform/components/TenantFeatureSettingsPanel';
-import { TenantDetailPage } from '@/features/platform/pages/TenantDetailPage';
+import { TenantDetailPage } from '@/features/platformAdmin/pages/TenantDetailPage';
 import type {
   EffectiveEntitlements,
   EffectiveFeature,
   Subscription,
   TenantDetail,
 } from '@/features/platform/model/contracts';
-import { tenantChangeApi } from '@/features/platform/model/tenantChangeRequests';
+import { tenantChangeApi } from '@/features/platform/api/tenantChangeApi';
 import { TenantSettingsPage } from '@/features/tenant/pages/SettingsPage';
 import { staffCanOpen } from '@/features/tenant/model/staffAccess';
 
 let context: AccessContext;
 vi.mock('@/core/auth', () => ({ useAuth: () => ({ accessContext: context }) }));
-vi.mock('@/features/aiAssistant/components/KnowledgeDocumentsPanel', () => ({
+vi.mock('@/features/aiKnowledge/components/KnowledgeDocumentsPanel', () => ({
   KnowledgeDocumentsPanel: () => <p>AI document manager</p>,
 }));
 

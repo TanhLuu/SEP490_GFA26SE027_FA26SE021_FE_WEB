@@ -1,15 +1,16 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { apiRequest } from '@/core/api';
 import { normalizeError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, FormDialog, Panel, Pagination } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { ArticleResponse } from '../model/contracts';
+import { articleFileApi } from '../api/articleFileApi';
 import { contentApi } from '../api/contentApi';
 import { communityAdminPaths } from '../communityPaths';
 import { LifecycleActions, ResourceView, type LifecycleAction } from './CommunityUi';
 import { ArticleContent } from './ArticleContent';
+import { PublicArticleLink } from './PublicArticleLink';
 
 interface Revision {
   revisionId: string;
@@ -29,26 +30,23 @@ export function ArticleManagement({
   const [history, setHistory] = useState(false);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState<Revision | null>(null);
-  const base = `/community-event/api/tenants/${encodeURIComponent(article.tenantId)}/articles/${encodeURIComponent(article.articleId)}`;
+  const { tenantId, articleId } = article;
   const statsLoader = useCallback(
     (signal: AbortSignal) =>
-      apiRequest<{ uniqueReaders: number; lastReadAt: string | null }>(`${base}/statistics`, {
-        authenticated: true,
-        signal,
-      }),
-    [base],
+      articleFileApi.statistics<{
+        uniqueReaders: number;
+        lastReadAt: string | null;
+        memberCount?: number | null;
+      }>(tenantId, articleId, signal),
+    [tenantId, articleId],
   );
   const stats = useAsyncResource(statsLoader);
   const historyLoader = useCallback(
     (signal: AbortSignal) =>
       history
-        ? apiRequest<Revision[]>(`${base}/revisions`, {
-            authenticated: true,
-            signal,
-            query: { page },
-          })
+        ? articleFileApi.revisions<Revision[]>(tenantId, articleId, page, signal)
         : Promise.resolve([]),
-    [base, history, page],
+    [tenantId, articleId, history, page],
   );
   const revisions = useAsyncResource(historyLoader);
   const actions: LifecycleAction[] = [];
@@ -77,12 +75,7 @@ export function ArticleManagement({
       },
       run: async (signal) => {
         try {
-          return await apiRequest<unknown>(base, {
-            authenticated: true,
-            method: 'DELETE',
-            query: { version: article.version },
-            signal,
-          });
+          return await articleFileApi.deleteDraft(tenantId, articleId, article.version, signal);
         } catch (cause) {
           const error = normalizeError(cause);
           if (error.category === 'network' || error.category === 'server') {
@@ -98,10 +91,16 @@ export function ArticleManagement({
     });
   return (
     <Panel title="Thống kê và lịch sử">
+      {article.status === 'PUBLISHED' && article.visibility === 'PUBLIC' ? (
+        <PublicArticleLink tenantId={article.tenantId} articleId={article.articleId} />
+      ) : null}
       <ResourceView resource={stats}>
         {(data) => (
           <p className="text-body">
-            {data.uniqueReaders} người đã đọc ·{' '}
+            {data.memberCount
+              ? `${data.uniqueReaders} / ${data.memberCount} hội viên đã đọc (${Math.min(100, Math.round((data.uniqueReaders / data.memberCount) * 100))}%)`
+              : `${data.uniqueReaders} người đã đọc`}{' '}
+            ·{' '}
             {data.lastReadAt
               ? `Ghi nhận gần nhất: ${formatDateTime(data.lastReadAt)}`
               : 'Chưa có lượt đọc được ghi nhận'}
@@ -161,7 +160,11 @@ export function ArticleManagement({
       >
         {revision ? (
           <>
-            <RevisionContent base={base} revisionId={revision.revisionId} />
+            <RevisionContent
+              tenantId={tenantId}
+              articleId={articleId}
+              revisionId={revision.revisionId}
+            />
             <p className="text-caption text-fg-secondary">
               Nội dung lưu trước lần sửa. Tệp được kiểm tra theo quyền của bài hiện tại.
             </p>
@@ -172,14 +175,24 @@ export function ArticleManagement({
   );
 }
 
-function RevisionContent({ base, revisionId }: { base: string; revisionId: string }) {
+function RevisionContent({
+  tenantId,
+  articleId,
+  revisionId,
+}: {
+  tenantId: string;
+  articleId: string;
+  revisionId: string;
+}) {
   const load = useCallback(
     (signal: AbortSignal) =>
-      apiRequest<{ content: ArticleResponse }>(
-        `${base}/revisions/${encodeURIComponent(revisionId)}`,
-        { authenticated: true, signal },
+      articleFileApi.revision<{ content: ArticleResponse }>(
+        tenantId,
+        articleId,
+        revisionId,
+        signal,
       ),
-    [base, revisionId],
+    [tenantId, articleId, revisionId],
   );
   const resource = useAsyncResource(load);
   return (

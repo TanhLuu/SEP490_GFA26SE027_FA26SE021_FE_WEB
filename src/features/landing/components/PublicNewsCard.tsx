@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import { Icon } from '@/shared/ui';
-import { ArticleImage } from '@/features/community/components/ArticleContent';
+import { articleFileApi, ArticleImage } from '@/features/community';
 import type { PublicArticle } from '../api/portalApi';
-import { publicNewsDate, publicNewsPaths } from '../model/publicNews';
+import { publicNewsPaths } from '@/core/tenantSite';
+import { publicNewsDate } from '../model/publicNews';
 
 export function PublicNewsCard({
   article,
@@ -18,9 +19,13 @@ export function PublicNewsCard({
     >
       {article.coverObjectKey ? (
         <ArticleImage
-          path={`/community-event/api/public/tenants/${encodeURIComponent(tenantId)}/articles/${encodeURIComponent(article.articleId)}/files/${encodeURIComponent(article.coverObjectKey)}`}
+          file={articleFileApi.published(
+            tenantId,
+            article.articleId,
+            article.coverObjectKey,
+            'public',
+          )}
           alt={`Ảnh bìa: ${article.title}`}
-          authenticated={false}
           className="aspect-video w-full object-cover"
         />
       ) : (

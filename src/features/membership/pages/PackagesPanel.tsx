@@ -1,23 +1,22 @@
 import { useState, useMemo } from 'react';
 import { useAuth } from '@/core/auth';
-import { useWorkflowResource as useResource } from '@/features/membership/model/useWorkflowResource';
+import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { rows, text, type Row } from '@/shared/types/records';
 import {
   Button,
   ConfirmDialog,
   DataTable,
   EmptyBlock,
-  FormDialog,
   Pagination,
   Panel,
   StatusBadge,
   TextField,
-  DetailList,
 } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
-import { associationPath } from '../model/membershipContracts';
-import { allowanceApi, type AllowanceField } from '../model/allowanceContracts';
+import { membershipApi, packageApi } from '../api/membershipApi';
+import type { AllowanceField } from '../model/allowanceContracts';
 import { MembershipPackageEditorDialog } from '../components/MembershipPackageEditorDialog';
+import { MembershipPackageDetailDialog } from '../components/MembershipPackageDetailDialog';
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { describeDiscount, type PackagePromotionOffer } from '../model/promotionContracts';
 
@@ -35,19 +34,19 @@ export function PackagesPanel() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'ACTIVE' | 'INACTIVE'>('all');
   const [cycleFilter, setCycleFilter] = useState<'all' | 'YEARLY' | 'MONTHLY'>('all');
 
-  const base = `${associationPath(tenantId ?? '')}/membership-packages`;
-  const resource = useResource<Row>(tenantId ? base : null, { page, pageSize: 20 });
+  const resource = useResource<Row>(
+    tenantId ? (signal) => packageApi.list(tenantId, { page, pageSize: 20 }, signal) : null,
+    [tenantId, page],
+  );
   const items = rows(resource.data?.items ?? []);
 
-  const fields = useResource<AllowanceField[]>(allowanceApi + '/membership-allowance-fields');
+  const fields = useResource<AllowanceField[]>((signal) => membershipApi.allowanceFields(signal));
   const canEdit = resource.writable;
 
   async function handleSave(fields: Row) {
     const id = editing ? text(editing, 'packageId') : null;
-    const result = await resource.mutate(
-      `${base}${id ? `/${id}` : ''}`,
-      fields,
-      id ? 'PUT' : 'POST',
+    const result = await resource.mutate((context) =>
+      packageApi.save(tenantId ?? '', id, fields, context),
     );
     if (result.status === 'success') {
       setEditing(undefined);
@@ -58,7 +57,9 @@ export function PackagesPanel() {
     if (!confirmToggle) return;
     const { pkg, active } = confirmToggle;
     const packageId = text(pkg, 'packageId');
-    await resource.mutate(`${base}/${packageId}/${active ? 'deactivate' : 'activate'}`, {});
+    await resource.mutate((context) =>
+      packageApi.setActive(tenantId ?? '', packageId, !active, context),
+    );
     setConfirmToggle(null);
   }
 
@@ -366,113 +367,16 @@ export function PackagesPanel() {
       ) : null}
 
       {viewing ? (
-        <FormDialog
-          open
-          size="xl"
-          title={`Chi tiết gói: ${text(viewing, 'name')}`}
-          description="Thông tin giá, quyền lợi và chương trình ưu đãi đang áp dụng cho gói."
+        <MembershipPackageDetailDialog
+          pkg={viewing}
+          fields={fields.data ?? []}
+          canEdit={canEdit}
           onClose={() => setViewing(null)}
-          footer={
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setViewing(null)}>
-                Đóng
-              </Button>
-              <Button
-                disabled={!canEdit}
-                onClick={() => {
-                  setEditing(viewing);
-                  setViewing(null);
-                }}
-              >
-                Sửa gói
-              </Button>
-            </div>
-          }
-        >
-          <div className="space-y-6">
-            <DetailList
-              items={[
-                { label: 'Tên gói', value: text(viewing, 'name') },
-                { label: 'Mã gói', value: text(viewing, 'code') },
-                {
-                  label: 'Trạng thái',
-                  value: viewing.status === 'ACTIVE' ? 'Đang mở bán' : 'Tạm ngừng bán',
-                },
-                {
-                  label: 'Giá / chu kỳ',
-                  value: `${formatMoney(Number(viewing.price)) ?? '—'} đ / ${viewing.billingCycle === 'YEARLY' ? 'năm' : 'tháng'}`,
-                },
-                { label: 'Mô tả', value: viewing.description || 'Chưa có mô tả', wide: true },
-              ]}
-            />
-
-            <section className="space-y-3">
-              <h3 className="text-title text-fg">Hạn mức sử dụng</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(fields.data ?? []).map((field) => {
-                  const value = viewing[field.fieldName];
-                  const limit =
-                    value === 0
-                      ? 'Không cho dùng'
-                      : value == null
-                        ? field.fieldName === 'aiQuestionsPerMonth'
-                          ? 'Theo hạn mức gói hiệp hội'
-                          : 'Không giới hạn'
-                        : `${value} ${field.unit}`;
-                  return (
-                    <div key={field.fieldName} className="rounded-lg border border-border p-3">
-                      <p className="text-caption text-fg-muted">{field.name}</p>
-                      <p className="mt-1 text-body font-medium text-fg">{limit}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {viewing.promotion ? (
-              <section className="space-y-2">
-                <h3 className="text-title text-fg">Khuyến mãi đang áp dụng</h3>
-                {(() => {
-                  const promotion = viewing.promotion as PackagePromotionOffer;
-                  return (
-                    <DetailList
-                      items={[
-                        { label: 'Tên chương trình', value: promotion.name },
-                        {
-                          label: 'Mức ưu đãi',
-                          value: describeDiscount(
-                            promotion.discountType,
-                            promotion.discountValue,
-                            promotion.maxDiscountAmount,
-                          ),
-                        },
-                        {
-                          label: 'Áp dụng cho mua mới',
-                          value: promotion.newPurchaseDiscount === null ? 'Không' : 'Có',
-                        },
-                        {
-                          label: 'Áp dụng khi gia hạn',
-                          value: promotion.renewalDiscount === null ? 'Không' : 'Có',
-                        },
-                        {
-                          label: 'Kết thúc',
-                          value: formatDate(promotion.endsAt) ?? '—',
-                        },
-                        {
-                          label: 'Lượt còn lại',
-                          value:
-                            promotion.remainingRedemptions === null
-                              ? 'Không giới hạn'
-                              : promotion.remainingRedemptions,
-                        },
-                      ]}
-                    />
-                  );
-                })()}
-              </section>
-            ) : null}
-          </div>
-        </FormDialog>
+          onEdit={() => {
+            setEditing(viewing);
+            setViewing(null);
+          }}
+        />
       ) : null}
 
       {/* CONFIRM TOGGLE STATUS DIALOG */}

@@ -1,10 +1,5 @@
-import { apiRequest, platformTenantPath } from '@/core/api';
 import type { ScopeCandidate, ScopeCandidateSource } from '@/core/auth';
-import type {
-  AssociationRegistration,
-  AssociationRegistrationListItem,
-  PagedResponse,
-} from '@/features/platform';
+import { platformApi } from '@/features/platform';
 
 /** Upper bound of assigned registrations inspected during sign-in. */
 const MAX_ESTABLISHED = 5;
@@ -18,20 +13,16 @@ const MAX_ESTABLISHED = 5;
  * the IAM session that was just established.
  */
 export const assignedAssociationTenants: ScopeCandidateSource = async () => {
-  const page = await apiRequest<PagedResponse<AssociationRegistrationListItem>>(
-    platformTenantPath('/api/association-registrations/mine/page'),
-    { authenticated: true, query: { page: 1, pageSize: 50 }, replayOnUnauthorized: false },
-  );
+  const page = await platformApi.myRegistrations({ page: 1, pageSize: 50 }, undefined, false);
   const assigned = page.items
     .filter((item) => item.status === 'ESTABLISHED')
     .slice(0, MAX_ESTABLISHED);
   const candidates: ScopeCandidate[] = [];
   for (const item of assigned) {
-    const detail = await apiRequest<AssociationRegistration>(
-      platformTenantPath(
-        `/api/association-registrations/${encodeURIComponent(item.associationRegistrationId)}`,
-      ),
-      { authenticated: true, replayOnUnauthorized: false },
+    const detail = await platformApi.getMyRegistration(
+      item.associationRegistrationId,
+      undefined,
+      false,
     );
     if (detail.approvedTenantId) {
       candidates.push({ scopeType: 'TENANT', scopeId: detail.approvedTenantId });

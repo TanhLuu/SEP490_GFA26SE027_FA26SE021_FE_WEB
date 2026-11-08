@@ -3,9 +3,9 @@ import { useResource } from '@/shared/hooks/useResource';
 import { row, text, type Row } from '@/shared/types/records';
 import { Alert, Icon } from '@/shared/ui';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
-import { COMPANY_API } from '../model/companyContracts';
+import { FilePreviewButton } from '@/shared/ui/FilePreview';
+import { registrationApi } from '../api/companyApi';
 import { registrationDate } from '../model/registrationPresentation';
-import { DocumentViewButton } from './DocumentPreview';
 import { RegistrationTimeline } from './RegistrationTimeline';
 import { CompanySectionHeading } from './CompanySectionHeading';
 
@@ -16,13 +16,25 @@ export function CompanyDossier({
   registrationId: string;
   section: 'documents' | 'history';
 }) {
-  const base = registrationId ? `${COMPANY_API}/business-registrations/${registrationId}` : null;
-  const registration = useResource<Row>(base && section === 'history' ? base : null);
-  const documents = useResource<Row[]>(
-    base && section === 'documents' ? `${base}/documents` : null,
+  const registration = useResource<Row>(
+    registrationId && section === 'history'
+      ? (signal) => registrationApi.get(registrationId, false, signal)
+      : null,
+    [registrationId, section],
   );
-  const history = useResource<Row[]>(base && section === 'history' ? `${base}/history` : null);
-  if (!base)
+  const documents = useResource<Row[]>(
+    registrationId && section === 'documents'
+      ? (signal) => registrationApi.documents(registrationId, false, signal)
+      : null,
+    [registrationId, section],
+  );
+  const history = useResource<Row[]>(
+    registrationId && section === 'history'
+      ? (signal) => registrationApi.history(registrationId, false, signal)
+      : null,
+    [registrationId, section],
+  );
+  if (!registrationId)
     return (
       <RecordPanel title="Hồ sơ đăng ký">
         <Alert>
@@ -64,8 +76,15 @@ export function CompanyDossier({
                 </p>
               </div>
             </div>
-            <DocumentViewButton
-              path={`${base}/documents/${text(document, 'documentId')}/view`}
+            <FilePreviewButton
+              load={(signal) =>
+                registrationApi.viewDocument(
+                  registrationId,
+                  false,
+                  text(document, 'documentId'),
+                  signal,
+                )
+              }
               name={text(document, 'fileName')}
             />
           </li>

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router';
 import { ArrowRight, Briefcase, Building2, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { LandingButton } from './LandingButton';
 import { useAuth } from '@/core/auth';
 import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
@@ -155,7 +155,7 @@ export function FinalCtaSection() {
                   className={`my-6 border-t ${isDark ? 'border-slate-700' : 'border-slate-400'}`}
                 />
 
-                <Button
+                <LandingButton
                   asChild
                   variant="primary"
                   size="lg"
@@ -168,7 +168,7 @@ export function FinalCtaSection() {
                     <span>{status === 'authenticated' ? 'Vào ứng dụng ngay' : option.action}</span>
                     <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   </Link>
-                </Button>
+                </LandingButton>
               </motion.article>
             );
           })}

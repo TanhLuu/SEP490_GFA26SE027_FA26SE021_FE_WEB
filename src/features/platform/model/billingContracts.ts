@@ -1,4 +1,4 @@
-import type { PayOsIntentFacts } from '@/features/payment/model/payOsContracts';
+import type { PayOsIntentFacts } from './payOsContracts';
 
 // Billing shapes reached by the Platform experience: the initial-billing passthrough of Platform
 // (`/api/association-registrations/{id}/initial-billing/*`) and the public Billing user APIs used for

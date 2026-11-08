@@ -1,32 +1,31 @@
 import type { ReactElement } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
 import type { SystemRole } from '@/core/permissions';
-import { accountRoutes } from '@/features/account';
-import { AccountAreaLayout } from '@/features/account/pages/AccountAreaLayout';
+import { accountRoutes } from '@/features/account/routes';
+import { AccountAreaLayout } from '@/layouts/AccountAreaLayout';
 import { accountAdministrationRoutes } from '@/features/adminAccounts/routes';
 import {
   accessGovernanceRoutes,
   associationAssignmentRoutes,
 } from '@/features/accessControl/routes';
-import { GovernanceLayout } from '@/features/accessControl/components/GovernanceLayout';
+import { GovernanceLayout } from '@/features/accessControl';
 import { notificationAdministrationRoutes } from '@/features/notificationAdmin/routes';
-import { notificationInboxRoutes } from '@/features/notification';
+import { notificationInboxRoutes } from '@/features/notification/routes';
 import { financeOperationsRoutes } from '@/features/financeOperations/routes';
-import { associationOnboardingRoutes } from '@/features/associationOnboarding';
-import { authGuestRoutes, authPublicRoutes } from '@/features/auth';
-import {
-  BusinessCommunityScope,
-  CommunityAuthorityScope,
-} from '@/features/community/components/CommunityScopes';
+import { associationOnboardingRoutes } from '@/features/associationOnboarding/routes';
+import { aiAssistantOwnerRoutes } from '@/features/aiAssistant/routes';
+import { authGuestRoutes, authPublicRoutes } from '@/features/auth/routes';
+import { businessHomeRoutes } from '@/features/businessHome/routes';
+import { BusinessCommunityScope, CommunityAuthorityScope } from '@/features/community';
 import { communityAssociationRoutes, communityOwnerRoutes } from '@/features/community/routes';
-import { ScopeGate } from '@/features/company/pages/CapabilityPages';
+import { ScopeGate } from '@/features/company';
 import {
   companyAdminRoutes,
   companyApplicantRoutes,
   companyOwnerRoutes,
   companyPublicRoutes,
 } from '@/features/company/routes';
-import { eventAssociationRoutes, eventOwnerRoutes } from '@/features/event/routes';
+import { eventAssociationRoutes, eventOwnerRoutes } from '@/features/community/eventRoutes';
 import { insightsAdminRoutes, insightsAssociationRoutes } from '@/features/insights/routes';
 import {
   networkingOwnerRoutes,
@@ -35,8 +34,13 @@ import {
 } from '@/features/networking/routes';
 import { HomePage } from '@/features/landing';
 import { membershipAssociationRoutes, membershipOwnerRoutes } from '@/features/membership/routes';
-import { paymentAssociationRoutes, paymentOwnerRoutes } from '@/features/payment/routes';
-import { platformAdminRoutes } from '@/features/platform/routes';
+import {
+  paymentAssociationRoutes,
+  paymentOwnerRoutes,
+  paymentReturnRoutes,
+} from '@/features/payment/routes';
+import { platformAdminRoutes } from '@/features/platformAdmin/routes';
+import { subscriptionAssociationRoutes } from '@/features/subscription/routes';
 import { tenantWorkspaceRoutes } from '@/features/tenant/routes';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
 import { AssociationOnboardingLayout } from '@/layouts/AssociationOnboardingLayout';
@@ -104,6 +108,7 @@ const associationRoutes: RouteObject[] = [
     element: <ScopeGate type="TENANT" />,
     children: [
       ...tenantWorkspaceRoutes,
+      ...subscriptionAssociationRoutes,
       ...associationAssignmentRoutes,
       ...membershipAssociationRoutes,
       {
@@ -128,19 +133,19 @@ const businessRoutes: RouteObject[] = [
   {
     element: <ScopeGate type="COMPANY" />,
     children: [
-      {
-        index: true,
-        lazy: async () => ({
-          Component: (await import('@/features/company/pages/BusinessHomePage')).BusinessHomePage,
-        }),
-      },
+      ...businessHomeRoutes,
       ...companyOwnerRoutes,
       ...networkingCompanyRoutes,
       ...membershipOwnerRoutes,
       ...paymentOwnerRoutes,
       {
         element: <BusinessCommunityScope />,
-        children: [...communityOwnerRoutes, ...eventOwnerRoutes, ...networkingOwnerRoutes],
+        children: [
+          ...communityOwnerRoutes,
+          ...eventOwnerRoutes,
+          ...networkingOwnerRoutes,
+          ...aiAssistantOwnerRoutes,
+        ],
       },
     ],
   },
@@ -179,16 +184,9 @@ export const appRoutes: RouteObject[] = [
         children: [
           { element: <BusinessShell />, children: companyApplicantRoutes },
           { element: <AssociationOnboardingLayout />, children: associationOnboardingRoutes },
-          ...accountRoutes,
           {
             element: <AccountAreaLayout />,
-            children: ['payment/return', 'payment/cancel'].map((path) => ({
-              path,
-              lazy: async () => ({
-                Component: (await import('@/features/payment/pages/PaymentReturnPage'))
-                  .PaymentReturnPage,
-              }),
-            })),
+            children: [...accountRoutes, ...paymentReturnRoutes],
           },
           applicationArea('SUPER_ADMIN', <SuperAdminLayout />, superAdminRoutes),
           applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />, associationRoutes),

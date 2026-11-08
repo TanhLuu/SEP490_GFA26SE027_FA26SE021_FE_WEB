@@ -1,7 +1,5 @@
 import { useCallback } from 'react';
-import { platformErrorMessage } from '@/features/platform';
-import { LegalDossierPanel } from '@/features/platform/components/LegalDossierPanel';
-import { legalApi } from '@/features/platform/model/legalVerification';
+import { platformErrorMessage, LegalDossierPanel, legalApi } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ErrorBlock, LoadingBlock, PageHeader } from '@/shared/ui';
 import { WithTenant } from '../components/WorkspaceStates';

@@ -1,18 +1,15 @@
-import { AssociationAvailabilityNotice } from '@/features/tenant/components/AssociationAvailabilityNotice';
-import { EntityName } from '@/features/directory/components/DisplayNames';
-import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
+import { AssociationAvailabilityNotice, TenantColorScope } from '@/features/tenant';
+import { EntityName, NamedRecordForm as RecordForm } from '@/features/directory';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { apiRequest } from '@/core/api';
 import { useAuth } from '@/core/auth';
 import { normalizeError } from '@/core/errors';
-import { useWorkflowResource as useResource } from '@/features/membership/model/useWorkflowResource';
+import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { row, rows, text, type Row } from '@/shared/types/records';
 import { Alert, EmptyBlock, PageHeader, StatusBadge, Icon } from '@/shared/ui';
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
-import { NamedRecordForm as RecordForm } from '@/features/directory/components/NamedRecordForm';
-import { RecordPanel, ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
+import { PageControls, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { EntitySearchPicker } from '../components/EntitySearchPicker';
 import {
   membershipStatus,
@@ -22,7 +19,7 @@ import {
 } from '../model/businessMembershipPresentation';
 import { useResource as useReadResource } from '@/shared/hooks/useResource';
 import { buttonClassName } from '@/shared/ui';
-import { ASSOCIATION_DIRECTORY_API, ownerPath } from '../model/membershipContracts';
+import { applicationApi, membershipApi } from '../api/membershipApi';
 import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 import '@/styles/business-join.css';
 
@@ -31,10 +28,13 @@ export function OwnMemberships() {
   const { accessContext } = useAuth();
   const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
   const [page, setPage] = useState(1);
-  const resource = useResource<Row>(scopeId ? `${ownerPath(scopeId)}/memberships` : null, {
-    page,
-    pageSize: 20,
-  });
+  const resource = useResource<Row>(
+    scopeId
+      ? (signal) =>
+          membershipApi.memberships({ association: false, scopeId }, { page, pageSize: 20 }, signal)
+      : null,
+    [scopeId, page],
+  );
   return (
     <div className="space-y-6">
       <ResourceFeedback {...resource} />
@@ -141,26 +141,20 @@ export function ApplicationCreatePage() {
   const companyId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
   const navigate = useNavigate();
   const relationships = useReadResource<AssociationRelationship[]>(
-    companyId ? `${ownerPath(companyId)}/association-relationships` : null,
+    companyId
+      ? (signal) => applicationApi.relationships<AssociationRelationship[]>(companyId, signal)
+      : null,
+    [companyId],
   );
   const [tenant, setTenant] = useState('');
   const [options, setOptions] = useState<Row>();
   const [error, setError] = useState<ReturnType<typeof normalizeError>>();
   const [uncertain, setUncertain] = useState(false);
   const lookup = useSubmitAction((signal: AbortSignal, id: string) =>
-    apiRequest<Row>(`${ownerPath(companyId ?? '')}/associations/${id}/membership-options`, {
-      authenticated: true,
-      signal,
-    }),
+    applicationApi.options(companyId ?? '', id, signal),
   );
   const create = useSubmitAction((signal: AbortSignal) =>
-    apiRequest<Row>(`${ownerPath(companyId ?? '')}/membership-applications`, {
-      method: 'POST',
-      body: { tenantId: tenant },
-      authenticated: true,
-      replayOnUnauthorized: false,
-      signal,
-    }),
+    applicationApi.create(companyId ?? '', tenant, { signal, replayOnUnauthorized: false }),
   );
   return (
     <div className="biz-join-page mx-auto w-full max-w-6xl space-y-6">
@@ -210,7 +204,7 @@ export function ApplicationCreatePage() {
         >
           <EntitySearchPicker
             label="Tìm hiệp hội"
-            path={ASSOCIATION_DIRECTORY_API}
+            load={(query, signal) => applicationApi.directory(query, signal)}
             totalKey="totalCount"
             disabled={lookup.pending || create.pending || uncertain}
             hint="Chỉ hiển thị hiệp hội đang hoạt động."

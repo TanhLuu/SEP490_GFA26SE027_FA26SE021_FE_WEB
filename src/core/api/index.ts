@@ -10,6 +10,7 @@ export {
   type AuthBridge,
   type DownloadedFile,
   type HttpMethod,
+  type RequestContext,
 } from './httpClient';
 export {
   b2bPath,

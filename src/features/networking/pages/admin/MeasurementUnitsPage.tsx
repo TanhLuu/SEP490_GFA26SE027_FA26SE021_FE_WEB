@@ -16,7 +16,7 @@ import {
   StatusBadge,
   TextField,
 } from '@/shared/ui';
-import { ResourceView } from '@/features/community/components/CommunityUi';
+import { ResourceView } from '@/features/community';
 import { measurementUnitsApi } from '../../api/measurementUnitsApi';
 import type { MeasurementUnit } from '../../model/contracts';
 import { b2bErrorMessage } from '../../model/b2bModel';

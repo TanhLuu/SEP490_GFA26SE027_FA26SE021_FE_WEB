@@ -1,31 +1,31 @@
-import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
-import { historyNames, historicalReason } from '../model/membershipHistory';
-import { MembershipHistoryTimeline } from '../components/MembershipHistoryTimeline';
+import { ReportSupportProblem } from '@/features/support';
+import { historicalReason } from '../model/membershipHistory';
+
 import { MembershipTabs } from '../components/MembershipTabs';
-import { formatDate } from '@/shared/utils/formatMoney';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
-import {
-  NamedRecordFacts as RecordFacts,
-  EntityName,
-} from '@/features/directory/components/DisplayNames';
-import { AssociationAvailabilityNotice } from '@/features/tenant/components/AssociationAvailabilityNotice';
-import { membershipStatus } from '../model/businessMembershipPresentation';
+
+import { NamedRecordFacts as RecordFacts, EntityName } from '@/features/directory';
+import { AssociationAvailabilityNotice, TenantColorScope } from '@/features/tenant';
+
 import { MembershipPackagePanel } from '../components/MembershipPackagePanel';
 import { MemberCompanyProfile } from '../components/MemberCompanyProfile';
 import { MembershipAllowanceUsage } from '../components/MembershipAllowanceUsage';
 import { MembershipSectionHeading } from '../components/MembershipSectionHeading';
-import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
+import {
+  AssociationMemberRecords,
+  BusinessMemberFacts,
+  BusinessMemberHistory,
+} from '../components/MemberDetailSections';
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { normalizeError, getErrorMessage } from '@/core/errors';
-import { apiRequest, billingPath } from '@/core/api';
-import { invoiceStatus } from '@/features/platform';
+import { invoiceApi } from '@/features/payment';
+import { membershipApi } from '../api/membershipApi';
+
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { rows, text, version, type Row } from '@/shared/types/records';
-import { Alert, Button, ConfirmDialog, Icon, PageHeader, StatusBadge } from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, Icon, PageHeader } from '@/shared/ui';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
-import { associationPath, ownerPath } from '../model/membershipContracts';
 import '@/styles/business-member-detail.css';
 
 const actions = {
@@ -39,8 +39,11 @@ export function MemberDetailPage({ association = false }: { association?: boolea
   const { id = '' } = useParams();
   const { accessContext } = useAuth();
   const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
-  const base = `${association ? associationPath(scopeId ?? '') : ownerPath(scopeId ?? '')}/memberships/${id}`;
-  const member = useResource<Row>(base);
+  const scope = { association, scopeId: scopeId ?? '' };
+  const member = useResource<Row>(
+    (signal) => membershipApi.membership(scope, id, signal),
+    [association, scopeId, id],
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const [associationSection, setAssociationSection] = useState(() => {
     const requested = searchParams.get('section');
@@ -62,14 +65,18 @@ export function MemberDetailPage({ association = false }: { association?: boolea
       setSearchParams(params, { replace: true });
     }
   };
+  const childSection = association
+    ? section === 'profile'
+      ? null
+      : section
+    : section === 'history' || member.data?.status === 'SUSPENDED'
+      ? 'history'
+      : null;
   const child = useResource<Row[]>(
-    association
-      ? section === 'profile'
-        ? null
-        : `${base}/${section}`
-      : section === 'history' || member.data?.status === 'SUSPENDED'
-        ? `${base}/history`
-        : null,
+    childSection
+      ? (signal) => membershipApi.membershipSection(scope, id, childSection, signal)
+      : null,
+    [association, scopeId, id, childSection],
   );
   const items = child.data ? rows(child.data) : [];
   const [action, setAction] = useState<Action | null>(null);
@@ -87,23 +94,18 @@ export function MemberDetailPage({ association = false }: { association?: boolea
     try {
       let subscriptionId = text(pendingCancellation, 'subscriptionId');
       if (!subscriptionId && pendingCancellation.billingInvoiceId) {
-        const detail = await apiRequest<{ invoice: Row }>(
-          billingPath(
-            `/api/billing/invoices/${encodeURIComponent(text(pendingCancellation, 'billingInvoiceId'))}`,
-          ),
-          {
-            authenticated: true,
-            query: { iamScopeType: 'TENANT', iamScopeId: scopeId },
-          },
+        const detail = await invoiceApi.get(
+          'TENANT',
+          scopeId ?? '',
+          text(pendingCancellation, 'billingInvoiceId'),
         );
         if (detail.invoice.sourceType !== 'MEMBERSHIP_FEE' || detail.invoice.tenantId !== scopeId)
           throw new Error('Invoice source mismatch');
         subscriptionId = text(detail.invoice, 'sourceId');
       }
       if (!subscriptionId) throw new Error('Subscription identity unavailable');
-      const result = await member.mutate(
-        `${base}/package-subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
-        {},
+      const result = await member.mutate((context) =>
+        membershipApi.cancelPurchase(scope, id, subscriptionId, context),
       );
       if (result.status === 'success') {
         setPendingCancellation(null);
@@ -117,15 +119,19 @@ export function MemberDetailPage({ association = false }: { association?: boolea
   }
   async function confirm() {
     if (!m || !action) return;
-    const result = await member.mutate(`${base}/${action}`, {
-      version: version(m),
-      ...(needsReason ? { reason: reason.trim() } : {}),
-      ...(action === 'leave' && cancelPending
-        ? {
-            cancelPendingPurchase: true,
-          }
-        : {}),
-    });
+    const result = await member.mutate((context) =>
+      membershipApi.act(
+        scope,
+        id,
+        action,
+        {
+          version: version(m),
+          ...(needsReason ? { reason: reason.trim() } : {}),
+          ...(action === 'leave' && cancelPending ? { cancelPendingPurchase: true } : {}),
+        },
+        context,
+      ),
+    );
     if (
       result.status === 'error' &&
       action === 'leave' &&
@@ -206,65 +212,7 @@ export function MemberDetailPage({ association = false }: { association?: boolea
                   }}
                 />
               ) : (
-                <dl className="biz-member-facts grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <dt className="mb-2 flex items-center gap-2 text-caption text-fg-muted">
-                      <Icon name="shield" className="h-4 w-4" />
-                      Tư cách hội viên
-                    </dt>
-                    <dd>
-                      <StatusBadge
-                        label={membershipStatus[text(m, 'status')] ?? text(m, 'status')}
-                        tone={
-                          m.status === 'ACTIVE'
-                            ? 'success'
-                            : m.status === 'SUSPENDED' || m.status === 'PENDING_FEE'
-                              ? 'warning'
-                              : 'neutral'
-                        }
-                      />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="flex items-center gap-2 text-caption text-fg-muted">
-                      <Icon name="sparkles" className="h-4 w-4" />
-                      {m.status === 'CANCELLED' || m.status === 'EXPIRED'
-                        ? 'Gói gần nhất'
-                        : 'Gói đang sử dụng'}
-                    </dt>
-                    <dd className="mt-1 font-semibold">
-                      {m.startsAt && m.packageId ? (
-                        <EntityName
-                          kind="package"
-                          id={text(m, 'packageId')}
-                          name={text(m, 'packageName')}
-                        />
-                      ) : (
-                        'Chưa kích hoạt gói'
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="flex items-center gap-2 text-caption text-fg-muted">
-                      <Icon name="events" className="h-4 w-4" />
-                      Kỳ gói đang sử dụng
-                    </dt>
-                    <dd className="mt-1">
-                      {m.currentTermStartsAt && m.currentTermEndsAt
-                        ? `${formatDate(text(m, 'currentTermStartsAt'))} – ${formatDate(text(m, 'currentTermEndsAt'))}`
-                        : 'Chưa có kỳ gói đã kích hoạt'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="flex items-center gap-2 text-caption text-fg-muted">
-                      <Icon name="clock" className="h-4 w-4" />
-                      Ngày gia nhập
-                    </dt>
-                    <dd className="mt-1">
-                      {formatDate(text(m, 'createdAt')) || 'Chưa có thông tin'}
-                    </dd>
-                  </div>
-                </dl>
+                <BusinessMemberFacts membership={m} />
               )}
               {m.status === 'PENDING_FEE' ? (
                 <Alert>
@@ -355,99 +303,26 @@ export function MemberDetailPage({ association = false }: { association?: boolea
               </nav>
             ) : null}
             {!association && section === 'history' ? (
-              <RecordPanel
-                title={
-                  <MembershipSectionHeading icon="clock">
-                    Lịch sử tham gia hiệp hội
-                  </MembershipSectionHeading>
-                }
-              >
-                <p className="mb-6 text-body text-fg-secondary">
-                  Các mốc thay đổi tư cách hội viên, mới nhất ở trên. Hóa đơn và biên nhận được lưu
-                  riêng trong{' '}
-                  <Link className="text-primary underline" to="/business/payments">
-                    Lịch sử giao dịch
-                  </Link>
-                  .
-                </p>
-                <ResourceFeedback {...child} />
-                <MembershipHistoryTimeline items={items} loading={child.loading || !!child.error} />
-              </RecordPanel>
+              <BusinessMemberHistory
+                items={items}
+                loading={child.loading || !!child.error}
+                feedback={<ResourceFeedback {...child} />}
+              />
             ) : null}
             {association && section === 'profile' ? (
-              <MemberCompanyProfile base={base} />
+              <MemberCompanyProfile scope={scope} membershipId={id} />
             ) : association ? (
-              <div>
-                <ResourceFeedback {...child} />
-                <RecordPanel
-                  title={section === 'package-history' ? 'Lịch sử gói' : 'Lịch sử hội viên'}
-                >
-                  {items.length === 0 && !child.loading ? <p>Chưa có dữ liệu.</p> : null}
-                  {items.map((r, i) => (
-                    <div className="space-y-3 border-t border-border py-4" key={i}>
-                      <RecordFacts
-                        value={
-                          section === 'history'
-                            ? {
-                                ...r,
-                                eventType: historyNames[text(r, 'eventType')] ?? r.eventType,
-                                reason: historicalReason(r),
-                                occurredAt: formatDateTime(text(r, 'occurredAt')),
-                                fromStatus: membershipStatus[text(r, 'fromStatus')] ?? r.fromStatus,
-                                toStatus: membershipStatus[text(r, 'toStatus')] ?? r.toStatus,
-                              }
-                            : {
-                                ...r,
-                                status: invoiceStatus(
-                                  text(r, 'status') === 'PENDING' ? 'ISSUED' : text(r, 'status'),
-                                ).label,
-                              }
-                        }
-                        fields={
-                          section === 'package-history'
-                            ? {
-                                packageName: 'Gói hội viên',
-                                status: 'Trạng thái',
-                                createdAt: 'Ngày đăng ký',
-                                startsAt: 'Bắt đầu',
-                                endsAt: 'Kết thúc',
-                              }
-                            : {
-                                eventType: 'Thao tác',
-                                fromStatus: 'Trước',
-                                toStatus: 'Sau',
-                                reason: 'Lý do',
-                                occurredAt: 'Thời điểm',
-                              }
-                        }
-                      />
-                      {association &&
-                      section === 'package-history' &&
-                      r.status === 'PENDING' &&
-                      (r.subscriptionId || r.billingInvoiceId) ? (
-                        <Button
-                          variant="outline"
-                          disabled={!member.writable}
-                          onClick={() => {
-                            setPendingFailure(undefined);
-                            setPendingCancellation(r);
-                          }}
-                        >
-                          Hủy khoản mua đang chờ
-                        </Button>
-                      ) : null}
-                      {section === 'package-history' && r.billingInvoiceId ? (
-                        <Link
-                          className="text-primary underline"
-                          to={`/association/billing/invoices/${r.billingInvoiceId}`}
-                        >
-                          Xem hóa đơn
-                        </Link>
-                      ) : null}
-                    </div>
-                  ))}
-                </RecordPanel>
-              </div>
+              <AssociationMemberRecords
+                section={section}
+                items={items}
+                loading={child.loading}
+                writable={member.writable}
+                feedback={<ResourceFeedback {...child} />}
+                onCancelPending={(purchase) => {
+                  setPendingFailure(undefined);
+                  setPendingCancellation(purchase);
+                }}
+              />
             ) : null}
             {!association && section === 'package' && m.status !== 'CANCELLED' ? (
               <div className="biz-member-leave border-t border-border pt-6">

@@ -1,5 +1,5 @@
 import { DetailList, Panel } from '@/shared/ui';
-import { When } from '@/features/community/components/CommunityUi';
+import { When } from '@/features/community';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import type { BusinessNeedView } from '../model/contracts';
 export function TradeDetails({ need }: { need: BusinessNeedView }) {

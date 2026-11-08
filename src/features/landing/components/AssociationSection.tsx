@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router';
 import { ArrowRight, Building } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { LandingButton } from './LandingButton';
 import { Icon } from '@/shared/ui';
 import { authPaths } from '@/features/auth';
 import { ASSOCIATION_FEATURES, LANDING_SECTIONS } from '../model/landingContent';
@@ -150,7 +150,7 @@ export function AssociationSection() {
           transition={{ duration: 0.6, delay: 0.3 }}
           className="mt-10 text-center sm:mt-12"
         >
-          <Button
+          <LandingButton
             asChild
             variant="primary"
             size="lg"
@@ -160,7 +160,7 @@ export function AssociationSection() {
               <span className="font-semibold">Đăng nhập quản trị hiệp hội</span>
               <ArrowRight className="h-4 w-4 shrink-0 group-hover/btn:translate-x-1 transition-transform" />
             </Link>
-          </Button>
+          </LandingButton>
         </motion.div>
       </div>
     </section>

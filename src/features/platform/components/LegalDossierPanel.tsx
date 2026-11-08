@@ -1,10 +1,11 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { DocumentViewButton } from '@/features/company/components/DocumentPreview';
+import type { DownloadedFile } from '@/core/api';
+import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { Alert, Button, DataTable, Panel, StatusBadge, Timeline } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { legalApi } from '../api/legalApi';
 import {
   isEditable,
-  legalApi,
   legalKind,
   legalStatus,
   submittedSource,
@@ -14,7 +15,7 @@ import {
   type LegalScope,
   type SubmittedDocument,
 } from '../model/legalVerification';
-import { tenantChangeApi } from '../model/tenantChangeRequests';
+import { tenantChangeApi } from '../api/tenantChangeApi';
 import { useResourceAction } from '../model/useResourceAction';
 import { ActionFeedbackAlert } from './ActionFeedbackAlert';
 
@@ -83,10 +84,10 @@ export function SubmittedDocumentsTable({
   if (view.submittedDocuments.length === 0)
     return <p className="text-body text-fg-secondary">Hiệp hội chưa nộp giấy tờ nào.</p>;
   // Change-request evidence opens through its own route; dossier files through the dossier route.
-  const path = (row: SubmittedDocument) =>
+  const loader = (row: SubmittedDocument) =>
     row.source === 'CHANGE_REQUEST'
-      ? changeAttachmentPath(scope, row.sourceId, row.fileId)
-      : legalApi.documentPath(scope, row.fileId);
+      ? changeAttachment(scope, row.sourceId, row.fileId)
+      : (signal: AbortSignal) => legalApi.viewDocument(scope, row.fileId, signal);
   return (
     <DataTable<SubmittedDocument>
       caption="Giấy tờ đã nộp"
@@ -117,8 +118,8 @@ export function SubmittedDocumentsTable({
         {
           header: '',
           cell: (row) => {
-            const target = path(row);
-            return target ? <DocumentViewButton path={target} name={row.fileName} /> : null;
+            const load = loader(row);
+            return load ? <FilePreviewButton load={load} name={row.fileName} /> : null;
           },
         },
       ]}
@@ -126,13 +127,19 @@ export function SubmittedDocumentsTable({
   );
 }
 
-function changeAttachmentPath(scope: LegalScope, requestId: string, attachmentId: string) {
+function changeAttachment(
+  scope: LegalScope,
+  requestId: string,
+  attachmentId: string,
+): ((signal: AbortSignal) => Promise<DownloadedFile>) | null {
   if (scope.kind === 'onboarding') return null; // an association being set up has no change requests
-  return tenantChangeApi.attachmentPath(
-    scope.kind === 'tenant' ? scope.tenantId : null,
-    requestId,
-    attachmentId,
-  );
+  return (signal) =>
+    tenantChangeApi.viewAttachment(
+      scope.kind === 'tenant' ? scope.tenantId : null,
+      requestId,
+      attachmentId,
+      signal,
+    );
 }
 
 /**
@@ -267,8 +274,8 @@ export function LegalDossierPanel({
                             {doc.submitted ? ' · Đã gửi' : ''}
                           </span>
                         </span>
-                        <DocumentViewButton
-                          path={legalApi.documentPath(scope, doc.documentId)}
+                        <FilePreviewButton
+                          load={(signal) => legalApi.viewDocument(scope, doc.documentId, signal)}
                           name={doc.fileName}
                         />
                         {editable && !doc.submitted && current ? (

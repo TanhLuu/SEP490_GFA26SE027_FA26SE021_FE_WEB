@@ -1,14 +1,13 @@
 import { useCallback, type ComponentProps } from 'react';
-import { apiRequest } from '@/core/api';
 import { useAuth } from '@/core/auth';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { RecordForm } from '@/shared/ui/RecordForm';
 import { Alert, Button } from '@/shared/ui';
 import { rows, text, type Row } from '@/shared/types/records';
-import { associationPath } from '@/features/membership/model/membershipContracts';
+import { directoryApi } from '../api/directoryApi';
 
-const references: Record<string, { path: string; id: string; name: string; label: string }> = {
-  membershipId: { path: 'memberships', id: 'membershipId', name: 'companyName', label: 'Hội viên' },
+const references: Record<string, { id: string; name: string; label: string }> = {
+  membershipId: { id: 'membershipId', name: 'companyName', label: 'Hội viên' },
 };
 /** Selects readable catalog entries; the existing form still submits their original IDs. */
 export function NamedRecordForm(props: ComponentProps<typeof RecordForm>) {
@@ -46,9 +45,11 @@ export function NamedRecordForm(props: ComponentProps<typeof RecordForm>) {
             try {
               const records: Row[] = [];
               for (let page = 1; page <= 100; page++) {
-                const result = await apiRequest<Row>(
-                  `${associationPath(tenantId ?? '')}/${spec.path}`,
-                  { authenticated: true, signal, query: { page, pageSize: 100 } },
+                const result = await directoryApi.memberships(
+                  'TENANT',
+                  tenantId ?? '',
+                  page,
+                  signal,
                 );
                 records.push(...rows(result.items));
                 if (records.length >= Number(result.total) || rows(result.items).length === 0)

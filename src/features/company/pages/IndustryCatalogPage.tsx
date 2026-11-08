@@ -4,9 +4,9 @@ import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
 import { Alert, Button, EmptyBlock, FormDialog, Icon, PageHeader, StatusBadge } from '@/shared/ui';
 import { ResourceFeedback, PageControls, ConfirmAction } from '@/shared/ui/RecordView';
-import { COMPANY_API } from '../model/companyContracts';
+import type { RequestContext } from '@/core/api';
+import { catalogApi } from '../api/companyApi';
 
-const base = `${COMPANY_API}/admin/industries`;
 const fieldClass =
   'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 shadow-xs transition-all duration-150 disabled:bg-slate-50 disabled:text-slate-400';
 const errors: Record<string, string> = {
@@ -22,12 +22,8 @@ export function IndustryCatalogPage() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Row | null | undefined>();
-  const resource = useResource<Row>(base, {
-    search: search || null,
-    status: status || null,
-    page,
-    pageSize: 20,
-  });
+  const query = { search: search || null, status: status || null, page, pageSize: 20 };
+  const resource = useResource<Row>((signal) => catalogApi.industries(query, signal), [query]);
   const [error, setError] = useState('');
 
   const items = resource.data ? rows(resource.data.items) : [];
@@ -35,9 +31,9 @@ export function IndustryCatalogPage() {
   const activeCount = items.filter((i) => i.status === 'ACTIVE').length;
   const inactiveCount = items.filter((i) => i.status === 'INACTIVE').length;
 
-  async function write(path: string, body: unknown, method: 'POST' | 'PUT' | 'DELETE') {
+  async function write(operation: (context: RequestContext) => Promise<unknown>) {
     setError('');
-    const result = await resource.mutate(path, body, method);
+    const result = await resource.mutate(operation);
     if (result.status === 'error') {
       const code = text(result.error as Row, 'code');
       setError(errors[code] ?? 'Chưa lưu được thay đổi. Tải lại danh sách rồi thử lại.');
@@ -179,10 +175,8 @@ export function IndustryCatalogPage() {
                 item={editing}
                 busy={!resource.writable}
                 onSave={async (body) => {
-                  const result = await write(
-                    editing ? `${base}/${editing.industryId}` : base,
-                    body,
-                    editing ? 'PUT' : 'POST',
+                  const result = await write((context) =>
+                    catalogApi.saveIndustry(editing?.industryId, body, context),
                   );
                   if (result.status === 'success') setEditing(undefined);
                 }}
@@ -265,14 +259,16 @@ export function IndustryCatalogPage() {
                             className="text-xs px-2.5 py-1"
                             disabled={!resource.writable}
                             onClick={() =>
-                              void write(
-                                `${base}/${item.industryId}`,
-                                {
-                                  code: item.code,
-                                  name: item.name,
-                                  status: isActive ? 'INACTIVE' : 'ACTIVE',
-                                },
-                                'PUT',
+                              void write((context) =>
+                                catalogApi.saveIndustry(
+                                  item.industryId,
+                                  {
+                                    code: item.code,
+                                    name: item.name,
+                                    status: isActive ? 'INACTIVE' : 'ACTIVE',
+                                  },
+                                  context,
+                                ),
                               )
                             }
                           >
@@ -283,7 +279,9 @@ export function IndustryCatalogPage() {
                             buttonLabel="Xóa"
                             disabled={!resource.writable}
                             onConfirm={() =>
-                              void write(`${base}/${item.industryId}`, undefined, 'DELETE')
+                              void write((context) =>
+                                catalogApi.deleteIndustry(item.industryId, context),
+                              )
                             }
                           />
                         </div>

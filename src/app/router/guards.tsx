@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { createRedirectState, readRedirectTarget, useAuth } from '@/core/auth';
-import { staffCanOpen } from '@/features/tenant/model/staffAccess';
+import { staffCanOpen } from '@/features/tenant';
 import type { SystemRole } from '@/core/permissions';
 import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';

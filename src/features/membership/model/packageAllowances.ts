@@ -13,7 +13,6 @@ export interface AllowanceField {
   unit: string;
   hint: string;
 }
-export const allowanceFieldsPath = '/company-membership/api/membership-allowance-fields';
 export function hasPackageAllowanceFields(fields: readonly AllowanceField[]): boolean {
   return PACKAGE_ALLOWANCE_FIELDS.every((name) => fields.some((field) => field.fieldName === name));
 }

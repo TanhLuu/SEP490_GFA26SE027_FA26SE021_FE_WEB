@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import { appConfig } from '@/app/config/env';
+import { appConfig } from '@/core/config/env';
 import { apiRequest, platformTenantPath } from '@/core/api';
 
 /** Public portal data of an ACTIVE association (Platform `api/public/tenant-sites`). Never authority. */

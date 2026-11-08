@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router';
 import { ArrowRight, Building2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { LandingButton } from './LandingButton';
 import { Icon } from '@/shared/ui';
 import { authPaths } from '@/features/auth';
 import { BUSINESS_FEATURES, LANDING_SECTIONS } from '../model/landingContent';
@@ -153,7 +153,7 @@ export function BusinessSection() {
           transition={{ duration: 0.6, delay: 0.3 }}
           className="mt-10 text-center sm:mt-12"
         >
-          <Button
+          <LandingButton
             asChild
             variant="primary"
             size="lg"
@@ -163,7 +163,7 @@ export function BusinessSection() {
               <span className="font-semibold">Đăng ký doanh nghiệp</span>
               <ArrowRight className="h-4 w-4 shrink-0 group-hover/btn:translate-x-1 transition-transform" />
             </Link>
-          </Button>
+          </LandingButton>
         </motion.div>
       </div>
     </section>

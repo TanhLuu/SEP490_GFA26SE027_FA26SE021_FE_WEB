@@ -1,10 +1,9 @@
-import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
+import { ReportSupportProblem } from '@/features/support';
 import { applicationStatus } from '../model/businessMembershipPresentation';
-import { EntityName } from '@/features/directory/components/DisplayNames';
+import { EntityName, NamedRecordFacts as RecordFacts } from '@/features/directory';
 import { formatDate } from '@/shared/utils/formatMoney';
-import { DocumentViewButton } from '@/features/company/components/DocumentPreview';
-import { NamedRecordFacts as RecordFacts } from '@/features/directory/components/DisplayNames';
-import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
+import { FileDownloadButton, FilePreviewButton } from '@/shared/ui/FilePreview';
+import { TenantColorScope } from '@/features/tenant';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -13,22 +12,19 @@ import { row, rows, text, version, type Row } from '@/shared/types/records';
 import { Button, Alert, FormDialog, PageHeader, StatusBadge } from '@/shared/ui';
 import { RecordForm } from '@/shared/ui/RecordForm';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
-import { DocumentDownload } from '@/features/company/components/DocumentFiles';
-import {
-  MEMBERSHIP_API,
-  associationPath,
-  canSubmitApplication,
-} from '../model/membershipContracts';
+import { applicationApi } from '../api/membershipApi';
+import { canSubmitApplication } from '../model/membershipContracts';
 
 export function ApplicationDetailPage({ association = false }: { association?: boolean }) {
   const { id = '' } = useParams();
   const { accessContext } = useAuth();
   const navigate = useNavigate();
   const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
-  const base = association
-    ? `${associationPath(scopeId ?? '')}/membership-applications/${id}`
-    : `${MEMBERSHIP_API}/membership-applications/${id}`;
-  const resource = useResource<Row>(base);
+  const scope = { association, scopeId: scopeId ?? '' };
+  const resource = useResource<Row>(
+    (signal) => applicationApi.get(scope, id, signal),
+    [association, scopeId, id],
+  );
   const [rejecting, setRejecting] = useState(false);
   const app = resource.data ? row(resource.data.application) : null;
   const company = row(resource.data?.company ?? {});
@@ -107,7 +103,9 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                   <Button
                     disabled={!resource.writable || !canSubmitApplication(resource.data)}
                     onClick={() =>
-                      void resource.mutate(`${base}/submit`, { version: version(app) })
+                      void resource.mutate((context) =>
+                        applicationApi.act(scope, id, 'submit', { version: version(app) }, context),
+                      )
                     }
                   >
                     Gửi yêu cầu gia nhập
@@ -169,13 +167,27 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                           fields={{ fileName: 'Tên tệp', documentType: 'Loại tài liệu' }}
                         />
                         {association ? (
-                          <DocumentViewButton
-                            path={`${base}/approved-business-documents/${text(document, 'documentId')}/view`}
+                          <FilePreviewButton
+                            load={(signal) =>
+                              applicationApi.viewApprovedDocument(
+                                scope,
+                                id,
+                                text(document, 'documentId'),
+                                signal,
+                              )
+                            }
                             name={text(document, 'fileName')}
                           />
                         ) : (
-                          <DocumentDownload
-                            path={`${base}/approved-business-documents/${text(document, 'documentId')}/download`}
+                          <FileDownloadButton
+                            load={(signal) =>
+                              applicationApi.downloadApprovedDocument(
+                                scope,
+                                id,
+                                text(document, 'documentId'),
+                                signal,
+                              )
+                            }
                             fileName={text(document, 'fileName')}
                           />
                         )}
@@ -201,7 +213,9 @@ export function ApplicationDetailPage({ association = false }: { association?: b
               disabled={!resource.writable || !verified}
               onClick={() =>
                 void resource
-                  .mutate(`${base}/approve`, { version: version(app) })
+                  .mutate((context) =>
+                    applicationApi.act(scope, id, 'approve', { version: version(app) }, context),
+                  )
                   .then((outcome) => {
                     if (outcome.status === 'success')
                       navigate('/association/memberships', { replace: true });
@@ -239,10 +253,15 @@ export function ApplicationDetailPage({ association = false }: { association?: b
             busy={!resource.writable}
             label="Xác nhận từ chối"
             onSave={async (input) => {
-              const outcome = await resource.mutate(`${base}/reject`, {
-                ...input,
-                version: version(app ?? {}),
-              });
+              const outcome = await resource.mutate((context) =>
+                applicationApi.act(
+                  scope,
+                  id,
+                  'reject',
+                  { ...input, version: version(app ?? {}) },
+                  context,
+                ),
+              );
               if (outcome.status === 'success') {
                 setRejecting(false);
                 navigate('/association/memberships', { replace: true });

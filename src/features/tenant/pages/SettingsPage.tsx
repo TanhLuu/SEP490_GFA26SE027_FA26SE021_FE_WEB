@@ -2,14 +2,14 @@ import { lazy, Suspense } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useTenantPermission } from '../model/useTenantPermission';
-import { TenantFeatureSettingsPanel } from '@/features/platform/components/TenantFeatureSettingsPanel';
+import { useTenantId } from '../model/tenantScope';
+import { TenantFeatureSettingsPanel } from '@/features/platform';
 import { Alert, LoadingBlock, PageHeader } from '@/shared/ui';
 import { WithTenant } from '../components/WorkspaceStates';
 import { tenantPaths } from '../tenantPaths';
 
 const KnowledgeDocumentsPanel = lazy(async () => ({
-  default: (await import('@/features/aiAssistant/components/KnowledgeDocumentsPanel'))
-    .KnowledgeDocumentsPanel,
+  default: (await import('@/features/aiKnowledge')).KnowledgeDocumentsPanel,
 }));
 
 /** Association settings; document management remains exclusive to the association admin. */
@@ -17,6 +17,7 @@ export function TenantSettingsPage() {
   const canRead = useTenantPermission('TENANT_FEATURE_READ');
   const { accessContext } = useAuth();
   const [params] = useSearchParams();
+  const tenant = useTenantId();
   const canManageDocuments =
     accessContext.status === 'resolved' &&
     accessContext.role === 'ASSOCIATION_ADMIN' &&
@@ -51,7 +52,7 @@ export function TenantSettingsPage() {
       ) : null}
       {documents ? (
         <Suspense fallback={<LoadingBlock rows={2} />}>
-          <KnowledgeDocumentsPanel />
+          <KnowledgeDocumentsPanel tenant={tenant} />
         </Suspense>
       ) : canRead ? (
         <WithTenant>

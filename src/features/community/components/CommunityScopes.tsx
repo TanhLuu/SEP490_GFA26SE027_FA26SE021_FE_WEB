@@ -1,10 +1,8 @@
-import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
+import { TenantColorScope, useTenantId } from '@/features/tenant';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
-import { useAuth } from '@/core/auth';
+import { readEffectivePermissions, useAuth } from '@/core/auth';
 import { tabSessionStore } from '@/core/storage';
-import { liveAuthority } from '@/features/accessControl/api/governanceApi';
-import { useTenantId } from '@/features/tenant/model/tenantScope';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Button,
@@ -42,7 +40,7 @@ export function CommunityAuthorityScope() {
   const loader = useCallback(
     (signal: AbortSignal) =>
       tenantId
-        ? liveAuthority({ type: 'TENANT', id: tenantId }, signal)
+        ? readEffectivePermissions('TENANT', tenantId, signal)
         : Promise.reject(new Error('No tenant scope')),
     [tenantId],
   );

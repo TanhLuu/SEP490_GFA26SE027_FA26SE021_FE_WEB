@@ -1,5 +1,3 @@
-import type { CreateSupportInput } from '../model/support';
-import { supportFileContentType } from '../model/supportFiles';
 import { apiRequest, platformTenantPath, type ApiRequestOptions } from '@/core/api';
 import type {
   AdminPlan,
@@ -17,8 +15,6 @@ import type {
   Subscription,
   SubscriptionChangeResult,
   SubscriptionRenewalPreview,
-  SupportRequest,
-  SupportRequestListItem,
   TenantActivationResult,
   TenantBranding,
   TenantDetail,
@@ -62,33 +58,6 @@ function deleteBrandingImage(
   return call<TenantBranding>(`/api/tenants/${id(tenantId)}/branding/${kind}`, {
     method: 'DELETE',
     body: { expectedUpdatedAt },
-    signal,
-    replayOnUnauthorized: false,
-  });
-}
-
-function submitSupportRequest(
-  path: `/api/${string}`,
-  input: CreateSupportInput,
-  signal?: AbortSignal,
-  files: readonly File[] = [],
-) {
-  if (files.length === 0)
-    return call<SupportRequest>(path, {
-      method: 'POST',
-      body: input,
-      signal,
-      replayOnUnauthorized: false,
-    });
-  const form = new FormData();
-  form.append('subject', input.subject);
-  form.append('description', input.description);
-  if (input.recipientTenantId) form.append('recipientTenantId', input.recipientTenantId);
-  for (const file of files)
-    form.append('files', new File([file], file.name, { type: supportFileContentType(file) }));
-  return call<SupportRequest>(`${path}/with-files`, {
-    method: 'POST',
-    body: form,
     signal,
     replayOnUnauthorized: false,
   });
@@ -149,15 +118,16 @@ export const platformApi = {
   },
 
   // ---- Assigned association: discovery and initial subscription ----
-  myRegistrations(query: PageQuery, signal?: AbortSignal) {
+  myRegistrations(query: PageQuery, signal?: AbortSignal, replayOnUnauthorized = true) {
     return call<PagedResponse<AssociationRegistrationListItem>>(
       '/api/association-registrations/mine/page',
-      { query: { ...query }, signal },
+      { query: { ...query }, signal, replayOnUnauthorized },
     );
   },
-  getMyRegistration(registrationId: string, signal?: AbortSignal) {
+  getMyRegistration(registrationId: string, signal?: AbortSignal, replayOnUnauthorized = true) {
     return call<AssociationRegistration>(`/api/association-registrations/${id(registrationId)}`, {
       signal,
+      replayOnUnauthorized,
     });
   },
   /**
@@ -262,19 +232,6 @@ export const platformApi = {
       method: 'POST',
       signal,
     });
-  },
-  // ---- SUPER_ADMIN: support review ----
-  adminSupportRequests(
-    query: PageQuery & { search?: string; status?: string; channel?: string },
-    signal?: AbortSignal,
-  ) {
-    return call<PagedResponse<SupportRequestListItem>>('/api/admin/support-requests/page', {
-      query: { ...query },
-      signal,
-    });
-  },
-  adminSupportRequest(requestId: string, signal?: AbortSignal) {
-    return call<SupportRequest>(`/api/admin/support-requests/${id(requestId)}`, { signal });
   },
   // ---- Tenant workspace (ASSOCIATION_ADMIN / permitted tenant operator) ----
   tenantProfile(tenantId: string, signal?: AbortSignal) {
@@ -395,6 +352,14 @@ export const platformApi = {
       { signal },
     );
   },
+  /** Re-reads the billing outcome of a platform plan term whose invoice was voided. */
+  reconcileSubscription(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
+    return call(`/api/tenants/${tenantId}/subscriptions/${subscriptionId}/reconcile`, {
+      method: 'POST',
+      replayOnUnauthorized: false,
+      signal,
+    });
+  },
   renewSubscription(
     tenantId: string,
     expectedPlanVersionId: string,
@@ -440,72 +405,53 @@ export const platformApi = {
       },
     );
   },
-  tenantSupportRequests(tenantId: string, query: PageQuery, signal?: AbortSignal) {
-    return call<PagedResponse<SupportRequestListItem>>(
-      `/api/tenants/${id(tenantId)}/support-requests/page`,
-      { query: { ...query }, signal },
-    );
-  },
-  tenantSupportRequest(tenantId: string, requestId: string, signal?: AbortSignal) {
-    return call<SupportRequest>(`/api/tenants/${id(tenantId)}/support-requests/${id(requestId)}`, {
+  adminSubscription<T>(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
+    return call<T>(`/api/admin/tenants/${id(tenantId)}/subscriptions/${id(subscriptionId)}`, {
       signal,
     });
   },
-  createSupportRequest(
+  /** Portal subdomain of an association, assigned by Super Admin. */
+  tenantSite<T>(tenantId: string, signal?: AbortSignal) {
+    return call<T>(`/api/admin/tenants/${id(tenantId)}/site`, { signal });
+  },
+  saveTenantSite<T>(
     tenantId: string,
-    body: CreateSupportInput,
+    body: { subdomain: string | null; expectedVersion: number },
     signal?: AbortSignal,
-    files: readonly File[] = [],
   ) {
-    return submitSupportRequest(
-      `/api/tenants/${id(tenantId)}/support-requests`,
+    return call<T>(`/api/admin/tenants/${id(tenantId)}/site`, {
+      method: 'PUT',
       body,
       signal,
-      files,
-    );
-  },
-  // ---- BUSINESS_OWNER: the company's own support channel to the platform ----
-  companySupportRecipients(companyId: string, signal?: AbortSignal) {
-    return call<{ tenantId: string; displayName: string }[]>(
-      `/api/companies/${id(companyId)}/support-requests/recipients`,
-      { signal },
-    );
-  },
-  associationSupportInbox(tenantId: string, query: PageQuery, signal?: AbortSignal) {
-    return call<PagedResponse<SupportRequestListItem>>(
-      `/api/tenants/${id(tenantId)}/support-inbox`,
-      { query: { ...query }, signal },
-    );
-  },
-  associationSupportRequest(tenantId: string, requestId: string, signal?: AbortSignal) {
-    return call<SupportRequest>(`/api/tenants/${id(tenantId)}/support-inbox/${id(requestId)}`, {
-      signal,
+      replayOnUnauthorized: false,
     });
   },
-  companySupportRequests(companyId: string, query: PageQuery, signal?: AbortSignal) {
-    return call<PagedResponse<SupportRequestListItem>>(
-      `/api/companies/${id(companyId)}/support-requests`,
-      { query: { ...query }, signal },
-    );
+  /** Whether every service keeps this association's data ready. */
+  tenantStorage<T>(tenantId: string, signal?: AbortSignal) {
+    return call<T>(`/api/admin/tenants/${id(tenantId)}/storage`, { signal });
   },
-  companySupportRequest(companyId: string, requestId: string, signal?: AbortSignal) {
-    return call<SupportRequest>(
-      `/api/companies/${id(companyId)}/support-requests/${id(requestId)}`,
-      { signal },
-    );
+  ensureTenantStorage<T>(tenantId: string, signal?: AbortSignal) {
+    return call<T>(`/api/admin/tenants/${id(tenantId)}/storage/ensure`, {
+      method: 'POST',
+      signal,
+      replayOnUnauthorized: false,
+    });
   },
-  createCompanySupportRequest(
-    companyId: string,
-    body: CreateSupportInput,
-    signal?: AbortSignal,
-    files: readonly File[] = [],
-  ) {
-    return submitSupportRequest(
-      `/api/companies/${id(companyId)}/support-requests`,
+  /** What the association's public portal page shows. */
+  tenantLanding<T>(tenantId: string, signal?: AbortSignal) {
+    return call<T>(`/api/tenants/${id(tenantId)}/landing`, { signal });
+  },
+  saveTenantLanding<T>(tenantId: string, body: unknown, signal?: AbortSignal) {
+    return call<T>(`/api/tenants/${id(tenantId)}/landing`, {
+      method: 'PUT',
       body,
       signal,
-      files,
-    );
+      replayOnUnauthorized: false,
+    });
+  },
+  /** Whether an association is open (public); read by member-facing screens. */
+  associationAvailability<T>(tenantId: string, signal?: AbortSignal) {
+    return call<T>(`/api/associations/${id(tenantId)}/availability`, { signal });
   },
   associationColors(tenantId: string, signal?: AbortSignal) {
     return call<{

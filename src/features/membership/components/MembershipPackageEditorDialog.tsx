@@ -1,5 +1,6 @@
 import { useResource } from '@/shared/hooks/useResource';
-import { isSupportedPaymentAmount } from '@/features/payment/model/paymentAttempt';
+import { packageApi } from '../api/membershipApi';
+import { isSupportedPaymentAmount } from '@/features/platform';
 import { useState, useId, type ReactNode } from 'react';
 import { Alert, Button, FormDialog, TextField, TextAreaField, Icon } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
@@ -38,9 +39,7 @@ export function MembershipPackageEditorDialog({
   onClose,
   onSave,
 }: MembershipPackageEditorDialogProps) {
-  const cap = useResource<{ maxQuestionsPerMemberMonth: number }>(
-    `/company-membership/api/association/tenants/${encodeURIComponent(tenantId)}/ai-question-limit`,
-  );
+  const cap = useResource((signal) => packageApi.aiQuestionLimit(tenantId, signal), [tenantId]);
   const maximum = cap.data?.maxQuestionsPerMemberMonth;
   const isEdit = Boolean(editing);
   const formId = useId();

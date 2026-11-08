@@ -25,6 +25,7 @@ export function gated(
 }
 
 const articles = () => import('./pages/ArticleAdminPages');
+const notices = () => import('./pages/NoticeAdminPages');
 const surveys = () => import('./pages/SurveyAdminPages');
 const voting = () => import('./pages/VotingAdminPages');
 
@@ -41,6 +42,13 @@ export const communityAssociationRoutes: RouteObject[] = [
     'community/content/:articleId/edit',
     P.contentManage,
     async () => (await articles()).ArticleEditorPage,
+  ),
+  gated('community/notices', P.contentManage, async () => (await notices()).NoticeListPage),
+  gated('community/notices/new', P.contentManage, async () => (await notices()).NoticeSendPage),
+  gated(
+    'community/notices/:noticeId',
+    P.contentManage,
+    async () => (await notices()).NoticeDetailPage,
   ),
   gated('community/surveys', P.surveyRead, async () => (await surveys()).SurveyListPage),
   gated('community/surveys/new', P.surveyManage, async () => (await surveys()).SurveyEditorPage),
@@ -65,6 +73,7 @@ export const communityAssociationRoutes: RouteObject[] = [
 ];
 
 const news = () => import('./pages/NewsMemberPages');
+const noticeMember = () => import('./pages/NoticeMemberPages');
 const surveyMember = () => import('./pages/SurveyMemberPages');
 const votingMember = () => import('./pages/VotingMemberPages');
 
@@ -80,6 +89,14 @@ export const communityOwnerRoutes: RouteObject[] = [
   {
     path: 'community/news/:articleId',
     lazy: async () => ({ Component: (await news()).NewsArticlePage }),
+  },
+  {
+    path: 'community/notices',
+    lazy: async () => ({ Component: (await noticeMember()).MyNoticesPage }),
+  },
+  {
+    path: 'community/notices/:noticeId',
+    lazy: async () => ({ Component: (await noticeMember()).MyNoticePage }),
   },
   {
     path: 'community/surveys',

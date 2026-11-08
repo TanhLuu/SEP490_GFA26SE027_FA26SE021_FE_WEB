@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { apiRequest } from '@/core/api';
 import { normalizeError } from '@/core/errors';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, FormDialog, TextAreaField, TextField } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
-import { useScopedAuthority } from '../hooks/useScopedAuthority';
-import { customDelegable, iam, permissionsFor, type Role, type Scope } from '../api/governanceApi';
+import { useScopedAuthority } from '../model/useScopedAuthority';
+import { customDelegable, permissionsFor, roleApi, type Scope } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
 
 /** Creates a CUSTOM role of the tenant and, in the same step, its permission set. */
@@ -23,19 +22,9 @@ export function CreateRoleDialog({
 }) {
   const action = useSubmitAction(
     async (signal, body: { role: Record<string, unknown>; codes: string[] }) => {
-      const role = await apiRequest<Role>(iam('roles'), {
-        method: 'POST',
-        body: body.role,
-        authenticated: true,
-        signal,
-      });
+      const role = await roleApi.create(body.role, { signal });
       if (body.codes.length > 0)
-        await apiRequest<Role>(iam(`roles/${role.roleId}/permissions`), {
-          method: 'PUT',
-          body: { permissionCodes: body.codes, version: role.version },
-          authenticated: true,
-          signal,
-        });
+        await roleApi.setPermissions(role.roleId, body.codes, role.version, { signal });
       return role;
     },
   );

@@ -1,7 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { PagedList, ResourceView, When } from '@/features/community/components/CommunityUi';
-import { useBusinessCommunity } from '@/features/community/model/scopeContext';
+import { PagedList, ResourceView, When, useBusinessCommunity } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
@@ -19,7 +18,7 @@ import {
 import { b2bOwnerApi } from '../../api/b2bApi';
 import { PostNavigation } from '../../components/PostNavigation';
 import { PostExpiryFields } from '../../components/PostExpiryFields';
-import { fromLocalInput, toLocalInput } from '@/features/community/model/dateTime';
+import { fromLocalInput, toLocalInput } from '@/shared/utils/dateTimeInput';
 import { TradeFields } from '../../components/TradeFields';
 import { tradeDraft, parseTrade, type TradeDraft } from '../../model/tradeDetails';
 import { OwnPostDetails } from '../../components/OwnPostDetails';

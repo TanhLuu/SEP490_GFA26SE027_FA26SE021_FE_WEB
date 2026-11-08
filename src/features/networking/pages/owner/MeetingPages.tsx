@@ -7,8 +7,9 @@ import {
   ResourceView,
   When,
   type LifecycleAction,
-} from '@/features/community/components/CommunityUi';
-import { fromLocalInput, toLocalInput } from '@/features/community/model/dateTime';
+} from '@/features/community';
+import { fromLocalInput, toLocalInput } from '@/shared/utils/dateTimeInput';
+import { safeExternalUrl } from '@/shared/utils/externalUrl';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
@@ -195,6 +196,7 @@ export function MeetingDetailPage() {
       <ResourceView resource={resource} describe={describeB2B}>
         {(data) => {
           const { meeting } = data;
+          const meetingLink = safeExternalUrl(meeting.meetingUrl);
           const isParticipant =
             !!account &&
             data.participants.some(
@@ -231,15 +233,17 @@ export function MeetingDetailPage() {
                     {
                       label: meeting.meetingType === 'ONLINE' ? 'Đường dẫn' : 'Địa điểm',
                       value:
-                        meeting.meetingType === 'ONLINE' && meeting.meetingUrl ? (
+                        meeting.meetingType === 'ONLINE' && meetingLink ? (
                           <a
                             className="text-primary underline"
-                            href={meeting.meetingUrl}
+                            href={meetingLink}
                             target="_blank"
                             rel="noreferrer noopener"
                           >
                             {meeting.meetingUrl}
                           </a>
+                        ) : meeting.meetingType === 'ONLINE' ? (
+                          meeting.meetingUrl
                         ) : (
                           meeting.locationText
                         ),

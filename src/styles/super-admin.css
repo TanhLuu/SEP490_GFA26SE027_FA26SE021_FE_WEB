@@ -5,9 +5,9 @@
 @import '../features/financeOperations/styles/adminFinanceInvoices.css';
 @import '../features/financeOperations/styles/adminPaymentChannels.css';
 @import '../features/notificationAdmin/styles/adminEmailConfiguration.css';
-@import '../features/platform/styles/adminPlanDetail.css';
-@import '../features/platform/styles/adminSupportDetail.css';
-@import '../features/platform/styles/tenantInteractions.css';
+@import '../features/platformAdmin/styles/adminPlanDetail.css';
+@import '../features/platformAdmin/styles/adminSupportDetail.css';
+@import '../features/platformAdmin/styles/tenantInteractions.css';
 
 /* SA keeps the records and filters; the repeated summary-card strips are omitted. */
 .sa-theme :is(.management-summary, .sa-summary-cards) {

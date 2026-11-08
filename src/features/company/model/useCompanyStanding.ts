@@ -1,7 +1,7 @@
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, text, type Row } from '@/shared/types/records';
-import { COMPANY_API } from './companyContracts';
+import { companyApi } from '../api/companyApi';
 
 /**
  * Platform standing of the signed-in owner's company. A suspended company keeps read access (profile,
@@ -13,7 +13,10 @@ export function useCompanyStanding() {
     accessContext.status === 'resolved' && accessContext.scopeType === 'COMPANY'
       ? accessContext.scopeId
       : null;
-  const resource = useResource<Row>(companyId ? `${COMPANY_API}/companies/${companyId}` : null);
+  const resource = useResource<Row>(
+    companyId ? (signal) => companyApi.get(companyId, signal) : null,
+    [companyId],
+  );
   const company = resource.data ? row(resource.data.company) : null;
   return {
     suspended: company ? text(company, 'status') === 'SUSPENDED' : false,

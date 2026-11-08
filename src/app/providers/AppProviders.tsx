@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AuthSessionProvider, type AuthSession } from '@/core/auth';
-import { RecoveryCodesNotice } from '@/features/auth/components/RecoveryCodesNotice';
+import { RecoveryCodesNotice } from '@/features/auth';
 
 export interface AppProvidersProps {
   session: AuthSession;

@@ -1,4 +1,4 @@
-import { ReportSupportProblem } from '@/features/platform/components/ReportSupportProblem';
+import { ReportSupportProblem } from '@/features/support';
 import { useRefreshTenantColors, useSavedTenantColors } from '../model/tenantColorContext';
 import { useTenantDisplayName, useTenantHomeHref } from '../model/tenantHome';
 import { tenantColorStyle } from '../model/tenantColors';
@@ -22,7 +22,7 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { LandingSettingsPanel } from '../components/LandingSettingsPanel';
-import { TenantVerifiedInfoPanel } from '../components/TenantChangeRequestsPanel';
+import { TenantVerifiedInfoPanel } from '../components/TenantVerifiedInfoPanel';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { WORKSPACE_ERRORS } from '../model/tenantScope';
 import { portalUrls } from '@/core/tenantSite';

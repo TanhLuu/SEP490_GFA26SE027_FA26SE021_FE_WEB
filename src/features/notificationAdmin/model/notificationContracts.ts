@@ -1,7 +1,6 @@
 import type { FormField } from '@/shared/ui/ManagementControls';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import { hasControlCharacters } from '@/shared/validation/controlCharacters';
-export const NOTIFICATION_ADMIN = '/notification/api/admin';
 export interface EmailConfiguration {
   emailConfigurationId: string;
   notificationProviderId: string;

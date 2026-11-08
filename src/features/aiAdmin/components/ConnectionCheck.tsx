@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { normalizeError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Button, Icon } from '@/shared/ui';
-import { aiApi, aiError, type AiConnectionResult } from '../model/contracts';
+import { aiApi } from '../api/aiAdminApi';
+import { aiError, type AiConnectionResult } from '../model/contracts';
 
 const connectionMessages: Record<string, string> = {
   AI_CONNECTION_OK: 'Kết nối thành công',

@@ -1,6 +1,6 @@
 /**
  * API Gateway route prefixes (gateway/ocelot.json upstream templates). Service paths are relative
- * to the Gateway origin configured in app/config.
+ * to the Gateway origin configured in core/config.
  */
 const IAM_PREFIX = '/iam';
 const PLATFORM_TENANT_PREFIX = '/platform-tenant';

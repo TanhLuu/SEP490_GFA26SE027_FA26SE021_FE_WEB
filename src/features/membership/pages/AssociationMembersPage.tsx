@@ -18,7 +18,7 @@ import {
 } from '@/shared/ui';
 import { PageControls } from '@/shared/ui/RecordView';
 import { formatDate } from '@/shared/utils/formatMoney';
-import { associationPath } from '../model/membershipContracts';
+import { applicationApi, invitationApi, membershipApi } from '../api/membershipApi';
 import { InvitationsPanel } from './InvitationsPage';
 import { MemberRecordPreview } from '../components/MemberRecordPreview';
 
@@ -91,27 +91,48 @@ export function AssociationMembersPage() {
   const requested = params.get('tab');
   const tab: Tab = isTab(requested) ? requested : 'members';
   const [inviting, setInviting] = useState(false);
-  const base = tenantId ? associationPath(tenantId) : null;
+  const scope = { association: true, scopeId: tenantId ?? '' };
   // Counts on the tabs show what still needs attention.
-  const members = useResource<Page<unknown>>(base && `${base}/memberships`, {
-    page: 1,
-    pageSize: 1,
-  });
-  const cancelledMembers = useResource<Page<unknown>>(base && `${base}/memberships`, {
-    status: 'CANCELLED',
-    page: 1,
-    pageSize: 1,
-  });
-  const waiting = useResource<Page<unknown>>(base && `${base}/membership-applications`, {
-    status: 'SUBMITTED',
-    page: 1,
-    pageSize: 1,
-  });
-  const open = useResource<Page<unknown>>(base && `${base}/membership-invitations`, {
-    status: 'PENDING',
-    page: 1,
-    pageSize: 1,
-  });
+  const members = useResource<Page<unknown>>(
+    tenantId
+      ? (signal) =>
+          membershipApi.memberships<Page<unknown>>(scope, { page: 1, pageSize: 1 }, signal)
+      : null,
+    [tenantId],
+  );
+  const cancelledMembers = useResource<Page<unknown>>(
+    tenantId
+      ? (signal) =>
+          membershipApi.memberships<Page<unknown>>(
+            scope,
+            { status: 'CANCELLED', page: 1, pageSize: 1 },
+            signal,
+          )
+      : null,
+    [tenantId],
+  );
+  const waiting = useResource<Page<unknown>>(
+    tenantId
+      ? (signal) =>
+          applicationApi.list<Page<unknown>>(
+            scope,
+            { status: 'SUBMITTED', page: 1, pageSize: 1 },
+            signal,
+          )
+      : null,
+    [tenantId],
+  );
+  const open = useResource<Page<unknown>>(
+    tenantId
+      ? (signal) =>
+          invitationApi.list<Page<unknown>>(
+            scope,
+            { status: 'PENDING', page: 1, pageSize: 1 },
+            signal,
+          )
+      : null,
+    [tenantId],
+  );
   const counts: Record<Tab, number | undefined> = {
     members:
       members.data?.total !== undefined && cancelledMembers.data?.total !== undefined
@@ -196,11 +217,15 @@ function MembersTab({ tenantId }: { tenantId: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
-  const list = useResource<Page<MemberRow>>(`${associationPath(tenantId)}/memberships`, {
-    status: status || null,
-    page,
-    pageSize: 20,
-  });
+  const list = useResource<Page<MemberRow>>(
+    (signal) =>
+      membershipApi.memberships<Page<MemberRow>>(
+        { association: true, scopeId: tenantId },
+        { status: status || null, page, pageSize: 20 },
+        signal,
+      ),
+    [tenantId, status, page],
+  );
   const items = list.data?.items ?? [];
   const columns: Column<MemberRow>[] = [
     {
@@ -315,13 +340,13 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const list = useResource<Page<ApplicationRow>>(
-    `${associationPath(tenantId)}/membership-applications`,
-    {
-      status: status || null,
-      search: search || null,
-      page,
-      pageSize: 20,
-    },
+    (signal) =>
+      applicationApi.list<Page<ApplicationRow>>(
+        { association: true, scopeId: tenantId },
+        { status: status || null, search: search || null, page, pageSize: 20 },
+        signal,
+      ),
+    [tenantId, status, search, page],
   );
   const items = list.data?.items ?? [];
   const columns: Column<ApplicationRow>[] = [
@@ -331,7 +356,9 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
         <button
           type="button"
           className="text-left font-medium text-primary hover:underline"
-          onClick={() => navigate(`/association/membership-applications/${encodeURIComponent(a.applicationId)}`)}
+          onClick={() =>
+            navigate(`/association/membership-applications/${encodeURIComponent(a.applicationId)}`)
+          }
         >
           {a.companyName ?? 'Doanh nghiệp'}
         </button>
@@ -391,7 +418,9 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
             <div className="w-full max-w-xl">
               <TextField
                 label="Tìm doanh nghiệp"
-                leading={<Search aria-hidden="true" className="ml-3.5 size-4 shrink-0 text-slate-400" />}
+                leading={
+                  <Search aria-hidden="true" className="ml-3.5 size-4 shrink-0 text-slate-400" />
+                }
                 maxLength={200}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}

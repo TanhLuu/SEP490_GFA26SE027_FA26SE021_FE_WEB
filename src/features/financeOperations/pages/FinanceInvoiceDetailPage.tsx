@@ -1,8 +1,11 @@
 import { Link, useParams, useSearchParams } from 'react-router';
-import { EntityName } from '@/features/directory/components/DisplayNames';
-import { InvoicePromotionSummary } from '@/features/payment/components/InvoicePromotionSummary';
-import { ReceiverInvoiceCancellation } from '@/features/payment/components/ReceiverInvoiceCancellation';
-import { invoiceStatus } from '@/features/platform/model/billingLabels';
+import { EntityName } from '@/features/directory';
+import {
+  InvoicePromotionSummary,
+  ReceiverInvoiceCancellation,
+  financeApi,
+} from '@/features/payment';
+import { invoiceStatus } from '@/features/platform';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useResource } from '@/shared/hooks/useResource';
 import {
@@ -17,11 +20,7 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import {
-  FINANCE_API,
-  financeSourceName,
-  type FinanceInvoiceDetail,
-} from '../model/financeContracts';
+import { financeSourceName, type FinanceInvoiceDetail } from '../model/financeContracts';
 import {
   associationInvoicesHref,
   revenuePage,
@@ -31,10 +30,15 @@ import {
 export function FinanceInvoiceDetailPage() {
   const { id = '' } = useParams();
   const [search] = useSearchParams();
-  const record = useResource<FinanceInvoiceDetail>(`${FINANCE_API}/${encodeURIComponent(id)}`, {
-    iamScopeType: 'PLATFORM',
-    pageSize: 20,
-  });
+  const record = useResource<FinanceInvoiceDetail>(
+    (signal) =>
+      financeApi.invoice<FinanceInvoiceDetail>(
+        id,
+        { iamScopeType: 'PLATFORM', pageSize: 20 },
+        signal,
+      ),
+    [id],
+  );
   const data = record.data;
   const invoice = data?.invoice.invoice;
   const period = revenuePeriod(search);
@@ -59,9 +63,7 @@ export function FinanceInvoiceDetailPage() {
         </Link>
       }
       header={
-        <PageHeader
-          title={invoice ? `Hóa đơn ${invoice.invoiceNumber}` : 'Chi tiết thanh toán'}
-        />
+        <PageHeader title={invoice ? `Hóa đơn ${invoice.invoiceNumber}` : 'Chi tiết thanh toán'} />
       }
     >
       {record.error ? (

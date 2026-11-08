@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
-import { DocumentViewButton } from '@/features/company/components/DocumentPreview';
+import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, ErrorBlock, LoadingBlock } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { tenantChangeApi } from '../api/tenantChangeApi';
 import {
   proposedFields,
-  tenantChangeApi,
   tenantHistoryFieldLabels,
   type TenantChangeAttachment,
   type TenantChangeRequestView,
@@ -73,12 +73,15 @@ export function TenantAttachmentList({
               {file.submitted ? ' · Đã gửi cho nền tảng' : ''}
             </p>
           </div>
-          <DocumentViewButton
-            path={tenantChangeApi.attachmentPath(
-              tenantId,
-              view.request.requestId,
-              file.attachmentId,
-            )}
+          <FilePreviewButton
+            load={(signal) =>
+              tenantChangeApi.viewAttachment(
+                tenantId,
+                view.request.requestId,
+                file.attachmentId,
+                signal,
+              )
+            }
             name={file.fileName}
           />
           {onRemove && !file.submitted ? (

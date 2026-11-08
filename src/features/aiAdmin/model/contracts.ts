@@ -1,8 +1,6 @@
-import { apiRequest, platformTenantPath } from '@/core/api';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import type { FormField } from '@/shared/ui/ManagementControls';
 
-export const AI_ADMIN = platformTenantPath('/api/admin/platform/ai');
 export interface AiProvider {
   id: string;
   code: string;
@@ -92,50 +90,6 @@ export interface AiConnectionResult {
   modelKindSupported?: boolean | null;
   checkedAt: string;
 }
-export const aiApi = {
-  usagePolicy: (signal: AbortSignal) =>
-    apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, { authenticated: true, signal }),
-  updateUsagePolicy: (body: {
-    requestId: string;
-    expectedVersion: number;
-    configuration: AiUsageConfiguration;
-  }) =>
-    apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, {
-      authenticated: true,
-      replayOnUnauthorized: false,
-      method: 'PUT',
-      body,
-    }),
-  availableModels: (provider: string, signal: AbortSignal) =>
-    apiRequest<{ success: boolean; code: string; models: string[] | null }>(
-      `${AI_ADMIN}/providers/${encodeURIComponent(provider)}/available-models`,
-      { authenticated: true, signal },
-    ),
-  statistics: (signal: AbortSignal) =>
-    apiRequest<AiStatistics>(`${AI_ADMIN}/statistics`, { authenticated: true, signal }),
-  testConnection: (
-    kind: 'providers' | 'models',
-    code: string,
-    providerCode: string | undefined,
-    signal: AbortSignal,
-  ) =>
-    apiRequest<AiConnectionResult>(`${AI_ADMIN}/${kind}/${encodeURIComponent(code)}/test`, {
-      authenticated: true,
-      replayOnUnauthorized: false,
-      method: 'POST',
-      body: providerCode ? { providerCode } : {},
-      signal,
-    }),
-  providers: (signal: AbortSignal) =>
-    apiRequest<AiProvider[]>(`${AI_ADMIN}/providers`, { authenticated: true, signal }),
-  models: (signal: AbortSignal) =>
-    apiRequest<AiModel[]>(`${AI_ADMIN}/models`, { authenticated: true, signal }),
-  usage: (tenant: string, signal: AbortSignal) =>
-    apiRequest<AiTenantUsage>(`${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/usage`, {
-      authenticated: true,
-      signal,
-    }),
-};
 export function aiError(error: AppError) {
   const messages: Record<string, string> = {
     AI_USAGE_LIMIT_NOT_CONFIGURED:

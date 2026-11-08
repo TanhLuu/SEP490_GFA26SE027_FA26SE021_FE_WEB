@@ -3,7 +3,7 @@ import { useResource } from '@/shared/hooks/useResource';
 import { type Row } from '@/shared/types/records';
 import { Button } from '@/shared/ui';
 import { RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
-import { BILLING_API } from '../model/paymentExperience';
+import { invoiceApi } from '../api/paymentApi';
 
 export function FinancialRecordDetails({
   kind,
@@ -15,9 +15,10 @@ export function FinancialRecordDetails({
   scope: Record<string, string>;
 }) {
   const [open, setOpen] = useState(false);
+  // kind is always 'receipts': the only financial record opened on its own.
   const resource = useResource<Row>(
-    open ? `${BILLING_API}/${kind}/${encodeURIComponent(id)}` : null,
-    scope,
+    open ? (signal) => invoiceApi.receipt(id, scope, signal) : null,
+    [open, kind, id, scope],
   );
   return (
     <div className="space-y-3">

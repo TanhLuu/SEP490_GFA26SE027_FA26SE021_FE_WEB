@@ -2,12 +2,9 @@ import { BusinessAccountMenu } from './BusinessAccountMenu';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
-import {
-  BusinessAssociationProvider,
-  BusinessAssociationSelector,
-} from '@/features/community/components/CommunityScopes';
+import { BusinessAssociationProvider, BusinessAssociationSelector } from '@/features/community';
 import { accountPaths } from '@/features/account';
-import { DisplayNamesProvider } from '@/features/directory/components/DisplayNames';
+import { DisplayNamesProvider } from '@/features/directory';
 import { NotificationBell, useUnreadNotifications } from '@/features/notification';
 import { Button, Icon, type IconName } from '@/shared/ui';
 import '@/styles/business.css';
@@ -22,6 +19,7 @@ const NAVIGATION = [
     items: [
       { to: '/business/community', label: 'Tổng quan', end: true },
       { to: '/business/community/news', label: 'Tin tức' },
+      { to: '/business/community/notices', label: 'Thông báo' },
       { to: '/business/community/surveys', label: 'Khảo sát' },
       { to: '/business/community/voting', label: 'Biểu quyết' },
       { to: '/business/community/events', label: 'Sự kiện' },

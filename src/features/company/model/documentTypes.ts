@@ -1,5 +1,4 @@
 import type { Row } from '@/shared/types/records';
-export const DOCUMENT_TYPES_ADMIN = '/company-membership/api/admin/registration-document-types';
 export interface RegistrationDocumentType extends Row {
   documentTypeId: string;
   code: string;

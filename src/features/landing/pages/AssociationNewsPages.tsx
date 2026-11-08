@@ -3,12 +3,11 @@ import { Link, useOutletContext, useParams, useSearchParams } from 'react-router
 import type { TenantSite } from '@/core/tenantSite';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, EmptyBlock, Icon } from '@/shared/ui';
-import { ResourceView } from '@/features/community/components/CommunityUi';
-import { PublicArticleReader } from '@/features/community/components/PublicArticleReader';
+import { ResourceView, PublicArticleReader } from '@/features/community';
 import { portalApi } from '../api/portalApi';
 import { PublicNewsCard } from '../components/PublicNewsCard';
-import { publicNewsDate, publicNewsPaths } from '../model/publicNews';
-import '@/features/community/components/publicArticle.css';
+import { publicNewsPaths } from '@/core/tenantSite';
+import { publicNewsDate } from '../model/publicNews';
 
 const PAGE_SIZE = 9;
 const ERRORS = {

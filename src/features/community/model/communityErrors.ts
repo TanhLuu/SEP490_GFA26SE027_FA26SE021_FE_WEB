@@ -1,5 +1,5 @@
 import { getErrorMessage, normalizeError, type AppError } from '@/core/errors';
-import { paymentLifecycleError } from '@/features/payment/model/paymentConfigurationError';
+import { paymentLifecycleError } from '@/features/platform';
 
 /**
  * Community & Event errors are ProblemDetails with only `status`/`title`, so the HTTP status is the
@@ -34,6 +34,13 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     EVENT_URL_INVALID: 'Nhập liên kết HTTP(S) hợp lệ, không chứa tài khoản hay mật khẩu.',
     EVENT_SCHEDULE_INVALID: 'Kiểm tra thời gian, nội dung và thứ tự lịch trình.',
     COMMUNITY_TEXT_INVALID: 'Nội dung trống, quá dài hoặc chứa ký tự không hợp lệ.',
+    NOTICE_AUDIENCE_INVALID:
+      'Chọn đúng người nhận: tất cả hội viên, 1–50 gói hội viên, hoặc hội viên hết hạn trong 1–90 ngày.',
+    NOTICE_PRIORITY_INVALID: 'Chọn mức độ thông báo hợp lệ.',
+    NOTICE_NOT_SENT: 'Thông báo đang được gửi; chờ gửi xong rồi mới nhắc lại.',
+    NOTICE_NOTHING_TO_REMIND: 'Mọi người nhận đã đọc thông báo, không cần nhắc lại.',
+    NOTICE_REMINDER_LIMIT: 'Đã nhắc lại tối đa 3 lần cho thông báo này.',
+    NOTICE_REMINDER_TOO_SOON: 'Mỗi lần nhắc lại cách nhau ít nhất 24 giờ.',
     SURVEY_OPTIONS_DUPLICATE: 'Các phương án trong một câu hỏi phải khác nhau.',
     VOTING_OPTIONS_DUPLICATE: 'Các phương án biểu quyết phải khác nhau.',
     VOTING_VISIBILITY_INVALID: 'Chọn cách hiển thị kết quả hợp lệ.',

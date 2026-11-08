@@ -1,4 +1,4 @@
-import { describeDiscount } from '@/features/membership/model/promotionContracts';
+import { describeDiscount } from '@/features/membership';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import type { PublicPackage } from '../api/portalApi';

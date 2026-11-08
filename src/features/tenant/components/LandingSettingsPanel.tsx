@@ -1,17 +1,10 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { apiRequest, platformTenantPath } from '@/core/api';
+import { platformApi } from '@/features/platform';
 import { normalizeError } from '@/core/errors';
 import type { TenantLanding } from '@/core/tenantSite';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import {
-  Alert,
-  CheckboxField,
-  ErrorBlock,
-  LoadingBlock,
-  Panel,
-  TextAreaField,
-} from '@/shared/ui';
+import { Alert, CheckboxField, ErrorBlock, LoadingBlock, Panel, TextAreaField } from '@/shared/ui';
 
 type Flags = Pick<
   TenantLanding,
@@ -42,14 +35,10 @@ const SECTIONS: { key: keyof Flags; label: string; description: string }[] = [
   },
 ];
 
-const path = (tenantId: string) =>
-  platformTenantPath(`/api/tenants/${encodeURIComponent(tenantId)}/landing`);
-
 /** The association chooses what its public portal page (`<subdomain>.<base domain>`) shows. */
 export function LandingSettingsPanel({ tenantId }: { tenantId: string }) {
   const loader = useCallback(
-    (signal: AbortSignal) =>
-      apiRequest<TenantLanding>(path(tenantId), { authenticated: true, signal }),
+    (signal: AbortSignal) => platformApi.tenantLanding<TenantLanding>(tenantId, signal),
     [tenantId],
   );
   const settings = useAsyncResource(loader);
@@ -57,13 +46,7 @@ export function LandingSettingsPanel({ tenantId }: { tenantId: string }) {
   const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
   const save = useSubmitAction(
     (signal, body: Flags & { tagline: string | null; expectedVersion: number | null }) =>
-      apiRequest<TenantLanding>(path(tenantId), {
-        method: 'PUT',
-        authenticated: true,
-        replayOnUnauthorized: false,
-        body,
-        signal,
-      }),
+      platformApi.saveTenantLanding<TenantLanding>(tenantId, body, signal),
   );
   if (!settings.data)
     return settings.error ? (

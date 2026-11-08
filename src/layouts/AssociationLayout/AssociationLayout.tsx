@@ -1,21 +1,21 @@
 import { Link, useLocation } from 'react-router';
 import { MutationAvailabilityProvider } from '@/core/permissions/MutationAvailability';
-import { useAssociationAvailability } from '@/features/tenant/model/useAssociationAvailability';
-import { useAuth } from '@/core/auth';
-import { Alert } from '@/shared/ui';
-import { staffCanOpen } from '@/features/tenant/model/staffAccess';
 import {
+  useAssociationAvailability,
+  staffCanOpen,
   tenantPaths,
   useTenantDisplayName,
   useTenantHomeHref,
   useTenantId,
+  TenantColorScope,
+  AssociationWorkspace,
+  useTenantLogoUrl,
 } from '@/features/tenant';
-import { TenantColorScope } from '@/features/tenant/components/TenantColorScope';
-import { AssociationWorkspace } from '@/features/tenant/components/AssociationWorkspace';
+import { useAuth } from '@/core/auth';
+import { Alert } from '@/shared/ui';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 import type { ReactNode } from 'react';
 import { BrandImage } from '@/shared/ui/BrandImage';
-import { useTenantLogoUrl } from '@/features/tenant/model/tenantHome';
 
 /** ASSOCIATION_ADMIN area navigation (presentation only; services authorize every request). */
 const NAVIGATION: readonly AreaNavGroup[] = [
@@ -42,6 +42,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     section: 'Vận hành',
     items: [
       { to: '/association/community/content', label: 'Tin tức' },
+      { to: '/association/community/notices', label: 'Thông báo' },
       { to: '/association/community/surveys', label: 'Khảo sát' },
       { to: '/association/community/voting', label: 'Biểu quyết' },
       { to: '/association/community/events', label: 'Sự kiện' },

@@ -1,7 +1,7 @@
 import { withFormSections } from '@/shared/ui/formSections';
 import { useState, type ReactNode } from 'react';
-import { apiRequest, billingPath } from '@/core/api';
-import { paymentConfigurationError } from '../model/paymentConfigurationError';
+import { paymentChannelApi } from '../api/paymentApi';
+import { paymentConfigurationError } from '@/features/platform';
 import { normalizeError, type AppError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
@@ -87,11 +87,14 @@ function PayOsMerchantConfigurationCard({
   const query = tenantId
     ? { tenantId, iamScopeType: 'TENANT', iamScopeId: tenantId }
     : { iamScopeType: 'PLATFORM' };
-  const path = billingPath(
-    `${tenantId ? '/api/billing' : '/api/admin/billing'}/payment-channels/${encodeURIComponent(channel.paymentChannelId)}/merchant`,
-  );
+  const admin = !tenantId;
   const resource = useManagedResource((signal) =>
-    apiRequest<MerchantConfiguration>(path, { authenticated: true, query, signal }),
+    paymentChannelApi.merchant<MerchantConfiguration>(
+      channel.paymentChannelId,
+      admin,
+      query,
+      signal,
+    ),
   );
   const [draft, setDraft] = useState<MerchantConfiguration>();
   const [receivingError, setReceivingError] = useState<AppError>();
@@ -99,15 +102,8 @@ function PayOsMerchantConfigurationCard({
   const [receivingDialog, setReceivingDialog] = useState<'enable' | 'disable'>();
   const receivingAction = useSubmitAction(
     async (signal, configuration: ReceivingConfiguration, enable: boolean) => {
-      const base = billingPath(
-        `/api/billing/tenant-payment-configurations/${encodeURIComponent(configuration.tenantPaymentConfigurationId)}`,
-      );
-      const post = (operation: string) =>
-        apiRequest(base + '/' + operation, {
-          authenticated: true,
-          method: 'POST',
-          query,
-          body: {},
+      const post = (operation: 'activate' | 'deactivate' | 'default') =>
+        paymentChannelApi.receiving(configuration.tenantPaymentConfigurationId, operation, query, {
           signal,
           replayOnUnauthorized: false,
         });
@@ -327,8 +323,14 @@ function PayOsMerchantConfigurationCard({
                 }}
                 onSave={async (values) => {
                   const result = await resource.mutate(
-                    path,
-                    { method: 'PUT', query, body: { ...values, expectedVersion: draft.version } },
+                    (context) =>
+                      paymentChannelApi.saveMerchant(
+                        channel.paymentChannelId,
+                        admin,
+                        query,
+                        { ...values, expectedVersion: draft.version },
+                        context,
+                      ),
                     'Đã lưu tài khoản nhận tiền.',
                   );
                   if (result.status === 'success') {

@@ -1,12 +1,12 @@
 import { InvoicePromotionSummary } from './InvoicePromotionSummary';
 import { useCallback, useState } from 'react';
-import { apiRequest } from '@/core/api';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { rows, text, type Row } from '@/shared/types/records';
+import { rows, text } from '@/shared/types/records';
 import { ErrorBlock, LoadingBlock } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { invoiceStatus } from '@/features/platform';
-import { BILLING_API, billingScope } from '../model/paymentExperience';
+import { invoiceApi } from '../api/paymentApi';
+import { billingScope } from '../api/paymentExperience';
 import { InvoicePaymentAttempts } from './InvoicePaymentAttempts';
 import { FinancialRecordDetails } from './FinancialRecords';
 import { PageControls } from '@/shared/ui/RecordView';
@@ -22,12 +22,7 @@ export function PayerInvoiceDetails({
 }) {
   const [recordsOpen, setRecordsOpen] = useState(false);
   const loader = useCallback(
-    (signal: AbortSignal) =>
-      apiRequest<Row>(`${BILLING_API}/invoices/${encodeURIComponent(invoiceId)}/checkout-summary`, {
-        authenticated: true,
-        signal,
-        query: billingScope('COMPANY', companyId),
-      }),
+    (signal: AbortSignal) => invoiceApi.checkoutSummary('COMPANY', companyId, invoiceId, signal),
     [invoiceId, companyId],
   );
   const invoice = useAsyncResource(loader);
@@ -87,16 +82,10 @@ function PayerRecords({ invoiceId, companyId }: { invoiceId: string; companyId: 
   const scope = billingScope('COMPANY', companyId);
   const loader = useCallback(
     async (signal: AbortSignal) => {
-      const options = { authenticated: true, signal, query: billingScope('COMPANY', companyId) };
+      const query = billingScope('COMPANY', companyId);
       const [transactions, receipts] = await Promise.all([
-        apiRequest<Row>(`${BILLING_API}/invoices/${encodeURIComponent(invoiceId)}/transactions`, {
-          ...options,
-          query: { ...options.query, pageNumber: page, pageSize: 20 },
-        }),
-        apiRequest<Row[]>(
-          `${BILLING_API}/invoices/${encodeURIComponent(invoiceId)}/receipts`,
-          options,
-        ),
+        invoiceApi.transactions(invoiceId, { ...query, pageNumber: page, pageSize: 20 }, signal),
+        invoiceApi.receipts(invoiceId, query, signal),
       ]);
       return {
         transactions: rows(transactions.items),

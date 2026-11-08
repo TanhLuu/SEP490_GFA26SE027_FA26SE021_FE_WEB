@@ -4,8 +4,8 @@ import { Alert, Button, LoadingBlock, Panel } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { AppError } from '@/core/errors';
+import { aiApi } from '../api/aiAdminApi';
 import {
-  aiApi,
   aiError,
   type AiServerLimits,
   type AiUsageConfiguration,

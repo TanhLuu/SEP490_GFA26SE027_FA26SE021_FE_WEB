@@ -12,25 +12,8 @@ import {
   Timeline,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { readIam, type Assignment, type Permission, type Scope } from '../api/governanceApi';
+import { staffApi, type Scope } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
-
-interface StaffAccountDetail {
-  accountId: string;
-  displayName: string;
-  email: string;
-  phone: string | null;
-  accountStatus: string;
-  createdAt: string;
-  createdByName: string | null;
-  /** Still signing in with the emailed temporary password. */
-  awaitingFirstPassword: boolean;
-  lastSignInAt: string | null;
-  /** Roles held in this association, oldest first. */
-  assignments: Assignment[];
-  /** What the current (or last) role allows. */
-  permissions: Permission[];
-}
 
 const ASSIGNMENT_STATUS: Record<string, string> = {
   ACTIVE: 'Đang giữ vai trò',
@@ -86,13 +69,10 @@ function StaffDetail({
   scope: Scope;
   onReinstate?: (staff: ReinstateTarget) => void;
 }) {
+  const { type, id } = scope;
   const loader = useCallback(
-    (signal: AbortSignal) =>
-      readIam<StaffAccountDetail>(`staff-accounts/${accountId}`, signal, {
-        targetScopeType: scope.type,
-        targetScopeId: scope.id,
-      }),
-    [accountId, scope.type, scope.id],
+    (signal: AbortSignal) => staffApi.get(accountId, { type, id }, signal),
+    [accountId, type, id],
   );
   const detail = useAsyncResource(loader);
   if (detail.status === 'error')

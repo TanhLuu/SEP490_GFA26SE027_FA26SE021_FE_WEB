@@ -1,14 +1,16 @@
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
-import { PayOsFacts } from '@/features/payment/components/PayOsFacts';
-import { apiRequest, platformTenantPath } from '@/core/api';
+import {
+  usePaymentAutoRefresh,
+  PayOsFacts,
+  usePlatformPaymentChannel,
+  PlatformPaymentChannelInfo,
+} from '@/features/payment';
 import { Link } from 'react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeError } from '@/core/errors';
-import { paymentAttemptFinished } from '@/features/payment/model/paymentAttempt';
-import { usePlatformPaymentChannel } from '@/features/payment/model/usePlatformPaymentChannel';
-import { PlatformPaymentChannelInfo } from '@/features/payment/components/PlatformPaymentChannelInfo';
 import {
+  paymentAttemptFinished,
   billingApi,
+  platformApi,
   invoiceStatus,
   isPayable,
   isSafePayUrl,
@@ -89,16 +91,7 @@ export function TermPayment({
         );
         setStatus(value);
         if (value.invoice.status === 'VOID') {
-          await apiRequest(
-            platformTenantPath(
-              `/api/tenants/${tenantId}/subscriptions/${subscriptionId}/reconcile`,
-            ),
-            {
-              method: 'POST',
-              authenticated: true,
-              replayOnUnauthorized: false,
-            },
-          );
+          await platformApi.reconcileSubscription(tenantId, subscriptionId);
           reloadInvoices();
           onSettled();
         }

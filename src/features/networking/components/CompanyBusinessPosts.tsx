@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useResource } from '@/shared/hooks/useResource';
 import { Panel } from '@/shared/ui';
 import { PageControls, ResourceFeedback } from '@/shared/ui/RecordView';
+import { b2bOwnerApi } from '../api/b2bApi';
 import type { B2BPage, BusinessNeedView } from '../model/contracts';
 import { networkingPaths } from '../networkingPaths';
 
@@ -14,12 +15,10 @@ export function CompanyBusinessPosts({
   tenantId: string;
 }) {
   const [page, setPage] = useState(1);
-  const path = `/b2b-networking/api/tenants/${encodeURIComponent(tenantId)}/b2b/needs`;
-  const posts = useResource<B2BPage<BusinessNeedView>>(path, {
-    page,
-    pageSize: 10,
-    companyId,
-  });
+  const posts = useResource<B2BPage<BusinessNeedView>>(
+    (signal) => b2bOwnerApi.discoverNeeds(tenantId, { page, pageSize: 10, companyId }, signal),
+    [tenantId, page, companyId],
+  );
   return (
     <Panel title="Bài mua / bán" description="Bài đang hiển thị trong hiệp hội bạn đã chọn.">
       <ResourceFeedback {...posts} />

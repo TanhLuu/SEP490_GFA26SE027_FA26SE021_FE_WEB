@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { apiRequest } from '@/core/api';
+import { articleFileApi } from '../api/articleFileApi';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { Alert, Button } from '@/shared/ui';
 
@@ -63,10 +63,9 @@ export function ArticleUploads({
       const type = types[file.name.split('.').at(-1)?.toLowerCase() ?? ''] ?? file.type;
       form.append('file', new File([file], file.name, { type }));
       onUploaded(
-        await apiRequest<UploadedArticleFile>(
-          `/community-event/api/tenants/${encodeURIComponent(tenantId)}/articles/uploads`,
-          { method: 'POST', body: form, authenticated: true, replayOnUnauthorized: false },
-        ),
+        await articleFileApi.upload<UploadedArticleFile>(tenantId, form, {
+          replayOnUnauthorized: false,
+        }),
       );
     } catch (cause) {
       setError(getErrorMessage(normalizeError(cause)));

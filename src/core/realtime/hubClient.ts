@@ -5,7 +5,7 @@ import {
   LogLevel,
   type HubConnection,
 } from '@microsoft/signalr';
-import { appConfig } from '@/app/config/env';
+import { appConfig } from '@/core/config/env';
 import { currentAccessToken, gatewayUrl } from '@/core/api';
 
 /** Gateway WebSocket hub paths (gateway/ocelot.json "/<family>/hubs/{everything}" routes). */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiRequest } from '@/core/api';
+import { articleFileApi } from '../api/articleFileApi';
 import { Button } from '@/shared/ui';
 
 export function ArticleReadReceipt({
@@ -13,10 +13,8 @@ export function ArticleReadReceipt({
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    void apiRequest<unknown>(
-      `/community-event/api/tenants/${encodeURIComponent(tenantId)}/content/feed/${encodeURIComponent(articleId)}/read`,
-      { authenticated: true, method: 'POST', replayOnUnauthorized: false },
-    )
+    void articleFileApi
+      .markRead(tenantId, articleId, { replayOnUnauthorized: false })
       .then(() => {
         if (active) setFailed(false);
       })

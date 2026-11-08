@@ -1,4 +1,3 @@
-export const allowanceApi = '/company-membership/api';
 export interface PackageAllowances {
   aiQuestionsPerMonth: number | null;
   connectionRequestsPerMonth: number | null;

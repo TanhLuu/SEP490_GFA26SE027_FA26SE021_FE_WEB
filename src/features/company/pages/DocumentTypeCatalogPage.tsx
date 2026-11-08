@@ -16,8 +16,8 @@ import {
   TextField,
 } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
+import { catalogApi } from '../api/companyApi';
 import {
-  DOCUMENT_TYPES_ADMIN as path,
   documentTypeErrors,
   type DocumentAudience,
   type RegistrationDocumentType,
@@ -33,13 +33,11 @@ export function DocumentTypeCatalogPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [audience, setAudience] = useState<DocumentAudience | ''>('');
-  const resource = useResource<Page>(path, {
-    page,
-    pageSize: 20,
-    search,
-    status: status || null,
-    audience: audience || null,
-  });
+  const query = { page, pageSize: 20, search, status: status || null, audience: audience || null };
+  const resource = useResource<Page>(
+    (signal) => catalogApi.documentTypes<Page>(query, signal),
+    [query],
+  );
   const [editing, setEditing] = useState<RegistrationDocumentType | null | undefined>();
   const [deleting, setDeleting] = useState<RegistrationDocumentType>();
   const [error, setError] = useState('');
@@ -125,10 +123,8 @@ export function DocumentTypeCatalogPage() {
               error={error}
               onCancel={() => setEditing(undefined)}
               onSave={async (values) => {
-                const result = await resource.mutate(
-                  path + (editing ? '/' + editing.documentTypeId : ''),
-                  values,
-                  editing ? 'PUT' : 'POST',
+                const result = await resource.mutate((context) =>
+                  catalogApi.saveDocumentType(editing?.documentTypeId, values, context),
                 );
                 if (result.status === 'success') {
                   setEditing(undefined);
@@ -156,10 +152,8 @@ export function DocumentTypeCatalogPage() {
             onConfirm={() => {
               if (!deleting) return;
               void resource
-                .mutate(
-                  path + '/' + deleting.documentTypeId,
-                  { version: deleting.version },
-                  'DELETE',
+                .mutate((context) =>
+                  catalogApi.deleteDocumentType(deleting.documentTypeId, deleting.version, context),
                 )
                 .then((result) => {
                   if (result.status === 'error')

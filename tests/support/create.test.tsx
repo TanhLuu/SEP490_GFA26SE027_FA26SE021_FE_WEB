@@ -2,7 +2,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { SupportCreateForm } from '@/features/platform/components/SupportCreateForm';
+import { SupportCreateForm } from '@/features/support/components/SupportCreateForm';
 import { AppError } from '@/core/errors';
 
 const mocks = vi.hoisted(() => ({
@@ -11,8 +11,8 @@ const mocks = vi.hoisted(() => ({
   tenant: vi.fn(),
   created: vi.fn(),
 }));
-vi.mock('@/features/platform/api/platformApi', () => ({
-  platformApi: {
+vi.mock('@/features/support/api/supportApi', () => ({
+  supportApi: {
     companySupportRecipients: mocks.recipients,
     createCompanySupportRequest: mocks.company,
     createSupportRequest: mocks.tenant,

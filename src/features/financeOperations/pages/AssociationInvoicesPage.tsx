@@ -1,8 +1,7 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { EntityName } from '@/features/directory/components/DisplayNames';
-import { BILLING_API } from '@/features/payment/model/paymentExperience';
-import { usePaymentAutoRefresh } from '@/features/payment/model/usePaymentAutoRefresh';
+import { EntityName } from '@/features/directory';
+import { invoiceApi, usePaymentAutoRefresh } from '@/features/payment';
 import { useResource } from '@/shared/hooks/useResource';
 import { isReference, rows, text, type Row } from '@/shared/types/records';
 import {
@@ -34,16 +33,25 @@ export function AssociationInvoicesPage() {
   const page = revenuePage(search.get('invoicePage'));
   const validTenant = isReference(tenantId);
   const backTo = associationReportHref(fromDate, toDate, reportPage);
-  const invoices = useResource<Row>(valid && validTenant ? `${BILLING_API}/invoices` : null, {
-    iamScopeType: 'PLATFORM',
-    tenantId,
-    payerType: 'COMPANY',
-    status: 'PAID',
-    paidFromDate: fromDate,
-    paidToDate: toDate,
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  const invoices = useResource<Row>(
+    valid && validTenant
+      ? (signal) =>
+          invoiceApi.search(
+            {
+              iamScopeType: 'PLATFORM',
+              tenantId,
+              payerType: 'COMPANY',
+              status: 'PAID',
+              paidFromDate: fromDate,
+              paidToDate: toDate,
+              page,
+              pageSize: PAGE_SIZE,
+            },
+            signal,
+          )
+      : null,
+    [valid, validTenant, tenantId, fromDate, toDate, page],
+  );
   usePaymentAutoRefresh(invoices.reload, { enabled: valid && validTenant, busy: invoices.loading });
   const columns: Column<Row>[] = [
     {

@@ -1,5 +1,5 @@
 import { Navigate, type RouteObject } from 'react-router';
-import { RequireCommunityPermission } from '@/features/community/components/CommunityScopes';
+import { RequireCommunityPermission } from '@/features/community';
 import { INSIGHTS_PERMISSIONS } from './model/contracts';
 
 const reports = () => import('./pages/ReportPages');

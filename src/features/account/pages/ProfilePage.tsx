@@ -5,7 +5,7 @@ import { hasErrors, validateDisplayName, validatePhone, type FieldErrors } from 
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, PageLoader, TextField } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { PersonalBusinessCard } from '@/features/networking/components/PersonalBusinessCard';
+import { PersonalBusinessCard } from '@/features/networking';
 import { accountApi } from '../api/accountApi';
 import { SettingsCard } from '../components/SettingsCard';
 import { getAccountErrorMessage } from '../model/accountErrorMessages';

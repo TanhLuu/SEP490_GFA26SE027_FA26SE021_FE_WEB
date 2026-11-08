@@ -1,6 +1,6 @@
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { platformApi } from '@/features/platform/api/platformApi';
-import type { TenantSummary } from '@/features/platform/model/contracts';
+import { platformApi } from '@/features/platform';
+import type { TenantSummary } from '@/features/platform';
 
 const load = async (signal: AbortSignal) => {
   const items: TenantSummary[] = [];

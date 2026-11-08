@@ -1,5 +1,5 @@
 import { tabSessionStore, type KeyValueStore } from '@/core/storage';
-import { PaymentAttemptStore } from '@/features/payment/model/paymentAttempt';
+import { PaymentAttemptStore } from './paymentAttemptStore';
 
 export interface PaymentAttempt {
   clientRequestId: string;

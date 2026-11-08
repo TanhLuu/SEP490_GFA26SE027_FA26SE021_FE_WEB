@@ -8,10 +8,16 @@ export interface ArticleMediaDraft {
   objectKey: string | null;
 }
 
+/** Opaque location of one article file; only the community API reads it. */
+export interface ArticleFileLocation {
+  path: string;
+  authenticated: boolean;
+}
+
 export interface ArticleEditorImage {
   fileId: string;
   fileName: string;
-  previewPath: string;
+  preview: ArticleFileLocation;
 }
 
 export function articleImageMarkup(fileId: string, fileName: string) {

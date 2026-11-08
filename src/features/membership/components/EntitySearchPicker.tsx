@@ -15,8 +15,11 @@ interface PickerOption {
 interface EntitySearchPickerProps {
   /** Search field label. */
   label: string;
-  /** Backend list endpoint (Gateway path); queried with `search`, `page` and `pageSize`. */
-  path: string;
+  /** Reads one page of candidates through the feature API, with `search`, `page` and `pageSize`. */
+  load: (
+    query: { search: string | null; page: number; pageSize: number },
+    signal: AbortSignal,
+  ) => Promise<Row>;
   /** Minimum search length before querying; 0 lists without a term. */
   minLength?: number;
   pageSize?: number;
@@ -35,7 +38,7 @@ interface EntitySearchPickerProps {
  */
 export function EntitySearchPicker({
   label,
-  path,
+  load,
   minLength = 0,
   pageSize = 20,
   totalKey = 'total',
@@ -49,11 +52,10 @@ export function EntitySearchPicker({
   const [draft, setDraft] = useState('');
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState<string | null>(minLength === 0 ? '' : null);
-  const resource = useResource<Row>(search === null ? null : path, {
-    search: search || null,
-    page,
-    pageSize,
-  });
+  const resource = useResource<Row>(
+    search === null ? null : (signal) => load({ search: search || null, page, pageSize }, signal),
+    [search, page, pageSize],
+  );
   const options = resource.data ? rows(resource.data.items).map(toOption) : [];
 
   function submit(event: FormEvent<HTMLFormElement>) {

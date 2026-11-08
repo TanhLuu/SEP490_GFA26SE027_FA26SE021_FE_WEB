@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { appConfig } from './config/env';
+import { appConfig } from '@/core/config/env';
 import { subdomainOf } from '@/core/tenantSite/tenantSite';
 import { PageLoader } from '@/shared/ui/PageLoader';
 

@@ -1,7 +1,8 @@
 import { rows, text, type Row } from '@/shared/types/records';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
+import type { DownloadedFile } from '@/core/api';
 import { useResource } from '@/shared/hooks/useResource';
-import { DocumentViewButton } from './DocumentPreview';
+import { FilePreviewButton } from '@/shared/ui/FilePreview';
 
 /** Source-owned private profile; never substitute the public projection for an admin dossier. */
 export function CompanyPreviewContent({
@@ -46,7 +47,16 @@ export function CompanyPreviewContent({
     </section>
   );
 }
-export function CompanyPreviewDocuments({ documents, base }: { documents: Row[]; base: string }) {
+/** Opens one document of the previewed company; supplied by the API that owns those documents. */
+export type DocumentViewer = (documentId: string, signal: AbortSignal) => Promise<DownloadedFile>;
+
+export function CompanyPreviewDocuments({
+  documents,
+  view,
+}: {
+  documents: Row[];
+  view: DocumentViewer;
+}) {
   return (
     <section className="space-y-3" aria-label="Tài liệu doanh nghiệp">
       <h3 className="text-caption font-semibold uppercase tracking-wide text-fg-muted">
@@ -60,8 +70,8 @@ export function CompanyPreviewDocuments({ documents, base }: { documents: Row[];
               className="flex items-center justify-between gap-3 rounded-lg border border-border p-3"
             >
               <span className="min-w-0 break-words text-body">{text(document, 'fileName')}</span>
-              <DocumentViewButton
-                path={`${base}/${encodeURIComponent(text(document, 'documentId'))}/view`}
+              <FilePreviewButton
+                load={(signal) => view(text(document, 'documentId'), signal)}
                 name={text(document, 'fileName')}
               />
             </li>
@@ -73,13 +83,19 @@ export function CompanyPreviewDocuments({ documents, base }: { documents: Row[];
     </section>
   );
 }
-export function CompanyPreviewDocumentResource({ base }: { base: string }) {
-  const resource = useResource<Row[]>(base);
+export function CompanyPreviewDocumentResource({
+  load,
+  view,
+}: {
+  load: (signal: AbortSignal) => Promise<Row[]>;
+  view: DocumentViewer;
+}) {
+  const resource = useResource<Row[]>(load);
   return (
     <>
       <ResourceFeedback {...resource} />
       {resource.data ? (
-        <CompanyPreviewDocuments documents={rows(resource.data)} base={base} />
+        <CompanyPreviewDocuments documents={rows(resource.data)} view={view} />
       ) : null}
     </>
   );

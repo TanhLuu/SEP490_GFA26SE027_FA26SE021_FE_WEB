@@ -1,7 +1,7 @@
 import { withFormSections } from '@/shared/ui/formSections';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
-import { apiRequest } from '@/core/api';
+import { notificationAdminApi } from '../api/notificationAdminApi';
 import { Alert, PageHeader } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import {
@@ -12,18 +12,15 @@ import {
   ConfirmOperation,
 } from '@/shared/ui/ManagementControls';
 import {
-  NOTIFICATION_ADMIN,
   smtpFields,
   notificationError,
   type ConfigurationState,
   type ValidationResult,
 } from '../model/notificationContracts';
 
-const base = `${NOTIFICATION_ADMIN}/email-configuration`;
-
 export function EmailConfigurationPage() {
   const resource = useManagedResource((signal) =>
-    apiRequest<ConfigurationState>(base, { authenticated: true, signal }),
+    notificationAdminApi.emailConfiguration<ConfigurationState>(signal),
   );
   const [validation, setValidation] = useState<ValidationResult>();
   const [formDirty, setFormDirty] = useState(false);
@@ -185,38 +182,39 @@ export function EmailConfigurationPage() {
               onSave={async (v) => {
                 setValidation(undefined);
                 const outcome = await resource.mutate(
-                  base,
-                  {
-                    method: 'PUT',
-                    body: {
-                      version: c?.version ?? null,
-                      smtpHost: typeof v.smtpHost === 'string' ? v.smtpHost.trim() : v.smtpHost,
-                      smtpPort: Number(v.smtpPort),
-                      securityMode: v.securityMode,
-                      authType: v.authType,
-                      username:
-                        v.authType === 'NONE'
-                          ? null
-                          : v.username && String(v.username).trim()
-                            ? String(v.username).trim()
+                  (context) =>
+                    notificationAdminApi.saveEmailConfiguration(
+                      {
+                        version: c?.version ?? null,
+                        smtpHost: typeof v.smtpHost === 'string' ? v.smtpHost.trim() : v.smtpHost,
+                        smtpPort: Number(v.smtpPort),
+                        securityMode: v.securityMode,
+                        authType: v.authType,
+                        username:
+                          v.authType === 'NONE'
+                            ? null
+                            : v.username && String(v.username).trim()
+                              ? String(v.username).trim()
+                              : null,
+                        credential:
+                          v.authType === 'NONE'
+                            ? null
+                            : typeof v.credential === 'string' && v.credential.length > 0
+                              ? v.credential
+                              : null,
+                        fromEmail:
+                          typeof v.fromEmail === 'string' ? v.fromEmail.trim() : v.fromEmail,
+                        fromDisplayName:
+                          typeof v.fromDisplayName === 'string'
+                            ? v.fromDisplayName.trim()
+                            : v.fromDisplayName,
+                        replyToEmail:
+                          typeof v.replyToEmail === 'string' && v.replyToEmail.trim() !== ''
+                            ? v.replyToEmail.trim()
                             : null,
-                      credential:
-                        v.authType === 'NONE'
-                          ? null
-                          : typeof v.credential === 'string' && v.credential.length > 0
-                            ? v.credential
-                            : null,
-                      fromEmail: typeof v.fromEmail === 'string' ? v.fromEmail.trim() : v.fromEmail,
-                      fromDisplayName:
-                        typeof v.fromDisplayName === 'string'
-                          ? v.fromDisplayName.trim()
-                          : v.fromDisplayName,
-                      replyToEmail:
-                        typeof v.replyToEmail === 'string' && v.replyToEmail.trim() !== ''
-                          ? v.replyToEmail.trim()
-                          : null,
-                    },
-                  },
+                      },
+                      context,
+                    ),
                   'Đã lưu cấu hình email; chưa xác minh giao thư.',
                 );
                 return outcome.status === 'success';
@@ -234,8 +232,12 @@ export function EmailConfigurationPage() {
                   return (
                     (
                       await resource.mutate(
-                        `${base}/${c.status === 'ACTIVE' ? 'deactivate' : 'activate'}`,
-                        { method: 'POST', body: { version: c.version } },
+                        (context) =>
+                          notificationAdminApi.setEmailConfigurationActive(
+                            c.status !== 'ACTIVE',
+                            c.version,
+                            context,
+                          ),
                         'Backend đã cập nhật trạng thái cấu hình.',
                       )
                     ).status === 'success'
@@ -251,8 +253,7 @@ export function EmailConfigurationPage() {
                   if (formDirty) return false;
                   setValidation(undefined);
                   const result = await resource.mutate(
-                    `${base}/test`,
-                    { method: 'POST' },
+                    (context) => notificationAdminApi.testEmailConfiguration(context),
                     'Backend đã trả kết quả kiểm tra SMTP.',
                   );
                   if (result.status === 'success') setValidation(result.value as ValidationResult);

@@ -1,4 +1,4 @@
-/** The only three BizConnect SYSTEM roles (docs/ROLE-PERMISSION-MATRIX.md). */
+/** The only three BizConnect SYSTEM roles (see AGENTS.md, Roles). */
 export const SYSTEM_ROLES = ['SUPER_ADMIN', 'ASSOCIATION_ADMIN', 'BUSINESS_OWNER'] as const;
 
 export type SystemRole = (typeof SYSTEM_ROLES)[number];

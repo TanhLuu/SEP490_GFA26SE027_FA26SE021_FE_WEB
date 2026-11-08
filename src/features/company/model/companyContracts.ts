@@ -1,5 +1,4 @@
 import type { Field } from '@/shared/ui/RecordForm';
-export const COMPANY_API = '/company-membership/api';
 export const profileFields: Field[] = [
   { key: 'displayName', label: 'Tên hiển thị', required: true, max: 255 },
   { key: 'email', required: true, label: 'Email doanh nghiệp', kind: 'email', max: 320 },

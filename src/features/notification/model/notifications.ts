@@ -52,6 +52,8 @@ export function notificationTarget(
     if (areaRoot !== '/business') return '/association-registration';
     return null;
   }
+  if (areaRoot === '/association' && objectType === 'MEMBER_ENGAGEMENT')
+    return '/association/insights/engagement?classification=NEEDS_ATTENTION';
   if (areaRoot === '/association' && objectType === 'MEMBERSHIP')
     return `/association/memberships/${id}`;
   if (areaRoot !== '/business') return null;
@@ -72,6 +74,8 @@ export function notificationTarget(
       return `/business/membership-applications/${id}`;
     case 'ARTICLE':
       return `/business/community/news/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
+    case 'NOTICE':
+      return `/business/community/notices/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
     case 'SURVEY':
       return `/business/community/surveys/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
     case 'VOTING_SESSION':

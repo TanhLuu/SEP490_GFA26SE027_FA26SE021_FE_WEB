@@ -1,4 +1,5 @@
-export const FINANCE_API = '/billing-payment/api/admin/billing/finance/invoices';
+import type { PayOsIntentFacts } from '@/features/platform';
+
 export interface FinanceInvoice {
   invoiceId: string;
   invoiceNumber: string;
@@ -59,7 +60,7 @@ export interface FinanceAttempt {
   providerAmountPaid: number | null;
   expiresAt: string | null;
   providerSyncedAt: string | null;
-  providerDetails?: import('@/features/payment/model/payOsContracts').PayOsIntentFacts['providerDetails'];
+  providerDetails?: PayOsIntentFacts['providerDetails'];
 }
 export interface FinanceTransaction {
   paymentTransactionId: string;

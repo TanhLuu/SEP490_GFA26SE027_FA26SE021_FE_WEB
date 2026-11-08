@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useTenantSite } from '@/core/tenantSite';
 import { PageLoader, StatusPanel, buttonClassName } from '@/shared/ui';
-import { tenantColorStyle } from '@/features/tenant/model/tenantColors';
+import { tenantColorStyle } from '@/features/tenant';
 import { AssociationPortalHeader } from './AssociationPortalHeader';
 import '@/styles/association-portal.css';
 
