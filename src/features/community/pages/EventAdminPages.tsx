@@ -17,7 +17,6 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, buttonClassName, PageHeader, Panel, StatusBadge } from '@/shared/ui';
 import { eventApi } from '../api/eventApi';
 import { EventForm } from '../components/EventForm';
-import { EventFeePanel } from '../components/EventFee';
 import { EventScheduleList } from '../components/EventScheduleList';
 import { EventSummaryPanel } from '../components/EventSummaryPanel';
 import { VenueQrPanel } from '../components/VenueQrPanel';
@@ -224,9 +223,7 @@ export function EventDetailPage() {
                 onDone={(_, result) => event.setData(() => result as EventDto)}
               />
               <EventSummaryPanel event={data} />
-              {data.paymentRequired ? (
-                <EventFeePanel tenantId={tenantId} eventId={data.eventId} canManage={canManage} />
-              ) : null}
+
               <Panel title="Chương trình">
                 <EventScheduleList schedule={data.schedule} />
               </Panel>

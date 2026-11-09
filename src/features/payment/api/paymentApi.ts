@@ -45,14 +45,11 @@ export const invoiceApi = {
       billingScope(scope, scopeId),
       signal,
     ),
-  transactions: (invoiceId: string, query: BillingQuery, signal?: AbortSignal) =>
-    get<Row>(`${BILLING}/invoices/${id(invoiceId)}/transactions`, query, signal),
-  receipts: (invoiceId: string, query: BillingQuery, signal?: AbortSignal) =>
-    get<Row[]>(`${BILLING}/invoices/${id(invoiceId)}/receipts`, query, signal),
-  receipt: (receiptId: string, query: BillingQuery, signal?: AbortSignal) =>
-    get<Row>(`${BILLING}/receipts/${id(receiptId)}`, query, signal),
   paymentAttempts: <T>(invoiceId: string, query: BillingQuery, signal?: AbortSignal) =>
     get<T>(`${BILLING}/invoices/${id(invoiceId)}/payment-attempts`, query, signal),
+  /** Receipt issued automatically for the verified payment; 404 RECEIPT_NOT_FOUND until it is issued. */
+  receipt: <T>(invoiceId: string, query: BillingQuery, signal?: AbortSignal) =>
+    get<T>(`${BILLING}/invoices/${id(invoiceId)}/receipt`, query, signal),
   /** issue / void by the payee; never inferred from the provider. */
   act: (
     invoiceId: string,
@@ -71,54 +68,13 @@ export const paymentIntentApi = {
     send(`${BILLING}/payment-intents/${id(intentId)}/refresh`, 'POST', undefined, query, context),
 };
 
-const merchant = (channelId: string, admin: boolean) =>
-  billingPath(
-    `${admin ? '/api/admin/billing' : '/api/billing'}/payment-channels/${id(channelId)}/merchant`,
-  );
-const ADMIN_CHANNELS = billingPath('/api/admin/billing/payment-channels');
-const PLATFORM = { iamScopeType: 'PLATFORM' };
-
-/** Payment channels and the receiving (merchant) accounts behind them. */
-export const paymentChannelApi = {
-  available: <T>(query: BillingQuery, signal?: AbortSignal) =>
-    get<T>(`${BILLING}/payment-channels/available`, query, signal),
-  merchant: <T>(channelId: string, admin: boolean, query: BillingQuery, signal?: AbortSignal) =>
-    get<T>(merchant(channelId, admin), query, signal),
-  saveMerchant: (
-    channelId: string,
-    admin: boolean,
-    query: BillingQuery,
-    body: unknown,
-    context?: RequestContext,
-  ) => send(merchant(channelId, admin), 'PUT', body, query, context),
-  /** activate / deactivate / default of one association's receiving configuration. */
-  receiving: (
-    configurationId: string,
-    operation: 'activate' | 'deactivate' | 'default',
-    query: BillingQuery,
-    context?: RequestContext,
-  ) =>
-    send(
-      billingPath(`/api/billing/tenant-payment-configurations/${id(configurationId)}/${operation}`),
-      'POST',
-      {},
-      query,
-      context,
-    ),
-  /** Public: whether the platform can take payments, without signing in. */
-  platform: <T>(signal?: AbortSignal) =>
-    apiRequest<T>(billingPath('/api/billing/platform-payment-channel'), { signal }),
-  adminChannels: <T>(signal?: AbortSignal) => get<T>(ADMIN_CHANNELS, PLATFORM, signal),
-  setAdminChannelActive: (channelId: string, active: boolean, context?: RequestContext) =>
-    send(
-      `${ADMIN_CHANNELS}/${id(channelId)}/${active ? 'activate' : 'deactivate'}`,
-      'POST',
-      undefined,
-      PLATFORM,
-      context,
-    ),
+const payoutPath = (admin: boolean) => billingPath(`${admin ? '/api/admin/billing' : '/api/billing'}/payout-account`);
+export const payoutAccountApi = {
+  getPayoutAccount: <T>(admin: boolean, query: BillingQuery, signal?: AbortSignal) => get<T>(payoutPath(admin), query, signal),
+  savePayoutAccount: (admin: boolean, query: BillingQuery, body: unknown, context?: RequestContext) => send(payoutPath(admin), 'PUT', body, query, context),
+  deactivatePayoutAccount: (query: BillingQuery, body: unknown, context?: RequestContext) => send(payoutPath(false) + '/deactivate', 'POST', body, query, context),
+  availability: <T>(signal?: AbortSignal) => apiRequest<T>(payoutPath(false) + '/availability', { signal }),
 };
-
 const FINANCE = billingPath('/api/admin/billing/finance/invoices');
 
 /** Super Admin finance views (PLATFORM scope). */

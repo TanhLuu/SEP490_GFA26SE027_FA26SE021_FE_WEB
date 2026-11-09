@@ -7,22 +7,6 @@ import {
   safePaymentReturnPath,
 } from '@/features/platform';
 
-/** Billing EVENT_FEE charge rule: the association's price for one event (source = the event). */
-export interface EventFeeRule {
-  chargeRuleId: string;
-  tenantId: string;
-  sourceRefId: string;
-  amount: number;
-  effectiveFrom: string;
-  effectiveTo: string | null;
-  status: 'ACTIVE' | 'INACTIVE';
-}
-
-interface BillingPage<T> {
-  items: T[];
-  total: number;
-}
-
 export interface EventFeeLaunch {
   intent: PayOsIntentFacts & {
     paymentIntentId: string;
@@ -39,69 +23,7 @@ export interface EventFeeStatus {
 }
 
 const e = encodeURIComponent;
-const tenantScope = (tenantId: string) => ({ iamScopeType: 'TENANT', iamScopeId: tenantId });
 const companyScope = (companyId: string) => ({ iamScopeType: 'COMPANY', iamScopeId: companyId });
-
-/** Association side: the event fee is an EVENT_FEE charge rule in Billing (prices never live in Community). */
-export const eventFeeAdminApi = {
-  activeRule: async (tenantId: string, eventId: string, signal?: AbortSignal) => {
-    const page = await apiRequest<BillingPage<EventFeeRule>>(
-      billingPath('/api/billing/charge-rules'),
-      {
-        authenticated: true,
-        signal,
-        query: {
-          ...tenantScope(tenantId),
-          tenantId,
-          chargeType: 'EVENT_FEE',
-          sourceRefId: eventId,
-          status: 'ACTIVE',
-        },
-      },
-    );
-    const now = Date.now();
-    return (
-      page.items.find(
-        (rule) =>
-          Date.parse(rule.effectiveFrom) <= now &&
-          (rule.effectiveTo === null || now < Date.parse(rule.effectiveTo)),
-      ) ?? null
-    );
-  },
-  /** A price in effect cannot be edited (financial history): the old rule is closed and a new one starts now. */
-  setFee: async (
-    tenantId: string,
-    eventId: string,
-    amount: number,
-    current: EventFeeRule | null,
-  ) => {
-    if (current) {
-      await apiRequest(
-        billingPath(`/api/billing/charge-rules/${e(current.chargeRuleId)}/deactivate`),
-        {
-          method: 'POST',
-          authenticated: true,
-          replayOnUnauthorized: false,
-          query: { ...tenantScope(tenantId), tenantId },
-        },
-      );
-    }
-    return apiRequest<EventFeeRule>(billingPath('/api/billing/charge-rules'), {
-      method: 'POST',
-      authenticated: true,
-      replayOnUnauthorized: false,
-      query: tenantScope(tenantId),
-      body: {
-        tenantId,
-        chargeType: 'EVENT_FEE',
-        sourceRefId: eventId,
-        amount,
-        billingCycle: 'ONE_TIME',
-        effectiveFrom: new Date().toISOString(),
-      },
-    });
-  },
-};
 
 // Same reference-only attempt record as the membership payment page (no amounts, URLs or tokens).
 const attempts = createWebStore(() => window.localStorage);

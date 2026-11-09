@@ -1,16 +1,12 @@
 import { InvoicePromotionSummary } from './InvoicePromotionSummary';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { rows, text } from '@/shared/types/records';
+import { text } from '@/shared/types/records';
 import { ErrorBlock, LoadingBlock } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { invoiceStatus } from '@/features/platform';
 import { invoiceApi } from '../api/paymentApi';
-import { billingScope } from '../api/paymentExperience';
 import { InvoicePaymentAttempts } from './InvoicePaymentAttempts';
-import { FinancialRecordDetails } from './FinancialRecords';
-import { PageControls } from '@/shared/ui/RecordView';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ContinueInvoicePayment } from './ContinueInvoicePayment';
 
 export function PayerInvoiceDetails({
@@ -20,7 +16,6 @@ export function PayerInvoiceDetails({
   invoiceId: string;
   companyId: string;
 }) {
-  const [recordsOpen, setRecordsOpen] = useState(false);
   const loader = useCallback(
     (signal: AbortSignal) => invoiceApi.checkoutSummary('COMPANY', companyId, invoiceId, signal),
     [invoiceId, companyId],
@@ -60,84 +55,12 @@ export function PayerInvoiceDetails({
           onUpdated={invoice.reload}
         />
       ) : null}
-      <details
-        className="rounded-lg border border-border p-4"
-        onToggle={(event) => setRecordsOpen(event.currentTarget.open)}
-      >
-        <summary className="cursor-pointer font-semibold">Giao dịch và biên nhận</summary>
-        {recordsOpen ? <PayerRecords invoiceId={invoiceId} companyId={companyId} /> : null}
-      </details>
       <InvoicePaymentAttempts
         invoiceId={invoiceId}
         scopeType="COMPANY"
         scopeId={companyId}
         onSynchronized={invoice.reload}
       />
-    </div>
-  );
-}
-
-function PayerRecords({ invoiceId, companyId }: { invoiceId: string; companyId: string }) {
-  const [page, setPage] = useState(1);
-  const scope = billingScope('COMPANY', companyId);
-  const loader = useCallback(
-    async (signal: AbortSignal) => {
-      const query = billingScope('COMPANY', companyId);
-      const [transactions, receipts] = await Promise.all([
-        invoiceApi.transactions(invoiceId, { ...query, pageNumber: page, pageSize: 20 }, signal),
-        invoiceApi.receipts(invoiceId, query, signal),
-      ]);
-      return {
-        transactions: rows(transactions.items),
-        total: Number(transactions.total),
-        receipts,
-      };
-    },
-    [companyId, invoiceId, page],
-  );
-  const records = useAsyncResource(loader);
-  return (
-    <div className="mt-4 space-y-4">
-      {records.status === 'error' ? (
-        <ErrorBlock error={records.error} onRetry={records.reload} />
-      ) : null}
-      {records.status === 'loading' && !records.data ? <LoadingBlock rows={2} /> : null}
-      {records.data ? (
-        <>
-          {!records.data.transactions.length && !records.data.receipts.length ? (
-            <p>Chưa có giao dịch được xác minh hoặc biên nhận.</p>
-          ) : null}
-          {records.data.transactions.map((transaction) => (
-            <div
-              key={text(transaction, 'paymentTransactionId')}
-              className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3"
-            >
-              <span>
-                {formatDateTime(text(transaction, 'occurredAt') || text(transaction, 'verifiedAt'))}
-              </span>
-              <strong>{formatMoney(Number(transaction.amount))} đ</strong>
-            </div>
-          ))}
-          {records.data.total > 20 ? (
-            <PageControls
-              page={page}
-              total={records.data.total}
-              onPage={setPage}
-              disabled={records.status === 'loading'}
-            />
-          ) : null}
-          {records.data.receipts.map((receipt) => (
-            <div key={text(receipt, 'receiptId')}>
-              <p>{text(receipt, 'receiptNumber')}</p>
-              <FinancialRecordDetails
-                kind="receipts"
-                id={text(receipt, 'receiptId')}
-                scope={scope}
-              />
-            </div>
-          ))}
-        </>
-      ) : null}
     </div>
   );
 }

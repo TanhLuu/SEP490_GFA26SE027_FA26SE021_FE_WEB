@@ -12,73 +12,8 @@
   color: transparent;
 }
 
-.sa-theme .sa-finance-list-count {
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: var(--bc-color-text-secondary);
-}
-
-.sa-theme .sa-finance-invoice-detail .management-editor-columns > *,
-.sa-theme .sa-finance-invoice-detail .sa-invoice-overview {
+.sa-theme .sa-finance-invoice-detail .management-editor-columns > * {
   min-width: 0;
-}
-
-.sa-theme .sa-finance-invoice-detail .sa-invoice-amounts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
-  align-items: start;
-}
-
-.sa-theme .sa-finance-invoice-detail .sa-invoice-amounts > div {
-  min-width: 0;
-  padding: 0.5rem;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.sa-theme .sa-finance-invoice-detail .sa-invoice-amounts > div > span:last-child {
-  display: block;
-  margin-top: 0.375rem;
-}
-
-.sa-theme .sa-finance-invoice-detail .sa-invoice-cancellation {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.875rem;
-  border: 1px solid var(--bc-color-border);
-  border-radius: var(--radius-lg);
-}
-
-.sa-theme .sa-finance-invoice-detail .sa-invoice-cancellation > p {
-  flex: 1 1 15rem;
-}
-
-.sa-theme .sa-finance-invoice-detail .sa-invoice-lines {
-  min-width: 32rem;
-}
-
-.sa-theme .sa-finance-invoice-detail .sa-invoice-lines :is(th, td):not(:first-child) {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.sa-theme .sa-finance-invoice-detail .sa-invoice-lines :is(th, td):first-child {
-  min-width: 12rem;
-  overflow-wrap: anywhere;
-}
-
-.sa-theme .sa-finance-invoice-detail :is(.sa-invoice-transaction, .sa-invoice-receipt) {
-  min-width: 0;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.sa-theme .sa-finance-invoice-detail :is(.sa-invoice-transaction, .sa-invoice-receipt) > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 :is(

@@ -24,9 +24,16 @@ interface PaymentAttempt extends PayOsIntentFacts {
   providerAmountPaid?: number | null;
 }
 
+/** Internal receipt issued automatically for a verified payment (not a VAT invoice). */
+interface Receipt {
+  receiptNumber: string;
+  issuedAt: string;
+  paymentTransactionId: string;
+}
+
 const PROVIDER_LABELS: Record<string, string> = { PAYOS: 'PayOS' };
 
-/** Every payment attempt of one invoice, so the invoice page alone answers "was it paid, and how". */
+/** Every payment attempt of one invoice and its receipt, so the invoice page alone answers "was it paid, and how". */
 export function InvoicePaymentAttempts({
   invoiceId,
   scopeType,
@@ -50,11 +57,16 @@ export function InvoicePaymentAttempts({
         iamScopeId: scopeType !== 'PLATFORM' ? scopeId : undefined,
       };
       const read = () => invoiceApi.paymentAttempts<PaymentAttempt[]>(invoiceId, query, signal);
+      const receiptOf = async (items: PaymentAttempt[]) =>
+        items.some((item) => item.status === 'SUCCEEDED')
+          ? invoiceApi.receipt<Receipt>(invoiceId, query, signal).catch(() => null)
+          : null;
       const known = await read();
       const realOrders = known.filter(
         (item) => item.provider === 'PAYOS' && /^\d{1,16}$/.test(item.providerReference ?? ''),
       );
-      if (realOrders.length === 0) return { items: known, synchronizationError: null };
+      if (realOrders.length === 0)
+        return { items: known, synchronizationError: null, receipt: await receiptOf(known) };
       const synchronized = await Promise.allSettled(
         realOrders.map((item) =>
           paymentIntentApi.refresh(item.paymentIntentId, query, {
@@ -70,6 +82,7 @@ export function InvoicePaymentAttempts({
         items: latest,
         synchronizationError:
           rejected?.status === 'rejected' ? normalizeError(rejected.reason) : null,
+        receipt: await receiptOf(latest),
       };
     },
     [invoiceId, scopeType, scopeId],
@@ -131,6 +144,23 @@ export function InvoicePaymentAttempts({
           ))}
         </ul>
       )}
+      {items?.some((item) => item.status === 'SUCCEEDED') ? (
+        <div className="rounded-lg border border-border p-3 text-sm">
+          <span className="block font-semibold text-fg">Biên nhận</span>
+          {attempts.data?.receipt ? (
+            <span className="text-xs text-fg-muted">
+              Số {attempts.data.receipt.receiptNumber} · Phát hành{' '}
+              {formatDateTime(attempts.data.receipt.issuedAt)} · Mã giao dịch{' '}
+              {attempts.data.receipt.paymentTransactionId}
+            </span>
+          ) : (
+            <span className="text-xs text-fg-muted">Biên nhận đang được phát hành.</span>
+          )}
+          <span className="block text-xs text-fg-muted">
+            Biên nhận nội bộ do hệ thống tự phát hành, không phải hóa đơn GTGT.
+          </span>
+        </div>
+      ) : null}
     </Panel>
   );
 }

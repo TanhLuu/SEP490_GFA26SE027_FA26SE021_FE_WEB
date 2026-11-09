@@ -1,8 +1,8 @@
 import {
   usePaymentAutoRefresh,
   PayOsFacts,
-  usePlatformPaymentChannel,
-  PlatformPaymentChannelInfo,
+  usePlatformPayout,
+  PlatformPayoutInfo,
 } from '@/features/payment';
 import { Link } from 'react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -44,7 +44,7 @@ export function TermPayment({
   /** Called after Billing reports the invoice PAID so the subscription view reloads. */
   onSettled: () => void;
 }) {
-  const channel = usePlatformPaymentChannel();
+  const channel = usePlatformPayout();
   const scope: BillingScope = { iamScopeType: 'TENANT', iamScopeId: tenantId };
   const key = `term:${subscriptionId}`;
   const loader = useCallback(
@@ -264,7 +264,7 @@ export function TermPayment({
         Giao dịch, biên nhận
       </Link>
       {isPayable(status?.invoice.status ?? invoice.status) ? (
-        <PlatformPaymentChannelInfo resource={channel} />
+        <PlatformPayoutInfo resource={channel} />
       ) : null}
       <div className="flex flex-wrap gap-3">
         {isPayable(status?.invoice.status ?? invoice.status) ? (

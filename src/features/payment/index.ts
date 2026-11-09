@@ -1,19 +1,21 @@
 // Public API of the payment feature: other features, layouts and the app import only from here.
 export { resumeInvoiceCheckout } from './api/invoiceCheckout';
-export { financeApi, invoiceApi, paymentChannelApi } from './api/paymentApi';
+export { financeApi, invoiceApi, payoutAccountApi } from './api/paymentApi';
 export {
   BILLING_API,
   PaymentExperience,
   billingScope,
   type PaymentRequest,
 } from './api/paymentExperience';
-export { FinancialRecordDetails } from './components/FinancialRecords';
+export { InvoiceDetailSections } from './components/InvoiceDetailSections';
+export { InvoiceTable } from './components/InvoiceTable';
+export { INVOICE_STATUS_TABS } from './model/invoicePresentation';
 export { InvoicePaymentAttempts } from './components/InvoicePaymentAttempts';
 export { InvoicePromotionSummary } from './components/InvoicePromotionSummary';
-export { MerchantConfigurationCard } from './components/MerchantConfigurationCard';
+export { PayoutAccountCard } from './components/PayoutAccountCard';
 export { PayOsFacts } from './components/PayOsFacts';
 export { PayerInvoiceDetails } from './components/PayerInvoiceDetails';
-export { PlatformPaymentChannelInfo } from './components/PlatformPaymentChannelInfo';
+export { PlatformPayoutInfo } from './components/PlatformPayoutInfo';
 export { ReceiverInvoiceCancellation } from './components/ReceiverInvoiceCancellation';
 export { usePaymentAutoRefresh } from './model/usePaymentAutoRefresh';
-export { usePlatformPaymentChannel } from './model/usePlatformPaymentChannel';
+export { usePlatformPayout } from './model/usePlatformPayout';

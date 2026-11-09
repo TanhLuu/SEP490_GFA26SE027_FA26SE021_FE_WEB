@@ -3,7 +3,6 @@
 @import '../features/insights/styles/adminAudit.css';
 @import '../features/company/styles/adminCompanyDetail.css';
 @import '../features/financeOperations/styles/adminFinanceInvoices.css';
-@import '../features/financeOperations/styles/adminPaymentChannels.css';
 @import '../features/notificationAdmin/styles/adminEmailConfiguration.css';
 @import '../features/platformAdmin/styles/adminPlanDetail.css';
 @import '../features/platformAdmin/styles/adminSupportDetail.css';

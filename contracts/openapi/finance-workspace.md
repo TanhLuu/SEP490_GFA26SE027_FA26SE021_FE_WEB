@@ -18,7 +18,7 @@ Response `{items,pageNumber,pageSize,total,summary,unlinkedTransactions}`:
 
 `GET /api/admin/billing/finance/invoices/{invoiceId}?attemptPage=1&transactionPage=1&pageSize=20`
 
-Response `{invoice:InvoiceDetail,createdAt,remainingAmount,canCancel,attempts,transactions,receipts}`. `InvoiceDetail` gồm invoice, lines và history như contract cũ. attempts/transactions phân trang độc lập và trả total chính xác:
+Response `{invoice:InvoiceDetail,createdAt,remainingAmount,canCancel,attempts,transactions,receipts}`. `InvoiceDetail` gồm invoice và history. invoice có description, priceSourceType, priceSourceId; không còn mảng lines. attempts/transactions phân trang độc lập và trả total chính xác:
 
 - attempts: `Page<{attempt:PaymentAttemptView,canRefresh}>`; giữ cả CREATED/PENDING/SUCCEEDED/FAILED/CANCELLED/EXPIRED. Thông tin provider được parse theo PayOsPaymentDetails; không serialize ProviderDetailsJson hoặc khóa/cấu hình merchant.
 - transactions: `Page<{paymentTransactionId,paymentIntentId,providerTransactionId,transactionType,status,amount,occurredAt,verifiedAt,createdAt}>`. providerTransactionId dùng để đối chiếu; không dùng mã hóa đơn thay cho mã giao dịch ngân hàng.
@@ -32,4 +32,4 @@ Danh sách và chi tiết đọc trong PostgreSQL REPEATABLE READ để tránh g
 
 Một mục SA “Hóa đơn & thanh toán”, danh sách “Hóa đơn & giao dịch” dùng API mới; mở hóa đơn để xem toàn bộ hồ sơ. Trang và mục menu nhật ký riêng đã gỡ, URL `/admin/finance/transactions` chuyển sang `/admin/finance/invoices`. “Tổng thu hiệp hội” vẫn là phần báo cáo tổng hợp có drilldown, không phải danh sách giao dịch trùng.
 
-API cũ `/api/admin/billing/transactions` giữ đọc tương thích cho công cụ/consumer cũ, không còn là nguồn dữ liệu của trang Web. Không xóa Invoice, PaymentIntent, PaymentTransaction, Receipt hoặc dữ liệu lịch sử; không cần migration.
+API cũ `/api/admin/billing/transactions` đã gỡ. Trang tài chính dùng `/api/admin/billing/finance/invoices`. Không xóa Invoice, PaymentIntent, PaymentTransaction, Receipt hoặc dữ liệu lịch sử; không cần migration.

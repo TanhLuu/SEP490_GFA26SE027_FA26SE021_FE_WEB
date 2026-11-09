@@ -1,5 +1,3 @@
-import type { PayOsIntentFacts } from '@/features/platform';
-
 export interface FinanceInvoice {
   invoiceId: string;
   invoiceNumber: string;
@@ -10,6 +8,9 @@ export interface FinanceInvoice {
   payerId: string;
   payeeType: 'PLATFORM' | 'TENANT';
   payeeId: string | null;
+  description: string;
+  priceSourceType: string;
+  priceSourceId: string | null;
   subtotal: number;
   totalAmount: number;
   paidAmount: number;
@@ -27,16 +28,7 @@ export interface FinancePage<T> {
   pageSize: number;
   total: number;
 }
-export interface FinanceInvoiceRow {
-  invoice: FinanceInvoice;
-  createdAt: string;
-  remainingAmount: number;
-  attemptCount: number;
-  verifiedTransactionCount: number;
-  latestAttemptStatus: string | null;
-  canCancel: boolean;
-}
-export interface FinanceInvoicePage extends FinancePage<FinanceInvoiceRow> {
+export interface FinanceInvoicePage extends FinancePage<FinanceInvoice> {
   unlinkedTransactions: FinancePage<FinanceTransaction>;
   summary: {
     invoiceCount: number;
@@ -46,21 +38,6 @@ export interface FinanceInvoicePage extends FinancePage<FinanceInvoiceRow> {
     platformReceivedAmount: number;
     associationReceivedAmount: number;
   };
-}
-export interface FinanceAttempt {
-  paymentIntentId: string;
-  amount: number;
-  status: string;
-  provider: string;
-  providerReference: string | null;
-  createdAt: string;
-  updatedAt: string;
-  paidAt: string | null;
-  providerStatus: string | null;
-  providerAmountPaid: number | null;
-  expiresAt: string | null;
-  providerSyncedAt: string | null;
-  providerDetails?: PayOsIntentFacts['providerDetails'];
 }
 export interface FinanceTransaction {
   paymentTransactionId: string;
@@ -73,23 +50,9 @@ export interface FinanceTransaction {
   verifiedAt: string | null;
   createdAt: string;
 }
-export interface FinanceReceipt {
-  receiptId: string;
-  invoiceId: string;
-  paymentTransactionId: string;
-  receiptNumber: string;
-  issuedAt: string;
-}
 export interface FinanceInvoiceDetail {
   invoice: {
     invoice: FinanceInvoice;
-    lines: {
-      invoiceLineId: string;
-      descriptionSnapshot: string;
-      quantity: number;
-      unitPrice: number;
-      amount: number;
-    }[];
     history: {
       invoiceStatusHistoryId: string;
       fromStatus: string | null;
@@ -100,12 +63,7 @@ export interface FinanceInvoiceDetail {
       changedAt: string;
     }[];
   };
-  createdAt: string;
-  remainingAmount: number;
   canCancel: boolean;
-  attempts: FinancePage<{ attempt: FinanceAttempt; canRefresh: boolean }>;
-  transactions: FinancePage<FinanceTransaction>;
-  receipts: FinanceReceipt[];
 }
 const sourceNames: Record<string, string> = {
   PLATFORM_SUBSCRIPTION: 'Gói nền tảng',

@@ -28,3 +28,12 @@ export function transactionStatus(value: string) {
     labels[value as keyof typeof labels] ?? { label: 'Không xác định', tone: 'neutral' as const }
   );
 }
+
+export const INVOICE_STATUS_TABS = [
+  { value: '', label: 'Tất cả' },
+  { value: 'ISSUED', label: 'Chưa thanh toán' },
+  { value: 'OVERDUE', label: 'Quá hạn' },
+  { value: 'PAID', label: 'Đã thanh toán' },
+  { value: 'DRAFT', label: 'Bản nháp' },
+  { value: 'VOID', label: 'Đã hủy' },
+];

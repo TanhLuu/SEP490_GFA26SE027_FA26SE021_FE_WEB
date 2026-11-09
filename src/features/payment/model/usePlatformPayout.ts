@@ -1,18 +1,18 @@
-import { paymentChannelApi } from '../api/paymentApi';
+import { payoutAccountApi } from '../api/paymentApi';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 
-interface PlatformPaymentChannel {
+interface PlatformPayout {
   available: boolean;
   providerCode: string | null;
   displayName: string | null;
 }
-const loadChannel = async (signal: AbortSignal): Promise<PlatformPaymentChannel> => {
-  const channel = await paymentChannelApi.platform<PlatformPaymentChannel>(signal);
+const loadChannel = async (signal: AbortSignal): Promise<PlatformPayout> => {
+  const channel = await payoutAccountApi.availability<PlatformPayout>(signal);
   return channel.providerCode === 'PAYOS'
     ? channel
     : { available: false, providerCode: null, displayName: null };
 };
 
-export function usePlatformPaymentChannel() {
+export function usePlatformPayout() {
   return useAsyncResource(loadChannel);
 }

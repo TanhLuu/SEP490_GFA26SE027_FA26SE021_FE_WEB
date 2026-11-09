@@ -2,45 +2,22 @@ import { StatusTabs } from '@/shared/ui/SectionTabs';
 import type { BillingOverview } from '../components/AssociationBillingSummary';
 
 import { usePaymentAutoRefresh } from '../model/usePaymentAutoRefresh';
-import { paymentConfigurationError, invoiceStatus } from '@/features/platform';
-import {
-  MerchantConfigurationCard,
-  type MerchantChannel,
-} from '../components/MerchantConfigurationCard';
-import { EntityName } from '@/features/directory';
+import { PayoutAccountCard } from '../components/PayoutAccountCard';
+import { InvoiceTable } from '../components/InvoiceTable';
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
-import { rows, text, type Row } from '@/shared/types/records';
-import {
-  DataTable,
-  EmptyBlock,
-  ErrorBlock,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-  SelectField,
-  StatusBadge,
-  type Column,
-} from '@/shared/ui';
-import { formatMoney } from '@/shared/utils/formatMoney';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { rows, type Row } from '@/shared/types/records';
+import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Panel, SelectField } from '@/shared/ui';
 import { PageControls } from '@/shared/ui/RecordView';
 
-import { invoiceApi, paymentChannelApi } from '../api/paymentApi';
+import { invoiceApi } from '../api/paymentApi';
 import { billingScope } from '../api/paymentExperience';
-import { SOURCE_FILTERS, sourceLabel, remainingAmount } from '../model/invoicePresentation';
+import { INVOICE_STATUS_TABS, SOURCE_FILTERS } from '../model/invoicePresentation';
 
 export function BillingCatalogPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
-  const selector = { ...billingScope('TENANT', tenantId), tenantId };
-  const channel = useResource<MerchantChannel[]>(
-    tenantId ? (signal) => paymentChannelApi.available<MerchantChannel[]>(selector, signal) : null,
-    [tenantId],
-  );
-  const channels = (channel.data ?? []).filter((item) => item.providerCode === 'PAYOS');
   return (
     <div className={`w-full space-y-5${embedded ? '' : ' max-w-4xl'}`}>
       {!embedded ? (
@@ -53,26 +30,11 @@ export function BillingCatalogPage({ embedded = false }: { embedded?: boolean } 
           Thiết lập PayOS để nhận phí gói hội viên và sự kiện từ doanh nghiệp.
         </p>
       )}
-      {channel.error ? (
-        <ErrorBlock
-          error={channel.error}
-          message={paymentConfigurationError(channel.error)}
-          onRetry={channel.reload}
-        />
-      ) : null}
-      {channel.loading && !channel.data ? <LoadingBlock rows={2} /> : null}
-      {channels.map((item) => (
-        <MerchantConfigurationCard
-          key={`${tenantId}-${item.paymentChannelId}`}
-          channel={item}
-          tenantId={tenantId}
-        />
-      ))}
-      {!channel.loading && !channel.error && channel.data && channels.length === 0 ? (
-        <Panel>
-          <p>Chưa có kênh PayOS khả dụng. Vui lòng liên hệ quản trị nền tảng.</p>
-        </Panel>
-      ) : null}
+      {tenantId ? (
+        <PayoutAccountCard key={tenantId} tenantId={tenantId} />
+      ) : (
+        <LoadingBlock rows={2} />
+      )}
     </div>
   );
 }
@@ -112,75 +74,6 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
   }, [reloadInvoices, reloadOverview]);
   usePaymentAutoRefresh(reload, { busy: resource.loading || resource.busy || overview.loading });
   const items = rows(resource.data?.items ?? []);
-  const columns: Column<Row>[] = [
-    {
-      header: 'Hóa đơn',
-      cell: (i) => (
-        <div className="space-y-1">
-          <Link
-            className="font-semibold text-primary hover:underline"
-            to={`/association/billing/invoices/${i.invoiceId}`}
-          >
-            {text(i, 'invoiceNumber')}
-          </Link>
-          <p className="text-caption text-fg-muted">{sourceLabel(text(i, 'sourceType'))}</p>
-        </div>
-      ),
-    },
-    {
-      header: 'Doanh nghiệp',
-      cell: (i) => (
-        <EntityName kind="company" id={text(i, 'payerId')} name={text(i, 'companyName')} />
-      ),
-    },
-    {
-      header: 'Tổng tiền',
-      align: 'right',
-      cell: (i) => (
-        <div className="space-y-1">
-          <p className="font-semibold">{formatMoney(Number(i.totalAmount))}</p>
-          {Number(i.paidAmount) > 0 ? (
-            <p className="text-caption text-fg-muted">
-              Đã nhận {formatMoney(Number(i.paidAmount))}
-            </p>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      header: 'Phát hành',
-      hideOnMobile: true,
-      cell: (i) => formatDateTime(text(i, 'issuedAt')) ?? 'Chưa phát hành',
-    },
-    { header: 'Hạn thanh toán', cell: (i) => formatDateTime(text(i, 'dueAt')) ?? '—' },
-    {
-      header: 'Trạng thái',
-      cell: (i) => (
-        <StatusBadge
-          {...(text(i, 'status') === 'ISSUED' &&
-          remainingAmount(i) > 0 &&
-          text(i, 'dueAt') &&
-          Date.parse(text(i, 'dueAt')) <
-            Date.parse(overview.data?.evaluatedAt ?? new Date().toISOString())
-            ? { label: 'Quá hạn', tone: 'danger' as const }
-            : invoiceStatus(text(i, 'status')))}
-        />
-      ),
-    },
-    {
-      header: 'Chi tiết',
-      align: 'right',
-      cell: (i) => (
-        <Link
-          className="text-primary hover:underline"
-          to={`/association/billing/invoices/${i.invoiceId}`}
-          aria-label={`Xem hóa đơn ${text(i, 'invoiceNumber')}`}
-        >
-          Xem chi tiết
-        </Link>
-      ),
-    },
-  ];
   return (
     <div className={`w-full space-y-5${embedded ? '' : ' max-w-6xl'}`}>
       {!embedded ? (
@@ -193,14 +86,7 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
         <StatusTabs
           label="Trạng thái hóa đơn"
           value={status}
-          options={[
-            { value: '', label: 'Tất cả' },
-            { value: 'ISSUED', label: 'Chưa thanh toán' },
-            { value: 'OVERDUE', label: 'Quá hạn' },
-            { value: 'PAID', label: 'Đã thanh toán' },
-            { value: 'DRAFT', label: 'Bản nháp' },
-            { value: 'VOID', label: 'Đã hủy' },
-          ]}
+          options={INVOICE_STATUS_TABS}
           onChange={(value) => {
             setStatus(value);
             setPage(1);
@@ -239,11 +125,10 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
           />
         ) : (
           <div aria-busy={resource.loading}>
-            <DataTable
-              caption="Hóa đơn của doanh nghiệp"
-              columns={columns}
-              rows={items}
-              rowKey={(i) => text(i, 'invoiceId')}
+            <InvoiceTable
+              invoices={items}
+              detailHref={(id) => `/association/billing/invoices/${id}`}
+              evaluatedAt={overview.data?.evaluatedAt}
             />
           </div>
         )}

@@ -1,8 +1,8 @@
 import {
   usePaymentAutoRefresh,
   PayOsFacts,
-  usePlatformPaymentChannel,
-  PlatformPaymentChannelInfo,
+  usePlatformPayout,
+  PlatformPayoutInfo,
 } from '@/features/payment';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -51,7 +51,7 @@ function openProviderPage(url: string) {
 }
 
 function InitialPayment({ registration }: { registration: AssociationRegistration }) {
-  const channel = usePlatformPaymentChannel();
+  const channel = usePlatformPayout();
   const registrationId = registration.associationRegistrationId;
   const key = attemptKey(registrationId);
   const [search] = useSearchParams();
@@ -264,23 +264,19 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
             { label: 'Hạn thanh toán', value: formatDate(detail.invoice.dueAt) },
           ]}
         />
-        {detail.lines.length > 0 ? (
-          <ul className="divide-y divide-border rounded-md border border-border">
-            {detail.lines.map((line) => (
-              <li key={line.invoiceLineId} className="flex flex-wrap justify-between gap-2 p-3">
-                <span className="text-body text-fg">{line.descriptionSnapshot}</span>
-                <span className="text-body font-medium text-fg">{formatMoney(line.amount)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <div className="flex flex-wrap justify-between gap-2 rounded-md border border-border p-3">
+          <span className="text-body text-fg">{detail.invoice.description}</span>
+          <span className="text-body font-medium text-fg">
+            {formatMoney(detail.invoice.subtotal)}
+          </span>
+        </div>
         {launch ? (
           <p className="text-caption text-fg-muted">
             Giao dịch gần nhất: {paymentIntentStatus(launch.intent.status).label} · tạo lúc{' '}
             {formatDateTime(launch.intent.createdAt)}
           </p>
         ) : null}
-        {payable ? <PlatformPaymentChannelInfo resource={channel} /> : null}
+        {payable ? <PlatformPayoutInfo resource={channel} /> : null}
         {payable ? (
           <div className="flex flex-wrap gap-3">
             <Button

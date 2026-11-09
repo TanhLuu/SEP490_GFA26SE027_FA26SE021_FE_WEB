@@ -1,10 +1,10 @@
 import { Alert, LoadingBlock } from '@/shared/ui';
-import type { usePlatformPaymentChannel } from '../model/usePlatformPaymentChannel';
+import type { usePlatformPayout } from '../model/usePlatformPayout';
 
-export function PlatformPaymentChannelInfo({
+export function PlatformPayoutInfo({
   resource,
 }: {
-  resource: ReturnType<typeof usePlatformPaymentChannel>;
+  resource: ReturnType<typeof usePlatformPayout>;
 }) {
   if (resource.status === 'error')
     return (

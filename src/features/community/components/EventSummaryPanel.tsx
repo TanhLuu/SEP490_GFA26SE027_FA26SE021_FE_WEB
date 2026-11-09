@@ -34,7 +34,14 @@ export function EventSummaryPanel({ event }: { event: EventDto }) {
           },
           { label: 'Đối tượng', value: EVENT_VISIBILITY_LABELS[event.visibility] },
           { label: 'Sức chứa', value: event.capacity ? `${event.capacity} chỗ` : 'Không giới hạn' },
-          { label: 'Phí tham gia', value: event.paymentRequired ? 'Có thu phí' : 'Miễn phí' },
+          {
+            label: 'Phí tham gia',
+            value: event.paymentRequired
+              ? event.feeAmount == null
+                ? 'Chưa có thông tin phí'
+                : new Intl.NumberFormat('vi-VN').format(event.feeAmount) + ' đ'
+              : 'Miễn phí',
+          },
           { label: 'Địa điểm', value: event.venueName },
           { label: 'Địa chỉ', value: event.addressText, wide: true },
           {
