@@ -15,6 +15,7 @@ export interface EventFormInitial {
   description?: string | null;
   visibility?: EventVisibility;
   paymentRequired?: boolean;
+  feeAmount?: number | null;
   capacity?: number | null;
   startsAt?: string | null;
   endsAt?: string | null;
@@ -44,6 +45,7 @@ interface EventDraft {
   description: string;
   visibility: EventVisibility;
   paymentRequired: boolean;
+  feeAmount: string;
   capacity: string;
   startsAt: string;
   endsAt: string;
@@ -64,6 +66,7 @@ function draftFrom(initial: EventFormInitial): EventDraft {
     description: initial.description ?? '',
     visibility: initial.visibility ?? 'MEMBERS_ONLY',
     paymentRequired: initial.paymentRequired ?? false,
+    feeAmount: initial.feeAmount == null ? '' : String(initial.feeAmount),
     capacity: initial.capacity ? String(initial.capacity) : '',
     startsAt: toLocalInput(initial.startsAt),
     endsAt: toLocalInput(initial.endsAt),
@@ -104,6 +107,13 @@ function validateEventDraft(draft: EventDraft): Errors {
     errors.registrationClosesAt = 'Đăng ký phải đóng trước hoặc đúng lúc sự kiện bắt đầu.';
   if (opens && startsAt && !isBefore(opens, startsAt))
     errors.registrationOpensAt = 'Mở đăng ký phải trước thời điểm bắt đầu.';
+  if (
+    draft.paymentRequired &&
+    (!/^[0-9]+$/.test(draft.feeAmount.trim()) ||
+      Number(draft.feeAmount) < 1000 ||
+      Number(draft.feeAmount) > 50000000)
+  )
+    errors.feeAmount = 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
   if (draft.capacity.trim()) {
     const capacity = Number(draft.capacity);
     if (!Number.isInteger(capacity) || capacity <= 0)
@@ -138,6 +148,7 @@ function configurationFrom(draft: EventDraft): EventConfiguration {
     description: optional(draft.description),
     visibility: draft.visibility,
     paymentRequired: draft.paymentRequired,
+    feeAmount: draft.paymentRequired ? Number(draft.feeAmount) : null,
     capacity: draft.capacity.trim() ? Number(draft.capacity) : null,
     startsAt: fromLocalInput(draft.startsAt) ?? '',
     endsAt: fromLocalInput(draft.endsAt) ?? '',
@@ -254,9 +265,20 @@ export function EventForm<T>({
         <CheckboxField
           label="Sự kiện có thu phí"
           checked={draft.paymentRequired}
-          description="Đăng ký sẽ ở trạng thái “Chờ thanh toán” cho đến khi hệ thống thanh toán xác nhận. Biểu phí cấu hình ở mục Phí và thanh toán."
+          description="Đăng ký sẽ ở trạng thái “Chờ thanh toán” cho đến khi hệ thống thanh toán xác nhận. Phí tham dự được lưu cùng sự kiện."
           onChange={(checked) => set('paymentRequired', checked)}
         />
+        {draft.paymentRequired ? (
+          <TextField
+            label="Phí tham dự (VND)"
+            required
+            inputMode="numeric"
+            value={draft.feeAmount}
+            error={errors.feeAmount}
+            hint="Từ 1.000 đến 50.000.000 đồng, không nhập dấu phân cách."
+            onChange={(event) => set('feeAmount', event.target.value)}
+          />
+        ) : null}
       </Panel>
 
       <Panel title="Thời gian" description="Giờ hiển thị và nhập theo giờ Việt Nam (UTC+7).">

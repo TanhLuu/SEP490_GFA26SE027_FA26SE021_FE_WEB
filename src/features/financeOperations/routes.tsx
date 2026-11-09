@@ -23,10 +23,4 @@ export const financeOperationsRoutes: RouteObject[] = [
       Component: (await import('./pages/FinanceInvoiceDetailPage')).FinanceInvoiceDetailPage,
     }),
   },
-  {
-    path: 'finance/payment-channels',
-    lazy: async () => ({
-      Component: (await import('./pages/PaymentChannelsPage')).PaymentChannelsPage,
-    }),
-  },
 ];

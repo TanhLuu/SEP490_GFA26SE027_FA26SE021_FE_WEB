@@ -43,6 +43,7 @@ export interface EventConfiguration {
   endsAt: string;
   visibility: EventVisibility;
   paymentRequired: boolean;
+  feeAmount: number | null;
   capacity?: number | null;
   registrationOpensAt?: string | null;
   registrationClosesAt?: string | null;
@@ -78,6 +79,7 @@ export interface EventDto {
   startsAt: string;
   endsAt: string;
   paymentRequired: boolean;
+  feeAmount: number | null;
   createdByAccountId: string;
   createdAt: string;
   updatedAt: string;
@@ -98,6 +100,7 @@ export interface EventSummary {
   startsAt: string;
   endsAt: string;
   paymentRequired: boolean;
+  feeAmount: number | null;
 }
 
 export interface EventRegistrationDto {

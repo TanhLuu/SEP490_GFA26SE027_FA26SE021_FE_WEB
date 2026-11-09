@@ -2,7 +2,7 @@ import { apiRequest } from '@/core/api/httpClient';
 import { createWebStore, type KeyValueStore } from '@/core/storage';
 import { normalizeError } from '@/core/errors';
 import { PaymentAttemptStore, paymentAttemptFinished } from '@/features/platform';
-import { row, rows, type Row } from '@/shared/types/records';
+import { row, type Row } from '@/shared/types/records';
 
 export const BILLING_API = '/billing-payment/api/billing';
 export const billingScope = (type: 'COMPANY' | 'TENANT', id: string) => ({
@@ -18,10 +18,6 @@ export interface PaymentSnapshot {
   attempt?: Row;
   result?: Row;
   payUrl?: string;
-  transactions: Row[];
-  receipts: Row[];
-  total: number;
-  page: number;
   busy: boolean;
   error?: ReturnType<typeof normalizeError>;
 }
@@ -31,10 +27,6 @@ const paymentAttemptStore = createWebStore(() => window.localStorage);
 /** Stores only request/intent references. Never trusts a provider return URL as payment evidence. */
 export class PaymentExperience {
   private state: PaymentSnapshot = {
-    transactions: [],
-    receipts: [],
-    total: 0,
-    page: 1,
     busy: false,
   };
   private listeners = new Set<() => void>();
@@ -79,7 +71,7 @@ export class PaymentExperience {
   private query() {
     return billingScope('COMPANY', this.companyId);
   }
-  private async snapshot(page = 1, reconcile = true): Promise<void> {
+  private async snapshot(reconcile = true): Promise<void> {
     const member = await this.request<Row>(
       `/company-membership/api/companies/${this.companyId}/memberships/${this.membershipId}`,
     );
@@ -118,10 +110,6 @@ export class PaymentExperience {
         attempt: undefined,
         result: undefined,
         payUrl: undefined,
-        transactions: [],
-        receipts: [],
-        total: 0,
-        page,
       });
       return;
     }
@@ -152,7 +140,7 @@ export class PaymentExperience {
         this.update({
           notice: 'Đã thanh toán và cập nhật gói hội viên. Xem giao dịch tại Lịch sử thanh toán.',
         });
-      return this.snapshot(page, false);
+      return this.snapshot(false);
     }
     const terminal = ['FAILED', 'CANCELLED', 'EXPIRED'].includes(String(intent.status));
     if (paymentAttemptFinished(intent, String(invoice.status))) {
@@ -160,12 +148,6 @@ export class PaymentExperience {
       attempt = undefined;
     }
     if (invoice.status === 'PAID' || invoice.status === 'VOID') member.paymentPending = false;
-    const [transactions, receipts] = await Promise.all([
-      this.request<Row>(`${BILLING_API}/invoices/${invoiceId}/transactions`, {
-        query: { ...this.query(), pageNumber: page, pageSize: 20 },
-      }),
-      this.request<Row[]>(`${BILLING_API}/invoices/${invoiceId}/receipts`, { query: this.query() }),
-    ]);
     this.update({
       member,
       purchase: selected,
@@ -174,10 +156,6 @@ export class PaymentExperience {
       invoice,
       attempt,
       result,
-      transactions: rows(transactions.items),
-      receipts,
-      total: Number(transactions.total),
-      page,
       ...(terminal ||
       invoice.status === 'PAID' ||
       invoice.status === 'VOID' ||
@@ -197,7 +175,7 @@ export class PaymentExperience {
       this.update({ busy: false });
     }
   }
-  reload = (page = 1) => this.run(() => this.snapshot(page));
+  reload = () => this.run(() => this.snapshot());
   launch = (recover = false) =>
     this.run(async () => {
       const member = this.state.member;

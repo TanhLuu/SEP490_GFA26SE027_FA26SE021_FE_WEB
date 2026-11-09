@@ -1,37 +1,48 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, test, vi } from 'vitest';
-import { EventFeePanel } from '@/features/community/components/EventFee';
-const mocks = vi.hoisted(() => ({ active: vi.fn(), setFee: vi.fn() }));
-vi.mock('@/features/community/api/eventFeeApi', () => ({
-  eventFeeAdminApi: { activeRule: mocks.active, setFee: mocks.setFee },
-  eventFeePaymentApi: {},
-}));
-beforeEach(() => {
-  mocks.active.mockResolvedValue(null);
-  mocks.setFee.mockResolvedValue({});
-});
-function mount(canManage = true) {
-  render(<EventFeePanel tenantId="tenant-a" eventId="event-a" canManage={canManage} />);
+import { expect, test, vi } from 'vitest';
+import { EventForm } from '@/features/community/components/EventForm';
+
+function mount(feeAmount: number | null = null) {
+  const submit = vi.fn().mockResolvedValue({});
+  render(
+    <EventForm
+      initial={{
+        title: 'Hội nghị',
+        startsAt: '2027-01-01T03:00:00Z',
+        endsAt: '2027-01-01T05:00:00Z',
+        paymentRequired: true,
+        feeAmount,
+      }}
+      submitLabel="Lưu sự kiện"
+      errorCopy={{}}
+      onSubmit={submit}
+      onSuccess={vi.fn()}
+      onCancel={vi.fn()}
+    />,
+  );
+  return submit;
 }
-test('WEB-EVENT-001 [N] staff without manage permission sees fee state without edit controls', async () => {
-  mount(false);
-  expect(await screen.findByText(/Chưa có phí tham dự/)).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Đặt phí' })).not.toBeInTheDocument();
+
+test('WEB-EVENT-001 [N] editing a paid event shows its saved Community fee', () => {
+  mount(150000);
+  expect(screen.getByRole('textbox', { name: /Phí tham dự/ })).toHaveValue('150000');
 });
-test('WEB-EVENT-002 [B] event fee below 1000 is rejected without saving', async () => {
-  mount();
-  await screen.findByText(/Chưa có phí tham dự/);
-  await userEvent.type(screen.getByLabelText('Phí tham dự (VND)'), '999');
-  await userEvent.click(screen.getByRole('button', { name: 'Đặt phí' }));
+
+test('WEB-EVENT-002 [B] invalid event fee prevents saving the event', async () => {
+  const submit = mount();
+  await userEvent.type(screen.getByRole('textbox', { name: /Phí tham dự/ }), '999');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu sự kiện' }));
   expect(screen.getByText(/Phí tham dự phải là số nguyên/)).toBeVisible();
-  expect(mocks.setFee).not.toHaveBeenCalled();
+  expect(submit).not.toHaveBeenCalled();
 });
-test('WEB-EVENT-003 [B] fee of exactly 1000 saves for the selected event', async () => {
-  mount();
-  await screen.findByText(/Chưa có phí tham dự/);
-  await userEvent.type(screen.getByLabelText('Phí tham dự (VND)'), '1000');
-  await userEvent.click(screen.getByRole('button', { name: 'Đặt phí' }));
-  expect(await screen.findByText('Đã lưu phí tham dự.')).toBeVisible();
-  expect(mocks.setFee).toHaveBeenCalledWith('tenant-a', 'event-a', 1000, null);
+
+test('WEB-EVENT-003 [B] fee of exactly 1000 is saved with the event', async () => {
+  const submit = mount();
+  await userEvent.type(screen.getByRole('textbox', { name: /Phí tham dự/ }), '1000');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu sự kiện' }));
+  expect(submit).toHaveBeenCalledWith(
+    expect.objectContaining({ paymentRequired: true, feeAmount: 1000 }),
+    expect.any(AbortSignal),
+  );
 });

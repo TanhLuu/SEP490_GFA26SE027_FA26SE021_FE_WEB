@@ -1,26 +1,9 @@
 import { Link, useParams, useSearchParams } from 'react-router';
-import { EntityName } from '@/features/directory';
-import {
-  InvoicePromotionSummary,
-  ReceiverInvoiceCancellation,
-  financeApi,
-} from '@/features/payment';
-import { invoiceStatus } from '@/features/platform';
+import { InvoiceDetailSections, ReceiverInvoiceCancellation, financeApi } from '@/features/payment';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useResource } from '@/shared/hooks/useResource';
-import {
-  Alert,
-  DataTable,
-  EmptyBlock,
-  ErrorBlock,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-  StatusBadge,
-} from '@/shared/ui';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatMoney } from '@/shared/utils/formatMoney';
-import { financeSourceName, type FinanceInvoiceDetail } from '../model/financeContracts';
+import { ErrorBlock, LoadingBlock, PageHeader } from '@/shared/ui';
+import { type FinanceInvoiceDetail } from '../model/financeContracts';
 import {
   associationInvoicesHref,
   revenuePage,
@@ -31,12 +14,7 @@ export function FinanceInvoiceDetailPage() {
   const { id = '' } = useParams();
   const [search] = useSearchParams();
   const record = useResource<FinanceInvoiceDetail>(
-    (signal) =>
-      financeApi.invoice<FinanceInvoiceDetail>(
-        id,
-        { iamScopeType: 'PLATFORM', pageSize: 20 },
-        signal,
-      ),
+    (signal) => financeApi.invoice<FinanceInvoiceDetail>(id, { iamScopeType: 'PLATFORM' }, signal),
     [id],
   );
   const data = record.data;
@@ -62,9 +40,7 @@ export function FinanceInvoiceDetailPage() {
           ← Quay lại danh sách hóa đơn
         </Link>
       }
-      header={
-        <PageHeader title={invoice ? `Hóa đơn ${invoice.invoiceNumber}` : 'Chi tiết thanh toán'} />
-      }
+      header={<PageHeader title="Chi tiết hóa đơn" />}
     >
       {record.error ? (
         <ErrorBlock error={record.error} onRetry={record.reload} />
@@ -72,58 +48,14 @@ export function FinanceInvoiceDetailPage() {
         <LoadingBlock label="Đang tải hồ sơ thanh toán..." />
       ) : (
         <div className="sa-invoice-sections space-y-5">
-          <Panel title="Tổng quan khoản thu">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="font-medium">{financeSourceName(invoice.sourceType)}</p>
-                <p className="text-caption text-fg-muted">
-                  Tạo lúc {formatDateTime(data.createdAt)} · Hạn trả{' '}
-                  {formatDateTime(invoice.dueAt) ?? 'Chưa có'}
-                </p>
-              </div>
-              <StatusBadge {...invoiceStatus(invoice.status)} />
-            </div>
-            <dl className="sa-invoice-totals mt-5 grid gap-4 sm:grid-cols-3">
-              {[
-                ['Tổng tiền hóa đơn', invoice.totalAmount],
-                ['Đã thanh toán', invoice.paidAmount],
-                ['Còn phải thu', data.remainingAmount],
-              ].map(([label, amount]) => (
-                <div key={label}>
-                  <dt className="text-sm text-fg-muted">{label}</dt>
-                  <dd className="text-xl font-semibold">{formatMoney(Number(amount))}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div>
-                <p className="text-sm text-fg-muted">Bên trả tiền</p>
-                <EntityName
-                  kind={invoice.payerType === 'COMPANY' ? 'company' : 'tenant'}
-                  id={invoice.payerId}
-                />
-              </div>
-              <div>
-                <p className="text-sm text-fg-muted">Bên nhận tiền</p>
-                {invoice.payeeType === 'PLATFORM' ? (
-                  'Nền tảng BizConnect'
-                ) : (
-                  <EntityName kind="tenant" id={invoice.tenantId} />
-                )}
-              </div>
-            </div>
-            {invoice.paidAt ? (
-              <p className="mt-3 text-sm">Thanh toán đủ lúc {formatDateTime(invoice.paidAt)}</p>
-            ) : null}
-            {invoice.status === 'VOID' ? (
-              <Alert>
-                Hóa đơn đã hủy, không còn khoản phải thu. Các lần thanh toán và chứng từ lịch sử
-                được giữ nguyên.
-              </Alert>
-            ) : null}
-            <InvoicePromotionSummary invoice={{ ...invoice }} />
+          <InvoiceDetailSections
+            invoice={{ ...invoice }}
+            history={data.invoice.history}
+            scopeType="PLATFORM"
+            onSynchronized={record.reload}
+          >
             {data.canCancel ? (
-              <div className="mt-4">
+              <div className="border-t border-border pt-4">
                 <ReceiverInvoiceCancellation
                   invoiceId={id}
                   tenantId={invoice.tenantId}
@@ -133,49 +65,7 @@ export function FinanceInvoiceDetailPage() {
                 />
               </div>
             ) : null}
-          </Panel>
-          <Panel title="Nội dung hóa đơn">
-            {data.invoice.lines.length ? (
-              <DataTable
-                caption="Các khoản trên hóa đơn"
-                rows={data.invoice.lines}
-                rowKey={(r) => r.invoiceLineId}
-                columns={[
-                  { header: 'Nội dung', cell: (r) => r.descriptionSnapshot },
-                  { header: 'Số lượng', align: 'right', cell: (r) => r.quantity },
-                  { header: 'Đơn giá', align: 'right', cell: (r) => formatMoney(r.unitPrice) },
-                  { header: 'Thành tiền', align: 'right', cell: (r) => formatMoney(r.amount) },
-                ]}
-              />
-            ) : (
-              <EmptyBlock title="Chưa có dòng chi tiết hóa đơn" />
-            )}
-          </Panel>
-          <Panel title="Lịch sử hóa đơn">
-            {data.invoice.history.length ? (
-              <ol className="space-y-3">
-                {data.invoice.history.map((item) => (
-                  <li key={item.invoiceStatusHistoryId} className="border-l-2 border-border pl-4">
-                    <p className="font-medium">
-                      {item.fromStatus ? invoiceStatus(item.fromStatus).label + ' → ' : ''}
-                      {invoiceStatus(item.toStatus).label}
-                    </p>
-                    <p className="text-caption text-fg-muted">
-                      {formatDateTime(item.changedAt)} ·{' '}
-                      {item.changedByType === 'SYSTEM'
-                        ? 'Hệ thống'
-                        : item.changedByType === 'PROVIDER'
-                          ? 'Nhà cung cấp thanh toán'
-                          : 'Người quản trị'}
-                    </p>
-                    {item.reason ? <p className="text-sm">{item.reason}</p> : null}
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="text-sm text-fg-muted">Chưa có thay đổi trạng thái.</p>
-            )}
-          </Panel>
+          </InvoiceDetailSections>
         </div>
       )}
     </ManagementWorkspace>

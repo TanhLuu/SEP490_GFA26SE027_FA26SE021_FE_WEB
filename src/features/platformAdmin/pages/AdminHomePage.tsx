@@ -46,8 +46,8 @@ const WORKSPACES: WorkspaceGroup[] = [
         description: 'Tra cứu hóa đơn và tình trạng thu tiền.',
       },
       {
-        to: '/admin/finance/payment-channels',
-        title: 'Kênh thanh toán',
+        to: '/admin/finance/invoices?tab=payout-account',
+        title: 'Tài khoản nhận tiền',
         description: 'Thiết lập tài khoản nhận tiền.',
       },
     ],

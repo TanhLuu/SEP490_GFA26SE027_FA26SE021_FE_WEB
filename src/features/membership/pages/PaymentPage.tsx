@@ -2,9 +2,8 @@ import { ReportSupportProblem } from '@/features/support';
 import {
   usePaymentAutoRefresh,
   PayOsFacts,
-  FinancialRecordDetails,
+  InvoicePaymentAttempts,
   PaymentExperience,
-  billingScope,
 } from '@/features/payment';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
@@ -16,10 +15,8 @@ import { MembershipPackagePanel } from '../components/MembershipPackagePanel';
 import { Alert, Button, ConfirmDialog, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
 import { row, text } from '@/shared/types/records';
 import { formatMoney, formatDate } from '@/shared/utils/formatMoney';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { getErrorMessage } from '@/core/errors';
 import { paymentLifecycleError } from '@/features/platform';
-import { PageControls } from '@/shared/ui/RecordView';
 import { membershipCheckout, membershipCheckoutError } from '../api/membershipCheckout';
 
 export function PaymentPage() {
@@ -301,37 +298,13 @@ export function PaymentPage() {
               <PayOsFacts intent={intent} invoice={invoice} />
             </details>
           ) : null}
-          {state.transactions.length > 0 || state.receipts.length > 0 ? (
-            <details className="rounded-xl border border-border bg-surface p-5">
-              <summary className="cursor-pointer font-semibold">Giao dịch và biên nhận</summary>
-              <div className="mt-4 space-y-4">
-                {state.transactions.map((transaction) => (
-                  <div
-                    key={text(transaction, 'paymentTransactionId')}
-                    className="flex flex-wrap justify-between gap-2 border-t border-border py-3"
-                  >
-                    <span>{formatDateTime(text(transaction, 'occurredAt'))}</span>
-                    <strong>{formatMoney(Number(transaction.amount))} đ</strong>
-                  </div>
-                ))}
-                <PageControls
-                  page={state.page}
-                  total={state.total}
-                  disabled={state.busy}
-                  onPage={(page) => void experience.reload(page)}
-                />
-                {state.receipts.map((receipt) => (
-                  <div key={text(receipt, 'receiptId')}>
-                    <p>{text(receipt, 'receiptNumber')}</p>
-                    <FinancialRecordDetails
-                      kind="receipts"
-                      id={text(receipt, 'receiptId')}
-                      scope={billingScope('COMPANY', companyId)}
-                    />
-                  </div>
-                ))}
-              </div>
-            </details>
+          {member?.paymentInvoiceId ? (
+            <InvoicePaymentAttempts
+              invoiceId={String(member.paymentInvoiceId)}
+              scopeType="COMPANY"
+              scopeId={companyId}
+              onSynchronized={experience.reload}
+            />
           ) : null}
         </>
       ) : null}

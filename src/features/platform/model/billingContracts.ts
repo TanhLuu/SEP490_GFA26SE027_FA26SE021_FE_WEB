@@ -20,6 +20,9 @@ export interface BillingInvoice {
   payerId: string;
   payeeType: string;
   payeeId: string | null;
+  description: string;
+  priceSourceType: string;
+  priceSourceId: string | null;
   subtotal: number;
   totalAmount: number;
   paidAmount: number;
@@ -32,13 +35,6 @@ export interface BillingInvoice {
 /** Billing `InvoiceDetail`. */
 export interface BillingInvoiceDetail {
   invoice: BillingInvoice;
-  lines: {
-    invoiceLineId: string;
-    descriptionSnapshot: string;
-    quantity: number;
-    unitPrice: number;
-    amount: number;
-  }[];
   history: {
     invoiceStatusHistoryId: string;
     fromStatus: InvoiceStatus | null;

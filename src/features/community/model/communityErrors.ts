@@ -26,6 +26,7 @@ function isDependencyUnavailable(error: AppError): boolean {
 export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy = {}): string {
   const appError = normalizeError(error);
   const validationMessages: Record<string, string> = {
+    INVALID_EVENT_FEE: 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
     EVENT_TIME_INVALID:
       'Thời gian sự kiện không hợp lệ. Khi công bố, thời điểm bắt đầu phải ở tương lai.',
     EVENT_LOCATION_REQUIRED:
