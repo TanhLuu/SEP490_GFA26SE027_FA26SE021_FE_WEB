@@ -49,12 +49,7 @@ export const tenantChangeApi = {
       input,
     );
   },
-  transition(
-    tenantId: string,
-    requestId: string,
-    action: 'submit' | 'cancel' | 'recall',
-    version: number,
-  ) {
+  transition(tenantId: string, requestId: string, action: 'submit' | 'cancel', version: number) {
     return call<TenantChangeRequestView>(
       `${tenantBase(tenantId)}/change-requests/${id(requestId)}/${action}`,
       'POST',
