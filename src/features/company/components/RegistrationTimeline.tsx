@@ -30,7 +30,7 @@ export function RegistrationTimeline({
   const status = text(registration, 'status');
   if (
     reviewedAt &&
-    ['APPROVED', 'REJECTED', 'NEED_MORE_INFO'].includes(status) &&
+    ['APPROVED', 'NEED_MORE_INFO'].includes(status) &&
     !history.some(
       (item) => text(item, 'toStatus') === status && text(item, 'changedAt') === reviewedAt,
     )

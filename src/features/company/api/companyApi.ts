@@ -52,7 +52,7 @@ export const companyApi = {
 
 const ownerCase = (companyId: string, caseId: string) =>
   `${company(companyId)}/verification-cases/${caseId}`;
-export type OwnerCaseAction = 'submit' | 'recall' | 'cancel';
+export type OwnerCaseAction = 'submit' | 'cancel';
 
 /** Verified-field change requests and reverification, owner side. */
 export const ownerVerificationApi = {
@@ -123,7 +123,6 @@ export const adminCompanyApi = {
   cases: (query: Query, signal?: AbortSignal) => get<Row>(ADMIN_CASES, query, signal),
   case: (caseId: string, signal?: AbortSignal) =>
     get<Row>(`${ADMIN_CASES}/${caseId}`, undefined, signal),
-  caseCounts: (signal?: AbortSignal) => get<Row>(`${ADMIN_CASES}/counts`, undefined, signal),
   decide: (caseId: string, decision: string, body: Row, context?: RequestContext) =>
     send(`${ADMIN_CASES}/${caseId}/${decision}`, 'POST', body, context),
   viewCaseDocument: (caseId: string, documentId: string, signal?: AbortSignal) =>
@@ -155,7 +154,7 @@ export const registrationApi = {
   ) => file(`${registration(registrationId, admin)}/documents/${id(documentId)}/view`, signal),
   update: (registrationId: string, body: Row, context?: RequestContext) =>
     send(registration(registrationId), 'PUT', body, context),
-  /** submit / withdraw (owner) or approve / reject / request-more-info (admin). */
+  /** submit / resubmit (owner) or approve / request-more-info (admin). */
   act: (
     registrationId: string,
     admin: boolean,

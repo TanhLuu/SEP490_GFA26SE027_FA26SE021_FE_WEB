@@ -50,8 +50,8 @@ export function RegistrationDetailPage({
   const reg = resource.data ? row(resource.data.registration) : null;
   const company = resource.data ? row(resource.data.company) : null;
   const status = reg ? text(reg, 'status') : '';
-  const editable = !admin && ['DRAFT', 'NEED_MORE_INFO', 'REJECTED'].includes(status);
-  const returned = ['NEED_MORE_INFO', 'REJECTED'].includes(status);
+  const editable = !admin && ['DRAFT', 'NEED_MORE_INFO'].includes(status);
+  const returned = ['NEED_MORE_INFO'].includes(status);
   const lastDecision = [...(history.data ?? [])]
     .filter((item) => text(item, 'toStatus') === status)
     .sort((a, b) => Date.parse(text(b, 'changedAt')) - Date.parse(text(a, 'changedAt')))[0];

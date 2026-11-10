@@ -6,12 +6,11 @@ import { useSearchParams } from 'react-router';
 
 import { useResource } from '@/shared/hooks/useResource';
 import { type Row } from '@/shared/types/records';
-import { Alert, Button, Icon, PageHeader } from '@/shared/ui';
+import { Icon, PageHeader } from '@/shared/ui';
 
 import { registrationApi } from '../api/companyApi';
 
 import { VerificationQueue } from '../components/VerificationQueue';
-import { useVerificationCounts } from '../model/useVerificationCases';
 import { CompanyDirectory } from '../components/AdminCompanyDirectory';
 
 export function AdminCompaniesPage() {
@@ -23,8 +22,6 @@ export function AdminCompaniesPage() {
     registrationApi.queue({ page: 1, pageSize: 1 }, signal),
   );
   const registrationCount = Number(registrationQueue.data?.total ?? 0);
-  const counts = useVerificationCounts();
-  const pending = Number(counts.data?.submitted ?? 0) + Number(counts.data?.underReview ?? 0);
   return (
     <ManagementWorkspace
       category="Quản trị doanh nghiệp"
@@ -115,28 +112,9 @@ export function AdminCompaniesPage() {
             >
               <Icon name="shield" className="h-4 w-4" />
               <span>Hồ sơ xác minh</span>
-              {pending > 0 ? (
-                <span
-                  className="rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold text-white"
-                  aria-label={`${pending} hồ sơ chờ duyệt`}
-                >
-                  {pending}
-                </span>
-              ) : null}
             </button>
           </div>
         </>
-      }
-      feedback={
-        pending > 0 && !verification ? (
-          <Alert
-            tone="warning"
-            title={`${pending} hồ sơ doanh nghiệp đang chờ bạn duyệt`}
-            action={<Button onClick={() => setParams({ tab: 'verification' })}>Duyệt ngay</Button>}
-          >
-            Gồm yêu cầu thay đổi thông tin đã xác minh và hồ sơ xác minh lại doanh nghiệp đã nộp.
-          </Alert>
-        ) : null
       }
       toolbarLabel="Phạm vi quản lý"
     >

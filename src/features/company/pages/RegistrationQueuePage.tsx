@@ -13,7 +13,6 @@ import { registrationApi } from '../api/companyApi';
 const queueStatusTones: Record<string, StatusTone> = {
   NEED_MORE_INFO: 'warning',
   SUBMITTED: 'info',
-  UNDER_REVIEW: 'info',
 };
 
 export function RegistrationQueuePage() {
@@ -43,7 +42,7 @@ export function RegistrationQueuePage() {
               className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
             >
               <option value="">Tất cả hồ sơ chờ xử lý</option>
-              {['SUBMITTED', 'UNDER_REVIEW', 'NEED_MORE_INFO'].map((s) => (
+              {['SUBMITTED', 'NEED_MORE_INFO'].map((s) => (
                 <option key={s} value={s}>
                   {registrationStatusLabels[s]}
                 </option>

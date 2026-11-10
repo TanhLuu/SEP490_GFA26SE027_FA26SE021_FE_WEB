@@ -45,7 +45,7 @@ export function RegistrationReviewActions({
   return (
     <div className="space-y-4">
       <p className="text-body text-fg-secondary">
-        {['SUBMITTED', 'UNDER_REVIEW'].includes(status)
+        {status === 'SUBMITTED'
           ? 'Kiểm tra giấy tờ trước khi quyết định. Yêu cầu bổ sung cần ghi rõ thông tin hoặc giấy tờ phải chỉnh sửa.'
           : 'Hồ sơ hiện không chờ quyết định xét duyệt.'}
       </p>

@@ -30,10 +30,7 @@ export function RegistrationApprovalProgress({
   // Opening an old approved dossier from the operational workspace must remain possible.
   const [operationalOnEntry] = useState(() => accessContext.status === 'resolved');
   const accountId = account?.id;
-  const enabled =
-    !!accountId &&
-    !operationalOnEntry &&
-    ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED'].includes(status);
+  const enabled = !!accountId && !operationalOnEntry && ['SUBMITTED', 'APPROVED'].includes(status);
 
   useEffect(() => {
     if (!enabled) return;

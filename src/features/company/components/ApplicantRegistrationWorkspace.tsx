@@ -50,8 +50,8 @@ export function ApplicantRegistrationWorkspace({
   const registration = resource.data?.registration as Row;
   const company = resource.data?.company as Row;
   const status = text(registration, 'status');
-  const editable = ['DRAFT', 'NEED_MORE_INFO', 'REJECTED'].includes(status);
-  const returned = ['NEED_MORE_INFO', 'REJECTED'].includes(status);
+  const editable = ['DRAFT', 'NEED_MORE_INFO'].includes(status);
+  const returned = ['NEED_MORE_INFO'].includes(status);
   const [step, setStep] = useState(() => (editable ? 2 : 0));
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState(false);
