@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router';
-import { useVerificationCounts } from '@/features/company';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Icon, buttonClassName, type IconName } from '@/shared/ui';
 import { tenantChangeApi } from '@/features/platform';
@@ -39,20 +38,16 @@ function PendingItem({
 }
 
 /**
- * What waits for a Super Admin decision: company change requests and reverification answers, and
- * association change requests. Hidden when nothing is waiting.
+ * Association change requests waiting for a Super Admin decision. Hidden when none are waiting.
  */
 export function PendingApprovalsPanel() {
-  const companies = useVerificationCounts();
   const loader = useCallback(
     (signal: AbortSignal) => tenantChangeApi.queue(null, 'SUBMITTED', signal),
     [],
   );
   const tenants = useAsyncResource(loader);
-  const companyCount =
-    Number(companies.data?.submitted ?? 0) + Number(companies.data?.underReview ?? 0);
   const tenantCount = tenants.data?.length ?? 0;
-  if (companyCount + tenantCount === 0) return null;
+  if (tenantCount === 0) return null;
   return (
     <section
       aria-labelledby="pending-approvals-heading"
@@ -67,15 +62,6 @@ export function PendingApprovalsPanel() {
         </p>
       </div>
       <ul className="divide-y divide-border">
-        {companyCount > 0 ? (
-          <PendingItem
-            icon="business"
-            count={companyCount}
-            title="hồ sơ doanh nghiệp chờ duyệt"
-            description="Yêu cầu thay đổi thông tin đã xác minh và hồ sơ xác minh lại đã nộp."
-            to="/admin/companies?tab=verification"
-          />
-        ) : null}
         {tenantCount > 0 ? (
           <PendingItem
             icon="association"

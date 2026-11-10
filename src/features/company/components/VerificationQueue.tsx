@@ -15,6 +15,7 @@ import {
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 
 import { adminCompanyApi } from '../api/companyApi';
+import { verificationCounts } from '../model/useVerificationCases';
 
 import {
   formatDate,
@@ -48,6 +49,8 @@ export function VerificationQueue() {
   };
   const resource = useResource<Row>((signal) => adminCompanyApi.cases(query, signal), [query]);
   const items = list(resource.data?.items);
+  const counts = verificationCounts(items);
+  const pending = counts.submitted + counts.underReview;
   const [notice, setNotice] = useState('');
   const open = (caseId: string | null) =>
     setParams(caseId ? { tab: 'verification', case: caseId } : { tab: 'verification' });
@@ -101,6 +104,12 @@ export function VerificationQueue() {
         </div>
       </div>
       <ResourceFeedback {...resource} message={verificationFailureMessage(resource.error?.code)} />
+      {resource.data && !resource.loading && !resource.error ? (
+        <p className="text-caption text-fg-secondary" role="status">
+          <span className="rounded-full bg-subtle px-2 py-0.5 font-semibold">{pending}</span> hồ sơ
+          chờ duyệt trong {items.length} hồ sơ trên trang này.
+        </p>
+      ) : null}
       {items.length === 0 && !resource.loading ? (
         <EmptyBlock
           title={status === 'REVIEW' ? 'Không có hồ sơ nào chờ duyệt' : 'Không có hồ sơ phù hợp'}

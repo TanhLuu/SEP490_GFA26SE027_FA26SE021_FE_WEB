@@ -21,11 +21,10 @@ Mọi đường dẫn dưới đây đi qua Gateway với prefix `/company-membe
 Base: `/api/companies/{companyId}/memberships/{membershipId}/package-subscriptions`, prefix Gateway `/company-membership`.
 Owner đúng Company được dùng: GET `/renewal-preview`; POST `/renew` với `{expectedPackageVersionId,expectedSubscriptionId,clientRequestId}`;
 POST `/change-plan` với `{packageVersionId,clientRequestId,acceptRemainingTimeLoss:true}`;
-POST `/{subscriptionId}/activate-now` với `{acceptRemainingTimeLoss:true}`.
 Preview trả `{subscriptionId,currentConfiguration,renewalConfiguration,startsAt,endsAt,priceChanged,benefitsChanged}`.
 Gia hạn cùng gói nối tiếp kỳ hiện tại; đổi gói kết thúc sớm kỳ cũ sau xác nhận thanh toán và bắt đầu chu kỳ đầy đủ.
-Kỳ đã trả tiền được áp dụng ngay sau xác nhận mất thời gian còn lại, không thu thêm tiền.
-Chỉ áp dụng kỳ trả trước gần nhất; các kỳ trả trước phía sau được xếp nối tiếp và giữ đủ thời lượng.
+Kỳ trả trước tự bắt đầu khi kỳ hiện tại hết hạn.
+Các kỳ trả trước được xếp nối tiếp và giữ đủ thời lượng.
 Subscription thêm `operation: PURCHASE|RENEW|CHANGE_PLAN`, `replacedAt?`; summary thêm `currentTermStartsAt,currentTermEndsAt`.
 Hạn thanh toán yêu cầu mới Business–AA và AA–SA: **1 ngày**; hóa đơn/yêu cầu cũ giữ hạn đã phát hành.
 Kết quả mua thêm `warnings[]: {fieldName,name,used,targetLimit}`. Không reset lượt đã dùng khi đổi gói.

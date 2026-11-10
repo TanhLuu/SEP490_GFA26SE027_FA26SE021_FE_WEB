@@ -17,8 +17,8 @@ QR danh thiếp: POST `/b2b-networking/api/b2b/business-cards/resolve` chỉ nh�
 ## Hồ sơ cần bổ sung và xóa giấy tờ — 17/10/2026
 
 - SA chỉ nhận xét duyệt, duyệt hoặc yêu cầu bổ sung. POST `/api/admin/business-registrations/{id}/reject` đã được gỡ.
-- Hồ sơ REJECTED cũ vẫn đọc và sửa/gửi lại được để giữ lịch sử; không tạo quyết định REJECTED mới. Quyết định gia nhập hiệp hội của AA không thay đổi.
-- DELETE `/api/business-registrations/{id}/documents/{documentId}`, JSON `{version}`, trả 204. Chỉ applicant của hồ sơ được xóa khi DRAFT hoặc NEED_MORE_INFO (và trạng thái REJECTED cũ); Company phải PENDING_VERIFICATION.
+- Hồ sơ đăng ký không còn trạng thái REJECTED. UNDER_REVIEW chỉ còn để đọc lịch sử cũ. Quyết định gia nhập hiệp hội của AA không thay đổi.
+- DELETE `/api/business-registrations/{id}/documents/{documentId}`, JSON `{version}`, trả 204. Chỉ applicant của hồ sơ được xóa khi DRAFT hoặc NEED_MORE_INFO; Company phải PENDING_VERIFICATION.
 - BE kiểm tra phiên bản hồ sơ, quyền sở hữu và document thuộc đúng hồ sơ. Xóa cập nhật phiên bản/thời điểm hồ sơ; tệp vật lý chỉ được dọn sau khi DB commit và không còn tham chiếu trong hồ sơ.
 - Đã gửi/đang xét duyệt/đã duyệt không được xóa giấy tờ. Xóa giấy chứng nhận không bỏ qua điều kiện gửi lại: phải tải giấy hợp lệ lên và BE kiểm tra lại nội dung tệp.
 
@@ -60,6 +60,10 @@ QR danh thiếp: POST `/b2b-networking/api/b2b/business-cards/resolve` chỉ nh�
 
 ## Danh sách SA chờ xét duyệt — 19/10/2026
 
-- GET `/api/admin/business-registrations` khi không truyền `status` chỉ trả `SUBMITTED`, `UNDER_REVIEW`, `NEED_MORE_INFO`. Bộ lọc áp dụng trước khi đếm và phân trang. Bản nháp, hồ sơ đã duyệt và hồ sơ từ chối cũ không nằm trong hàng đợi mặc định.
-- `status` cụ thể vẫn được hỗ trợ để truy vấn/đối soát theo hợp đồng cũ; Web chờ duyệt chỉ cung cấp ba trạng thái đang xử lý. Quyền SA và kiểm tra trạng thái hợp lệ giữ nguyên.
+- GET `/api/admin/business-registrations` khi không truyền `status` chỉ trả `SUBMITTED`, `NEED_MORE_INFO`. Bộ lọc áp dụng trước khi đếm và phân trang. Bản nháp, hồ sơ đã duyệt và hồ sơ từ chối cũ không nằm trong hàng đợi mặc định.
+- `status` cụ thể vẫn được hỗ trợ để truy vấn/đối soát theo hợp đồng cũ; Web chờ duyệt chỉ cung cấp hai trạng thái đang xử lý. Quyền SA và kiểm tra trạng thái hợp lệ giữ nguyên.
 - Duyệt xong, hồ sơ rời hàng đợi; doanh nghiệp xuất hiện trong danh sách đã xác minh. Hồ sơ, giấy tờ và lịch sử giữ nguyên, xem trong chi tiết doanh nghiệp. Không cần migration DB.
+
+## Đơn giản hóa đăng ký — 10/11/2026
+
+DRAFT → SUBMITTED → APPROVED hoặc NEED_MORE_INFO; NEED_MORE_INFO → SUBMITTED sau bổ sung. SA duyệt hoặc yêu cầu bổ sung trực tiếp khi SUBMITTED. Chỉ DRAFT/NEED_MORE_INFO được sửa. UNDER_REVIEW chỉ còn trong lịch sử, không thuộc hàng chờ.

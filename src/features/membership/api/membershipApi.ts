@@ -180,18 +180,6 @@ export const purchaseApi = {
     ),
   renewalPreview: (companyId: string, membershipId: string, signal?: AbortSignal) =>
     get<Row>(`${subscriptions(companyId, membershipId)}/renewal-preview`, undefined, signal),
-  activateNow: (
-    companyId: string,
-    membershipId: string,
-    subscriptionId: string,
-    context?: RequestContext,
-  ) =>
-    send(
-      `${subscriptions(companyId, membershipId)}/${subscriptionId}/activate-now`,
-      'POST',
-      { acceptRemainingTimeLoss: true },
-      context,
-    ),
   /** Re-reads the billing outcome of a purchase whose invoice was paid or voided. */
   reconcile: (
     companyId: string,

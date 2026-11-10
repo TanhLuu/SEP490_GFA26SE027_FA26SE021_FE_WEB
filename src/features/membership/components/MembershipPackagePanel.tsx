@@ -61,7 +61,6 @@ export function MembershipPackagePanel({
   const [choosing, setChoosing] = useState(false);
   const [mode, setMode] = useState<'purchase' | 'change' | 'renew'>('purchase');
   const [selected, setSelected] = useState<Row>();
-  const [applying, setApplying] = useState(false);
   const [viewTime, setViewTime] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setViewTime(Date.now()), 30_000);
@@ -185,21 +184,6 @@ export function MembershipPackagePanel({
     purchases.reload();
     onChanged();
   };
-  async function activate() {
-    if (!scheduled || !paidTermOpen || !canBuy || pending) return;
-    const outcome = await purchases.mutate((context) =>
-      purchaseApi.activateNow(
-        companyId,
-        id,
-        text(row(scheduled.subscription), 'subscriptionId'),
-        context,
-      ),
-    );
-    if (outcome.status === 'success') {
-      setApplying(false);
-      onChanged();
-    }
-  }
   const available = rows(offers.data?.packages ?? []).filter(
     (offer) =>
       mode !== 'change' || offer.currentVersionId !== row(current?.subscription).packageVersionId,
@@ -287,14 +271,6 @@ export function MembershipPackagePanel({
           {formatDate(text(row(item.subscription), 'endsAt'))}
         </Alert>
       ))}
-      {scheduled && paidTermOpen ? (
-        <Button
-          disabled={!canBuy || !purchases.writable || !!pending}
-          onClick={() => setApplying(true)}
-        >
-          Áp dụng gói đã thanh toán ngay
-        </Button>
-      ) : null}
       {pending ? (
         <PendingPackagePurchase
           key={text(row(pending.subscription), 'subscriptionId')}
@@ -447,17 +423,6 @@ export function MembershipPackagePanel({
             </p>
           </>
         ) : null}
-        <ResourceFeedback {...purchases} />
-      </ConfirmDialog>
-      <ConfirmDialog
-        open={applying}
-        title="Áp dụng gói đã thanh toán ngay?"
-        confirmLabel="Xác nhận áp dụng ngay"
-        busy={purchases.busy}
-        description="Gói cũ kết thúc ngay, thời gian còn lại không hoàn tiền hoặc quy đổi. Kỳ đã trả tiền bắt đầu một chu kỳ đầy đủ từ bây giờ; giữ nguyên hóa đơn, không thu thêm tiền. Các kỳ trả trước phía sau được xếp nối tiếp, giữ đủ thời lượng."
-        onCancel={() => setApplying(false)}
-        onConfirm={() => void activate()}
-      >
         <ResourceFeedback {...purchases} />
       </ConfirmDialog>
     </RecordPanel>

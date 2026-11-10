@@ -202,19 +202,6 @@ export function OwnerCaseCard({
               Sửa yêu cầu
             </Button>
           ) : null}
-          {kind === 'CHANGE_REQUEST' && (status === 'SUBMITTED' || status === 'UNDER_REVIEW') ? (
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() =>
-                void mutate((context) =>
-                  ownerVerificationApi.act(companyId, caseId, 'recall', version(item), context),
-                )
-              }
-            >
-              Rút lại để sửa
-            </Button>
-          ) : null}
           {kind === 'CHANGE_REQUEST' && isOpen(status) ? (
             <Button variant="danger" disabled={busy} onClick={() => setConfirmCancel(true)}>
               Hủy yêu cầu

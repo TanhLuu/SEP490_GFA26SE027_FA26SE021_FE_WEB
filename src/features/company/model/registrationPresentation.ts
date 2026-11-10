@@ -4,7 +4,6 @@ export const registrationStatusLabels: Record<string, string> = {
   UNDER_REVIEW: 'Đang xét duyệt',
   NEED_MORE_INFO: 'Yêu cầu bổ sung',
   APPROVED: 'Đã duyệt',
-  REJECTED: 'Từ chối hồ sơ',
 };
 export const registrationDate = (value: unknown) =>
   value

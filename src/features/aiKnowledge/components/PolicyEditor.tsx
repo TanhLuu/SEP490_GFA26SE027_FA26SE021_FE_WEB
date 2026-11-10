@@ -43,20 +43,6 @@ export function PolicyEditor({ tenant }: { tenant: string }) {
             >
               Chỉnh sửa thông báo
             </Button>
-            {!resource.data.inherited ? (
-              <Button
-                variant="outline"
-                disabled={!resource.writable}
-                onClick={async () => {
-                  const result = await resource.mutate((context) =>
-                    knowledgeApi.resetPolicy(tenant, resource.data?.version, context),
-                  );
-                  if (result.status === 'success') setSaved('Đã dùng lại thông báo mặc định.');
-                }}
-              >
-                Dùng thông báo mặc định
-              </Button>
-            ) : null}
           </div>
         </>
       ) : null}

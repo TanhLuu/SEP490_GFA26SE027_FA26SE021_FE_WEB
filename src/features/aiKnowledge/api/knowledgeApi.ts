@@ -45,6 +45,4 @@ export const knowledgeApi = {
     version: number | null | undefined,
     context?: RequestContext,
   ) => send(POLICY, tenantId, 'PUT', { ...values, version }, context),
-  resetPolicy: (tenantId: string, version: number | null | undefined, context?: RequestContext) =>
-    send(POLICY, tenantId, 'DELETE', { version }, context),
 };
