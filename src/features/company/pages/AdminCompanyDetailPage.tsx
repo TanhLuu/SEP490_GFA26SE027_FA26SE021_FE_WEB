@@ -13,8 +13,10 @@ import { CompanyVerificationTab } from '../components/VerificationAdmin';
 
 import { CompanyStatusPanel, CompanyOwnerContacts } from '../components/AdminCompanyPanels';
 import { statuses, statusTones, date } from '../model/adminCompanyLabels';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 export function AdminCompanyDetailPage() {
+  useBodyClass('sa-company-detail-open');
   const { companyId = '', id = '' } = useParams();
   const [detailSearch] = useSearchParams();
   const resource = useResource<Row>(

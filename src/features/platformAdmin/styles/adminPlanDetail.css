@@ -51,11 +51,11 @@
   overflow-wrap: anywhere;
 }
 
-body:has(.sa-theme) .management-dialog:has(.sa-plan-editor) > form {
+body.sa-theme-active .management-dialog:has(.sa-plan-editor) > form {
   max-height: calc(100dvh - 2rem);
 }
 
-body:has(.sa-theme) .management-dialog:has(.sa-plan-editor) .management-dialog-body {
+body.sa-theme-active .management-dialog:has(.sa-plan-editor) .management-dialog-body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -63,26 +63,26 @@ body:has(.sa-theme) .management-dialog:has(.sa-plan-editor) .management-dialog-b
   padding-inline: 1.25rem;
 }
 
-body:has(.sa-theme)
+body.sa-theme-active
   .management-dialog:has(.sa-plan-editor)
   :is(.management-dialog-header, .management-dialog-footer) {
   flex-shrink: 0;
 }
 
-body:has(.sa-theme) .management-dialog:has(.sa-plan-editor) .management-dialog-footer {
+body.sa-theme-active .management-dialog:has(.sa-plan-editor) .management-dialog-footer {
   margin-top: 0;
   padding-top: 0.875rem;
   border-top: 1px solid var(--bc-color-border);
   background: var(--bc-color-bg-surface);
 }
 
-body:has(.sa-theme) .sa-plan-editor {
+body.sa-theme-active .sa-plan-editor {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-body:has(.sa-theme) .sa-plan-editor :is(fieldset, .management-form-section) {
+body.sa-theme-active .sa-plan-editor :is(fieldset, .management-form-section) {
   min-width: 0;
   padding: 0.875rem;
   border: 1px solid var(--bc-color-border);
@@ -90,17 +90,17 @@ body:has(.sa-theme) .sa-plan-editor :is(fieldset, .management-form-section) {
   background: var(--bc-color-bg-subtle);
 }
 
-body:has(.sa-theme) .sa-plan-editor :is(legend, .management-form-section-heading h3) {
+body.sa-theme-active .sa-plan-editor :is(legend, .management-form-section-heading h3) {
   font-size: 0.875rem;
   font-weight: 650;
 }
 
-body:has(.sa-theme) .sa-plan-editor :is(input, select, textarea) {
+body.sa-theme-active .sa-plan-editor :is(input, select, textarea) {
   min-width: 0;
   max-width: 100%;
 }
 
-:is(.sa-theme .sa-plan-detail, body:has(.sa-theme) .management-dialog:has(.sa-plan-editor))
+:is(.sa-theme .sa-plan-detail, body.sa-theme-active .management-dialog:has(.sa-plan-editor))
   :is(button, a) {
   position: relative;
   max-width: 100%;
@@ -110,37 +110,37 @@ body:has(.sa-theme) .sa-plan-editor :is(input, select, textarea) {
 }
 
 @media (hover: hover) {
-  :is(.sa-theme .sa-plan-detail, body:has(.sa-theme) .management-dialog:has(.sa-plan-editor))
+  :is(.sa-theme .sa-plan-detail, body.sa-theme-active .management-dialog:has(.sa-plan-editor))
     :is(button, a):not(:disabled):hover {
     transform: translateY(-1px);
   }
 }
 
-:is(.sa-theme .sa-plan-detail, body:has(.sa-theme) .management-dialog:has(.sa-plan-editor))
+:is(.sa-theme .sa-plan-detail, body.sa-theme-active .management-dialog:has(.sa-plan-editor))
   :is(button, a):not(:disabled):active {
   transform: translateY(1px) scale(0.98);
 }
 
-:is(.sa-theme .sa-plan-detail, body:has(.sa-theme) .management-dialog:has(.sa-plan-editor))
+:is(.sa-theme .sa-plan-detail, body.sa-theme-active .management-dialog:has(.sa-plan-editor))
   :is(button, a):focus-visible {
   outline: 2px solid var(--bc-color-focus-ring);
   outline-offset: 3px;
 }
 
-:is(.sa-theme .sa-plan-detail, body:has(.sa-theme) .management-dialog:has(.sa-plan-editor))
+:is(.sa-theme .sa-plan-detail, body.sa-theme-active .management-dialog:has(.sa-plan-editor))
   button:disabled {
   transform: none;
   cursor: not-allowed;
 }
 
-body:has(.sa-theme)
+body.sa-theme-active
   .management-dialog:has(.sa-plan-editor)
   .management-dialog-footer
   button[type='submit'] {
   padding-inline: 2.5rem;
 }
 
-body:has(.sa-theme)
+body.sa-theme-active
   .management-dialog:has(.sa-plan-editor)
   button[aria-busy='true']
   > .animate-spin {
@@ -159,7 +159,7 @@ body:has(.sa-theme)
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.sa-theme .sa-plan-detail, body:has(.sa-theme) .management-dialog:has(.sa-plan-editor))
+  :is(.sa-theme .sa-plan-detail, body.sa-theme-active .management-dialog:has(.sa-plan-editor))
     :is(button, a) {
     transition: none;
     transform: none !important;

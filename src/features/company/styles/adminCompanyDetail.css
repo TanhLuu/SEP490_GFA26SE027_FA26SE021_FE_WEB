@@ -59,7 +59,7 @@
   border-top: 1px solid var(--bc-color-border);
 }
 
-:is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+:is(.sa-theme .sa-company-detail, body.sa-theme-active.sa-company-detail-open [role='dialog'])
   :is(button, a) {
   transition:
     transform 150ms ease,
@@ -68,24 +68,24 @@
 }
 
 @media (hover: hover) {
-  :is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+  :is(.sa-theme .sa-company-detail, body.sa-theme-active.sa-company-detail-open [role='dialog'])
     :is(button, a):not(:disabled):hover {
     transform: translateY(-1px);
   }
 }
 
-:is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+:is(.sa-theme .sa-company-detail, body.sa-theme-active.sa-company-detail-open [role='dialog'])
   :is(button, a):not(:disabled):active {
   transform: translateY(1px) scale(0.98);
 }
 
-:is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+:is(.sa-theme .sa-company-detail, body.sa-theme-active.sa-company-detail-open [role='dialog'])
   :is(button, a):focus-visible {
   outline: 2px solid var(--bc-color-focus-ring);
   outline-offset: 3px;
 }
 
-:is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+:is(.sa-theme .sa-company-detail, body.sa-theme-active.sa-company-detail-open [role='dialog'])
   button:disabled {
   cursor: not-allowed;
   transform: none;
@@ -93,12 +93,12 @@
 
 /* Reserve the existing loading indicator's slot before submitting, so confirm
    buttons keep their label and dimensions while ConfirmDialog.busy is true. */
-body:has(.sa-theme .sa-company-detail) .management-dialog-footer button[type='submit'] {
+body.sa-theme-active.sa-company-detail-open .management-dialog-footer button[type='submit'] {
   position: relative;
   padding-inline: 2.5rem;
 }
 
-body:has(.sa-theme .sa-company-detail)
+body.sa-theme-active.sa-company-detail-open
   .management-dialog-footer
   button[type='submit'][aria-busy='true']
   > .animate-spin {
@@ -119,7 +119,7 @@ body:has(.sa-theme .sa-company-detail)
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.sa-theme .sa-company-detail, body:has(.sa-theme .sa-company-detail) [role='dialog'])
+  :is(.sa-theme .sa-company-detail, body.sa-theme-active.sa-company-detail-open [role='dialog'])
     :is(button, a) {
     transition: none;
     transform: none !important;
