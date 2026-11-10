@@ -16,7 +16,7 @@ export function InvoiceTable({
 }: {
   invoices: readonly Row[];
   detailHref: (invoiceId: string) => string;
-  /** Super Admin sees invoices of every association and of the platform. */
+  /** Super Admin sees invoices of every association and of the platform, so the payee is named. */
   showPayee?: boolean;
   evaluatedAt?: string;
 }) {
@@ -33,6 +33,16 @@ export function InvoiceTable({
             {text(i, 'invoiceNumber')}
           </Link>
           <p className="text-caption text-fg-muted">{sourceLabel(text(i, 'sourceType'))}</p>
+          {showPayee ? (
+            <p className="text-caption text-fg-muted">
+              Bên nhận:{' '}
+              {i.payeeType === 'PLATFORM' ? (
+                'Nền tảng BizConnect'
+              ) : (
+                <EntityName kind="tenant" id={text(i, 'tenantId')} />
+              )}
+            </p>
+          ) : null}
         </div>
       ),
     },
@@ -46,19 +56,6 @@ export function InvoiceTable({
         />
       ),
     },
-    ...(showPayee
-      ? [
-          {
-            header: 'Bên nhận tiền',
-            cell: (i: Row) =>
-              i.payeeType === 'PLATFORM' ? (
-                'Nền tảng BizConnect'
-              ) : (
-                <EntityName kind="tenant" id={text(i, 'tenantId')} />
-              ),
-          },
-        ]
-      : []),
     {
       header: 'Tổng tiền',
       align: 'right',
@@ -107,11 +104,13 @@ export function InvoiceTable({
     },
   ];
   return (
-    <DataTable
-      caption="Danh sách hóa đơn"
-      columns={columns}
-      rows={invoices}
-      rowKey={(i) => text(i, 'invoiceId')}
-    />
+    <div className="invoice-table">
+      <DataTable
+        caption="Danh sách hóa đơn"
+        columns={columns}
+        rows={invoices}
+        rowKey={(i) => text(i, 'invoiceId')}
+      />
+    </div>
   );
 }

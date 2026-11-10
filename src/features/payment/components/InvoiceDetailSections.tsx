@@ -5,7 +5,7 @@ import { rows, text, type Row } from '@/shared/types/records';
 import { Alert, DetailList, Panel, StatusBadge, Timeline } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import { remainingAmount, sourceLabel } from '../model/invoicePresentation';
+import { sourceLabel } from '../model/invoicePresentation';
 import { InvoicePaymentAttempts } from './InvoicePaymentAttempts';
 import { InvoicePromotionSummary } from './InvoicePromotionSummary';
 
@@ -68,11 +68,10 @@ export function InvoiceDetailSections({
             },
           ]}
         />
-        <div className="grid gap-4 rounded-lg bg-subtle p-4 sm:grid-cols-3">
+        <div className="grid gap-4 rounded-lg bg-subtle p-4 sm:grid-cols-2">
           {[
             ['Tổng tiền hóa đơn', Number(invoice.totalAmount)],
             ['Đã thanh toán', Number(invoice.paidAmount)],
-            ['Còn lại', remainingAmount(invoice)],
           ].map(([label, amount]) => (
             <div key={String(label)}>
               <p className="text-caption text-fg-muted">{label}</p>

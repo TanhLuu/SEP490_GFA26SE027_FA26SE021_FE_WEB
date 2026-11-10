@@ -22,6 +22,7 @@ import {
   Panel,
   StatusBadge,
 } from '@/shared/ui';
+import { PageControls } from '@/shared/ui/RecordView';
 import { StatusTabs } from '@/shared/ui/SectionTabs';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
@@ -324,13 +325,11 @@ function InvoiceList() {
             />
           )}
           <div className="px-5">
-            <Pagination
+            <PageControls
               page={page}
-              totalPages={Math.ceil(data.data.total / 20)}
-              totalCount={data.data.total}
-              displayedCount={data.data.items.length}
+              total={data.data.total}
               disabled={data.loading}
-              onPageChange={(next) => {
+              onPage={(next) => {
                 const q = new URLSearchParams(search);
                 q.set('page', String(next));
                 setSearch(q);

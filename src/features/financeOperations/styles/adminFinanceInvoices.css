@@ -35,7 +35,7 @@
       .sa-theme .sa-finance-invoice-detail,
       body:has(.sa-theme .sa-finance-invoice-detail) [role='dialog']
     )
-    :is(button, a):not(:disabled):hover {
+    button:not(:disabled):hover {
     transform: translateY(-1px);
   }
 }
@@ -45,7 +45,7 @@
     .sa-theme .sa-finance-invoice-detail,
     body:has(.sa-theme .sa-finance-invoice-detail) [role='dialog']
   )
-  :is(button, a):not(:disabled):active {
+  button:not(:disabled):active {
   transform: translateY(1px) scale(0.98);
 }
 

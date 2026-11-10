@@ -1587,6 +1587,25 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
 .sa-theme main tbody td {
   padding: 14px 20px;
 }
+/* The invoice list is shared with the Association Admin page and keeps its table: no inner scroll box,
+   sticky header or mid-word wrapping. */
+.sa-theme main .invoice-table .overflow-x-auto:has(> table) {
+  max-height: none;
+  overflow-y: visible;
+}
+.sa-theme main .invoice-table thead th {
+  position: static;
+  padding: 12px 20px;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  white-space: normal;
+}
+.sa-theme main .invoice-table tbody td {
+  padding: 12px 20px;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
 .sa-theme main :is(.management-toolbar, .sa-list-toolbar) {
   padding: 16px 20px;
 }
