@@ -1,0 +1,47 @@
+.landing-page {
+  background: rgb(255 255 255);
+  color: rgb(23 33 43);
+}
+
+.landing-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgb(21 128 61 / 16%);
+  border-radius: 9999px;
+  background: rgb(240 253 244 / 84%);
+  padding: 0.5rem 0.875rem;
+  color: rgb(22 101 52);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.landing-hero-glow {
+  background:
+    radial-gradient(ellipse 46% 62% at 82% 42%, rgb(187 247 208 / 38%), transparent 100%),
+    radial-gradient(ellipse 45% 50% at 12% 0%, rgb(220 252 231 / 65%), transparent 100%);
+}
+
+.landing-green-gradient {
+  color: #fff !important;
+  border-color: transparent !important;
+  background-color: #15803d !important;
+  background-image: linear-gradient(105deg, #14532d 0%, #16a34a 52%, #86efac 100%) !important;
+  background-size: 200% 100% !important;
+  background-position: left center !important;
+  box-shadow: 0 6px 16px rgb(21 128 61 / 18%) !important;
+  transition:
+    background-position 300ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease;
+}
+
+.landing-green-gradient:hover:not(:disabled) {
+  background-position: right center !important;
+  box-shadow: 0 12px 26px rgb(21 128 61 / 30%) !important;
+}
+
+.landing-green-gradient:disabled {
+  opacity: 0.65;
+}

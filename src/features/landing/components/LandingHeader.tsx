@@ -1,12 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { LANDING_NAV } from '../model/landingContent';
 import { LandingActions } from './LandingActions';
-
-const PRIMARY_NAV_LINKS = LANDING_NAV.slice(0, 3);
-const DISCOVERY_NAV_LINKS = LANDING_NAV.slice(3);
 
 /**
  * Section 1: HEADER – Floating Navigation Island
@@ -27,8 +24,6 @@ export function LandingHeader() {
     if (href.startsWith('#')) {
       e.preventDefault();
       setOpen(false);
-      const disclosure = e.currentTarget.closest('details');
-      if (disclosure) disclosure.open = false;
       const id = href.replace('#', '');
       const el = document.getElementById(id);
       if (el) {
@@ -55,10 +50,10 @@ export function LandingHeader() {
         {/* Brand Logo with Connected Nodes Icon */}
         <Link
           to="/"
-          className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 group"
+          className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 group"
           aria-label="Trang chủ BizConnect"
         >
-          <span className="bg-brand-gradient relative grid h-8 w-8 place-items-center rounded-lg shadow-md group-hover:scale-105 transition-transform duration-200">
+          <span className="bg-green-700 relative grid h-8 w-8 place-items-center rounded-lg shadow-md group-hover:scale-105 transition-transform duration-200">
             <svg
               viewBox="0 0 24 24"
               className="h-4 w-4"
@@ -76,7 +71,7 @@ export function LandingHeader() {
           <span
             className={`text-lg font-bold tracking-tight transition-colors ${
               theme === 'dark' ? 'text-white' : 'text-slate-900'
-            } group-hover:text-cyan-500`}
+            } group-hover:text-green-500`}
           >
             BizConnect
           </span>
@@ -84,7 +79,7 @@ export function LandingHeader() {
 
         {/* Center Desktop Navigation Links */}
         <ul className="hidden items-center gap-1 lg:flex">
-          {PRIMARY_NAV_LINKS.map(({ id, label }) => (
+          {LANDING_NAV.map(({ id, label }) => (
             <li key={id}>
               <a
                 href={`#${id}`}
@@ -99,43 +94,6 @@ export function LandingHeader() {
               </a>
             </li>
           ))}
-          <li>
-            <details className="group relative">
-              <summary
-                className={`flex cursor-pointer list-none items-center gap-1 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
-                  theme === 'dark'
-                    ? 'text-slate-300 hover:bg-white/5 hover:text-white'
-                    : 'text-slate-700 hover:bg-slate-900/5 hover:text-slate-950'
-                }`}
-              >
-                Khám phá
-                <ChevronDown
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
-                />
-              </summary>
-              <div
-                className={`absolute left-0 top-full z-50 mt-2 min-w-56 rounded-xl border p-2 shadow-xl ${
-                  theme === 'dark' ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'
-                }`}
-              >
-                {DISCOVERY_NAV_LINKS.map(({ id, label }) => (
-                  <a
-                    key={id}
-                    href={`#${id}`}
-                    onClick={(e) => handleScroll(e, `#${id}`)}
-                    className={`block rounded-lg px-3 py-2 text-sm transition-colors ${
-                      theme === 'dark'
-                        ? 'text-slate-300 hover:bg-white/5 hover:text-white'
-                        : 'text-slate-700 hover:bg-slate-900/5 hover:text-slate-950'
-                    }`}
-                  >
-                    {label}
-                  </a>
-                ))}
-              </div>
-            </details>
-          </li>
         </ul>
 
         {/* Right Action Controls: Theme toggle, Login, Start button */}

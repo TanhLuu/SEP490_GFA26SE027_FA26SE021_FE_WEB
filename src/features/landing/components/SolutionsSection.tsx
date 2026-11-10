@@ -1,179 +1,57 @@
 import { motion } from 'framer-motion';
-import { Link } from 'react-router';
-import { Layers, Users, Target, ArrowRight } from 'lucide-react';
-import { LandingButton } from './LandingButton';
-import { authPaths } from '@/features/auth';
-import { LANDING_SECTIONS } from '../model/landingContent';
+import { Building2, BrainCircuit, Network } from 'lucide-react';
 
-const SOLUTIONS = [
+const CONNECTED_AREAS = [
   {
-    tag: 'Dành cho hiệp hội doanh nghiệp',
-    testRole: 'Quản trị hiệp hội',
-    // Associations are created by the platform administrator; their administrators only sign in.
-    destination: authPaths.login,
-    actionLabel: 'Đăng nhập',
-    icon: Layers,
-    title: 'Tăng gắn kết và chứng minh giá trị thành viên',
-    accentColor: 'sky',
-    points: [
-      'Quản lý nhiều chi nhánh như các khách thuê tách biệt',
-      'Tự động hóa thành viên, gia hạn và quyền lợi',
-      'Tổ chức sự kiện với check-in QR và dữ liệu tham dự',
-      'Báo cáo giới thiệu và kết quả cho ban lãnh đạo',
-    ],
+    icon: Building2,
+    title: 'Quản lý hiệp hội',
+    description: 'Quản lý hội viên, sự kiện và hoạt động của hiệp hội trong cùng một không gian.',
   },
   {
-    tag: 'Dành cho doanh nghiệp thành viên',
-    testRole: 'Đại diện doanh nghiệp',
-    destination: authPaths.register,
-    actionLabel: 'Bắt đầu',
-    icon: Users,
-    title: 'Tìm đúng đối tác, nhanh hơn',
-    accentColor: 'indigo',
-    points: [
-      'Duy trì hồ sơ doanh nghiệp đã được xác minh',
-      'Nhận đối tác và cơ hội do AI gợi ý',
-      'Gửi và theo dõi giới thiệu ở cùng một nơi',
-      'Đặt lịch họp trực tiếp với thành viên phù hợp',
-    ],
+    icon: BrainCircuit,
+    title: 'Ghép nối bằng AI',
+    description: 'Tìm doanh nghiệp phù hợp dựa trên hồ sơ, năng lực và nhu cầu hợp tác.',
+  },
+  {
+    icon: Network,
+    title: 'Cơ hội kết nối',
+    description: 'Theo dõi lời giới thiệu, cuộc gặp và cơ hội giao thương xuyên suốt mạng lưới.',
+    id: 'xuc-tien-b2b',
   },
 ];
 
-/**
- * Section: GIẢI PHÁP (Solutions - Light Theme)
- */
 export function SolutionsSection() {
-  const theme: string = 'light';
-  const isDark = theme === 'dark';
-  const headingId = `${LANDING_SECTIONS.solutions}-title`;
-
   return (
-    <section
-      id="solutions"
-      className={`relative scroll-mt-24 overflow-hidden py-20 text-center transition-colors duration-300 sm:py-24 ${
-        isDark ? 'bg-[#080b14]' : 'bg-white'
-      }`}
-    >
-      <div className="relative mx-auto max-w-6xl px-6">
-        {/* Eyebrow & Title */}
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-xs font-bold uppercase tracking-[0.25em] text-sky-600"
-        >
-          Giải pháp
-        </motion.p>
+    <section id="solutions" className="scroll-mt-24 bg-white px-6 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-sm font-semibold text-green-700">BizConnect</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+            Mọi kết nối kinh doanh, ở cùng một nơi
+          </h2>
+          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
+            Công cụ dành cho hiệp hội và doanh nghiệp được kết nối trong một nền tảng thống nhất.
+          </p>
+        </div>
 
-        <motion.h2
-          id={headingId}
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className={`mx-auto mt-4 max-w-3xl text-3xl font-extrabold sm:text-5xl tracking-tight leading-tight ${
-            isDark ? 'text-slate-100' : 'text-slate-900'
-          }`}
-        >
-          Được xây dựng cho cả hai phía của mạng lưới
-        </motion.h2>
-
-        <h2 className="sr-only">Năng lực của nền tảng</h2>
-
-        {/* 2 Big Cards Grid */}
-        <div className="mt-12 grid gap-6 text-left sm:mt-16 lg:grid-cols-2 lg:gap-8">
-          {SOLUTIONS.map((s, i) => {
-            const IconComp = s.icon;
-            const isSky = s.accentColor === 'sky';
-
-            return (
-              <motion.div
-                key={s.tag}
-                initial={{ opacity: 0, y: 25 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-50px' }}
-                transition={{ duration: 0.6, delay: i * 0.15 }}
-                className={`group flex flex-col justify-between rounded-3xl border p-7 transition-colors duration-300 sm:p-9 ${
-                  isDark
-                    ? 'border-slate-700 bg-slate-900/80 hover:border-slate-500'
-                    : i === 0
-                      ? 'border-slate-200 bg-white hover:border-slate-300'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold border ${
-                        isSky
-                          ? 'bg-sky-50 text-sky-800 border-sky-300'
-                          : 'bg-indigo-50 text-indigo-800 border-indigo-300'
-                      }`}
-                    >
-                      <IconComp className="h-3.5 w-3.5" />
-                      <span>{s.tag}</span>
-                    </span>
-
-                    <h3 className="sr-only">{s.testRole}</h3>
-                  </div>
-
-                  <h3
-                    className={`mt-6 text-2xl font-extrabold leading-snug tracking-tight transition-colors ${
-                      isDark ? 'text-slate-100' : 'text-slate-900'
-                    }`}
-                  >
-                    {s.title}
-                  </h3>
-
-                  <ul className="mt-6 space-y-4 list-none p-0 m-0">
-                    {s.points.map((p) => (
-                      <li
-                        key={p}
-                        className={`group/item flex items-start gap-3.5 text-sm leading-relaxed ${
-                          isDark ? 'text-slate-300' : 'text-slate-700'
-                        }`}
-                      >
-                        <span className="mt-0.5 shrink-0 rounded-full bg-sky-100 p-1 text-sky-700">
-                          <Target className="h-3.5 w-3.5" />
-                        </span>
-                        <span
-                          className={`transition-colors ${
-                            isDark
-                              ? 'group-hover/item:text-slate-100'
-                              : 'group-hover/item:text-slate-950'
-                          }`}
-                        >
-                          {p}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div
-                  className={`mt-10 pt-6 border-t ${
-                    isDark ? 'border-slate-700' : 'border-slate-300'
-                  }`}
-                >
-                  <LandingButton
-                    asChild
-                    variant="ghost"
-                    className={`font-semibold rounded-full px-6 transition-all duration-200 ${
-                      isDark
-                        ? 'bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700'
-                        : 'bg-white/70 hover:bg-white text-slate-800 border border-slate-300'
-                    }`}
-                  >
-                    <Link to={s.destination} className="flex items-center gap-2">
-                      <span>{s.actionLabel}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </LandingButton>
-                </div>
-              </motion.div>
-            );
-          })}
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
+          {CONNECTED_AREAS.map(({ icon: Icon, title, description, id }, index) => (
+            <motion.article
+              key={title}
+              id={id}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-40px' }}
+              transition={{ duration: 0.45, delay: index * 0.08 }}
+              className="rounded-2xl border border-green-100 bg-white p-6 shadow-sm shadow-green-900/5"
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-green-50 text-green-700">
+                <Icon aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <h3 className="mt-5 text-lg font-semibold text-slate-900">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+            </motion.article>
+          ))}
         </div>
       </div>
     </section>

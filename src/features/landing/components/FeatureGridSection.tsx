@@ -50,19 +50,13 @@ export function FeatureGridSection() {
       className={`relative scroll-mt-24 overflow-hidden py-20 text-center transition-colors duration-300 sm:py-24 ${
         isDark
           ? 'bg-gradient-to-b from-[#080b14] via-[#0c1424] to-[#0a1020]'
-          : 'bg-gradient-to-b from-white via-sky-50/30 to-slate-50/60'
+          : 'bg-gradient-to-b from-white via-green-50/30 to-slate-50/60'
       }`}
     >
-      {/* Light Mesh Grid & Ambient Glow */}
-      <div
-        className={`absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none ${
-          isDark ? 'opacity-[0.08]' : 'opacity-40'
-        }`}
-        aria-hidden="true"
-      />
+      {/* Soft green ambient glow */}
       <div
         className={`pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[450px] w-[850px] rounded-full blur-[140px] ${
-          isDark ? 'bg-sky-500/10' : 'bg-sky-200/40'
+          isDark ? 'bg-green-500/10' : 'bg-green-200/40'
         }`}
         aria-hidden="true"
       />
@@ -74,7 +68,7 @@ export function FeatureGridSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="text-xs font-bold uppercase tracking-[0.25em] text-sky-600"
+          className="text-xs font-bold uppercase tracking-[0.25em] text-green-600"
         >
           Nền tảng
         </motion.p>
@@ -90,7 +84,7 @@ export function FeatureGridSection() {
           }`}
         >
           Mọi thứ một hiệp hội cần để{' '}
-          <span className="bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-green-500 via-green-600 to-green-600 bg-clip-text text-transparent">
             tạo ra giá trị
           </span>
         </motion.h2>
@@ -136,8 +130,8 @@ export function FeatureGridSection() {
               <span
                 className={`relative grid h-12 w-12 place-items-center rounded-2xl border transition-transform duration-300 group-hover:scale-105 ${
                   isDark
-                    ? 'border-sky-800 bg-sky-950/60 text-sky-300'
-                    : 'border-sky-300 bg-sky-100 text-sky-800'
+                    ? 'border-green-800 bg-green-950/60 text-green-300'
+                    : 'border-green-300 bg-green-100 text-green-800'
                 }`}
               >
                 <IconComp className="h-5 w-5" />
@@ -146,8 +140,8 @@ export function FeatureGridSection() {
               <h3
                 className={`mt-5 text-lg font-bold transition-colors ${
                   isDark
-                    ? 'text-slate-100 group-hover:text-sky-300'
-                    : 'text-slate-900 group-hover:text-sky-800'
+                    ? 'text-slate-100 group-hover:text-green-300'
+                    : 'text-slate-900 group-hover:text-green-800'
                 }`}
               >
                 {title}

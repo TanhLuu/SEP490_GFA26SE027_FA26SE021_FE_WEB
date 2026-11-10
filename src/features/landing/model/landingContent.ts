@@ -3,7 +3,6 @@ import type { IconName } from '@/shared/ui';
 export const LANDING_SECTIONS = {
   about: 'gioi-thieu',
   features: 'tinh-nang',
-  problem: 'van-de',
   solutions: 'giai-phap',
   association: 'hiep-hoi',
   business: 'doanh-nghiep',
@@ -19,32 +18,8 @@ export const LANDING_NAV = [
   { id: LANDING_SECTIONS.about, label: 'Giới thiệu' },
   { id: 'features', label: 'Tính năng' },
   { id: 'how', label: 'Cách hoạt động' },
-  { id: 'solutions', label: 'Giải pháp' },
-  { id: LANDING_SECTIONS.association, label: 'Hiệp hội' },
-  { id: LANDING_SECTIONS.business, label: 'Doanh nghiệp' },
-  { id: LANDING_SECTIONS.b2b, label: 'Xúc tiến B2B' },
-  { id: 'security', label: 'Giá trị cốt lõi' },
-  { id: 'get-started', label: 'Bắt đầu' },
+  { id: 'security', label: 'Bảo mật' },
 ] as const;
-
-export const PROBLEMS = {
-  title: 'Kết nối đúng đối tác vẫn là thách thức đối với Hiệp hội và Doanh nghiệp',
-  desc: 'Các Hiệp hội và doanh nghiệp đều mong muốn mở rộng mạng lưới hợp tác. Tuy nhiên, việc tìm kiếm đối tác phù hợp, quản lý hội viên và duy trì hoạt động kết nối vẫn gặp nhiều khó khăn.',
-  association: [
-    'Thông tin hội viên phân tán, khó quản lý tập trung và thiếu tính bảo mật đa khách thuê.',
-    'Khó theo dõi mức độ tham gia các hoạt động và giá trị đem lại cho từng hội viên.',
-    'Tổ chức sự kiện, phát hành vé và điểm danh check-in tốn kém thời gian.',
-    'Thiếu công cụ tổng hợp báo cáo và phân tích AI để đánh giá hiệu quả xúc tiến thương mại.',
-  ],
-  business: [
-    'Khó tiếp cận các Hiệp hội uy tín và cộng đồng doanh nghiệp thẩm định chính danh.',
-    'Thiếu kênh đăng tải nhu cầu và thuật toán gợi ý đối tác theo chuỗi cung ứng.',
-    'Việc kết nối còn phụ thuộc thủ công vào quan hệ truyền thống và sự may rủi.',
-    'Khó quản lý nhật ký gặp gỡ B2B và đo lường tỷ lệ chuyển đổi hợp tác kinh doanh.',
-  ],
-  conclusion:
-    'BizConnect được xây dựng để thu hẹp những khoảng cách đó bằng công nghệ AI tiên tiến.',
-};
 
 export const CORE_VALUES = [
   {
