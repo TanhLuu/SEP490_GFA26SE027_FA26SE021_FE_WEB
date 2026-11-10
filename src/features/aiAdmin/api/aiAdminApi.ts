@@ -21,11 +21,7 @@ const AI_ADMIN = platformTenantPath('/api/admin/platform/ai');
 export const aiApi = {
   usagePolicy: (signal: AbortSignal) =>
     apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, { authenticated: true, signal }),
-  updateUsagePolicy: (body: {
-    requestId: string;
-    expectedVersion: number;
-    configuration: AiUsageConfiguration;
-  }) =>
+  updateUsagePolicy: (body: { configuration: AiUsageConfiguration }) =>
     apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, {
       authenticated: true,
       replayOnUnauthorized: false,

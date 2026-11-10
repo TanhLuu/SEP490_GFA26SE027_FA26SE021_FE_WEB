@@ -2,7 +2,6 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, Button, LoadingBlock, Panel } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { AppError } from '@/core/errors';
 import { aiApi } from '../api/aiAdminApi';
 import {
@@ -43,7 +42,7 @@ export function UsagePolicyPanel() {
       <ResourceStatus {...resource} errorMessage={aiError} />
       {resource.data ? (
         <PolicyForm
-          key={resource.data.current.version}
+          key={JSON.stringify(resource.data.configuration)}
           data={resource.data}
           reload={resource.reload}
         />
@@ -55,11 +54,10 @@ export function UsagePolicyPanel() {
 }
 
 function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void }) {
-  const [draft, setDraft] = useState(data.current.configuration);
+  const [draft, setDraft] = useState(data.configuration);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
-  const attempt = useRef<{ payload: string; requestId: string } | null>(null);
   const running = useRef(false);
   function change<K extends keyof AiUsageConfiguration>(key: K, value: AiUsageConfiguration[K]) {
     setDraft((old) => ({ ...old, [key]: value }));
@@ -72,13 +70,8 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
     setBusy(true);
     setError('');
     setDone(false);
-    const body = { expectedVersion: data.current.version, configuration: draft };
-    const payload = JSON.stringify(body);
-    if (attempt.current?.payload !== payload)
-      attempt.current = { payload, requestId: crypto.randomUUID() };
     try {
-      await aiApi.updateUsagePolicy({ ...body, requestId: attempt.current.requestId });
-      attempt.current = null;
+      await aiApi.updateUsagePolicy({ configuration: draft });
       setDone(true);
       reload();
     } catch (failure) {
@@ -94,11 +87,6 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
         Độ dài đầu ra và ngữ cảnh do máy chủ AI quản lý theo khả năng mô hình. Lượt sử dụng được cấu
         hình riêng trong gói dịch vụ.
       </Alert>
-      <p className="text-caption text-fg-muted">
-        {data.current.version > 0 && data.current.createdAt
-          ? `Phiên bản ${data.current.version} · ${formatDateTime(data.current.createdAt)}`
-          : 'Đang dùng cấu hình mặc định. Lưu chính sách để tạo phiên bản đầu tiên.'}
-      </p>
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {done ? <Alert tone="success">Đã lưu chính sách.</Alert> : null}
       <fieldset disabled={busy} className="space-y-5">
@@ -161,7 +149,7 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
           </label>
         </div>
         <Button type="submit" loading={busy}>
-          Lưu chính sách
+          Lưu thay đổi
         </Button>
       </fieldset>
       {data.serverLimits ? <ServerLimits limits={data.serverLimits} /> : null}

@@ -57,18 +57,11 @@ export interface AiServerLimits {
   contextMaxChars: number;
   historyMaxChars: number;
 }
-export interface AiUsageRevision {
-  version: number;
-  configuration: AiUsageConfiguration;
-  actorAccountId: string | null;
-  createdAt: string | null;
-}
 export interface AiUsagePolicy {
-  current: AiUsageRevision;
+  configuration: AiUsageConfiguration;
   serverLimits?: AiServerLimits | null;
   source?: string;
   limitRule?: string;
-  duplicate?: boolean;
 }
 export interface AiTenantUsage {
   tenantId: string;
@@ -99,8 +92,6 @@ export function aiError(error: AppError) {
     AI_USAGE_POLICY_OUTPUT_EXCEEDS_MODEL: 'Giới hạn đầu ra vượt khả năng của mô hình đang bật.',
     AI_USAGE_POLICY_INPUT_EXCEEDS_MODEL:
       'Độ dài câu hỏi và đầu ra vượt cửa sổ ngữ cảnh của mô hình.',
-    AI_USAGE_POLICY_CONFLICT:
-      'Chính sách vừa thay đổi hoặc mã thao tác bị trùng. Tải lại trước khi lưu tiếp.',
     AI_ADMIN_NOT_CONFIGURED: 'Kết nối quản trị AI chưa được cấu hình tại Backend.',
     AI_ADMIN_UNAVAILABLE: 'Không thể kết nối dịch vụ AI. Vui lòng thử lại.',
     AI_ADMIN_DEFAULTS_INVALID: 'Chọn nhà cung cấp và mô hình hội thoại đang bật.',
