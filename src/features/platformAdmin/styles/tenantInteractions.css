@@ -1,6 +1,6 @@
 /* Only SA > Associations and its portaled dialogs. Shared Button/Spinner behavior
    and every other role/module keep their existing styles. */
-:is(.sa-theme .sa-tenant-workspace, body:has(.sa-theme .sa-tenant-workspace) [role='dialog'])
+:is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
   :is(button, a) {
   position: relative;
   transition:
@@ -13,24 +13,24 @@
 }
 
 @media (hover: hover) {
-  :is(.sa-theme .sa-tenant-workspace, body:has(.sa-theme .sa-tenant-workspace) [role='dialog'])
+  :is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
     :is(button, a):not(:disabled):not([aria-disabled='true']):hover {
     transform: translateY(-1px);
   }
 }
 
-:is(.sa-theme .sa-tenant-workspace, body:has(.sa-theme .sa-tenant-workspace) [role='dialog'])
+:is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
   :is(button, a):not(:disabled):not([aria-disabled='true']):active {
   transform: translateY(1px) scale(0.98);
 }
 
-:is(.sa-theme .sa-tenant-workspace, body:has(.sa-theme .sa-tenant-workspace) [role='dialog'])
+:is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
   :is(button, a):focus-visible {
   outline: 2px solid var(--bc-color-focus-ring);
   outline-offset: 3px;
 }
 
-:is(.sa-theme .sa-tenant-workspace, body:has(.sa-theme .sa-tenant-workspace) [role='dialog'])
+:is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
   button:disabled {
   transform: none;
   scale: 1;
@@ -40,12 +40,12 @@
 
 /* Keep the existing label and button footprint while Button.loading renders its
    existing Spinner. The indicator fits in the left padding, without adding a flex item. */
-:is(.sa-theme .sa-tenant-workspace, body:has(.sa-theme .sa-tenant-workspace) [role='dialog'])
+:is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
   button[aria-busy='true'] {
   cursor: progress;
 }
 
-:is(.sa-theme .sa-tenant-workspace, body:has(.sa-theme .sa-tenant-workspace) [role='dialog'])
+:is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
   button[aria-busy='true']
   > .animate-spin {
   position: absolute;
@@ -60,7 +60,7 @@
 /* Motion communicates an actual press/request, rather than an idle pulse. */
 /* This submit button needs room for the full-size Spinner, including its rotated
    corners. Reserve it while idle too, so pending never changes the button width. */
-body:has(.sa-theme .sa-tenant-workspace)
+body.sa-theme-active.sa-tenant-workspace-open
   .sa-create-tenant-form
   .management-form-actions
   button[type='submit'] {
@@ -69,14 +69,14 @@ body:has(.sa-theme .sa-tenant-workspace)
   white-space: nowrap;
 }
 
-body:has(.sa-theme .sa-tenant-workspace)
+body.sa-theme-active.sa-tenant-workspace-open
   .sa-create-tenant-form
   button[type='submit'][aria-busy='true']::after {
   content: none;
   animation: none;
 }
 
-body:has(.sa-theme .sa-tenant-workspace)
+body.sa-theme-active.sa-tenant-workspace-open
   .sa-create-tenant-form
   .management-form-actions
   button[type='submit'][aria-busy='true']
@@ -88,7 +88,7 @@ body:has(.sa-theme .sa-tenant-workspace)
 }
 
 .sa-theme .sa-tenant-workspace button.sa-create-tenant-trigger:not(:disabled),
-body:has(.sa-theme .sa-tenant-workspace)
+body.sa-theme-active.sa-tenant-workspace-open
   .sa-create-tenant-form
   button[type='submit']:not(:disabled) {
   animation: none;
@@ -101,14 +101,14 @@ body:has(.sa-theme .sa-tenant-workspace)
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.sa-theme .sa-tenant-workspace, body:has(.sa-theme .sa-tenant-workspace) [role='dialog'])
+  :is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
     :is(button, a) {
     transition: none;
     transform: none !important;
     scale: 1;
   }
 
-  :is(.sa-theme .sa-tenant-workspace, body:has(.sa-theme .sa-tenant-workspace) [role='dialog'])
+  :is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
     button[aria-busy='true']
     > .animate-spin {
     animation: none;

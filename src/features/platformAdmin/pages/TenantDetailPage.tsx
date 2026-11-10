@@ -39,6 +39,7 @@ import { platformPaths } from '../platformPaths';
 import { TenantDetailSummary } from '../components/TenantDetailSummary';
 import { TenantDetailTabs, type TenantDetailTab } from '../components/TenantDetailTabs';
 import { SubscriptionsPanel, PlatformInvoicesPanel } from '../components/TenantBillingPanels';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 type LifecycleAction = 'reactivate' | 'start-closing' | 'close';
 
@@ -84,6 +85,7 @@ function availableActions(status: TenantStatus): LifecycleAction[] {
 
 /** `/admin/tenants/:tenantId`: tenant lifecycle, provisioning, history and purchased terms. */
 export function TenantDetailPage() {
+  useBodyClass('sa-tenant-workspace-open');
   const { tenantId = '' } = useParams();
   const loader = useCallback(
     (signal: AbortSignal) => platformApi.adminTenant(tenantId, signal),

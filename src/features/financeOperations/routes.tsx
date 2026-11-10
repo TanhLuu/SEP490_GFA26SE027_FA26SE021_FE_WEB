@@ -2,12 +2,6 @@ import { Navigate, type RouteObject } from 'react-router';
 
 export const financeOperationsRoutes: RouteObject[] = [
   {
-    path: 'finance/associations/:tenantId/invoices',
-    lazy: async () => ({
-      Component: (await import('./pages/AssociationInvoicesPage')).AssociationInvoicesPage,
-    }),
-  },
-  {
     path: 'finance',
     element: <Navigate to="/admin/finance/invoices" replace />,
   },

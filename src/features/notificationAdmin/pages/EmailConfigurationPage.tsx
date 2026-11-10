@@ -17,8 +17,10 @@ import {
   type ConfigurationState,
   type ValidationResult,
 } from '../model/notificationContracts';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 export function EmailConfigurationPage() {
+  useBodyClass('sa-email-configuration-open');
   const resource = useManagedResource((signal) =>
     notificationAdminApi.emailConfiguration<ConfigurationState>(signal),
   );

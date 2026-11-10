@@ -29,13 +29,3 @@ export function revenuePage(value: string | null) {
 export function associationReportHref(fromDate: string, toDate: string, page = 1) {
   return `/admin/finance/invoices?${new URLSearchParams({ tab: 'associations', fromDate, toDate, page: String(page) })}`;
 }
-
-export function associationInvoicesHref(
-  tenantId: string,
-  fromDate: string,
-  toDate: string,
-  reportPage = 1,
-  invoicePage = 1,
-) {
-  return `/admin/finance/associations/${encodeURIComponent(tenantId)}/invoices?${new URLSearchParams({ fromDate, toDate, reportPage: String(reportPage), invoicePage: String(invoicePage) })}`;
-}

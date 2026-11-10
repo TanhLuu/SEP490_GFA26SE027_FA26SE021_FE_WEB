@@ -14,7 +14,7 @@
 }
 
 /* Reload keeps its original action and state, with a compact, labelled icon. */
-:is(.sa-theme, body:has(.sa-theme) [role='dialog'])
+:is(.sa-theme, body.sa-theme-active [role='dialog'])
   :is(button.sa-reload-button, button[data-sa-reload]) {
   display: inline-flex;
   flex: 0 0 2.75rem;
@@ -32,8 +32,8 @@
   display: none;
 }
 
-/* SA presentation only. The :has scope also reaches dialogs rendered in document.body.
-   No body class or shared AA/Business token needs to be changed for compact SA pages. */
+/* SA presentation only. The shell's body marker also scopes portaled dialogs;
+   shared AA/Business tokens remain unchanged. */
 .sa-theme {
   --bc-color-bg-page: var(--bc-navy-50);
   --sa-sidebar-width: 17.5rem;
@@ -42,12 +42,12 @@
 
 /* The reference uses a clear sans-serif face, a connection mark and soft blue light.
    Keep this treatment within SA, including its portaled dialogs. */
-:is(.sa-theme, body:has(.sa-theme) [role='dialog']) {
+:is(.sa-theme, body.sa-theme-active [role='dialog']) {
   font-family: var(--font-sans);
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
-:is(.sa-theme, body:has(.sa-theme) [role='dialog']) .font-serif {
+:is(.sa-theme, body.sa-theme-active [role='dialog']) .font-serif {
   font-family: var(--font-sans);
 }
 
@@ -86,24 +86,24 @@
   letter-spacing: -0.045em;
 }
 
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']) :is(h1, h2, h3) {
+:is(.sa-theme main, body.sa-theme-active [role='dialog']) :is(h1, h2, h3) {
   font-family: var(--font-sans);
   font-style: normal;
   text-wrap: balance;
 }
 
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']) :is(input, select, textarea, button) {
+:is(.sa-theme main, body.sa-theme-active [role='dialog']) :is(input, select, textarea, button) {
   font-family: var(--font-sans);
   letter-spacing: normal;
 }
 
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog'])
+:is(.sa-theme main, body.sa-theme-active [role='dialog'])
   :is(input, select, textarea):focus-visible {
   outline: 2px solid var(--bc-color-focus-ring);
   outline-offset: 2px;
 }
 
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog'])
+:is(.sa-theme main, body.sa-theme-active [role='dialog'])
   :is(button, a).bg-primary:not(.bc-system-button) {
   border-radius: var(--radius-pill);
   background-image: linear-gradient(
@@ -113,7 +113,7 @@
   );
 }
 
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog'])
+:is(.sa-theme main, body.sa-theme-active [role='dialog'])
   :is(button, a).bg-primary:not(.bc-system-button):hover:not(:disabled) {
   background-image: none;
 }
@@ -467,7 +467,7 @@
 }
 
 .sa-theme .sa-create-tenant-trigger,
-body:has(.sa-theme) .sa-create-tenant-form button[type='submit'] {
+body.sa-theme-active .sa-create-tenant-form button[type='submit'] {
   transition:
     transform 180ms ease,
     box-shadow 180ms ease;
@@ -475,7 +475,7 @@ body:has(.sa-theme) .sa-create-tenant-form button[type='submit'] {
 
 /* A visible, gentle halo makes the create action identifiable even before hover. */
 .sa-theme .sa-create-tenant-trigger:not(:disabled),
-body:has(.sa-theme) .sa-create-tenant-form button[type='submit']:not(:disabled) {
+body.sa-theme-active .sa-create-tenant-form button[type='submit']:not(:disabled) {
   animation: sa-create-action-halo 2.8s ease-in-out infinite;
 }
 
@@ -490,7 +490,7 @@ body:has(.sa-theme) .sa-create-tenant-form button[type='submit']:not(:disabled) 
 }
 
 .sa-theme .sa-create-tenant-trigger:not(:disabled):is(:hover, :focus-visible),
-body:has(.sa-theme)
+body.sa-theme-active
   .sa-create-tenant-form
   button[type='submit']:not(:disabled):is(:hover, :focus-visible) {
   transform: translateY(-2px);
@@ -498,34 +498,34 @@ body:has(.sa-theme)
 }
 
 .sa-theme .sa-create-tenant-trigger:not(:disabled):active,
-body:has(.sa-theme) .sa-create-tenant-form button[type='submit']:not(:disabled):active {
+body.sa-theme-active .sa-create-tenant-form button[type='submit']:not(:disabled):active {
   transform: translateY(0);
   box-shadow: none;
 }
 
 /* TextField already owns a border frame. Focus that frame once, without a second
    outline on the nested input or the outer ring that made it look misaligned. */
-body:has(.sa-theme) .sa-create-tenant-form .management-data-fields input:focus {
+body.sa-theme-active .sa-create-tenant-form .management-data-fields input:focus {
   outline: none;
   box-shadow: none;
 }
 
-body:has(.sa-theme) .sa-create-tenant-form .management-data-fields div:has(> input):focus-within {
+body.sa-theme-active .sa-create-tenant-form .management-data-fields div:has(> input):focus-within {
   outline: none;
   border-color: var(--bc-color-action-primary);
   box-shadow: none;
 }
 
-body:has(.sa-theme) .sa-create-tenant-form button[type='submit'] {
+body.sa-theme-active .sa-create-tenant-form button[type='submit'] {
   position: relative;
   overflow: hidden;
 }
 
-body:has(.sa-theme) .sa-create-tenant-form button[type='submit'][aria-busy='true'] {
+body.sa-theme-active .sa-create-tenant-form button[type='submit'][aria-busy='true'] {
   opacity: 1;
 }
 
-body:has(.sa-theme) .sa-create-tenant-form button[type='submit'][aria-busy='true']::after {
+body.sa-theme-active .sa-create-tenant-form button[type='submit'][aria-busy='true']::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -534,7 +534,7 @@ body:has(.sa-theme) .sa-create-tenant-form button[type='submit'][aria-busy='true
   animation: sa-create-saving 1.2s ease-in-out infinite;
 }
 
-body:has(.sa-theme) .sa-create-tenant-form button[aria-busy='true'] .animate-spin {
+body.sa-theme-active .sa-create-tenant-form button[aria-busy='true'] .animate-spin {
   animation: sa-create-spinner 0.8s linear infinite;
 }
 
@@ -575,7 +575,7 @@ body:has(.sa-theme) .sa-create-tenant-form button[aria-busy='true'] .animate-spi
   color: var(--bc-color-text-primary);
 }
 
-body:has(.sa-theme) .sa-create-tenant-form .management-form-actions {
+body.sa-theme-active .sa-create-tenant-form .management-form-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -583,12 +583,12 @@ body:has(.sa-theme) .sa-create-tenant-form .management-form-actions {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body:has(.sa-theme) .sa-create-tenant-form button[type='submit']::after,
-  body:has(.sa-theme) .sa-create-tenant-form button[aria-busy='true'] .animate-spin {
+  body.sa-theme-active .sa-create-tenant-form button[type='submit']::after,
+  body.sa-theme-active .sa-create-tenant-form button[aria-busy='true'] .animate-spin {
     animation: none;
   }
   .sa-theme .sa-create-tenant-trigger,
-  body:has(.sa-theme) .sa-create-tenant-form button[type='submit'] {
+  body.sa-theme-active .sa-create-tenant-form button[type='submit'] {
     transition: none;
     transform: none !important;
     animation: none !important;
@@ -739,13 +739,13 @@ body:has(.sa-theme) .sa-create-tenant-form .management-form-actions {
   font-weight: 600;
 }
 .sa-theme .management-section-heading p,
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']) .management-form-section-heading p {
+:is(.sa-theme main, body.sa-theme-active [role='dialog']) .management-form-section-heading p {
   font-size: var(--text-caption);
   color: var(--bc-color-text-secondary);
   margin-top: 0.25rem;
 }
 
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']) {
+:is(.sa-theme main, body.sa-theme-active [role='dialog']) {
   & .management-form-section {
     border: 1px solid var(--bc-color-border);
     border-radius: var(--radius-lg);
@@ -789,7 +789,7 @@ body:has(.sa-theme) .sa-create-tenant-form .management-form-actions {
   }
 }
 
-body:has(.sa-theme) [role='dialog'].management-dialog {
+body.sa-theme-active [role='dialog'].management-dialog {
   padding: 0;
   overflow: hidden;
   & > form {
@@ -823,7 +823,7 @@ body:has(.sa-theme) [role='dialog'].management-dialog {
   }
 }
 
-body:has(.sa-theme) .management-form-dialog-body {
+body.sa-theme-active .management-form-dialog-body {
   scrollbar-width: thin;
   & form > .management-form-actions {
     position: sticky;
@@ -854,7 +854,7 @@ body:has(.sa-theme) .management-form-dialog-body {
   .sa-theme .management-editor-columns {
     grid-template-columns: minmax(0, 1fr);
   }
-  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']) .management-form-fields {
+  :is(.sa-theme main, body.sa-theme-active [role='dialog']) .management-form-fields {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -890,7 +890,7 @@ body:has(.sa-theme) .management-form-dialog-body {
 
 /* Compact density for every SA page and its portaled forms. Text remains readable;
    mobile controls keep a larger touch target below. */
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']) {
+:is(.sa-theme main, body.sa-theme-active [role='dialog']) {
   --radius-md: 0.625rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
@@ -1377,7 +1377,7 @@ body:has(.sa-theme) .management-form-dialog-body {
     flex-direction: column;
   }
 
-  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']) {
+  :is(.sa-theme main, body.sa-theme-active [role='dialog']) {
     & :is(button, select, .min-h-10, .min-h-11) {
       min-height: 2.75rem;
     }
@@ -2002,7 +2002,7 @@ body:has(.sa-theme) .management-form-dialog-body {
   font-size: var(--text-caption);
 }
 
-body:has(.sa-theme) .sa-create-tenant-form button[type='submit'] {
+body.sa-theme-active .sa-create-tenant-form button[type='submit'] {
   min-width: min(13rem, 100%);
   padding-inline: 2.5rem;
 }

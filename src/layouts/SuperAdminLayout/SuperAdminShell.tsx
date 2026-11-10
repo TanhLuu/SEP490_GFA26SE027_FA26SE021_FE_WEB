@@ -4,6 +4,7 @@ import { ApplicationShell, type AreaNavGroup as ShellNavGroup } from '../Applica
 import { Icon } from '@/shared/ui';
 import { SuperAdminBrand } from './SuperAdminBrand';
 import { SuperAdminNavigation } from './SuperAdminNavigation';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 export interface AreaNavGroup extends ShellNavGroup {
   category?: string;
@@ -17,6 +18,7 @@ export interface SuperAdminShellProps {
 
 /** Shared workspace presentation; authentication, notifications and routes stay in ApplicationShell. */
 export function SuperAdminShell({ areaLabel, navigation, notice }: SuperAdminShellProps) {
+  useBodyClass('sa-theme-active');
   const { pathname } = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   useLayoutEffect(() => {

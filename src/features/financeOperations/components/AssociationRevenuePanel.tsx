@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { usePaymentAutoRefresh, financeApi } from '@/features/payment';
 import { useResource } from '@/shared/hooks/useResource';
@@ -12,16 +12,10 @@ import {
   LoadingBlock,
   Pagination,
   Panel,
-  buttonClassName,
   type Column,
 } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import {
-  associationInvoicesHref,
-  revenuePage,
-  revenuePeriod,
-  todayInVietnam,
-} from '../model/associationRevenueNavigation';
+import { revenuePage, revenuePeriod, todayInVietnam } from '../model/associationRevenueNavigation';
 
 const PAGE_SIZE = 20;
 export function AssociationRevenuePanel() {
@@ -68,17 +62,6 @@ export function AssociationRevenuePanel() {
       cell: (r) => <strong>{formatMoney(Number(r.totalRevenue))}</strong>,
     },
     { header: 'Hóa đơn', align: 'right', cell: (r) => Number(r.invoiceCount) },
-    {
-      header: 'Chi tiết',
-      cell: (r) => (
-        <Link
-          className={buttonClassName('ghost')}
-          to={associationInvoicesHref(text(r, 'tenantId'), fromDate, toDate, page)}
-        >
-          Xem hóa đơn
-        </Link>
-      ),
-    },
   ];
   return (
     <div className="space-y-5">

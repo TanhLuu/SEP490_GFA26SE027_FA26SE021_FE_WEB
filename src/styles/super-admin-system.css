@@ -1,7 +1,7 @@
 /* Match the association workspace; keep the palette scoped to SA and its portal dialogs. */
 .sa-theme,
 .sa-theme main,
-body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
+body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   color-scheme: light;
   --background: #f6f5f0;
   --foreground: var(--bc-navy-900);
@@ -65,7 +65,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 .sa-theme main > div {
   max-width: 1280px;
 }
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar)) {
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar)) {
   & h1 {
     font-size: var(--text-h1);
     line-height: var(--text-h1--line-height);
@@ -869,14 +869,14 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
 }
 
 /* Existing validation, busy flags, submit callbacks and modal focus traps are untouched. */
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
   .management-data-fields,
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
   .management-form-fields {
   /* Retain the shared DataForm one/two-column responsive layout used by tenants. */
   gap: 16px;
 }
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
   .management-form-actions {
   position: sticky;
   bottom: 0;
@@ -890,39 +890,39 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
   border-top: 1px solid var(--bc-color-border);
   background: #fff;
 }
-body:has(.sa-theme) [role='dialog']:not(.application-sidebar) {
+body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   border-radius: var(--radius-lg);
   border-color: var(--bc-color-border);
   box-shadow: var(--shadow-card);
 }
-body:has(.sa-theme) [role='dialog']:not(.application-sidebar) > div:first-child {
+body.sa-theme-active [role='dialog']:not(.application-sidebar) > div:first-child {
   background: #fff;
 }
-body:has(.sa-theme) .management-form-dialog-body {
+body.sa-theme-active .management-form-dialog-body {
   padding: 24px;
   scrollbar-width: thin;
 }
-body:has(.sa-theme) .management-form-dialog-body::-webkit-scrollbar {
+body.sa-theme-active .management-form-dialog-body::-webkit-scrollbar {
   display: block;
   width: 5px;
 }
-body:has(.sa-theme) .management-form-dialog-body .management-form-actions {
+body.sa-theme-active .management-form-dialog-body .management-form-actions {
   bottom: -24px;
   padding-block: 16px;
 }
-body:has(.sa-theme) .sa-create-tenant-form button[type='submit']:not(:disabled),
+body.sa-theme-active .sa-create-tenant-form button[type='submit']:not(:disabled),
 .sa-theme .sa-create-tenant-trigger:not(:disabled) {
   animation: none;
   box-shadow: var(--shadow-card);
   transform: none;
 }
-body:has(.sa-theme) .sa-create-tenant-form button[type='submit']::after,
+body.sa-theme-active .sa-create-tenant-form button[type='submit']::after,
 .sa-theme .sa-create-tenant-trigger::after {
   content: none;
   animation: none;
 }
 /* Reserve the longer existing pending label before submission; Spinner keeps its own slot. */
-body:has(.sa-theme .sa-tenant-workspace)
+body.sa-theme-active.sa-tenant-workspace-open
   .sa-create-tenant-form
   .management-form-actions
   button[type='submit'] {
@@ -1145,7 +1145,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   .sa-theme main .sa-dashboard-quick-card {
     min-height: 72px;
   }
-  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+  :is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
     :is(button, select, .min-h-10, .min-h-11) {
     min-height: 44px;
   }
@@ -1407,7 +1407,7 @@ body:has(.sa-theme .sa-tenant-workspace)
   overflow-wrap: anywhere;
 }
 .sa-theme main button,
-body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
+body.sa-theme-active [role='dialog']:not(.application-sidebar) button {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -1497,12 +1497,12 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
   background: transparent;
   box-shadow: none;
 }
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
   .management-data-fields
   div:has(> input.flex-1) {
   transition-property: border-color, background-color;
 }
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
   .management-data-fields
   div:has(> input.flex-1):focus-within {
   border-color: var(--color-accent);
@@ -1510,14 +1510,14 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
   outline-offset: -2px;
   box-shadow: none;
 }
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
   .management-data-fields
   div:has(> input.flex-1):has(> button:focus-visible) {
   border-color: var(--bc-color-border-strong);
   outline: none;
   box-shadow: none;
 }
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
   .management-data-fields
   div:has(> input.flex-1)
   > button:focus-visible {
@@ -1525,7 +1525,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
   outline-offset: -2px;
   box-shadow: none;
 }
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
   input:not(.flex-1):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 0;
@@ -1778,7 +1778,7 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
 }
 
 /* Action rows stay in document flow. A short viewport must not put buttons over fields. */
-:is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
   .management-form-actions {
   position: static;
   z-index: auto;
@@ -1787,44 +1787,44 @@ body:has(.sa-theme) [role='dialog']:not(.application-sidebar) button {
   padding: 16px 0 0;
   background: var(--bc-color-bg-surface);
 }
-body:has(.sa-theme) .management-form-dialog-header {
+body.sa-theme-active .management-form-dialog-header {
   flex-shrink: 0;
   padding: 16px 20px;
 }
-body:has(.sa-theme) .management-form-dialog-body {
+body.sa-theme-active .management-form-dialog-body {
   min-height: 0;
   padding: 20px;
   overscroll-behavior: contain;
 }
-body:has(.sa-theme) .management-form-dialog-body .management-form-actions {
+body.sa-theme-active .management-form-dialog-body .management-form-actions {
   position: static;
   bottom: auto;
   padding-bottom: 0;
 }
-body:has(.sa-theme) .management-dialog {
+body.sa-theme-active .management-dialog {
   display: flex;
   flex-direction: column;
   padding: 0;
   overflow: hidden;
 }
-body:has(.sa-theme) .management-dialog > form {
+body.sa-theme-active .management-dialog > form {
   min-height: 0;
   max-height: inherit;
   gap: 0;
   overflow: hidden;
 }
-body:has(.sa-theme) .management-dialog-header {
+body.sa-theme-active .management-dialog-header {
   flex-shrink: 0;
   padding: 16px 20px;
   border-bottom: 1px solid var(--bc-color-border);
 }
-body:has(.sa-theme) .management-dialog-body {
+body.sa-theme-active .management-dialog-body {
   min-height: 0;
   padding: 20px;
   overflow: auto;
   overscroll-behavior: contain;
 }
-body:has(.sa-theme) .management-dialog-footer {
+body.sa-theme-active .management-dialog-footer {
   flex-shrink: 0;
   margin: 0;
   padding: 16px 20px;
@@ -1901,12 +1901,12 @@ body:has(.sa-theme) .management-dialog-footer {
   .sa-theme main :is(th, tbody td) {
     padding-inline: 16px;
   }
-  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+  :is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
     .management-form-actions {
     flex-direction: column;
     align-items: stretch;
   }
-  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']:not(.application-sidebar))
+  :is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
     .management-form-actions
     > button {
     width: 100%;
@@ -1919,7 +1919,7 @@ body:has(.sa-theme) .management-dialog-footer {
   .sa-theme main table {
     --sa-control-min-height: 44px;
   }
-  :is(.sa-theme main, body:has(.sa-theme) [role='dialog']) .bc-system-button,
+  :is(.sa-theme main, body.sa-theme-active [role='dialog']) .bc-system-button,
   .sa-theme main table :is(a, button).inline-flex {
     min-height: 44px;
   }

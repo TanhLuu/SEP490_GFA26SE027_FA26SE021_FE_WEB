@@ -72,7 +72,7 @@
   text-align: left;
 }
 
-:is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+:is(.sa-theme .sa-account-detail, body.sa-theme-active.sa-account-detail-open [role='dialog'])
   :is(button, a) {
   transition:
     transform 150ms ease,
@@ -81,49 +81,49 @@
 }
 
 @media (hover: hover) {
-  :is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+  :is(.sa-theme .sa-account-detail, body.sa-theme-active.sa-account-detail-open [role='dialog'])
     :is(button, a):not(:disabled):hover {
     transform: translateY(-1px);
   }
 }
 
-:is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+:is(.sa-theme .sa-account-detail, body.sa-theme-active.sa-account-detail-open [role='dialog'])
   :is(button, a):not(:disabled):active {
   transform: translateY(1px) scale(0.98);
 }
 
-:is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+:is(.sa-theme .sa-account-detail, body.sa-theme-active.sa-account-detail-open [role='dialog'])
   :is(button, a):focus-visible {
   outline: 2px solid var(--bc-color-focus-ring);
   outline-offset: 3px;
 }
 
-:is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+:is(.sa-theme .sa-account-detail, body.sa-theme-active.sa-account-detail-open [role='dialog'])
   button:disabled {
   transform: none;
   cursor: not-allowed;
 }
 
-body:has(.sa-theme .sa-account-detail) [role='dialog'] :is(h2, p, button) {
+body.sa-theme-active.sa-account-detail-open [role='dialog'] :is(h2, p, button) {
   overflow-wrap: anywhere;
 }
 
-body:has(.sa-theme .sa-account-detail) .management-dialog-body {
+body.sa-theme-active.sa-account-detail-open .management-dialog-body {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-body:has(.sa-theme .sa-account-detail) .management-dialog-body > div {
+body.sa-theme-active.sa-account-detail-open .management-dialog-body > div {
   min-width: 0;
 }
 
 /* Leave a slot for the existing ConfirmDialog.busy spinner in both states. */
-body:has(.sa-theme .sa-account-detail) .management-dialog-footer button[type='submit'] {
+body.sa-theme-active.sa-account-detail-open .management-dialog-footer button[type='submit'] {
   position: relative;
   padding-inline: 2.5rem;
 }
 
-body:has(.sa-theme .sa-account-detail)
+body.sa-theme-active.sa-account-detail-open
   .management-dialog-footer
   button[type='submit'][aria-busy='true']
   > .animate-spin {
@@ -136,7 +136,7 @@ body:has(.sa-theme .sa-account-detail)
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.sa-theme .sa-account-detail, body:has(.sa-theme .sa-account-detail) [role='dialog'])
+  :is(.sa-theme .sa-account-detail, body.sa-theme-active.sa-account-detail-open [role='dialog'])
     :is(button, a) {
     transition: none;
     transform: none !important;

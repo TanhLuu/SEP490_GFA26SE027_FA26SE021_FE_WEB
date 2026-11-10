@@ -4,13 +4,10 @@ import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useResource } from '@/shared/hooks/useResource';
 import { ErrorBlock, LoadingBlock, PageHeader } from '@/shared/ui';
 import { type FinanceInvoiceDetail } from '../model/financeContracts';
-import {
-  associationInvoicesHref,
-  revenuePage,
-  revenuePeriod,
-} from '../model/associationRevenueNavigation';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 export function FinanceInvoiceDetailPage() {
+  useBodyClass('sa-finance-invoice-detail-open');
   const { id = '' } = useParams();
   const [search] = useSearchParams();
   const record = useResource<FinanceInvoiceDetail>(
@@ -19,17 +16,7 @@ export function FinanceInvoiceDetailPage() {
   );
   const data = record.data;
   const invoice = data?.invoice.invoice;
-  const period = revenuePeriod(search);
-  const back =
-    search.has('reportPage') && period.valid && invoice
-      ? associationInvoicesHref(
-          invoice.tenantId,
-          period.fromDate,
-          period.toDate,
-          revenuePage(search.get('reportPage')),
-          revenuePage(search.get('invoicePage')),
-        )
-      : `/admin/finance/invoices${search.size ? '?' + search.toString() : ''}`;
+  const back = `/admin/finance/invoices${search.size ? '?' + search.toString() : ''}`;
   return (
     <ManagementWorkspace
       className="sa-finance-invoice-detail"

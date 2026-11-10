@@ -12,8 +12,10 @@ import { AccountHandover } from './AccountHandover';
 import { accountActions, accountActionLabels } from '../model/accountAdministration';
 
 import { AccountStatusBadge } from './AccountStatusBadge';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 export function AccountDetail({ id }: { id: string }) {
+  useBodyClass('sa-account-detail-open');
   const [handoverNotice, setHandoverNotice] = useState('');
   const { account: actor } = useAuth();
   const session = useAuthSession();

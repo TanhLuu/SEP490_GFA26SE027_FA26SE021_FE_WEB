@@ -26,10 +26,12 @@ import { CreateTenantModal } from '../components/CreateTenantModal';
 import { TenantChangeQueue } from '../components/TenantChangeReview';
 import type { TenantSummary } from '@/features/platform';
 import { platformPaths } from '../platformPaths';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 const PAGE_SIZE = 20;
 
 export function TenantsPage() {
+  useBodyClass('sa-tenant-workspace-open');
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState(() => {
     const requested = searchParams.get('status') ?? '';
