@@ -94,8 +94,8 @@ export function AuthExperience({ children }: { children: ReactNode }) {
             <svg viewBox="0 0 100 100" className="auth-network-svg">
               <defs>
                 <linearGradient id="auth-network-edge" x1="0" x2="1" y1="0" y2="1">
-                  <stop offset="0%" stopColor="#38bdf8" />
-                  <stop offset="100%" stopColor="#818cf8" />
+                  <stop offset="0%" stopColor="#16a34a" />
+                  <stop offset="100%" stopColor="#86efac" />
                 </linearGradient>
               </defs>
               {edges.map(([from, to], index) => {

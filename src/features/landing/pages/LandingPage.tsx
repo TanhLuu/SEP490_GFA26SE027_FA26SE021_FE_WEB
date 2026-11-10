@@ -1,27 +1,24 @@
-﻿import { LandingHeader } from '../components/LandingHeader';
+import '../components/landing-theme.css';
+import { LandingHeader } from '../components/LandingHeader';
 import { HeroSection } from '../components/HeroSection';
 import { FeatureGridSection } from '../components/FeatureGridSection';
 import { HowItWorksSection } from '../components/HowItWorksSection';
 import { SolutionsSection } from '../components/SolutionsSection';
-import { AssociationSection } from '../components/AssociationSection';
-import { BusinessSection } from '../components/BusinessSection';
-import { B2bTradeSection } from '../components/B2bTradeSection';
+import { AudienceSection } from '../components/AudienceSection';
 import { BenefitsSection } from '../components/BenefitsSection';
 import { FinalCtaSection } from '../components/FinalCtaSection';
 import { LandingFooter } from '../components/LandingFooter';
+import { WorkspaceSection } from '../components/WorkspaceSection';
 
 /**
  * Trang chủ BizConnect (/) - Light Theme Crisp Design
  */
 function LandingPageContent() {
-
   return (
-    <div
-      className={`relative min-h-screen antialiased font-sans selection:bg-sky-500 selection:text-white transition-colors duration-300`}
-    >
+    <div className="landing-page relative min-h-screen antialiased font-sans selection:bg-green-600 selection:text-white">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-sky-500 focus:px-6 focus:py-2.5 focus:text-white font-semibold focus:shadow-lg text-xs"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-green-500 focus:px-6 focus:py-2.5 focus:text-white font-semibold focus:shadow-lg text-xs"
       >
         Bỏ qua đến nội dung chính
       </a>
@@ -33,25 +30,25 @@ function LandingPageContent() {
         {/* 2. Hero Section */}
         <HeroSection />
 
-        {/* 3. Nền tảng (6 Core Modules Grid) */}
-        <FeatureGridSection />
-
-        {/* 4. Cách hoạt động (6-step progressive flow) */}
-        <HowItWorksSection />
-
-        {/* 5. Giải pháp (Hiệp hội & Doanh nghiệp) */}
+        {/* 3. Kết nối trong một nền tảng */}
         <SolutionsSection />
 
-        <BusinessSection />
+        {/* 4. Nền tảng (6 Core Modules Grid) */}
+        <FeatureGridSection />
 
-        <AssociationSection />
+        {/* 5. Quy trình kết nối */}
+        <HowItWorksSection />
 
-        <B2bTradeSection />
+        {/* 6. Hai nhóm đối tượng sử dụng */}
+        <AudienceSection />
 
-        {/* 6. Bảo mật & niềm tin */}
+        {/* 7. Không gian làm việc */}
+        <WorkspaceSection />
+
+        {/* 8. Bảo mật & niềm tin */}
         <BenefitsSection />
 
-        {/* 7. Final Call to Action */}
+        {/* 9. Kêu gọi hành động */}
         <FinalCtaSection />
       </main>
 

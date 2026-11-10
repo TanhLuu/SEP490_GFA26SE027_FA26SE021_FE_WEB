@@ -56,7 +56,7 @@ export function LandingFooter() {
     >
       {/* Glow ambient background effect */}
       <div
-        className="pointer-events-none absolute -bottom-20 left-1/2 -translate-x-1/2 h-60 w-[600px] rounded-full bg-cyan-500/10 blur-[100px]"
+        className="pointer-events-none absolute -bottom-20 left-1/2 -translate-x-1/2 h-60 w-[600px] rounded-full bg-green-500/10 blur-[100px]"
         aria-hidden="true"
       />
 
@@ -65,10 +65,10 @@ export function LandingFooter() {
         <div className="space-y-4">
           <Link
             to="/"
-            className="flex items-center gap-2.5 group w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg"
+            className="flex items-center gap-2.5 group w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 rounded-lg"
             aria-label="Trang chủ BizConnect"
           >
-            <span className="bg-brand-gradient relative grid h-8 w-8 place-items-center rounded-lg shadow-md group-hover:scale-105 transition-transform duration-200">
+            <span className="bg-green-700 relative grid h-8 w-8 place-items-center rounded-lg shadow-md group-hover:scale-105 transition-transform duration-200">
               <svg
                 viewBox="0 0 24 24"
                 className="h-4 w-4"
@@ -84,7 +84,7 @@ export function LandingFooter() {
               </svg>
             </span>
             <span
-              className={`text-lg font-bold tracking-tight group-hover:text-cyan-500 transition-colors ${
+              className={`text-lg font-bold tracking-tight group-hover:text-green-500 transition-colors ${
                 isDark ? 'text-white' : 'text-slate-900'
               }`}
             >
@@ -103,7 +103,7 @@ export function LandingFooter() {
         {/* Links Columns */}
         {COLS.map((c) => (
           <div key={c.h}>
-            <p className="text-xs font-bold uppercase tracking-wider text-cyan-600">{c.h}</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-green-600">{c.h}</p>
             <ul className="mt-4 space-y-2.5 list-none p-0 m-0">
               {c.links.map(([title, href]) => (
                 <li key={title}>

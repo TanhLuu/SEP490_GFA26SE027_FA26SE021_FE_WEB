@@ -516,6 +516,50 @@
   color: #64748b;
 }
 
+.auth-experience[data-theme='light'] {
+  --bc-color-action-primary: #15803d;
+  --bc-color-action-primary-hover: #166534;
+  --bc-color-action-primary-subtle: #dcfce7;
+  --bc-color-focus-ring: #16a34a;
+  background:
+    radial-gradient(ellipse at 34% 35%, rgb(34 197 94 / 10%), transparent 42%),
+    radial-gradient(ellipse at 87% 80%, rgb(134 239 172 / 14%), transparent 35%), #fff;
+}
+
+.auth-experience[data-theme='light'] .auth-ambient {
+  background:
+    radial-gradient(ellipse at 15% 20%, rgb(34 197 94 / 10%), transparent 40%),
+    radial-gradient(ellipse at 85% 75%, rgb(134 239 172 / 12%), transparent 42%);
+}
+
+.auth-experience[data-theme='light'] .auth-card a,
+.auth-experience[data-theme='light'] .auth-brand-copy h2 span {
+  color: #15803d;
+}
+
+.auth-experience[data-theme='light'] .auth-logo-icon,
+.auth-experience[data-theme='light'] .auth-network-chip-icon {
+  background: linear-gradient(135deg, #15803d, #4ade80);
+}
+
+.auth-experience[data-theme='light'] .auth-card a:hover {
+  color: #166534;
+}
+
+.auth-experience[data-theme='light'] .auth-card label + div:focus-within {
+  border-color: #16a34a;
+  --tw-ring-color: rgb(22 163 74 / 24%);
+}
+
+.auth-experience[data-theme='light'] .auth-card button[type='submit'] {
+  background: linear-gradient(105deg, #15803d, #22c55e);
+  box-shadow: 0 12px 26px rgb(21 128 61 / 20%);
+}
+
+.auth-experience[data-theme='light'] .auth-card button[type='submit']:hover:not(:disabled) {
+  background: linear-gradient(105deg, #166534, #16a34a);
+}
+
 @media (min-width: 640px) {
   .auth-content {
     padding: 32px;
