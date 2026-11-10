@@ -1,5 +1,6 @@
 import { directoryApi } from '../api/directoryApi';
 import { rows, text, row, type Row } from '@/shared/types/records';
+import { createCompanyNameLookup } from './companyNameLookup';
 
 export type EntityKind = 'tenant' | 'company' | 'package' | 'membership' | 'role' | 'account';
 export interface NameScope {
@@ -46,6 +47,7 @@ export function providedName(value: Row, key: string): string | undefined {
 /** Cache belongs to one authenticated scope and is destroyed when the account/scope changes. */
 export function createNameResolver(scope: NameScope) {
   const pending = new Map<string, Promise<string | null>>();
+  const companyName = createCompanyNameLookup();
   const members = () => {
     const key = 'member-directory';
     let work = directories.get(key);
@@ -86,9 +88,7 @@ export function createNameResolver(scope: NameScope) {
       return text(role, 'name') || null;
     }
     if (kind === 'company' && scope.scopeType === 'PLATFORM') {
-      const detail = await directoryApi.adminCompany(id);
-      const company = row(row(detail.profile).company);
-      return text(company, 'displayName') || text(company, 'legalName') || null;
+      return companyName(id);
     }
     if (!scope.scopeId) return null;
     if (kind === 'company') {

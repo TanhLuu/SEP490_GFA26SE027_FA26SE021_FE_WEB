@@ -1,5 +1,13 @@
 # Hồ sơ doanh nghiệp — 16/10/2026
 
+## Tra tên doanh nghiệp theo lô — 10/11/2026
+
+- SA, SYSTEM `SUPER_ADMIN` tại PLATFORM: GET `/company-membership/api/admin/companies/names?companyIds={uuid1}&companyIds={uuid2}` qua Gateway; lặp lại tham số `companyIds` cho 1–100 UUID khác rỗng.
+- Chỉ đọc: trả `[{companyId,displayName}]`, không tải hồ sơ/giấy tờ/danh sách hội viên, không ghi DB. ID trùng được gộp; ID không tồn tại hoặc chưa được xác minh bị bỏ qua. Tên hiển thị rỗng dùng tên pháp lý.
+- Không đăng nhập trả 401; actor không phải SA trả 403. Mảng ID null/rỗng, UUID rỗng hoặc vượt 100 ID trả 400 `INVALID_COMPANY_IDS`; UUID sai cú pháp trả 400 theo model binding.
+- Dùng GET để thao tác chỉ đọc không làm middleware Redis vô hiệu hóa cache; DB chỉ đọc ba cột ID/tên, không giải mã thông tin liên hệ.
+- Web gom các yêu cầu tên trong cùng lượt render, chia lô tối đa 100 ID và giữ cache trong resolver của tài khoản/scope hiện tại.
+
 - Company giữ tên pháp lý, tên hiển thị, mã số thuế, ngày thành lập, giới thiệu, logo; email, phone, address bắt buộc trong thao tác tạo/sửa hồ sơ. Dữ liệu cũ thiếu thông tin vẫn đọc được và giao diện ghi “Không có”. Email/số điện thoại doanh nghiệp khác email/số điện thoại tài khoản IAM.
 - OwnerProfile: `{company,industries,registrationId}`. `registrationId` là hồ sơ APPROVED của chính applicant đang đăng nhập và đúng company; trả null nếu không có, không làm thay đổi quyền truy cập hồ sơ. `PUT /api/companies/{id}` nhận `{displayName,email,phone,address,foundedDate,description,logoObjectKey,version}`; không cho sửa tên pháp lý, mã số thuế hoặc trạng thái hệ thống.
 - Đã bỏ bảng/entity/API CRUD CompanyContact, ProductService và CompanyVisibilityPolicy; không còn loại/nhãn liên hệ hoặc cấu hình phạm vi hồ sơ. Bài đăng Muốn Mua/Muốn Bán của B2B vẫn được giữ.

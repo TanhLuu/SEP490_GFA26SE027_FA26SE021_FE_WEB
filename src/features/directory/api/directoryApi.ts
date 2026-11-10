@@ -10,6 +10,10 @@ const read = <T>(path: string, query?: Record<string, number>, signal?: AbortSig
   apiRequest<T>(path, { authenticated: true, query, signal });
 
 export type DirectoryRecordKind = 'package' | 'membership';
+export interface CompanyName {
+  companyId: string;
+  displayName: string;
+}
 
 export const directoryApi = {
   /** One page of the memberships visible to an association (TENANT) or a company (COMPANY). */
@@ -29,7 +33,12 @@ export const directoryApi = {
   /** Public association branding (displayName), readable from any scope. */
   associationBranding: (tenantId: string) =>
     read<Row>(platformTenantPath(`/api/associations/${id(tenantId)}/colors`)),
-  adminCompany: (companyId: string) => read<Row>(`${MEMBERSHIP}/admin/companies/${id(companyId)}`),
+  /** Read-only batch, authorized by Company for the current Super Admin. */
+  companyNames: (companyIds: readonly string[]) => {
+    const query = new URLSearchParams();
+    companyIds.forEach((companyId) => query.append('companyIds', companyId));
+    return read<CompanyName[]>(`${MEMBERSHIP}/admin/companies/names?${query}`);
+  },
   ownCompany: (companyId: string) => read<Row>(owner(companyId)),
   associationRecord: (tenantId: string, kind: DirectoryRecordKind, recordId: string) =>
     read<Row>(
