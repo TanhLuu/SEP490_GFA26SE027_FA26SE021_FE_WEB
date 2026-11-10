@@ -3,6 +3,7 @@ import { Button, DetailList, EmptyBlock, Panel } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import type { AiModel, AiProvider } from '../model/contracts';
+import { ConnectionCheck } from './ConnectionCheck';
 
 /** Every AI provider with its model count; edit and delete stay with the workspace. */
 export function AiProvidersTable({
@@ -55,7 +56,8 @@ export function AiProvidersTable({
                     {models.filter((model) => model.providerId === provider.id).length}
                   </td>
                   <td className="p-4">
-                    <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
+                    <div className="flex flex-wrap items-start gap-2">
+                      <ConnectionCheck kind="providers" code={provider.code} />
                       <Button
                         variant="outline"
                         disabled={!writable}
@@ -109,7 +111,8 @@ export function AiProviderDetail({
         <Panel
           title="Thông tin nhà cung cấp"
           actions={
-            <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
+            <div className="flex flex-wrap items-start gap-2">
+              <ConnectionCheck kind="providers" code={provider.code} />
               <Button variant="outline" disabled={!writable} onClick={onEditProvider}>
                 Sửa nhà cung cấp
               </Button>
@@ -200,7 +203,12 @@ export function AiProviderDetail({
                       </td>
                       <td className="p-4">{model.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
                       <td className="p-4">
-                        <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
+                        <div className="flex flex-wrap items-start gap-2">
+                          <ConnectionCheck
+                            kind="models"
+                            code={model.code}
+                            providerCode={provider.code}
+                          />
                           <Button
                             variant="outline"
                             disabled={!writable}
