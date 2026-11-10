@@ -82,7 +82,7 @@ export function OpenRequestCard({
       {request.status === 'SUBMITTED' ? (
         <Alert tone="info">
           Yêu cầu đang chờ Super Admin duyệt. Thông tin hiệp hội giữ nguyên cho tới khi được duyệt.
-          Trước khi được duyệt, bạn vẫn có thể rút lại để sửa hoặc hủy yêu cầu.
+          Nếu cần sửa, hãy hủy yêu cầu này rồi tạo yêu cầu mới.
         </Alert>
       ) : null}
       <TenantProposalTable view={view} />
@@ -166,24 +166,6 @@ export function OpenRequestCard({
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" disabled={busy} onClick={() => setConfirmCancel(true)}>
             Hủy yêu cầu
-          </Button>
-          <Button
-            variant="secondary"
-            loading={busy}
-            onClick={() =>
-              void run(
-                () =>
-                  tenantChangeApi.transition(
-                    tenantId,
-                    request.requestId,
-                    'recall',
-                    request.version,
-                  ),
-                'Đã rút yêu cầu về để sửa. Sửa xong hãy bấm “Gửi duyệt” lại.',
-              )
-            }
-          >
-            Rút lại để sửa
           </Button>
         </div>
       ) : null}
