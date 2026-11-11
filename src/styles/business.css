@@ -1,8 +1,20 @@
 /* Business presentation only. Colors and typography follow the supplied landing reference. */
 .biz-theme.biz-dashboard-theme {
-  --biz-cyan: oklch(0.68 0.14 215);
-  --biz-electric: oklch(0.58 0.21 268);
-  --biz-violet: oklch(0.6 0.19 290);
+  --biz-accent-hue: 150;
+  --font-sans: 'Be Vietnam Pro', 'Inter Variable', sans-serif;
+  --font-serif: 'Newsreader', Georgia, serif;
+  --bc-brand-primary: #15803d;
+  --bc-brand-primary-hover: #166534;
+  --bc-brand-primary-pressed: #14532d;
+  --bc-brand-primary-subtle: #f0fdf4;
+  --primary: var(--bc-brand-primary);
+  --primary-hover: var(--bc-brand-primary-hover);
+  --primary-pressed: var(--bc-brand-primary-pressed);
+  --electric: var(--biz-cyan);
+  --violet: var(--biz-violet);
+  --biz-cyan: oklch(0.68 0.14 150);
+  --biz-electric: oklch(0.58 0.21 150);
+  --biz-violet: oklch(0.6 0.19 150);
   --biz-gradient: linear-gradient(
     120deg,
     var(--biz-cyan),
@@ -10,50 +22,58 @@
     var(--biz-violet)
   );
   --biz-glass: oklch(1 0 0 / 0.78);
-  --biz-glow-border: oklch(0.58 0.1 265 / 0.16);
+  --biz-glow-border: oklch(0.58 0.1 150 / 0.16);
   --biz-shadow:
-    0 1px 0 oklch(1 0 0 / 0.9) inset, 0 2px 4px oklch(0.3 0.05 265 / 0.03),
-    0 10px 18px -10px rgb(37 99 235 / 0.16), 0 18px 32px -14px rgb(59 130 246 / 0.26),
-    0 30px 54px -24px rgb(34 211 238 / 0.2);
+    0 1px 0 oklch(1 0 0 / 0.9) inset, 0 2px 4px oklch(0.3 0.05 150 / 0.03),
+    0 10px 18px -10px rgb(21 128 61 / 0.16), 0 18px 32px -14px rgb(22 163 74 / 0.26),
+    0 30px 54px -24px rgb(74 222 128 / 0.2);
   --biz-shadow-hover:
-    0 1px 0 oklch(1 0 0 / 0.9) inset, 0 4px 8px -4px rgb(37 99 235 / 0.12),
-    0 22px 40px -14px rgb(59 130 246 / 0.34), 0 36px 64px -24px rgb(34 211 238 / 0.28);
-  --bc-color-bg-page: oklch(0.978 0.01 265);
-  --bc-color-bg-subtle: oklch(0.96 0.015 265);
-  --bc-color-text-primary: oklch(0.2 0.03 265);
-  --bc-color-text-secondary: oklch(0.43 0.035 265);
-  --bc-color-text-muted: oklch(0.48 0.03 265);
-  --bc-color-border: oklch(0.91 0.02 265);
-  --bc-color-border-strong: oklch(0.84 0.035 265);
-  --bc-color-action-primary: oklch(0.49 0.19 265);
-  --bc-color-action-primary-hover: oklch(0.43 0.19 265);
-  --bc-color-action-primary-pressed: oklch(0.38 0.17 265);
-  --bc-color-action-primary-subtle: oklch(0.95 0.025 265);
+    0 1px 0 oklch(1 0 0 / 0.9) inset, 0 4px 8px -4px rgb(21 128 61 / 0.12),
+    0 22px 40px -14px rgb(22 163 74 / 0.34), 0 36px 64px -24px rgb(74 222 128 / 0.28);
+  --bc-color-bg-page: oklch(0.978 0.01 150);
+  --bc-color-bg-subtle: oklch(0.96 0.015 150);
+  --bc-color-text-primary: oklch(0.2 0.03 150);
+  --bc-color-text-secondary: oklch(0.43 0.035 150);
+  --bc-color-text-muted: oklch(0.48 0.03 150);
+  --bc-color-border: oklch(0.91 0.02 150);
+  --bc-color-border-strong: oklch(0.84 0.035 150);
+  --bc-color-action-primary: var(--bc-brand-primary);
+  --bc-color-action-primary-hover: var(--bc-brand-primary-hover);
+  --bc-color-action-primary-pressed: var(--bc-brand-primary-pressed);
+  --bc-color-action-primary-subtle: var(--bc-brand-primary-subtle);
   --bc-color-focus-ring: var(--biz-electric);
   font-family: var(--font-sans);
   background-image:
-    radial-gradient(ellipse at 80% 0%, oklch(0.6 0.19 290 / 0.065), transparent 38rem),
-    radial-gradient(ellipse at 20% 15%, oklch(0.68 0.14 215 / 0.06), transparent 34rem);
+    radial-gradient(ellipse at 80% 0%, oklch(0.6 0.19 150 / 0.065), transparent 38rem),
+    radial-gradient(ellipse at 20% 15%, oklch(0.68 0.14 150 / 0.06), transparent 34rem);
 }
 
-.biz-dashboard-theme :is(h1, h2, h3, .biz-brand, .biz-task-count) {
+.biz-dashboard-theme :is(.biz-brand, .biz-task-count) {
   font-family: var(--font-sans);
   letter-spacing: -0.035em;
 }
 
+.biz-theme.biz-dashboard-theme :is(h1, h2, h3) {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
 .biz-dashboard-theme .biz-sidebar {
-  --biz-sidebar-text: oklch(0.94 0.025 260);
+  --biz-sidebar-text: oklch(0.94 0.025 150);
   --biz-sidebar-line: oklch(1 0 0 / 0.14);
   isolation: isolate;
   color: var(--biz-sidebar-text);
   background: linear-gradient(
     165deg,
-    oklch(0.36 0.1 245),
-    oklch(0.29 0.1 265) 52%,
-    oklch(0.32 0.13 285)
+    oklch(0.36 0.1 150),
+    oklch(0.29 0.1 150) 52%,
+    oklch(0.32 0.13 150)
   );
   border-color: var(--biz-sidebar-line);
-  box-shadow: 8px 0 32px -12px oklch(0.3 0.12 265 / 0.28);
+  box-shadow: 8px 0 32px -12px oklch(0.3 0.12 150 / 0.28);
 }
 
 .biz-sidebar::before {
@@ -63,8 +83,8 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 100% 0%, oklch(0.68 0.14 215 / 0.3), transparent 45%),
-    radial-gradient(ellipse at 0% 90%, oklch(0.6 0.19 290 / 0.25), transparent 50%);
+    radial-gradient(ellipse at 100% 0%, oklch(0.68 0.14 150 / 0.3), transparent 45%),
+    radial-gradient(ellipse at 0% 90%, oklch(0.6 0.19 150 / 0.25), transparent 50%);
 }
 
 .biz-sidebar::after {
@@ -78,8 +98,8 @@
   background: linear-gradient(
     180deg,
     transparent,
-    oklch(0.8 0.12 215 / 0.65),
-    oklch(0.7 0.15 290 / 0.4),
+    oklch(0.8 0.12 150 / 0.65),
+    oklch(0.7 0.15 150 / 0.4),
     transparent
   );
 }
@@ -90,7 +110,7 @@
 
 .biz-dashboard-theme .biz-sidebar .biz-brand-symbol {
   border: 1px solid oklch(1 0 0 / 0.25);
-  box-shadow: 0 4px 20px -4px oklch(0.68 0.14 215 / 0.4);
+  box-shadow: 0 4px 20px -4px oklch(0.68 0.14 150 / 0.4);
 }
 
 .biz-dashboard-theme .biz-sidebar > nav > ul > li > a {
@@ -112,12 +132,12 @@
 
 .biz-sidebar > nav > ul > li > a:hover > svg:first-child {
   transform: translateY(-2px) rotate(-5deg);
-  filter: drop-shadow(0 0 5px oklch(0.8 0.1 215 / 0.6));
+  filter: drop-shadow(0 0 5px oklch(0.8 0.1 150 / 0.6));
 }
 
 .biz-dashboard-theme .biz-sidebar > nav > ul > li > a:focus-visible,
 .biz-sidebar-footer button:focus-visible {
-  outline: 2px solid oklch(0.85 0.1 215);
+  outline: 2px solid oklch(0.85 0.1 150);
   outline-offset: 3px;
 }
 
@@ -156,7 +176,7 @@
 
 .biz-sidebar-footer {
   border-color: var(--biz-sidebar-line);
-  background: oklch(0.18 0.06 265 / 0.2);
+  background: oklch(0.18 0.06 150 / 0.2);
 }
 
 .biz-dashboard-theme .biz-sidebar-footer > button,
@@ -186,7 +206,7 @@
   color: var(--bc-color-text-on-action);
   border-radius: var(--radius-lg);
   background: var(--biz-gradient);
-  box-shadow: 0 5px 14px -4px oklch(0.58 0.21 268 / 0.5);
+  box-shadow: 0 5px 14px -4px oklch(0.58 0.21 150 / 0.5);
 }
 
 .biz-dashboard-theme .biz-sidebar nav > ul > li > a {
@@ -205,12 +225,12 @@
   border-color: oklch(1 0 0 / 0.25);
   background: linear-gradient(
     115deg,
-    oklch(0.53 0.13 235),
+    oklch(0.53 0.13 150),
     var(--biz-electric) 70%,
     var(--biz-violet)
   );
   box-shadow:
-    0 6px 22px -6px oklch(0.58 0.21 268 / 0.6),
+    0 6px 22px -6px oklch(0.58 0.21 150 / 0.6),
     0 1px 0 oklch(1 0 0 / 0.28) inset;
 }
 
@@ -222,14 +242,14 @@
   left: 0;
   width: 3px;
   border-radius: var(--radius-pill);
-  background: oklch(0.95 0.05 215);
-  box-shadow: 0 0 10px oklch(0.85 0.13 215 / 0.8);
+  background: oklch(0.95 0.05 150);
+  box-shadow: 0 0 10px oklch(0.85 0.13 150 / 0.8);
 }
 
 .biz-dashboard-theme .biz-sidebar-switch button {
   background-color: var(--biz-glass);
   border-color: var(--biz-glow-border);
-  box-shadow: 0 2px 8px oklch(0.3 0.08 265 / 0.04);
+  box-shadow: 0 2px 8px oklch(0.3 0.08 150 / 0.04);
 }
 
 .biz-dashboard-theme .shadow-card {
@@ -258,16 +278,16 @@
 }
 
 .biz-home section.shadow-card > .border-b {
-  background: linear-gradient(110deg, oklch(1 0 0 / 0.8), oklch(0.96 0.02 265 / 0.5));
+  background: linear-gradient(110deg, oklch(1 0 0 / 0.8), oklch(0.96 0.02 150 / 0.5));
 }
 
 .biz-dashboard-theme .biz-home-hero {
   isolation: isolate;
   border: 1px solid var(--biz-glow-border);
   background:
-    radial-gradient(ellipse at 90% 10%, oklch(0.6 0.19 290 / 0.16), transparent 65%),
-    radial-gradient(ellipse at 40% 0%, oklch(0.68 0.14 215 / 0.14), transparent 65%),
-    linear-gradient(120deg, oklch(0.99 0.005 230), oklch(0.97 0.018 265));
+    radial-gradient(ellipse at 90% 10%, oklch(0.6 0.19 150 / 0.16), transparent 65%),
+    radial-gradient(ellipse at 40% 0%, oklch(0.68 0.14 150 / 0.14), transparent 65%),
+    linear-gradient(120deg, oklch(0.99 0.005 150), oklch(0.97 0.018 150));
   box-shadow: var(--biz-shadow);
 }
 
@@ -314,7 +334,7 @@
 .biz-dashboard-theme .biz-company-link {
   background: var(--biz-glass);
   border-color: var(--biz-glow-border);
-  box-shadow: 0 4px 14px -8px oklch(0.3 0.08 265 / 0.18);
+  box-shadow: 0 4px 14px -8px oklch(0.3 0.08 150 / 0.18);
 }
 
 .biz-dashboard-theme .biz-company-link:hover {
@@ -329,9 +349,9 @@
 }
 
 .biz-dashboard-theme .biz-refresh {
-  background: linear-gradient(110deg, oklch(0.51 0.12 230), oklch(0.49 0.19 265));
+  background: linear-gradient(110deg, oklch(0.51 0.12 150), oklch(0.49 0.19 150));
   box-shadow:
-    0 6px 18px -6px oklch(0.58 0.21 268 / 0.45),
+    0 6px 18px -6px oklch(0.58 0.21 150 / 0.45),
     0 1px 0 oklch(1 0 0 / 0.2) inset;
   transition:
     transform 200ms ease,
@@ -340,7 +360,7 @@
 
 .biz-refresh:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px -8px oklch(0.58 0.21 268 / 0.55);
+  box-shadow: 0 10px 24px -8px oklch(0.58 0.21 150 / 0.55);
 }
 
 .biz-hero-network {
@@ -402,12 +422,12 @@
 }
 
 .biz-task-card:nth-child(2) .biz-task-icon {
-  color: oklch(0.45 0.11 230);
+  color: oklch(0.45 0.11 150);
   background: color-mix(in oklab, var(--biz-cyan) 12%, white);
 }
 
 .biz-task-card:nth-child(3) .biz-task-icon {
-  color: oklch(0.48 0.18 290);
+  color: oklch(0.48 0.18 150);
   background: color-mix(in oklab, var(--biz-violet) 10%, white);
 }
 
@@ -417,7 +437,7 @@
 
 .biz-dashboard-theme .biz-membership-card {
   border: 1px solid var(--biz-glow-border);
-  background: linear-gradient(115deg, oklch(0.97 0.02 230 / 0.7), oklch(0.96 0.02 280 / 0.6));
+  background: linear-gradient(115deg, oklch(0.97 0.02 150 / 0.7), oklch(0.96 0.02 150 / 0.6));
 }
 
 @media (min-width: 80rem) {

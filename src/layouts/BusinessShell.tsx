@@ -7,6 +7,7 @@ import { accountPaths } from '@/features/account';
 import { DisplayNamesProvider } from '@/features/directory';
 import { NotificationBell, useUnreadNotifications } from '@/features/notification';
 import { Button, Icon, type IconName } from '@/shared/ui';
+import '@/styles/ivory-fonts.css';
 import '@/styles/business.css';
 import '@/styles/business-motion.css';
 

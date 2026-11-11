@@ -169,7 +169,7 @@
   border: 1px solid var(--biz-glow-border);
   border-radius: var(--radius-2xl);
   background: var(--biz-glass);
-  box-shadow: 0 3px 12px -6px oklch(0.4 0.1 265 / 0.15);
+  box-shadow: 0 3px 12px -6px oklch(0.4 0.1 var(--biz-accent-hue) / 0.15);
 }
 
 .biz-member-detail [role='tab'] {
