@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Building2, BriefcaseBusiness } from 'lucide-react';
 import { LANDING_SECTIONS } from '../model/landingContent';
+import { useLandingReveal } from '../model/useLandingReveal';
 
 const AUDIENCES = [
   {
@@ -22,26 +23,24 @@ const AUDIENCES = [
 ];
 
 export function AudienceSection() {
+  const reveal = useLandingReveal();
   return (
-    <section className="scroll-mt-24 bg-white px-6 py-20 sm:py-24">
+    <section className="mt-16 sm:mt-20">
       <div className="mx-auto max-w-6xl">
-        <div className="mx-auto max-w-3xl text-center">
+        <motion.div {...reveal(0, 'curtain')} className="mx-auto max-w-3xl text-center">
           <p className="text-sm font-semibold text-green-700">Dành cho mạng lưới của bạn</p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
             Một nền tảng, hai nhóm cùng phát triển
           </h2>
-        </div>
+        </motion.div>
 
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           {AUDIENCES.map(({ id, icon: Icon, title, description, points }, index) => (
             <motion.article
               key={id}
               id={id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.45, delay: index * 0.08 }}
-              className="rounded-2xl border border-green-100 bg-green-50/40 p-6 sm:p-8"
+              {...reveal(index * 0.16, 'curtain')}
+              className="landing-motion-card rounded-2xl border border-green-100 bg-green-50/40 p-6 sm:p-8"
             >
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-green-700 shadow-sm shadow-green-900/5">
                 <Icon aria-hidden="true" className="h-5 w-5" />
