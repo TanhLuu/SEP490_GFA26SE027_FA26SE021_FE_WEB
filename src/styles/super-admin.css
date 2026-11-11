@@ -36,6 +36,14 @@
    shared AA/Business tokens remain unchanged. */
 .sa-theme {
   --bc-color-bg-page: var(--bc-navy-50);
+  --bc-color-bg-inverse: #14532d;
+  --bc-color-bg-inverse-raised: #166534;
+  --bc-color-border-inverse: #15803d;
+  --bc-color-action-primary: #15803d;
+  --bc-color-action-primary-hover: #166534;
+  --bc-color-action-primary-pressed: #14532d;
+  --bc-color-action-primary-subtle: #dcfce7;
+  --bc-color-focus-ring: #86efac;
   --sa-sidebar-width: 17.5rem;
   --sa-content-max-width: 96rem;
 }
