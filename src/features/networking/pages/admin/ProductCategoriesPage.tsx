@@ -186,7 +186,7 @@ export function ProductCategoriesPage() {
                             {item.name}
                           </td>
                           <td className="p-3 text-caption">{item.code}</td>
-                          <td className="p-3">{item.sortOrder}</td>
+                          <td className="p-3">{item.parentId ? '—' : item.sortOrder}</td>
                           <td className="p-3">
                             <StatusBadge
                               label={
@@ -271,20 +271,35 @@ function CategoryEditor({
     code: item?.code ?? '',
     name: item?.name ?? '',
     parentId: item?.parentId ?? '',
-    sortOrder: item?.sortOrder ?? 0,
+    sortOrder: item ? item.sortOrder : 0,
     isActive: item?.isActive ?? true,
   });
   const [error, setError] = useState('');
   const save = useSubmitAction((signal) =>
     productCategoriesApi.save(
       item?.productCategoryId,
-      { ...draft, parentId: draft.parentId || null, expectedVersion: item?.version },
+      {
+        ...draft,
+        parentId: draft.parentId || null,
+        sortOrder: draft.parentId ? null : draft.sortOrder,
+        expectedVersion: item?.version,
+      },
       signal,
     ),
   );
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    if (
+      !draft.parentId &&
+      (draft.sortOrder === null ||
+        !Number.isInteger(draft.sortOrder) ||
+        draft.sortOrder < 0 ||
+        draft.sortOrder > 2147483647)
+    ) {
+      setError('Nhập thứ tự hiển thị của nhóm là số nguyên từ 0 đến 2.147.483.647.');
+      return;
+    }
     const result = await save.run();
     if (result.status === 'success') onSaved();
     else if (result.status === 'error') setError(b2bErrorMessage(result.error));
@@ -335,21 +350,34 @@ function CategoryEditor({
                 label: `${x.name}${x.isActive ? '' : ' (đã tắt)'}`,
               })),
           ]}
-          onChange={(e) => setDraft({ ...draft, parentId: e.target.value })}
+          onChange={(e) =>
+            setDraft({
+              ...draft,
+              parentId: e.target.value,
+              sortOrder: e.target.value ? null : draft.sortOrder,
+            })
+          }
         />
         <p className="text-caption text-fg-secondary">
           Tin chỉ chọn danh mục con. Tắt nhóm sẽ làm các danh mục con không thể chọn cho tin mới.
         </p>
-        <TextField
-          label="Thứ tự hiển thị"
-          type="number"
-          required
-          min={0}
-          max={2147483647}
-          step={1}
-          value={draft.sortOrder}
-          onChange={(e) => setDraft({ ...draft, sortOrder: e.target.valueAsNumber })}
-        />
+        {!draft.parentId ? (
+          <TextField
+            label="Thứ tự hiển thị"
+            type="number"
+            required
+            min={0}
+            max={2147483647}
+            step={1}
+            value={draft.sortOrder ?? ''}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                sortOrder: Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber,
+              })
+            }
+          />
+        ) : null}
         <CheckboxField
           label="Đang bật"
           checked={draft.isActive}

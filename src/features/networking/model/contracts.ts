@@ -185,7 +185,7 @@ export interface ProductCategory {
   parentId: string | null;
   code: string;
   name: string;
-  sortOrder: number;
+  sortOrder: number | null;
   isActive: boolean;
   version: number;
   parentName: string | null;
@@ -195,7 +195,7 @@ export interface ProductCategoryInput {
   code: string;
   name: string;
   parentId: string | null;
-  sortOrder: number;
+  sortOrder: number | null;
   isActive: boolean;
   expectedVersion?: number;
 }
@@ -203,7 +203,7 @@ export interface ProductCategoryNode {
   productCategoryId: string;
   code: string;
   name: string;
-  sortOrder: number;
+  sortOrder: number | null;
   children: ProductCategoryNode[];
 }
 export interface ProductCategorySummary {
