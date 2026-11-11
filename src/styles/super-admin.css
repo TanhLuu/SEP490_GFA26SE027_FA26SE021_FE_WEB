@@ -35,7 +35,7 @@
 /* SA presentation only. The shell's body marker also scopes portaled dialogs;
    shared AA/Business tokens remain unchanged. */
 .sa-theme {
-  --bc-color-bg-page: var(--bc-navy-50);
+  --bc-color-bg-page: #f0fdf4;
   --bc-color-bg-inverse: #14532d;
   --bc-color-bg-inverse-raised: #166534;
   --bc-color-border-inverse: #15803d;

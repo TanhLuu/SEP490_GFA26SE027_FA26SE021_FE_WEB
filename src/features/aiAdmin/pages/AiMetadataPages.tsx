@@ -73,6 +73,7 @@ function ProviderModal({
         }
         busy={busy}
         label={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
+        actionsAlign="end"
         onSave={(values) =>
           onSave({
             ...providerBody(values),
@@ -176,6 +177,7 @@ function ModelModal({
         }
         busy={busy}
         label={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
+        actionsAlign="end"
         validate={(v) => {
           if (
             configuredModels.some(

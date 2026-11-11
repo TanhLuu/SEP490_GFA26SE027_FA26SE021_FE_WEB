@@ -118,7 +118,7 @@ export function aiError(error: AppError) {
 }
 const enabledField: FormField = {
   key: 'isEnabled',
-  label: 'Trạng thái vận hành',
+  label: 'Trạng thái sử dụng',
   required: true,
   options: { true: 'Bật', false: 'Tắt' },
 };

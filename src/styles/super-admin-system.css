@@ -3,25 +3,25 @@
 .sa-theme main,
 body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   color-scheme: light;
-  --background: #f6f5f0;
+  --background: #f0fdf4;
   --foreground: var(--bc-navy-900);
   --surface: var(--bc-white);
   --card: var(--bc-white);
   --card-foreground: var(--bc-navy-900);
-  --secondary: #efede5;
+  --secondary: #ecfdf3;
   --secondary-foreground: var(--bc-navy-900);
-  --muted: #efede5;
+  --muted: #ecfdf3;
   --muted-foreground: #647890;
   --border: #e2ded3;
   --glass: var(--bc-white);
   --glass-border: var(--border);
   --grid-line: var(--border);
-  --color-accent: var(--bc-brand-primary);
-  --sa-accent-ink: var(--bc-brand-primary);
-  --primary: var(--bc-brand-primary);
+  --color-accent: #16a34a;
+  --sa-accent-ink: #166534;
+  --primary: #15803d;
   --primary-foreground: var(--bc-white);
-  --primary-hover: var(--bc-brand-primary-hover);
-  --primary-pressed: var(--bc-brand-primary-pressed);
+  --primary-hover: #166534;
+  --primary-pressed: #14532d;
   --bc-color-action-primary: #15803d;
   --bc-color-action-primary-hover: #166534;
   --bc-color-action-primary-pressed: #14532d;
@@ -158,6 +158,10 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   & :is(button, input, textarea, select) {
     font-family: var(--font-sans);
     font-size: 14px;
+  }
+  & input[type='checkbox'],
+  & input[type='radio'] {
+    accent-color: var(--bc-color-action-primary);
   }
   & :is(button, a.inline-flex):not(.bc-system-button) {
     border-radius: var(--radius-md);
