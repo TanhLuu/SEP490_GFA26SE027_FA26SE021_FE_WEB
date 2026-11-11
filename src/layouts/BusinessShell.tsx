@@ -139,7 +139,19 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
         >
           <span className="biz-brand inline-flex items-center gap-2.5">
             <span className="biz-brand-symbol" aria-hidden="true">
-              <Icon name="network" className="h-5 w-5" />
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                aria-hidden="true"
+              >
+                <circle cx="6" cy="12" r="2.5" />
+                <circle cx="18" cy="6" r="2.5" />
+                <circle cx="18" cy="18" r="2.5" />
+                <path d="M8.2 11 15.8 7M8.2 13l7.6 4" />
+              </svg>
             </span>
             <span className="text-title font-bold tracking-tight">BizConnect</span>
           </span>
