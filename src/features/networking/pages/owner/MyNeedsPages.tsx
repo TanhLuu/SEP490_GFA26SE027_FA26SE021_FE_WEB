@@ -20,6 +20,7 @@ import { PostNavigation } from '../../components/PostNavigation';
 import { PostExpiryFields } from '../../components/PostExpiryFields';
 import { fromLocalInput, toLocalInput } from '@/shared/utils/dateTimeInput';
 import { TradeFields } from '../../components/TradeFields';
+import { ProductCategoryPicker } from '../../components/ProductCategoryPicker';
 import { tradeDraft, parseTrade, type TradeDraft } from '../../model/tradeDetails';
 import { OwnPostDetails } from '../../components/OwnPostDetails';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
@@ -152,6 +153,7 @@ export function MyNeedDetailPage() {
 }
 
 interface NeedDraft {
+  productCategoryId: string;
   trade: TradeDraft;
   customExpiry: boolean;
   expiresAt: string;
@@ -162,6 +164,7 @@ interface NeedDraft {
 }
 
 const toDraft = (need: BusinessNeedView | null, defaultTenant: string): NeedDraft => ({
+  productCategoryId: need?.productCategory?.id ?? '',
   trade: tradeDraft(need),
   customExpiry: !!need?.expiresAt,
   expiresAt: toLocalInput(need?.expiresAt),
@@ -244,6 +247,7 @@ function NeedForm({
 
   function validate(): BusinessNeedInput | null {
     const next: Record<string, string> = {};
+    if (!draft.productCategoryId) next.productCategoryId = 'Chọn danh mục sản phẩm.';
     if (!draft.title.trim()) next.title = 'Nhập tiêu đề.';
     else if (draft.title.trim().length > 250) next.title = 'Tiêu đề tối đa 250 ký tự.';
     if (!draft.description.trim()) next.description = 'Nhập mô tả bài đăng.';
@@ -266,6 +270,7 @@ function NeedForm({
     setErrors(next);
     if (Object.keys(next).length > 0) return null;
     return {
+      productCategoryId: draft.productCategoryId,
       trade: trade.value,
       expiresAt,
       title: draft.title.trim(),
@@ -302,6 +307,15 @@ function NeedForm({
     <Panel>
       <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
         <fieldset disabled={save.pending} className="contents">
+          {need && !need.productCategory ? (
+            <Alert tone="warning">Chọn danh mục để kích hoạt tin</Alert>
+          ) : null}
+          <ProductCategoryPicker
+            value={draft.productCategoryId}
+            onChange={(id) => setDraft({ ...draft, productCategoryId: id })}
+            disabled={save.pending}
+            error={errors.productCategoryId}
+          />
           <fieldset className="space-y-3">
             <legend className="text-body font-semibold text-fg">Bạn muốn làm gì?</legend>
             <div className="grid grid-cols-2 gap-3">

@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, Icon, StatusBadge } from '@/shared/ui';
+import { Alert, Button, Icon, StatusBadge, Panel } from '@/shared/ui';
 import { RecordFacts, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 
 import { companyApi } from '../api/companyApi';
@@ -138,6 +138,23 @@ export function PublicCompanyContent({
             </div>
           ) : null}
         </RecordPanel>
+      ) : null}
+      {!preview && resource.data ? (
+        <Panel title="Sản phẩm/Dịch vụ">
+          <p>Danh mục sản phẩm được chia sẻ với hội viên đang hoạt động trong cùng hiệp hội.</p>
+          {!account ? (
+            <Link className="mt-3 inline-block font-semibold text-primary underline" to="/login">
+              Đăng nhập để xem sản phẩm/dịch vụ
+            </Link>
+          ) : canEnterB2B ? (
+            <Link
+              className="mt-3 inline-block font-semibold text-primary underline"
+              to={`/business/networking/companies/${encodeURIComponent(companyId)}`}
+            >
+              Xem sản phẩm/dịch vụ trong B2B
+            </Link>
+          ) : null}
+        </Panel>
       ) : null}
     </>
   );

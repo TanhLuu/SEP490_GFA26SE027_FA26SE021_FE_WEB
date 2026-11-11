@@ -2,6 +2,7 @@ const e = encodeURIComponent;
 
 /** BUSINESS_OWNER B2B routes (`/business/networking/*`). */
 export const networkingPaths = {
+  productCategories: '/admin/product-categories',
   home: '/business/networking',
   directory: '/business/networking/companies',
   company: (id: string) => `/business/networking/companies/${e(id)}`,

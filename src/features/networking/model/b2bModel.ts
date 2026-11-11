@@ -132,6 +132,16 @@ const CODE_MESSAGES: Record<string, string> = {
   MEASUREMENT_UNIT_ADMIN_REQUIRED:
     'Chỉ quản trị nền tảng đã xác thực MFA được quản lý đơn vị tính.',
   INVALID_MEASUREMENT_UNIT: 'Kiểm tra tên và phiên bản đơn vị tính.',
+  PRODUCT_CATEGORY_ADMIN_REQUIRED: 'Chỉ quản trị nền tảng được quản lý danh mục sản phẩm.',
+  PRODUCT_CATEGORY_REQUIRED: 'Vui lòng chọn danh mục sản phẩm để lưu hoặc kích hoạt tin.',
+  PRODUCT_CATEGORY_INVALID: 'Kiểm tra mã, tên, nhóm cha và thứ tự danh mục.',
+  PRODUCT_CATEGORY_NOT_FOUND: 'Danh mục không còn tồn tại. Vui lòng chọn lại.',
+  PRODUCT_CATEGORY_NOT_LEAF: 'Hãy chọn danh mục con trong một nhóm.',
+  PRODUCT_CATEGORY_INACTIVE: 'Danh mục hoặc nhóm đã tắt. Vui lòng chọn danh mục khác.',
+  PRODUCT_CATEGORY_IN_USE:
+    'Danh mục đang có tin sử dụng hoặc còn danh mục con. Bạn có thể tắt thay vì xóa.',
+  PRODUCT_CATEGORY_VERSION_CONFLICT: 'Danh mục vừa được thay đổi. Tải lại để tiếp tục.',
+  PRODUCT_CATEGORY_SAVE_CONFLICT: 'Mã hoặc tên danh mục trong cùng nhóm đã tồn tại.',
   MEASUREMENT_UNIT_NOT_FOUND: 'Đơn vị tính không còn tồn tại. Vui lòng chọn lại.',
   MEASUREMENT_UNIT_INACTIVE: 'Đơn vị tính đã ngừng sử dụng. Vui lòng chọn đơn vị khác.',
   MEASUREMENT_UNIT_VERSION_CONFLICT: 'Đơn vị vừa được thay đổi. Tải lại để tiếp tục.',

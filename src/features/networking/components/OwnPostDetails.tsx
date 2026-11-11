@@ -13,6 +13,7 @@ import {
   PageHeader,
   Panel,
   StatusBadge,
+  Alert,
   SelectField,
 } from '@/shared/ui';
 import { b2bOwnerApi, recommendationExplanationPath } from '../api/b2bApi';
@@ -33,7 +34,7 @@ function needActions(companyId: string, need: BusinessNeedView): LifecycleAction
   const run = (command: 'activate' | 'pause' | 'close') => (signal: AbortSignal) =>
     b2bOwnerApi.transitionNeed(companyId, need.businessNeedId, command, need.version, signal);
   const actions: LifecycleAction[] = [];
-  if (need.status === 'DRAFT' || need.status === 'PAUSED') {
+  if ((need.status === 'DRAFT' || need.status === 'PAUSED') && need.productCategory) {
     actions.push({
       key: 'activate',
       label: need.status === 'DRAFT' ? 'Công bố' : 'Hiển thị lại',
@@ -159,6 +160,15 @@ export function OwnPostDetails({
             <DetailList
               items={[
                 {
+                  label: 'Danh mục sản phẩm',
+                  wide: true,
+                  value: need.productCategory
+                    ? [need.productCategory.parentName, need.productCategory.name]
+                        .filter(Boolean)
+                        .join(' › ')
+                    : 'Chưa phân loại',
+                },
+                {
                   label: 'Hiệp hội áp dụng',
                   wide: true,
                   value: need.associationScopeTenantIds.map(scopeName).join(', '),
@@ -174,6 +184,11 @@ export function OwnPostDetails({
             />
           </Panel>
           <Panel title="Quản lý hiển thị">
+            {!need.productCategory && editable ? (
+              <Alert tone="warning">
+                Chọn danh mục để kích hoạt tin. Mở Chỉnh sửa và lưu danh mục trước khi công bố.
+              </Alert>
+            ) : null}
             {actions.length > 0 ? (
               <LifecycleActions
                 actions={actions}

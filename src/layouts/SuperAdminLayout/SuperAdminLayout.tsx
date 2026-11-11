@@ -39,9 +39,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Tài chính',
     icon: 'payments',
     category: 'Gói & tài chính',
-    items: [
-      { to: '/admin/finance/invoices', label: 'Hóa đơn & thanh toán' },
-    ],
+    items: [{ to: '/admin/finance/invoices', label: 'Hóa đơn & thanh toán' }],
   },
   {
     label: 'Tài khoản & quyền',
@@ -60,6 +58,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: '/admin/industries', label: 'Ngành nghề' },
       { to: '/admin/registration-document-types', label: 'Loại giấy tờ' },
       { to: '/admin/measurement-units', label: 'Đơn vị tính' },
+      { to: '/admin/product-categories', label: 'Danh mục sản phẩm' },
     ],
   },
   {

@@ -56,6 +56,10 @@ export const networkingCompanyRoutes: RouteObject[] = [
 
 export const networkingAdminRoutes: RouteObject[] = [
   page(
+    'product-categories',
+    async () => (await import('./pages/admin/ProductCategoriesPage')).ProductCategoriesPage,
+  ),
+  page(
     'measurement-units',
     async () => (await import('./pages/admin/MeasurementUnitsPage')).MeasurementUnitsPage,
   ),

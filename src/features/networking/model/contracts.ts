@@ -180,6 +180,39 @@ export interface BusinessNeedTrade {
   packContentQuantity?: number | null;
   packContentUnitId?: string | null;
 }
+export interface ProductCategory {
+  productCategoryId: string;
+  parentId: string | null;
+  code: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+  version: number;
+  parentName: string | null;
+  parentActive: boolean;
+}
+export interface ProductCategoryInput {
+  code: string;
+  name: string;
+  parentId: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  expectedVersion?: number;
+}
+export interface ProductCategoryNode {
+  productCategoryId: string;
+  code: string;
+  name: string;
+  sortOrder: number;
+  children: ProductCategoryNode[];
+}
+export interface ProductCategorySummary {
+  id: string;
+  code: string;
+  name: string;
+  parentName: string | null;
+}
+
 export interface MeasurementUnit {
   measurementUnitId: string;
   code: string;
@@ -195,6 +228,7 @@ export interface MeasurementUnit {
 }
 
 export interface BusinessNeedInput {
+  productCategoryId?: string;
   expiresAt?: string | null;
   trade?: BusinessNeedTrade;
   title: string;
@@ -205,6 +239,7 @@ export interface BusinessNeedInput {
 }
 
 export interface BusinessNeedView {
+  productCategory?: ProductCategorySummary | null;
   expiresAt?: string | null;
   trade?: BusinessNeedTrade | null;
   unitName?: string | null;
@@ -448,6 +483,7 @@ export interface InteractionView {
 
 /** Visible post for which this Company was selected by matching. */
 export interface RecommendedPostView {
+  productCategory?: ProductCategorySummary | null;
   businessNeedId: string;
   companyId: string;
   companyName: string;
