@@ -50,30 +50,40 @@ export function TenantSupportPage() {
   const sent = tab === 'sent';
   const showList = received || sent;
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-2 sm:px-6">
       <PageHeader
         title="Hỗ trợ"
         description="Xử lý yêu cầu từ doanh nghiệp hoặc liên hệ quản trị nền tảng BizConnect."
       />
-      <nav aria-label="Loại yêu cầu hỗ trợ" className="flex flex-wrap gap-3">
+      <nav
+        role="tablist"
+        aria-label="Loại yêu cầu hỗ trợ"
+        className="flex flex-wrap items-center gap-2 border-b border-border px-1"
+      >
         <Link
+          role="tab"
+          aria-selected={!received && !sent}
           aria-current={!received && !sent ? 'page' : undefined}
-          className="rounded-xl border border-border px-4 py-3 font-semibold aria-[current=page]:bg-primary-subtle"
+          className={`rounded-full border px-5 py-2.5 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${!received && !sent ? 'border-primary bg-primary-subtle text-primary' : 'border-transparent text-fg-secondary hover:bg-subtle hover:text-fg'}`}
           to="/association/support"
         >
           Gửi yêu cầu
         </Link>
         <Link
+          role="tab"
+          aria-selected={sent}
           aria-current={sent ? 'page' : undefined}
-          className="rounded-xl border border-border px-4 py-3 font-semibold aria-[current=page]:bg-primary-subtle"
+          className={`rounded-full border px-5 py-2.5 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${sent ? 'border-primary bg-primary-subtle text-primary' : 'border-transparent text-fg-secondary hover:bg-subtle hover:text-fg'}`}
           to="/association/support?tab=sent"
         >
           Yêu cầu đã gửi
         </Link>
         {canReceive ? (
           <Link
+            role="tab"
+            aria-selected={received}
             aria-current={received ? 'page' : undefined}
-            className="rounded-xl border border-border px-4 py-3 font-semibold aria-[current=page]:bg-primary-subtle"
+            className={`rounded-full border px-5 py-2.5 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${received ? 'border-primary bg-primary-subtle text-primary' : 'border-transparent text-fg-secondary hover:bg-subtle hover:text-fg'}`}
             to="/association/support?tab=received"
           >
             Yêu cầu từ doanh nghiệp

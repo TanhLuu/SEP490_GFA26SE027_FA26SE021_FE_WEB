@@ -52,7 +52,8 @@
 
 .association-workspace aside[aria-label='Thanh bên Hiệp hội'],
 .association-workspace aside[aria-label='Menu Hiệp hội'] {
-  background-color: color-mix(in srgb, var(--bc-color-action-primary) 78%, #050b18);
+  background-color: #14532d;
+  background-image: linear-gradient(160deg, #14532d 0%, #15803d 56%, #166534 100%);
   border-color: rgb(255 255 255 / 12%);
 }
 
@@ -654,6 +655,19 @@
   --bc-color-bg-subtle: #efede5;
   --bc-color-border: #e2ded3;
   --bc-color-border-strong: #d4cec0;
+  --bc-brand-primary: #15803d;
+  --bc-brand-primary-hover: #166534;
+  --bc-brand-primary-pressed: #14532d;
+  --bc-brand-primary-subtle: #f0fdf4;
+  --bc-color-action-primary: var(--bc-brand-primary);
+  --bc-color-action-primary-hover: var(--bc-brand-primary-hover);
+  --bc-color-action-primary-pressed: var(--bc-brand-primary-pressed);
+  --bc-color-action-primary-subtle: var(--bc-brand-primary-subtle);
+  --bc-color-focus-ring: #16a34a;
+  --primary: var(--bc-brand-primary);
+  --primary-hover: var(--bc-brand-primary-hover);
+  --primary-pressed: var(--bc-brand-primary-pressed);
+  --focus: #16a34a;
   background: var(--bc-color-bg-page);
 }
 .association-workspace .application-topbar {

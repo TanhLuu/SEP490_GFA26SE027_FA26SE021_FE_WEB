@@ -145,7 +145,7 @@ export function AssociationMembersPage() {
 
   if (!tenantId) return <Alert>Chỉ quản trị hiệp hội xem được hội viên của hiệp hội.</Alert>;
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-2 sm:px-6">
       <PageHeader
         title="Hội viên"
         description="Theo dõi doanh nghiệp từ lúc được mời, nộp hồ sơ gia nhập đến khi trở thành hội viên."
@@ -163,7 +163,7 @@ export function AssociationMembersPage() {
       <div
         role="tablist"
         aria-label="Hội viên"
-        className="flex flex-wrap gap-1 self-start rounded-2xl bg-primary-subtle p-1.5"
+        className="flex flex-wrap items-center gap-2 border-b border-border px-1"
       >
         {TABS.map(({ key, label }) => (
           <button
@@ -172,10 +172,10 @@ export function AssociationMembersPage() {
             type="button"
             aria-selected={tab === key}
             className={[
-              'inline-flex h-10 items-center gap-2 rounded-xl px-4 text-body transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+              'inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-left text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
               tab === key
-                ? 'bg-surface font-semibold text-fg shadow-sm'
-                : 'font-medium text-fg-secondary hover:text-fg',
+                ? 'border-primary bg-primary-subtle text-primary'
+                : 'border-transparent text-fg-secondary hover:bg-subtle hover:text-fg',
             ].join(' ')}
             onClick={() => select(key)}
           >
@@ -184,7 +184,7 @@ export function AssociationMembersPage() {
               <>
                 {' '}
                 <span
-                  className={`inline-flex min-w-6 items-center justify-center rounded-pill px-1.5 text-caption font-semibold ${tab === key ? 'bg-primary text-fg-on-action' : 'bg-surface text-fg'}`}
+                  className={`inline-flex min-w-6 items-center justify-center rounded-pill px-1.5 text-caption font-semibold ${tab === key ? 'bg-primary text-fg-on-action' : 'bg-subtle text-fg-secondary'}`}
                 >
                   <span className="sr-only">(</span>
                   {counts[key]}
@@ -195,7 +195,7 @@ export function AssociationMembersPage() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" aria-label={TABS.find((t) => t.key === tab)?.label}>
+      <div role="tabpanel" aria-label={TABS.find((t) => t.key === tab)?.label} className="mt-2">
         {tab === 'members' ? <MembersTab key={tenantId} tenantId={tenantId} /> : null}
         {tab === 'applications' ? <ApplicationsTab key={tenantId} tenantId={tenantId} /> : null}
         {tab === 'invitations' ? (
@@ -298,7 +298,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
           />
         ) : null}
         {items.length > 0 ? (
-          <div className="rounded-xl border border-border bg-surface shadow-card">
+          <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
             <DataTable
               caption="Hội viên"
               selectedRowKey={selected}
