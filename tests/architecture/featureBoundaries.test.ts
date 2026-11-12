@@ -38,12 +38,12 @@ function resolveImport(file: string, specifier: string): string | null {
 
 const rel = (path: string) => relative(ROOT, path).split(sep).join('/');
 const featureOf = (path: string) => /^features\/([^/]+)\//.exec(rel(path))?.[1] ?? null;
-const layerOf = (path: string) => (featureOf(path) ? 'features' : (rel(path).split('/')[0] ?? ''));
+const layerOf = (path: string) => (featureOf(path) ? 'features' : rel(path).split('/')[0]);
 
 const edges: Edge[] = sourceFiles(ROOT).flatMap((file) => {
   const text = readFileSync(file, 'utf8');
   return [...text.matchAll(SPECIFIER)].flatMap((match) => {
-    const target = resolveImport(file, match[1] ?? match[2] ?? match[3] ?? '');
+    const target = resolveImport(file, match[1] ?? match[2] ?? match[3]);
     return target ? [{ from: file, to: target }] : [];
   });
 });
@@ -119,7 +119,7 @@ test('ARCH-005 modules have no runtime import cycle', () => {
     const text = readFileSync(file, 'utf8');
     graph.set(
       file,
-      [...text.matchAll(runtime)].flatMap((m) => resolveImport(file, m[1] ?? '') ?? []),
+      [...text.matchAll(runtime)].flatMap((m) => resolveImport(file, m[1]) ?? []),
     );
   }
   const cycles: string[] = [];

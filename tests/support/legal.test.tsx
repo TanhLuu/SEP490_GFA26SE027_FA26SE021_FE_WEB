@@ -7,8 +7,8 @@ import type { AssociationLegalView } from '@/features/platform/model/legalVerifi
 import { notificationTarget } from '@/features/notification/model/notifications';
 
 const mocks = vi.hoisted(() => ({ upload: vi.fn(), submit: vi.fn(), remove: vi.fn() }));
-vi.mock('@/features/platform/api/legalApi', async (original) => {
-  const actual = await original<typeof import('@/features/platform/api/legalApi')>();
+vi.mock('@/features/platform/model/legalVerification', async (original) => {
+  const actual = await original<typeof import('@/features/platform/model/legalVerification')>();
   return {
     ...actual,
     legalApi: {

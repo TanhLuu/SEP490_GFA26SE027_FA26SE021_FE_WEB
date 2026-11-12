@@ -16,7 +16,7 @@ export const LANDING_SECTIONS = {
 
 export const LANDING_NAV = [
   { id: LANDING_SECTIONS.about, label: 'Giới thiệu' },
-  { id: 'solutions', label: 'Giải pháp' },
+  { id: 'features', label: 'Tính năng' },
   { id: 'how', label: 'Cách hoạt động' },
   { id: 'security', label: 'Bảo mật' },
 ] as const;
