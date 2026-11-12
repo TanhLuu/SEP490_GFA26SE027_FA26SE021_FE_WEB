@@ -211,118 +211,76 @@ export function WorkspaceHomePage() {
   const work = WORK.filter((item) => canOpen(item.to));
   const settings = SETTINGS.filter((item) => canOpen(item.to));
 
+  // Same layout as the Super Admin overview: a one-line heading, the summary, then quick access.
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-7">
-      {/* Hero section styled with Executive Royal Blue and ambient orbits */}
-      <section className="association-dashboard-hero relative isolate overflow-hidden rounded-3xl px-6 py-8 text-white shadow-card sm:px-9 sm:py-9">
-        <div aria-hidden="true" className="association-hero-orbit association-hero-orbit-one" />
-        <div aria-hidden="true" className="association-hero-orbit association-hero-orbit-two" />
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-caption font-semibold tracking-wide text-white/90 backdrop-blur-md">
-              <Icon name="sparkles" className="h-3.5 w-3.5 text-sky-300" />
-              <span>
-                {account?.displayName
-                  ? `Xin chào, ${account.displayName}`
-                  : 'BizConnect · Không gian làm việc'}
-              </span>
-            </div>
-            <h1 className="mt-3.5 font-sans text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Không gian hiệp hội
-            </h1>
-            <p className="mt-2.5 max-w-xl text-body-lg text-white/85">
-              Theo dõi hiệp hội và chọn công việc cần xử lý.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href={homeHref}
-              target="_blank"
-              rel="noreferrer"
-              className="association-home-cta inline-flex h-11 items-center gap-2 rounded-xl bg-white/95 px-4 text-body font-semibold text-primary shadow-sm backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              <span>Xem trang giới thiệu</span>
-              <Icon name="arrowRight" className="h-4 w-4 -rotate-45" />
-            </a>
-          </div>
+    <div className="sa-dashboard pb-6">
+      <header className="sa-dashboard-header flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] leading-[30px] font-semibold text-fg">Tổng quan hiệp hội</h1>
+          <p className="sa-dashboard-description">
+            {account?.displayName ? `Xin chào, ${account.displayName}. ` : ''}Theo dõi hiệp hội và
+            chọn công việc cần xử lý.
+          </p>
         </div>
-      </section>
+        <a href={homeHref} target="_blank" rel="noreferrer" className={buttonClassName('outline')}>
+          Xem trang giới thiệu
+          <Icon name="arrowRight" className="h-4 w-4 -rotate-45" />
+        </a>
+      </header>
 
-      {/* Access alert / Overview panels */}
       {staff ? (
         <Alert>Các chức năng được cấp quyền nằm trong menu hiệp hội.</Alert>
       ) : (
         <WithTenant>{(tenantId) => <Overview tenantId={tenantId} />}</WithTenant>
       )}
 
-      {/* Work section with UIBusiness-style task cards */}
       {work.length > 0 ? (
-        <section aria-label="Công việc thường dùng" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-h3 font-bold text-fg">Công việc thường dùng</h2>
-            <span className="text-caption text-fg-muted">Thao tác định kỳ dành cho quản trị</span>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {work.map((section) => (
+        <section aria-label="Công việc thường dùng" className="sa-dashboard-quick-access">
+          <h2>Công việc thường dùng</h2>
+          <div className="sa-dashboard-quick-grid">
+            {work.map((item) => (
               <Link
-                key={section.to}
-                to={section.to}
-                className="bizconnect-card assoc-task-card group flex min-h-44 flex-col justify-between rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                key={item.to}
+                to={item.to}
+                className="sa-dashboard-quick-card assoc-settings-card group"
               >
-                <div>
-                  <span className="assoc-task-icon bg-primary-subtle text-primary transition-colors">
-                    <Icon name={section.icon} className="h-5 w-5" />
-                  </span>
-                  <div className="mt-4">
-                    <h3 className="text-title font-bold text-fg transition-colors group-hover:text-primary">
-                      {section.title}
-                    </h3>
-                    <p className="mt-1.5 text-body text-fg-secondary leading-relaxed line-clamp-2">
-                      {section.description}
-                    </p>
-                  </div>
+                <span className="sa-dashboard-quick-icon">
+                  <Icon name={item.icon} className="h-5 w-5" />
+                </span>
+                <div className="sa-dashboard-quick-copy">
+                  <h3>{item.title}</h3>
+                  <p title={item.description}>{item.description}</p>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-body font-semibold text-primary">
-                  <span>Mở</span>
-                  <Icon
-                    name="arrowRight"
-                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
-                  />
-                </div>
+                <Icon
+                  name="chevron"
+                  className="sa-dashboard-quick-chevron h-4 w-4 -rotate-90 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
+                />
               </Link>
             ))}
           </div>
         </section>
       ) : null}
 
-      {/* Settings section with elegant grid cards */}
       {settings.length > 0 ? (
-        <section aria-label="Quản lý & cấu hình hiệp hội" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-h3 font-bold text-fg">Quản lý & cấu hình hiệp hội</h2>
-            <span className="text-caption text-fg-muted">Thiết lập hệ thống & hồ sơ</span>
-          </div>
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <section aria-label="Quản lý & cấu hình hiệp hội" className="sa-dashboard-quick-access">
+          <h2>Quản lý & cấu hình hiệp hội</h2>
+          <div className="sa-dashboard-quick-grid">
             {settings.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className="bizconnect-card assoc-settings-card group flex items-start gap-4 rounded-xl border border-border/80 bg-surface p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="sa-dashboard-quick-card assoc-settings-card group"
               >
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle text-fg-secondary transition-colors group-hover:bg-primary-subtle group-hover:text-primary">
+                <span className="sa-dashboard-quick-icon">
                   <Icon name={item.icon} className="h-5 w-5" />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-body font-semibold text-fg transition-colors group-hover:text-primary">
-                    {item.title}
-                  </span>
-                  <span className="mt-0.5 block text-caption text-fg-secondary line-clamp-1">
-                    {item.description}
-                  </span>
-                </span>
+                <div className="sa-dashboard-quick-copy">
+                  <h3>{item.title}</h3>
+                  <p title={item.description}>{item.description}</p>
+                </div>
                 <Icon
                   name="chevron"
-                  className="h-4 w-4 -rotate-90 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
+                  className="sa-dashboard-quick-chevron h-4 w-4 -rotate-90 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
                 />
               </Link>
             ))}

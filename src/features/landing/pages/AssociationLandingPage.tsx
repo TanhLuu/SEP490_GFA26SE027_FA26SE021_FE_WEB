@@ -119,7 +119,10 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
       <AssociationPortalHeader site={site} />
 
       <main id="main-content">
-        <section className={`relative overflow-hidden text-white ${BRAND_SURFACE}`}>
+        <section
+          id="about"
+          className={`relative flex min-h-[calc(100dvh-var(--portal-header-height,8rem))] items-center overflow-hidden text-white ${BRAND_SURFACE}`}
+        >
           <span
             aria-hidden="true"
             className="pointer-events-none absolute -right-48 -top-56 h-[40rem] w-[40rem] rounded-full border border-white/15"
@@ -139,7 +142,7 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
               <h1 className="portal-association-name mt-5 font-serif text-[2.25rem] font-medium leading-[1.12] sm:text-[3.25rem] lg:text-[3.75rem]">
                 {name}
               </h1>
-              <div id="about" className="mt-5 max-w-3xl">
+              <div className="mt-5 max-w-3xl">
                 {site.description ? (
                   <p className="whitespace-pre-line text-body-lg leading-8 text-white/80">
                     {site.description}

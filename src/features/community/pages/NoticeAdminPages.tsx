@@ -1,4 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
+import { ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -15,6 +17,7 @@ import {
   StatusBadge,
   TextAreaField,
   TextField,
+  Icon,
 } from '@/shared/ui';
 import { StatusTabs } from '@/shared/ui/SectionTabs';
 import { noticeApi } from '../api/noticeApi';
@@ -26,6 +29,7 @@ import {
   ResourceView,
   When,
 } from '../components/CommunityUi';
+import { EditorPage, EditorLayout } from '../components/EditorLayout';
 import { communityErrorMessage, type CommunityErrorCopy } from '../model/communityErrors';
 import {
   NOTICE_AUDIENCES,
@@ -76,30 +80,48 @@ function PriorityBadge({ priority }: { priority: string }) {
 /** `/association/community/notices`: sent notices with their read rate. */
 export function NoticeListPage() {
   const { tenantId } = useCommunityAuthority();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const loader = useCallback(
-    (signal: AbortSignal) => noticeApi.list(tenantId, { page, pageSize: PAGE_SIZE }, signal),
-    [tenantId, page],
+    (signal: AbortSignal) => noticeApi.list(tenantId, { page, pageSize }, signal),
+    [tenantId, page, pageSize],
   );
   const notices = useAsyncResource(loader);
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <PageHeader
-        title="Thông báo hiệp hội"
-        description="Gửi thông báo trong ứng dụng tới hội viên và theo dõi ai đã đọc."
-        actions={
-          <Link className={buttonClassName('primary')} to={communityAdminPaths.newNotice}>
-            <span aria-hidden>+</span> Gửi thông báo
-          </Link>
-        }
-      />
-      <Panel flush>
+    <ManagementWorkspace
+      category="Cộng đồng"
+      icon="bell"
+      header={
+        <PageHeader
+          title="Thông báo hiệp hội"
+          description="Gửi thông báo trong ứng dụng tới hội viên và theo dõi ai đã đọc."
+        />
+      }
+    >
+      <ListPanel label="Thông báo đã gửi">
+        <ListToolbar>
+          <p className="text-[13px] text-fg-secondary">
+            Thông báo gửi ngay khi tạo; bấm một dòng để xem ai đã đọc.
+          </p>
+          <div className="ml-auto">
+            <Link className={buttonClassName('primary')} to={communityAdminPaths.newNotice}>
+              <Icon name="plus" className="h-4 w-4" />
+              Gửi thông báo
+            </Link>
+          </div>
+        </ListToolbar>
         <ResourceView resource={notices} errorCopy={NOTICE_ERRORS}>
           {(data) => (
             <PagedList
               page={data}
               loading={notices.status === 'loading'}
               onPage={setPage}
+              pageSize={pageSize}
+              onPageSize={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
               empty={{
                 icon: 'bell',
                 title: 'Chưa gửi thông báo nào',
@@ -112,6 +134,7 @@ export function NoticeListPage() {
                   caption="Thông báo đã gửi"
                   rows={items}
                   rowKey={(row) => row.noticeId}
+                  onRowClick={(row) => navigate(communityAdminPaths.notice(row.noticeId))}
                   columns={[
                     {
                       header: 'Tiêu đề',
@@ -119,7 +142,7 @@ export function NoticeListPage() {
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <Link
                             to={communityAdminPaths.notice(row.noticeId)}
-                            className="line-clamp-1 font-medium hover:text-primary hover:underline"
+                            className="line-clamp-1 font-semibold text-fg hover:text-primary"
                           >
                             {row.title}
                           </Link>
@@ -150,8 +173,8 @@ export function NoticeListPage() {
             </PagedList>
           )}
         </ResourceView>
-      </Panel>
-    </div>
+      </ListPanel>
+    </ManagementWorkspace>
   );
 }
 
@@ -191,109 +214,121 @@ export function NoticeSendPage() {
 
   const packages = (catalog.data?.packages ?? []).filter((item) => item.status === 'ACTIVE');
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <PageHeader
-        title="Gửi thông báo"
-        description="Hội viên nhận trong ứng dụng (web và điện thoại). Gửi xong không thể sửa hay thu hồi."
-        breadcrumbs={[
-          { label: 'Cộng đồng' },
-          { label: 'Thông báo', to: communityAdminPaths.notices },
-          { label: 'Thông báo mới' },
-        ]}
-      />
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
-        <Panel title="Nội dung">
-          <TextField
-            label="Tiêu đề"
-            required
-            maxLength={NOTICE_LIMITS.title}
-            value={draft.title}
-            error={errors.title}
-            onChange={(event) => set('title', event.target.value)}
-          />
-          <TextAreaField
-            label="Nội dung"
-            required
-            rows={6}
-            maxLength={NOTICE_LIMITS.body}
-            value={draft.body}
-            error={errors.body}
-            hint={`${draft.body.length}/${NOTICE_LIMITS.body} ký tự`}
-            onChange={(event) => set('body', event.target.value)}
-          />
-          <SelectField
-            label="Mức độ"
-            value={draft.priority}
-            options={NOTICE_PRIORITIES.map((value) => ({
-              value,
-              label: NOTICE_PRIORITY_LABELS[value],
-            }))}
-            hint="Thông báo quan trọng được ghim đầu danh sách của hội viên."
-            onChange={(event) => set('priority', event.target.value as NoticeDraft['priority'])}
-          />
-        </Panel>
-        <Panel
-          title="Người nhận"
-          description="Mỗi doanh nghiệp hội viên nhận qua tài khoản chủ doanh nghiệp."
-        >
-          <SelectField
-            label="Gửi tới"
-            value={draft.audienceType}
-            options={NOTICE_AUDIENCES.map((value) => ({
-              value,
-              label: NOTICE_AUDIENCE_LABELS[value],
-            }))}
-            onChange={(event) =>
-              set('audienceType', event.target.value as NoticeDraft['audienceType'])
-            }
-          />
-          {draft.audienceType === 'MEMBERSHIP_PACKAGE' ? (
-            <fieldset className="flex flex-col gap-2 rounded-md border border-border p-4">
-              <legend className="px-1 text-body font-medium text-fg-secondary">Gói hội viên</legend>
-              {catalog.data?.packagesError ? (
-                <Alert tone="warning">Không tải được danh sách gói hội viên.</Alert>
-              ) : packages.length === 0 ? (
-                <p className="text-body text-fg-muted">
-                  {catalog.status === 'loading'
-                    ? 'Đang tải gói hội viên…'
-                    : 'Chưa có gói đang bán.'}
-                </p>
-              ) : (
-                packages.map((item) => (
-                  <CheckboxField
-                    key={item.packageId}
-                    label={packageLabel(item)}
-                    checked={draft.packageIds.includes(item.packageId)}
-                    onChange={(checked) => togglePackage(item.packageId, checked)}
+    <EditorPage
+      title="Gửi thông báo"
+      description="Hội viên nhận trong ứng dụng (web và điện thoại). Gửi xong không thể sửa hay thu hồi."
+      backTo={communityAdminPaths.notices}
+      backLabel="danh sách thông báo"
+    >
+      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+        <EditorLayout
+          actions={
+            <>
+              <Link className={buttonClassName('outline')} to={communityAdminPaths.notices}>
+                Hủy
+              </Link>
+              <Button type="submit" loading={send.pending}>
+                Gửi thông báo
+              </Button>
+            </>
+          }
+          notes={failure ? <MutationError message={failure} /> : null}
+          main={
+            <Panel title="Nội dung">
+              <TextField
+                label="Tiêu đề"
+                required
+                maxLength={NOTICE_LIMITS.title}
+                value={draft.title}
+                error={errors.title}
+                onChange={(event) => set('title', event.target.value)}
+              />
+              <TextAreaField
+                label="Nội dung"
+                required
+                rows={6}
+                maxLength={NOTICE_LIMITS.body}
+                value={draft.body}
+                error={errors.body}
+                hint={`${draft.body.length}/${NOTICE_LIMITS.body} ký tự`}
+                onChange={(event) => set('body', event.target.value)}
+              />
+            </Panel>
+          }
+          side={
+            <>
+              <Panel title="Mức độ">
+                <SelectField
+                  label="Mức độ"
+                  value={draft.priority}
+                  options={NOTICE_PRIORITIES.map((value) => ({
+                    value,
+                    label: NOTICE_PRIORITY_LABELS[value],
+                  }))}
+                  hint="Thông báo quan trọng được ghim đầu danh sách của hội viên."
+                  onChange={(event) =>
+                    set('priority', event.target.value as NoticeDraft['priority'])
+                  }
+                />
+              </Panel>
+              <Panel
+                title="Người nhận"
+                description="Mỗi doanh nghiệp hội viên nhận qua tài khoản chủ doanh nghiệp."
+              >
+                <SelectField
+                  label="Gửi tới"
+                  value={draft.audienceType}
+                  options={NOTICE_AUDIENCES.map((value) => ({
+                    value,
+                    label: NOTICE_AUDIENCE_LABELS[value],
+                  }))}
+                  onChange={(event) =>
+                    set('audienceType', event.target.value as NoticeDraft['audienceType'])
+                  }
+                />
+                {draft.audienceType === 'MEMBERSHIP_PACKAGE' ? (
+                  <fieldset className="flex flex-col gap-2 rounded-md border border-border p-4">
+                    <legend className="px-1 text-body font-medium text-fg-secondary">
+                      Gói hội viên
+                    </legend>
+                    {catalog.data?.packagesError ? (
+                      <Alert tone="warning">Không tải được danh sách gói hội viên.</Alert>
+                    ) : packages.length === 0 ? (
+                      <p className="text-body text-fg-muted">
+                        {catalog.status === 'loading'
+                          ? 'Đang tải gói hội viên…'
+                          : 'Chưa có gói đang bán.'}
+                      </p>
+                    ) : (
+                      packages.map((item) => (
+                        <CheckboxField
+                          key={item.packageId}
+                          label={packageLabel(item)}
+                          checked={draft.packageIds.includes(item.packageId)}
+                          onChange={(checked) => togglePackage(item.packageId, checked)}
+                        />
+                      ))
+                    )}
+                  </fieldset>
+                ) : null}
+                {draft.audienceType === 'EXPIRING_MEMBERS' ? (
+                  <TextField
+                    label="Hết hạn trong (ngày)"
+                    type="number"
+                    min={1}
+                    max={NOTICE_LIMITS.expiringDays}
+                    value={draft.expiringWithinDays}
+                    hint="Hội viên còn hiệu lực và hết hạn trong số ngày này (1–90)."
+                    onChange={(event) => set('expiringWithinDays', event.target.value)}
                   />
-                ))
-              )}
-            </fieldset>
-          ) : null}
-          {draft.audienceType === 'EXPIRING_MEMBERS' ? (
-            <TextField
-              label="Hết hạn trong (ngày)"
-              type="number"
-              min={1}
-              max={NOTICE_LIMITS.expiringDays}
-              value={draft.expiringWithinDays}
-              hint="Hội viên còn hiệu lực và hết hạn trong số ngày này (1–90)."
-              onChange={(event) => set('expiringWithinDays', event.target.value)}
-            />
-          ) : null}
-          {errors.audience ? <Alert tone="danger">{errors.audience}</Alert> : null}
-        </Panel>
-        <MutationError message={failure} />
-        <div className="flex justify-end gap-3">
-          <Link className={buttonClassName('outline')} to={communityAdminPaths.notices}>
-            Hủy
-          </Link>
-          <Button type="submit" loading={send.pending}>
-            Gửi thông báo
-          </Button>
-        </div>
+                ) : null}
+                {errors.audience ? <Alert tone="danger">{errors.audience}</Alert> : null}
+              </Panel>
+            </>
+          }
+        />
       </form>
-    </div>
+    </EditorPage>
   );
 }
 
@@ -310,7 +345,7 @@ export function NoticeDetailPage() {
   const packageName = (id: string) => referenceLabel('MEMBERSHIP_PACKAGE', id, catalog.data);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <ResourceView resource={notice} errorCopy={NOTICE_ERRORS}>
         {(data) => {
           const blocked = reminderBlockReason(data.reminderBlockedBy);

@@ -458,7 +458,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
 export function SubscriptionPage({ embedded = false }: { embedded?: boolean } = {}) {
   const tenantId = useTenantId();
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       {!embedded ? (
         <PageHeader
           title="Gói dịch vụ & thanh toán"

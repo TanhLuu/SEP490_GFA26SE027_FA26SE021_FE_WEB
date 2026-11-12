@@ -31,6 +31,13 @@ export function ArticleBody({
     ) : (
       <span>{alt}</span>
     );
+  // Images already shown in the text or as the cover are not listed again as attachments.
+  const attachments = article.media.filter(
+    (media) =>
+      media.mediaType !== 'IMAGE' ||
+      (media.objectKey !== article.coverObjectKey &&
+        !article.body.includes(`file:${media.objectKey}`)),
+  );
   async function download(id: string, name: string) {
     setBusy(id);
     setError(null);
@@ -56,11 +63,11 @@ export function ArticleBody({
         <p className="text-body-lg font-medium text-fg">{article.summary}</p>
       ) : null}
       <ArticleContent body={article.body} format={article.bodyFormat} image={image} />
-      {article.media.length > 0 ? (
+      {attachments.length > 0 ? (
         <div className="flex flex-col gap-2 border-t border-border pt-4">
           <h3 className="text-body font-semibold text-fg">Tệp & liên kết đính kèm</h3>
           <ul className="flex flex-col gap-1">
-            {article.media.map((media) => (
+            {attachments.map((media) => (
               <li key={media.articleMediaId} className="text-body">
                 {media.mediaType === 'VIDEO_LINK' && media.externalUrl?.startsWith('https://') ? (
                   <a

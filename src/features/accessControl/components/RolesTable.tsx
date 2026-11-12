@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Button, EmptyBlock, Icon } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import { Pagination, ResourceStatus } from '@/shared/ui/ManagementControls';
-import { LIST_TD, LIST_TH } from '@/shared/ui/ListToolbar';
+import { LIST_TD, LIST_TH, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
 
 import { CreateRoleDialog } from './CreateRoleDialog';
 import { listRoles, type Role, type Scope } from '../api/governanceApi';
@@ -68,17 +68,6 @@ export function RolesTable({
         errorMessage={governanceError}
       />
       {canCreate ? (
-        <div className="flex justify-end">
-          <Button disabled={!resource.writable} onClick={() => setCreating(true)}>
-            Tạo vai trò
-          </Button>
-        </div>
-      ) : (
-        <p className="text-[13.5px] text-fg-secondary">
-          Vai trò hệ thống do BizConnect thiết lập sẵn và không chỉnh sửa trực tiếp.
-        </p>
-      )}
-      {canCreate ? (
         <CreateRoleDialog
           open={creating}
           scope={scope}
@@ -101,6 +90,25 @@ export function RolesTable({
           aria-label="Danh sách vai trò"
           className="min-w-0 overflow-hidden rounded-[14px] border border-border bg-surface"
         >
+          <ListToolbar>
+            <p className="text-[13px] text-fg-secondary">
+              {canCreate
+                ? 'Mỗi vai trò là một nhóm quyền; gán vai trò khi thêm nhân sự.'
+                : 'Vai trò hệ thống do BizConnect thiết lập sẵn và không chỉnh sửa trực tiếp.'}
+            </p>
+            {canCreate ? (
+              <div className="ml-auto">
+                <Button
+                  variant="primary"
+                  disabled={!resource.writable}
+                  onClick={() => setCreating(true)}
+                >
+                  <Icon name="plus" className="h-4 w-4" />
+                  Tạo vai trò
+                </Button>
+              </div>
+            ) : null}
+          </ListToolbar>
           {!items.length ? (
             <div className="p-8">
               <EmptyBlock
@@ -157,11 +165,13 @@ export function RolesTable({
                         <RoleStatusBadge status={r.status} />
                       </td>
                       <td className={`${LIST_TD} py-1.5 text-right`}>
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1">
                           {r.roleType === 'CUSTOM' && canCreate ? (
-                            <Button variant="secondary" onClick={() => setEditingRole(r)}>
-                              Chỉnh sửa
-                            </Button>
+                            <RowIconButton
+                              icon="edit"
+                              label={`Chỉnh sửa ${r.name}`}
+                              onClick={() => setEditingRole(r)}
+                            />
                           ) : null}
                           <Link
                             to={`${base}/roles/${r.roleId}`}
@@ -180,7 +190,7 @@ export function RolesTable({
             </div>
           )}
 
-          <div className="px-4 py-3">
+          <div className="border-t border-border px-4 py-3">
             <Pagination
               page={page}
               size={size}

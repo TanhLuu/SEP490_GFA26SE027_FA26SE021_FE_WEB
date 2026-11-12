@@ -1,7 +1,9 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { DownloadedFile } from '@/core/api';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
-import { Alert, Button, DataTable, Panel, StatusBadge, Timeline } from '@/shared/ui';
+import { Alert, Button, DataTable, Icon, Panel, StatusBadge, Timeline } from '@/shared/ui';
+import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
+import { SideSheet } from '@/shared/ui/SideSheet';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { legalApi } from '../api/legalApi';
 import {
@@ -13,6 +15,7 @@ import {
   type LegalChecklistItem,
   type LegalDocument,
   type LegalScope,
+  type LegalVerificationView,
   type SubmittedDocument,
 } from '../model/legalVerification';
 import { tenantChangeApi } from '../api/tenantChangeApi';
@@ -27,49 +30,87 @@ const size = (bytes: number) =>
     ? `${(bytes / 1048576).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-/** Verified / reverification state of the association, shown above the dossier. */
+/** What the association has to do now, in plain words, from its legal state and latest request. */
+function nextStep(view: AssociationLegalView): string {
+  const v = view.current?.verification;
+  if (v?.status === 'SUBMITTED')
+    return 'Không cần làm gì. Hồ sơ đang chờ nền tảng duyệt; bạn sẽ nhận thông báo khi có kết quả.';
+  if (v && isEditable(v.status)) {
+    const due = v.dueAt ? ` trước ${formatDateTime(v.dueAt)}` : '';
+    if (v.status === 'NEED_MORE_INFO')
+      return `Tải thêm giấy tờ theo yêu cầu bổ sung rồi bấm “Gửi hồ sơ”${due}.`;
+    return `Tải đủ giấy tờ bắt buộc ở mục “Giấy tờ cần nộp” rồi bấm “Gửi hồ sơ”${due}.`;
+  }
+  if (view.verifiedAt)
+    return 'Không cần làm gì. Nền tảng sẽ thông báo nếu cần hiệp hội nộp lại giấy tờ.';
+  return 'Tải giấy tờ ở mục “Giấy tờ cần nộp” rồi bấm “Gửi hồ sơ” để nền tảng xác minh.';
+}
+
+/** Legal standing, the latest request and the next step, one labelled row each. */
 export function LegalStanding({ view }: { view: AssociationLegalView }) {
   const current = view.current;
-  const open = current && isEditable(current.verification.status);
+  const v = current?.verification;
+  const onboarding = view.tenantStatus === 'PENDING';
+  const row = 'grid gap-1 px-5 py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4';
+  const term = 'text-[13px] font-medium text-fg-secondary';
   return (
-    <div className="flex flex-col gap-3">
-      {view.verifiedAt ? (
-        <Alert tone="success" title="Đã xác minh pháp lý">
-          Nền tảng đã duyệt hồ sơ pháp lý của hiệp hội ngày {formatDateTime(view.verifiedAt)}.
-        </Alert>
-      ) : (
-        <Alert tone="warning" title="Chưa xác minh pháp lý">
-          Hiệp hội cần nộp hồ sơ pháp lý và được nền tảng duyệt trước khi chọn gói và thanh toán.
-        </Alert>
-      )}
-      {current?.verification.kind === 'REVERIFICATION' && open ? (
-        <Alert tone={current.overdue ? 'danger' : 'warning'} title="Nền tảng yêu cầu xác minh lại">
-          {current.verification.reason}
-          {current.verification.dueAt
-            ? ` Hạn nộp: ${formatDateTime(current.verification.dueAt)}.`
-            : ''}
-          {current.verification.severity === 'SUSPEND'
-            ? ' Quá hạn, hiệp hội có thể bị tạm đình chỉ cho tới khi hồ sơ được duyệt.'
-            : ''}
-        </Alert>
-      ) : null}
-      {current &&
-      current.verification.decisionReason &&
-      current.verification.status !== 'APPROVED' ? (
-        <Alert
-          tone={current.verification.status === 'REJECTED' ? 'danger' : 'warning'}
-          title={
-            current.verification.status === 'REJECTED'
-              ? 'Hồ sơ bị từ chối'
-              : current.verification.status === 'CANCELLED'
-                ? 'Yêu cầu đã hủy'
-                : 'Nền tảng yêu cầu bổ sung'
-          }
-        >
-          {current.verification.decisionReason}
-        </Alert>
-      ) : null}
-    </div>
+    <section
+      aria-label="Tình trạng pháp lý"
+      className="overflow-hidden rounded-[14px] border border-border bg-surface"
+    >
+      <dl className="divide-y divide-border">
+        <div className={row}>
+          <dt className={term}>Tình trạng</dt>
+          <dd className="flex flex-col items-start gap-1">
+            <StatusBadge
+              tone={view.verifiedAt ? 'success' : 'warning'}
+              label={view.verifiedAt ? 'Đã xác minh pháp lý' : 'Chưa xác minh pháp lý'}
+            />
+            <span className="text-sm text-fg-secondary">
+              {view.verifiedAt
+                ? `Nền tảng đã duyệt hồ sơ pháp lý của hiệp hội ngày ${formatDateTime(view.verifiedAt)}.`
+                : onboarding
+                  ? 'Hiệp hội cần được nền tảng duyệt hồ sơ pháp lý trước khi chọn gói và thanh toán.'
+                  : 'Nền tảng chưa có hồ sơ pháp lý đã duyệt của hiệp hội.'}
+            </span>
+          </dd>
+        </div>
+        {current && v && (isEditable(v.status) || v.status === 'SUBMITTED') ? (
+          <div className={row}>
+            <dt className={term}>Yêu cầu hiện tại</dt>
+            <dd className="flex flex-col gap-1 text-sm">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-fg">{legalKind[v.kind]}</span>
+                <StatusBadge {...legalStatus[v.status]} />
+                {current.overdue && isEditable(v.status) ? (
+                  <StatusBadge tone="danger" label="Quá hạn" />
+                ) : null}
+              </span>
+              {v.kind === 'REVERIFICATION' && v.reason ? (
+                <span className="text-fg-secondary">Nền tảng yêu cầu vì: {v.reason}</span>
+              ) : null}
+              {v.status === 'SUBMITTED' && v.submittedAt ? (
+                <span className="text-fg-secondary">
+                  Đã gửi lúc {formatDateTime(v.submittedAt)}.
+                </span>
+              ) : null}
+              {v.decisionReason ? (
+                <span className="text-fg-secondary">Nền tảng cần bổ sung: {v.decisionReason}</span>
+              ) : null}
+              {isEditable(v.status) && v.severity === 'SUSPEND' ? (
+                <span className="text-danger">
+                  Quá hạn nộp, hiệp hội có thể bị tạm đình chỉ cho tới khi hồ sơ được duyệt.
+                </span>
+              ) : null}
+            </dd>
+          </div>
+        ) : null}
+        <div className={row}>
+          <dt className={term}>Việc cần làm</dt>
+          <dd className="text-sm font-medium text-fg">{nextStep(view)}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
@@ -169,6 +210,180 @@ function changeAttachment(
     );
 }
 
+const roundDate = (round: LegalVerificationView) =>
+  round.verification.decidedAt ?? round.verification.submittedAt ?? round.verification.createdAt;
+
+/** One line about a round: why the platform asked, or its answer. */
+function roundNote(round: LegalVerificationView): string {
+  const v = round.verification;
+  if (v.decisionReason && v.status !== 'APPROVED') return v.decisionReason;
+  if (v.kind === 'REVERIFICATION' && v.reason) return v.reason;
+  return v.kind === 'INITIAL' ? 'Hồ sơ pháp lý khi tham gia nền tảng' : '—';
+}
+
+function LegalRoundsTable({
+  rounds,
+  selected,
+  onOpen,
+}: {
+  rounds: LegalVerificationView[];
+  selected: string | null;
+  onOpen: (id: string) => void;
+}) {
+  if (rounds.length === 0)
+    return (
+      <p role="status" className="p-8 text-center text-fg-secondary">
+        Chưa có lần xác minh nào.
+      </p>
+    );
+  return (
+    <DataTable<LegalVerificationView>
+      caption="Các lần xác minh pháp lý"
+      rows={rounds}
+      rowKey={(round) => round.verification.verificationId}
+      selectedRowKey={selected}
+      onRowClick={(round) => onOpen(round.verification.verificationId)}
+      columns={[
+        {
+          header: 'Lần xác minh',
+          cell: (round) => (
+            <div className="min-w-0">
+              <p className="font-medium text-fg">{legalKind[round.verification.kind]}</p>
+              <p className="text-xs text-fg-secondary">{formatDateTime(roundDate(round))}</p>
+            </div>
+          ),
+        },
+        {
+          header: 'Trạng thái',
+          cell: (round) => <StatusBadge {...legalStatus[round.verification.status]} />,
+        },
+        {
+          header: 'Ghi chú',
+          hideOnMobile: true,
+          cell: (round) => (
+            <span className="line-clamp-1 text-fg-secondary">{roundNote(round)}</span>
+          ),
+        },
+        {
+          header: 'Giấy tờ',
+          hideOnMobile: true,
+          cell: (round) => (
+            <span className="whitespace-nowrap text-fg-secondary tabular-nums">
+              {round.documents.length} tệp
+            </span>
+          ),
+        },
+        {
+          header: '',
+          align: 'right',
+          cell: () => <Icon name="chevronRight" className="h-[18px] w-[18px] text-fg-muted" />,
+        },
+      ]}
+    />
+  );
+}
+
+/** Everything about one round: what was asked, the platform's answer, its files and its steps. */
+function LegalRoundSheet({
+  round,
+  scope,
+  onClose,
+}: {
+  round: LegalVerificationView | null;
+  scope: LegalScope;
+  onClose: () => void;
+}) {
+  const v = round?.verification;
+  const facts = (
+    [
+      ['Bắt đầu', v?.createdAt],
+      ['Hạn nộp', v?.dueAt],
+      ['Gửi duyệt', v?.submittedAt],
+      ['Nền tảng xử lý', v?.decidedAt],
+    ] as const
+  ).flatMap(([label, at]) => (at ? [[label, formatDateTime(at) ?? '']] : [])) as [string, string][];
+  return (
+    <SideSheet
+      open={round !== null}
+      onClose={onClose}
+      eyebrow="Lần xác minh pháp lý"
+      title={v ? legalKind[v.kind] : ''}
+      subtitle={v ? <StatusBadge {...legalStatus[v.status]} /> : undefined}
+    >
+      {round && v ? (
+        <div className="flex flex-col gap-6">
+          {v.kind === 'REVERIFICATION' && v.reason ? (
+            <section className="flex flex-col gap-1">
+              <h3 className="text-[12px] font-semibold! tracking-[0.06em] text-fg-muted uppercase">
+                Nền tảng yêu cầu vì
+              </h3>
+              <p className="text-sm text-fg">{v.reason}</p>
+            </section>
+          ) : null}
+          {v.decisionReason ? (
+            <section className="flex flex-col gap-1">
+              <h3 className="text-[12px] font-semibold! tracking-[0.06em] text-fg-muted uppercase">
+                Phản hồi của nền tảng
+              </h3>
+              <p className="text-sm text-fg">{v.decisionReason}</p>
+            </section>
+          ) : null}
+          <dl className="divide-y divide-border rounded-xl border border-border">
+            {facts.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4 px-4 py-2.5 text-sm">
+                <dt className="text-fg-secondary">{label}</dt>
+                <dd className="font-medium text-fg">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <section className="flex flex-col gap-2">
+            <h3 className="text-[12px] font-semibold! tracking-[0.06em] text-fg-muted uppercase">
+              Giấy tờ trong lần này
+            </h3>
+            {round.documents.length === 0 ? (
+              <p className="text-sm text-fg-secondary">Chưa có tệp nào.</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-xl border border-border">
+                {round.documents.map((doc) => (
+                  <li key={doc.documentId} className="flex items-center gap-3 px-4 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-fg">{doc.documentTypeName}</p>
+                      <p className="truncate text-xs text-fg-secondary" title={doc.fileName}>
+                        {doc.fileName} · {size(doc.size)}
+                      </p>
+                    </div>
+                    <FilePreviewButton
+                      compact
+                      load={(signal) => legalApi.viewDocument(scope, doc.documentId, signal)}
+                      name={doc.fileName}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          {round.history.length ? (
+            <section className="flex flex-col gap-2">
+              <h3 className="text-[12px] font-semibold! tracking-[0.06em] text-fg-muted uppercase">
+                Diễn biến
+              </h3>
+              <Timeline
+                label="Diễn biến lần xác minh"
+                entries={[...round.history].reverse().map((entry, index) => ({
+                  id: `${entry.changedAt}-${index}`,
+                  title: legalStatus[entry.toStatus].label,
+                  meta: formatDateTime(entry.changedAt),
+                  description: entry.reason ?? undefined,
+                }))}
+              />
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+    </SideSheet>
+  );
+}
+
 /**
  * The association's legal dossier: upload each document type, submit, read the platform's answer,
  * and see every document it has sent. Works while the association is being set up and once it
@@ -208,6 +423,20 @@ export function LegalDossierPanel({
     missing.length === 0 &&
     openDocuments.length > 0;
 
+  const showChecklist = editable || openDocuments.length > 0;
+  const rounds = [...(current ? [current] : []), ...view.previous]
+    .filter(
+      (round, index, all) =>
+        all.findIndex(
+          (other) => other.verification.verificationId === round.verification.verificationId,
+        ) === index,
+    )
+    .sort((a, b) => b.verification.createdAt.localeCompare(a.verification.createdAt));
+  const [listTab, setListTab] = useState<'rounds' | 'files'>(rounds.length ? 'rounds' : 'files');
+  const [openRound, setOpenRound] = useState<string | null>(null);
+  const shownRound =
+    rounds.find((round) => round.verification.verificationId === openRound) ?? null;
+
   function choose(item: LegalChecklistItem) {
     setFileError(null);
     setTarget(item);
@@ -232,26 +461,14 @@ export function LegalDossierPanel({
     <div className="flex flex-col gap-5">
       <ActionFeedbackAlert feedback={action.feedback} />
       <LegalStanding view={view} />
-      {current && status ? (
+      {showChecklist ? (
         <Panel
-          title={legalKind[current.verification.kind]}
-          actions={<StatusBadge {...legalStatus[status]} />}
-        >
-          {status === 'SUBMITTED' ? (
-            <Alert tone="info">
-              Hồ sơ đã gửi lúc{' '}
-              {current.verification.submittedAt
-                ? formatDateTime(current.verification.submittedAt)
-                : ''}
-              . Nền tảng sẽ duyệt hoặc yêu cầu bổ sung; bạn sẽ nhận thông báo.
-            </Alert>
-          ) : null}
-        </Panel>
-      ) : null}
-      {editable || openDocuments.length > 0 ? (
-        <Panel
-          title="Giấy tờ cần nộp"
-          description="PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp. Mỗi loại có thể tải nhiều tệp."
+          title={status === 'SUBMITTED' ? 'Giấy tờ đã gửi duyệt' : 'Giấy tờ cần nộp'}
+          description={
+            editable
+              ? 'PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp. Mỗi loại có thể tải nhiều tệp.'
+              : undefined
+          }
         >
           <input
             ref={input}
@@ -273,8 +490,14 @@ export function LegalDossierPanel({
                 return (
                   <li key={item.code} className="flex flex-col gap-2 px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="min-w-0 flex-1 font-medium">{item.name}</p>
-                      {item.required ? <StatusBadge tone="info" label="Bắt buộc" /> : null}
+                      <p className="min-w-0 flex-1 font-medium">
+                        {item.name}
+                        {item.required ? (
+                          <span className="ml-2 text-xs font-normal text-fg-secondary">
+                            Bắt buộc
+                          </span>
+                        ) : null}
+                      </p>
                       <StatusBadge
                         tone={item.uploaded ? 'success' : 'neutral'}
                         label={item.uploaded ? 'Đã tải' : 'Chưa tải'}
@@ -353,25 +576,27 @@ export function LegalDossierPanel({
           ) : null}
         </Panel>
       ) : null}
-      {current && current.history.length > 0 ? (
-        <Panel title="Lịch sử hồ sơ">
-          <Timeline
-            label="Lịch sử hồ sơ pháp lý"
-            entries={[...current.history].reverse().map((entry, index) => ({
-              id: `${entry.changedAt}-${index}`,
-              title: legalStatus[entry.toStatus].label,
-              meta: formatDateTime(entry.changedAt),
-              description: entry.reason ?? undefined,
-            }))}
-          />
-        </Panel>
-      ) : null}
-      <Panel
-        title="Giấy tờ đã nộp"
-        description="Tất cả giấy tờ hiệp hội đã gửi: hồ sơ pháp lý, xác minh lại và yêu cầu thay đổi hồ sơ."
-      >
-        <SubmittedDocumentsTable view={view} scope={scope} />
-      </Panel>
+      <ListPanel label="Lịch sử hồ sơ pháp lý">
+        <FilterTabs
+          label="Xem"
+          value={listTab}
+          options={[
+            ['rounds', `Các lần xác minh · ${rounds.length}`],
+            ['files', `Tất cả giấy tờ đã nộp · ${view.submittedDocuments.length}`],
+          ]}
+          onChange={(value) => setListTab(value as 'rounds' | 'files')}
+        />
+        {listTab === 'rounds' ? (
+          <LegalRoundsTable rounds={rounds} selected={openRound} onOpen={setOpenRound} />
+        ) : view.submittedDocuments.length === 0 ? (
+          <p className="p-8 text-center text-body text-fg-secondary">
+            Hiệp hội chưa nộp giấy tờ nào.
+          </p>
+        ) : (
+          <SubmittedDocumentsTable view={view} scope={scope} />
+        )}
+      </ListPanel>
+      <LegalRoundSheet round={shownRound} scope={scope} onClose={() => setOpenRound(null)} />
     </div>
   );
 }

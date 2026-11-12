@@ -138,11 +138,15 @@ test('staff still see only menu destinations permitted by their actual permissio
   state.permissions = ['COMMUNITY_EVENT_READ', 'TENANT_SUPPORT_READ'];
   mount();
   const navigation = screen.getByRole('navigation', { name: 'Điều hướng Hiệp hội' });
+  // Support has two entries for staff (send, follow); requests from companies stay with administrators.
+  const support = within(navigation).queryByRole('button', { name: /Hỗ trợ/ });
+  if (support && support.getAttribute('aria-expanded') === 'false') fireEvent.click(support);
   const links = within(navigation).getAllByRole('link');
   expect(links.map((link) => link.getAttribute('href')).sort()).toEqual([
     '/association',
     '/association/community/events',
     '/association/support',
+    '/association/support?tab=sent',
   ]);
 });
 

@@ -358,11 +358,14 @@ export function ApplicationShell({
             <span className={brand ? 'text-fg-secondary' : 'font-semibold text-fg'}>
               {areaLabel}
             </span>
+            {/* A group named like the area (association "Hiệp hội") is not repeated. */}
             {active?.group ? (
-              <>
-                <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
-                <span className="text-fg-secondary">{active.group.label}</span>
-              </>
+              active.group.label === areaLabel ? null : (
+                <>
+                  <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
+                  <span className="text-fg-secondary">{active.group.label}</span>
+                </>
+              )
             ) : pathname.startsWith(accountPaths.home) ? (
               <>
                 <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />

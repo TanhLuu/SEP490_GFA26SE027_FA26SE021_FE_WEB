@@ -27,7 +27,8 @@ export function ManagementWorkspace(props: ManagementWorkspaceProps) {
 
 function RoutedWorkspace(props: ManagementWorkspaceProps) {
   const { pathname } = useLocation();
-  return pathname.startsWith('/admin') ? (
+  // Super Admin and Association Admin share one compact administration layout.
+  return pathname.startsWith('/admin') || pathname.startsWith('/association') ? (
     <AdminWorkspace {...props} />
   ) : (
     <WorkspaceContent {...props} compact={false} />

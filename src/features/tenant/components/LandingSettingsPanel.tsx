@@ -102,29 +102,36 @@ export function LandingSettingsPanel({ tenantId }: { tenantId: string }) {
         onSubmit={(event) => void submit(event)}
         data-profile-save-form
         data-dirty={draft !== null}
-        className="flex flex-col gap-4"
+        className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"
       >
-        <TextAreaField
-          label="Câu giới thiệu ngắn"
-          hint="Hiện dưới tên hiệp hội ở đầu trang; tối đa 200 ký tự."
-          maxLength={200}
-          rows={2}
-          value={value.tagline}
-          onChange={(event) => setDraft({ ...value, tagline: event.target.value })}
-        />
-        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-          {SECTIONS.map((section) => (
-            <CheckboxField
+        <div className="flex flex-col gap-3">
+          <TextAreaField
+            label="Câu giới thiệu ngắn"
+            hint="Hiện dưới tên hiệp hội ở đầu trang; tối đa 200 ký tự."
+            maxLength={200}
+            rows={4}
+            value={value.tagline}
+            onChange={(event) => setDraft({ ...value, tagline: event.target.value })}
+          />
+          {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+        </div>
+        {/* Two columns of switches keep the tab within one screen. */}
+        <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+          {SECTIONS.map((section, index) => (
+            <div
               key={section.key}
-              variant="switch"
-              label={section.label}
-              description={section.description}
-              checked={value[section.key]}
-              onChange={(checked) => setDraft({ ...value, [section.key]: checked })}
-            />
+              className={`bg-surface ${index === SECTIONS.length - 1 && SECTIONS.length % 2 ? 'sm:col-span-2' : ''}`}
+            >
+              <CheckboxField
+                variant="switch"
+                label={section.label}
+                description={section.description}
+                checked={value[section.key]}
+                onChange={(checked) => setDraft({ ...value, [section.key]: checked })}
+              />
+            </div>
           ))}
         </div>
-        {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
       </form>
     </Panel>
   );

@@ -8,11 +8,15 @@ import {
   Alert,
   Button,
   EmptyBlock,
+  Icon,
+  LoadingBlock,
   PageHeader,
-  SelectField,
   StatusBadge,
   type StatusTone,
 } from '@/shared/ui';
+import { ActionMenu, type ActionMenuItem } from '@/shared/ui/ActionMenu';
+import { FilterTabs, LIST_TD, LIST_TH, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
+import type { Assignment } from '../api/governanceApi';
 import { ConfirmOperation, Pagination, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { useScopedAuthority } from '../model/useScopedAuthority';
@@ -27,10 +31,10 @@ const STATUS: Record<string, { label: string; tone: StatusTone }> = {
   EXPIRED: { label: 'Hết hạn', tone: 'warning' },
 };
 const STATUS_FILTERS = [
-  { value: '', label: 'Tất cả' },
-  { value: 'ACTIVE', label: 'Đang hoạt động' },
-  { value: 'REVOKED', label: 'Đã thu hồi' },
-];
+  ['', 'Tất cả'],
+  ['ACTIVE', 'Đang hoạt động'],
+  ['REVOKED', 'Đã thu hồi'],
+] as const;
 
 /** `/association/access/staff`: Association Staff accounts and their CUSTOM roles. */
 export function StaffPage({ embedded = false }: { embedded?: boolean } = {}) {
@@ -61,6 +65,7 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
   const [adding, setAdding] = useState(false);
   const [viewing, setViewing] = useState<string>();
   const [reinstating, setReinstating] = useState<ReinstateTarget>();
+  const [revoking, setRevoking] = useState<Assignment | null>(null);
   const [notice, setNotice] = useState<{ tone: 'success' | 'warning'; text: string }>();
   const roles = useManagedResource((signal) => listRoles(scope, 1, 100, signal));
   // One row per person (their newest role here), current Staff first; revoked Staff stay listed.
@@ -74,30 +79,62 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
     staffApi.reissueTemporaryPassword(accountId, scope, { signal }),
   );
 
+  const sendPassword = (a: Assignment) =>
+    void reissue.run(a.accountId).then((outcome) =>
+      setNotice(
+        outcome.status === 'success'
+          ? outcome.value.emailSent
+            ? {
+                tone: 'success',
+                text: `Đã gửi mật khẩu tạm mới cho ${a.accountName ?? 'nhân sự'}.`,
+              }
+            : {
+                tone: 'warning',
+                text: 'Đã tạo mật khẩu tạm mới nhưng chưa gửi được email. Thử lại sau.',
+              }
+          : outcome.status === 'error'
+            ? { tone: 'warning', text: governanceError(normalizeError(outcome.error)) }
+            : undefined,
+      ),
+    );
+  const menuFor = (a: Assignment, custom: boolean): ActionMenuItem[] => {
+    if (!canManage || !custom) return [];
+    return a.status === 'ACTIVE'
+      ? [
+          {
+            key: 'password',
+            label: 'Gửi lại mật khẩu tạm',
+            disabled: reissue.pending,
+            onSelect: () => sendPassword(a),
+          },
+          {
+            key: 'revoke',
+            label: 'Thu hồi quyền',
+            tone: 'danger',
+            disabled: !staff.writable,
+            onSelect: () => setRevoking(a),
+          },
+        ]
+      : [
+          {
+            key: 'reinstate',
+            label: 'Cấp lại quyền',
+            onSelect: () =>
+              setReinstating({
+                accountId: a.accountId,
+                name: a.accountName ?? 'nhân sự',
+                roleId: a.roleId,
+              }),
+          },
+        ];
+  };
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      {embedded ? (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-body text-fg-secondary">
-            Tạo tài khoản, gán vai trò và quản lý quyền truy cập của từng nhân sự.
-          </p>
-          {canManage ? (
-            <Button disabled={!roles.data} onClick={() => setAdding(true)}>
-              Thêm nhân sự
-            </Button>
-          ) : null}
-        </div>
-      ) : (
+    <div className="flex w-full flex-col gap-4">
+      {embedded ? null : (
         <PageHeader
           title="Nhân sự hiệp hội"
           description="Tạo tài khoản cho nhân sự với vai trò phù hợp. Hệ thống gửi mật khẩu tạm qua email và yêu cầu đổi mật khẩu ở lần đăng nhập đầu tiên."
-          actions={
-            canManage ? (
-              <Button disabled={!roles.data} onClick={() => setAdding(true)}>
-                Thêm nhân sự
-              </Button>
-            ) : undefined
-          }
         />
       )}
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
@@ -115,133 +152,107 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
           <Alert>Tài khoản chưa được cấp quyền xem nhân sự của hiệp hội.</Alert>
         ) : null
       ) : (
-        <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-          <div className="border-b border-border p-4 sm:p-5">
-            <div className="sm:max-w-xs">
-              <SelectField
-                label="Trạng thái"
-                options={STATUS_FILTERS}
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value);
-                  setPage(1);
-                }}
-              />
-            </div>
-            <ResourceStatus {...staff} showReload={false} errorMessage={governanceError} />
-            {staff.data && staff.data.items.length === 0 ? (
-              <EmptyBlock icon="members" title="Chưa có nhân sự nào." />
+        <ListPanel label="Nhân sự">
+          <FilterTabs
+            label="Trạng thái"
+            options={STATUS_FILTERS}
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+          <ListToolbar>
+            <p className="text-[13px] text-fg-secondary">
+              Mật khẩu tạm được gửi qua email; nhân sự đổi mật khẩu ở lần đăng nhập đầu.
+            </p>
+            {canManage ? (
+              <div className="ml-auto">
+                <Button variant="primary" disabled={!roles.data} onClick={() => setAdding(true)}>
+                  <Icon name="plus" className="h-4 w-4" />
+                  Thêm nhân sự
+                </Button>
+              </div>
             ) : null}
-          </div>
-          <ul className="divide-y divide-border">
-            {staff.data?.items.map((a) => {
-              const custom = customRoles.some((role) => role.roleId === a.roleId);
-              const state = STATUS[a.status] ?? { label: a.status, tone: 'neutral' as StatusTone };
-              const active = a.status === 'ACTIVE';
-              return (
-                <li
-                  key={a.assignmentId}
-                  className={[
-                    'flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5',
-                    active ? 'bg-surface' : 'bg-subtle/30',
-                  ].join(' ')}
-                >
-                  <div className="min-w-0">
-                    <button
-                      type="button"
-                      className="text-left font-semibold text-fg hover:text-primary hover:underline"
-                      onClick={() => setViewing(a.accountId)}
-                    >
-                      {a.accountName || 'Nhân sự chưa có tên'}
-                    </button>
-                    <p className="text-body text-fg-secondary">
-                      {custom ? a.roleName || 'Vai trò nhân sự' : 'Quản trị hiệp hội'}
-                      {active
-                        ? a.effectiveFrom
-                          ? ` · Từ ${formatDateTime(a.effectiveFrom) ?? ''}`
-                          : ''
-                        : a.revokedAt
-                          ? ` · Thu hồi ${formatDateTime(a.revokedAt) ?? ''}`
-                          : ''}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <StatusBadge label={state.label} tone={state.tone} />
-                    <Button variant="ghost" onClick={() => setViewing(a.accountId)}>
-                      Chi tiết
-                    </Button>
-                    {canManage && custom && a.status === 'ACTIVE' ? (
-                      <>
-                        <Button
-                          variant="outline"
-                          loading={reissue.pending}
-                          disabled={reissue.pending}
-                          onClick={() =>
-                            void reissue.run(a.accountId).then((outcome) =>
-                              setNotice(
-                                outcome.status === 'success'
-                                  ? outcome.value.emailSent
-                                    ? {
-                                        tone: 'success',
-                                        text: `Đã gửi mật khẩu tạm mới cho ${a.accountName ?? 'nhân sự'}.`,
-                                      }
-                                    : {
-                                        tone: 'warning',
-                                        text: 'Đã tạo mật khẩu tạm mới nhưng chưa gửi được email. Thử lại sau.',
-                                      }
-                                  : outcome.status === 'error'
-                                    ? {
-                                        tone: 'warning',
-                                        text: governanceError(normalizeError(outcome.error)),
-                                      }
-                                    : undefined,
-                              ),
-                            )
-                          }
-                        >
-                          Gửi lại mật khẩu tạm
-                        </Button>
-                        <ConfirmOperation
-                          title="Thu hồi quyền"
-                          description={`${a.accountName ?? 'Nhân sự'} sẽ mất quyền truy cập hiệp hội ngay lập tức.`}
-                          reason
-                          disabled={!staff.writable}
-                          busy={staff.busy}
-                          onConfirm={async (reason) => {
-                            const outcome = await staff.mutate((context) =>
-                              staffApi.revokeAssignment(a.assignmentId, a.version, reason, context),
-                            );
-                            if (outcome.status !== 'success') return false;
-                            setNotice({
-                              tone: 'success',
-                              text: `Đã thu hồi quyền của ${a.accountName ?? 'nhân sự'}. Người này vẫn ở trong danh sách với trạng thái “Đã thu hồi” và có thể được cấp lại quyền.`,
-                            });
-                            return true;
-                          }}
-                        />
-                      </>
-                    ) : null}
-                    {canManage && custom && !active ? (
-                      <Button
-                        variant="outline"
-                        onClick={() =>
-                          setReinstating({
-                            accountId: a.accountId,
-                            name: a.accountName ?? 'nhân sự',
-                            roleId: a.roleId,
-                          })
-                        }
-                      >
-                        Cấp lại quyền
-                      </Button>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          </ListToolbar>
+          <ResourceStatus {...staff} showReload={false} errorMessage={governanceError} />
+          {!staff.data ? (
+            staff.error ? null : (
+              <LoadingBlock />
+            )
+          ) : staff.data.items.length === 0 ? (
+            <EmptyBlock icon="members" title="Chưa có nhân sự nào" />
+          ) : (
+            <div className="min-h-0 flex-1 overflow-auto [scrollbar-width:thin]">
+              <table className="w-full border-collapse">
+                <caption className="sr-only">Nhân sự hiệp hội</caption>
+                <thead>
+                  <tr>
+                    <th className={LIST_TH}>Nhân sự</th>
+                    <th className={LIST_TH}>Vai trò</th>
+                    <th className={LIST_TH}>Trạng thái</th>
+                    <th className={LIST_TH}>Thời gian</th>
+                    <th className={`${LIST_TH} text-right`}>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {staff.data.items.map((a) => {
+                    const custom = customRoles.some((role) => role.roleId === a.roleId);
+                    const state = STATUS[a.status] ?? {
+                      label: a.status,
+                      tone: 'neutral' as StatusTone,
+                    };
+                    const active = a.status === 'ACTIVE';
+                    const menu = menuFor(a, custom);
+                    return (
+                      <tr key={a.assignmentId} className={active ? undefined : 'bg-subtle/40'}>
+                        <td className={LIST_TD}>
+                          <button
+                            type="button"
+                            className="text-left font-semibold text-fg hover:text-primary"
+                            onClick={() => setViewing(a.accountId)}
+                          >
+                            {a.accountName || 'Nhân sự chưa có tên'}
+                          </button>
+                        </td>
+                        <td className={LIST_TD}>
+                          {custom ? a.roleName || 'Vai trò nhân sự' : 'Quản trị hiệp hội'}
+                        </td>
+                        <td className={LIST_TD}>
+                          <StatusBadge label={state.label} tone={state.tone} />
+                        </td>
+                        <td className={`${LIST_TD} text-fg-secondary tabular-nums`}>
+                          {active
+                            ? a.effectiveFrom
+                              ? `Từ ${formatDateTime(a.effectiveFrom) ?? ''}`
+                              : '—'
+                            : a.revokedAt
+                              ? `Thu hồi ${formatDateTime(a.revokedAt) ?? ''}`
+                              : '—'}
+                        </td>
+                        <td className={LIST_TD}>
+                          <div className="flex items-center justify-end gap-1">
+                            {menu.length ? <ActionMenu items={menu} /> : null}
+                            <button
+                              type="button"
+                              onClick={() => setViewing(a.accountId)}
+                              aria-label={`Xem ${a.accountName ?? 'nhân sự'}`}
+                              title="Chi tiết"
+                              className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
+                            >
+                              <Icon name="chevronRight" className="h-[18px] w-[18px]" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
           {staff.data ? (
-            <div className="border-t border-border p-4 sm:p-5">
+            <div className="border-t border-border px-4 py-2">
               <Pagination
                 page={page}
                 size={size}
@@ -254,8 +265,32 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
               />
             </div>
           ) : null}
-        </section>
+        </ListPanel>
       )}
+      <ConfirmOperation
+        open={revoking !== null}
+        onOpenChange={(open) => {
+          if (!open) setRevoking(null);
+        }}
+        title="Thu hồi quyền"
+        description={`${revoking?.accountName ?? 'Nhân sự'} sẽ mất quyền truy cập hiệp hội ngay lập tức.`}
+        reason
+        disabled={!staff.writable}
+        busy={staff.busy}
+        onConfirm={async (reason) => {
+          const target = revoking;
+          if (!target) return false;
+          const outcome = await staff.mutate((context) =>
+            staffApi.revokeAssignment(target.assignmentId, target.version, reason, context),
+          );
+          if (outcome.status !== 'success') return false;
+          setNotice({
+            tone: 'success',
+            text: `Đã thu hồi quyền của ${target.accountName ?? 'nhân sự'}. Người này vẫn ở trong danh sách với trạng thái “Đã thu hồi” và có thể được cấp lại quyền.`,
+          });
+          return true;
+        }}
+      />
       <StaffDetailDialog
         accountId={viewing}
         scope={scope}

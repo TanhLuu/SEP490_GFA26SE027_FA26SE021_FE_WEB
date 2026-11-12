@@ -45,9 +45,17 @@ export function AccountSummary({ account }: { account: AuthAccount }) {
       >
         {initials(account.displayName)}
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-semibold text-fg">{account.displayName}</p>
-        <p className="truncate text-[13px] text-fg-secondary">{account.email}</p>
+      {/* In the stacked (desktop) card the text spans the card width so long names wrap instead of overflowing. */}
+      <div className="min-w-0 flex-1 lg:w-full lg:flex-none">
+        <p
+          className="line-clamp-2 text-base font-semibold break-words text-fg"
+          title={account.displayName}
+        >
+          {account.displayName}
+        </p>
+        <p className="truncate text-[13px] text-fg-secondary" title={account.email}>
+          {account.email}
+        </p>
       </div>
       <span
         className={`inline-flex items-center gap-1.5 rounded-pill border bg-surface px-2.5 py-0.5 text-xs font-semibold text-fg ${BORDER_CLASSES[tone]}`}

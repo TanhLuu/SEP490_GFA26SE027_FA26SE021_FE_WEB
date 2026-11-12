@@ -1,6 +1,6 @@
 import { ReportSupportProblem } from '@/features/support';
 import { useRefreshTenantColors, useSavedTenantColors } from '../model/tenantColorContext';
-import { useTenantDisplayName, useTenantHomeHref } from '../model/tenantHome';
+import { useTenantDisplayName, useTenantHomeHref, useTenantLogoUrl } from '../model/tenantHome';
 import { tenantColorStyle } from '../model/tenantColors';
 import { useTenantPermission } from '../model/useTenantPermission';
 import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
@@ -9,11 +9,11 @@ import {
   platformApi,
   useResourceAction,
   type TenantBranding,
+  type TenantProfile,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Button,
-  Icon,
   LoadingBlock,
   PageHeader,
   Panel,
@@ -25,53 +25,24 @@ import { LandingSettingsPanel } from '../components/LandingSettingsPanel';
 import { TenantVerifiedInfoPanel } from '../components/TenantVerifiedInfoPanel';
 import { WithTenant, WorkspaceError } from '../components/WorkspaceStates';
 import { WORKSPACE_ERRORS } from '../model/tenantScope';
-import { portalUrls } from '@/core/tenantSite';
 import { ConfirmDialog } from '@/shared/ui';
+import { BrandImage } from '@/shared/ui/BrandImage';
+import { portalUrls } from '@/core/tenantSite';
+import { DetailTabs } from '@/shared/ui/DetailTabs';
 import { BrandingImageField } from '../components/BrandingImageField';
 
 const optional = (value: string) => (value.trim() ? value.trim() : null);
 
 /** The association's page on BizConnect (`<subdomain>.<base domain>`); Super Admin assigns the subdomain. */
-function PortalAddress({ subdomain }: { subdomain: string | null }) {
-  const url = subdomain ? portalUrls(subdomain)[0] : undefined;
-  return (
-    <div className="rounded-lg border border-border bg-subtle/30 p-4">
-      <p className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
-        Trang giới thiệu trên BizConnect
-      </p>
-      {subdomain ? (
-        url ? (
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-primary underline break-all"
-          >
-            {url.replace(/^https?:\/\//, '')}
-          </a>
-        ) : (
-          <p className="font-medium text-fg">{subdomain}</p>
-        )
-      ) : (
-        <p className="text-body text-fg-secondary">
-          Hiệp hội chưa được cấp địa chỉ riêng. Super Admin cấp địa chỉ này cho hiệp hội.
-        </p>
-      )}
-    </div>
-  );
-}
 
 /**
  * The association's profile: verified identity and contact values are read-only and change through
  * a request that Super Admin approves; only the description is edited freely here.
  */
-function ProfileForm({ tenantId }: { tenantId: string }) {
+type ProfileResource = ReturnType<typeof useAsyncResource<TenantProfile>>;
+
+function ProfileForm({ tenantId, profile }: { tenantId: string; profile: ProfileResource }) {
   const canEdit = useTenantPermission('TENANT_PROFILE_UPDATE');
-  const loader = useCallback(
-    (signal: AbortSignal) => platformApi.tenantProfile(tenantId, signal),
-    [tenantId],
-  );
-  const profile = useAsyncResource(loader);
   const action = useResourceAction(profile.reload);
   const [description, setDescription] = useState<string | null>(null);
   const [error, setError] = useState<string | undefined>();
@@ -110,32 +81,35 @@ function ProfileForm({ tenantId }: { tenantId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PortalAddress subdomain={profile.data.subdomain} />
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
       <TenantVerifiedInfoPanel tenantId={tenantId} profile={profile.data} />
-      <form
-        noValidate
-        onSubmit={handleSubmit}
-        data-profile-save-form
-        className="flex flex-col gap-4"
-      >
-        <ActionFeedbackAlert feedback={action.feedback} />
-        <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-4">
-          <TextAreaField
-            label="Giới thiệu"
-            name="description"
-            hint="Phần giới thiệu được tự cập nhật và ghi vào lịch sử thay đổi."
-            maxLength={4000}
-            error={error}
-            rows={4}
-            value={current}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <p className="text-caption text-fg-muted">
-            Cập nhật lần cuối: {formatDateTime(profile.data.updatedAt)}
-          </p>
-        </fieldset>
-      </form>
+      <div className="min-w-0">
+        <Panel title="Giới thiệu" description="Đoạn mô tả hiện trên trang giới thiệu của hiệp hội.">
+          <form
+            noValidate
+            onSubmit={handleSubmit}
+            data-profile-save-form
+            className="flex flex-col gap-3"
+          >
+            <ActionFeedbackAlert feedback={action.feedback} />
+            <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-3">
+              <TextAreaField
+                label="Nội dung giới thiệu"
+                name="description"
+                hint="Tối đa 4.000 ký tự; mỗi lần lưu được ghi vào lịch sử thay đổi."
+                maxLength={4000}
+                error={error}
+                rows={6}
+                value={current}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+              <p className="text-caption text-fg-muted">
+                Cập nhật lần cuối: {formatDateTime(profile.data.updatedAt)}
+              </p>
+            </fieldset>
+          </form>
+        </Panel>
+      </div>
     </div>
   );
 }
@@ -290,46 +264,48 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
       >
         <ActionFeedbackAlert feedback={action.feedback} />
         <fieldset disabled={!canEdit || action.pending} className="flex flex-col gap-5">
-          <div className="grid grid-cols-2 gap-4">
-            {(['logo', 'favicon'] as const).map((kind) => (
-              <BrandingImageField
-                key={kind}
-                favicon={kind === 'favicon'}
-                url={
-                  (kind === 'favicon' ? savedBranding.faviconUrl : savedBranding.logoUrl) ?? null
-                }
-                disabled={!canEdit || action.pending}
-                pending={imagePending === kind && action.pending}
-                onUpload={(file) => void changeImage(kind, file)}
-                onDelete={() => setRemoving(kind)}
-                onInvalid={(message) => action.setFeedback({ tone: 'danger', message })}
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-2 gap-4">
+              {(['logo', 'favicon'] as const).map((kind) => (
+                <BrandingImageField
+                  key={kind}
+                  favicon={kind === 'favicon'}
+                  url={
+                    (kind === 'favicon' ? savedBranding.faviconUrl : savedBranding.logoUrl) ?? null
+                  }
+                  disabled={!canEdit || action.pending}
+                  pending={imagePending === kind && action.pending}
+                  onUpload={(file) => void changeImage(kind, file)}
+                  onDelete={() => setRemoving(kind)}
+                  onInvalid={(message) => action.setFeedback({ tone: 'danger', message })}
+                />
+              ))}
+            </div>
+            <div className="flex flex-col gap-4">
+              <ColorField
+                label="Màu chủ đạo"
+                name="primaryColor"
+                value={current.primaryColor}
+                error={errors.primaryColor}
+                onChange={(value) => set('primaryColor', value)}
               />
-            ))}
+              <ColorField
+                label="Màu phụ"
+                name="secondaryColor"
+                value={current.secondaryColor}
+                error={errors.secondaryColor}
+                onChange={(value) => set('secondaryColor', value)}
+              />
+              <p className="text-caption text-fg-secondary">
+                Màu chỉ áp dụng trên các trang thuộc tên miền riêng của hiệp hội. Các trang ở tên
+                miền chính dùng màu mặc định BizConnect. Để trống để dùng màu BizConnect; hệ thống
+                điều chỉnh sắc độ để chữ và nút dễ đọc.
+              </p>
+              <p className="text-caption text-fg-muted">
+                Cập nhật lần cuối: {formatDateTime(branding.data.updatedAt)}
+              </p>
+            </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <ColorField
-              label="Màu chủ đạo"
-              name="primaryColor"
-              value={current.primaryColor}
-              error={errors.primaryColor}
-              onChange={(value) => set('primaryColor', value)}
-            />
-            <ColorField
-              label="Màu phụ"
-              name="secondaryColor"
-              value={current.secondaryColor}
-              error={errors.secondaryColor}
-              onChange={(value) => set('secondaryColor', value)}
-            />
-          </div>
-          <p className="text-caption text-fg-secondary">
-            Màu chỉ áp dụng trên các trang thuộc tên miền riêng của hiệp hội. Các trang ở tên miền
-            chính dùng màu mặc định BizConnect. Để trống để dùng màu BizConnect; hệ thống điều chỉnh
-            sắc độ để chữ và nút dễ đọc.
-          </p>
-          <p className="text-caption text-fg-muted">
-            Cập nhật lần cuối: {formatDateTime(branding.data.updatedAt)}
-          </p>
         </fieldset>
       </form>
       <ConfirmDialog
@@ -347,129 +323,178 @@ function BrandingForm({ tenantId }: { tenantId: string }) {
   );
 }
 
-/** `/association/profile`: everything the association shows publicly — profile, branding and its landing page. */
-const PROFILE_SECTIONS = [
-  { id: 'thong-tin', label: 'Thông tin hiệp hội' },
-  { id: 'nhan-dien', label: 'Nhận diện thương hiệu' },
-  { id: 'trang-gioi-thieu', label: 'Trang giới thiệu' },
+type ProfileTab = 'info' | 'branding' | 'landing';
+
+const PROFILE_TABS = [
+  { id: 'info', label: 'Thông tin hiệp hội' },
+  { id: 'branding', label: 'Nhận diện thương hiệu' },
+  { id: 'landing', label: 'Trang giới thiệu' },
 ] as const;
 
-/** Side card: how the public page looks with the saved colors, plus jumps to each section. */
-export function PublicPagePreview({ actions }: { actions?: ReactNode }) {
-  const name = useTenantDisplayName();
-  const homeHref = useTenantHomeHref();
-  const colors = useSavedTenantColors();
+/**
+ * Header of the profile page: the association's name on its saved colors (a live preview of the
+ * public page), with the section tabs and page actions underneath.
+ */
+function AddressLine({ url }: { url: string | null }) {
+  const [copied, setCopied] = useState(false);
+  if (!url)
+    return (
+      <p className="mt-1.5 text-sm text-white/75">
+        Chưa có địa chỉ riêng. Super Admin cấp địa chỉ trang giới thiệu cho hiệp hội.
+      </p>
+    );
+  const text = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
   return (
-    <aside aria-label="Trang giới thiệu" className="flex flex-col gap-4 lg:sticky lg:top-0">
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-        <div className="flex items-center gap-1.5 bg-subtle px-3 py-2.5" aria-hidden="true">
-          <span className="h-2 w-2 rounded-full bg-border-strong" />
-          <span className="h-2 w-2 rounded-full bg-border-strong" />
-          <span className="h-2 w-2 rounded-full bg-border-strong" />
-        </div>
-        <div
-          role="region"
-          aria-label="Xem trước màu trang giới thiệu"
-          style={tenantColorStyle(colors)}
-          className="relative overflow-hidden bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] px-5 py-6 text-white"
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full border border-white/15"
-          />
-          <p className="relative text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-white/70">
-            Trang giới thiệu
-          </p>
-          <p className="relative mt-2 font-serif text-xl leading-snug">
-            {name ?? 'Hiệp hội của bạn'}
-          </p>
-          <div className="relative mt-4 flex flex-wrap gap-2">
-            <span className="inline-flex h-8 items-center rounded-lg bg-white px-3 text-caption font-semibold text-primary">
-              Về trang chính
-            </span>
-            <span className="inline-flex h-8 items-center rounded-lg bg-secondary px-3 text-caption font-semibold text-secondary-foreground">
-              Xem gói hội viên
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 p-4">
-          <p className="text-caption text-fg-muted">
-            Xem trước theo màu đã lưu; nội dung hiển thị sau khi bạn lưu thay đổi.
-          </p>
-          <a
-            href={homeHref}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-body font-semibold text-primary hover:underline"
-          >
-            Mở trang giới thiệu
-            <Icon name="arrowRight" className="h-4 w-4 -rotate-45" />
-          </a>
-        </div>
-      </div>
-      <nav aria-label="Các phần hồ sơ" className="rounded-2xl border border-border bg-surface p-2">
-        {PROFILE_SECTIONS.map((section) => (
-          <a
-            key={section.id}
-            href={`#${section.id}`}
-            className="flex items-center justify-between rounded-xl px-3 py-2.5 text-body font-medium text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-          >
-            {section.label}
-            <Icon name="chevron" className="h-4 w-4 -rotate-90 text-fg-muted" />
-          </a>
-        ))}
-      </nav>
-      {actions}
-    </aside>
+    <p className="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-sm">
+      <span className="text-white/70">Địa chỉ trang:</span>
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="truncate rounded-md bg-white/12 px-2 py-0.5 font-medium text-white hover:bg-white/20"
+      >
+        {text}
+      </a>
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard?.writeText(url).then(() => setCopied(true));
+        }}
+        className="text-xs font-semibold text-white/80 underline-offset-2 hover:text-white hover:underline"
+      >
+        {copied ? 'Đã sao chép' : 'Sao chép'}
+      </button>
+    </p>
   );
 }
 
+export function PublicPagePreview({
+  children,
+  subdomain,
+}: {
+  children?: ReactNode;
+  /** The association's subdomain; undefined while unknown (falls back to the home link). */
+  subdomain?: string | null;
+}) {
+  const name = useTenantDisplayName();
+  const homeHref = useTenantHomeHref();
+  const logo = useTenantLogoUrl();
+  const colors = useSavedTenantColors();
+  const address =
+    subdomain === undefined
+      ? /^https?:\/\//.test(homeHref)
+        ? homeHref
+        : null
+      : subdomain
+        ? (portalUrls(subdomain)[0] ?? null)
+        : null;
+  return (
+    <section
+      aria-label="Trang giới thiệu"
+      className="overflow-hidden rounded-[14px] border border-border bg-surface"
+    >
+      <div
+        role="region"
+        aria-label="Xem trước màu trang giới thiệu"
+        style={tenantColorStyle(colors)}
+        className="relative overflow-hidden bg-[color-mix(in_srgb,var(--bc-color-action-primary)_78%,#050b18)] px-5 py-3.5 text-white"
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-24 h-56 w-56 rounded-full border border-white/10"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -bottom-28 h-56 w-56 rounded-full bg-white/5"
+        />
+        <div className="relative flex flex-wrap items-center gap-4">
+          <span className="inline-grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-lg font-semibold text-primary">
+            <BrandImage
+              src={logo}
+              authenticated
+              alt={`Logo ${name ?? 'hiệp hội'}`}
+              className="h-full w-full object-contain p-1.5"
+              fallback={(name ?? 'H').trim().charAt(0).toUpperCase()}
+            />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p
+              className="truncate font-serif text-xl leading-tight"
+              title="Xem trước theo màu đã lưu của trang giới thiệu"
+            >
+              {name ?? 'Hiệp hội của bạn'}
+            </p>
+            <AddressLine url={address} />
+          </div>
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** `/association/profile`: everything the association shows publicly — profile, branding and its landing page. */
 export function TenantProfilePage() {
+  return (
+    <div className="flex w-full flex-col gap-5">
+      <PageHeader
+        title="Hồ sơ & trang giới thiệu"
+        description="Thông tin đã xác minh, nhận diện thương hiệu và nội dung trang giới thiệu công khai của hiệp hội."
+      />
+      <WithTenant>{(tenantId) => <ProfileWorkspace tenantId={tenantId} />}</WithTenant>
+    </div>
+  );
+}
+
+function ProfileWorkspace({ tenantId }: { tenantId: string }) {
+  const [tab, setTab] = useState<ProfileTab>('info');
+  const profile = useAsyncResource(
+    useCallback((signal: AbortSignal) => platformApi.tenantProfile(tenantId, signal), [tenantId]),
+  );
   function saveAllChanges() {
     document.querySelectorAll<HTMLFormElement>('[data-profile-save-form]').forEach((form) => {
       form.requestSubmit();
     });
   }
-
+  const panel = (id: ProfileTab) => ({
+    role: 'tabpanel' as const,
+    hidden: tab !== id,
+    id: tab === id ? 'profile-tab-panel' : undefined,
+    'aria-labelledby': `profile-${id}-tab`,
+  });
   return (
-    <div className="mx-auto flex w-full flex-col gap-6">
-      <PageHeader
-        title="Hồ sơ & trang giới thiệu"
-        description="Thông tin đã xác minh, nhận diện thương hiệu và nội dung trang giới thiệu công khai của hiệp hội."
-      />
-      <WithTenant>
-        {(tenantId) => (
-          <div className="flex flex-col gap-6">
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <div className="flex min-w-0 flex-col gap-6">
-                <div id="thong-tin" className="scroll-mt-6">
-                  <Panel title="Thông tin hiệp hội">
-                    <ProfileForm tenantId={tenantId} />
-                  </Panel>
-                </div>
-                <div id="nhan-dien" className="scroll-mt-6">
-                  <Panel title="Nhận diện thương hiệu">
-                    <BrandingForm tenantId={tenantId} />
-                  </Panel>
-                </div>
-                <div id="trang-gioi-thieu" className="scroll-mt-6">
-                  <LandingSettingsPanel tenantId={tenantId} />
-                </div>
-              </div>
-              <PublicPagePreview
-                actions={
-                  <div className="flex flex-wrap justify-end gap-3">
-                    <ReportSupportProblem area="association" />
-                    <Button type="button" onClick={saveAllChanges}>
-                      Lưu thay đổi
-                    </Button>
-                  </div>
-                }
-              />
-            </div>
+    <>
+      <PublicPagePreview subdomain={profile.data ? profile.data.subdomain : undefined}>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+          <DetailTabs
+            tabs={PROFILE_TABS}
+            active={tab}
+            onSelect={setTab}
+            label="Các phần hồ sơ"
+            idPrefix="profile"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ReportSupportProblem area="association" />
+            <Button type="button" onClick={saveAllChanges}>
+              Lưu thay đổi
+            </Button>
           </div>
-        )}
-      </WithTenant>
-    </div>
+        </div>
+      </PublicPagePreview>
+      <div {...panel('info')}>
+        <ProfileForm tenantId={tenantId} profile={profile} />
+      </div>
+      <div {...panel('branding')}>
+        <Panel
+          title="Nhận diện thương hiệu"
+          description="Logo, biểu tượng trang và màu dùng trên trang giới thiệu của hiệp hội."
+        >
+          <BrandingForm tenantId={tenantId} />
+        </Panel>
+      </div>
+      <div {...panel('landing')}>
+        <LandingSettingsPanel tenantId={tenantId} />
+      </div>
+    </>
   );
 }

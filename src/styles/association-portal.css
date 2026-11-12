@@ -9,6 +9,10 @@
   --portal-accent-border: var(--bc-color-brand-accent-border, var(--bc-color-border));
 }
 
+.association-portal {
+  overflow-x: clip;
+}
+
 .association-portal .portal-section-kicker {
   display: flex;
   align-items: center;
@@ -73,12 +77,12 @@
   border-top: 2px solid var(--portal-accent-border);
 }
 
-.association-portal :is(section, article) {
-  scroll-margin-top: 8rem;
+.association-portal :is(section, article, footer[id]) {
+  scroll-margin-top: calc(var(--portal-header-height, 8rem) + 1rem);
 }
 .association-portal header {
   border-color: var(--portal-accent-border);
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  background: var(--surface);
 }
 .association-portal .portal-package-card,
 .association-portal .portal-news-card {

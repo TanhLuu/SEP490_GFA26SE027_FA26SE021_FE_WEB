@@ -1,34 +1,30 @@
 import { useState } from 'react';
-import { Button, ConfirmDialog, FormDialog, Panel, TextField } from '@/shared/ui';
+import { Video } from 'lucide-react';
+import { Button, FormDialog, Icon, Panel, TextField } from '@/shared/ui';
+import { RowIconButton } from '@/shared/ui/ListToolbar';
 import type { ArticleMediaDraft } from '../model/articleMedia';
 import { ArticleUploads, type UploadedArticleFile } from './ArticleUploads';
 
 export function ArticleAttachments({
   tenantId,
   media,
-  coverObjectKey,
-  body,
   disabled,
   error,
   onBusy,
   onUploaded,
   onChange,
-  onCoverChange,
 }: {
   tenantId: string;
   media: ArticleMediaDraft[];
-  coverObjectKey: string | null;
-  body: string;
   disabled: boolean;
   error?: string;
   onBusy: (busy: boolean) => void;
   onUploaded: (file: UploadedArticleFile) => void;
   onChange: (media: ArticleMediaDraft[]) => void;
-  onCoverChange: (key: string | null) => void;
 }) {
   const [video, setVideo] = useState<ArticleMediaDraft | null>(null);
   const [videoError, setVideoError] = useState('');
-  const [removing, setRemoving] = useState<ArticleMediaDraft | null>(null);
+  const attachments = media.filter((item) => item.mediaType !== 'IMAGE');
   const addVideo = () => {
     setVideoError('');
     setVideo({
@@ -43,81 +39,70 @@ export function ArticleAttachments({
     <div onSubmit={(event) => event.stopPropagation()}>
       <Panel
         title="Tệp đính kèm"
-        description="Tài liệu và video hiện ở cuối bài. Để đặt ảnh giữa các đoạn văn, dùng Chèn ảnh trên thanh công cụ."
-        actions={
-          <Button variant="outline" disabled={disabled || media.length >= 50} onClick={addVideo}>
-            Thêm video
-          </Button>
-        }
+        description="Tài liệu và video hiện ở cuối bài cho người đọc tải/xem."
       >
         <ArticleUploads
           tenantId={tenantId}
-          label="Thêm tệp đính kèm"
+          label="Tải tài liệu"
+          variant="button"
+          documentsOnly
           disabled={disabled || media.length >= 50}
           onBusy={onBusy}
           onUploaded={onUploaded}
         />
-        {media.length ? (
-          <ul className="space-y-3">
-            {media.map((item) => (
+        <Button variant="outline" disabled={disabled || media.length >= 50} onClick={addVideo}>
+          Thêm video
+        </Button>
+        {media.length >= 50 ? (
+          <p className="text-caption text-fg-secondary">Bài đã có tối đa 50 tệp và liên kết.</p>
+        ) : null}
+        {attachments.length ? (
+          <ul className="min-w-0 space-y-2">
+            {attachments.map((item) => (
               <li
                 key={item.key}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
+                className="flex min-w-0 items-center gap-2 rounded-lg border border-border p-2"
               >
+                {item.mediaType === 'VIDEO_LINK' ? (
+                  <Video aria-hidden="true" className="h-5 w-5 shrink-0 text-fg-muted" />
+                ) : (
+                  <Icon name="document" className="h-5 w-5 shrink-0 text-fg-muted" />
+                )}
                 <div className="min-w-0 flex-1">
-                  <p className="break-all text-body font-medium text-fg">
+                  <p
+                    className="truncate text-sm font-medium text-fg"
+                    title={item.fileName || item.externalUrl}
+                  >
                     {item.fileName || (item.mediaType === 'VIDEO_LINK' ? 'Video' : 'Tệp không tên')}
                   </p>
-                  <p className="break-all text-caption text-fg-secondary">
-                    {item.mediaType === 'IMAGE'
-                      ? item.objectKey === coverObjectKey
-                        ? 'Ảnh bìa · hiển thị trong danh sách tin'
-                        : 'Ảnh'
-                      : item.mediaType === 'VIDEO_LINK'
-                        ? item.externalUrl
-                        : 'Tài liệu'}
+                  <p
+                    className="truncate text-caption text-fg-secondary"
+                    title={item.externalUrl || undefined}
+                  >
+                    {item.mediaType === 'VIDEO_LINK'
+                      ? 'Video · HTTPS'
+                      : `Tài liệu${item.fileName.includes('.') ? ` · ${item.fileName.split('.').at(-1)?.toUpperCase()}` : ''}`}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {item.mediaType === 'IMAGE' && item.objectKey ? (
-                    <Button
-                      variant="outline"
-                      disabled={disabled}
-                      onClick={() =>
-                        onCoverChange(item.objectKey === coverObjectKey ? null : item.objectKey)
-                      }
-                    >
-                      {item.objectKey === coverObjectKey ? 'Bỏ ảnh bìa' : 'Đặt làm ảnh bìa'}
-                    </Button>
-                  ) : null}
+                <div className="flex shrink-0 gap-1">
                   {item.mediaType === 'VIDEO_LINK' ? (
-                    <Button
-                      variant="outline"
+                    <RowIconButton
+                      icon="edit"
+                      label={`Sửa video ${item.fileName || ''}`.trim()}
                       disabled={disabled}
                       onClick={() => {
                         setVideoError('');
                         setVideo({ ...item });
                       }}
-                    >
-                      Sửa video
-                    </Button>
+                    />
                   ) : null}
-                  <Button
-                    variant="ghost"
+                  <RowIconButton
+                    icon="trash"
+                    tone="danger"
                     disabled={disabled}
-                    aria-label={`Gỡ ${item.fileName || 'tệp'}`}
-                    onClick={() => {
-                      if (
-                        item.objectKey &&
-                        (item.objectKey === coverObjectKey ||
-                          body.includes(`file:${item.objectKey}`))
-                      )
-                        setRemoving(item);
-                      else onChange(media.filter((other) => other.key !== item.key));
-                    }}
-                  >
-                    Gỡ
-                  </Button>
+                    label={`Gỡ ${item.fileName || 'tệp'}`}
+                    onClick={() => onChange(media.filter((other) => other.key !== item.key))}
+                  />
                 </div>
               </li>
             ))}
@@ -212,19 +197,6 @@ export function ArticleAttachments({
             </form>
           </FormDialog>
         ) : null}
-        <ConfirmDialog
-          open={!!removing}
-          title="Gỡ ảnh khỏi bài viết?"
-          description="Ảnh này đang được sử dụng. Gỡ ảnh sẽ bỏ cả ảnh bìa và các vị trí chèn ảnh này trong nội dung."
-          confirmLabel="Gỡ ảnh"
-          onCancel={() => setRemoving(null)}
-          confirmDisabled={disabled}
-          onConfirm={() => {
-            if (!removing || disabled) return;
-            onChange(media.filter((item) => item.key !== removing.key));
-            setRemoving(null);
-          }}
-        />
       </Panel>
     </div>
   );

@@ -70,6 +70,8 @@ export function PagedList<T>({
   loading,
   onPage,
   controlsBesideSummary = false,
+  pageSize,
+  onPageSize,
   empty,
   children,
 }: {
@@ -77,6 +79,9 @@ export function PagedList<T>({
   loading: boolean;
   onPage: (page: number) => void;
   controlsBesideSummary?: boolean;
+  /** Inside a list card (administration): rows per page 20–50 and a divider above the controls. */
+  pageSize?: number;
+  onPageSize?: (size: number) => void;
   empty: { icon?: IconName; title: string; description?: ReactNode; action?: ReactNode };
   children: (items: T[]) => ReactNode;
 }) {
@@ -84,14 +89,18 @@ export function PagedList<T>({
   return (
     <>
       {children(page.items)}
-      <Pagination
-        page={page.page}
-        totalPages={Math.ceil(page.totalCount / Math.max(page.pageSize, 1))}
-        totalCount={page.totalCount}
-        disabled={loading}
-        controlsBesideSummary={controlsBesideSummary}
-        onPageChange={onPage}
-      />
+      <div className={onPageSize ? 'border-t border-border' : undefined}>
+        <Pagination
+          page={page.page}
+          totalPages={Math.ceil(page.totalCount / Math.max(page.pageSize, 1))}
+          totalCount={page.totalCount}
+          disabled={loading}
+          controlsBesideSummary={controlsBesideSummary}
+          onPageChange={onPage}
+          pageSize={pageSize}
+          onPageSizeChange={onPageSize}
+        />
+      </div>
     </>
   );
 }

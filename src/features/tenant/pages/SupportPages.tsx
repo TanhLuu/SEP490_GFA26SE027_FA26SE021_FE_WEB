@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useAuth } from '@/core/auth';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { SupportRequestDetail, SupportRequestList, type SupportOwner } from '@/features/support';
 import { PageHeader } from '@/shared/ui';
 import { useTenantPermission } from '../model/useTenantPermission';
@@ -39,7 +40,7 @@ function SupportList({
   );
 }
 
-/** `/association/support`: the tenant's support requests to Platform administration. */
+/** `/association/support`: send, follow and answer support requests; each section is a sidebar entry. */
 export function TenantSupportPage() {
   const [query] = useSearchParams();
   const { accessContext } = useAuth();
@@ -50,46 +51,20 @@ export function TenantSupportPage() {
   const sent = tab === 'sent';
   const showList = received || sent;
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-2 sm:px-6">
-      <PageHeader
-        title="Hỗ trợ"
-        description="Xử lý yêu cầu từ doanh nghiệp hoặc liên hệ quản trị nền tảng BizConnect."
-      />
-      <nav
-        role="tablist"
-        aria-label="Loại yêu cầu hỗ trợ"
-        className="flex flex-wrap items-center gap-2 border-b border-border px-1"
-      >
-        <Link
-          role="tab"
-          aria-selected={!received && !sent}
-          aria-current={!received && !sent ? 'page' : undefined}
-          className={`rounded-full border px-5 py-2.5 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${!received && !sent ? 'border-primary bg-primary-subtle text-primary' : 'border-transparent text-fg-secondary hover:bg-subtle hover:text-fg'}`}
-          to="/association/support"
-        >
-          Gửi yêu cầu
-        </Link>
-        <Link
-          role="tab"
-          aria-selected={sent}
-          aria-current={sent ? 'page' : undefined}
-          className={`rounded-full border px-5 py-2.5 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${sent ? 'border-primary bg-primary-subtle text-primary' : 'border-transparent text-fg-secondary hover:bg-subtle hover:text-fg'}`}
-          to="/association/support?tab=sent"
-        >
-          Yêu cầu đã gửi
-        </Link>
-        {canReceive ? (
-          <Link
-            role="tab"
-            aria-selected={received}
-            aria-current={received ? 'page' : undefined}
-            className={`rounded-full border px-5 py-2.5 text-body font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${received ? 'border-primary bg-primary-subtle text-primary' : 'border-transparent text-fg-secondary hover:bg-subtle hover:text-fg'}`}
-            to="/association/support?tab=received"
-          >
-            Yêu cầu từ doanh nghiệp
-          </Link>
-        ) : null}
-      </nav>
+    <ManagementWorkspace
+      category="Hỗ trợ"
+      icon="help"
+      header={
+        <PageHeader
+          title={received ? 'Yêu cầu từ doanh nghiệp' : sent ? 'Yêu cầu đã gửi' : 'Gửi yêu cầu'}
+          description={
+            received
+              ? 'Yêu cầu hỗ trợ doanh nghiệp hội viên gửi tới hiệp hội.'
+              : 'Liên hệ quản trị nền tảng BizConnect khi cần hỗ trợ.'
+          }
+        />
+      }
+    >
       <WithTenant>
         {(tenantId) => (
           <SupportList
@@ -101,7 +76,7 @@ export function TenantSupportPage() {
           />
         )}
       </WithTenant>
-    </div>
+    </ManagementWorkspace>
   );
 }
 

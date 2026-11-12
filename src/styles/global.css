@@ -735,3 +735,33 @@
     overflow-y: auto;
   }
 }
+
+/* SideSheet: the panel slides in from the right edge, the backdrop fades in. */
+@keyframes side-sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes side-sheet-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.side-sheet-panel {
+  animation: side-sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.side-sheet-backdrop {
+  animation: side-sheet-fade 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-sheet-panel,
+  .side-sheet-backdrop {
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { normalizeError } from '@/core/errors';
 import { useState, type FormEvent } from 'react';
 import { MutationError } from './CommunityUi';
+import { EditorLayout } from './EditorLayout';
 import { communityErrorMessage, type CommunityErrorCopy } from '../model/communityErrors';
 import { fromLocalInput, isBefore, toLocalInput } from '@/shared/utils/dateTimeInput';
 import { safeExternalUrl } from '@/shared/utils/externalUrl';
@@ -223,218 +224,230 @@ export function EventForm<T>({
   }));
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
-      <Panel title="Thông tin sự kiện">
-        <TextField
-          label="Tên sự kiện"
-          required
-          maxLength={250}
-          value={draft.title}
-          error={errors.title}
-          onChange={(event) => set('title', event.target.value)}
-        />
-        <TextAreaField
-          label="Mô tả"
-          maxLength={10000}
-          error={errors.description}
-          rows={5}
-          value={draft.description}
-          onChange={(event) => set('description', event.target.value)}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            label="Đối tượng tham gia"
-            value={draft.visibility}
-            options={visibilityOptions}
-            hint={
-              draft.visibility === 'PUBLIC'
-                ? 'Sự kiện công khai hiện trên trang giới thiệu của hiệp hội.'
-                : `Chỉ hội viên thấy. Chọn “${EVENT_VISIBILITY_LABELS.PUBLIC}” để hiện trên trang giới thiệu của hiệp hội.`
-            }
-            onChange={(event) => set('visibility', event.target.value as EventVisibility)}
-          />
-          <TextField
-            label="Sức chứa (người)"
-            inputMode="numeric"
-            value={draft.capacity}
-            error={errors.capacity}
-            hint="Mỗi tài khoản đăng ký một người, một chỗ. Để trống nếu không giới hạn; đủ chỗ sẽ vào danh sách chờ theo thứ tự đăng ký."
-            onChange={(event) => set('capacity', event.target.value)}
-          />
-        </div>
-        <CheckboxField
-          label="Sự kiện có thu phí"
-          checked={draft.paymentRequired}
-          description="Đăng ký sẽ ở trạng thái “Chờ thanh toán” cho đến khi hệ thống thanh toán xác nhận. Phí tham dự được lưu cùng sự kiện."
-          onChange={(checked) => set('paymentRequired', checked)}
-        />
-        {draft.paymentRequired ? (
-          <TextField
-            label="Phí tham dự (VND)"
-            required
-            inputMode="numeric"
-            value={draft.feeAmount}
-            error={errors.feeAmount}
-            hint="Từ 1.000 đến 50.000.000 đồng, không nhập dấu phân cách."
-            onChange={(event) => set('feeAmount', event.target.value)}
-          />
-        ) : null}
-      </Panel>
-
-      <Panel title="Thời gian" description="Giờ hiển thị và nhập theo giờ Việt Nam (UTC+7).">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Bắt đầu"
-            type="datetime-local"
-            required
-            value={draft.startsAt}
-            error={errors.startsAt}
-            onChange={(event) => set('startsAt', event.target.value)}
-          />
-          <TextField
-            label="Kết thúc"
-            type="datetime-local"
-            required
-            value={draft.endsAt}
-            error={errors.endsAt}
-            onChange={(event) => set('endsAt', event.target.value)}
-          />
-          <TextField
-            label="Mở đăng ký (tùy chọn)"
-            type="datetime-local"
-            value={draft.registrationOpensAt}
-            error={errors.registrationOpensAt}
-            onChange={(event) => set('registrationOpensAt', event.target.value)}
-          />
-          <TextField
-            label="Đóng đăng ký (tùy chọn)"
-            type="datetime-local"
-            value={draft.registrationClosesAt}
-            error={errors.registrationClosesAt}
-            onChange={(event) => set('registrationClosesAt', event.target.value)}
-          />
-        </div>
-      </Panel>
-
-      <Panel title="Địa điểm">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Tên địa điểm"
-            maxLength={200}
-            value={draft.venueName}
-            error={errors.venueName}
-            onChange={(event) => set('venueName', event.target.value)}
-          />
-          <TextField
-            label="Liên kết trực tuyến"
-            type="url"
-            maxLength={1000}
-            placeholder="https://"
-            value={draft.onlineUrl}
-            error={errors.onlineUrl}
-            onChange={(event) => set('onlineUrl', event.target.value)}
-          />
-        </div>
-        <TextAreaField
-          label="Địa chỉ"
-          maxLength={500}
-          error={errors.addressText}
-          rows={2}
-          value={draft.addressText}
-          onChange={(event) => set('addressText', event.target.value)}
-        />
-      </Panel>
-
-      <Panel
-        title={`Chương trình (${draft.schedule.length})`}
+    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+      <EditorLayout
         actions={
-          <Button
-            variant="outline"
-            disabled={draft.schedule.length >= 200}
-            onClick={() =>
-              set('schedule', [
-                ...draft.schedule,
-                {
-                  key: scheduleKey(),
-                  title: '',
-                  description: '',
-                  startsAt: draft.startsAt,
-                  endsAt: draft.endsAt,
-                },
-              ])
-            }
-          >
-            Thêm hoạt động
-          </Button>
+          <>
+            <Button variant="outline" disabled={save.pending} onClick={onCancel}>
+              Hủy
+            </Button>
+            <Button type="submit" loading={save.pending}>
+              {submitLabel}
+            </Button>
+          </>
         }
-      >
-        {draft.schedule.length === 0 ? (
-          <p className="text-body text-fg-muted">Chưa có hoạt động trong chương trình.</p>
-        ) : (
-          <ol className="flex flex-col gap-4">
-            {draft.schedule.map((item, index) => (
-              <li
-                key={item.key}
-                className="flex flex-col gap-3 rounded-md border border-border p-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-body font-semibold">Hoạt động {index + 1}</h3>
-                  <Button
-                    variant="ghost"
-                    aria-label={`Xóa hoạt động ${index + 1}`}
-                    onClick={() =>
-                      set(
-                        'schedule',
-                        draft.schedule.filter((other) => other.key !== item.key),
-                      )
-                    }
-                  >
-                    Xóa
-                  </Button>
-                </div>
+        notes={failure ? <MutationError message={failure} /> : null}
+        main={
+          <>
+            <Panel title="Thông tin sự kiện">
+              <TextField
+                label="Tên sự kiện"
+                required
+                maxLength={250}
+                value={draft.title}
+                error={errors.title}
+                onChange={(event) => set('title', event.target.value)}
+              />
+              <TextAreaField
+                label="Mô tả"
+                maxLength={10000}
+                error={errors.description}
+                rows={5}
+                value={draft.description}
+                onChange={(event) => set('description', event.target.value)}
+              />
+            </Panel>
+            <Panel title="Địa điểm">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <TextField
-                  label={`Tiêu đề hoạt động ${index + 1}`}
-                  required
-                  maxLength={250}
-                  value={item.title}
-                  error={errors[`schedule${index}`]}
-                  onChange={(event) => setItem(item.key, { title: event.target.value })}
+                  label="Tên địa điểm"
+                  maxLength={200}
+                  value={draft.venueName}
+                  error={errors.venueName}
+                  onChange={(event) => set('venueName', event.target.value)}
                 />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <TextField
-                    label={`Bắt đầu hoạt động ${index + 1}`}
-                    type="datetime-local"
-                    value={item.startsAt}
-                    onChange={(event) => setItem(item.key, { startsAt: event.target.value })}
-                  />
-                  <TextField
-                    label={`Kết thúc hoạt động ${index + 1}`}
-                    type="datetime-local"
-                    value={item.endsAt}
-                    onChange={(event) => setItem(item.key, { endsAt: event.target.value })}
-                  />
-                </div>
-                <TextAreaField
-                  label={`Mô tả hoạt động ${index + 1}`}
-                  rows={2}
-                  value={item.description}
-                  onChange={(event) => setItem(item.key, { description: event.target.value })}
+                <TextField
+                  label="Liên kết trực tuyến"
+                  type="url"
+                  maxLength={1000}
+                  placeholder="https://"
+                  value={draft.onlineUrl}
+                  error={errors.onlineUrl}
+                  onChange={(event) => set('onlineUrl', event.target.value)}
                 />
-              </li>
-            ))}
-          </ol>
-        )}
-      </Panel>
+              </div>
+              <TextAreaField
+                label="Địa chỉ"
+                maxLength={500}
+                error={errors.addressText}
+                rows={2}
+                value={draft.addressText}
+                onChange={(event) => set('addressText', event.target.value)}
+              />
+            </Panel>
 
-      <MutationError message={failure} />
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="outline" disabled={save.pending} onClick={onCancel}>
-          Hủy
-        </Button>
-        <Button type="submit" loading={save.pending}>
-          {submitLabel}
-        </Button>
-      </div>
+            <Panel
+              title={`Chương trình (${draft.schedule.length})`}
+              actions={
+                <Button
+                  variant="outline"
+                  disabled={draft.schedule.length >= 200}
+                  onClick={() =>
+                    set('schedule', [
+                      ...draft.schedule,
+                      {
+                        key: scheduleKey(),
+                        title: '',
+                        description: '',
+                        startsAt: draft.startsAt,
+                        endsAt: draft.endsAt,
+                      },
+                    ])
+                  }
+                >
+                  Thêm hoạt động
+                </Button>
+              }
+            >
+              {draft.schedule.length === 0 ? (
+                <p className="text-body text-fg-muted">Chưa có hoạt động trong chương trình.</p>
+              ) : (
+                <ol className="flex flex-col gap-4">
+                  {draft.schedule.map((item, index) => (
+                    <li
+                      key={item.key}
+                      className="flex flex-col gap-3 rounded-md border border-border p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-body font-semibold">Hoạt động {index + 1}</h3>
+                        <Button
+                          variant="ghost"
+                          aria-label={`Xóa hoạt động ${index + 1}`}
+                          onClick={() =>
+                            set(
+                              'schedule',
+                              draft.schedule.filter((other) => other.key !== item.key),
+                            )
+                          }
+                        >
+                          Xóa
+                        </Button>
+                      </div>
+                      <TextField
+                        label={`Tiêu đề hoạt động ${index + 1}`}
+                        required
+                        maxLength={250}
+                        value={item.title}
+                        error={errors[`schedule${index}`]}
+                        onChange={(event) => setItem(item.key, { title: event.target.value })}
+                      />
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <TextField
+                          label={`Bắt đầu hoạt động ${index + 1}`}
+                          type="datetime-local"
+                          value={item.startsAt}
+                          onChange={(event) => setItem(item.key, { startsAt: event.target.value })}
+                        />
+                        <TextField
+                          label={`Kết thúc hoạt động ${index + 1}`}
+                          type="datetime-local"
+                          value={item.endsAt}
+                          onChange={(event) => setItem(item.key, { endsAt: event.target.value })}
+                        />
+                      </div>
+                      <TextAreaField
+                        label={`Mô tả hoạt động ${index + 1}`}
+                        rows={2}
+                        value={item.description}
+                        onChange={(event) => setItem(item.key, { description: event.target.value })}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Panel>
+          </>
+        }
+        side={
+          <>
+            <Panel title="Thời gian" description="Giờ hiển thị và nhập theo giờ Việt Nam (UTC+7).">
+              <div className="flex flex-col gap-4">
+                <TextField
+                  label="Bắt đầu"
+                  type="datetime-local"
+                  required
+                  value={draft.startsAt}
+                  error={errors.startsAt}
+                  onChange={(event) => set('startsAt', event.target.value)}
+                />
+                <TextField
+                  label="Kết thúc"
+                  type="datetime-local"
+                  required
+                  value={draft.endsAt}
+                  error={errors.endsAt}
+                  onChange={(event) => set('endsAt', event.target.value)}
+                />
+                <TextField
+                  label="Mở đăng ký (tùy chọn)"
+                  type="datetime-local"
+                  value={draft.registrationOpensAt}
+                  error={errors.registrationOpensAt}
+                  onChange={(event) => set('registrationOpensAt', event.target.value)}
+                />
+                <TextField
+                  label="Đóng đăng ký (tùy chọn)"
+                  type="datetime-local"
+                  value={draft.registrationClosesAt}
+                  error={errors.registrationClosesAt}
+                  onChange={(event) => set('registrationClosesAt', event.target.value)}
+                />
+              </div>
+            </Panel>
+
+            <Panel title="Tham gia">
+              <div className="flex flex-col gap-4">
+                <SelectField
+                  label="Đối tượng tham gia"
+                  value={draft.visibility}
+                  options={visibilityOptions}
+                  hint={
+                    draft.visibility === 'PUBLIC'
+                      ? 'Sự kiện công khai hiện trên trang giới thiệu của hiệp hội.'
+                      : `Chỉ hội viên thấy. Chọn “${EVENT_VISIBILITY_LABELS.PUBLIC}” để hiện trên trang giới thiệu của hiệp hội.`
+                  }
+                  onChange={(event) => set('visibility', event.target.value as EventVisibility)}
+                />
+                <TextField
+                  label="Sức chứa (người)"
+                  inputMode="numeric"
+                  value={draft.capacity}
+                  error={errors.capacity}
+                  hint="Mỗi tài khoản đăng ký một người, một chỗ. Để trống nếu không giới hạn; đủ chỗ sẽ vào danh sách chờ theo thứ tự đăng ký."
+                  onChange={(event) => set('capacity', event.target.value)}
+                />
+              </div>
+              <CheckboxField
+                label="Sự kiện có thu phí"
+                checked={draft.paymentRequired}
+                description="Đăng ký sẽ ở trạng thái “Chờ thanh toán” cho đến khi hệ thống thanh toán xác nhận. Phí tham dự được lưu cùng sự kiện."
+                onChange={(checked) => set('paymentRequired', checked)}
+              />
+              {draft.paymentRequired ? (
+                <TextField
+                  label="Phí tham dự (VND)"
+                  required
+                  inputMode="numeric"
+                  value={draft.feeAmount}
+                  error={errors.feeAmount}
+                  hint="Từ 1.000 đến 50.000.000 đồng, không nhập dấu phân cách."
+                  onChange={(event) => set('feeAmount', event.target.value)}
+                />
+              ) : null}
+            </Panel>
+          </>
+        }
+      />
     </form>
   );
 }
