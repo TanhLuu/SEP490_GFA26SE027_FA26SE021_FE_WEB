@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
+import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
@@ -8,7 +9,6 @@ import {
   ConfirmDialog,
   ErrorBlock,
   LoadingBlock,
-  Panel,
   SelectField,
   StatusBadge,
   TextAreaField,
@@ -16,6 +16,7 @@ import {
   Timeline,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatDate } from '@/shared/utils/formatMoney';
 import {
   legalApi,
   isOpenLegal,
@@ -26,11 +27,13 @@ import {
   platformErrorMessage,
   useResourceAction,
   ActionFeedbackAlert,
-  LegalStanding,
   SubmittedDocumentsTable,
 } from '@/features/platform';
 
 type Decision = 'approve' | 'reject' | 'request-more-info' | 'cancel';
+
+/** Left-column entry for every file the association has sent. */
+const DOCUMENTS = 'documents';
 
 const DECISIONS: Record<
   Decision,
@@ -56,11 +59,11 @@ function CaseDocuments({ tenantId, view }: { tenantId: string; view: LegalVerifi
   if (view.documents.length === 0)
     return <p className="text-body text-fg-secondary">Hiệp hội chưa tải tệp nào.</p>;
   return (
-    <ul className="divide-y divide-border rounded-md border border-border">
+    <ul className="divide-y divide-border rounded-[10px] border border-border">
       {view.documents.map((doc) => (
         <li key={doc.documentId} className="flex flex-wrap items-center gap-3 px-3 py-2">
           <div className="min-w-0 flex-1">
-            <p className="font-medium">
+            <p className="truncate text-sm font-medium">
               {doc.documentTypeName}
               {doc.required ? ' · bắt buộc' : ''}
             </p>
@@ -70,6 +73,7 @@ function CaseDocuments({ tenantId, view }: { tenantId: string; view: LegalVerifi
             </p>
           </div>
           <FilePreviewButton
+            compact
             load={(signal) =>
               legalApi.viewDocument({ kind: 'admin', tenantId }, doc.documentId, signal)
             }
@@ -84,9 +88,12 @@ function CaseDocuments({ tenantId, view }: { tenantId: string; view: LegalVerifi
 /** Super Admin: the association's legal dossier, decisions and reverification requests. */
 export function AdminLegalPanel({
   tenantId,
+  initialCase,
   onChanged,
 }: {
   tenantId: string;
+  /** Review round to open first (from the legal queue); otherwise the newest. */
+  initialCase?: string | null;
   onChanged?: () => void;
 }) {
   const loader = useCallback(
@@ -107,6 +114,8 @@ export function AdminLegalPanel({
   const [severity, setSeverity] = useState<LegalSeverity>('NOTICE');
   const [requestReason, setRequestReason] = useState('');
   const [invalid, setInvalid] = useState('');
+  // The review round shown on the right; null follows the newest round.
+  const [selected, setSelected] = useState<string | null>(initialCase ?? null);
 
   if (legal.status === 'error' && !legal.data)
     return (
@@ -174,129 +183,249 @@ export function AdminLegalPanel({
     }
   }
 
+  // Every review round (first verification and each reverification), newest first.
+  const cases = [...(current ? [current] : []), ...view.previous].sort(
+    (x, y) => Date.parse(y.verification.createdAt) - Date.parse(x.verification.createdAt),
+  );
+  const shownId =
+    selected === DOCUMENTS || cases.some((item) => item.verification.verificationId === selected)
+      ? selected
+      : (cases[0]?.verification.verificationId ?? DOCUMENTS);
+  const shown = cases.find((item) => item.verification.verificationId === shownId) ?? null;
+  const isCurrent = !!shown && shown === current;
+  const roundDate = (item: LegalVerificationView) =>
+    formatDateTime(
+      item.verification.decidedAt ?? item.verification.submittedAt ?? item.verification.createdAt,
+    );
+
+  // Decisions belong to the open round only and stay in its heading.
+  const caseActions =
+    shown && isCurrent && status ? (
+      <>
+        {status === 'SUBMITTED' ? (
+          <>
+            <Button
+              variant="outline"
+              disabled={action.pending}
+              onClick={() => setDecision('request-more-info')}
+            >
+              Yêu cầu bổ sung
+            </Button>
+            <Button
+              variant="outline"
+              className="border-danger/40 text-danger hover:bg-danger/10 hover:text-danger"
+              disabled={action.pending}
+              onClick={() => setDecision('reject')}
+            >
+              Từ chối
+            </Button>
+            <Button disabled={action.pending} onClick={() => setDecision('approve')}>
+              Duyệt hồ sơ
+            </Button>
+          </>
+        ) : null}
+        {shown.verification.kind === 'REVERIFICATION' && open ? (
+          <Button variant="outline" disabled={action.pending} onClick={() => setDecision('cancel')}>
+            Hủy yêu cầu
+          </Button>
+        ) : null}
+        {canSuspend ? (
+          <Button
+            variant="outline"
+            className="border-danger/40 text-danger hover:bg-danger/10 hover:text-danger"
+            disabled={action.pending}
+            onClick={() =>
+              void action.execute(
+                () =>
+                  legalApi.suspend(shown.verification.verificationId, shown.verification.version),
+                { success: 'Đã tạm đình chỉ hiệp hội do quá hạn bổ sung hồ sơ.' },
+              )
+            }
+          >
+            Tạm đình chỉ do quá hạn
+          </Button>
+        ) : null}
+      </>
+    ) : null;
+
+  const navItem = (active: boolean) =>
+    `flex w-full items-start gap-3 rounded-[10px] px-3 py-2.5 text-left transition-colors ${
+      active ? 'bg-primary-subtle' : 'hover:bg-subtle'
+    }`;
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
       <ActionFeedbackAlert feedback={action.feedback} />
-      <LegalStanding view={view} />
-      {current && status ? (
-        <Panel
-          title={legalKind[current.verification.kind]}
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+        <ScrollPanel
+          title="Các lần xét duyệt"
           description={
-            current.verification.submittedAt
-              ? `Gửi lúc ${formatDateTime(current.verification.submittedAt)}`
-              : 'Hiệp hội chưa gửi hồ sơ.'
+            view.verifiedAt ? (
+              <span className="text-success">
+                ✓ Đã xác minh pháp lý {formatDate(view.verifiedAt)}
+              </span>
+            ) : (
+              <span className="text-warning">Chưa xác minh pháp lý</span>
+            )
           }
-          actions={<StatusBadge {...legalStatus[status]} />}
-        >
-          {current.verification.kind === 'REVERIFICATION' ? (
-            <p className="text-body text-fg-secondary">
-              Yêu cầu: {current.verification.reason}
-              {current.verification.dueAt
-                ? ` · Hạn ${formatDateTime(current.verification.dueAt)}`
-                : ''}
-              {current.verification.severity === 'SUSPEND'
-                ? ' · Tạm đình chỉ khi quá hạn'
-                : ' · Chỉ nhắc'}
-              {current.overdue ? ' · Đã quá hạn' : ''}
-            </p>
-          ) : null}
-          <CaseDocuments tenantId={tenantId} view={current} />
-          <div className="flex flex-wrap justify-end gap-2">
-            {status === 'SUBMITTED' ? (
-              <>
-                <Button
-                  variant="outline"
-                  disabled={action.pending}
-                  onClick={() => setDecision('request-more-info')}
-                >
-                  Yêu cầu bổ sung
-                </Button>
-                <Button
-                  variant="danger"
-                  disabled={action.pending}
-                  onClick={() => setDecision('reject')}
-                >
-                  Từ chối
-                </Button>
-                <Button disabled={action.pending} onClick={() => setDecision('approve')}>
-                  Duyệt hồ sơ
-                </Button>
-              </>
-            ) : null}
-            {current.verification.kind === 'REVERIFICATION' && open ? (
+          bodyClassName="p-2"
+          pinned={
+            <button
+              type="button"
+              aria-current={shownId === DOCUMENTS ? 'true' : undefined}
+              onClick={() => setSelected(DOCUMENTS)}
+              className={`${navItem(shownId === DOCUMENTS)}`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-fg">Tất cả giấy tờ đã nộp</span>
+                <span className="block text-xs text-fg-secondary">
+                  Hồ sơ pháp lý và yêu cầu thay đổi
+                </span>
+              </span>
+              <span className="rounded-full bg-subtle px-2 text-xs leading-5 font-semibold text-fg-secondary">
+                {view.submittedDocuments.length}
+              </span>
+            </button>
+          }
+          actions={
+            !open ? (
               <Button
                 variant="outline"
                 disabled={action.pending}
-                onClick={() => setDecision('cancel')}
+                onClick={() => {
+                  setInvalid('');
+                  setReverifying(true);
+                }}
               >
-                Hủy yêu cầu xác minh lại
+                Yêu cầu xác minh lại
               </Button>
+            ) : null
+          }
+        >
+          <nav aria-label="Các lần xét duyệt hồ sơ pháp lý" className="flex flex-col gap-1">
+            {cases.length === 0 ? (
+              <p className="px-3 py-2 text-sm text-fg-secondary">
+                Hiệp hội chưa bắt đầu nộp hồ sơ pháp lý.
+              </p>
             ) : null}
-            {canSuspend ? (
-              <Button
-                variant="danger"
-                disabled={action.pending}
-                onClick={() =>
-                  void action.execute(
-                    () =>
-                      legalApi.suspend(
-                        current.verification.verificationId,
-                        current.verification.version,
-                      ),
-                    { success: 'Đã tạm đình chỉ hiệp hội do quá hạn bổ sung hồ sơ.' },
-                  )
-                }
-              >
-                Tạm đình chỉ do quá hạn
-              </Button>
-            ) : null}
-          </div>
-          {current.history.length > 0 ? (
-            <Timeline
-              label="Lịch sử hồ sơ"
-              entries={[...current.history].reverse().map((entry, index) => ({
-                id: `${entry.changedAt}-${index}`,
-                title: legalStatus[entry.toStatus].label,
-                meta: formatDateTime(entry.changedAt),
-                description: entry.reason ?? undefined,
-              }))}
-            />
-          ) : null}
-        </Panel>
-      ) : (
-        <Panel title="Hồ sơ pháp lý">
-          <p className="text-body text-fg-secondary">Hiệp hội chưa bắt đầu nộp hồ sơ pháp lý.</p>
-        </Panel>
-      )}
-      <Panel title="Giấy tờ hiệp hội đã nộp">
-        <SubmittedDocumentsTable view={view} scope={{ kind: 'admin', tenantId }} />
-      </Panel>
-      {view.previous.length > 0 ? (
-        <details className="rounded-lg border border-border p-4">
-          <summary className="cursor-pointer font-semibold">
-            Hồ sơ trước đây ({view.previous.length})
-          </summary>
-          <ul className="mt-3 flex flex-col gap-4">
-            {view.previous.map((item) => (
-              <li key={item.verification.verificationId} className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{legalKind[item.verification.kind]}</span>
-                  <StatusBadge {...legalStatus[item.verification.status]} />
-                  <span className="text-caption text-fg-secondary">
-                    {formatDateTime(item.verification.decidedAt ?? item.verification.updatedAt)}
+            {cases.map((item) => {
+              const id = item.verification.verificationId;
+              const active = id === shownId;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={active ? 'true' : undefined}
+                  onClick={() => setSelected(id)}
+                  className={navItem(active)}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-fg">
+                      {legalKind[item.verification.kind]}
+                      {item === current && open ? (
+                        <span className="ml-1.5 text-xs font-medium text-primary">· Đang mở</span>
+                      ) : null}
+                    </span>
+                    <span className="block text-xs text-fg-secondary tabular-nums">
+                      {roundDate(item)} · {item.documents.length} tệp
+                    </span>
                   </span>
-                </div>
-                {item.verification.decisionReason ? (
-                  <p className="text-caption text-fg-secondary">
-                    {item.verification.decisionReason}
-                  </p>
-                ) : null}
-                <CaseDocuments tenantId={tenantId} view={item} />
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+                  <StatusBadge {...legalStatus[item.verification.status]} />
+                </button>
+              );
+            })}
+          </nav>
+        </ScrollPanel>
+
+        {shown ? (
+          <ScrollPanel
+            title={legalKind[shown.verification.kind]}
+            description={
+              shown.verification.submittedAt
+                ? `Gửi lúc ${formatDateTime(shown.verification.submittedAt)}`
+                : 'Hiệp hội chưa gửi hồ sơ.'
+            }
+            actions={
+              <>
+                <StatusBadge {...legalStatus[shown.verification.status]} />
+                {caseActions}
+              </>
+            }
+          >
+            <div className="flex flex-col gap-5">
+              {shown.verification.kind === 'REVERIFICATION' ? (
+                <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                  <div className="border-0! py-0! sm:col-span-2">
+                    <dt className="text-[12.5px] text-fg-secondary">Lý do yêu cầu</dt>
+                    <dd className="text-sm text-fg">{shown.verification.reason ?? '—'}</dd>
+                  </div>
+                  <div className="border-0! py-0!">
+                    <dt className="text-[12.5px] text-fg-secondary">Hạn nộp</dt>
+                    <dd
+                      className={`text-sm ${shown.overdue ? 'font-semibold text-danger' : 'text-fg'}`}
+                    >
+                      {formatDateTime(shown.verification.dueAt) ?? '—'}
+                      {shown.overdue ? ' · đã quá hạn' : ''}
+                    </dd>
+                  </div>
+                  <div className="border-0! py-0!">
+                    <dt className="text-[12.5px] text-fg-secondary">Khi quá hạn</dt>
+                    <dd className="text-sm text-fg">
+                      {shown.verification.severity === 'SUSPEND'
+                        ? 'Tạm đình chỉ hiệp hội'
+                        : 'Chỉ nhắc'}
+                    </dd>
+                  </div>
+                </dl>
+              ) : null}
+              {shown.verification.decisionReason ? (
+                <Alert
+                  tone={shown.verification.status === 'APPROVED' ? 'success' : 'warning'}
+                  title="Kết quả xét duyệt"
+                >
+                  {shown.verification.decisionReason}
+                </Alert>
+              ) : null}
+              <section aria-label="Giấy tờ của lần này" className="flex flex-col gap-2">
+                <h3 className="text-sm font-semibold! text-fg">
+                  Giấy tờ ({shown.documents.length})
+                </h3>
+                <CaseDocuments tenantId={tenantId} view={shown} />
+              </section>
+              {shown.history.length > 0 ? (
+                <section aria-label="Diễn biến" className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold! text-fg">Diễn biến</h3>
+                  <Timeline
+                    label="Diễn biến hồ sơ"
+                    entries={[...shown.history].reverse().map((entry, index) => ({
+                      id: `${entry.changedAt}-${index}`,
+                      title: legalStatus[entry.toStatus].label,
+                      meta: formatDateTime(entry.changedAt),
+                      description: entry.reason ?? undefined,
+                    }))}
+                  />
+                </section>
+              ) : null}
+            </div>
+          </ScrollPanel>
+        ) : (
+          <ScrollPanel
+            title="Tất cả giấy tờ đã nộp"
+            description={`${view.submittedDocuments.length} tệp từ hồ sơ pháp lý và yêu cầu thay đổi`}
+            bodyClassName="p-0"
+          >
+            {view.submittedDocuments.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-fg-secondary">Hiệp hội chưa nộp giấy tờ nào.</p>
+            ) : (
+              <SubmittedDocumentsTable
+                view={view}
+                scope={{ kind: 'admin', tenantId }}
+                variant="list"
+              />
+            )}
+          </ScrollPanel>
+        )}
+      </div>
       <ConfirmDialog
         open={decision !== null}
         title={decision ? DECISIONS[decision].title : ''}

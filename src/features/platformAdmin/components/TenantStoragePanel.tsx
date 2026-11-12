@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
+import { Alert, Button, ErrorBlock, LoadingBlock, StatusBadge } from '@/shared/ui';
+import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import type { StatusTone } from '@/shared/ui/StatusBadge';
 import { platformErrorMessage, platformApi } from '@/features/platform';
 
@@ -25,6 +26,9 @@ const SERVICE_NAMES: Record<string, string> = {
 };
 
 const STATUS: Record<string, { label: string; tone: StatusTone }> = {
+  READY: { label: 'Sẵn sàng', tone: 'success' },
+  SHARED: { label: 'Dùng chung', tone: 'success' },
+  DISABLED: { label: 'Không áp dụng', tone: 'neutral' },
   PROVISIONING: { label: 'Đang khởi tạo', tone: 'warning' },
   MISSING: { label: 'Chưa khởi tạo', tone: 'neutral' },
   FAILED: { label: 'Khởi tạo lỗi', tone: 'danger' },
@@ -33,7 +37,10 @@ const STATUS: Record<string, { label: string; tone: StatusTone }> = {
 
 const DONE = new Set(['READY', 'SHARED', 'DISABLED']);
 
-/** Super Admin: whether every service keeps this association's data ready; details only when one is not. */
+/**
+ * Super Admin: the association's data storage in every service. Ready = its own schema exists; shared = the
+ * service keeps it in the common schema; not applicable = that service's per-association storage is off.
+ */
 export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
   const loader = useCallback(
     (signal: AbortSignal) => platformApi.tenantStorage<TenantStorage>(tenantId, signal),
@@ -68,29 +75,43 @@ export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
   const pending = storage.data.services.filter((service) => !DONE.has(service.status));
 
   return (
-    <Panel title="Lưu trữ dữ liệu">
-      {pending.length === 0 ? (
-        <p className="text-body text-fg-secondary">Dữ liệu của hiệp hội đã sẵn sàng.</p>
-      ) : (
-        <div className="space-y-3">
-          <ul className="space-y-2">
-            {pending.map((service) => (
-              <li key={service.service} className="flex flex-wrap items-center gap-3 text-body">
-                <span className="font-medium text-fg">
-                  {SERVICE_NAMES[service.service] ?? service.service}
-                </span>
-                <StatusBadge
-                  {...(STATUS[service.status] ?? { label: service.status, tone: 'neutral' })}
-                />
-              </li>
-            ))}
-          </ul>
+    <ScrollPanel
+      title="Lưu trữ dữ liệu"
+      className="shrink-0"
+      description={
+        pending.length === 0
+          ? 'Dữ liệu của hiệp hội đã sẵn sàng ở mọi dịch vụ.'
+          : `${pending.length} dịch vụ chưa sẵn sàng; một số chức năng của hiệp hội có thể lỗi.`
+      }
+      actions={
+        pending.length ? (
           <Button variant="outline" loading={ensure.pending} onClick={() => void retry()}>
             Thử khởi tạo lại
           </Button>
-          {notice ? <Alert tone="danger">{notice}</Alert> : null}
-        </div>
-      )}
-    </Panel>
+        ) : null
+      }
+    >
+      <ul className="flex flex-col divide-y divide-border">
+        {storage.data.services.map((service) => (
+          <li
+            key={service.service}
+            className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 first:pt-0 last:pb-0"
+          >
+            <span className="min-w-0 text-sm text-fg">
+              {SERVICE_NAMES[service.service] ?? service.service}
+            </span>
+            <StatusBadge
+              {...(STATUS[service.status] ?? { label: service.status, tone: 'neutral' })}
+            />
+            {service.failureCode && !DONE.has(service.status) ? (
+              <span className="w-full font-mono text-xs break-all text-fg-muted">
+                {service.failureCode}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {notice ? <Alert tone="danger">{notice}</Alert> : null}
+    </ScrollPanel>
   );
 }

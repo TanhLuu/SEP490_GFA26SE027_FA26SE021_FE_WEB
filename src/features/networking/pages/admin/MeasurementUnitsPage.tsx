@@ -10,12 +10,21 @@ import {
   FormDialog,
   Icon,
   PageHeader,
-  Panel,
   Pagination,
-  SelectField,
   StatusBadge,
   TextField,
 } from '@/shared/ui';
+import {
+  ClearFiltersButton,
+  FilterSelect,
+  LIST_TD,
+  LIST_TH,
+  ListPanel,
+  ListToolbar,
+  RowIconButton,
+  SearchInput,
+  LIST_SCROLL,
+} from '@/shared/ui/ListToolbar';
 import { ResourceView } from '@/features/community';
 import { measurementUnitsApi } from '../../api/measurementUnitsApi';
 import type { MeasurementUnit } from '../../model/contracts';
@@ -68,14 +77,11 @@ export function MeasurementUnitsPage() {
       category="Danh mục B2B"
       icon="platform"
       header={
-        <>
-          <PageHeader
-            title="Đơn vị tính"
-            description="Danh mục dùng chung cho bài mua, bán: cái, lon, thùng, gói dịch vụ… Doanh nghiệp chọn từ danh mục này."
-            meta={<UnitHelpTooltip />}
-            actions={<Button onClick={() => setEditing(null)}>Thêm đơn vị tính</Button>}
-          />
-        </>
+        <PageHeader
+          title="Đơn vị tính"
+          description="Đơn vị dùng chung khi doanh nghiệp đăng tin mua, bán."
+          meta={<UnitHelpTooltip />}
+        />
       }
       dialogs={
         <>
@@ -105,91 +111,130 @@ export function MeasurementUnitsPage() {
         </>
       }
     >
-      <Panel>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
+      <ListPanel label="Danh sách đơn vị tính">
+        <ListToolbar>
+          <SearchInput
             label="Tìm đơn vị tính"
             placeholder="Tên hoặc mã đơn vị"
             value={query.search}
             maxLength={200}
-            onChange={(event) => setQuery({ ...query, search: event.target.value, page: 1 })}
+            onChange={(search) => setQuery({ ...query, search, page: 1 })}
           />
-          <SelectField
+          <FilterSelect
             label="Trạng thái"
             value={query.active}
             options={[
-              { value: '', label: 'Tất cả' },
-              { value: 'true', label: 'Đang sử dụng' },
-              { value: 'false', label: 'Ngừng sử dụng' },
+              ['', 'Tất cả'],
+              ['true', 'Đang sử dụng'],
+              ['false', 'Ngừng sử dụng'],
             ]}
-            onChange={(event) => setQuery({ ...query, active: event.target.value, page: 1 })}
+            onChange={(active) => setQuery({ ...query, active, page: 1 })}
           />
-        </div>
-        {error && !removing ? <Alert tone="danger">{error}</Alert> : null}
+          {query.search || query.active ? (
+            <ClearFiltersButton
+              onClick={() => setQuery({ ...query, search: '', active: '', page: 1 })}
+            />
+          ) : null}
+          {/* The page action sits with the list it adds to. */}
+          <div className="ml-auto">
+            <Button onClick={() => setEditing(null)}>
+              <Icon name="plus" className="h-4 w-4" />
+              Thêm đơn vị tính
+            </Button>
+          </div>
+        </ListToolbar>
+        {error && !removing ? (
+          <div className="px-4 pt-3">
+            <Alert tone="danger">{error}</Alert>
+          </div>
+        ) : null}
         <ResourceView resource={units} describe={b2bErrorMessage}>
           {(data) => (
             <>
               {!data.items.length ? (
-                <p className="text-body text-fg-secondary">
+                <p className="px-4 py-8 text-center text-sm text-fg-secondary">
                   Chưa có đơn vị tính. Thêm đơn vị để doanh nghiệp chọn khi đăng bài.
                 </p>
               ) : (
-                <ul className="divide-y divide-border" aria-label="Danh sách đơn vị tính">
-                  {data.items.map((item) => (
-                    <li
-                      key={item.measurementUnitId}
-                      className="flex flex-wrap items-center justify-between gap-3 py-4"
-                    >
-                      <div>
-                        <p className="font-semibold text-fg">{item.name}</p>
-                        <p className="break-all text-caption text-fg-muted">Mã: {item.code}</p>
-                        {conversionText(item) ? (
-                          <p className="text-caption text-fg-secondary">
-                            Quy đổi: {conversionText(item)}
-                          </p>
-                        ) : item.isStandard ? (
-                          <p className="text-caption text-fg-secondary">Đơn vị gốc của quy đổi</p>
-                        ) : null}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge
-                          label={item.isActive ? 'Đang sử dụng' : 'Ngừng sử dụng'}
-                          tone={item.isActive ? 'success' : 'neutral'}
-                        />
-                        <Button
-                          variant="outline"
-                          aria-label={`Sửa ${item.name}`}
-                          onClick={() => setEditing(item)}
-                        >
-                          Sửa
-                        </Button>
-                        <Button
-                          variant="danger"
-                          aria-label={`Xóa ${item.name}`}
-                          onClick={() => {
-                            setError(null);
-                            setRemoving(item);
-                          }}
-                        >
-                          Xóa
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <div className={LIST_SCROLL}>
+                  <table className="w-full min-w-[720px] border-collapse text-left">
+                    <caption className="sr-only">Danh sách đơn vị tính</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" className={LIST_TH}>
+                          Đơn vị
+                        </th>
+                        <th scope="col" className={LIST_TH}>
+                          Mã
+                        </th>
+                        <th scope="col" className={LIST_TH}>
+                          Quy đổi
+                        </th>
+                        <th scope="col" className={LIST_TH}>
+                          Trạng thái
+                        </th>
+                        <th scope="col" className={`${LIST_TH} w-24`}>
+                          <span className="sr-only">Thao tác</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.items.map((item) => (
+                        <tr key={item.measurementUnitId} className="hover:bg-subtle/60">
+                          <td className={`${LIST_TD} font-semibold`}>
+                            {superscriptPowers(item.name)}
+                          </td>
+                          <td
+                            className={`${LIST_TD} font-mono text-xs break-all text-fg-secondary`}
+                          >
+                            {item.code}
+                          </td>
+                          <td className={`${LIST_TD} text-fg-secondary`}>
+                            {conversionText(item) ??
+                              (item.isStandard ? 'Đơn vị gốc của quy đổi' : '—')}
+                          </td>
+                          <td className={LIST_TD}>
+                            <StatusBadge
+                              label={item.isActive ? 'Đang sử dụng' : 'Ngừng sử dụng'}
+                              tone={item.isActive ? 'success' : 'neutral'}
+                            />
+                          </td>
+                          <td className={`${LIST_TD} py-1.5 text-right whitespace-nowrap`}>
+                            <RowIconButton
+                              icon="edit"
+                              label={`Sửa ${item.name}`}
+                              onClick={() => setEditing(item)}
+                            />
+                            <RowIconButton
+                              icon="trash"
+                              tone="danger"
+                              label={`Xóa ${item.name}`}
+                              onClick={() => {
+                                setError(null);
+                                setRemoving(item);
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
-              {data.totalCount > data.pageSize ? (
+              {data.totalCount > 20 ? (
                 <Pagination
                   page={data.page}
                   totalPages={Math.ceil(data.totalCount / data.pageSize)}
                   totalCount={data.totalCount}
                   onPageChange={(page) => setQuery({ ...query, page })}
+                  pageSize={query.pageSize}
+                  onPageSizeChange={(pageSize) => setQuery({ ...query, pageSize, page: 1 })}
                 />
               ) : null}
             </>
           )}
         </ResourceView>
-      </Panel>
+      </ListPanel>
     </ManagementWorkspace>
   );
 }

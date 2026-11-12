@@ -3,6 +3,7 @@ import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, DataTable, SelectField, StatusBadge, TextField } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { insightsApi, type ExportKind } from '../api/insightsApi';
+import { useExportRequests } from '../model/useExportRequests';
 import {
   EXPORT_FORMATS,
   type ExportFormat,
@@ -418,6 +419,38 @@ export function ReportExportPanel({
   );
 }
 
+/** Error and progress of the export requests made in this session. */
+export function ExportJobs({
+  scope,
+  kind,
+  jobs,
+  error,
+}: {
+  scope: InsightsScope;
+  kind: ExportKind;
+  jobs: readonly ExportStatus[];
+  error: string | null;
+}) {
+  if (!error && jobs.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      {jobs.length > 0 ? (
+        <>
+          <p className="text-caption text-fg-muted">
+            Các yêu cầu trong phiên làm việc này (hệ thống chưa có lịch sử xuất tệp).
+          </p>
+          <ul className="flex flex-col gap-2">
+            {jobs.map((job) => (
+              <ExportJobRow key={job.id} scope={scope} kind={kind} initial={job} />
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export function ExportRequests({
   scope,
   kind,
@@ -435,38 +468,23 @@ export function ExportRequests({
   label?: string;
   disabled?: boolean;
 }) {
-  const [jobs, setJobs] = useState<ExportStatus[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const request = useSubmitAction(queue);
-  async function submit() {
-    if (disabled) return;
-    setError(null);
-    const outcome = await request.run();
-    if (outcome.status === 'success') setJobs((current) => [outcome.value, ...current]);
-    else if (outcome.status === 'error') setError(insightsErrorMessage(outcome.error));
-  }
+  const exports = useExportRequests(queue);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         {controls}
-        <Button disabled={disabled} loading={request.pending} onClick={() => void submit()}>
+        <Button
+          disabled={disabled}
+          loading={exports.pending}
+          onClick={() => {
+            if (!disabled) void exports.submit();
+          }}
+        >
           {label}
         </Button>
       </div>
       {note ? <Alert tone="warning">{note}</Alert> : null}
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-      {jobs.length > 0 ? (
-        <>
-          <p className="text-caption text-fg-muted">
-            Các yêu cầu trong phiên làm việc này (hệ thống chưa có lịch sử xuất tệp).
-          </p>
-          <ul className="flex flex-col gap-2">
-            {jobs.map((job) => (
-              <ExportJobRow key={job.id} scope={scope} kind={kind} initial={job} />
-            ))}
-          </ul>
-        </>
-      ) : null}
+      <ExportJobs scope={scope} kind={kind} jobs={exports.jobs} error={exports.error} />
     </div>
   );
 }

@@ -27,8 +27,69 @@ export function ManagementWorkspace(props: ManagementWorkspaceProps) {
 
 function RoutedWorkspace(props: ManagementWorkspaceProps) {
   const { pathname } = useLocation();
-  const isAdminRoute = pathname.startsWith('/admin');
-  return <WorkspaceContent {...props} compact={isAdminRoute} hideCategory={isAdminRoute} />;
+  return pathname.startsWith('/admin') ? (
+    <AdminWorkspace {...props} />
+  ) : (
+    <WorkspaceContent {...props} compact={false} />
+  );
+}
+
+/**
+ * Super Admin layout: a one-line page heading, then the content in one page scroll. The toolbar keeps
+ * its accessible name but no visible caption, so filters sit directly above the list they control.
+ */
+function AdminWorkspace({
+  className,
+  header,
+  back,
+  summary,
+  feedback,
+  toolbar,
+  toolbarLabel = 'Tìm kiếm & bộ lọc',
+  aside,
+  contextFirstOnMobile = false,
+  children,
+  dialogs,
+}: ManagementWorkspaceProps) {
+  return (
+    <div
+      className={`management-workspace mx-auto flex w-full max-w-[1280px] min-w-0 flex-col gap-4${className ? ` ${className}` : ''}`}
+    >
+      <div className="management-page-heading flex min-w-0 flex-col gap-1 has-[>.page-header-empty:only-child]:absolute">
+        {back ? <div className="management-back">{back}</div> : null}
+        {header}
+      </div>
+      {feedback ? (
+        <div className="management-feedback flex flex-col gap-2 empty:hidden" aria-live="polite">
+          {feedback}
+        </div>
+      ) : null}
+      {summary ? <div className="management-summary min-w-0">{summary}</div> : null}
+      <div
+        className={
+          aside
+            ? `management-columns${contextFirstOnMobile ? ' management-context-first' : ''}`
+            : 'management-content flex min-w-0 flex-col gap-4'
+        }
+      >
+        <div className="management-content flex min-w-0 flex-col gap-4">
+          {toolbar ? (
+            <section
+              className="management-toolbar flex min-w-0 flex-col gap-3"
+              aria-label={toolbarLabel}
+            >
+              {toolbar}
+            </section>
+          ) : null}
+          {children}
+        </div>
+        {aside ? (
+          <aside className="management-context flex min-w-0 flex-col gap-4">{aside}</aside>
+        ) : null}
+      </div>
+      {dialogs}
+    </div>
+  );
 }
 
 function WorkspaceContent({
@@ -46,8 +107,7 @@ function WorkspaceContent({
   children,
   dialogs,
   compact = true,
-  hideCategory = false,
-}: ManagementWorkspaceProps & { compact?: boolean; hideCategory?: boolean }) {
+}: ManagementWorkspaceProps & { compact?: boolean }) {
   if (!compact)
     return (
       <div className={`space-y-6${className ? ` ${className}` : ''}`}>
@@ -64,12 +124,10 @@ function WorkspaceContent({
     <div className={`management-workspace${className ? ` ${className}` : ''}`}>
       <div className="management-page-heading">
         {back ? <div className="management-back">{back}</div> : null}
-        {!hideCategory ? (
-          <p className="management-category">
-            <Icon name={icon} className="h-3.5 w-3.5" />
-            {category}
-          </p>
-        ) : null}
+        <p className="management-category">
+          <Icon name={icon} className="h-3.5 w-3.5" />
+          {category}
+        </p>
         {header}
       </div>
       {feedback ? (

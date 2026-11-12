@@ -1,15 +1,9 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  DataTable,
-  ErrorBlock,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-  SelectField,
-  StatusBadge,
-} from '@/shared/ui';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
+import { DataTable, ErrorBlock, LoadingBlock, PageHeader, StatusBadge } from '@/shared/ui';
+import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import {
   legalApi,
@@ -21,34 +15,53 @@ import {
 } from '@/features/platform';
 import { platformPaths } from '../platformPaths';
 
-type Filter = LegalVerificationStatus | 'OPEN';
+type Filter = LegalVerificationStatus | 'OPEN' | 'ALL';
 
-/** `/admin/association-verifications`: legal dossiers waiting for the platform (oldest first). */
+/**
+ * The queue endpoint filters one group at a time (no status means "waiting for review"), so "all"
+ * joins the open, decided and cancelled groups, most recently updated first.
+ */
+const ALL_GROUPS = ['OPEN', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
+function loadQueue(filter: Filter, signal: AbortSignal) {
+  if (filter !== 'ALL') return legalApi.queue(filter, signal);
+  return Promise.all(ALL_GROUPS.map((group) => legalApi.queue(group, signal))).then((groups) =>
+    groups.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+  );
+}
+
+/** `/admin/association-verifications`: legal dossiers of every association. */
 export function LegalVerificationQueuePage() {
-  const [filter, setFilter] = useState<Filter>('SUBMITTED');
-  const loader = useCallback((signal: AbortSignal) => legalApi.queue(filter, signal), [filter]);
+  const [filter, setFilter] = useState<Filter>('ALL');
+  const loader = useCallback((signal: AbortSignal) => loadQueue(filter, signal), [filter]);
   const queue = useAsyncResource(loader);
+  const navigate = useNavigate();
+  const caseUrl = (row: LegalQueueItem) =>
+    `${platformPaths.tenant(row.tenantId)}?tab=legal&case=${encodeURIComponent(row.verificationId)}`;
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-      <PageHeader
-        title="Hồ sơ pháp lý hiệp hội"
-        description="Hồ sơ hiệp hội đã gửi, cần duyệt trước khi hiệp hội được chọn gói, và các yêu cầu xác minh lại đang mở."
-      />
-      <Panel>
-        <SelectField
-          label="Trạng thái"
+    <ManagementWorkspace
+      category="Hồ sơ pháp lý"
+      icon="document"
+      header={
+        <PageHeader
+          title="Hồ sơ pháp lý hiệp hội"
+          description="Hồ sơ hiệp hội gửi duyệt trước khi chọn gói, và các yêu cầu xác minh lại."
+        />
+      }
+    >
+      <ListPanel label="Hồ sơ pháp lý hiệp hội">
+        <FilterTabs
+          label="Trạng thái hồ sơ"
           value={filter}
           options={[
-            { value: 'SUBMITTED', label: 'Chờ duyệt' },
-            { value: 'OPEN', label: 'Đang mở (chờ nộp, bổ sung, duyệt)' },
-            { value: 'NEED_MORE_INFO', label: 'Cần bổ sung' },
-            { value: 'APPROVED', label: 'Đã duyệt' },
-            { value: 'REJECTED', label: 'Bị từ chối' },
+            ['ALL', 'Tất cả'],
+            ['SUBMITTED', 'Chờ duyệt'],
+            ['OPEN', 'Đang mở'],
+            ['NEED_MORE_INFO', 'Cần bổ sung'],
+            ['APPROVED', 'Đã duyệt'],
+            ['REJECTED', 'Bị từ chối'],
           ]}
-          onChange={(event) => setFilter(event.target.value as Filter)}
+          onChange={(value) => setFilter(value as Filter)}
         />
-      </Panel>
-      <Panel flush>
         {queue.status === 'error' && !queue.data ? (
           <ErrorBlock
             error={queue.error}
@@ -58,20 +71,18 @@ export function LegalVerificationQueuePage() {
         ) : !queue.data ? (
           <LoadingBlock rows={3} />
         ) : queue.data.length === 0 ? (
-          <p className="px-5 py-6 text-body text-fg-secondary">Không có hồ sơ nào.</p>
+          <p className="px-4 py-8 text-center text-sm text-fg-secondary">Không có hồ sơ nào.</p>
         ) : (
           <DataTable<LegalQueueItem>
             caption="Hồ sơ pháp lý hiệp hội"
             rows={queue.data}
             rowKey={(row) => row.verificationId}
+            onRowClick={(row) => navigate(caseUrl(row))}
             columns={[
               {
                 header: 'Hiệp hội',
                 cell: (row) => (
-                  <Link
-                    className="font-medium text-primary hover:underline"
-                    to={`${platformPaths.tenant(row.tenantId)}?tab=legal`}
-                  >
+                  <Link className="font-medium text-primary hover:underline" to={caseUrl(row)}>
                     {row.tenantName}
                   </Link>
                 ),
@@ -97,7 +108,7 @@ export function LegalVerificationQueuePage() {
             ]}
           />
         )}
-      </Panel>
-    </div>
+      </ListPanel>
+    </ManagementWorkspace>
   );
 }

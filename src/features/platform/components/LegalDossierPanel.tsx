@@ -77,9 +77,12 @@ export function LegalStanding({ view }: { view: AssociationLegalView }) {
 export function SubmittedDocumentsTable({
   view,
   scope,
+  variant = 'table',
 }: {
   view: AssociationLegalView;
   scope: LegalScope;
+  /** `list`: one compact row per file, for a narrow column. */
+  variant?: 'table' | 'list';
 }) {
   if (view.submittedDocuments.length === 0)
     return <p className="text-body text-fg-secondary">Hiệp hội chưa nộp giấy tờ nào.</p>;
@@ -88,6 +91,30 @@ export function SubmittedDocumentsTable({
     row.source === 'CHANGE_REQUEST'
       ? changeAttachment(scope, row.sourceId, row.fileId)
       : (signal: AbortSignal) => legalApi.viewDocument(scope, row.fileId, signal);
+  if (variant === 'list')
+    return (
+      <ul aria-label="Giấy tờ đã nộp" className="divide-y divide-border">
+        {view.submittedDocuments.map((row) => {
+          const load = loader(row);
+          return (
+            <li key={row.fileId} className="flex items-center gap-3 px-5 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-fg">
+                  {row.documentTypeName ?? 'Tệp chứng minh'}
+                </p>
+                <p className="truncate text-xs text-fg-secondary" title={row.fileName}>
+                  {row.fileName} · {size(row.size)}
+                </p>
+                <p className="text-xs text-fg-muted">
+                  {submittedSource[row.source]} · {formatDateTime(row.uploadedAt)}
+                </p>
+              </div>
+              {load ? <FilePreviewButton compact load={load} name={row.fileName} /> : null}
+            </li>
+          );
+        })}
+      </ul>
+    );
   return (
     <DataTable<SubmittedDocument>
       caption="Giấy tờ đã nộp"

@@ -5,8 +5,17 @@ import { Link } from 'react-router';
 
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
-import { Button, EmptyBlock, Icon, StatusBadge, type StatusTone } from '@/shared/ui';
+import { EmptyBlock, Icon, StatusBadge, type StatusTone } from '@/shared/ui';
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
+import {
+  ClearFiltersButton,
+  FilterSelect,
+  LIST_TD,
+  LIST_TH,
+  ListPanel,
+  ListToolbar,
+  LIST_SCROLL,
+} from '@/shared/ui/ListToolbar';
 
 import { registrationApi } from '../api/companyApi';
 
@@ -17,165 +26,157 @@ const queueStatusTones: Record<string, StatusTone> = {
 
 export function RegistrationQueuePage() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [status, setStatus] = useState('');
   const resource = useResource<Row>(
-    (signal) => registrationApi.queue({ page, pageSize: 20, status: status || null }, signal),
-    [page, status],
+    (signal) => registrationApi.queue({ page, pageSize, status: status || null }, signal),
+    [page, pageSize, status],
   );
 
   const items = resource.data ? rows(resource.data.items) : [];
   const total = Number(resource.data?.total ?? 0);
 
   return (
-    <div className="sa-filter-results space-y-5">
-      {/* Filter Toolbar */}
-      <div className="sa-filter-section flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
-        <div className="flex items-center gap-3">
-          <label className="text-sm font-medium text-fg flex items-center gap-2">
-            <span>Trạng thái hồ sơ:</span>
-            <select
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-              className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 shadow-xs"
-            >
-              <option value="">Tất cả hồ sơ chờ xử lý</option>
-              {['SUBMITTED', 'NEED_MORE_INFO'].map((s) => (
-                <option key={s} value={s}>
-                  {registrationStatusLabels[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-
+    <div className="flex flex-col gap-4">
+      <ResourceFeedback {...resource} />
+      <ListPanel label="Hồ sơ đăng ký chờ xử lý">
+        <ListToolbar>
+          <FilterSelect
+            label="Trạng thái hồ sơ"
+            value={status}
+            options={[
+              ['', 'Tất cả hồ sơ chờ xử lý'],
+              ...['SUBMITTED', 'NEED_MORE_INFO'].map(
+                (value) => [value, registrationStatusLabels[value] ?? value] as const,
+              ),
+            ]}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
           {status ? (
-            <Button
-              variant="ghost"
-              className="text-xs"
+            <ClearFiltersButton
               onClick={() => {
                 setStatus('');
                 setPage(1);
               }}
-            >
-              Xóa bộ lọc
-            </Button>
+            />
           ) : null}
-        </div>
+          <span className="ml-auto text-[13.5px] text-fg-secondary">
+            <strong className="font-semibold text-fg">{total}</strong> hồ sơ
+          </span>
+        </ListToolbar>
 
-        <div className="text-xs text-fg-muted font-medium">
-          Tìm thấy <span className="font-bold text-fg">{total}</span> hồ sơ
-        </div>
-      </div>
+        {resource.data ? (
+          <>
+            {items.length === 0 ? (
+              <div className="p-8">
+                <EmptyBlock
+                  icon="document"
+                  title="Không có hồ sơ chờ xử lý"
+                  description="Không có hồ sơ đã gửi, đang xét duyệt hoặc cần bổ sung theo bộ lọc hiện tại."
+                />
+              </div>
+            ) : (
+              <div className={LIST_SCROLL}>
+                <table className="w-full min-w-[700px] border-collapse text-left">
+                  <caption className="sr-only">Hồ sơ đăng ký doanh nghiệp chờ xử lý</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" className={LIST_TH}>
+                        Doanh nghiệp
+                      </th>
+                      <th scope="col" className={LIST_TH}>
+                        Mã số thuế
+                      </th>
+                      <th scope="col" className={LIST_TH}>
+                        Trạng thái
+                      </th>
+                      <th scope="col" className={LIST_TH}>
+                        Ngày gửi
+                      </th>
+                      <th scope="col" className={`${LIST_TH} w-14`}>
+                        <span className="sr-only">Thao tác</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((r) => {
+                      const rName =
+                        text(r, 'displayName') || text(r, 'legalName') || 'Hồ sơ doanh nghiệp';
+                      const rTax = text(r, 'taxId');
+                      const rStatus = text(r, 'status');
+                      const rId = text(r, 'registrationId');
+                      const legal = text(r, 'legalName');
+                      const to = `/admin/companies/registrations/${encodeURIComponent(rId)}`;
 
-      <ResourceFeedback {...resource} />
+                      return (
+                        <tr key={rId} className="hover:bg-subtle/60">
+                          <td className={`${LIST_TD} min-w-60`}>
+                            <Link
+                              to={to}
+                              title={rName}
+                              className="line-clamp-1 font-semibold text-fg hover:text-primary"
+                            >
+                              {rName}
+                            </Link>
+                            {legal && legal !== rName ? (
+                              <p title={legal} className="line-clamp-1 text-xs text-fg-secondary">
+                                {legal}
+                              </p>
+                            ) : null}
+                          </td>
+                          <td
+                            className={`${LIST_TD} font-mono text-xs whitespace-nowrap text-fg-secondary`}
+                          >
+                            {rTax || '—'}
+                          </td>
+                          <td className={`${LIST_TD} whitespace-nowrap`}>
+                            <StatusBadge
+                              label={registrationStatusLabels[rStatus] ?? 'Chưa xác định'}
+                              tone={queueStatusTones[rStatus] ?? 'neutral'}
+                            />
+                          </td>
+                          <td
+                            className={`${LIST_TD} whitespace-nowrap text-fg-secondary tabular-nums`}
+                          >
+                            {registrationDate(r.submittedAt)}
+                          </td>
+                          <td className={`${LIST_TD} py-1.5 text-right`}>
+                            <Link
+                              to={to}
+                              aria-label={`Xem xét hồ sơ ${rName}`}
+                              title="Xem chi tiết"
+                              className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
+                            >
+                              <Icon name="chevronRight" className="h-[18px] w-[18px]" />
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-      {resource.data ? (
-        <div className="sa-results-section rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-            <h2 className="text-title font-semibold text-fg">Hồ sơ đăng ký chờ xử lý</h2>
-          </div>
-
-          {items.length === 0 ? (
-            <div className="p-8">
-              <EmptyBlock
-                icon="document"
-                title="Không có hồ sơ chờ xử lý"
-                description="Không có hồ sơ đã gửi, đang xét duyệt hoặc cần bổ sung theo bộ lọc hiện tại. Doanh nghiệp đã duyệt được quản lý ở tab riêng."
+            <div className="px-4">
+              <PageControls
+                page={page}
+                pageSize={pageSize}
+                onPageSize={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+                total={total}
+                onPage={setPage}
+                disabled={resource.loading || resource.busy}
               />
             </div>
-          ) : (
-            <div className="overflow-x-auto max-h-[calc(100dvh-20rem)] overflow-y-auto relative rounded-b-xl">
-              <table className="w-full text-left text-sm min-w-[700px]">
-                <thead className="sticky top-0 z-10 bg-subtle/95 backdrop-blur-xs text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border shadow-xs">
-                  <tr>
-                    <th className="px-5 py-3.5 min-w-[240px]">Doanh nghiệp</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Mã số thuế</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Trạng thái</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Ngày gửi</th>
-                    <th className="px-5 py-3.5 text-right whitespace-nowrap">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {items.map((r) => {
-                    const rName =
-                      text(r, 'displayName') || text(r, 'legalName') || 'Hồ sơ doanh nghiệp';
-                    const rTax = text(r, 'taxId');
-                    const rStatus = text(r, 'status');
-                    const rId = text(r, 'registrationId');
-
-                    return (
-                      <tr key={rId} className="hover:bg-subtle/50 transition-colors">
-                        <td className="px-5 py-4 min-w-[240px]">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
-                              {rName.charAt(0).toUpperCase()}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <Link
-                                to={`/admin/companies/registrations/${encodeURIComponent(rId)}`}
-                                title={rName}
-                                className="font-semibold text-fg hover:text-primary transition-colors text-left break-words line-clamp-2 block w-full"
-                              >
-                                {rName}
-                              </Link>
-                              {text(r, 'legalName') &&
-                              text(r, 'displayName') !== text(r, 'legalName') ? (
-                                <p
-                                  title={text(r, 'legalName')}
-                                  className="text-xs text-fg-muted text-left break-words line-clamp-1 mt-0.5"
-                                >
-                                  {text(r, 'legalName')}
-                                </p>
-                              ) : null}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 whitespace-nowrap">
-                          <span className="font-mono text-xs px-2 py-1 rounded bg-subtle border border-border text-fg font-medium">
-                            {rTax || '—'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 whitespace-nowrap">
-                          <StatusBadge
-                            label={registrationStatusLabels[rStatus] ?? 'Chưa xác định'}
-                            tone={queueStatusTones[rStatus] ?? 'neutral'}
-                          />
-                        </td>
-                        <td className="px-4 py-4 text-xs text-fg-secondary whitespace-nowrap">
-                          {registrationDate(r.submittedAt)}
-                        </td>
-                        <td className="px-5 py-4 text-right whitespace-nowrap">
-                          <Link
-                            to={`/admin/companies/registrations/${encodeURIComponent(rId)}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors whitespace-nowrap"
-                            aria-label={`Xem xét hồ sơ ${rName}`}
-                          >
-                            <span>Xem xét hồ sơ</span>
-                            <Icon name="arrowRight" className="h-3.5 w-3.5 shrink-0" />
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="p-4 border-t border-border">
-            <PageControls
-              page={page}
-              total={total}
-              onPage={(value) => {
-                setPage(value);
-              }}
-              disabled={resource.loading || resource.busy}
-            />
-          </div>
-        </div>
-      ) : null}
+          </>
+        ) : null}
+      </ListPanel>
     </div>
   );
 }

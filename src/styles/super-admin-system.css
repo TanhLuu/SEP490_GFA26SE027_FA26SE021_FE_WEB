@@ -1,18 +1,19 @@
-/* Match the association workspace; keep the palette scoped to SA and its portal dialogs. */
+/* Neutral slate surfaces beside the green rail; green stays for actions and selected states.
+   The palette is scoped to SA and its portal dialogs. */
 .sa-theme,
 .sa-theme main,
-body.sa-theme-active [role='dialog']:not(.application-sidebar) {
+body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar) {
   color-scheme: light;
-  --background: #f0fdf4;
+  --background: #f4f6f8;
   --foreground: var(--bc-navy-900);
   --surface: var(--bc-white);
   --card: var(--bc-white);
   --card-foreground: var(--bc-navy-900);
-  --secondary: #ecfdf3;
+  --secondary: #f1f4f7;
   --secondary-foreground: var(--bc-navy-900);
-  --muted: #ecfdf3;
+  --muted: #f1f4f7;
   --muted-foreground: #647890;
-  --border: #e2ded3;
+  --border: #e3e8ee;
   --glass: var(--bc-white);
   --glass-border: var(--border);
   --grid-line: var(--border);
@@ -35,7 +36,7 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   --bc-color-text-muted: #647890;
   --bc-color-text-placeholder: #647890;
   --bc-color-border: var(--border);
-  --bc-color-border-strong: #d4cec0;
+  --bc-color-border-strong: #cfd8e3;
   --bc-color-focus-ring: #86efac;
   --bc-color-success: var(--bc-green-600);
   --bc-color-warning: var(--bc-amber-600);
@@ -59,22 +60,16 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
 }
 
 .sa-theme main {
-  padding: 32px;
+  padding: 24px 32px 32px;
   background: var(--bc-color-bg-page);
 }
 .sa-theme main > div {
   max-width: 1280px;
 }
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar)) {
-  & h1 {
-    font-size: var(--text-h1);
-    line-height: var(--text-h1--line-height);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--bc-color-text-primary);
-    background: none;
-    -webkit-text-fill-color: currentColor;
-  }
+:is(
+  .sa-theme main,
+  body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar)
+) {
   & h2 {
     font-size: 16px;
     line-height: 24px;
@@ -123,28 +118,6 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   }
   & .shadow-card {
     box-shadow: var(--shadow-card);
-  }
-  & table {
-    border-collapse: separate;
-    border-spacing: 0;
-  }
-  & table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding: 12px 24px;
-    background: var(--bc-color-bg-subtle);
-    color: var(--bc-color-text-secondary);
-    font-size: 12px;
-    line-height: 20px;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-  & table tbody td {
-    padding: 16px 24px;
-    font-size: 14px;
-    line-height: 20px;
   }
   & :is(.font-bold, .font-extrabold) {
     font-weight: 600;
@@ -226,7 +199,7 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   & select {
     border: 1px solid var(--bc-color-border);
     border-radius: var(--radius-md);
-    background: var(--bc-color-bg-subtle);
+    background: var(--bc-color-bg-surface);
     color: var(--bc-color-text-primary);
   }
   & :is(select, textarea):focus {
@@ -293,239 +266,6 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   }
 }
 
-/* Same brand rail as the association shell; route matching and disclosure are unchanged. */
-.sa-theme aside.application-sidebar {
-  --bc-color-text-primary: #fff;
-  --bc-color-text-secondary: #e2edfc;
-  --bc-color-text-muted: #b8ccec;
-  --bc-color-border: transparent;
-  --bc-color-border-strong: rgb(255 255 255 / 0.18);
-  --bc-color-bg-surface: var(--sa-sidebar-background);
-  --bc-color-bg-subtle: rgb(255 255 255 / 0.06);
-  --bc-color-focus-ring: #b8e8ff;
-  width: var(--sa-sidebar-width);
-  background: var(--sa-sidebar-background);
-  color: #e2edfc;
-  border-right: 1px solid var(--sa-sidebar-background);
-  box-shadow: none;
-}
-.sa-theme aside.application-sidebar[data-collapsed='true'] {
-  width: 80px;
-}
-.sa-theme .application-sidebar .application-sidebar-header {
-  gap: 12px;
-  padding: 16px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
-}
-.sa-theme .application-sidebar .sa-brand {
-  color: #fff;
-}
-.sa-theme .application-sidebar .sa-brand-wordmark {
-  font-size: 20px;
-  font-weight: 600;
-}
-.sa-theme .application-sidebar .sa-brand-symbol {
-  width: 36px;
-  height: 36px;
-}
-.sa-theme .application-sidebar[data-collapsed='true'] .sa-brand-symbol {
-  width: 32px;
-  height: 32px;
-}
-.sa-theme .application-sidebar .sa-navigation-identity {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.04);
-}
-.sa-theme .application-sidebar .sa-navigation-identity-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-lg);
-}
-
-/* Keep sidebar navigation scrollable without showing a scrollbar track or thumb. */
-.sa-theme .application-sidebar .application-navigation {
-  scrollbar-width: none !important;
-  scrollbar-color: transparent transparent;
-  scrollbar-gutter: auto;
-}
-
-.sa-theme .application-sidebar .application-navigation::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-
-.sa-theme .application-sidebar .sa-nav-items {
-  scrollbar-width: none !important;
-  scrollbar-color: transparent transparent;
-  scrollbar-gutter: auto;
-}
-
-.sa-theme .application-sidebar .sa-nav-items::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-.sa-theme .application-navigation.sa-sidebar-navigation {
-  padding: 12px 12px 16px;
-}
-.sa-theme .sa-nav-group {
-  margin-bottom: 8px;
-}
-.sa-theme .application-sidebar .sa-nav-items {
-  padding: 4px 4px 8px;
-}
-.sa-theme .application-sidebar .sa-nav-items .application-navigation-section {
-  padding: 16px 12px 8px;
-  margin: 0;
-  color: #b8ccec;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.sa-theme
-  .application-sidebar
-  .sa-sidebar-navigation
-  :is(a.sa-nav-link, button.sa-nav-group-toggle) {
-  min-height: 44px;
-  border-radius: var(--radius-lg);
-  color: #e2edfc;
-  font-size: 14px;
-  font-weight: 400;
-  background: transparent;
-}
-.sa-theme .application-sidebar :is(a, button) {
-  color: #e2edfc;
-}
-.sa-theme .application-sidebar :is(a, button) svg {
-  width: 20px;
-  height: 20px;
-  stroke-width: 1.5;
-  color: currentColor;
-}
-.sa-theme .application-sidebar :is(a, button):hover,
-.sa-theme
-  .application-sidebar
-  .sa-sidebar-navigation
-  :is(.sa-nav-link, .sa-nav-group-toggle):hover {
-  color: #fff;
-  background: rgb(255 255 255 / 0.06);
-}
-.sa-theme
-  .application-sidebar
-  .sa-sidebar-navigation
-  button.sa-nav-group-toggle[data-active='true'] {
-  color: #fff;
-  background: transparent;
-}
-.sa-theme .application-sidebar .sa-sidebar-navigation a[aria-current='page'] {
-  color: var(--bc-color-action-primary);
-  background: var(--bc-white);
-  box-shadow: none;
-  font-weight: 500;
-}
-.sa-theme .application-sidebar .sa-sidebar-navigation a[aria-current='page']:hover {
-  background: var(--bc-color-action-primary-subtle);
-  color: var(--bc-color-action-primary);
-}
-.sa-theme
-  .application-sidebar[data-collapsed='true']
-  .sa-sidebar-navigation
-  button.sa-nav-group-toggle[data-active='true'] {
-  background: var(--bc-white);
-  color: var(--bc-color-action-primary);
-}
-.sa-theme .application-sidebar .sa-nav-subitems {
-  margin: 4px 0 8px 18px;
-  padding: 2px 0 2px 10px;
-  border-left: 1px solid rgb(255 255 255 / 0.18);
-}
-.sa-theme .application-sidebar .sa-nav-subitems a {
-  min-height: 42px;
-  padding: 9px 12px;
-  border-radius: var(--radius-lg);
-  color: #e2edfc;
-  font-size: 14px;
-  background: transparent;
-}
-.sa-theme .application-sidebar .sa-nav-subitems a[aria-current='page'] {
-  color: var(--bc-color-action-primary);
-  background: var(--bc-white);
-  font-weight: 600;
-}
-.sa-theme .application-sidebar .sa-nav-search-feedback {
-  margin: 0 12px 12px;
-  font-size: 12px;
-  color: #e2edfc;
-}
-.sa-theme .application-sidebar .sa-nav-empty {
-  color: #e2edfc;
-}
-.sa-theme .application-sidebar .application-sidebar-footer {
-  border-top: 1px solid rgb(255 255 255 / 0.08);
-  padding: 12px 16px 16px;
-  background: var(--sa-sidebar-background);
-}
-.sa-theme .application-sidebar .application-sidebar-footer a p:first-child {
-  color: #fff;
-  font-weight: 500;
-}
-.sa-theme .application-sidebar .application-sidebar-footer a p:last-child {
-  color: #e2edfc;
-}
-.sa-theme .application-sidebar .application-sidebar-avatar {
-  background: rgb(255 255 255 / 0.15);
-  color: #e2edfc;
-}
-.sa-theme .application-sidebar .application-sidebar-footer a[aria-current='page'] {
-  color: #fff;
-  background: rgb(255 255 255 / 0.06);
-  box-shadow: none;
-}
-.sa-theme .application-sidebar .application-sidebar-logout {
-  min-height: 44px;
-  border-radius: var(--radius-lg);
-  background: rgb(255 255 255 / 0.04);
-  box-shadow: none;
-}
-.sa-theme .application-sidebar .sa-sidebar-toggle {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  background: transparent;
-  color: #e2edfc;
-}
-.sa-theme .application-sidebar[data-collapsed='true'] .sa-sidebar-toggle {
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  min-height: 32px;
-}
-.sa-theme .application-sidebar :is(a, button):focus-visible {
-  outline: 2px solid var(--bc-color-focus-ring);
-  outline-offset: 2px;
-  box-shadow: none;
-}
-.sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-header {
-  padding: 12px 4px;
-}
-.sa-theme
-  .application-sidebar[data-collapsed='true']
-  .application-navigation.sa-sidebar-navigation {
-  padding-inline: 8px;
-}
-.sa-theme .application-sidebar[data-collapsed='true'] .application-sidebar-footer {
-  padding-inline: 8px;
-}
-
 /* SA topbar keeps location only; menu search remains in the sidebar. */
 .sa-theme :is(.application-topbar, .sa-mobile-header) {
   height: 68px;
@@ -544,12 +284,6 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   width: 240px;
   order: 0;
 }
-.sa-theme .application-sidebar .sa-nav-search-field {
-  border-color: #414145;
-  border-radius: var(--radius-md);
-  background: rgb(255 255 255 / 0.06);
-  color: #fff;
-}
 .sa-theme .sa-search-shortcut {
   display: none;
 }
@@ -559,47 +293,6 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   color: var(--bc-color-text-secondary);
   font: inherit;
   font-size: 12px;
-}
-.sa-theme .sa-header-search-slot .sa-nav-search {
-  padding: 0;
-  margin: 0;
-}
-.sa-theme .sa-header-search-slot .sa-nav-search-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  width: 100%;
-  padding: 0 12px;
-  border: 1px solid var(--bc-color-border);
-  border-radius: 999px;
-  background: var(--bc-color-bg-subtle);
-  color: var(--bc-color-text-secondary);
-}
-.sa-theme .sa-header-search-slot .sa-nav-search-field:focus-within {
-  border-color: var(--color-accent);
-  box-shadow: none;
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
-}
-.sa-theme .sa-header-search-slot .sa-nav-search-field input,
-.sa-theme .sa-header-search-slot .sa-nav-search-field input:is(:focus, :focus-visible) {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--bc-color-text-primary);
-  outline: none;
-  box-shadow: none;
-  font: inherit;
-}
-.sa-theme .sa-header-search-slot .sa-nav-search-field input::placeholder {
-  color: var(--bc-color-text-secondary);
-}
-.sa-theme .sa-header-search-slot .sa-nav-search-field button {
-  flex-shrink: 0;
-  min-height: 28px;
 }
 .sa-theme :is(.sa-header-search, .sa-header-account-trigger) {
   display: inline-flex;
@@ -666,17 +359,6 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   color: var(--bc-color-text-primary);
   box-shadow: var(--shadow-card);
 }
-.sa-theme .sa-topbar-account-popover .application-sidebar-footer {
-  padding: 8px;
-  border: 0;
-  background: none;
-}
-.sa-theme .sa-topbar-account-popover .application-sidebar-footer a p:first-child {
-  color: var(--bc-color-text-primary);
-}
-.sa-theme .sa-topbar-account-popover .application-sidebar-footer a p:last-child {
-  color: var(--bc-color-text-secondary);
-}
 .sa-theme .sa-topbar-account-popover :is(a, button) {
   color: var(--bc-color-text-primary);
   box-shadow: none;
@@ -684,50 +366,12 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
 .sa-theme .sa-topbar-account-popover :is(a, button):hover {
   background: var(--bc-color-bg-subtle);
 }
-.sa-theme .sa-topbar-account-popover .application-sidebar-avatar {
-  background: var(--bc-color-bg-subtle);
-  color: var(--bc-color-text-secondary);
-}
-
-/* One compact page introduction; repeated category labels are hidden only within SA. */
-.sa-theme .management-workspace {
-  gap: 24px;
-  max-width: 1280px;
-}
-.sa-theme .management-page-heading {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-.sa-theme .management-page-heading .management-category {
-  display: none;
-}
-.sa-theme .management-page-heading h1,
-.sa-theme .sa-tenant-list-heading .page-header h1,
-.sa-theme .sa-dashboard-header h1 {
-  color: var(--bc-color-text-primary);
-  font-size: var(--text-h1);
-  line-height: var(--text-h1--line-height);
-  font-weight: 700;
-  background: none;
-  -webkit-text-fill-color: currentColor;
-}
-.sa-theme main .management-workspace .management-page-heading .page-header h1 {
-  color: var(--bc-color-text-primary);
-  font-size: var(--text-h1);
-  line-height: var(--text-h1--line-height);
-  font-weight: 700;
-  background: none;
-  -webkit-text-fill-color: currentColor;
-}
 
 /* SA cards stay white with dark readable text. */
 .sa-theme
   main
   :is(
     .management-section,
-    .management-toolbar,
     .management-guide,
     .sa-list-toolbar,
     .sa-action-card,
@@ -755,7 +399,7 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   overflow-wrap: anywhere;
   font-size: 12px;
 }
-.sa-theme :is(.management-section, .management-toolbar, .management-guide, .sa-list-toolbar) {
+.sa-theme :is(.management-section, .management-guide, .sa-list-toolbar) {
   border-color: var(--bc-color-border);
   border-radius: var(--radius-xl);
   background-image: none;
@@ -765,7 +409,6 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   main
   :is(
     .management-section,
-    .management-toolbar,
     .management-guide,
     .sa-list-toolbar,
     .sa-action-card,
@@ -781,12 +424,8 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   transform: translateY(-1px);
   border-color: var(--color-accent);
 }
-.sa-theme :is(.management-section-heading, .management-toolbar) {
+.sa-theme .management-section-heading {
   padding: 24px;
-}
-.sa-theme .management-toolbar-label {
-  font-size: 12px;
-  color: var(--bc-color-text-secondary);
 }
 .sa-theme :is(.sa-list-count, .sa-list-filter-chip) {
   border: 0;
@@ -821,66 +460,16 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   border-bottom-color: var(--bc-color-action-primary);
   color: var(--bc-color-action-primary);
 }
-.sa-theme main .overflow-x-auto:has(> table) {
-  max-width: 100%;
-  max-height: min(560px, 65dvh);
-  overflow: auto;
-  overscroll-behavior-inline: contain;
-  scrollbar-width: thin;
-}
-.sa-theme main table {
-  border-collapse: separate;
-  border-spacing: 0;
-}
-.sa-theme main thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--bc-color-border);
-  background: var(--bc-color-bg-subtle);
-  color: var(--bc-color-text-secondary);
-  font-size: 12px;
-  line-height: 20px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-}
-.sa-theme main tbody td {
-  padding: 16px 24px;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--bc-color-border);
-  overflow-wrap: anywhere;
-}
-.sa-theme main tbody tr:last-child td {
-  border-bottom: 0;
-}
-.sa-theme main table td:last-child :is(a, button),
-.sa-theme .sa-tenant-workspace table td:nth-last-child(2) {
-  white-space: nowrap;
-}
-.sa-theme main tbody tr:hover,
-.sa-theme main tbody tr:focus-within {
-  background: var(--bc-color-bg-subtle);
-}
-.sa-theme main nav[aria-label='Phân trang'] {
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 24px;
-  color: var(--bc-color-text-secondary);
-  font-size: 14px;
-}
 
 /* Existing validation, busy flags, submit callbacks and modal focus traps are untouched. */
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar))
   .management-data-fields,
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar))
   .management-form-fields {
   /* Retain the shared DataForm one/two-column responsive layout used by tenants. */
   gap: 16px;
 }
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar))
   .management-form-actions {
   position: sticky;
   bottom: 0;
@@ -894,12 +483,12 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) {
   border-top: 1px solid var(--bc-color-border);
   background: #fff;
 }
-body.sa-theme-active [role='dialog']:not(.application-sidebar) {
+body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar) {
   border-radius: var(--radius-lg);
   border-color: var(--bc-color-border);
   box-shadow: var(--shadow-card);
 }
-body.sa-theme-active [role='dialog']:not(.application-sidebar) > div:first-child {
+body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar) > div:first-child {
   background: #fff;
 }
 body.sa-theme-active .management-form-dialog-body {
@@ -1122,15 +711,6 @@ body.sa-theme-active.sa-tenant-workspace-open
   .sa-theme .sa-header-account-trigger > :is(.sa-header-account-name, svg) {
     display: none;
   }
-  .sa-theme aside.application-sidebar {
-    max-width: 85vw;
-  }
-  .sa-theme .application-sidebar .sa-nav-search-field {
-    border-color: #414145;
-    border-radius: var(--radius-md);
-    background: rgb(255 255 255 / 0.06);
-    color: #fff;
-  }
 }
 @media (max-width: 47.999rem) {
   .sa-theme main {
@@ -1149,15 +729,12 @@ body.sa-theme-active.sa-tenant-workspace-open
   .sa-theme main .sa-dashboard-quick-card {
     min-height: 72px;
   }
-  :is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+  :is(
+      .sa-theme main,
+      body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar)
+    )
     :is(button, select, .min-h-10, .min-h-11) {
     min-height: 44px;
-  }
-  .sa-theme main :is(.management-section-heading, .management-toolbar) {
-    padding: 16px;
-  }
-  .sa-theme main :is(th, td) {
-    padding-inline: 16px;
   }
   .sa-theme .management-page-heading .page-header-content {
     align-items: flex-start;
@@ -1167,113 +744,6 @@ body.sa-theme-active.sa-tenant-workspace-open
   .sa-theme :is(a, button, summary) {
     transition: none;
   }
-}
-@media (forced-colors: active) {
-  .sa-theme .application-sidebar :is(a, button):focus-visible {
-    outline-color: Highlight;
-  }
-  .sa-theme .application-sidebar .sa-sidebar-navigation a[aria-current='page'] {
-    outline: 2px solid Highlight;
-  }
-}
-
-/* Filters and the records they control share one card. Navigation-only toolbars
-   remain separate. No search, pagination, request or result-state handling changes. */
-.sa-theme
-  main
-  .management-workspace
-  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select))) {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 0;
-  border: 1px solid var(--bc-color-border);
-  border-radius: var(--radius-lg);
-  background: var(--bc-color-bg-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.sa-theme
-  main
-  .management-workspace
-  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
-  > :not(:last-child) {
-  margin-block: 0;
-}
-
-.sa-theme
-  main
-  .management-workspace
-  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
-  > :where(section, .sa-results-section, .border.bg-surface),
-.sa-theme
-  main
-  .management-workspace
-  .sa-filter-results
-  > :is(.sa-filter-section, .sa-results-section)
-  > section {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.sa-theme
-  main
-  .management-workspace
-  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
-  > :is(.management-toolbar, .sa-filter-section) {
-  margin: 0;
-  border: 0;
-  border-bottom: 1px solid var(--bc-color-border);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.sa-theme
-  main
-  .management-workspace
-  .sa-filter-results
-  > .sa-filter-section
-  > :is(.border.bg-surface, section) {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.sa-theme
-  main
-  .management-workspace
-  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
-  > [aria-live] {
-  padding: 16px 24px;
-}
-
-.sa-theme
-  main
-  .management-workspace
-  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
-  > [aria-live]:empty {
-  display: none;
-}
-
-.sa-theme
-  main
-  .management-workspace
-  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
-  > :last-child {
-  border-bottom-right-radius: 12px;
-  border-bottom-left-radius: 12px;
-}
-
-.sa-theme
-  main
-  .management-workspace
-  :is(.sa-filter-results, .management-content:has(> .management-toolbar :is(input, select)))
-  > .grid:not(.sa-filter-section) {
-  padding: 24px;
 }
 
 @media (max-width: 639px) {
@@ -1289,13 +759,6 @@ body.sa-theme-active.sa-tenant-workspace-open
   container-type: inline-size;
   --sa-workspace-gap: 20px;
   --sa-workspace-inset: 20px;
-}
-.sa-theme main .management-workspace {
-  gap: var(--sa-workspace-gap);
-}
-.sa-theme main .management-page-heading {
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--bc-color-border);
 }
 .sa-theme main .management-page-heading .page-header {
   gap: 6px;
@@ -1411,7 +874,7 @@ body.sa-theme-active.sa-tenant-workspace-open
   overflow-wrap: anywhere;
 }
 .sa-theme main button,
-body.sa-theme-active [role='dialog']:not(.application-sidebar) button {
+body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar) button {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -1490,9 +953,6 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) button {
 .sa-theme main .sa-plan-version-body > :not(:last-child) {
   margin-block: 0;
 }
-.sa-theme main .sa-subdomain-save {
-  min-inline-size: 10rem;
-}
 .sa-theme main .sa-plan-list .management-columns {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1501,12 +961,12 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) button {
   background: transparent;
   box-shadow: none;
 }
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar))
   .management-data-fields
   div:has(> input.flex-1) {
   transition-property: border-color, background-color;
 }
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar))
   .management-data-fields
   div:has(> input.flex-1):focus-within {
   border-color: var(--color-accent);
@@ -1514,14 +974,14 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) button {
   outline-offset: -2px;
   box-shadow: none;
 }
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar))
   .management-data-fields
   div:has(> input.flex-1):has(> button:focus-visible) {
   border-color: var(--bc-color-border-strong);
   outline: none;
   box-shadow: none;
 }
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar))
   .management-data-fields
   div:has(> input.flex-1)
   > button:focus-visible {
@@ -1529,7 +989,7 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) button {
   outline-offset: -2px;
   box-shadow: none;
 }
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar))
   input:not(.flex-1):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 0;
@@ -1584,37 +1044,6 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) button {
 }
 .sa-theme main :is(th, td) {
   min-width: 0;
-}
-.sa-theme main th {
-  padding: 12px 20px;
-}
-.sa-theme main tbody td {
-  padding: 14px 20px;
-}
-/* The invoice list is shared with the Association Admin page and keeps its table: no inner scroll box,
-   sticky header or mid-word wrapping. */
-.sa-theme main .invoice-table .overflow-x-auto:has(> table) {
-  max-height: none;
-  overflow-y: visible;
-}
-.sa-theme main .invoice-table thead th {
-  position: static;
-  padding: 12px 20px;
-  font-size: var(--text-caption);
-  font-weight: 600;
-  letter-spacing: 0.025em;
-  white-space: normal;
-}
-.sa-theme main .invoice-table tbody td {
-  padding: 12px 20px;
-  vertical-align: top;
-  overflow-wrap: normal;
-}
-.sa-theme main :is(.management-toolbar, .sa-list-toolbar) {
-  padding: 16px 20px;
-}
-.sa-theme main .management-toolbar-label {
-  margin-bottom: 12px;
 }
 .sa-theme main .management-toolbar > .flex:has(> [role='tab']) {
   flex-wrap: wrap;
@@ -1782,7 +1211,7 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar) button {
 }
 
 /* Action rows stay in document flow. A short viewport must not put buttons over fields. */
-:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+:is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar))
   .management-form-actions {
   position: static;
   z-index: auto;
@@ -1899,18 +1328,18 @@ body.sa-theme-active .management-dialog-footer {
   }
 }
 @media (max-width: 639px) {
-  .sa-theme main .management-toolbar {
-    padding: 16px;
-  }
-  .sa-theme main :is(th, tbody td) {
-    padding-inline: 16px;
-  }
-  :is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+  :is(
+      .sa-theme main,
+      body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar)
+    )
     .management-form-actions {
     flex-direction: column;
     align-items: stretch;
   }
-  :is(.sa-theme main, body.sa-theme-active [role='dialog']:not(.application-sidebar))
+  :is(
+      .sa-theme main,
+      body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar)
+    )
     .management-form-actions
     > button {
     width: 100%;
@@ -1923,7 +1352,11 @@ body.sa-theme-active .management-dialog-footer {
   .sa-theme main table {
     --sa-control-min-height: 44px;
   }
-  :is(.sa-theme main, body.sa-theme-active [role='dialog']) .bc-system-button,
+  :is(
+      .sa-theme main,
+      body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar)
+    )
+    .bc-system-button,
   .sa-theme main table :is(a, button).inline-flex {
     min-height: 44px;
   }

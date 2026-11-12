@@ -14,7 +14,10 @@
 
 @media (hover: hover) {
   :is(.sa-theme .sa-tenant-workspace, body.sa-theme-active.sa-tenant-workspace-open [role='dialog'])
-    :is(button, a):not(:disabled):not([aria-disabled='true']):hover {
+    :is(button, a):not(:disabled):not([aria-disabled='true']):not(
+      [role='tab'],
+      [role='menuitem']
+    ):hover {
     transform: translateY(-1px);
   }
 }

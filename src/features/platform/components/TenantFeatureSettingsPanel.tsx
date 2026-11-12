@@ -1,16 +1,11 @@
 import { useCallback } from 'react';
 import { useAuth } from '@/core/auth';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  Alert,
-  Button,
-  DataTable,
-  ErrorBlock,
-  LoadingBlock,
-  Panel,
-  StatusBadge,
-} from '@/shared/ui';
+import { Alert, DataTable, ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
+import { StatusSwitch } from '@/shared/ui/ListToolbar';
+import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatDate } from '@/shared/utils/formatMoney';
 import { platformApi } from '../api/platformApi';
 import type { EffectiveFeature } from '../model/contracts';
 import { platformErrorMessage } from '../model/platformErrors';
@@ -35,24 +30,26 @@ function CurrentPackage({ tenantId }: { tenantId: string }) {
   if (!resource.data) return <LoadingBlock rows={2} />;
   const { term, limits, plan } = resource.data;
   return (
-    <div className="space-y-3 border-b border-border pb-5">
-      <p className="font-semibold text-fg">
-        {plan.name} · Phiên bản {term.planVersion.versionNo}
-      </p>
-      <p className="text-caption text-fg-secondary">
-        Hiệu lực: {formatDateTime(term.startsAt)} – {formatDateTime(term.endsAt)}
-      </p>
+    <div className="space-y-3">
+      <div>
+        <p className="font-semibold text-fg">
+          {plan.name} · Phiên bản {term.planVersion.versionNo}
+        </p>
+        <p className="mt-0.5 text-[13px] text-fg-secondary tabular-nums">
+          Hiệu lực {formatDate(term.startsAt)} – {formatDate(term.endsAt)}
+        </p>
+      </div>
       {limits.quotas.length > 0 ? (
-        <dl className="grid gap-3 sm:grid-cols-2">
+        <ul aria-label="Hạn mức của gói" className="divide-y divide-border border-t border-border">
           {limits.quotas.map((quota) => (
-            <div key={quota.quotaId} className="flex justify-between gap-3 text-body">
-              <dt className="text-fg-secondary">{quota.name}</dt>
-              <dd className="font-medium">
+            <li key={quota.quotaId} className="py-2.5">
+              <p className="text-[13px] text-fg-secondary">{quota.name}</p>
+              <p className="text-sm font-semibold text-fg tabular-nums">
                 {quota.limitValue.toLocaleString('vi-VN')} {quota.unit}
-              </dd>
-            </div>
+              </p>
+            </li>
           ))}
-        </dl>
+        </ul>
       ) : (
         <p className="text-caption text-fg-secondary">Gói không khai báo hạn mức riêng.</p>
       )}
@@ -128,22 +125,90 @@ export function TenantFeatureSettingsPanel({
     );
   if (!resource.data || resource.data.tenantId !== tenantId) return <LoadingBlock rows={3} />;
   const settings = resource.data;
+  const usage = (row: EffectiveFeature) =>
+    row.operationalEnabled
+      ? 'Đang hoạt động'
+      : !row.platformEnabled
+        ? 'Không thuộc gói'
+        : !row.tenantEnabled
+          ? 'SA đã tắt'
+          : 'Tạm ngừng';
+
+  // Super Admin: the package on the left, one switch per feature on the right; each side scrolls.
+  if (canManage)
+    return (
+      <div className="grid gap-4 lg:h-full lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+        <ScrollPanel
+          title="Gói hiện tại"
+          description={`Đánh giá lúc ${formatDateTime(settings.evaluatedAt)}`}
+        >
+          {settings.tenantOperational ? (
+            <CurrentPackage key={tenantId} tenantId={tenantId} />
+          ) : (
+            <p className="text-sm text-fg-secondary">
+              Hiệp hội chưa hoạt động; các tính năng tạm ngừng và chưa thể thay đổi.
+            </p>
+          )}
+        </ScrollPanel>
+        <ScrollPanel
+          title="Quyền tính năng"
+          description="Chỉ áp dụng cho hiệp hội này, trong phạm vi gói; không đổi quyền lợi gốc của gói."
+          bodyClassName="p-0"
+        >
+          {action.feedback?.tone === 'danger' || !settings.tenantOperational ? (
+            <div className="flex flex-col gap-2 border-b border-border px-5 py-3">
+              {action.feedback?.tone === 'danger' ? (
+                <ActionFeedbackAlert feedback={action.feedback} />
+              ) : null}
+              {!settings.tenantOperational ? (
+                <Alert tone="warning">
+                  Hiệp hội chưa hoạt động. Các tính năng tạm ngừng và chưa thể thay đổi.
+                </Alert>
+              ) : null}
+            </div>
+          ) : null}
+          <ul aria-label="Tính năng của hiệp hội" className="divide-y divide-border">
+            {settings.features.map((row) => (
+              <li key={row.featureId} className="flex items-center gap-3 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-fg">{row.name}</p>
+                  <p
+                    className={`text-xs ${row.operationalEnabled ? 'text-success' : 'text-fg-muted'}`}
+                  >
+                    {usage(row)}
+                  </p>
+                </div>
+                {row.source === 'BASIC' ? (
+                  <span className="text-xs font-medium text-fg-muted">Bắt buộc</span>
+                ) : !row.platformEnabled ? (
+                  <span className="text-xs font-medium text-fg-muted">Không thuộc gói</span>
+                ) : (
+                  <StatusSwitch
+                    checked={row.tenantEnabled}
+                    label={`Cho phép ${row.name}`}
+                    disabled={action.pending || !settings.tenantOperational}
+                    onChange={() => void toggle(row)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </ScrollPanel>
+      </div>
+    );
+
   return (
-    <Panel title={canManage ? 'Quyền tính năng' : 'Tính năng được cấp'}>
+    <Panel title="Tính năng được cấp">
       <div className="space-y-5">
         <p className="text-body text-fg-secondary">
-          {canManage
-            ? 'Chỉ áp dụng cho hiệp hội đang chọn. SA quản lý tính năng trong phạm vi gói; không thay đổi quyền lợi gốc của gói.'
-            : 'Quyền sử dụng do gói dịch vụ và quản trị nền tảng quyết định. Liên hệ hỗ trợ khi cần thay đổi.'}
+          Quyền sử dụng do gói dịch vụ và quản trị nền tảng quyết định. Liên hệ hỗ trợ khi cần thay
+          đổi.
         </p>
         <ActionFeedbackAlert feedback={action.feedback} />
         {!settings.tenantOperational ? (
           <Alert tone="warning">
             Hiệp hội chưa hoạt động. Các tính năng tạm ngừng và chưa thể thay đổi.
           </Alert>
-        ) : null}
-        {canManage && settings.tenantOperational ? (
-          <CurrentPackage key={tenantId} tenantId={tenantId} />
         ) : null}
         <DataTable<EffectiveFeature>
           caption="Tính năng của hiệp hội"
@@ -164,44 +229,11 @@ export function TenantFeatureSettingsPanel({
               header: 'Trạng thái sử dụng',
               cell: (row) => (
                 <StatusBadge
-                  label={
-                    row.operationalEnabled
-                      ? 'Đang hoạt động'
-                      : !row.platformEnabled
-                        ? 'Không thuộc gói'
-                        : !row.tenantEnabled
-                          ? 'SA đã tắt'
-                          : 'Tạm ngừng'
-                  }
+                  label={usage(row)}
                   tone={row.operationalEnabled ? 'success' : 'neutral'}
                 />
               ),
             },
-            ...(canManage
-              ? [
-                  {
-                    header: 'SA cho phép',
-                    align: 'right' as const,
-                    cell: (row: EffectiveFeature) =>
-                      row.source === 'BASIC' ? (
-                        <span className="text-caption text-fg-muted">Bắt buộc</span>
-                      ) : !row.platformEnabled ? (
-                        <span className="text-caption text-fg-muted">Không thuộc gói</span>
-                      ) : (
-                        <Button
-                          role="switch"
-                          aria-checked={row.tenantEnabled}
-                          aria-label={`Cho phép ${row.name}`}
-                          variant={row.tenantEnabled ? 'primary' : 'outline'}
-                          disabled={action.pending || !settings.tenantOperational}
-                          onClick={() => void toggle(row)}
-                        >
-                          {row.tenantEnabled ? 'Đang bật' : 'Đã tắt'}
-                        </Button>
-                      ),
-                  },
-                ]
-              : []),
           ]}
         />
         <p className="text-caption text-fg-muted">

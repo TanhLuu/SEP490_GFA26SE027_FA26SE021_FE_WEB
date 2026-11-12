@@ -59,4 +59,22 @@ export const BRAND: ToneClasses = {
   signOut: 'text-white/75 hover:bg-white/10 hover:text-white',
 };
 
+// Admin rail uses the same shared tokens as the existing SA palette, without CSS overrides.
+export const ADMIN: ToneClasses = {
+  ...BRAND,
+  aside:
+    'bg-[image:var(--sa-sidebar-background)] text-(--bc-color-sidebar-foreground) border-0 shadow-none',
+  divider: 'border-white/8',
+  footerLink: 'text-(--bc-color-sidebar-foreground) hover:bg-white/6 hover:text-white',
+  itemActive: 'bg-white/6 text-white shadow-none',
+  avatar: 'bg-white/15 text-(--bc-color-sidebar-foreground)',
+  name: 'text-white',
+  caption: 'text-(--bc-color-sidebar-foreground)',
+  icon: 'text-current',
+  toggle: 'text-(--bc-color-sidebar-foreground) hover:bg-white/6 hover:text-white',
+};
+
+export const ADMIN_FOCUS =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bc-color-sidebar-focus) focus-visible:ring-0 forced-colors:focus-visible:outline-[Highlight]';
+
 export const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';

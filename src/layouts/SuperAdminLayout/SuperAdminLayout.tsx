@@ -21,7 +21,15 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Doanh nghiệp',
     icon: 'business',
     category: 'Vận hành',
-    items: [{ to: '/admin/companies', label: 'Doanh nghiệp' }],
+    items: [
+      { to: '/admin/companies', label: 'Doanh nghiệp đã duyệt' },
+      {
+        to: '/admin/companies?tab=registrations',
+        label: 'Hồ sơ đăng ký chờ duyệt',
+        activePaths: ['/admin/companies/registrations'],
+      },
+      { to: '/admin/companies?tab=verification', label: 'Hồ sơ xác minh' },
+    ],
   },
   {
     label: 'Yêu cầu hỗ trợ',
@@ -39,7 +47,11 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Tài chính',
     icon: 'payments',
     category: 'Gói & tài chính',
-    items: [{ to: '/admin/finance/invoices', label: 'Hóa đơn & thanh toán' }],
+    items: [
+      { to: '/admin/finance/invoices', label: 'Hóa đơn & giao dịch' },
+      { to: '/admin/finance/invoices?tab=associations', label: 'Tổng thu hiệp hội' },
+      { to: '/admin/finance/invoices?tab=payout-account', label: 'Tài khoản nhận tiền' },
+    ],
   },
   {
     label: 'Tài khoản & quyền',
@@ -75,16 +87,10 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'ai',
     category: 'Quản trị & thiết lập',
     items: [
-      {
-        to: '/admin/ai/providers',
-        label: 'Quản trị AI',
-        activePaths: [
-          '/admin/ai/policy',
-          '/admin/ai/statistics',
-          '/admin/ai/tenants',
-          '/admin/ai/engagement-models',
-        ],
-      },
+      { to: '/admin/ai/providers', label: 'Nhà cung cấp & mô hình' },
+      { to: '/admin/ai/policy', label: 'Chính sách AI' },
+      { to: '/admin/ai/statistics', label: 'Thống kê sử dụng', activePaths: ['/admin/ai/tenants'] },
+      { to: '/admin/ai/engagement-models', label: 'Phân loại hội viên' },
     ],
   },
   {

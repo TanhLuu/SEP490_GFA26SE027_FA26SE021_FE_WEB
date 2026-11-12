@@ -2,15 +2,8 @@ import { useCallback, useState } from 'react';
 import { portalUrls } from '@/core/tenantSite';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import {
-  Alert,
-  Button,
-  ErrorBlock,
-  LoadingBlock,
-  Panel,
-  TEXT_LINK_CLASS,
-  TextField,
-} from '@/shared/ui';
+import { Alert, Button, ErrorBlock, LoadingBlock, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
+import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { platformErrorMessage, platformApi } from '@/features/platform';
 
 interface TenantSubdomain {
@@ -63,24 +56,36 @@ export function TenantSitePanel({ tenantId }: { tenantId: string }) {
   }
 
   return (
-    <Panel
-      title="Cổng riêng của hiệp hội"
-      description="Hội viên mở địa chỉ riêng để đăng nhập trên trang mang tên hiệp hội. Chỉ hiệp hội đang hoạt động mới mở được cổng."
-    >
+    <ScrollPanel title="Cổng riêng của hiệp hội" className="shrink-0">
       <div className="flex flex-col gap-3">
         {!canManage ? (
           <Alert>
             Chỉ được tạo và lưu subdomain khi hiệp hội đã hoàn tất khởi tạo và đang hoạt động.
           </Alert>
         ) : null}
-        <TextField
-          label="Subdomain"
-          hint="Chữ thường, số và dấu gạch ngang; 3–63 ký tự. Để trống rồi lưu để gỡ."
-          value={value}
-          disabled={!canManage || save.pending}
-          placeholder={current.suggestedSubdomain ?? undefined}
-          onChange={(event) => setDraft(event.target.value.toLowerCase())}
-        />
+        <div className="flex items-end gap-2">
+          <TextField
+            label="Subdomain"
+            className="min-w-0 flex-1"
+            value={value}
+            disabled={!canManage || save.pending}
+            placeholder={current.suggestedSubdomain ?? undefined}
+            onChange={(event) => setDraft(event.target.value.toLowerCase())}
+          />
+          <Button
+            className="shrink-0"
+            loading={save.pending}
+            disabled={
+              !canManage || site.status !== 'success' || value.trim() === (current.subdomain ?? '')
+            }
+            onClick={() => void submit(value.trim() || null)}
+          >
+            Lưu
+          </Button>
+        </div>
+        <p className="-mt-1 text-xs text-fg-muted">
+          3–63 ký tự: chữ thường, số, gạch ngang. Để trống rồi lưu để gỡ.
+        </p>
         {current.subdomain ? (
           <ul className="text-body">
             {portalUrls(current.subdomain).map((url) => (
@@ -115,20 +120,8 @@ export function TenantSitePanel({ tenantId }: { tenantId: string }) {
             ) : null}
           </div>
         )}
-        <div className="flex flex-wrap gap-3">
-          <Button
-            className="sa-subdomain-save"
-            loading={save.pending}
-            disabled={
-              !canManage || site.status !== 'success' || value.trim() === (current.subdomain ?? '')
-            }
-            onClick={() => void submit(value.trim() || null)}
-          >
-            Lưu subdomain
-          </Button>
-        </div>
         {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
       </div>
-    </Panel>
+    </ScrollPanel>
   );
 }

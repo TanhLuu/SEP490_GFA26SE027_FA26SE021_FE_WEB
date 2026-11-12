@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { PageTitleShownContext } from './pageTitleContext';
 
 export interface Breadcrumb {
   label: string;
@@ -17,6 +18,16 @@ export interface PageHeaderProps {
 
 /** Page title block with optional breadcrumbs for nested administrative workflows. */
 export function PageHeader({ title, description, meta, actions, breadcrumbs }: PageHeaderProps) {
+  const titleShown = useContext(PageTitleShownContext);
+  if (titleShown)
+    return actions ? (
+      <header className="page-header flex flex-wrap items-center justify-end gap-2">
+        <h1 className="sr-only">{title}</h1>
+        {actions}
+      </header>
+    ) : (
+      <h1 className="page-header-empty sr-only">{title}</h1>
+    );
   return (
     <header className="page-header flex flex-col gap-3">
       {breadcrumbs && breadcrumbs.length > 0 ? (

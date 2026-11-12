@@ -9,13 +9,33 @@ import { FormDialog } from './FormDialog';
 /** Loads one protected file; supplied by the feature API that owns the document. */
 export type FileLoader = (signal: AbortSignal) => Promise<DownloadedFile>;
 
-export function FilePreviewButton({ load, name }: { load: FileLoader; name: string }) {
+export function FilePreviewButton({
+  load,
+  name,
+  compact = false,
+}: {
+  load: FileLoader;
+  name: string;
+  /** A short text action for dense lists. */
+  compact?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        Xem hồ sơ
-      </Button>
+      {compact ? (
+        <button
+          type="button"
+          aria-label={`Xem ${name}`}
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-8! shrink-0 items-center rounded-lg px-2.5 text-[13px] font-semibold whitespace-nowrap text-primary hover:bg-primary-subtle"
+        >
+          Xem
+        </button>
+      ) : (
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          Xem hồ sơ
+        </Button>
+      )}
       {open ? <FilePreview load={load} name={name} onClose={() => setOpen(false)} /> : null}
     </>
   );

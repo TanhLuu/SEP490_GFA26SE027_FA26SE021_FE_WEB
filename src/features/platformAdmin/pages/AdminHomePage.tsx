@@ -116,7 +116,7 @@ export function AdminHomePage() {
     <div className="sa-dashboard pb-6">
       <header className="sa-dashboard-header">
         <div>
-          <h1 className="text-h1 font-semibold tracking-tight text-fg">Tổng quan nền tảng</h1>
+          <h1 className="text-[22px] leading-[30px] font-semibold text-fg">Tổng quan nền tảng</h1>
           <p className="sa-dashboard-description">
             Việc cần xử lý và truy cập nhanh các chức năng quản trị nền tảng.
           </p>

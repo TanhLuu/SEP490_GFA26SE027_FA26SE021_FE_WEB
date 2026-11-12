@@ -1,4 +1,4 @@
-import { apiRequest, iamPath, type RequestContext } from '@/core/api';
+import { apiRequest, iamPath, insightsPath, type RequestContext } from '@/core/api';
 import type { ServerPage } from '@/shared/types/serverRecords';
 import type {
   AccountAction,
@@ -9,6 +9,30 @@ import type {
 const accounts = (path = '') => iamPath(`/api/admin/accounts${path}`);
 const write = <T>(path: string, body: unknown, context: RequestContext = {}) =>
   apiRequest<T>(accounts(path), { method: 'POST', body, authenticated: true, ...context });
+
+/** One audited event of an account (Insights audit, filtered on the account as resource). */
+export interface AccountHistoryEvent {
+  auditEventId: string;
+  action: string;
+  actorType: 'ACCOUNT' | 'SYSTEM' | 'PROVIDER';
+  actorId: string | null;
+  result: 'SUCCESS' | 'FAILURE' | 'DENIED';
+  occurredAt: string;
+}
+
+/** One administrator action on an account (IAM): who, when, why and the status before and after. */
+export interface AccountStatusChange {
+  eventId: string;
+  action: string;
+  occurredAt: string;
+  actorAccountId: string | null;
+  actorName: string | null;
+  reason: string | null;
+  previousStatus: string | null;
+  status: string | null;
+}
+
+const DAY = 86_400_000;
 
 export interface HandoverInput {
   email: string;
@@ -21,6 +45,30 @@ export const adminAccountsApi = {
     apiRequest<ServerPage<AdminAccount>>(accounts(), { authenticated: true, signal, query }),
   get: (id: string, signal?: AbortSignal) =>
     apiRequest<AdminAccountDetail>(accounts(`/${id}`), { authenticated: true, signal }),
+  /** Suspensions, reactivations, deactivations, handovers and forced sign-outs, newest first, with reasons. */
+  statusHistory: (id: string, signal?: AbortSignal) =>
+    apiRequest<AccountStatusChange[]>(accounts(`/${id}/status-history`), {
+      authenticated: true,
+      signal,
+    }),
+  /** The account's audited events of the last 365 days, newest first (IAM events use the account as resource). */
+  history: (id: string, signal?: AbortSignal) => {
+    const end = Date.now();
+    return apiRequest<{ items: AccountHistoryEvent[]; total: number }>(
+      insightsPath('/api/admin/insights/audit'),
+      {
+        authenticated: true,
+        signal,
+        query: {
+          Start: new Date(end - 365 * DAY).toISOString(),
+          End: new Date(end).toISOString(),
+          ResourceId: id,
+          Page: 1,
+          Size: 100,
+        },
+      },
+    );
+  },
   changeStatus: (
     id: string,
     action: AccountAction,

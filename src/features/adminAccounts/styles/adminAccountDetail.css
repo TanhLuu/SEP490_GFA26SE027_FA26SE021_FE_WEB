@@ -1,18 +1,5 @@
 /* Platform account detail and its dialogs only. No shared button/form overrides
    apply to AA, Business, role administration or the account list. */
-.sa-theme .sa-account-detail .management-page-heading h1 {
-  font-weight: 700;
-  overflow-wrap: anywhere;
-  background: linear-gradient(
-    90deg,
-    var(--bc-color-action-primary),
-    var(--color-indigo-600, var(--bc-color-action-primary-hover))
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-
 .sa-theme .sa-account-detail .page-header-description {
   overflow-wrap: anywhere;
 }
@@ -82,7 +69,7 @@
 
 @media (hover: hover) {
   :is(.sa-theme .sa-account-detail, body.sa-theme-active.sa-account-detail-open [role='dialog'])
-    :is(button, a):not(:disabled):hover {
+    :is(button, a):not(:disabled):not([role='menuitem']):hover {
     transform: translateY(-1px);
   }
 }

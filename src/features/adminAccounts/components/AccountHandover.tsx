@@ -15,15 +15,27 @@ export function AccountHandover({
   pendingVerification = false,
   busy,
   onConfirm,
+  open: openProp,
+  onOpenChange,
 }: {
   email: string;
   disabled: boolean;
   pendingVerification?: boolean;
   busy: boolean;
   onConfirm: (input: { email: string; displayName: string; reason: string }) => Promise<boolean>;
+  /** Opened from elsewhere (an action menu): no trigger button is rendered. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
   const [form, setForm] = useState({ email: '', displayName: '', reason: '' });
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : ownOpen;
+  const setOpen = (next: boolean) => {
+    if (!next) setForm({ email: '', displayName: '', reason: '' });
+    if (controlled) onOpenChange?.(next);
+    else setOwnOpen(next);
+  };
   const valid =
     EMAIL.test(form.email.trim()) &&
     (pendingVerification || form.email.trim().toLowerCase() !== email.toLowerCase()) &&
@@ -34,16 +46,18 @@ export function AccountHandover({
     !hasControlCharacters(form.reason);
   return (
     <>
-      <Button
-        variant="outline"
-        disabled={disabled}
-        onClick={() => {
-          setForm({ email: '', displayName: '', reason: '' });
-          setOpen(true);
-        }}
-      >
-        Bàn giao cho người khác
-      </Button>
+      {controlled ? null : (
+        <Button
+          variant="outline"
+          disabled={disabled}
+          onClick={() => {
+            setForm({ email: '', displayName: '', reason: '' });
+            setOpen(true);
+          }}
+        >
+          Bàn giao cho người khác
+        </Button>
+      )}
       <ConfirmDialog
         open={open}
         title="Bàn giao tài khoản"

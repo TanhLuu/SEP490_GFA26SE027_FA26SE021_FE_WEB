@@ -1,19 +1,6 @@
 /* The heading marker exists only in the SA detail view. AA role pages and
    role editing dialogs retain their current presentation and behavior. */
 .sa-theme .management-workspace.sa-role-detail-heading {
-  & .page-header h1 {
-    font-weight: 700;
-    overflow-wrap: anywhere;
-    background: linear-gradient(
-      90deg,
-      var(--bc-color-action-primary),
-      var(--color-indigo-600, var(--bc-color-action-primary-hover))
-    );
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-  }
-
   & .management-columns,
   & .management-content,
   & dl > div {

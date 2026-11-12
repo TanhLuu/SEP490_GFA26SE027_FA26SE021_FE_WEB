@@ -3,16 +3,17 @@ import { useSearchParams } from 'react-router';
 
 import { useResource } from '@/shared/hooks/useResource';
 import { text, type Row } from '@/shared/types/records';
-import {
-  Alert,
-  Button,
-  CheckboxField,
-  EmptyBlock,
-  FormDialog,
-  SelectField,
-  TextField,
-} from '@/shared/ui';
+import { Alert, Button, EmptyBlock, FormDialog } from '@/shared/ui';
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
+import {
+  FilterSelect,
+  LIST_TD,
+  LIST_TH,
+  ListPanel,
+  ListToolbar,
+  SearchInput,
+  LIST_SCROLL,
+} from '@/shared/ui/ListToolbar';
 
 import { adminCompanyApi } from '../api/companyApi';
 import { verificationCounts } from '../model/useVerificationCases';
@@ -37,6 +38,7 @@ export function VerificationQueue() {
   const [overdue, setOverdue] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const selected = params.get('case');
   const query = {
     kind: kind || undefined,
@@ -45,7 +47,7 @@ export function VerificationQueue() {
     overdue: overdue ? 'true' : undefined,
     search: search.trim() || undefined,
     page,
-    pageSize: 20,
+    pageSize,
   };
   const resource = useResource<Row>((signal) => adminCompanyApi.cases(query, signal), [query]);
   const items = list(resource.data?.items);
@@ -55,118 +57,142 @@ export function VerificationQueue() {
   const open = (caseId: string | null) =>
     setParams(caseId ? { tab: 'verification', case: caseId } : { tab: 'verification' });
   return (
-    <div className="sa-filter-results space-y-5">
+    <div className="flex flex-col gap-4">
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <div className="sa-filter-section grid gap-4 rounded-xl border border-border bg-surface p-4 md:grid-cols-4">
-        <SelectField
-          label="Loại hồ sơ"
-          value={kind}
-          onChange={(event) => {
-            setKind(event.target.value);
-            setPage(1);
-          }}
-          options={[
-            { value: '', label: 'Tất cả' },
-            ...Object.entries(kindLabels).map(([value, label]) => ({ value, label })),
-          ]}
-        />
-        <SelectField
-          label="Trạng thái"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value);
-            setPage(1);
-          }}
-          options={[
-            { value: 'REVIEW', label: 'Cần bạn duyệt' },
-            { value: '', label: 'Tất cả đang mở' },
-            ...Object.entries(statusLabels).map(([value, label]) => ({ value, label })),
-          ]}
-        />
-        <TextField
-          label="Tìm doanh nghiệp"
-          placeholder="Tên hoặc mã số thuế đầy đủ"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setPage(1);
-          }}
-        />
-        <div className="flex items-end pb-2">
-          <CheckboxField
-            label="Chỉ hồ sơ quá hạn"
-            checked={overdue}
+      <ResourceFeedback {...resource} message={verificationFailureMessage(resource.error?.code)} />
+      <ListPanel label="Hồ sơ xác minh">
+        <ListToolbar>
+          <SearchInput
+            label="Tìm doanh nghiệp"
+            placeholder="Tên hoặc mã số thuế đầy đủ"
+            value={search}
             onChange={(value) => {
-              setOverdue(value);
+              setSearch(value);
               setPage(1);
             }}
           />
-        </div>
-      </div>
-      <ResourceFeedback {...resource} message={verificationFailureMessage(resource.error?.code)} />
-      {resource.data && !resource.loading && !resource.error ? (
-        <p className="text-caption text-fg-secondary" role="status">
-          <span className="rounded-full bg-subtle px-2 py-0.5 font-semibold">{pending}</span> hồ sơ
-          chờ duyệt trong {items.length} hồ sơ trên trang này.
-        </p>
-      ) : null}
-      {items.length === 0 && !resource.loading ? (
-        <EmptyBlock
-          title={status === 'REVIEW' ? 'Không có hồ sơ nào chờ duyệt' : 'Không có hồ sơ phù hợp'}
-          description={
-            status === 'REVIEW'
-              ? 'Khi doanh nghiệp gửi yêu cầu thay đổi thông tin hoặc nộp hồ sơ xác minh lại, hồ sơ sẽ xuất hiện ở đây.'
-              : 'Hồ sơ mới sẽ xuất hiện khi doanh nghiệp gửi yêu cầu hoặc khi bạn yêu cầu xác minh lại.'
-          }
-        />
-      ) : (
-        <div className="sa-results-section overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full text-left text-body">
-            <thead className="bg-page text-caption text-fg-secondary">
-              <tr>
-                <th className="px-4 py-3 font-medium">Doanh nghiệp</th>
-                <th className="px-4 py-3 font-medium">Nội dung cần duyệt</th>
-                <th className="px-4 py-3 font-medium">Trạng thái</th>
-                <th className="px-4 py-3 font-medium">Gửi lúc</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {items.map((item) => (
-                <tr key={text(item, 'caseId')}>
-                  <td className="px-4 py-3">
-                    <p className="font-semibold">{text(item, 'companyDisplayName')}</p>
-                    <p className="text-caption text-fg-secondary">
-                      {text(item, 'companyLegalName')}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <CaseSubject item={item} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <CaseBadges item={item} overdue={item.overdue === true} />
-                  </td>
-                  <td className="px-4 py-3">{formatDate(item.submittedAt ?? item.updatedAt)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <Button
-                      variant={awaitsDecision(item) ? 'primary' : 'outline'}
-                      onClick={() => open(text(item, 'caseId'))}
-                    >
-                      {awaitsDecision(item) ? 'Xem & duyệt' : 'Xem'}
-                    </Button>
-                  </td>
+          <FilterSelect
+            label="Loại hồ sơ"
+            value={kind}
+            options={[['', 'Tất cả'], ...Object.entries(kindLabels)]}
+            onChange={(value) => {
+              setKind(value);
+              setPage(1);
+            }}
+          />
+          <FilterSelect
+            label="Trạng thái"
+            value={status}
+            options={[
+              ['REVIEW', 'Cần bạn duyệt'],
+              ['', 'Tất cả đang mở'],
+              ...Object.entries(statusLabels),
+            ]}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-border px-3 text-[13.5px] text-fg-secondary hover:border-border-strong">
+            <input
+              type="checkbox"
+              checked={overdue}
+              onChange={(event) => {
+                setOverdue(event.target.checked);
+                setPage(1);
+              }}
+            />
+            Chỉ hồ sơ quá hạn
+          </label>
+        </ListToolbar>
+        {resource.data && !resource.loading && !resource.error ? (
+          <p
+            className="border-b border-border px-4 py-2.5 text-[13.5px] text-fg-secondary"
+            role="status"
+          >
+            <strong className="font-semibold text-fg">{pending}</strong> hồ sơ chờ duyệt trong{' '}
+            {items.length} hồ sơ trên trang này.
+          </p>
+        ) : null}
+        {items.length === 0 && !resource.loading ? (
+          <div className="p-8">
+            <EmptyBlock
+              title={
+                status === 'REVIEW' ? 'Không có hồ sơ nào chờ duyệt' : 'Không có hồ sơ phù hợp'
+              }
+              description={
+                status === 'REVIEW'
+                  ? 'Khi doanh nghiệp gửi yêu cầu thay đổi thông tin hoặc nộp lại hồ sơ xác minh, hồ sơ sẽ xuất hiện ở đây.'
+                  : 'Hồ sơ mới sẽ xuất hiện khi doanh nghiệp gửi yêu cầu hoặc khi bạn yêu cầu xác minh lại.'
+              }
+            />
+          </div>
+        ) : (
+          <div className={LIST_SCROLL}>
+            <table className="w-full min-w-[760px] border-collapse text-left">
+              <caption className="sr-only">Hồ sơ xác minh doanh nghiệp</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={LIST_TH}>
+                    Doanh nghiệp
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    Nội dung cần duyệt
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    Trạng thái
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    Gửi lúc
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    <span className="sr-only">Thao tác</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={text(item, 'caseId')} className="hover:bg-subtle/60">
+                    <td className={LIST_TD}>
+                      <p className="font-semibold">{text(item, 'companyDisplayName')}</p>
+                      <p className="text-xs text-fg-secondary">{text(item, 'companyLegalName')}</p>
+                    </td>
+                    <td className={LIST_TD}>
+                      <CaseSubject item={item} />
+                    </td>
+                    <td className={LIST_TD}>
+                      <CaseBadges item={item} overdue={item.overdue === true} />
+                    </td>
+                    <td className={`${LIST_TD} whitespace-nowrap text-fg-secondary tabular-nums`}>
+                      {formatDate(item.submittedAt ?? item.updatedAt)}
+                    </td>
+                    <td className={`${LIST_TD} py-1.5 text-right whitespace-nowrap`}>
+                      <Button
+                        variant={awaitsDecision(item) ? 'primary' : 'outline'}
+                        onClick={() => open(text(item, 'caseId'))}
+                      >
+                        {awaitsDecision(item) ? 'Xem & duyệt' : 'Xem'}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="px-4">
+          <PageControls
+            page={page}
+            pageSize={pageSize}
+            onPageSize={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            total={Number(resource.data?.total ?? 0)}
+            onPage={setPage}
+          />
         </div>
-      )}
-      <PageControls
-        page={page}
-        pageSize={20}
-        total={Number(resource.data?.total ?? 0)}
-        onPage={setPage}
-      />
+      </ListPanel>
       {selected ? (
         <FormDialog open title="Xem xét hồ sơ xác minh" size="xl" onClose={() => open(null)}>
           <VerificationCaseReview

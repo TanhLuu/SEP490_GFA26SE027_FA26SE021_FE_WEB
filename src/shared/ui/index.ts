@@ -17,6 +17,7 @@ export {
   type TextAreaFieldProps,
 } from './FormControls';
 export { PageHeader, type Breadcrumb, type PageHeaderProps } from './PageHeader';
+export { PageTitleShownContext } from './pageTitleContext';
 export { Pagination } from './Pagination';
 export { Panel } from './Panel';
 export { PasswordField, type PasswordFieldProps } from './PasswordField';

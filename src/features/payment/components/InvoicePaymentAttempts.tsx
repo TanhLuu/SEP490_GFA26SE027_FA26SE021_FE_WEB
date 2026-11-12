@@ -1,6 +1,6 @@
 import { normalizeError } from '@/core/errors';
 import { PayOsFacts, type PayOsIntentFacts } from './PayOsFacts';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { usePaymentAutoRefresh } from '../model/usePaymentAutoRefresh';
 import { payOsStatus } from '../model/payOsStatus';
 import { paymentIntentStatus } from '@/features/platform';
@@ -39,8 +39,11 @@ export function InvoicePaymentAttempts({
   scopeType,
   scopeId,
   onSynchronized,
+  bare = false,
 }: {
   invoiceId: string;
+  /** Without its own card and heading, for a dialog that already names the invoice. */
+  bare?: boolean;
   /** IAM evaluation scope: PLATFORM for SA, TENANT for AA, COMPANY for the payer. */
   scopeType: 'PLATFORM' | 'TENANT' | 'COMPANY';
   scopeId?: string;
@@ -90,8 +93,9 @@ export function InvoicePaymentAttempts({
   const attempts = useAsyncResource(loader);
   usePaymentAutoRefresh(attempts.reload, { busy: attempts.status === 'loading' });
   const items = attempts.data?.items;
+  const Frame = bare ? BareFrame : AttemptsPanel;
   return (
-    <Panel title="Các lần thanh toán">
+    <Frame>
       <p className="text-sm text-fg-muted">
         Trạng thái được đối chiếu với PayOS. Hóa đơn chưa nhận tiền được hủy khi các lần thanh toán
         đã đóng; khoản đã nhận tiền được giữ để kiểm tra.
@@ -161,6 +165,14 @@ export function InvoicePaymentAttempts({
           </span>
         </div>
       ) : null}
-    </Panel>
+    </Frame>
   );
+}
+
+function AttemptsPanel({ children }: { children: ReactNode }) {
+  return <Panel title="Các lần thanh toán">{children}</Panel>;
+}
+
+function BareFrame({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-3">{children}</div>;
 }

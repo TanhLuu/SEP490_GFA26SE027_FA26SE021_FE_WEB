@@ -5,6 +5,7 @@ import { getErrorMessage, type AppError } from '@/core/errors';
 import { text, type Row } from '@/shared/types/records';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SmartText } from './ExpandableText';
+import { PageSizeSelect, PageStepButton, RowIconButton } from './ListToolbar';
 
 export function RecordPanel({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
@@ -91,18 +92,31 @@ export function ConfirmAction({
   buttonLabel = title,
   onConfirm,
   disabled = false,
+  icon = false,
 }: {
   title: string;
   buttonLabel?: string;
   onConfirm: () => void;
   disabled?: boolean;
+  /** Table rows: a 32px trash icon whose accessible name is `title`, instead of a red button. */
+  icon?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="danger" disabled={disabled} onClick={() => setOpen(true)}>
-        {buttonLabel}
-      </Button>
+      {icon ? (
+        <RowIconButton
+          icon="trash"
+          tone="danger"
+          label={title}
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        />
+      ) : (
+        <Button variant="danger" disabled={disabled} onClick={() => setOpen(true)}>
+          {buttonLabel}
+        </Button>
+      )}
       <ConfirmDialog
         open={open}
         title={title}
@@ -122,29 +136,44 @@ export function PageControls({
   total,
   pageSize = 20,
   onPage,
+  onPageSize,
   disabled = false,
 }: {
   page: number;
   total: number;
   pageSize?: number;
   onPage: (page: number) => void;
+  /** Offers 20–50 rows per page; the caller returns to page 1. */
+  onPageSize?: (size: number) => void;
   disabled?: boolean;
 }) {
+  const from = total ? (page - 1) * pageSize + 1 : 0;
+  const to = Math.min(page * pageSize, total);
   return (
-    <nav aria-label="Phân trang" className="flex items-center gap-3 py-4">
-      <Button variant="outline" disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>
-        Trước
-      </Button>
-      <span>
-        Trang {page} · {total} kết quả
+    <nav
+      aria-label="Phân trang"
+      className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-[13.5px] text-fg-secondary"
+    >
+      <span className="tabular-nums">
+        Hiển thị {from.toLocaleString('vi-VN')}–{to.toLocaleString('vi-VN')} trong{' '}
+        {total.toLocaleString('vi-VN')}
       </span>
-      <Button
-        variant="outline"
-        disabled={disabled || page * pageSize >= total}
-        onClick={() => onPage(page + 1)}
-      >
-        Sau
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        {onPageSize ? <PageSizeSelect value={pageSize} onChange={onPageSize} /> : null}
+        <PageStepButton
+          direction="previous"
+          disabled={disabled || page <= 1}
+          onClick={() => onPage(page - 1)}
+        />
+        <span className="min-w-16 text-center tabular-nums">
+          Trang {page}/{Math.max(1, Math.ceil(total / pageSize))}
+        </span>
+        <PageStepButton
+          direction="next"
+          disabled={disabled || page * pageSize >= total}
+          onClick={() => onPage(page + 1)}
+        />
+      </div>
     </nav>
   );
 }

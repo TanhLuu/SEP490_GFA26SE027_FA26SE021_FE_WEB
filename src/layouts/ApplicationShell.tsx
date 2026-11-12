@@ -5,7 +5,7 @@ import { accountPaths } from '@/features/account';
 import { areaRootOf, NotificationBell, useUnreadNotifications } from '@/features/notification';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { BrandMark, Icon, type IconName } from '@/shared/ui';
-import { LIGHT, BRAND, FOCUS } from './applicationShellTheme';
+import { LIGHT, BRAND, ADMIN, ADMIN_FOCUS, FOCUS } from './applicationShellTheme';
 import { SidebarNav, SidebarFooter, SidebarHeader } from './ApplicationSidebar';
 import { activeSelection } from './shellNavigation';
 
@@ -31,7 +31,7 @@ export interface AreaNavGroup {
  * `light` is the neutral workspace; `brand` paints the sidebar in the area's primary color (the
  * association's chosen color under TenantColorScope) for the desktop Association Admin workspace.
  */
-export type ShellTone = 'light' | 'brand';
+export type ShellTone = 'light' | 'brand' | 'admin';
 
 export interface ApplicationShellProps {
   /** Visible name of the application area, also used as the landmark label. */
@@ -123,8 +123,8 @@ export function ApplicationShell({
   headerActions,
   homeLinkHref,
 }: ApplicationShellProps) {
-  const { pathname } = useLocation();
-  const active = activeSelection(navigation, pathname);
+  const { pathname, search } = useLocation();
+  const active = activeSelection(navigation, pathname, search);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [localSidebarCollapsed, setLocalSidebarCollapsed] = useState(false);
   const isSidebarCollapsed = desktopSidebarCollapsed || localSidebarCollapsed;
@@ -132,8 +132,9 @@ export function ApplicationShell({
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const unread = useUnreadNotifications();
   const inboxPath = `${areaRootOf(pathname)}/inbox`;
-  const brand = toneName === 'brand';
-  const tone = brand ? BRAND : LIGHT;
+  const admin = toneName === 'admin';
+  const brand = toneName !== 'light';
+  const tone = admin ? ADMIN : brand ? BRAND : LIGHT;
   const page = usePageEntrance(pathname);
   const toggleSidebar = () => {
     const next = !isSidebarCollapsed;
@@ -244,7 +245,7 @@ export function ApplicationShell({
         id="application-desktop-sidebar"
         data-collapsed={isSidebarCollapsed ? 'true' : undefined}
         aria-label={`Thanh bên ${areaLabel}`}
-        className={`application-sidebar hidden overflow-hidden transition-[width] duration-200 lg:flex lg:h-full lg:shrink-0 lg:flex-col ${isSidebarCollapsed ? 'lg:w-20' : brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
+        className={`${admin ? 'admin-sidebar group/admin-sidebar' : 'application-sidebar'} hidden overflow-hidden transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:h-full lg:shrink-0 lg:flex-col ${isSidebarCollapsed ? 'lg:w-20' : admin ? 'lg:w-(--sa-sidebar-width)' : brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
       >
         <SidebarHeader
           areaLabel={areaLabel}
@@ -288,16 +289,16 @@ export function ApplicationShell({
             role={customNavigation ? 'dialog' : undefined}
             aria-modal={customNavigation ? true : undefined}
             aria-label={`Menu ${areaLabel}`}
-            className={`application-sidebar fixed inset-y-0 left-0 z-50 flex w-72 flex-col shadow-overlay lg:hidden ${tone.aside}`}
+            className={`${admin ? 'admin-sidebar group/admin-sidebar w-(--sa-sidebar-width) max-w-[85vw]' : 'application-sidebar w-72'} fixed inset-y-0 left-0 z-50 flex flex-col shadow-overlay lg:hidden ${tone.aside}`}
           >
             <div className="flex justify-end px-3 pt-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Đóng menu"
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${tone.toggle} ${FOCUS}`}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${tone.toggle} ${admin ? `min-h-11 ${ADMIN_FOCUS}` : FOCUS}`}
               >
-                <Icon name="close" className="h-5 w-5" />
+                <Icon name="close" className={admin ? 'h-5 w-5 stroke-[1.5]' : 'h-5 w-5'} />
               </button>
             </div>
             <SidebarHeader
@@ -379,7 +380,9 @@ export function ApplicationShell({
                 <span className="font-semibold text-primary">Cài đặt tài khoản</span>
               </>
             ) : null}
-            {active?.item && active.item.label !== active.group.label ? (
+            {active?.item &&
+            active.group.items.length > 1 &&
+            active.item.label !== active.group.label ? (
               <>
                 <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
                 <span className={`font-semibold ${brand ? 'text-fg' : 'text-primary'}`}>

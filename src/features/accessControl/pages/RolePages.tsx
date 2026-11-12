@@ -3,13 +3,15 @@ import { EntityName } from '@/features/directory';
 import { useAuth } from '@/core/auth';
 import { useScopedAuthority } from '../model/useScopedAuthority';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Alert, Icon, PageHeader } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
-import { Facts, Panel, ResourceStatus } from '@/shared/ui/ManagementControls';
+import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { ScopeAuthorityStatus } from '../components/ScopeAuthorityStatus';
 
-import { roleApi, type Scope, type GovernanceRole } from '../api/governanceApi';
+import { roleApi, type Permission, type Scope, type GovernanceRole } from '../api/governanceApi';
+import { FillPageArea, ScrollPanel } from '@/shared/ui/ScrollPanel';
+import { SearchInput } from '@/shared/ui/ListToolbar';
 import { governanceError } from '../model/governanceErrors';
 import { RoleHelpTooltip, RolesTable } from '../components/RolesTable';
 import { RoleEditor, PermissionTable } from '../components/RoleEditor';
@@ -57,7 +59,7 @@ export function RoleListPage({ embedded = false }: { embedded?: boolean } = {}) 
             meta={<RoleHelpTooltip system={area?.actor === 'SUPER_ADMIN'} />}
             description={
               area?.actor === 'SUPER_ADMIN'
-                ? 'Danh mục các vai trò cốt lõi toàn nền tảng do BizConnect quản lý, áp dụng cho phân quyền truy cập và chức năng quản trị.'
+                ? 'Vai trò cốt lõi do BizConnect quản lý, dùng để phân quyền truy cập.'
                 : 'Mỗi vai trò là một nhóm quyền hạn nhất định. Bạn có thể định nghĩa và gán vai trò tương ứng khi phân công nhân sự hiệp hội.'
             }
           />
@@ -78,7 +80,7 @@ function RoleList({ scope, actor, base }: { scope: Scope; actor: GovernanceRole;
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4">
       {!authority.allows('iam.roles.read') ? (
         <ScopeAuthorityStatus authority={authority} showReload={scope.type !== 'TENANT'} />
       ) : null}
@@ -138,31 +140,76 @@ function RoleDetail({
         candidate.ownerScopeId?.toLowerCase() === area.scope.id?.toLowerCase());
   const r = belongsToArea ? candidate : undefined;
 
+  const permissions = resource.data?.permissions ?? [];
+  const editable = !!r && r.roleType === 'CUSTOM' && r.ownerScopeType === 'TENANT';
+
   return (
     <ManagementWorkspace
       className="sa-role-detail-heading"
       category="Chi tiết vai trò"
       icon="shield"
       header={
-        <>
-          <PageHeader
-            title={r?.name ?? 'Chi tiết vai trò'}
-            meta={
-              r ? (
-                <div className="flex items-center gap-2">
-                  <RoleStatusBadge status={r.status} />
-                  <RoleDetailHelpTooltip />
-                </div>
-              ) : undefined
-            }
-          />
-        </>
+        <section
+          aria-labelledby="role-detail-title"
+          className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-surface px-4 py-3"
+        >
+          <Link
+            to={`${area.base}/roles`}
+            aria-label="Quay lại danh sách vai trò"
+            title="Danh sách vai trò"
+            className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+          >
+            <Icon name="chevronLeft" className="h-5 w-5" />
+          </Link>
+          <span
+            aria-hidden="true"
+            className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-primary"
+          >
+            <Icon name="shield" className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h1
+                id="role-detail-title"
+                className="truncate text-lg leading-6 font-semibold text-fg"
+              >
+                {r?.name ?? 'Chi tiết vai trò'}
+              </h1>
+              {r ? <RoleStatusBadge status={r.status} /> : null}
+            </div>
+            {r ? (
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-fg-secondary">
+                <span>{r.roleType === 'SYSTEM' ? 'Vai trò hệ thống' : 'Vai trò của hiệp hội'}</span>
+                {r.ownerScopeId ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <EntityName kind="tenant" id={r.ownerScopeId} />
+                  </>
+                ) : null}
+                <span aria-hidden="true">·</span>
+                <span>{permissions.length} quyền</span>
+                {!editable ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>Do BizConnect quản lý, không sửa được</span>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
+            {r ? (
+              <p className="mt-0.5 line-clamp-2 text-[13px] text-fg">
+                <span className="text-fg-muted">Mô tả: </span>
+                {r.description || <span className="text-fg-muted">chưa có mô tả</span>}
+              </p>
+            ) : null}
+          </div>
+        </section>
       }
       feedback={
         <>
           <ResourceStatus
             {...resource}
-            showReload={area.scope.type !== 'TENANT'}
+            showReload={area.scope.type !== 'TENANT' && Boolean(resource.error)}
             errorMessage={governanceError}
           />
           {candidate && !belongsToArea ? (
@@ -171,56 +218,105 @@ function RoleDetail({
         </>
       }
     >
-      {r ? (
-        <div className="sa-role-record space-y-6">
-          <Panel title="Thông tin vai trò">
-            <Facts
-              values={{
-                Loại: r.roleType === 'SYSTEM' ? 'Vai trò hệ thống' : 'Vai trò của hiệp hội',
-                ...(r.ownerScopeId
-                  ? { 'Hiệp hội': <EntityName kind="tenant" id={r.ownerScopeId} /> }
-                  : {}),
-                'Trạng thái': <RoleStatusBadge status={r.status} />,
-                'Mô tả': r.description || 'Không có mô tả',
-              }}
-            />
-          </Panel>
-          <PermissionTable permissions={resource.data?.permissions ?? []} />
-          {r.roleType === 'CUSTOM' && r.ownerScopeType === 'TENANT' ? (
-            <RoleEditor
-              key={`${r.roleId}.${r.version}`}
-              role={r}
-              actor={area.actor}
-              assigned={resource.data?.permissions ?? []}
-              resource={resource}
-            />
-          ) : (
-            <Alert>Vai trò hệ thống do BizConnect quản lý nên không sửa được.</Alert>
-          )}
+      {r && !editable ? (
+        <FillPageArea className="flex flex-col">
+          <PermissionBrowser permissions={permissions} />
+        </FillPageArea>
+      ) : null}
+      {r && editable ? (
+        <div className="sa-role-record flex flex-col gap-4">
+          <PermissionTable permissions={permissions} />
+          <RoleEditor
+            key={`${r.roleId}.${r.version}`}
+            role={r}
+            actor={area.actor}
+            assigned={permissions}
+            resource={resource}
+          />
         </div>
       ) : null}
     </ManagementWorkspace>
   );
 }
-function RoleDetailHelpTooltip() {
+
+/** Friendly names for the services that own permissions; unknown services keep their own name. */
+const SERVICE_GROUPS: readonly [match: string, label: string][] = [
+  ['iam', 'Tài khoản & phân quyền'],
+  ['platform', 'Nền tảng & hiệp hội'],
+  ['tenant', 'Nền tảng & hiệp hội'],
+  ['membership', 'Doanh nghiệp & hội viên'],
+  ['company', 'Doanh nghiệp & hội viên'],
+  ['community', 'Tin tức, sự kiện & khảo sát'],
+  ['b2b', 'Kết nối B2B'],
+  ['networking', 'Kết nối B2B'],
+  ['ai', 'Trợ lý AI'],
+  ['notification', 'Thông báo'],
+  ['billing', 'Thanh toán'],
+  ['payment', 'Thanh toán'],
+  ['insights', 'Báo cáo & nhật ký'],
+  ['audit', 'Báo cáo & nhật ký'],
+];
+const serviceLabel = (name: string) =>
+  SERVICE_GROUPS.find(([match]) => name.toLowerCase().includes(match))?.[1] ?? name;
+
+/** Read-only permissions of a role, grouped by service, with a filter that stays in view. */
+function PermissionBrowser({ permissions }: { permissions: readonly Permission[] }) {
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLocaleLowerCase('vi-VN');
+  const shown = term
+    ? permissions.filter((p) =>
+        `${p.name} ${p.description ?? ''} ${p.code}`.toLocaleLowerCase('vi-VN').includes(term),
+      )
+    : permissions;
+  const groups = new Map<string, Permission[]>();
+  for (const permission of shown) {
+    const label = serviceLabel(permission.serviceName);
+    groups.set(label, [...(groups.get(label) ?? []), permission]);
+  }
   return (
-    <span className="group relative inline-flex shrink-0">
-      <button
-        type="button"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-        aria-label="Hướng dẫn xem chi tiết vai trò"
-        aria-describedby="role-detail-help-tooltip"
-      >
-        <Icon name="help" className="h-5 w-5" />
-      </button>
-      <span
-        id="role-detail-help-tooltip"
-        role="tooltip"
-        className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-border bg-surface p-4 text-left text-sm font-normal leading-relaxed text-fg-secondary opacity-0 shadow-overlay transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
-      >
-        Kiểm tra mô tả và danh sách quyền để hiểu phạm vi sử dụng của vai trò. Vai trò hệ thống được
-        quản lý sẵn.
-      </span>
-    </span>
+    <ScrollPanel
+      title={`Quyền của vai trò (${permissions.length})`}
+      description="Rê chuột vào một quyền để xem mô tả."
+      className="lg:h-full"
+      pinned={
+        <div className="px-2 py-1">
+          <SearchInput
+            label="Tìm quyền"
+            placeholder="Tên, mô tả hoặc mã quyền"
+            value={query}
+            onChange={setQuery}
+          />
+        </div>
+      }
+    >
+      {permissions.length === 0 ? (
+        <p className="text-sm text-fg-secondary">Vai trò này chưa được cấp quyền nào.</p>
+      ) : shown.length === 0 ? (
+        <p className="text-sm text-fg-secondary">Không có quyền nào khớp “{query.trim()}”.</p>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {[...groups].map(([label, items]) => (
+            <section key={label} aria-label={label} className="flex flex-col gap-3">
+              <h3 className="text-[12.5px] font-semibold! text-fg-secondary">
+                {label} <span className="font-normal text-fg-muted">({items.length})</span>
+              </h3>
+              <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {items.map((p) => (
+                  <li
+                    key={p.code}
+                    title={p.description ?? undefined}
+                    className="flex min-w-0 items-center gap-2 text-sm text-fg"
+                  >
+                    <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span className="truncate">{p.name}</span>
+                    {p.description ? <span className="sr-only">: {p.description}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </ScrollPanel>
   );
 }

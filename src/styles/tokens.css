@@ -73,4 +73,7 @@
   --bc-color-border-inverse: #233a59;
   --bc-color-text-inverse: #ffffff;
   --bc-color-text-inverse-muted: #8fa4bd;
+  --bc-color-sidebar-foreground: #e2edfc;
+  --bc-color-sidebar-muted: #b8ccec;
+  --bc-color-sidebar-focus: #b8e8ff;
 }
