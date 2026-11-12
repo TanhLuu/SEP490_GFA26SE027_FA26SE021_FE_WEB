@@ -158,6 +158,8 @@ export function SidebarNav({
 export function SidebarFooter({
   onNavigate,
   areaLabel,
+  accountCaption,
+  accountAvatar,
   tone,
   sidebarControl,
   compact = false,
@@ -165,6 +167,8 @@ export function SidebarFooter({
 }: {
   onNavigate?: () => void;
   areaLabel: string;
+  accountCaption?: ReactNode;
+  accountAvatar?: ReactNode;
   tone: ToneClasses;
   sidebarControl?: ReactNode;
   compact?: boolean;
@@ -229,28 +233,34 @@ export function SidebarFooter({
     // One account card: profile link plus icon actions for home and sign-out.
     return (
       <div
-        className={`admin-sidebar-footer shrink-0 border-t bg-[image:var(--sa-sidebar-background)] px-3.5 pt-3 pb-4 ${tone.divider}`}
+        className={`admin-sidebar-footer shrink-0 border-t bg-[image:var(--bc-color-sidebar-background)] px-3.5 pt-3 pb-4 ${tone.divider}`}
       >
         <nav aria-label="Tài khoản" className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5 rounded-[14px] border border-white/16 p-2 pl-2.5">
+          <div
+            className={`flex items-center gap-1.5 rounded-[14px] border border-white/16 p-2 pl-2.5 ${accountAvatar ? 'flex-wrap' : ''}`}
+          >
             <Link
               to={accountPaths.home}
               onClick={onNavigate}
               aria-current={isAccountActive ? 'page' : undefined}
-              className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] p-1 transition-colors hover:bg-black/15 aria-[current=page]:bg-black/30 motion-reduce:transition-none ${focus}`}
+              className={`flex min-w-0 items-center gap-2.5 rounded-[10px] p-1 transition-colors hover:bg-black/15 aria-[current=page]:bg-black/30 motion-reduce:transition-none ${accountAvatar ? 'w-full' : 'flex-1'} ${focus}`}
             >
               <span
-                aria-hidden="true"
-                className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-full bg-black/30 text-[13px] font-bold text-white"
+                aria-hidden={accountAvatar ? undefined : true}
+                className={
+                  accountAvatar
+                    ? 'inline-flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white p-1 shadow-sm'
+                    : 'inline-flex size-[34px] shrink-0 items-center justify-center rounded-full bg-black/30 text-[13px] font-bold text-white'
+                }
               >
-                {initials}
+                {accountAvatar ?? initials}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm leading-5 font-semibold text-white">
                   {displayName}
                 </span>
                 <span className="block truncate text-xs leading-4 text-(--bc-color-sidebar-foreground)">
-                  {areaLabel}
+                  {accountCaption ?? areaLabel}
                 </span>
               </span>
             </Link>
@@ -259,9 +269,10 @@ export function SidebarFooter({
               onClick={onNavigate}
               aria-label="Về Trang chủ"
               title="Về Trang chủ"
-              className={`inline-flex size-9 shrink-0 items-center justify-center rounded-[9px] text-white transition-colors hover:bg-black/15 max-lg:size-11 motion-reduce:transition-none ${focus}`}
+              className={`inline-flex shrink-0 items-center justify-center rounded-[9px] text-white transition-colors hover:bg-black/15 motion-reduce:transition-none ${accountAvatar ? 'h-9 flex-1 gap-1.5 border border-white/12 px-2 text-xs font-medium max-lg:h-11' : 'size-9 max-lg:size-11'} ${focus}`}
             >
               <Icon name="home" className="h-[17px] w-[17px] stroke-[1.8]" />
+              {accountAvatar ? <span>Trang chủ</span> : null}
             </Link>
             <button
               type="button"
@@ -270,13 +281,14 @@ export function SidebarFooter({
               aria-label="Đăng xuất"
               title="Đăng xuất"
               onClick={() => void signOut()}
-              className={`inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[9px] border-0 bg-black/30 text-white transition-colors hover:bg-danger active:scale-[0.97] active:bg-danger disabled:cursor-wait aria-busy:bg-danger max-lg:size-11 motion-reduce:transition-none ${focus}`}
+              className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[9px] border-0 bg-black/30 text-white transition-colors hover:bg-danger active:scale-[0.97] active:bg-danger disabled:cursor-wait aria-busy:bg-danger motion-reduce:transition-none ${accountAvatar ? 'h-9 flex-1 gap-1.5 px-2 text-xs font-medium max-lg:h-11' : 'size-9 max-lg:size-11'} ${focus}`}
             >
               {signingOut ? (
                 <Spinner size="sm" />
               ) : (
                 <Icon name="logout" className="h-[17px] w-[17px] stroke-[1.8]" />
               )}
+              {accountAvatar ? <span>Đăng xuất</span> : null}
             </button>
           </div>
           {sidebarControl ? <div className="flex justify-end">{sidebarControl}</div> : null}
@@ -287,7 +299,7 @@ export function SidebarFooter({
 
   return (
     <div
-      className={`${admin ? `admin-sidebar-footer bg-[image:var(--sa-sidebar-background)] pt-3 pb-4 ${compact ? 'px-2' : 'px-4'}` : 'application-sidebar-footer p-3'} shrink-0 border-t ${tone.divider}`}
+      className={`${admin ? `admin-sidebar-footer bg-[image:var(--bc-color-sidebar-background)] pt-3 pb-4 ${compact ? 'px-2' : 'px-4'}` : 'application-sidebar-footer p-3'} shrink-0 border-t ${tone.divider}`}
     >
       <nav aria-label="Tài khoản" className="space-y-1">
         <Link
@@ -315,9 +327,17 @@ export function SidebarFooter({
           ].join(' ')}
         >
           <span
-            className={`${admin ? '' : 'application-sidebar-avatar'} inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-pill ${tone.avatar}`}
+            className={
+              admin && accountAvatar
+                ? 'inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white p-1 shadow-sm'
+                : `${admin ? '' : 'application-sidebar-avatar'} inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-pill ${tone.avatar}`
+            }
           >
-            <Icon name="user" className={admin ? 'h-5 w-5 stroke-[1.5]' : 'h-4 w-4'} />
+            {admin && accountAvatar ? (
+              accountAvatar
+            ) : (
+              <Icon name="user" className={admin ? 'h-5 w-5 stroke-[1.5]' : 'h-4 w-4'} />
+            )}
           </span>
           <div className={compact ? 'sr-only' : 'min-w-0 flex-1'}>
             <p

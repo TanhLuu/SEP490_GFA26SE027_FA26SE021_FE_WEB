@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Icon } from '@/shared/ui';
-import type { AreaNavGroup } from '../ApplicationShell';
-import { ADMIN_FOCUS } from '../applicationShellTheme';
-import { activeSelection } from '../shellNavigation';
+import type { AreaNavGroup } from './ApplicationShell';
+import { ADMIN_FOCUS } from './applicationShellTheme';
+import { activeSelection } from './shellNavigation';
 
 const NAV_ITEM = `flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[10px] border-0 bg-transparent py-2 text-left text-sm leading-5 font-medium text-white transition-colors duration-150 hover:bg-black/15 motion-reduce:transition-none ${ADMIN_FOCUS}`;
 const ACTIVE_LINK =
@@ -13,12 +13,14 @@ const NAV_ICON = 'h-[18px] w-[18px] shrink-0 stroke-[1.7] text-(--bc-color-sideb
 const ACTIVE_DOT = 'size-1.5 shrink-0 rounded-full bg-green-300';
 
 /** The navigation received from the shell is the only source of links. */
-export function SuperAdminNavigation({
+export function ApplicationTreeNavigation({
+  areaLabel,
   navigation,
   compact,
   onExpand,
   onNavigate,
 }: {
+  areaLabel: string;
   navigation: readonly AreaNavGroup[];
   compact: boolean;
   onExpand: () => void;
@@ -46,7 +48,7 @@ export function SuperAdminNavigation({
 
   return (
     <nav
-      aria-label="Điều hướng Quản trị nền tảng"
+      aria-label={`Điều hướng ${areaLabel}`}
       className={`flex min-h-0 flex-1 flex-col overflow-hidden [scrollbar-gutter:auto] ${compact ? 'px-2' : 'px-3'} pt-3 pb-4`}
     >
       <div
@@ -122,7 +124,7 @@ export function SuperAdminNavigation({
                           {item.to === activeTo ? (
                             <span
                               aria-hidden="true"
-                              className="absolute top-1/2 -left-[23px] size-2 -translate-y-1/2 rounded-full bg-green-300 ring-3 ring-(--primary)"
+                              className="absolute top-1/2 -left-[23px] size-2 -translate-y-1/2 rounded-full bg-green-300 ring-3 ring-(--bc-color-sidebar-brand)"
                             />
                           ) : null}
                           {item.label}

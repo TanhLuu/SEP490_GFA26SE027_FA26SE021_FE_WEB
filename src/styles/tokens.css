@@ -76,4 +76,7 @@
   --bc-color-sidebar-foreground: #e2edfc;
   --bc-color-sidebar-muted: #b8ccec;
   --bc-color-sidebar-focus: #b8e8ff;
+  --bc-color-sidebar-background: linear-gradient(170deg, #14532d, #15803d);
+  --bc-color-sidebar-brand: #15803d;
+  --bc-sidebar-width: 272px;
 }

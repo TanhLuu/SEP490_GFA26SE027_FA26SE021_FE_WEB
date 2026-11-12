@@ -14,6 +14,7 @@ import {
 import { useAuth } from '@/core/auth';
 import { Alert } from '@/shared/ui';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
+import { ApplicationTreeNavigation } from '../ApplicationTreeNavigation';
 import type { ReactNode } from 'react';
 import { BrandImage } from '@/shared/ui/BrandImage';
 
@@ -160,48 +161,54 @@ function AssociationShell({
   const name = useTenantDisplayName();
   const logoUrl = useTenantLogoUrl();
   const homeHref = useTenantHomeHref();
-  const monogram = (name ?? 'Hiệp hội')
+  const status = suspended ? 'Hiệp hội tạm đình chỉ' : 'Hiệp hội đang hoạt động';
+  const initials = (name ?? 'Hiệp hội')
     .split(/\s+/)
-    .filter((word) => /^\p{L}/u.test(word))
+    .filter(Boolean)
     .slice(-2)
     .map((word) => word[0]?.toUpperCase())
     .join('');
   return (
     <ApplicationShell
       areaLabel="Hiệp hội"
-      tone="brand"
+      tone="admin"
       navigation={navigation}
       notice={notice}
       publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
       homeLinkHref="/"
-      identity={
-        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.07] p-3">
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/10 font-serif text-lg text-white">
-            {logoUrl ? (
-              <BrandImage
-                src={logoUrl}
-                authenticated
-                alt={`Logo ${name ?? 'hiệp hội'}`}
-                className="h-full w-full object-contain"
-                fallback={<span aria-hidden="true">{monogram || 'HH'}</span>}
-              />
-            ) : (
-              <span aria-hidden="true">{monogram || 'HH'}</span>
-            )}
-          </span>
-          <div className="min-w-0">
-            <p className="line-clamp-2 text-body font-semibold leading-snug text-white">
-              {name ?? 'Hiệp hội của bạn'}
-            </p>
-            <p className="mt-1 flex items-center gap-1.5 text-caption text-white/70">
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${suspended ? 'bg-amber-500' : 'bg-emerald-500'}`}
-              />
-              {suspended ? 'Hiệp hội tạm đình chỉ' : 'Hiệp hội đang hoạt động'}
-            </p>
-          </div>
-        </div>
+      identity={null}
+      accountAvatar={
+        <BrandImage
+          src={logoUrl}
+          authenticated
+          alt={`Logo ${name ?? 'hiệp hội'}`}
+          className="h-full w-full object-contain"
+          fallback={
+            <span className="text-sm font-bold text-(--bc-color-sidebar-brand)">{initials}</span>
+          }
+        />
+      }
+      renderSidebarNavigation={({ compact, onExpand, onNavigate }) => (
+        <ApplicationTreeNavigation
+          areaLabel="Hiệp hội"
+          navigation={navigation}
+          compact={compact}
+          onExpand={onExpand}
+          onNavigate={onNavigate}
+        />
+      )}
+      accountCaption={
+        <span
+          className="inline-flex max-w-full items-center gap-1.5 align-top"
+          title={`${name ?? 'Hiệp hội của bạn'} · ${status}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${suspended ? 'bg-amber-500' : 'bg-emerald-500'}`}
+          />
+          <span className="truncate">{name ?? 'Hiệp hội của bạn'}</span>
+          <span className="sr-only"> · {status}</span>
+        </span>
       }
     />
   );

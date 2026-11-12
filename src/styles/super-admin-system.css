@@ -42,9 +42,7 @@ body.sa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar) {
   --bc-color-warning: var(--bc-amber-600);
   --bc-color-danger: var(--bc-red-600);
   --bc-color-info: var(--bc-sky-600);
-  --sa-sidebar-width: 272px;
   --sa-content-max-width: 1280px;
-  --sa-sidebar-background: linear-gradient(170deg, #14532d, #15803d);
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;

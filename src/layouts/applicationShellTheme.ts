@@ -59,11 +59,11 @@ export const BRAND: ToneClasses = {
   signOut: 'text-white/75 hover:bg-white/10 hover:text-white',
 };
 
-// Admin rail uses the same shared tokens as the existing SA palette, without CSS overrides.
+// Both administration workspaces use one rail palette, independent of page accent colors.
 export const ADMIN: ToneClasses = {
   ...BRAND,
   aside:
-    'bg-[image:var(--sa-sidebar-background)] text-(--bc-color-sidebar-foreground) border-0 shadow-none',
+    'bg-[image:var(--bc-color-sidebar-background)] text-(--bc-color-sidebar-foreground) border-0 shadow-none [--bc-color-action-primary:var(--bc-color-sidebar-brand)] [--bc-color-danger:var(--bc-red-600)] [&_.font-serif]:font-sans',
   divider: 'border-white/8',
   footerLink: 'text-(--bc-color-sidebar-foreground) hover:bg-white/6 hover:text-white',
   itemActive: 'bg-white/6 text-white shadow-none',
