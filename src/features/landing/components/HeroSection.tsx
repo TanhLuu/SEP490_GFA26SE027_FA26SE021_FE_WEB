@@ -1,45 +1,52 @@
 import { motion } from 'framer-motion';
+import { Sparkles } from 'lucide-react';
 import { LANDING_SECTIONS } from '../model/landingContent';
-import { LandingActions } from './LandingActions';
 
 export function HeroSection() {
   return (
     <section
       id={LANDING_SECTIONS.about}
       aria-labelledby={`${LANDING_SECTIONS.about}-title`}
-      className="landing-hero relative isolate overflow-hidden scroll-mt-24 bg-gradient-to-br from-green-50 via-white to-white px-6 pb-20 pt-32 text-center sm:pb-24 sm:pt-40"
+      className="landing-hero relative isolate overflow-hidden scroll-mt-24 px-6 pb-20 pt-32 text-center sm:pb-24 sm:pt-40"
     >
       <div aria-hidden="true" className="landing-hero-glow pointer-events-none absolute inset-0" />
-      <div className="relative mx-auto max-w-4xl">
+      <div aria-hidden="true" className="landing-hero-grid pointer-events-none absolute inset-0" />
+      <div className="relative mx-auto max-w-6xl">
+        <motion.p
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.2 }}
+          transition={{ duration: 1.3, ease: 'easeInOut' }}
+          className="landing-hero-badge mx-auto inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-medium sm:text-sm"
+        >
+          <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" />
+          Ghép nối đối tác bằng AI dành cho hiệp hội
+        </motion.p>
         <motion.h1
           id={`${LANDING_SECTIONS.about}-title`}
           initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="landing-hero-title text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl"
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.2 }}
+          transition={{ duration: 1.5, ease: 'easeInOut' }}
+          className="landing-hero-title mt-7 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl lg:text-7xl xl:text-8xl"
         >
-          Kết nối doanh nghiệp.
-          <span className="mt-2 block text-green-700">Cùng nhau phát triển.</span>
+          Biến Kết Nối Kinh Doanh
+          <span className="mt-1 block">
+            Thành <span className="landing-hero-accent">Cơ Hội Thực Tế.</span>
+          </span>
         </motion.h1>
 
         <motion.p
           initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="mx-auto mt-6 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8"
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.2 }}
+          transition={{ duration: 1.5, delay: 0.15, ease: 'easeInOut' }}
+          className="mx-auto mt-8 max-w-4xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 lg:text-xl"
         >
-          BizConnect giúp hiệp hội quản lý cộng đồng hội viên, kết nối doanh nghiệp với đối tác phù
-          hợp và mở ra những cơ hội giao thương thiết thực trên cùng một nền tảng.
+          BizConnect mang đến cho hiệp hội doanh nghiệp một nền tảng bảo mật duy nhất để quản lý
+          thành viên, tổ chức sự kiện và để AI gợi mở những đối tác, lời giới thiệu cùng cơ hội giao
+          thương thực sự quan trọng.
         </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="mt-8 flex justify-center"
-        >
-          <LandingActions startLabel="Khám phá BizConnect" />
-        </motion.div>
       </div>
     </section>
   );

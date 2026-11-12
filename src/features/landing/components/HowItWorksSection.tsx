@@ -38,8 +38,8 @@ export function HowItWorksSection() {
         <motion.p
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
+          viewport={{ once: false }}
+          transition={{ duration: 1.3, ease: 'easeInOut' }}
           className="text-xs font-bold uppercase tracking-[0.25em] text-green-600"
         >
           Cách hoạt động
@@ -49,8 +49,8 @@ export function HowItWorksSection() {
           id={headingId}
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.1 }}
+          viewport={{ once: false }}
+          transition={{ duration: 1.5, delay: 0.15, ease: 'easeInOut' }}
           className={`mx-auto mt-4 max-w-3xl text-3xl font-extrabold sm:text-5xl tracking-tight leading-tight ${
             isDark ? 'text-slate-100' : 'text-slate-900'
           }`}
@@ -61,8 +61,8 @@ export function HowItWorksSection() {
         <motion.p
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.2 }}
+          viewport={{ once: false }}
+          transition={{ duration: 1.5, delay: 0.25, ease: 'easeInOut' }}
           className={`mx-auto mt-5 max-w-2xl text-base sm:text-lg font-medium ${
             isDark ? 'text-slate-400' : 'text-slate-600'
           }`}
@@ -78,8 +78,8 @@ export function HowItWorksSection() {
             className="absolute top-7 right-[8%] left-[8%] hidden h-[2px] origin-left bg-gradient-to-r from-green-400 via-green-500 to-green-500 shadow-sm shadow-green-200 lg:block z-0"
             initial={{ scaleX: 0 }}
             whileInView={{ scaleX: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.4, ease: 'easeInOut' }}
+            viewport={{ once: false }}
+            transition={{ duration: 2.4, ease: 'easeInOut' }}
           />
 
           <ol className="relative z-10 m-0 grid list-none grid-cols-2 gap-8 p-0 sm:grid-cols-3 lg:grid-cols-5">
@@ -88,8 +88,8 @@ export function HowItWorksSection() {
                 key={title}
                 initial={{ opacity: 0, y: 25 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-50px' }}
-                transition={{ duration: 0.5, delay: idx * 0.1 }}
+                viewport={{ once: false, margin: '-50px' }}
+                transition={{ duration: 1.3, delay: idx * 0.18, ease: 'easeInOut' }}
                 className="flex flex-col items-center text-center group cursor-pointer"
               >
                 {/* Circle Icon Node */}

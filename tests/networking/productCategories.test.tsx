@@ -69,7 +69,9 @@ describe('Danh mục sản phẩm', () => {
       </MemoryRouter>,
     );
     const deletes = await screen.findAllByRole('button', { name: /^Xóa / });
-    fireEvent.click(deletes[1]);
+    const deleteLeaf = deletes[1];
+    if (!deleteLeaf) throw new Error('Không tìm thấy nút xóa danh mục con');
+    fireEvent.click(deleteLeaf);
     expect(api.remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Xóa danh mục' }));
     await waitFor(() => expect(api.remove).toHaveBeenCalledWith(leaf, expect.any(AbortSignal)));
@@ -123,7 +125,9 @@ describe('Danh mục sản phẩm', () => {
         <ProductCategoriesPage />
       </MemoryRouter>,
     );
-    fireEvent.click((await screen.findAllByRole('button', { name: /^Sửa / }))[1]);
+    const editLeaf = (await screen.findAllByRole('button', { name: /^Sửa / }))[1];
+    if (!editLeaf) throw new Error('Không tìm thấy nút sửa danh mục con');
+    fireEvent.click(editLeaf);
     expect(screen.queryByLabelText(/Thứ tự hiển thị/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Nhóm cha'), { target: { value: '' } });
     const order = screen.getByLabelText(/Thứ tự hiển thị/);
@@ -156,7 +160,9 @@ describe('Danh mục sản phẩm', () => {
         <ProductCategoriesPage />
       </MemoryRouter>,
     );
-    fireEvent.click((await screen.findAllByRole('button', { name: /^Sửa / }))[0]);
+    const editGroup = (await screen.findAllByRole('button', { name: /^Sửa / }))[0];
+    if (!editGroup) throw new Error('Không tìm thấy nút sửa nhóm danh mục');
+    fireEvent.click(editGroup);
     await within(screen.getByRole('dialog')).findByRole('option', { name: 'Khác' });
     fireEvent.change(screen.getByLabelText('Nhóm cha'), { target: { value: 'other' } });
     expect(screen.queryByLabelText(/Thứ tự hiển thị/)).not.toBeInTheDocument();
