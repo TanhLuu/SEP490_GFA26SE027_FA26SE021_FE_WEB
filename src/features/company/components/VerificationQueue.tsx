@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { useResource } from '@/shared/hooks/useResource';
-import { text, type Row } from '@/shared/types/records';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { text } from '@/shared/types/records';
 import { Alert, Button, EmptyBlock, FormDialog } from '@/shared/ui';
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 import {
@@ -40,26 +40,40 @@ export function VerificationQueue() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const selected = params.get('case');
-  const query = {
-    kind: kind || undefined,
-    status: status && status !== 'REVIEW' ? status : undefined,
-    review: status === 'REVIEW' ? 'true' : undefined,
-    overdue: overdue ? 'true' : undefined,
-    search: search.trim() || undefined,
-    page,
-    pageSize,
-  };
-  const resource = useResource<Row>((signal) => adminCompanyApi.cases(query, signal), [query]);
+  const query = useMemo(
+    () => ({
+      kind: kind || undefined,
+      status: status && status !== 'REVIEW' ? status : undefined,
+      review: status === 'REVIEW' ? 'true' : undefined,
+      overdue: overdue ? 'true' : undefined,
+      search: search.trim() || undefined,
+      page,
+      pageSize,
+    }),
+    [kind, status, overdue, search, page, pageSize],
+  );
+  const loader = useCallback(
+    (signal: AbortSignal) => adminCompanyApi.cases(query, signal),
+    [query],
+  );
+  const resource = useAsyncResource(loader, undefined, { keepPreviousData: true });
+  const loading = resource.status === 'loading';
   const items = list(resource.data?.items);
   const counts = verificationCounts(items);
-  const pending = counts.submitted + counts.underReview;
+  const pending = counts.submitted;
   const [notice, setNotice] = useState('');
   const open = (caseId: string | null) =>
     setParams(caseId ? { tab: 'verification', case: caseId } : { tab: 'verification' });
   return (
     <div className="flex flex-col gap-4">
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      <ResourceFeedback {...resource} message={verificationFailureMessage(resource.error?.code)} />
+      <ResourceFeedback
+        loading={false}
+        busy={false}
+        error={resource.error ?? undefined}
+        reload={resource.reload}
+        message={verificationFailureMessage(resource.error?.code)}
+      />
       <ListPanel label="Hồ sơ xác minh">
         <ListToolbar>
           <SearchInput
@@ -105,16 +119,20 @@ export function VerificationQueue() {
             Chỉ hồ sơ quá hạn
           </label>
         </ListToolbar>
-        {resource.data && !resource.loading && !resource.error ? (
-          <p
-            className="border-b border-border px-4 py-2.5 text-[13.5px] text-fg-secondary"
-            role="status"
-          >
-            <strong className="font-semibold text-fg">{pending}</strong> hồ sơ chờ duyệt trong{' '}
-            {items.length} hồ sơ trên trang này.
+        <div
+          className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5 text-[13.5px] text-fg-secondary"
+          role="status"
+        >
+          <p>
+            {resource.data ? (
+              <>
+                <strong className="font-semibold text-fg">{pending}</strong> hồ sơ chờ duyệt trong{' '}
+                {items.length} hồ sơ trên trang này.
+              </>
+            ) : null}
           </p>
-        ) : null}
-        {items.length === 0 && !resource.loading ? (
+        </div>
+        {resource.data && items.length === 0 && !resource.error ? (
           <div className="p-8">
             <EmptyBlock
               title={
@@ -128,7 +146,7 @@ export function VerificationQueue() {
             />
           </div>
         ) : (
-          <div className={LIST_SCROLL}>
+          <div className={LIST_SCROLL} aria-busy={loading}>
             <table className="w-full min-w-[760px] border-collapse text-left">
               <caption className="sr-only">Hồ sơ xác minh doanh nghiệp</caption>
               <thead>
@@ -168,6 +186,7 @@ export function VerificationQueue() {
                     </td>
                     <td className={`${LIST_TD} py-1.5 text-right whitespace-nowrap`}>
                       <Button
+                        disabled={loading || !!resource.error}
                         variant={awaitsDecision(item) ? 'primary' : 'outline'}
                         onClick={() => open(text(item, 'caseId'))}
                       >
@@ -182,6 +201,7 @@ export function VerificationQueue() {
         )}
         <div className="px-4">
           <PageControls
+            disabled={loading || !!resource.error}
             page={page}
             pageSize={pageSize}
             onPageSize={(size) => {

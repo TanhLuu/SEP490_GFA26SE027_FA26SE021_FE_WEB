@@ -168,3 +168,29 @@ test('WEB-REQUEST-008 a new refreshKey reloads the same loader once and keeps th
   rerender({ key: 'CLOSED' });
   expect(loader).toHaveBeenCalledTimes(2);
 });
+
+test.each([false, true])(
+  'a new loader retains the last result only when keepPreviousData is %s',
+  async (keepPreviousData) => {
+    const { result, rerender } = renderHook(
+      ({ path }) => {
+        const loader = useCallback(
+          (signal: AbortSignal) => apiRequest<Payload>(path, { authenticated: true, signal }),
+          [path],
+        );
+        return useAsyncResource(loader, undefined, { keepPreviousData });
+      },
+      { initialProps: { path: '/fixture/a' }, wrapper: StrictMode },
+    );
+    await waitFor(() => expect(requests).toHaveLength(1));
+    await act(async () => requests[0]?.resolve(response('a')));
+    await waitFor(() => expect(result.current.data?.path).toBe('a'));
+
+    rerender({ path: '/fixture/b' });
+    expect(result.current.status).toBe('loading');
+    expect(result.current.data).toEqual(keepPreviousData ? { path: 'a' } : null);
+    await waitFor(() => expect(requests).toHaveLength(2));
+    await act(async () => requests[1]?.resolve(response('b')));
+    await waitFor(() => expect(result.current.data?.path).toBe('b'));
+  },
+);

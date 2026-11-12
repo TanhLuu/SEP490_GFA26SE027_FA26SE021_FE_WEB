@@ -5,10 +5,10 @@ import type { RegistrationDocumentType } from './documentTypes';
 import { companyFailureMessage } from './companyProfileValidation';
 
 export type VerificationKind = 'CHANGE_REQUEST' | 'REVERIFICATION';
-export type VerificationStatus =
-  'AWAITING_OWNER' | 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+/** Mirrors Company-Membership `VerificationCaseStatus`. */
+export type VerificationStatus = 'AWAITING_OWNER' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
-export const OPEN_STATUSES: VerificationStatus[] = ['AWAITING_OWNER', 'SUBMITTED', 'UNDER_REVIEW'];
+export const OPEN_STATUSES: VerificationStatus[] = ['AWAITING_OWNER', 'SUBMITTED'];
 
 export const kindLabels: Record<VerificationKind, string> = {
   CHANGE_REQUEST: 'Yêu cầu thay đổi thông tin',
@@ -18,7 +18,6 @@ export const kindLabels: Record<VerificationKind, string> = {
 export const statusLabels: Record<VerificationStatus, string> = {
   AWAITING_OWNER: 'Chờ doanh nghiệp bổ sung',
   SUBMITTED: 'Đã nộp, chờ duyệt',
-  UNDER_REVIEW: 'Đang xem xét',
   APPROVED: 'Đã duyệt',
   REJECTED: 'Không được duyệt',
   CANCELLED: 'Đã hủy',
@@ -27,7 +26,6 @@ export const statusLabels: Record<VerificationStatus, string> = {
 export const statusTones: Record<VerificationStatus, StatusTone> = {
   AWAITING_OWNER: 'warning',
   SUBMITTED: 'info',
-  UNDER_REVIEW: 'info',
   APPROVED: 'success',
   REJECTED: 'danger',
   CANCELLED: 'neutral',
