@@ -1,14 +1,12 @@
 import '../components/landing-theme.css';
+import { MotionConfig } from 'framer-motion';
 import { LandingHeader } from '../components/LandingHeader';
 import { HeroSection } from '../components/HeroSection';
-import { FeatureGridSection } from '../components/FeatureGridSection';
 import { HowItWorksSection } from '../components/HowItWorksSection';
 import { SolutionsSection } from '../components/SolutionsSection';
-import { AudienceSection } from '../components/AudienceSection';
-import { BenefitsSection } from '../components/BenefitsSection';
 import { FinalCtaSection } from '../components/FinalCtaSection';
 import { LandingFooter } from '../components/LandingFooter';
-import { WorkspaceSection } from '../components/WorkspaceSection';
+import { SecuritySection } from '../components/SecuritySection';
 
 /**
  * Trang chủ BizConnect (/) - Light Theme Crisp Design
@@ -23,7 +21,7 @@ function LandingPageContent() {
         Bỏ qua đến nội dung chính
       </a>
 
-      {/* 1. Floating Nav Island */}
+      {/* 1. Header */}
       <LandingHeader />
 
       <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 focus:outline-none">
@@ -33,31 +31,26 @@ function LandingPageContent() {
         {/* 3. Kết nối trong một nền tảng */}
         <SolutionsSection />
 
-        {/* 4. Nền tảng (6 Core Modules Grid) */}
-        <FeatureGridSection />
-
-        {/* 5. Quy trình kết nối */}
+        {/* 4. Quy trình kết nối */}
         <HowItWorksSection />
 
-        {/* 6. Hai nhóm đối tượng sử dụng */}
-        <AudienceSection />
+        {/* 5. Bảo mật và niềm tin */}
+        <SecuritySection />
 
-        {/* 7. Không gian làm việc */}
-        <WorkspaceSection />
-
-        {/* 8. Bảo mật & niềm tin */}
-        <BenefitsSection />
-
-        {/* 9. Kêu gọi hành động */}
+        {/* 6. Kêu gọi hành động */}
         <FinalCtaSection />
       </main>
 
-      {/* 8. Footer */}
+      {/* 7. Footer */}
       <LandingFooter />
     </div>
   );
 }
 
 export function LandingPage() {
-  return <LandingPageContent />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <LandingPageContent />
+    </MotionConfig>
+  );
 }
