@@ -337,7 +337,7 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
             Thanh toán kỳ đầu đã được xác nhận. Kiểm tra quyền truy cập sau khi hệ thống cấp quyền
             Quản trị hiệp hội cho tài khoản của bạn.
           </p>
-          <ActivationCheck tenantId={registration.approvedTenantId} />
+          <ActivationCheck tenantId={registration.approvedTenantId} autoCheck />
         </Panel>
       ) : null}
     </>
@@ -362,13 +362,6 @@ export function RegistrationPaymentPage() {
       <PageHeader
         title="Thanh toán kỳ đầu"
         description="Thanh toán gói dịch vụ để kích hoạt hiệp hội và các quyền lợi đã chọn."
-        breadcrumbs={[
-          { label: 'Hiệp hội được cấp', to: onboardingPaths.registrations },
-          data
-            ? { label: data.legalName, to: onboardingPaths.registration(registrationId) }
-            : { label: 'Hiệp hội' },
-          { label: 'Thanh toán' },
-        ]}
       />
       {registration.status === 'error' && !data ? (
         <Panel flush>

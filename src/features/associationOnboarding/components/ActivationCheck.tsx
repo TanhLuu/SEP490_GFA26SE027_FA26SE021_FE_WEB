@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuthSession } from '@/core/auth';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -9,26 +9,64 @@ import { Alert, Button } from '@/shared/ui';
  * ASSOCIATION_ADMIN asynchronously. The assigned administrator enters the association area only when IAM's live
  * answer for that exact tenant reports the role — never because a payment page said "paid".
  */
-export function ActivationCheck({ tenantId }: { tenantId: string }) {
+export function ActivationCheck({
+  tenantId,
+  autoCheck = false,
+}: {
+  tenantId: string;
+  /** Automatically check IAM after a verified initial payment. */
+  autoCheck?: boolean;
+}) {
   const session = useAuthSession();
   const navigate = useNavigate();
   const [message, setMessage] = useState<string | null>(null);
   const check = useSubmitAction(() => session.verifyScope('TENANT', tenantId));
+  const runCheck = check.run;
 
-  async function verify() {
-    setMessage(null);
-    const result = await check.run();
-    if (result.status === 'success' && result.value) {
-      await navigate('/association');
-      return;
-    }
-    if (result.status === 'skipped') return;
-    setMessage(
-      result.status === 'success'
-        ? 'Quyền Quản trị hiệp hội chưa sẵn sàng. Việc khởi tạo có thể mất vài phút; vui lòng kiểm tra lại sau.'
-        : 'Không kiểm tra được quyền truy cập lúc này. Vui lòng thử lại sau.',
-    );
-  }
+  const verify = useCallback(
+    async (showPendingMessage = true) => {
+      setMessage(null);
+      const result = await runCheck();
+      if (result.status === 'success' && result.value) {
+        await navigate('/association', { replace: true });
+        return true;
+      }
+      if (result.status === 'skipped') return false;
+      if (showPendingMessage) {
+        setMessage(
+          result.status === 'success'
+            ? 'Quyền Quản trị hiệp hội chưa sẵn sàng. Việc khởi tạo có thể mất vài phút; vui lòng kiểm tra lại sau.'
+            : 'Không kiểm tra được quyền truy cập lúc này. Vui lòng thử lại sau.',
+        );
+      }
+      return false;
+    },
+    [runCheck, navigate],
+  );
+
+  useEffect(() => {
+    if (!autoCheck) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    let attempts = 0;
+    const checkAccess = async () => {
+      attempts += 1;
+      const ready = await verify(false);
+      if (cancelled || ready) return;
+      if (attempts < 12) {
+        timer = window.setTimeout(() => void checkAccess(), 5000);
+      } else {
+        setMessage(
+          'Thanh toán đã được xác nhận. Hệ thống vẫn đang cấp quyền truy cập; bạn có thể kiểm tra lại sau.',
+        );
+      }
+    };
+    void checkAccess();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [autoCheck, verify]);
 
   return (
     <div className="flex flex-col gap-3">
