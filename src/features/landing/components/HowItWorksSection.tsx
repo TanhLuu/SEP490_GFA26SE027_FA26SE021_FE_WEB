@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Search, Brain, Send, Handshake, CalendarCheck } from 'lucide-react';
+import { Search, Brain, Send, Handshake } from 'lucide-react';
 import { LANDING_SECTIONS } from '../model/landingContent';
 
 const STEPS = [
@@ -7,7 +7,6 @@ const STEPS = [
   { icon: Brain, title: 'Tìm đối tác phù hợp' },
   { icon: Send, title: 'Được giới thiệu' },
   { icon: Handshake, title: 'Bắt đầu trao đổi' },
-  { icon: CalendarCheck, title: 'Gặp gỡ và theo dõi' },
 ];
 
 /**
@@ -63,7 +62,7 @@ export function HowItWorksSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false }}
           transition={{ duration: 1.5, delay: 0.25, ease: 'easeInOut' }}
-          className={`mx-auto mt-5 max-w-2xl text-base sm:text-lg font-medium ${
+          className={`mx-auto mt-5 max-w-5xl text-base sm:text-lg font-medium ${
             isDark ? 'text-slate-400' : 'text-slate-600'
           }`}
         >
@@ -75,14 +74,14 @@ export function HowItWorksSection() {
         <div className="relative mt-20">
           {/* Connecting Line */}
           <motion.div
-            className="absolute top-7 right-[8%] left-[8%] hidden h-[2px] origin-left bg-gradient-to-r from-green-400 via-green-500 to-green-500 shadow-sm shadow-green-200 lg:block z-0"
+            className="absolute top-7 right-[12.5%] left-[12.5%] hidden h-[2px] origin-left bg-gradient-to-r from-green-400 via-green-500 to-green-500 shadow-sm shadow-green-200 lg:block z-0"
             initial={{ scaleX: 0 }}
             whileInView={{ scaleX: 1 }}
             viewport={{ once: false }}
             transition={{ duration: 2.4, ease: 'easeInOut' }}
           />
 
-          <ol className="relative z-10 m-0 grid list-none grid-cols-2 gap-8 p-0 sm:grid-cols-3 lg:grid-cols-5">
+          <ol className="relative z-10 m-0 grid list-none grid-cols-2 gap-8 p-0 lg:grid-cols-4 lg:gap-0">
             {STEPS.map(({ icon: IconComp, title }, idx) => (
               <motion.li
                 key={title}

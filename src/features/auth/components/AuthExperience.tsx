@@ -1,7 +1,8 @@
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
-import { Network, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Network, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import { authPaths } from '../authPaths';
 import './AuthExperience.css';
 
 const nodes = [
@@ -54,7 +55,24 @@ function AuthLogo() {
   );
 }
 
+function AuthBackLink({ className = '' }: { className?: string }) {
+  return (
+    <Link
+      to="/"
+      aria-label="Quay về trang chủ"
+      title="Quay về trang chủ"
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-green-700 transition-colors hover:bg-green-50 hover:text-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${className}`}
+    >
+      <ArrowLeft aria-hidden="true" className="h-5 w-5" />
+    </Link>
+  );
+}
+
 export function AuthExperience({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const showBackLink = [authPaths.login, authPaths.register, authPaths.forgotPassword].some(
+    (path) => pathname === path,
+  );
   const reduceMotion = useReducedMotion();
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -81,10 +99,15 @@ export function AuthExperience({ children }: { children: ReactNode }) {
             mouseY.set(0);
           }}
         >
-          <Link to="/" className="auth-brand-link" aria-label="BizConnect — Trang chủ">
-            <AuthLogo />
-            <span className="auth-brand-tagline">Kết nối doanh nghiệp. Tạo cơ hội.</span>
-          </Link>
+          <div className="relative w-fit">
+            {showBackLink && (
+              <AuthBackLink className="absolute -left-12 top-1/2 -translate-y-1/2" />
+            )}
+            <Link to="/" className="auth-brand-link" aria-label="BizConnect — Trang chủ">
+              <AuthLogo />
+              <span className="auth-brand-tagline">Kết nối doanh nghiệp. Tạo cơ hội.</span>
+            </Link>
+          </div>
 
           <motion.div
             className="auth-network"
@@ -171,9 +194,12 @@ export function AuthExperience({ children }: { children: ReactNode }) {
         </aside>
 
         <section className="auth-content" aria-label="Biểu mẫu xác thực">
-          <Link to="/" className="auth-mobile-brand" aria-label="BizConnect — Trang chủ">
-            <AuthLogo />
-          </Link>
+          <div className="auth-mobile-brand flex items-center gap-3">
+            {showBackLink && <AuthBackLink />}
+            <Link to="/" aria-label="BizConnect — Trang chủ">
+              <AuthLogo />
+            </Link>
+          </div>
           {children}
         </section>
       </div>

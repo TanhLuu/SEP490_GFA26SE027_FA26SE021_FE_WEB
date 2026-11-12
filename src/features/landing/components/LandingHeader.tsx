@@ -22,14 +22,14 @@ export function LandingHeader() {
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-4 sm:px-6 lg:px-12">
+    <header className="fixed inset-x-0 top-0 z-50">
       <nav
-        className="mx-auto flex h-16 max-w-screen-2xl items-center rounded-3xl border border-white/80 bg-white/80 px-3 shadow-lg shadow-slate-900/10 backdrop-blur-xl sm:px-4"
+        className="flex h-16 w-full items-center rounded-none border-b border-white/80 bg-white/80 px-3 shadow-lg shadow-slate-900/10 backdrop-blur-xl sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-12"
         aria-label="Điều hướng chính"
       >
         <Link
           to="/"
-          className="group flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+          className="group flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 lg:justify-self-start"
           aria-label="Trang chủ BizConnect"
         >
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-green-700 text-white">
@@ -52,7 +52,7 @@ export function LandingHeader() {
           </span>
         </Link>
 
-        <ul className="ml-auto hidden h-full items-center gap-6 px-8 lg:flex">
+        <ul className="hidden h-full items-center justify-center gap-6 px-8 lg:flex">
           {LANDING_NAV.map(({ id, label }) => (
             <li key={id} className="flex h-full items-center">
               <a
@@ -83,7 +83,7 @@ export function LandingHeader() {
 
         <Link
           to={status === 'authenticated' ? APP_ENTRY_PATH : authPaths.login}
-          className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-green-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 sm:gap-3 sm:px-6"
+          className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-green-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 sm:gap-3 sm:px-6 lg:justify-self-end"
         >
           {status === 'authenticated' ? 'Vào ứng dụng' : 'Đăng nhập'}
           <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />

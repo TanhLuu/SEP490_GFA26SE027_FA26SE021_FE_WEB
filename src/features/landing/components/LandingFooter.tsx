@@ -3,19 +3,11 @@ import { ArrowUpRight, Mail } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLandingReveal } from '../model/useLandingReveal';
 import { LANDING_NAV } from '../model/landingContent';
-import { authPaths } from '@/features/auth';
 
 const COLS = [
   {
     h: 'Nền tảng',
     links: LANDING_NAV.map(({ id, label }) => [label, `#${id}`]),
-  },
-  {
-    h: 'Tài khoản',
-    links: [
-      ['Đăng nhập', authPaths.login],
-      ['Đăng ký doanh nghiệp', authPaths.register],
-    ],
   },
   {
     h: 'Pháp lý',
@@ -49,7 +41,7 @@ export function LandingFooter() {
         aria-hidden="true"
       />
       <motion.div {...reveal(0, 'fade')} className="relative mx-auto max-w-6xl px-6 py-8">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr_1.3fr]">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr]">
           <div className="space-y-3 sm:col-span-2 lg:col-span-1">
             <Link
               to="/"

@@ -27,7 +27,7 @@ export function SolutionsSection() {
   return (
     <section id="solutions" className="scroll-mt-24 overflow-hidden bg-white px-6 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl">
-        <motion.div {...reveal(0, 'left')} className="mx-auto max-w-3xl text-center">
+        <motion.div {...reveal(0, 'left')} className="mx-auto max-w-5xl text-center">
           <p className="text-sm font-semibold text-green-700">BizConnect</p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
             Mọi kết nối kinh doanh, ở cùng một nơi
