@@ -9,13 +9,23 @@ import {
   ConfirmDialog,
   Icon,
   PageHeader,
-  Panel,
   SelectField,
   StatusBadge,
   TextAreaField,
   TextField,
 } from '@/shared/ui';
-import { ResourceFeedback } from '@/shared/ui/RecordView';
+import { PageControls, ResourceFeedback } from '@/shared/ui/RecordView';
+import {
+  ClearFiltersButton,
+  FilterSelect,
+  LIST_TD,
+  LIST_TH,
+  ListPanel,
+  ListToolbar,
+  RowIconButton,
+  SearchInput,
+  LIST_SCROLL,
+} from '@/shared/ui/ListToolbar';
 import { catalogApi } from '../api/companyApi';
 import {
   documentTypeErrors,
@@ -30,10 +40,11 @@ interface Page {
 }
 export function DocumentTypeCatalogPage() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [audience, setAudience] = useState<DocumentAudience | ''>('');
-  const query = { page, pageSize: 20, search, status: status || null, audience: audience || null };
+  const query = { page, pageSize, search, status: status || null, audience: audience || null };
   const resource = useResource<Page>(
     (signal) => catalogApi.documentTypes<Page>(query, signal),
     [query],
@@ -46,71 +57,16 @@ export function DocumentTypeCatalogPage() {
       category="Hồ sơ pháp lý"
       icon="shield"
       header={
-        <>
-          <PageHeader
-            title="Loại giấy tờ"
-            description="Một danh mục dùng chung. Với từng loại, chọn hiện cho doanh nghiệp (hồ sơ đăng ký, xác minh) và/hoặc hiệp hội (hồ sơ pháp lý, yêu cầu thay đổi hồ sơ)."
-            meta={<HelpTooltip />}
-            actions={
-              <Button
-                disabled={!resource.writable}
-                onClick={() => {
-                  setError('');
-                  setEditing(null);
-                }}
-              >
-                Thêm loại giấy tờ
-              </Button>
-            }
-          />
-        </>
+        <PageHeader
+          title="Loại giấy tờ"
+          description="Giấy tờ doanh nghiệp và hiệp hội nộp khi đăng ký, xác minh hoặc đổi hồ sơ."
+          meta={<HelpTooltip />}
+        />
       }
       feedback={
         <>
           <ResourceFeedback {...resource} />
           {error ? <Alert tone="danger">{error}</Alert> : null}
-        </>
-      }
-      toolbar={
-        <>
-          <Panel>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <TextField
-                label="Tìm loại giấy tờ"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
-              <SelectField
-                label="Trạng thái"
-                value={status}
-                options={[
-                  { value: '', label: 'Tất cả' },
-                  { value: 'ACTIVE', label: 'Đang sử dụng' },
-                  { value: 'INACTIVE', label: 'Ngừng sử dụng' },
-                ]}
-                onChange={(e) => {
-                  setStatus(e.target.value);
-                  setPage(1);
-                }}
-              />
-              <SelectField
-                label="Hiện cho"
-                value={audience}
-                options={[
-                  { value: '', label: 'Tất cả đối tượng' },
-                  { value: 'BUSINESS', label: 'Doanh nghiệp' },
-                  { value: 'ASSOCIATION', label: 'Hiệp hội' },
-                ]}
-                onChange={(e) => {
-                  setAudience(e.target.value as DocumentAudience | '');
-                  setPage(1);
-                }}
-              />
-            </div>
-          </Panel>
         </>
       }
       dialogs={
@@ -168,92 +124,168 @@ export function DocumentTypeCatalogPage() {
         </>
       }
     >
-      {resource.data?.items.length === 0 ? <Panel>Chưa có loại giấy tờ phù hợp.</Panel> : null}
-      <ul className="mt-4 space-y-3">
-        {resource.data?.items.map((item) => (
-          <li key={item.documentTypeId} className="rounded-xl border border-border bg-surface p-5">
-            <div className="flex flex-wrap justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <h2 className="break-words font-semibold">{item.name}</h2>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <StatusBadge
-                    tone={item.status === 'ACTIVE' ? 'success' : 'neutral'}
-                    label={item.status === 'ACTIVE' ? 'Đang sử dụng' : 'Ngừng sử dụng'}
-                  />
-                  {item.forBusiness ? (
-                    <StatusBadge
-                      tone={item.isRequired ? 'info' : 'neutral'}
-                      label={item.isRequired ? 'Doanh nghiệp · bắt buộc' : 'Doanh nghiệp'}
-                    />
-                  ) : null}
-                  {item.forAssociation ? (
-                    <StatusBadge
-                      tone={item.requiredForAssociation ? 'info' : 'neutral'}
-                      label={item.requiredForAssociation ? 'Hiệp hội · bắt buộc' : 'Hiệp hội'}
-                    />
-                  ) : null}
-                </div>
-                {item.description ? (
-                  <p className="mt-2 text-body text-fg-secondary">{item.description}</p>
-                ) : null}
-                {item.isRequired || item.requiredForAssociation ? (
-                  <p className="mt-2 text-caption text-fg-muted">
-                    {item.isRequired && item.requiredForAssociation
-                      ? 'Doanh nghiệp và hiệp hội'
-                      : item.isRequired
-                        ? 'Doanh nghiệp'
-                        : 'Hiệp hội'}{' '}
-                    phải tải loại giấy tờ này. Bỏ bắt buộc trong Chỉnh sửa nếu không còn yêu cầu.
-                  </p>
-                ) : null}
-              </div>
-              <div className="flex items-start gap-2">
-                <Button
-                  variant="outline"
-                  disabled={!resource.writable}
-                  onClick={() => {
-                    setError('');
-                    setEditing(item);
-                  }}
-                >
-                  Chỉnh sửa
-                </Button>
-                {!item.isRequired && !item.requiredForAssociation ? (
-                  <Button
-                    variant="ghost"
-                    disabled={!resource.writable}
-                    onClick={() => {
-                      setError('');
-                      setDeleting(item);
-                    }}
-                  >
-                    Xóa
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {resource.data && resource.data.total > 20 ? (
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            disabled={page === 1 || resource.loading}
-            onClick={() => setPage(page - 1)}
-          >
-            Trang trước
-          </Button>
-          <span>Trang {page}</span>
-          <Button
-            variant="outline"
-            disabled={page * 20 >= resource.data.total || resource.loading}
-            onClick={() => setPage(page + 1)}
-          >
-            Trang sau
-          </Button>
-        </div>
-      ) : null}
+      <ListPanel label="Danh sách loại giấy tờ">
+        <ListToolbar>
+          <SearchInput
+            label="Tìm loại giấy tờ"
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+          />
+          <FilterSelect
+            label="Trạng thái"
+            value={status}
+            options={[
+              ['', 'Tất cả'],
+              ['ACTIVE', 'Đang sử dụng'],
+              ['INACTIVE', 'Ngừng sử dụng'],
+            ]}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+          <FilterSelect
+            label="Hiện cho"
+            value={audience}
+            options={[
+              ['', 'Tất cả'],
+              ['BUSINESS', 'Doanh nghiệp'],
+              ['ASSOCIATION', 'Hiệp hội'],
+            ]}
+            onChange={(value) => {
+              setAudience(value as DocumentAudience | '');
+              setPage(1);
+            }}
+          />
+          {search || status || audience ? (
+            <ClearFiltersButton
+              onClick={() => {
+                setSearch('');
+                setStatus('');
+                setAudience('');
+                setPage(1);
+              }}
+            />
+          ) : null}
+          {/* The page action sits with the list it adds to. */}
+          <div className="ml-auto">
+            <Button
+              disabled={!resource.writable}
+              onClick={() => {
+                setError('');
+                setEditing(null);
+              }}
+            >
+              <Icon name="plus" className="h-4 w-4" />
+              Thêm loại giấy tờ
+            </Button>
+          </div>
+        </ListToolbar>
+        {resource.data?.items.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-fg-secondary">
+            Chưa có loại giấy tờ phù hợp.
+          </p>
+        ) : resource.data ? (
+          <div className={LIST_SCROLL}>
+            <table className="w-full min-w-[760px] border-collapse text-left">
+              <caption className="sr-only">Danh sách loại giấy tờ</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={LIST_TH}>
+                    Loại giấy tờ
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    Hiện cho
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    Trạng thái
+                  </th>
+                  <th scope="col" className={`${LIST_TH} w-24`}>
+                    <span className="sr-only">Thao tác</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {resource.data.items.map((item) => (
+                  <tr key={item.documentTypeId} className="hover:bg-subtle/60">
+                    <td className={`${LIST_TD} max-w-md`}>
+                      <p className="font-semibold break-words">{item.name}</p>
+                      {item.description ? (
+                        <p className="mt-0.5 line-clamp-2 text-[13px] text-fg-secondary">
+                          {item.description}
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className={LIST_TD}>
+                      <div className="flex flex-wrap gap-1.5">
+                        {item.forBusiness ? (
+                          <StatusBadge
+                            tone={item.isRequired ? 'info' : 'neutral'}
+                            label={item.isRequired ? 'Doanh nghiệp · bắt buộc' : 'Doanh nghiệp'}
+                          />
+                        ) : null}
+                        {item.forAssociation ? (
+                          <StatusBadge
+                            tone={item.requiredForAssociation ? 'info' : 'neutral'}
+                            label={item.requiredForAssociation ? 'Hiệp hội · bắt buộc' : 'Hiệp hội'}
+                          />
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className={LIST_TD}>
+                      <StatusBadge
+                        tone={item.status === 'ACTIVE' ? 'success' : 'neutral'}
+                        label={item.status === 'ACTIVE' ? 'Đang sử dụng' : 'Ngừng sử dụng'}
+                      />
+                    </td>
+                    <td className={`${LIST_TD} py-1.5 text-right whitespace-nowrap`}>
+                      <RowIconButton
+                        icon="edit"
+                        label={`Chỉnh sửa ${item.name}`}
+                        disabled={!resource.writable}
+                        onClick={() => {
+                          setError('');
+                          setEditing(item);
+                        }}
+                      />
+                      {!item.isRequired && !item.requiredForAssociation ? (
+                        <RowIconButton
+                          icon="trash"
+                          tone="danger"
+                          label={`Xóa ${item.name}`}
+                          disabled={!resource.writable}
+                          onClick={() => {
+                            setError('');
+                            setDeleting(item);
+                          }}
+                        />
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {resource.data && resource.data.total > 20 ? (
+          <div className="px-4">
+            <PageControls
+              page={page}
+              pageSize={pageSize}
+              onPageSize={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+              total={resource.data.total}
+              disabled={resource.loading}
+              onPage={setPage}
+            />
+          </div>
+        ) : null}
+      </ListPanel>
     </ManagementWorkspace>
   );
 }

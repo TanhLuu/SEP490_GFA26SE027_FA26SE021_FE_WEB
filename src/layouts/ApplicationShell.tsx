@@ -5,8 +5,9 @@ import { accountPaths } from '@/features/account';
 import { areaRootOf, NotificationBell, useUnreadNotifications } from '@/features/notification';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { BrandMark, Icon, type IconName } from '@/shared/ui';
-import { LIGHT, BRAND, FOCUS } from './applicationShellTheme';
+import { LIGHT, BRAND, ADMIN, ADMIN_FOCUS, FOCUS } from './applicationShellTheme';
 import { SidebarNav, SidebarFooter, SidebarHeader } from './ApplicationSidebar';
+import { ApplicationSidebarToggle } from './ApplicationSidebarToggle';
 import { activeSelection } from './shellNavigation';
 
 export interface AreaNavItem {
@@ -28,10 +29,9 @@ export interface AreaNavGroup {
 }
 
 /**
- * `light` is the neutral workspace; `brand` paints the sidebar in the area's primary color (the
- * association's chosen color under TenantColorScope) for the desktop Association Admin workspace.
+ * `admin` gives SA and AA the shared sidebar; `brand` and `light` retain the other presentations.
  */
-export type ShellTone = 'light' | 'brand';
+export type ShellTone = 'light' | 'brand' | 'admin';
 
 export interface ApplicationShellProps {
   /** Visible name of the application area, also used as the landmark label. */
@@ -43,6 +43,10 @@ export interface ApplicationShellProps {
   tone?: ShellTone;
   /** Identity card under the brand mark (for example the association's name and status). */
   identity?: ReactNode;
+  /** Association name/status shown in the shared account card instead of a separate sidebar card. */
+  accountCaption?: ReactNode;
+  /** Optional workspace logo in the administration account card. */
+  accountAvatar?: ReactNode;
   /** Optional presentation slots; other areas retain the default BizConnect mark. */
   brandMark?: ReactNode;
   compactBrandMark?: ReactNode;
@@ -50,14 +54,20 @@ export interface ApplicationShellProps {
   desktopSidebarCollapsed?: boolean;
   onDesktopSidebarCollapsedChange?: (collapsed: boolean) => void;
   sidebarControl?: ReactNode;
-  /** Optional SA navigation presentation. Other workspaces retain SidebarNav. */
-  renderSidebarNavigation?: (options: { compact: boolean; onNavigate?: () => void }) => ReactNode;
+  /** Shared tree navigation for administration; other workspaces may retain SidebarNav. */
+  renderSidebarNavigation?: (options: {
+    compact: boolean;
+    onExpand: () => void;
+    onNavigate?: () => void;
+  }) => ReactNode;
   /** Shortcut in the top bar and sidebar footer, such as the association's public page. */
   publicLink?: { href: string; label: string };
   /** Optional destination for the sidebar's system home shortcut. */
   homeLinkHref?: string;
   /** Extra top-bar actions supplied by an area layout (the association theme toggle). */
   headerActions?: ReactNode;
+  /** SA keeps a location-only top bar; AA retains notifications and its public-page shortcut. */
+  showHeaderActions?: boolean;
 }
 
 /** Replays a short fade-in on the page area at each navigation without remounting the page. */
@@ -79,40 +89,16 @@ function usePageEntrance(pathname: string) {
 }
 
 /**
- * Responsive sidebar layout for the role areas. The Association Admin workspace uses the `brand`
- * tone (desktop-first; the association's colors), other areas the neutral `light` tone.
+ * Responsive sidebar layout, with shared administration chrome and area-owned navigation.
  */
-function focusSuperAdminSearch() {
-  const input = Array.from(
-    document.querySelectorAll<HTMLInputElement>('.sa-nav-search-field input'),
-  ).find((element) => element.getClientRects().length > 0);
-  if (input) {
-    input.focus();
-    return;
-  }
-  const expand = document.querySelector<HTMLButtonElement>(
-    '#application-desktop-sidebar .sa-nav-search-open',
-  );
-  if (expand?.getClientRects().length) {
-    expand.click();
-    return;
-  }
-  document
-    .querySelector<HTMLButtonElement>('button[aria-controls="application-mobile-sidebar"]')
-    ?.click();
-  requestAnimationFrame(() =>
-    document
-      .querySelector<HTMLInputElement>('#application-mobile-sidebar .sa-nav-search-field input')
-      ?.focus(),
-  );
-}
-
 export function ApplicationShell({
   areaLabel,
   navigation = [],
   notice,
   tone: toneName = 'light',
   identity,
+  accountCaption,
+  accountAvatar,
   publicLink,
   brandMark,
   compactBrandMark,
@@ -121,10 +107,11 @@ export function ApplicationShell({
   sidebarControl,
   renderSidebarNavigation,
   headerActions,
+  showHeaderActions = true,
   homeLinkHref,
 }: ApplicationShellProps) {
-  const { pathname } = useLocation();
-  const active = activeSelection(navigation, pathname);
+  const { pathname, search } = useLocation();
+  const active = activeSelection(navigation, pathname, search);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [localSidebarCollapsed, setLocalSidebarCollapsed] = useState(false);
   const isSidebarCollapsed = desktopSidebarCollapsed || localSidebarCollapsed;
@@ -132,47 +119,39 @@ export function ApplicationShell({
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const unread = useUnreadNotifications();
   const inboxPath = `${areaRootOf(pathname)}/inbox`;
-  const brand = toneName === 'brand';
-  const tone = brand ? BRAND : LIGHT;
+  const admin = toneName === 'admin';
+  const brand = toneName !== 'light';
+  const tone = admin ? ADMIN : brand ? BRAND : LIGHT;
   const page = usePageEntrance(pathname);
-  const toggleSidebar = () => {
-    const next = !isSidebarCollapsed;
+  const setSidebarCollapsed = (next: boolean) => {
     if (onDesktopSidebarCollapsedChange) onDesktopSidebarCollapsedChange(next);
     else setLocalSidebarCollapsed(next);
   };
-  const desktopCollapseControl = sidebarControl ?? (
-    <button
-      type="button"
-      className={`application-sidebar-collapse inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${brand ? 'border-white/20 bg-white/10' : 'border-border bg-surface hover:bg-subtle'} ${tone.toggle} ${FOCUS}`}
-      aria-label={isSidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-      title={isSidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-      aria-expanded={!isSidebarCollapsed}
-      aria-controls="application-desktop-sidebar"
-      onClick={toggleSidebar}
-    >
-      <Icon name={isSidebarCollapsed ? 'sidebarExpand' : 'sidebarCollapse'} className="h-4 w-4" />
-    </button>
-  );
+  const toggleSidebar = () => setSidebarCollapsed(!isSidebarCollapsed);
+  const desktopCollapseControl =
+    sidebarControl ??
+    (admin ? (
+      <ApplicationSidebarToggle
+        compact={isSidebarCollapsed}
+        onToggle={toggleSidebar}
+        compactBrandMark={compactBrandMark}
+      />
+    ) : (
+      <button
+        type="button"
+        className={`application-sidebar-collapse inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${brand ? 'border-white/20 bg-white/10' : 'border-border bg-surface hover:bg-subtle'} ${tone.toggle} ${FOCUS}`}
+        aria-label={isSidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+        title={isSidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+        aria-expanded={!isSidebarCollapsed}
+        aria-controls="application-desktop-sidebar"
+        onClick={toggleSidebar}
+      >
+        <Icon name={isSidebarCollapsed ? 'sidebarExpand' : 'sidebarCollapse'} className="h-4 w-4" />
+      </button>
+    ));
 
-  // SA's modal drawer contains keyboard focus and returns it to the trigger on close.
-  // The default sidebar implementation in the other workspaces is unchanged.
+  // Administration drawers contain keyboard focus and return it to the trigger on close.
   const customNavigation = Boolean(renderSidebarNavigation);
-  useEffect(() => {
-    if (!customNavigation) return;
-    const onSearchShortcut = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        !(event.ctrlKey || event.metaKey) ||
-        event.key.toLowerCase() !== 'k'
-      )
-        return;
-      if (document.querySelector('[aria-modal="true"]:not(.application-sidebar)')) return;
-      event.preventDefault();
-      focusSuperAdminSearch();
-    };
-    document.addEventListener('keydown', onSearchShortcut);
-    return () => document.removeEventListener('keydown', onSearchShortcut);
-  }, [customNavigation]);
   useEffect(() => {
     if (!customNavigation || !mobileOpen) return;
     const drawer = mobileSidebar.current;
@@ -244,7 +223,7 @@ export function ApplicationShell({
         id="application-desktop-sidebar"
         data-collapsed={isSidebarCollapsed ? 'true' : undefined}
         aria-label={`Thanh bên ${areaLabel}`}
-        className={`application-sidebar hidden overflow-hidden transition-[width] duration-200 lg:flex lg:h-full lg:shrink-0 lg:flex-col ${isSidebarCollapsed ? 'lg:w-20' : brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
+        className={`${admin ? 'admin-sidebar group/admin-sidebar' : 'application-sidebar'} hidden overflow-hidden transition-[width] duration-200 motion-reduce:transition-none lg:flex lg:h-full lg:shrink-0 lg:flex-col ${isSidebarCollapsed ? 'lg:w-20' : admin ? 'lg:w-(--bc-sidebar-width)' : brand ? 'lg:w-[17rem]' : 'lg:w-64'} ${tone.aside}`}
       >
         <SidebarHeader
           areaLabel={areaLabel}
@@ -257,7 +236,10 @@ export function ApplicationShell({
           sidebarControl={desktopCollapseControl}
         />
         {renderSidebarNavigation ? (
-          renderSidebarNavigation({ compact: isSidebarCollapsed })
+          renderSidebarNavigation({
+            compact: isSidebarCollapsed,
+            onExpand: () => setSidebarCollapsed(false),
+          })
         ) : (
           <SidebarNav
             navigation={navigation}
@@ -268,6 +250,8 @@ export function ApplicationShell({
         )}
         <SidebarFooter
           areaLabel={areaLabel}
+          accountCaption={accountCaption}
+          accountAvatar={accountAvatar}
           tone={tone}
           compact={isSidebarCollapsed}
           homeLinkHref={homeLinkHref}
@@ -288,16 +272,16 @@ export function ApplicationShell({
             role={customNavigation ? 'dialog' : undefined}
             aria-modal={customNavigation ? true : undefined}
             aria-label={`Menu ${areaLabel}`}
-            className={`application-sidebar fixed inset-y-0 left-0 z-50 flex w-72 flex-col shadow-overlay lg:hidden ${tone.aside}`}
+            className={`${admin ? 'admin-sidebar group/admin-sidebar w-(--bc-sidebar-width) max-w-[85vw]' : 'application-sidebar w-72'} fixed inset-y-0 left-0 z-50 flex flex-col shadow-overlay lg:hidden ${tone.aside}`}
           >
             <div className="flex justify-end px-3 pt-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Đóng menu"
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${tone.toggle} ${FOCUS}`}
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${tone.toggle} ${admin ? `min-h-11 ${ADMIN_FOCUS}` : FOCUS}`}
               >
-                <Icon name="close" className="h-5 w-5" />
+                <Icon name="close" className={admin ? 'h-5 w-5 stroke-[1.5]' : 'h-5 w-5'} />
               </button>
             </div>
             <SidebarHeader
@@ -310,7 +294,11 @@ export function ApplicationShell({
               compact={false}
             />
             {renderSidebarNavigation ? (
-              renderSidebarNavigation({ compact: false, onNavigate: () => setMobileOpen(false) })
+              renderSidebarNavigation({
+                compact: false,
+                onExpand: () => setSidebarCollapsed(false),
+                onNavigate: () => setMobileOpen(false),
+              })
             ) : (
               <SidebarNav
                 navigation={navigation}
@@ -321,6 +309,8 @@ export function ApplicationShell({
             )}
             <SidebarFooter
               areaLabel={areaLabel}
+              accountCaption={accountCaption}
+              accountAvatar={accountAvatar}
               tone={tone}
               homeLinkHref={homeLinkHref}
               onNavigate={() => setMobileOpen(false)}
@@ -357,7 +347,7 @@ export function ApplicationShell({
             </span>
           </div>
           {headerActions}
-          {!customNavigation ? <NotificationBell to={inboxPath} count={unread} /> : null}
+          {showHeaderActions ? <NotificationBell to={inboxPath} count={unread} /> : null}
         </header>
 
         {/* Desktop Top Header (Breadcrumb / Status bar) - FIXED at top, never moves */}
@@ -368,18 +358,23 @@ export function ApplicationShell({
             <span className={brand ? 'text-fg-secondary' : 'font-semibold text-fg'}>
               {areaLabel}
             </span>
+            {/* A group named like the area (association "Hiệp hội") is not repeated. */}
             {active?.group ? (
-              <>
-                <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
-                <span className="text-fg-secondary">{active.group.label}</span>
-              </>
+              active.group.label === areaLabel ? null : (
+                <>
+                  <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
+                  <span className="text-fg-secondary">{active.group.label}</span>
+                </>
+              )
             ) : pathname.startsWith(accountPaths.home) ? (
               <>
                 <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
                 <span className="font-semibold text-primary">Cài đặt tài khoản</span>
               </>
             ) : null}
-            {active?.item && active.item.label !== active.group.label ? (
+            {active?.item &&
+            active.group.items.length > 1 &&
+            active.item.label !== active.group.label ? (
               <>
                 <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
                 <span className={`font-semibold ${brand ? 'text-fg' : 'text-primary'}`}>
@@ -388,7 +383,7 @@ export function ApplicationShell({
               </>
             ) : null}
           </div>
-          {!customNavigation ? (
+          {showHeaderActions ? (
             <div className="ml-auto flex items-center gap-3">
               {publicAnchor}
               {headerActions}

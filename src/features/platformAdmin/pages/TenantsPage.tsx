@@ -11,10 +11,10 @@ import {
   LoadingBlock,
   PageHeader,
   Pagination,
-  Panel,
   StatusBadge,
 } from '@/shared/ui';
 import { formatDate } from '@/shared/utils/formatMoney';
+import { FilterTabs, ListPanel, ListToolbar, SearchInput } from '@/shared/ui/ListToolbar';
 import {
   platformApi,
   subscriptionStatus,
@@ -28,8 +28,6 @@ import type { TenantSummary } from '@/features/platform';
 import { platformPaths } from '../platformPaths';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
-const PAGE_SIZE = 20;
-
 export function TenantsPage() {
   useBodyClass('sa-tenant-workspace-open');
   const [searchParams] = useSearchParams();
@@ -39,12 +37,13 @@ export function TenantsPage() {
   });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const loader = useCallback(
     (signal: AbortSignal) =>
-      platformApi.adminTenants({ page, pageSize: PAGE_SIZE, status: status || undefined }, signal),
-    [page, status],
+      platformApi.adminTenants({ page, pageSize, status: status || undefined }, signal),
+    [page, pageSize, status],
   );
   const tenants = useAsyncResource(loader);
 
@@ -58,147 +57,66 @@ export function TenantsPage() {
     );
   }, [tenants.data, search]);
 
-  // Derived KPI metrics
-  const stats = useMemo(() => {
-    const items = tenants.data?.items ?? [];
-    return {
-      total: tenants.data?.totalCount ?? 0,
-      active: items.filter((i) => i.status === 'ACTIVE').length,
-      provisioning: items.filter((i) => i.status === 'PROVISIONING' || i.status === 'PENDING')
-        .length,
-      suspendedOrClosed: items.filter((i) => i.status === 'SUSPENDED' || i.status === 'CLOSED')
-        .length,
-    };
-  }, [tenants.data]);
+  const statusOptions = [
+    ['', 'Tất cả'],
+    ...TENANT_STATUSES.map((value) => [value, tenantStatus(value).label] as const),
+  ] as const;
 
   return (
     <ManagementWorkspace
-      className="sa-tenant-workspace sa-tenant-list-heading"
+      className="sa-tenant-workspace"
       category="Vận hành hiệp hội"
       icon="association"
       header={
-        <>
-          <PageHeader
-            title="Quản lý Hiệp hội"
-            description="Theo dõi trạng thái hoạt động, kỳ đăng ký và mở chi tiết để quản lý từng hiệp hội."
-            actions={
-              <Button
-                className="sa-create-tenant-trigger"
-                variant="primary"
-                onClick={() => setIsCreateOpen(true)}
-              >
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Icon name="association" className="h-4 w-4" />
-                  <span>Tạo hiệp hội mới</span>
-                </span>
-              </Button>
-            }
-          />
-        </>
+        <PageHeader
+          title="Hiệp hội"
+          meta={
+            tenants.data ? (
+              <span className="rounded-full bg-primary-subtle px-2 text-xs leading-[18px] font-semibold text-primary">
+                {tenants.data.totalCount.toLocaleString('vi-VN')}
+              </span>
+            ) : null
+          }
+          description="Trạng thái hoạt động và kỳ đăng ký của từng hiệp hội."
+        />
       }
-      summary={
-        <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-secondary">Tổng số hiệp hội</p>
-              <p className="mt-1 text-2xl font-bold text-fg">{tenants.data ? stats.total : '—'}</p>
-              <p className="mt-1 text-xs text-fg-muted">Theo bộ lọc trạng thái hiện tại</p>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-emerald-600">Đang hoạt động</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-600">
-                {tenants.data ? stats.active : '—'}
-              </p>
-              <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-amber-600">Đang khởi tạo / Chờ</p>
-              <p className="mt-1 text-2xl font-bold text-amber-600">
-                {tenants.data ? stats.provisioning : '—'}
-              </p>
-              <p className="mt-1 text-xs text-fg-muted">
-                Chờ thanh toán hoặc khởi tạo · trang hiện tại
-              </p>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-rose-600">Tạm dừng / Đã đóng</p>
-              <p className="mt-1 text-2xl font-bold text-rose-600">
-                {tenants.data ? stats.suspendedOrClosed : '—'}
-              </p>
-              <p className="mt-1 text-xs text-fg-muted">Trong trang danh sách hiện tại</p>
-            </div>
-          </div>
-          <TenantChangeQueue />
-        </>
-      }
+      summary={<TenantChangeQueue />}
       dialogs={
-        <>
-          <CreateTenantModal
-            open={isCreateOpen}
-            onClose={() => setIsCreateOpen(false)}
-            onSuccess={() => {
-              tenants.reload();
-            }}
-          />
-        </>
+        <CreateTenantModal
+          open={isCreateOpen}
+          onClose={() => setIsCreateOpen(false)}
+          onSuccess={() => {
+            tenants.reload();
+          }}
+        />
       }
     >
-      <Panel flush>
-        {/* Filter Toolbar */}
-        <div className="flex flex-col gap-4 border-b border-border p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-title font-semibold text-fg">Danh sách hiệp hội</h2>
+      <ListPanel label="Danh sách hiệp hội">
+        <FilterTabs
+          label="Trạng thái hiệp hội"
+          options={statusOptions}
+          value={status}
+          onChange={(value) => {
+            setPage(1);
+            setStatus(value);
+          }}
+        />
+        <ListToolbar>
+          <SearchInput
+            label="Tìm hiệp hội trong trang này"
+            placeholder="Tên hoặc mã hiệp hội"
+            value={search}
+            onChange={setSearch}
+          />
+          {/* The page action sits with the list it adds to. */}
+          <div className="ml-auto">
+            <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
+              <Icon name="plus" className="h-4 w-4" />
+              Tạo hiệp hội
+            </Button>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="w-full sm:max-w-md">
-              <label htmlFor="sa-tenant-search" className="sr-only">
-                Tìm hiệp hội
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-fg-muted">
-                  <Icon name="search" className="h-4 w-4" />
-                </span>
-                <input
-                  id="sa-tenant-search"
-                  type="text"
-                  placeholder="Nhập tên hoặc mã hiệp hội…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-md border border-border-strong bg-surface py-2 pl-10 pr-3 text-body text-fg transition-colors hover:border-primary/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus/20"
-                />
-              </div>
-            </div>
+        </ListToolbar>
 
-            <div className="flex w-full justify-end sm:ml-auto sm:w-auto">
-              <div className="w-full sm:w-56">
-                <label
-                  htmlFor="sa-tenant-status"
-                  className="mb-1.5 block text-caption font-medium text-fg-secondary"
-                >
-                  Trạng thái hiệp hội
-                </label>
-                <select
-                  id="sa-tenant-status"
-                  value={status}
-                  onChange={(e) => {
-                    setPage(1);
-                    setStatus(e.target.value);
-                  }}
-                  className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body text-fg transition-colors hover:border-primary/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus/20"
-                >
-                  <option value="">Tất cả trạng thái</option>
-                  {TENANT_STATUSES.map((val) => (
-                    <option key={val} value={val}>
-                      {tenantStatus(val).label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Content */}
         {tenants.status === 'error' && !tenants.data ? (
           <ErrorBlock
             error={tenants.error}
@@ -213,16 +131,14 @@ export function TenantsPage() {
             title={status || search ? 'Không tìm thấy hiệp hội phù hợp' : 'Chưa có hiệp hội nào'}
             description={
               status || search
-                ? 'Thử thay đổi từ khóa tìm kiếm hoặc bỏ lọc trạng thái để xem danh sách.'
-                : 'Bắt đầu bằng cách tạo hiệp hội mới và cấp tài khoản quản trị ban đầu.'
+                ? 'Thử đổi từ khóa hoặc chọn trạng thái khác.'
+                : 'Tạo hiệp hội mới và cấp tài khoản quản trị ban đầu.'
             }
             action={
               !status && !search ? (
                 <Button variant="primary" onClick={() => setIsCreateOpen(true)}>
-                  <span className="flex items-center gap-1.5">
-                    <Icon name="association" className="h-4 w-4" />
-                    <span>Tạo hiệp hội đầu tiên</span>
-                  </span>
+                  <Icon name="plus" className="h-4 w-4" />
+                  Tạo hiệp hội đầu tiên
                 </Button>
               ) : undefined
             }
@@ -230,25 +146,28 @@ export function TenantsPage() {
         ) : (
           <>
             <DataTable<TenantSummary>
-              caption="Danh sách Hiệp hội"
+              caption="Danh sách hiệp hội"
               rows={filteredItems}
               rowKey={(row) => row.tenantId}
               columns={[
                 {
                   header: 'Hiệp hội',
                   cell: (row) => (
-                    <div className="flex items-center gap-3 py-1">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-[13px] font-bold text-primary"
+                      >
                         {row.legalName.charAt(0).toUpperCase()}
-                      </div>
+                      </span>
                       <div className="min-w-0">
                         <Link
                           to={platformPaths.tenant(row.tenantId)}
-                          className="font-semibold text-fg hover:text-primary hover:underline line-clamp-1"
+                          className="line-clamp-1 font-semibold text-fg hover:text-primary"
                         >
                           {row.legalName}
                         </Link>
-                        <span className="inline-block font-mono text-xs px-1.5 py-0.5 mt-0.5 rounded-md bg-subtle text-fg-secondary">
+                        <span className="font-mono text-xs text-fg-secondary">
                           {row.tenantCode}
                         </span>
                       </div>
@@ -264,51 +183,59 @@ export function TenantsPage() {
                   hideOnMobile: true,
                   cell: (row) =>
                     row.currentSubscription ? (
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-col items-start gap-1">
                         <StatusBadge {...subscriptionStatus(row.currentSubscription.status)} />
-                        <span className="text-xs text-fg-secondary">
+                        <span className="text-xs text-fg-secondary tabular-nums">
                           {formatDate(row.currentSubscription.startsAt)} –{' '}
                           {formatDate(row.currentSubscription.endsAt)}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-xs text-fg-muted italic">Chưa có kỳ hiệu lực</span>
+                      <span className="text-sm text-fg-muted">Chưa có kỳ hiệu lực</span>
                     ),
                 },
                 {
                   header: 'Ngày tạo',
                   hideOnMobile: true,
                   cell: (row) => (
-                    <span className="text-sm text-fg-secondary">{formatDate(row.createdAt)}</span>
+                    <span className="text-sm text-fg-secondary tabular-nums">
+                      {formatDate(row.createdAt)}
+                    </span>
                   ),
                 },
                 {
-                  header: '',
+                  header: 'Thao tác',
                   align: 'right',
                   cell: (row) => (
                     <Link
                       to={platformPaths.tenant(row.tenantId)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                      aria-label={`Xem chi tiết ${row.legalName}`}
+                      title="Xem chi tiết"
+                      className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
                     >
-                      <span>Chi tiết</span>
-                      <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                      <Icon name="chevronRight" className="h-[18px] w-[18px]" />
                     </Link>
                   ),
                 },
               ]}
             />
-            <div className="border-t border-border px-4 py-3">
+            <div className="border-t border-border">
               <Pagination
                 page={tenants.data.page}
                 totalPages={tenants.data.totalPages}
                 totalCount={tenants.data.totalCount}
                 disabled={tenants.status === 'loading'}
                 onPageChange={setPage}
+                pageSize={pageSize}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
               />
             </div>
           </>
         )}
-      </Panel>
+      </ListPanel>
     </ManagementWorkspace>
   );
 }

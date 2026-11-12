@@ -16,19 +16,19 @@ export function SettingsCard({ icon, title, description, action, children }: Set
   return (
     <section
       aria-labelledby={headingId}
-      className="bizconnect-card flex min-w-0 w-full flex-col gap-5 rounded-xl border border-border bg-surface p-5 shadow-card sm:p-6"
+      className="flex w-full min-w-0 flex-col gap-4 rounded-[14px] border border-border bg-surface p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-subtle text-primary">
-            <Icon name={icon} className="h-5 w-5" />
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary">
+            <Icon name={icon} className="h-[18px] w-[18px]" />
           </span>
           <div className="min-w-0">
-            <h2 id={headingId} className="text-title text-fg">
+            <h2 id={headingId} className="text-base font-semibold text-fg">
               {title}
             </h2>
             {description ? (
-              <div className="mt-1 text-body text-fg-secondary">{description}</div>
+              <div className="mt-0.5 text-[13.5px] text-fg-secondary">{description}</div>
             ) : null}
           </div>
         </div>

@@ -1,7 +1,8 @@
 import { supportApi } from '../api/supportApi';
 import { SupportCreateForm } from './SupportCreateForm';
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { ListPanel, RowIconButton } from '@/shared/ui/ListToolbar';
 import { EntityName } from '@/features/directory';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -64,6 +65,7 @@ export function SupportRequestList({
     : undefined;
   const loader = useCallback((signal: AbortSignal) => api.list(owner, page, signal), [owner, page]);
   const requests = useAsyncResource(loader);
+  const navigate = useNavigate();
 
   return (
     <>
@@ -71,7 +73,7 @@ export function SupportRequestList({
         <SupportCreateForm owner={owner} requestPath={requestPath} onCreated={requests.reload} />
       ) : null}
       {showList ? (
-        <Panel title={owner.kind === 'inbox' ? 'Yêu cầu từ doanh nghiệp' : 'Yêu cầu đã gửi'} flush>
+        <ListPanel label={owner.kind === 'inbox' ? 'Yêu cầu từ doanh nghiệp' : 'Yêu cầu đã gửi'}>
           {requests.status === 'error' && !requests.data ? (
             <ErrorBlock
               error={requests.error}
@@ -88,6 +90,11 @@ export function SupportRequestList({
                 caption="Yêu cầu hỗ trợ"
                 rows={requests.data.items}
                 rowKey={(row) => row.supportRequestId}
+                onRowClick={(row) =>
+                  detailsInModal
+                    ? setSelectedRequest(row)
+                    : navigate(requestPath(row.supportRequestId))
+                }
                 columns={[
                   {
                     header: 'Yêu cầu',
@@ -98,7 +105,7 @@ export function SupportRequestList({
                         ) : (
                           <Link
                             to={requestPath(row.supportRequestId)}
-                            className="font-semibold text-primary hover:underline"
+                            className="font-semibold text-fg hover:text-primary"
                           >
                             {row.subject}
                           </Link>
@@ -131,32 +138,34 @@ export function SupportRequestList({
                     header: 'Trạng thái',
                     cell: (row) => <StatusBadge {...supportStatus(row.status)} />,
                   },
-                  ...(detailsInModal
-                    ? [
-                        {
-                          header: 'Thao tác',
-                          align: 'right' as const,
-                          cell: (row: SupportRequestListItem) => (
-                            <Button variant="outline" onClick={() => setSelectedRequest(row)}>
-                              Chi tiết
-                            </Button>
-                          ),
-                        },
-                      ]
-                    : []),
+                  {
+                    header: '',
+                    align: 'right' as const,
+                    cell: (row: SupportRequestListItem) => (
+                      <RowIconButton
+                        icon="chevronRight"
+                        label={`Xem yêu cầu ${row.subject}`}
+                        onClick={() =>
+                          detailsInModal
+                            ? setSelectedRequest(row)
+                            : navigate(requestPath(row.supportRequestId))
+                        }
+                      />
+                    ),
+                  },
                 ]}
               />
-              {requests.data.totalPages > 1 ? (
+              <div className="border-t border-border">
                 <Pagination
                   page={requests.data.page}
                   totalPages={requests.data.totalPages}
                   totalCount={requests.data.totalCount}
                   onPageChange={setPage}
                 />
-              ) : null}
+              </div>
             </>
           )}
-        </Panel>
+        </ListPanel>
       ) : null}
       {detailsInModal && selectedRequest ? (
         <FormDialog

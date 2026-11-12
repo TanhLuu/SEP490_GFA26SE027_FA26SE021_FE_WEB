@@ -13,6 +13,8 @@ export { INVOICE_STATUS_TABS } from './model/invoicePresentation';
 export { InvoicePaymentAttempts } from './components/InvoicePaymentAttempts';
 export { InvoicePromotionSummary } from './components/InvoicePromotionSummary';
 export { PayoutAccountCard } from './components/PayoutAccountCard';
+export { PayoutRequestQueue } from './components/PayoutRequestQueue';
+export { TenantPayoutPanel } from './components/TenantPayoutPanel';
 export { PayOsFacts } from './components/PayOsFacts';
 export { PayerInvoiceDetails } from './components/PayerInvoiceDetails';
 export { PlatformPayoutInfo } from './components/PlatformPayoutInfo';

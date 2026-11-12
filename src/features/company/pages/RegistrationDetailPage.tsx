@@ -14,9 +14,10 @@ import { normalizeError } from '@/core/errors';
 
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
-import { Alert, ConfirmDialog, PageHeader, StatusBadge } from '@/shared/ui';
+import { Alert, ConfirmDialog, FormDialog, PageHeader, StatusBadge } from '@/shared/ui';
 import { RecordFacts, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
+import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { registrationApi } from '../api/companyApi';
 import { registrationFields } from '../model/companyContracts';
 
@@ -24,14 +25,18 @@ export function RegistrationDetailPage({
   admin = false,
   registrationId,
   embedded = false,
+  section = false,
   onChanged,
 }: {
   admin?: boolean;
   registrationId?: string;
   embedded?: boolean;
+  /** An approved registration shown as one part of the company's dossier: status, documents, history. */
+  section?: boolean;
   onChanged?: () => void;
 }) {
   const params = useParams();
+  const [sectionOpen, setSectionOpen] = useState(false);
   const id = registrationId ?? params.id ?? '';
   const resource = useResource<Row>(
     (signal) => registrationApi.get(id, admin, signal),
@@ -96,8 +101,102 @@ export function RegistrationDetailPage({
     evidence.reload();
     return true;
   }
+  if (section && admin) {
+    const documents = evidence.data ?? [];
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setSectionOpen(true)}
+          className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-3 text-left hover:bg-subtle"
+        >
+          <span className="min-w-0 space-y-1">
+            <span className="block text-sm font-medium text-fg">Đăng ký lên nền tảng</span>
+            <span className="block text-caption text-fg-secondary">
+              {reg
+                ? `Gửi ${registrationDate(reg.submittedAt)}${reg.reviewedAt ? ` · Xử lý ${registrationDate(reg.reviewedAt)}` : ''}`
+                : 'Đang tải…'}
+              {evidence.data ? ` · ${documents.length} giấy tờ` : ''}
+            </span>
+          </span>
+          {reg ? (
+            <StatusBadge
+              label={registrationStatusLabels[status] ?? 'Chưa xác định'}
+              tone={returned ? 'warning' : status === 'APPROVED' ? 'success' : 'info'}
+            />
+          ) : null}
+        </button>
+        <FormDialog
+          open={sectionOpen}
+          title="Hồ sơ đăng ký lên nền tảng"
+          size="lg"
+          onClose={() => setSectionOpen(false)}
+        >
+          <div className="flex flex-col gap-4">
+            <ResourceFeedback {...resource} />
+            <ResourceFeedback {...evidence} />
+            {reason ? (
+              <Alert tone={returned ? 'warning' : 'info'} title="Lý do xét duyệt">
+                {reason}
+              </Alert>
+            ) : null}
+            <section aria-label="Giấy tờ" className="flex flex-col gap-2">
+              <h3 className="text-[12.5px] font-semibold! text-fg-secondary">Giấy tờ</h3>
+              {documents.length ? (
+                <ul className="flex flex-col divide-y divide-border rounded-[12px] border border-border">
+                  {documents.map((document) => (
+                    <li
+                      key={text(document, 'documentId')}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-fg">
+                          {text(document, 'fileName')}
+                        </p>
+                        <p className="text-xs text-fg-secondary">
+                          {text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp'}
+                        </p>
+                      </div>
+                      <FilePreviewButton
+                        compact
+                        load={(signal) =>
+                          registrationApi.viewDocument(
+                            id,
+                            admin,
+                            text(document, 'documentId'),
+                            signal,
+                          )
+                        }
+                        name={text(document, 'fileName')}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-fg-secondary">Hồ sơ không có giấy tờ.</p>
+              )}
+            </section>
+            {reg ? (
+              <section aria-label="Các bước xét duyệt" className="flex flex-col gap-2">
+                <h3 className="text-[12.5px] font-semibold! text-fg-secondary">
+                  Các bước xét duyệt
+                </h3>
+                <RegistrationTimeline registration={reg} history={history.data ?? []} />
+              </section>
+            ) : null}
+          </div>
+        </FormDialog>
+      </>
+    );
+  }
   return (
-    <div className="sa-record-page sa-registration-record mx-auto w-full max-w-6xl space-y-6">
+    <div
+      className={
+        embedded
+          ? 'flex flex-col gap-4 lg:h-full'
+          : 'sa-record-page sa-registration-record mx-auto w-full max-w-6xl space-y-6'
+      }
+    >
       {!embedded ? (
         <PageHeader
           title={admin ? 'Xét duyệt hồ sơ doanh nghiệp' : 'Hồ sơ đăng ký doanh nghiệp'}
@@ -169,7 +268,109 @@ export function RegistrationDetailPage({
           />
         ) : null}
       </ConfirmDialog>
-      {reg && company ? (
+      {reg && company && admin && embedded ? (
+        <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)]">
+          <ScrollPanel
+            title="Giấy tờ đã nộp"
+            description={`${evidence.data?.length ?? 0} giấy tờ`}
+            className="lg:h-full"
+          >
+            <div className="flex flex-col gap-5">
+              <ResourceFeedback {...evidence} />
+              {status !== 'APPROVED' ? (
+                <DocumentChecklistNotice
+                  checklist={
+                    resource.data?.documentChecklist as RegistrationDocumentChecklist | undefined
+                  }
+                />
+              ) : null}
+              {evidence.data?.length ? (
+                <ul className="flex flex-col divide-y divide-border rounded-[12px] border border-border">
+                  {evidence.data.map((document) => (
+                    <li
+                      key={text(document, 'documentId')}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-fg">
+                          {text(document, 'fileName')}
+                        </p>
+                        <p className="text-xs text-fg-secondary">
+                          {text(document, 'documentTypeName') || 'Giấy tờ doanh nghiệp'}
+                        </p>
+                      </div>
+                      <FilePreviewButton
+                        compact
+                        load={(signal) =>
+                          registrationApi.viewDocument(
+                            id,
+                            admin,
+                            text(document, 'documentId'),
+                            signal,
+                          )
+                        }
+                        name={text(document, 'fileName')}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : evidence.data ? (
+                <p className="text-sm text-fg-secondary">Hồ sơ chưa có giấy tờ nào.</p>
+              ) : null}
+              <section aria-label="Lịch sử hồ sơ" className="flex flex-col gap-2">
+                <h3 className="text-[12.5px] font-semibold! text-fg-secondary">Lịch sử hồ sơ</h3>
+                <ResourceFeedback {...history} />
+                <RegistrationTimeline registration={reg} history={history.data ?? []} />
+              </section>
+            </div>
+          </ScrollPanel>
+          <ScrollPanel title="Tình trạng hồ sơ" className="lg:h-full">
+            <div className="flex flex-col gap-4">
+              <StatusBadge
+                label={registrationStatusLabels[status] ?? 'Chưa xác định'}
+                tone={returned ? 'warning' : status === 'APPROVED' ? 'success' : 'info'}
+              />
+              <dl className="grid grid-cols-2 gap-3">
+                <div className="border-0! py-0!">
+                  <dt className="mb-0.5! text-[12.5px] text-fg-muted">Ngày gửi</dt>
+                  <dd className="text-sm font-medium text-fg">
+                    {registrationDate(reg.submittedAt)}
+                  </dd>
+                </div>
+                <div className="border-0! py-0!">
+                  <dt className="mb-0.5! text-[12.5px] text-fg-muted">Ngày xử lý</dt>
+                  <dd className="text-sm font-medium text-fg">
+                    {registrationDate(reg.reviewedAt)}
+                  </dd>
+                </div>
+              </dl>
+              {reason ? (
+                <Alert
+                  tone={returned ? 'warning' : 'info'}
+                  title={status === 'NEED_MORE_INFO' ? 'Nội dung cần bổ sung' : 'Lý do xét duyệt'}
+                >
+                  {reason}
+                </Alert>
+              ) : null}
+              {status !== 'APPROVED' ? (
+                <RegistrationReviewActions
+                  status={status}
+                  writable={resource.writable}
+                  busy={resource.busy}
+                  error={resource.error}
+                  onReload={resource.reload}
+                  onAction={action}
+                />
+              ) : (
+                <p className="text-xs text-fg-muted">
+                  Hồ sơ đã duyệt. Muốn doanh nghiệp nộp lại giấy tờ, dùng “Yêu cầu xác minh lại” ở
+                  tab Xác minh & lịch sử.
+                </p>
+              )}
+            </div>
+          </ScrollPanel>
+        </div>
+      ) : reg && company ? (
         admin ? (
           <div className="management-detail-columns">
             <div className="management-content">

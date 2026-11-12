@@ -1,5 +1,5 @@
 import { memo, useMemo, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { invoiceStatus } from '@/features/platform';
 import { PayoutAccountCard, usePaymentAutoRefresh } from '@/features/payment';
@@ -15,6 +15,16 @@ import {
 } from '@/shared/ui';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { PageControls } from '@/shared/ui/RecordView';
+import {
+  ClearFiltersButton,
+  FilterSelect,
+  LIST_TD,
+  LIST_TH,
+  ListPanel,
+  ListToolbar,
+  SearchInput,
+  LIST_SCROLL,
+} from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { AssociationRevenuePanel } from '../components/AssociationRevenuePanel';
@@ -25,15 +35,18 @@ import { revenuePage } from '../model/associationRevenueNavigation';
 const FILTERS = ['search', 'status'] as const;
 type Filter = (typeof FILTERS)[number];
 const STATUS_OPTIONS = [
-  ['', 'Mọi trạng thái'],
+  ['', 'Tất cả'],
   ['ISSUED', 'Chưa thanh toán'],
   ['PAID', 'Đã thanh toán'],
   ['DRAFT', 'Bản nháp'],
   ['VOID', 'Đã hủy'],
 ] as const;
 export function FinanceInvoicesPage() {
-  const [search, setSearch] = useSearchParams();
+  const [search] = useSearchParams();
   const tab = search.get('tab');
+  // The review queue moved to the association area; old links and notices still land there.
+  if (tab === 'payout-requests')
+    return <Navigate to="/admin/association-payout-requests" replace />;
   return (
     <ManagementWorkspace
       className="sa-finance-invoices"
@@ -41,30 +54,15 @@ export function FinanceInvoicesPage() {
       icon="payments"
       header={
         <PageHeader
-          title="Hóa đơn & thanh toán"
-          description="Hóa đơn gói nền tảng mà các hiệp hội thanh toán cho BizConnect. Doanh thu hội phí và phí sự kiện của hiệp hội xem ở mục Tổng thu hiệp hội."
+          title={
+            tab === 'associations'
+              ? 'Tổng thu hiệp hội'
+              : tab === 'payout-account'
+                ? 'Tài khoản nhận tiền'
+                : 'Hóa đơn & giao dịch'
+          }
         />
       }
-      toolbar={
-        <nav aria-label="Nội dung tài chính" className="flex flex-wrap gap-3">
-          {(
-            [
-              [null, 'Hóa đơn & giao dịch'],
-              ['associations', 'Tổng thu hiệp hội'],
-              ['payout-account', 'Tài khoản nhận tiền'],
-            ] as const
-          ).map(([value, label]) => (
-            <Button
-              key={label}
-              variant={tab === value || (!value && !tab) ? 'primary' : 'outline'}
-              onClick={() => setSearch(value ? { tab: value } : {})}
-            >
-              {label}
-            </Button>
-          ))}
-        </nav>
-      }
-      toolbarLabel="Nội dung tài chính"
     >
       {tab === 'payout-account' ? (
         <PayoutAccountCard />
@@ -79,6 +77,7 @@ export function FinanceInvoicesPage() {
 
 function InvoiceList() {
   const [search, setSearch] = useSearchParams();
+  const [pageSize, setPageSize] = useState(20);
   const page = revenuePage(search.get('page'));
   const filters = Object.fromEntries(FILTERS.map((key) => [key, search.get(key) ?? ''])) as Record<
     Filter,
@@ -88,7 +87,7 @@ function InvoiceList() {
     ...Object.fromEntries(FILTERS.map((key) => [key, filters[key] || undefined])),
     iamScopeType: 'PLATFORM',
     page,
-    pageSize: 20,
+    pageSize,
     unlinkedPage: 1,
   };
   const data = useResource<FinanceInvoicePage>(
@@ -115,48 +114,61 @@ function InvoiceList() {
     });
 
   return (
-    <div className="sa-invoices">
-      <InvoiceFilters key={back} filters={filters} onApply={apply} />
+    <div className="flex flex-col gap-4">
       {data.data?.unlinkedTransactions.total ? (
         <Alert tone="warning">
           Có {data.data.unlinkedTransactions.total} giao dịch lịch sử chưa xác định được hóa đơn.
           Chúng không thuộc bộ lọc và không cộng vào tổng thu.
         </Alert>
       ) : null}
-      {data.error && !data.data ? (
-        <ErrorBlock error={data.error} onRetry={data.reload} />
-      ) : !data.data ? (
-        <LoadingBlock label="Đang tải hóa đơn…" />
-      ) : (
-        <section className="sa-invoices-card" aria-label="Danh sách hóa đơn">
-          <header className="sa-invoices-summary">
-            <strong>{data.data.total.toLocaleString('vi-VN')} hóa đơn</strong>
-            <span>{data.data.summary.unpaidInvoiceCount} chờ thanh toán</span>
-            <span>Đã nhận {formatMoney(data.data.summary.platformReceivedAmount)}</span>
-          </header>
-          {invoices.length ? (
-            <InvoiceRows invoices={invoices} back={back} />
-          ) : (
-            <EmptyBlock
-              icon="payments"
-              title="Chưa có hóa đơn phù hợp"
-              description="Thử đổi trạng thái hoặc từ khóa tìm kiếm."
-            />
-          )}
-          <footer className="sa-invoices-footer">
-            <PageControls
-              page={page}
-              total={data.data.total}
-              disabled={data.loading}
-              onPage={(next) => {
-                const params = new URLSearchParams(search);
-                params.set('page', String(next));
-                setSearch(params);
-              }}
-            />
-          </footer>
-        </section>
-      )}
+      <ListPanel label="Danh sách hóa đơn">
+        <InvoiceFilters key={back} filters={filters} onApply={apply} />
+        {data.error && !data.data ? (
+          <ErrorBlock error={data.error} onRetry={data.reload} />
+        ) : !data.data ? (
+          <LoadingBlock label="Đang tải hóa đơn…" />
+        ) : (
+          <>
+            <p className="flex flex-wrap gap-x-5 gap-y-1 border-b border-border px-4 py-2.5 text-[13.5px] text-fg-secondary">
+              <strong className="font-semibold text-fg">
+                {data.data.total.toLocaleString('vi-VN')} hóa đơn
+              </strong>
+              <span>{data.data.summary.unpaidInvoiceCount} chờ thanh toán</span>
+              <span>Đã nhận {formatMoney(data.data.summary.platformReceivedAmount)}</span>
+            </p>
+            {invoices.length ? (
+              <InvoiceRows invoices={invoices} back={back} />
+            ) : (
+              <EmptyBlock
+                icon="payments"
+                title="Chưa có hóa đơn phù hợp"
+                description="Thử đổi trạng thái hoặc từ khóa tìm kiếm."
+              />
+            )}
+            <div className="px-4">
+              <PageControls
+                page={page}
+                pageSize={pageSize}
+                onPageSize={(size) => {
+                  setPageSize(size);
+                  setSearch((current) => {
+                    const params = new URLSearchParams(current);
+                    params.delete('page');
+                    return params;
+                  });
+                }}
+                total={data.data.total}
+                disabled={data.loading}
+                onPage={(next) => {
+                  const params = new URLSearchParams(search);
+                  params.set('page', String(next));
+                  setSearch(params);
+                }}
+              />
+            </div>
+          </>
+        )}
+      </ListPanel>
     </div>
   );
 }
@@ -175,36 +187,27 @@ function InvoiceFilters({
     event.preventDefault();
     onApply({ search: text });
   };
-  const select = (key: Filter, label: string, options: readonly (readonly [string, string])[]) => (
-    <select
-      aria-label={label}
-      value={filters[key]}
-      onChange={(event) => onApply({ [key]: event.target.value })}
-    >
-      {options.map(([value, name]) => (
-        <option key={value} value={value}>
-          {name}
-        </option>
-      ))}
-    </select>
-  );
   return (
-    <form className="sa-invoices-filters" role="search" aria-label="Lọc hóa đơn" onSubmit={submit}>
-      <input
-        type="search"
-        aria-label="Tìm hóa đơn"
-        placeholder="Tên hiệp hội, mã hóa đơn, đơn PayOS hoặc giao dịch"
-        value={text}
-        maxLength={100}
-        onChange={(event) => setText(event.target.value)}
-      />
-      {select('status', 'Trạng thái', STATUS_OPTIONS)}
-      <Button type="submit">Tìm</Button>
-      {active ? (
-        <Button type="button" variant="ghost" onClick={() => onApply({ search: '', status: '' })}>
-          Xóa lọc
+    <form role="search" aria-label="Lọc hóa đơn" onSubmit={submit}>
+      <ListToolbar>
+        <SearchInput
+          label="Tìm hóa đơn"
+          placeholder="Tên hiệp hội, mã hóa đơn, đơn PayOS hoặc giao dịch"
+          value={text}
+          maxLength={100}
+          onChange={setText}
+        />
+        <FilterSelect
+          label="Trạng thái"
+          value={filters.status}
+          options={STATUS_OPTIONS}
+          onChange={(value) => onApply({ status: value })}
+        />
+        <Button type="submit" variant="outline">
+          Tìm
         </Button>
-      ) : null}
+        {active ? <ClearFiltersButton onClick={() => onApply({ search: '', status: '' })} /> : null}
+      </ListToolbar>
     </form>
   );
 }
@@ -218,50 +221,66 @@ const InvoiceRows = memo(function InvoiceRows({
   back: string;
 }) {
   return (
-    <div className="sa-invoices-scroll">
-      <table>
+    <div className={LIST_SCROLL}>
+      <table className="w-full min-w-[860px] table-fixed border-collapse text-left">
+        <caption className="sr-only">Hóa đơn gói nền tảng</caption>
         <colgroup>
-          <col className="w-number" />
+          <col className="w-[26%]" />
           <col />
-          <col className="w-amount" />
-          <col className="w-date" />
-          <col className="w-status" />
+          <col className="w-[15%]" />
+          <col className="w-[16%]" />
+          <col className="w-[14%]" />
         </colgroup>
         <thead>
           <tr>
-            <th scope="col">Hóa đơn</th>
-            <th scope="col">Hiệp hội</th>
-            <th scope="col" className="num">
+            <th scope="col" className={LIST_TH}>
+              Hóa đơn
+            </th>
+            <th scope="col" className={LIST_TH}>
+              Hiệp hội
+            </th>
+            <th scope="col" className={`${LIST_TH} text-right`}>
               Tổng tiền
             </th>
-            <th scope="col">Hạn thanh toán</th>
-            <th scope="col">Trạng thái</th>
+            <th scope="col" className={LIST_TH}>
+              Hạn thanh toán
+            </th>
+            <th scope="col" className={LIST_TH}>
+              Trạng thái
+            </th>
           </tr>
         </thead>
         <tbody>
           {invoices.map((invoice) => {
             const status = invoiceStatus(invoice.status);
             return (
-              <tr key={invoice.invoiceId}>
-                <td>
+              <tr key={invoice.invoiceId} className="hover:bg-subtle/60">
+                <td className={LIST_TD}>
                   <Link
+                    className="font-semibold text-primary tabular-nums hover:underline"
                     to={`/admin/finance/invoices/${encodeURIComponent(invoice.invoiceId)}${back ? `?${back}` : ''}`}
                   >
                     {invoice.invoiceNumber}
                   </Link>
-                  <small>{invoice.description}</small>
+                  <small className="mt-0.5 block truncate text-xs text-fg-secondary">
+                    {invoice.description}
+                  </small>
                 </td>
-                <td>
+                <td className={LIST_TD}>
                   <EntityName kind="tenant" id={invoice.tenantId} />
                 </td>
-                <td className="num">
+                <td className={`${LIST_TD} text-right font-semibold tabular-nums`}>
                   {formatMoney(invoice.totalAmount)}
                   {invoice.paidAmount > 0 ? (
-                    <small>Đã nhận {formatMoney(invoice.paidAmount)}</small>
+                    <small className="mt-0.5 block text-xs font-normal text-fg-secondary">
+                      Đã nhận {formatMoney(invoice.paidAmount)}
+                    </small>
                   ) : null}
                 </td>
-                <td>{formatDateTime(invoice.dueAt) ?? '—'}</td>
-                <td>
+                <td className={`${LIST_TD} text-fg-secondary tabular-nums`}>
+                  {formatDateTime(invoice.dueAt) ?? '—'}
+                </td>
+                <td className={LIST_TD}>
                   <StatusBadge label={status.label} tone={status.tone} />
                 </td>
               </tr>

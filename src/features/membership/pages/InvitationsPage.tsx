@@ -19,6 +19,8 @@ import {
   type StatusTone,
 } from '@/shared/ui';
 import { ConfirmAction, PageControls } from '@/shared/ui/RecordView';
+import { Pagination } from '@/shared/ui';
+import { FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { invitationApi } from '../api/membershipApi';
 import { InviteCompanyDialog } from '../components/InviteCompanyDialog';
@@ -65,6 +67,7 @@ export function InvitationsPanel({
   const navigate = useNavigate();
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [notice, setNotice] = useState<string>();
   const [accepting, setAccepting] = useState<string | null>(null);
   const scope = { association, scopeId: scopeId ?? '' };
@@ -73,11 +76,11 @@ export function InvitationsPanel({
       ? (signal) =>
           invitationApi.list<ServerPage<Invitation>>(
             scope,
-            { status: status || null, page, pageSize: 20 },
+            { status: status || null, page, pageSize: association ? pageSize : 20 },
             signal,
           )
       : null,
-    [association, scopeId, status, page],
+    [association, scopeId, status, page, pageSize],
   );
   const items = list.data?.items ?? [];
 
@@ -150,6 +153,83 @@ export function InvitationsPanel({
       cell: actionsFor,
     },
   ];
+
+  const inviteDialog =
+    association && scopeId ? (
+      <InviteCompanyDialog
+        open={inviting}
+        tenantId={scopeId}
+        onClose={() => onInvitingChange?.(false)}
+        onInvited={(name) => {
+          setNotice(`Đã gửi lời mời tới ${name}.`);
+          list.reload();
+        }}
+      />
+    ) : null;
+
+  if (association)
+    return (
+      <div className="flex flex-col gap-4">
+        {notice ? <Alert tone="success">{notice}</Alert> : null}
+        {list.error ? <Alert tone="danger">{errorText(list.error)}</Alert> : null}
+        <ListPanel label="Lời mời hội viên">
+          <FilterTabs
+            label="Trạng thái lời mời"
+            value={status}
+            options={FILTERS.map((item) => [item.value, item.label] as const)}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+          <ListToolbar>
+            <p className="text-[13.5px] text-fg-secondary">
+              Mời doanh nghiệp đang hoạt động gia nhập hiệp hội.
+            </p>
+            <div className="ml-auto">
+              <Button variant="primary" onClick={() => onInvitingChange?.(true)}>
+                <Icon name="plus" className="h-4 w-4" />
+                Mời doanh nghiệp
+              </Button>
+            </div>
+          </ListToolbar>
+          {list.data && items.length === 0 ? (
+            <EmptyBlock
+              icon="members"
+              title={status ? 'Không có lời mời ở trạng thái này.' : 'Chưa có lời mời nào.'}
+            />
+          ) : !list.data ? (
+            <p role="status" className="px-4 py-6 text-body text-fg-muted">
+              Đang tải lời mời…
+            </p>
+          ) : (
+            <>
+              <DataTable
+                caption="Lời mời hội viên"
+                columns={columns}
+                rows={items}
+                rowKey={(r) => r.invitation.invitationId}
+              />
+              <div className="border-t border-border">
+                <Pagination
+                  page={page}
+                  totalPages={Math.ceil(list.data.total / pageSize)}
+                  totalCount={list.data.total}
+                  disabled={list.loading || list.busy}
+                  onPageChange={setPage}
+                  pageSize={pageSize}
+                  onPageSizeChange={(size) => {
+                    setPageSize(size);
+                    setPage(1);
+                  }}
+                />
+              </div>
+            </>
+          )}
+        </ListPanel>
+        {inviteDialog}
+      </div>
+    );
 
   return (
     <div className="flex flex-col gap-6">
@@ -258,17 +338,6 @@ export function InvitationsPanel({
           total={list.data.total}
           onPage={setPage}
           disabled={list.loading || list.busy}
-        />
-      ) : null}
-      {association && scopeId ? (
-        <InviteCompanyDialog
-          open={inviting}
-          tenantId={scopeId}
-          onClose={() => onInvitingChange?.(false)}
-          onInvited={(name) => {
-            setNotice(`Đã gửi lời mời tới ${name}.`);
-            list.reload();
-          }}
         />
       ) : null}
     </div>

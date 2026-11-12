@@ -9,12 +9,11 @@ import {
   Icon,
   LoadingBlock,
   PageHeader,
-  Panel,
-  StatusBadge,
   FormDialog,
   DetailList,
 } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
+import { ListPanel, ListToolbar, RowIconButton, StatusSwitch } from '@/shared/ui/ListToolbar';
 import {
   platformApi,
   ActionFeedbackAlert,
@@ -87,24 +86,10 @@ export function PlansPage() {
       category="Gói & quyền lợi"
       icon="sparkles"
       header={
-        <>
-          <PageHeader
-            title="Gói dịch vụ nền tảng"
-            description="Quản lý biểu phí, chu kỳ thanh toán, danh mục tính năng và hạn mức cho các gói hiệp hội."
-            actions={
-              <Button
-                variant="primary"
-                onClick={() => setEditing({ plan: null })}
-                disabled={!catalog.data}
-              >
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Icon name="platform" className="h-4 w-4" />
-                  <span>Thêm gói mới</span>
-                </span>
-              </Button>
-            }
-          />
-        </>
+        <PageHeader
+          title="Gói nền tảng"
+          description="Biểu phí, chu kỳ thanh toán, tính năng và hạn mức của các gói hiệp hội."
+        />
       }
       feedback={
         <>
@@ -115,66 +100,32 @@ export function PlansPage() {
         </>
       }
       summary={
-        <>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-secondary">Tổng số gói</p>
-              <p className="mt-1 text-2xl font-bold text-fg">{plans.data ? stats.total : '—'}</p>
-              <p className="mt-1 text-xs text-fg-muted">Đã cấu hình trên hệ thống</p>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-emerald-600">Đang mở bán</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-600">
-                {plans.data ? stats.active : '—'}
-              </p>
-              <p className="mt-1 text-xs text-fg-muted">Hiệp hội có thể đăng ký</p>
-            </div>
-            <div className="col-span-2 sm:col-span-1 rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-secondary">Ngừng bán</p>
-              <p className="mt-1 text-2xl font-bold text-fg-muted">
-                {plans.data ? stats.inactive : '—'}
-              </p>
-              <p className="mt-1 text-xs text-fg-muted">Chỉ duy trì kỳ đã mua</p>
-            </div>
-          </div>
-        </>
-      }
-      aside={
-        <>
-          <details className="group rounded-2xl border border-border/80 bg-gradient-to-r from-primary/5 via-surface to-surface p-4 shadow-xs transition-colors">
-            <summary className="flex cursor-pointer items-center justify-between select-none">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Icon name="shield" className="h-4.5 w-4.5" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-fg">
-                    Chức năng cơ bản luôn bao gồm trong mọi gói
-                  </h2>
-                  <p className="text-xs text-fg-muted">
-                    Thông tin hiệp hội, quản trị nhân sự, hội viên, tin tức và thanh toán.
-                  </p>
-                </div>
-              </div>
-              <span className="flex items-center gap-1 text-xs font-semibold text-primary">
-                <span className="group-open:hidden">Xem chi tiết</span>
-                <span className="hidden group-open:inline">Thu gọn</span>
-                <span className="text-[10px] transition-transform group-open:rotate-180">▼</span>
+        <details className="group rounded-[14px] border border-border bg-surface px-4 py-3">
+          <summary className="flex cursor-pointer list-none items-center gap-3 select-none [&::-webkit-details-marker]:hidden">
+            <Icon name="shield" className="h-4 w-4 shrink-0 text-primary" />
+            <span className="min-w-0 flex-1 text-sm">
+              <strong className="font-semibold text-fg">Mọi gói đều có chức năng cơ bản:</strong>{' '}
+              <span className="text-fg-secondary">
+                thông tin hiệp hội, nhân sự, hội viên, tin tức và thanh toán.
               </span>
-            </summary>
-            <div className="mt-3 pt-3 border-t border-border/60 text-xs text-fg-secondary leading-relaxed space-y-2">
-              <p>
-                Bao gồm: Thông tin hiệp hội; nhân sự và phân quyền quản trị; tìm kiếm và mời doanh
-                nghiệp; xét duyệt và quản lý hội viên; phân loại nhóm/đơn vị; đăng bài tin tức &
-                thông báo; quản lý hóa đơn gói và thanh toán.
-              </p>
-              <p className="text-fg-muted">
-                Quyền lợi cơ bản được kích hoạt ngay khi hiệp hội thanh toán kỳ đầu. Nếu chưa đăng
-                ký gói, hiệp hội chỉ sử dụng luồng chọn gói để kích hoạt.
-              </p>
-            </div>
-          </details>
-        </>
+            </span>
+            <Icon
+              name="chevron"
+              className="h-4 w-4 shrink-0 text-fg-secondary transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="mt-3 space-y-2 border-t border-border pt-3 text-[13px] leading-relaxed text-fg-secondary">
+            <p>
+              Bao gồm: Thông tin hiệp hội; nhân sự và phân quyền quản trị; tìm kiếm và mời doanh
+              nghiệp; xét duyệt và quản lý hội viên; phân loại nhóm/đơn vị; đăng bài tin tức & thông
+              báo; quản lý hóa đơn gói và thanh toán.
+            </p>
+            <p className="text-fg-muted">
+              Quyền lợi cơ bản được kích hoạt ngay khi hiệp hội thanh toán kỳ đầu. Nếu chưa đăng ký
+              gói, hiệp hội chỉ sử dụng luồng chọn gói để kích hoạt.
+            </p>
+          </div>
+        </details>
       }
       dialogs={
         <>
@@ -267,7 +218,6 @@ export function PlansPage() {
           ) : null}
         </>
       }
-      toolbarLabel="Danh sách gói"
     >
       {!plans.data ? (
         plans.status === 'error' ? (
@@ -294,7 +244,23 @@ export function PlansPage() {
           }
         />
       ) : (
-        <Panel title="Danh sách gói dịch vụ" flush>
+        <ListPanel label="Danh sách gói dịch vụ">
+          <ListToolbar>
+            <p className="text-[13.5px] text-fg-secondary">
+              <strong className="font-semibold text-fg">{stats.total} gói</strong> · {stats.active}{' '}
+              đang bán · {stats.inactive} ngừng bán
+            </p>
+            <div className="ml-auto">
+              <Button
+                variant="primary"
+                onClick={() => setEditing({ plan: null })}
+                disabled={!catalog.data}
+              >
+                <Icon name="plus" className="h-4 w-4" />
+                Thêm gói
+              </Button>
+            </div>
+          </ListToolbar>
           <DataTable<AdminPlan>
             caption="Gói dịch vụ nền tảng"
             rows={plans.data}
@@ -302,13 +268,18 @@ export function PlansPage() {
             columns={[
               {
                 header: 'Tên gói',
-                cell: (row) => <span className="font-semibold text-fg">{row.name}</span>,
+                cell: (row) => (
+                  <>
+                    <span className="font-semibold text-fg">{row.name}</span>
+                    <span className="block font-mono text-xs text-fg-secondary">{row.code}</span>
+                  </>
+                ),
               },
               {
                 header: 'Giá / chu kỳ',
                 cell: (row) =>
                   row.configuration ? (
-                    <span className="font-semibold text-fg">
+                    <span className="font-semibold whitespace-nowrap text-fg tabular-nums">
                       {formatMoney(row.configuration.priceAmount)} /{' '}
                       {billingPeriodLabel(row.configuration.billingPeriod).toLowerCase()}
                     </span>
@@ -317,61 +288,62 @@ export function PlansPage() {
                   ),
               },
               {
-                header: 'Quyền lợi & Tính năng',
-                cell: (row) =>
-                  (row.configuration
-                    ? [
-                        ...(catalog.data?.features.filter((f) => f.isCore).map((f) => f.name) ??
-                          []),
-                        ...row.configuration.features
-                          .filter(
-                            (f) => !catalog.data?.features.find((c) => c.code === f.code)?.isCore,
-                          )
-                          .map(
-                            (f) =>
-                              catalog.data?.features.find((c) => c.code === f.code)?.name ?? f.name,
-                          ),
-                      ]
-                    : []
-                  ).join(', ') || 'Chưa cấu hình',
+                header: 'Quyền lợi & tính năng',
+                hideOnMobile: true,
+                cell: (row) => (
+                  <p className="line-clamp-2 max-w-md text-[13px] text-fg-secondary">
+                    {(row.configuration
+                      ? [
+                          ...(catalog.data?.features.filter((f) => f.isCore).map((f) => f.name) ??
+                            []),
+                          ...row.configuration.features
+                            .filter(
+                              (f) => !catalog.data?.features.find((c) => c.code === f.code)?.isCore,
+                            )
+                            .map(
+                              (f) =>
+                                catalog.data?.features.find((c) => c.code === f.code)?.name ??
+                                f.name,
+                            ),
+                        ]
+                      : []
+                    ).join(', ') || 'Chưa cấu hình'}
+                  </p>
+                ),
               },
               {
-                header: 'Trạng thái',
+                header: 'Đang bán',
                 cell: (row) => (
-                  <StatusBadge
-                    label={row.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}
-                    tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}
+                  <StatusSwitch
+                    checked={row.status === 'ACTIVE'}
+                    label={`Đang bán: ${row.name}`}
+                    disabled={action.pending}
+                    onChange={() => void toggleSale(row)}
                   />
                 ),
               },
               {
-                header: '',
+                header: 'Thao tác',
                 align: 'right',
                 cell: (row) => (
-                  <div className="flex items-center justify-end gap-2">
-                    <Button variant="outline" onClick={() => setViewing(row)}>
-                      Chi tiết
-                    </Button>
-                    <Button
-                      variant={row.status === 'ACTIVE' ? 'warning' : 'primary'}
-                      loading={action.pending}
-                      onClick={() => void toggleSale(row)}
-                    >
-                      {row.status === 'ACTIVE' ? 'Ngừng bán' : 'Mở bán lại'}
-                    </Button>
-                    <Button
-                      variant="ghost"
+                  <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                    <RowIconButton
+                      icon="document"
+                      label={`Xem chi tiết gói ${row.name}`}
+                      onClick={() => setViewing(row)}
+                    />
+                    <RowIconButton
+                      icon="edit"
+                      label={`Sửa gói ${row.name}`}
                       disabled={!catalog.data}
                       onClick={() => setEditing({ plan: row })}
-                    >
-                      Sửa
-                    </Button>
+                    />
                   </div>
                 ),
               },
             ]}
           />
-        </Panel>
+        </ListPanel>
       )}
     </ManagementWorkspace>
   );

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { articleFileApi } from '../api/articleFileApi';
 import { getErrorMessage, normalizeError } from '@/core/errors';
-import { Alert, Button } from '@/shared/ui';
+import { Alert, Button, Icon } from '@/shared/ui';
 
 export interface UploadedArticleFile {
   fileId: string;
@@ -14,6 +14,8 @@ export function ArticleUploads({
   onUploaded,
   onBusy,
   imagesOnly = false,
+  documentsOnly = false,
+  variant = 'input',
   disabled = false,
   label = 'Thêm ảnh hoặc tài liệu',
 }: {
@@ -21,23 +23,32 @@ export function ArticleUploads({
   onUploaded: (file: UploadedArticleFile) => void;
   onBusy: (busy: boolean) => void;
   imagesOnly?: boolean;
+  documentsOnly?: boolean;
+  variant?: 'input' | 'dropzone' | 'button';
   disabled?: boolean;
   label?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const blocked = busy || disabled;
+  const extensions = imagesOnly
+    ? ['png', 'jpg', 'jpeg', 'webp']
+    : documentsOnly
+      ? ['pdf', 'docx', 'xlsx']
+      : ['png', 'jpg', 'jpeg', 'webp', 'pdf', 'docx', 'xlsx'];
   async function upload(file: File) {
     if (inFlight.current || disabled) return;
     const extension = file.name.split('.').at(-1)?.toLowerCase() ?? '';
-    const allowed = imagesOnly
-      ? ['png', 'jpg', 'jpeg', 'webp']
-      : ['png', 'jpg', 'jpeg', 'webp', 'pdf', 'docx', 'xlsx'];
-    if (!allowed.includes(extension)) {
+    if (!extensions.includes(extension)) {
       setError(
         imagesOnly
           ? 'Chọn ảnh PNG, JPEG hoặc WebP.'
-          : 'Chọn ảnh, PDF, Word (.docx) hoặc Excel (.xlsx).',
+          : documentsOnly
+            ? 'Chọn PDF, Word (.docx) hoặc Excel (.xlsx).'
+            : 'Chọn ảnh, PDF, Word (.docx) hoặc Excel (.xlsx).',
       );
       return;
     }
@@ -76,14 +87,15 @@ export function ArticleUploads({
     }
   }
   return (
-    <div className="space-y-2">
-      <label className="block text-body font-medium">
+    <div className="min-w-0 space-y-2" aria-busy={busy || undefined}>
+      <label className={variant === 'input' ? 'block text-body font-medium' : 'sr-only'}>
         {label}
         <input
+          ref={input}
           type="file"
-          disabled={busy || disabled}
-          accept={imagesOnly ? '.png,.jpg,.jpeg,.webp' : '.png,.jpg,.jpeg,.webp,.pdf,.docx,.xlsx'}
-          className="mt-2 block"
+          disabled={blocked}
+          accept={extensions.map((extension) => `.${extension}`).join(',')}
+          className="mt-2 block w-full min-w-0 max-w-full text-caption"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) void upload(file);
@@ -91,12 +103,52 @@ export function ArticleUploads({
           }}
         />
       </label>
+      {variant === 'dropzone' ? (
+        <button
+          type="button"
+          disabled={blocked}
+          onClick={() => input.current?.click()}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!blocked) setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            const file = event.dataTransfer.files[0];
+            if (file && !blocked) void upload(file);
+          }}
+          className={`flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${dragging ? 'border-primary bg-primary-subtle' : 'border-border bg-subtle hover:border-primary hover:bg-primary-subtle'}`}
+        >
+          <Icon name="upload" className="h-6 w-6 text-primary" />
+          <span className="font-medium text-fg">{busy ? 'Đang tải ảnh bìa…' : label}</span>
+          <span className="text-caption text-fg-secondary">
+            Bấm để chọn hoặc kéo thả ảnh vào đây
+          </span>
+        </button>
+      ) : variant === 'button' ? (
+        <Button
+          variant="outline"
+          disabled={blocked}
+          loading={busy}
+          onClick={() => input.current?.click()}
+        >
+          {label}
+        </Button>
+      ) : null}
       <p className="text-caption text-fg-secondary">
         {imagesOnly
           ? 'PNG, JPEG hoặc WebP; tối đa 10 MB/ảnh.'
-          : 'PNG, JPEG, WebP, PDF, Word hoặc Excel; tối đa 10 MB/tệp.'}
+          : documentsOnly
+            ? 'PDF, DOCX, XLSX; tối đa 10 MB/tệp.'
+            : 'PNG, JPEG, WebP, PDF, Word hoặc Excel; tối đa 10 MB/tệp.'}
       </p>
-      {busy ? <Button loading>Đang tải tệp</Button> : null}
+      {busy ? (
+        <p role="status" className="text-caption text-fg-secondary">
+          Đang tải tệp, vui lòng chờ…
+        </p>
+      ) : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
     </div>
   );

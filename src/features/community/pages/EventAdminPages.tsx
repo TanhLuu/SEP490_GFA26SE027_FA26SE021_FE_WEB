@@ -1,5 +1,5 @@
-import { StatusTabs } from '@/shared/ui/SectionTabs';
-import { ActivityCard } from '../components/ActivityCard';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
+import { FilterTabs, ListPanel, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { communityAdminPaths } from '../communityPaths';
@@ -10,11 +10,20 @@ import {
   When,
   type LifecycleAction,
 } from '../components/CommunityUi';
+import { EditorPage } from '../components/EditorLayout';
 
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
 import { useCommunityAuthority } from '../model/scopeContext';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, buttonClassName, PageHeader, Panel, StatusBadge } from '@/shared/ui';
+import {
+  Alert,
+  buttonClassName,
+  DataTable,
+  Icon,
+  PageHeader,
+  Panel,
+  StatusBadge,
+} from '@/shared/ui';
 import { eventApi } from '../api/eventApi';
 import { EventForm } from '../components/EventForm';
 import { EventScheduleList } from '../components/EventScheduleList';
@@ -28,107 +37,139 @@ import { PAGE_SIZE, EVENT_ERRORS } from '../model/eventLabels';
 /** `/association/community/events`. */
 export function EventListPage() {
   const { tenantId, allows } = useCommunityAuthority();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [status, setStatus] = useState<EventStatus | ''>('');
   const loader = useCallback(
     (signal: AbortSignal) =>
-      eventApi.list(tenantId, { page, pageSize: PAGE_SIZE, status: status || undefined }, signal),
-    [tenantId, page, status],
+      eventApi.list(tenantId, { page, pageSize, status: status || undefined }, signal),
+    [tenantId, page, pageSize, status],
   );
   const events = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.eventManage);
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <PageHeader
-        title="Sự kiện"
-        actions={
-          canManage ? (
-            <Link className={buttonClassName('primary')} to={communityAdminPaths.newEvent}>
-              <span aria-hidden>+</span> Tạo sự kiện
-            </Link>
-          ) : undefined
-        }
-      />
-      <StatusTabs<EventStatus | ''>
-        label="Trạng thái sự kiện"
-        value={status}
-        options={[
-          { value: '', label: 'Tất cả' },
-          ...EVENT_STATUSES.map((value) => ({ value, label: eventStatus(value).label })),
-        ]}
-        onChange={(value) => {
-          setStatus(value);
-          setPage(1);
-        }}
-      />
-      <ResourceView resource={events} errorCopy={EVENT_ERRORS}>
-        {(data) => (
-          <PagedList
-            page={data}
-            controlsBesideSummary
-            loading={events.status === 'loading'}
-            onPage={setPage}
-            empty={{
-              icon: 'events',
-              title: status ? 'Không có sự kiện ở trạng thái này' : 'Chưa có sự kiện nào',
-              description:
-                'Tạo sự kiện, bổ sung lịch trình và kiểm tra thông tin trước khi công bố.',
-            }}
-          >
-            {(items) => (
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {items.map((item) => {
-                  const percent =
-                    item.capacity && item.registeredCount !== undefined
-                      ? Math.min(100, Math.round((item.registeredCount * 100) / item.capacity))
-                      : null;
-                  return (
-                    <ActivityCard
-                      key={item.eventId}
-                      title={item.title}
-                      to={communityAdminPaths.event(item.eventId)}
-                      status={eventStatus(item.status)}
-                      eyebrow={<When value={item.startsAt} />}
-                    >
-                      <p>
-                        {item.venueName || item.addressText || 'Xem địa điểm trong chi tiết'}
-                        {item.venueName && item.addressText ? ` · ${item.addressText}` : ''}
-                      </p>
-                      <p>
-                        {EVENT_VISIBILITY_LABELS[item.visibility]} ·{' '}
-                        {item.paymentRequired ? 'Có thu phí' : 'Miễn phí'}
-                      </p>
-                      {item.registeredCount !== undefined ? (
-                        <div className="pt-2">
-                          <div className="mb-2 flex justify-between gap-2">
-                            <span>
-                              {item.registeredCount.toLocaleString('vi-VN')}
-                              {item.capacity
-                                ? `/${item.capacity.toLocaleString('vi-VN')}`
-                                : ''}{' '}
-                              đăng ký đã xác nhận
-                            </span>
-                            {percent !== null ? <span>{percent}%</span> : null}
-                          </div>
-                          {item.capacity ? (
-                            <progress
-                              className="h-1.5 w-full overflow-hidden rounded-pill accent-primary"
-                              value={Math.min(item.registeredCount, item.capacity)}
-                              max={item.capacity}
-                              aria-label={`Đăng ký ${item.title}`}
-                            />
-                          ) : null}
+    <ManagementWorkspace
+      category="Cộng đồng"
+      icon="events"
+      header={<PageHeader title="Sự kiện" description="Lịch, địa điểm và đăng ký tham dự." />}
+    >
+      <ListPanel label="Sự kiện">
+        <FilterTabs
+          label="Trạng thái sự kiện"
+          value={status}
+          options={[
+            ['', 'Tất cả'],
+            ...EVENT_STATUSES.map((value) => [value, eventStatus(value).label] as const),
+          ]}
+          onChange={(value) => {
+            setStatus(value as EventStatus | '');
+            setPage(1);
+          }}
+        />
+        <ListToolbar>
+          <p className="text-[13px] text-fg-secondary">Bấm một dòng để xem chi tiết.</p>
+          {canManage ? (
+            <div className="ml-auto">
+              <Link className={buttonClassName('primary')} to={communityAdminPaths.newEvent}>
+                <Icon name="plus" className="h-4 w-4" />
+                Tạo sự kiện
+              </Link>
+            </div>
+          ) : null}
+        </ListToolbar>
+        <ResourceView resource={events} errorCopy={EVENT_ERRORS}>
+          {(data) => (
+            <PagedList
+              page={data}
+              loading={events.status === 'loading'}
+              onPage={setPage}
+              pageSize={pageSize}
+              onPageSize={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+              empty={{
+                icon: 'events',
+                title: status ? 'Không có sự kiện ở trạng thái này' : 'Chưa có sự kiện nào',
+                description:
+                  'Tạo sự kiện, bổ sung lịch trình và kiểm tra thông tin trước khi công bố.',
+              }}
+            >
+              {(items) => (
+                <DataTable
+                  caption="Sự kiện"
+                  rows={items}
+                  rowKey={(item) => item.eventId}
+                  onRowClick={(item) => navigate(communityAdminPaths.event(item.eventId))}
+                  columns={[
+                    {
+                      header: 'Sự kiện',
+                      cell: (item) => (
+                        <div className="min-w-0">
+                          <Link
+                            to={communityAdminPaths.event(item.eventId)}
+                            className="line-clamp-1 font-semibold text-fg hover:text-primary"
+                          >
+                            {item.title}
+                          </Link>
+                          <p className="line-clamp-1 text-xs text-fg-secondary">
+                            {item.venueName || item.addressText || 'Chưa có địa điểm'}
+                          </p>
                         </div>
-                      ) : null}
-                    </ActivityCard>
-                  );
-                })}
-              </div>
-            )}
-          </PagedList>
-        )}
-      </ResourceView>
-    </div>
+                      ),
+                    },
+                    {
+                      header: 'Trạng thái',
+                      cell: (item) => <StatusBadge {...eventStatus(item.status)} />,
+                    },
+                    {
+                      header: 'Bắt đầu',
+                      hideOnMobile: true,
+                      cell: (item) => <When value={item.startsAt} />,
+                    },
+                    {
+                      header: 'Đăng ký',
+                      hideOnMobile: true,
+                      cell: (item) =>
+                        item.registeredCount === undefined ? (
+                          '—'
+                        ) : (
+                          <span className="tabular-nums">
+                            {item.registeredCount.toLocaleString('vi-VN')}
+                            {item.capacity ? ` / ${item.capacity.toLocaleString('vi-VN')}` : ''}
+                          </span>
+                        ),
+                    },
+                    {
+                      header: 'Hình thức',
+                      hideOnMobile: true,
+                      cell: (item) => (
+                        <span className="text-fg-secondary">
+                          {EVENT_VISIBILITY_LABELS[item.visibility]} ·{' '}
+                          {item.paymentRequired ? 'Có phí' : 'Miễn phí'}
+                        </span>
+                      ),
+                    },
+                    {
+                      header: '',
+                      align: 'right',
+                      cell: (item) => (
+                        <RowIconButton
+                          icon="chevronRight"
+                          label={`Xem sự kiện ${item.title}`}
+                          onClick={() => navigate(communityAdminPaths.event(item.eventId))}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              )}
+            </PagedList>
+          )}
+        </ResourceView>
+      </ListPanel>
+    </ManagementWorkspace>
   );
 }
 
@@ -162,7 +203,7 @@ export function EventDetailPage() {
     allows(COMMUNITY_PERMISSIONS.eventRead) || allows(COMMUNITY_PERMISSIONS.eventAttendanceRead);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <ResourceView resource={event} errorCopy={EVENT_ERRORS}>
         {(data) => {
           const actions: LifecycleAction[] = canManage
@@ -247,16 +288,12 @@ export function EventEditorPage() {
   );
   const event = useAsyncResource(loader);
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <PageHeader
-        title={eventId ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện'}
-        description="Sự kiện được lưu ở trạng thái nháp. Công bố là bước riêng trên trang chi tiết."
-        breadcrumbs={[
-          { label: 'Cộng đồng' },
-          { label: 'Sự kiện', to: communityAdminPaths.events },
-          { label: eventId ? 'Chỉnh sửa' : 'Sự kiện mới' },
-        ]}
-      />
+    <EditorPage
+      title={eventId ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện'}
+      description="Sự kiện được lưu ở trạng thái nháp. Công bố là bước riêng trên trang chi tiết."
+      backTo={eventId ? communityAdminPaths.event(eventId) : communityAdminPaths.events}
+      backLabel={eventId ? 'sự kiện' : 'danh sách sự kiện'}
+    >
       <ResourceView resource={event} errorCopy={EVENT_ERRORS}>
         {(data) =>
           data && data.status !== 'DRAFT' ? (
@@ -286,7 +323,7 @@ export function EventEditorPage() {
           )
         }
       </ResourceView>
-    </div>
+    </EditorPage>
   );
 }
 

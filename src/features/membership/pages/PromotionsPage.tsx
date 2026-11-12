@@ -10,10 +10,12 @@ import {
   ConfirmDialog,
   DataTable,
   EmptyBlock,
-  SelectField,
+  Icon,
+  LoadingBlock,
   StatusBadge,
   type Column,
 } from '@/shared/ui';
+import { FilterSelect, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
 
 import {
   describeDiscount,
@@ -137,46 +139,52 @@ export function PromotionsPanel() {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-body text-fg-secondary">
-          Giảm phí gói khi doanh nghiệp mua mới hoặc gia hạn trong thời gian khuyến mãi. Mỗi gói chỉ
-          chạy một khuyến mãi tại một thời điểm; mức giảm được giữ nguyên trên hóa đơn đã tạo.
-        </p>
-        {tenantId ? (
-          <Button disabled={options.length === 0} onClick={() => setEditing(null)}>
-            Tạo khuyến mãi
-          </Button>
-        ) : null}
-      </div>
+    <div className="flex flex-col gap-4">
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {failure ? <Alert tone="danger">{failure}</Alert> : null}
       {list.error ? <Alert tone="danger">{errorText(list.error)}</Alert> : null}
       {packages.data && options.length === 0 ? (
         <Alert>Hiệp hội chưa có gói hội viên đang bán để tạo khuyến mãi.</Alert>
       ) : null}
-      <div className="w-full sm:max-w-xs">
-        <SelectField
-          label="Gói"
-          placeholder="Tất cả gói"
-          options={options.map((p) => ({ value: p.packageId, label: p.name }))}
-          value={packageId}
-          onChange={(e) => setPackageId(e.target.value)}
-        />
-      </div>
-      {list.data && list.data.length === 0 ? (
-        <EmptyBlock icon="sparkles" title="Chưa có khuyến mãi nào." />
-      ) : null}
-      {list.data && list.data.length > 0 ? (
-        <div className="rounded-xl border border-border bg-surface shadow-card">
+      <ListPanel label="Khuyến mãi gói hội viên">
+        <ListToolbar>
+          <FilterSelect
+            label="Gói"
+            value={packageId}
+            options={[['', 'Tất cả gói'], ...options.map((p) => [p.packageId, p.name] as const)]}
+            onChange={setPackageId}
+          />
+          <p className="text-[13px] text-fg-secondary">
+            Mỗi gói chạy một khuyến mãi tại một thời điểm; hóa đơn đã tạo giữ nguyên mức giảm.
+          </p>
+          {tenantId ? (
+            <div className="ml-auto">
+              <Button
+                variant="primary"
+                disabled={options.length === 0}
+                onClick={() => setEditing(null)}
+              >
+                <Icon name="plus" className="h-4 w-4" />
+                Tạo khuyến mãi
+              </Button>
+            </div>
+          ) : null}
+        </ListToolbar>
+        {!list.data ? (
+          list.error ? null : (
+            <LoadingBlock />
+          )
+        ) : list.data.length === 0 ? (
+          <EmptyBlock icon="sparkles" title="Chưa có khuyến mãi nào" />
+        ) : (
           <DataTable
             caption="Khuyến mãi gói hội viên"
             columns={columns}
             rows={list.data}
             rowKey={(v) => v.promotion.promotionId}
           />
-        </div>
-      ) : null}
+        )}
+      </ListPanel>
       {tenantId ? (
         <PromotionDialog
           tenantId={tenantId}

@@ -64,20 +64,29 @@ export function requestFrom(draft: ArticleDraft): ArticleWriteRequest {
     body: draft.body,
     summary: draft.summary.trim() || null,
     visibility: draft.visibility,
-    media: draft.media.map((media, index) =>
-      media.mediaType === 'VIDEO_LINK'
-        ? {
-            mediaType: 'VIDEO_LINK',
-            externalUrl: media.externalUrl.trim(),
-            fileName: media.fileName.trim() || null,
-            sortOrder: index,
-          }
-        : {
-            mediaType: media.mediaType,
-            objectKey: media.objectKey,
-            fileName: media.fileName || null,
-            sortOrder: index,
-          },
-    ),
+    // An uploaded image that is neither in the text nor the cover is not kept with the article.
+    media: draft.media
+      .filter(
+        (media) =>
+          media.mediaType !== 'IMAGE' ||
+          !media.objectKey ||
+          media.objectKey === draft.coverObjectKey ||
+          draft.body.includes(`file:${media.objectKey}`),
+      )
+      .map((media, index) =>
+        media.mediaType === 'VIDEO_LINK'
+          ? {
+              mediaType: 'VIDEO_LINK',
+              externalUrl: media.externalUrl.trim(),
+              fileName: media.fileName.trim() || null,
+              sortOrder: index,
+            }
+          : {
+              mediaType: media.mediaType,
+              objectKey: media.objectKey,
+              fileName: media.fileName || null,
+              sortOrder: index,
+            },
+      ),
   };
 }

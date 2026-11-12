@@ -2,11 +2,12 @@ import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { Alert, LoadingBlock, PageHeader } from '@/shared/ui';
-import { SectionTabs } from '@/shared/ui/SectionTabs';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { StaffPage } from './StaffPage';
 
 const Roles = lazy(async () => ({ default: (await import('./RolePages')).RoleListPage }));
 
+/** `/association/access/staff` (and `?tab=roles`): both sections are sidebar entries. */
 export function AssociationAccessPage() {
   const { accessContext } = useAuth();
   const [params] = useSearchParams();
@@ -18,18 +19,16 @@ export function AssociationAccessPage() {
     return <Alert>Chỉ quản trị hiệp hội được quản lý nhân sự và phân quyền.</Alert>;
   const roles = params.get('tab') === 'roles';
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <PageHeader
-        title="Nhân sự & phân quyền"
-        description="Quản lý tài khoản nhân sự và nhóm quyền trong hiệp hội."
-      />
-      <SectionTabs
-        label="Nhân sự và phân quyền"
-        items={[
-          { to: '/association/access/staff', label: 'Nhân sự', active: !roles },
-          { to: '/association/access/staff?tab=roles', label: 'Vai trò & quyền', active: roles },
-        ]}
-      />
+    <ManagementWorkspace
+      category="Hiệp hội"
+      icon="shield"
+      header={
+        <PageHeader
+          title={roles ? 'Vai trò & quyền' : 'Nhân sự'}
+          description="Quản lý tài khoản nhân sự và nhóm quyền trong hiệp hội."
+        />
+      }
+    >
       {roles ? (
         <Suspense fallback={<LoadingBlock rows={2} />}>
           <Roles embedded />
@@ -37,6 +36,6 @@ export function AssociationAccessPage() {
       ) : (
         <StaffPage embedded />
       )}
-    </div>
+    </ManagementWorkspace>
   );
 }

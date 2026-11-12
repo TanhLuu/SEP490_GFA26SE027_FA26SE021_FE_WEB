@@ -2,8 +2,20 @@ import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, EmptyBlock, FormDialog, Icon, PageHeader, StatusBadge } from '@/shared/ui';
+import { Alert, Button, EmptyBlock, FormDialog, Icon, PageHeader } from '@/shared/ui';
 import { ResourceFeedback, PageControls, ConfirmAction } from '@/shared/ui/RecordView';
+import {
+  ClearFiltersButton,
+  FilterSelect,
+  LIST_TD,
+  LIST_TH,
+  ListPanel,
+  ListToolbar,
+  RowIconButton,
+  SearchInput,
+  StatusSwitch,
+  LIST_SCROLL,
+} from '@/shared/ui/ListToolbar';
 import type { RequestContext } from '@/core/api';
 import { catalogApi } from '../api/companyApi';
 
@@ -21,15 +33,14 @@ export function IndustryCatalogPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [editing, setEditing] = useState<Row | null | undefined>();
-  const query = { search: search || null, status: status || null, page, pageSize: 20 };
+  const query = { search: search || null, status: status || null, page, pageSize };
   const resource = useResource<Row>((signal) => catalogApi.industries(query, signal), [query]);
   const [error, setError] = useState('');
 
   const items = resource.data ? rows(resource.data.items) : [];
   const totalCount = Number(resource.data?.total ?? 0);
-  const activeCount = items.filter((i) => i.status === 'ACTIVE').length;
-  const inactiveCount = items.filter((i) => i.status === 'INACTIVE').length;
 
   async function write(operation: (context: RequestContext) => Promise<unknown>) {
     setError('');
@@ -46,118 +57,22 @@ export function IndustryCatalogPage() {
       category="Danh mục dùng chung"
       icon="platform"
       header={
-        <>
-          <PageHeader
-            title="Danh mục ngành nghề"
-            description="Hệ thống phân loại ngành nghề dùng chung cho doanh nghiệp trên toàn nền tảng BizConnect."
-            actions={
-              <Button
-                variant="primary"
-                disabled={!resource.writable}
-                onClick={() => {
-                  setEditing(null);
-                  setError('');
-                }}
-              >
-                <span>Thêm ngành nghề</span>
-              </Button>
-            }
-          />
-        </>
+        <PageHeader
+          title="Ngành nghề"
+          meta={
+            resource.data ? (
+              <span className="rounded-full bg-primary-subtle px-2 text-xs leading-[18px] font-semibold text-primary">
+                {totalCount.toLocaleString('vi-VN')}
+              </span>
+            ) : null
+          }
+          description="Ngành nghề dùng chung cho hồ sơ doanh nghiệp trên toàn nền tảng."
+        />
       }
       feedback={
         <>
           <ResourceFeedback {...resource} />
           {error ? <Alert tone="danger">{error}</Alert> : null}
-        </>
-      }
-      summary={
-        <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-                Tổng ngành nghề
-              </p>
-              <p className="mt-2 text-2xl font-bold text-fg">
-                {resource.loading && !resource.data ? '—' : totalCount}
-              </p>
-              <span className="text-xs text-fg-muted">Đang quản lý trên hệ thống</span>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
-                Đang sử dụng
-              </p>
-              <p className="mt-2 text-2xl font-bold text-emerald-600">
-                {resource.loading && !resource.data ? '—' : activeCount}
-              </p>
-              <span className="text-xs text-fg-muted">Khả dụng cho doanh nghiệp</span>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-                Ngừng sử dụng
-              </p>
-              <p className="mt-2 text-2xl font-bold text-fg-secondary">
-                {resource.loading && !resource.data ? '—' : inactiveCount}
-              </p>
-              <span className="text-xs text-fg-muted">Đã tạm ngưng áp dụng</span>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
-                Trang hiện tại
-              </p>
-              <p className="mt-2 text-2xl font-bold text-blue-600">{page}</p>
-              <span className="text-xs text-fg-muted">20 ngành nghề/trang</span>
-            </div>
-          </div>
-        </>
-      }
-      toolbar={
-        <>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-md">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
-                  <Icon name="search" className="h-4 w-4" />
-                </span>
-                <input
-                  type="text"
-                  className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Tìm theo tên hoặc mã ngành..."
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
-                  value={status}
-                  onChange={(e) => {
-                    setStatus(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">Tất cả trạng thái</option>
-                  <option value="ACTIVE">Đang sử dụng</option>
-                  <option value="INACTIVE">Ngừng sử dụng</option>
-                </select>
-
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setSearch('');
-                    setStatus('');
-                    setPage(1);
-                  }}
-                >
-                  Xóa bộ lọc
-                </Button>
-              </div>
-            </div>
-          </div>
         </>
       }
       dialogs={
@@ -186,32 +101,84 @@ export function IndustryCatalogPage() {
         </>
       }
     >
-      <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-          <h2 className="text-title font-semibold text-fg">Danh sách ngành nghề</h2>
-          <span className="text-xs text-fg-muted font-medium">Tổng cộng: {totalCount}</span>
-        </div>
+      <ListPanel label="Danh sách ngành nghề">
+        <ListToolbar>
+          <SearchInput
+            label="Tìm ngành nghề"
+            placeholder="Tên hoặc mã ngành"
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+          />
+          <FilterSelect
+            label="Trạng thái"
+            value={status}
+            options={[
+              ['', 'Tất cả'],
+              ['ACTIVE', 'Đang sử dụng'],
+              ['INACTIVE', 'Ngừng sử dụng'],
+            ]}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+          {search || status ? (
+            <ClearFiltersButton
+              onClick={() => {
+                setSearch('');
+                setStatus('');
+                setPage(1);
+              }}
+            />
+          ) : null}
+          {/* The page action sits with the list it adds to. */}
+          <div className="ml-auto">
+            <Button
+              variant="primary"
+              disabled={!resource.writable}
+              onClick={() => {
+                setEditing(null);
+                setError('');
+              }}
+            >
+              <Icon name="plus" className="h-4 w-4" />
+              Thêm ngành nghề
+            </Button>
+          </div>
+        </ListToolbar>
 
         {!resource.loading && items.length === 0 ? (
           <div className="p-8">
             <EmptyBlock
               icon="business"
               title="Chưa có ngành nghề phù hợp"
-              description="Không tìm thấy ngành nghề nào khớp với từ khóa tìm kiếm hoặc bộ lọc đã chọn."
+              description="Không có ngành nghề nào khớp với tìm kiếm hoặc bộ lọc đã chọn."
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
+          <div className={LIST_SCROLL}>
+            <table className="w-full min-w-[640px] border-collapse text-left">
+              <caption className="sr-only">Danh sách ngành nghề</caption>
+              <thead>
                 <tr>
-                  <th className="px-5 py-3.5">Tên ngành nghề</th>
-                  <th className="px-4 py-3.5">Mã ngành</th>
-                  <th className="px-4 py-3.5">Trạng thái</th>
-                  <th className="px-5 py-3.5 text-right">Thao tác</th>
+                  <th scope="col" className={LIST_TH}>
+                    Ngành nghề
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    Mã ngành
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    Đang dùng
+                  </th>
+                  <th scope="col" className={`${LIST_TH} w-24`}>
+                    <span className="sr-only">Thao tác</span>
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {items.map((item) => {
                   const iId = text(item, 'industryId');
                   const iName = text(item, 'name');
@@ -219,72 +186,51 @@ export function IndustryCatalogPage() {
                   const isActive = item.status === 'ACTIVE';
 
                   return (
-                    <tr key={iId} className="hover:bg-subtle/50 transition-colors">
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
-                            {iName.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-fg">{iName}</p>
-                          </div>
-                        </div>
+                    <tr key={iId} className="hover:bg-subtle/60">
+                      <td className={`${LIST_TD} font-semibold`}>
+                        <span className={isActive ? '' : 'text-fg-muted'}>{iName}</span>
                       </td>
-                      <td className="px-4 py-4">
-                        <span className="font-mono text-xs px-2.5 py-1 rounded bg-subtle border border-border text-fg font-medium">
-                          {iCode}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <StatusBadge
-                          label={isActive ? 'Đang sử dụng' : 'Ngừng sử dụng'}
-                          tone={isActive ? 'success' : 'neutral'}
+                      <td className={`${LIST_TD} font-mono text-xs text-fg-secondary`}>{iCode}</td>
+                      <td className={LIST_TD}>
+                        <StatusSwitch
+                          checked={isActive}
+                          label={`Đang dùng: ${iName}`}
+                          disabled={!resource.writable}
+                          onChange={() =>
+                            void write((context) =>
+                              catalogApi.saveIndustry(
+                                item.industryId,
+                                {
+                                  code: item.code,
+                                  name: item.name,
+                                  status: isActive ? 'INACTIVE' : 'ACTIVE',
+                                },
+                                context,
+                              ),
+                            )
+                          }
                         />
                       </td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            className="text-xs px-2.5 py-1"
-                            disabled={!resource.writable}
-                            onClick={() => {
-                              setEditing(item);
-                              setError('');
-                            }}
-                          >
-                            Sửa
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="text-xs px-2.5 py-1"
-                            disabled={!resource.writable}
-                            onClick={() =>
-                              void write((context) =>
-                                catalogApi.saveIndustry(
-                                  item.industryId,
-                                  {
-                                    code: item.code,
-                                    name: item.name,
-                                    status: isActive ? 'INACTIVE' : 'ACTIVE',
-                                  },
-                                  context,
-                                ),
-                              )
-                            }
-                          >
-                            {isActive ? 'Ngừng dùng' : 'Kích hoạt lại'}
-                          </Button>
-                          <ConfirmAction
-                            title={`Xóa ngành ${iName}`}
-                            buttonLabel="Xóa"
-                            disabled={!resource.writable}
-                            onConfirm={() =>
-                              void write((context) =>
-                                catalogApi.deleteIndustry(item.industryId, context),
-                              )
-                            }
-                          />
-                        </div>
+                      <td className={`${LIST_TD} py-1.5 text-right whitespace-nowrap`}>
+                        <RowIconButton
+                          icon="edit"
+                          label={`Sửa ${iName}`}
+                          disabled={!resource.writable}
+                          onClick={() => {
+                            setEditing(item);
+                            setError('');
+                          }}
+                        />
+                        <ConfirmAction
+                          icon
+                          title={`Xóa ngành ${iName}`}
+                          disabled={!resource.writable}
+                          onConfirm={() =>
+                            void write((context) =>
+                              catalogApi.deleteIndustry(item.industryId, context),
+                            )
+                          }
+                        />
                       </td>
                     </tr>
                   );
@@ -294,15 +240,20 @@ export function IndustryCatalogPage() {
           </div>
         )}
 
-        <div className="p-4 border-t border-border">
+        <div className="px-4">
           <PageControls
             page={page}
+            pageSize={pageSize}
+            onPageSize={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
             total={totalCount}
             onPage={setPage}
             disabled={resource.loading || resource.busy}
           />
         </div>
-      </div>
+      </ListPanel>
     </ManagementWorkspace>
   );
 }

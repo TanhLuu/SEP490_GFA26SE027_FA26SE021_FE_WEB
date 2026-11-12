@@ -15,8 +15,7 @@ export function decidedMessage(decision: Decision, kind: VerificationKind, compa
   return `Đã trả hồ sơ${name} về để doanh nghiệp bổ sung.`;
 }
 
-export const awaitsDecision = (item: Row) =>
-  text(item, 'status') === 'SUBMITTED' || text(item, 'status') === 'UNDER_REVIEW';
+export const awaitsDecision = (item: Row) => text(item, 'status') === 'SUBMITTED';
 
 /** The verification case inside an owner's case view. */
 export const caseOf = (view: Row) => row(view.case);

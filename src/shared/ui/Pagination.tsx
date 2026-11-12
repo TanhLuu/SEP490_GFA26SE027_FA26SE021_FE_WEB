@@ -1,4 +1,4 @@
-import { Button } from './Button';
+import { PageSizeSelect, PageStepButton } from './ListToolbar';
 
 export interface PaginationProps {
   page: number;
@@ -9,6 +9,9 @@ export interface PaginationProps {
   disabled?: boolean;
   controlsBesideSummary?: boolean;
   onPageChange: (page: number) => void;
+  /** Rows per page; with `onPageSizeChange` the footer offers 20–50 rows. */
+  pageSize?: number;
+  onPageSizeChange?: (size: number) => void;
 }
 
 /** Server-driven pagination: previous/next with current page and total records. */
@@ -19,32 +22,35 @@ export function Pagination({
   disabled,
   controlsBesideSummary = false,
   onPageChange,
+  pageSize,
+  onPageSizeChange,
 }: PaginationProps) {
   const lastPage = Math.max(totalPages, 1);
   return (
     <nav
       aria-label="Phân trang"
-      className={`flex flex-wrap items-center gap-3 px-5 py-3 text-body text-fg-secondary ${controlsBesideSummary ? 'justify-start' : 'justify-between'}`}
+      className={`flex flex-wrap items-center gap-3 px-4 py-3 text-[13.5px] text-fg-secondary ${controlsBesideSummary ? 'justify-start' : 'justify-between'}`}
     >
-      <p>
-        Trang {page} / {lastPage}
-        {totalCount !== undefined ? ` · ${totalCount} bản ghi` : ''}
+      <p className="tabular-nums">
+        {totalCount !== undefined ? `${totalCount.toLocaleString('vi-VN')} bản ghi` : null}
       </p>
-      <div className="flex gap-2">
-        <Button
-          variant="outline"
+      <div className="flex flex-wrap items-center gap-2">
+        {pageSize && onPageSizeChange ? (
+          <PageSizeSelect value={pageSize} onChange={onPageSizeChange} />
+        ) : null}
+        <PageStepButton
+          direction="previous"
           disabled={disabled || page <= 1}
           onClick={() => onPageChange(page - 1)}
-        >
-          Trang trước
-        </Button>
-        <Button
-          variant="outline"
+        />
+        <span className="min-w-16 text-center tabular-nums">
+          Trang {page}/{lastPage}
+        </span>
+        <PageStepButton
+          direction="next"
           disabled={disabled || page >= lastPage}
           onClick={() => onPageChange(page + 1)}
-        >
-          Trang sau
-        </Button>
+        />
       </div>
     </nav>
   );

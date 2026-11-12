@@ -7,11 +7,21 @@ import {
   ConfirmDialog,
   DataTable,
   EmptyBlock,
+  Icon,
+  LoadingBlock,
   Pagination,
-  Panel,
   StatusBadge,
-  TextField,
 } from '@/shared/ui';
+import {
+  ClearFiltersButton,
+  FilterSelect,
+  FilterTabs,
+  ListPanel,
+  ListToolbar,
+  RowIconButton,
+  SearchInput,
+  StatusSwitch,
+} from '@/shared/ui/ListToolbar';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { membershipApi, packageApi } from '../api/membershipApi';
 import type { AllowanceField } from '../model/allowanceContracts';
@@ -25,6 +35,7 @@ export function PackagesPanel() {
   const tenantId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
 
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [editing, setEditing] = useState<Row | null | undefined>(); // null = create new, Row = edit, undefined = closed
   const [viewing, setViewing] = useState<Row | null>(null);
   const [confirmToggle, setConfirmToggle] = useState<{ pkg: Row; active: boolean } | null>(null);
@@ -35,8 +46,8 @@ export function PackagesPanel() {
   const [cycleFilter, setCycleFilter] = useState<'all' | 'YEARLY' | 'MONTHLY'>('all');
 
   const resource = useResource<Row>(
-    tenantId ? (signal) => packageApi.list(tenantId, { page, pageSize: 20 }, signal) : null,
-    [tenantId, page],
+    tenantId ? (signal) => packageApi.list(tenantId, { page, pageSize }, signal) : null,
+    [tenantId, page, pageSize],
   );
   const items = rows(resource.data?.items ?? []);
 
@@ -83,274 +94,209 @@ export function PackagesPanel() {
     });
   }, [items, search, statusFilter, cycleFilter]);
 
-  const totalPages = resource.data?.total ? Math.ceil(Number(resource.data.total) / 20) : 1;
+  const totalPages = resource.data?.total ? Math.ceil(Number(resource.data.total) / pageSize) : 1;
+  const filtered = Boolean(search.trim()) || statusFilter !== 'all' || cycleFilter !== 'all';
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* TOOLBAR: SEARCH, FILTERS & ACTION */}
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-card md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-1 flex-col items-start gap-3">
-          <div className="w-full md:max-w-xs">
-            <TextField
-              label="Tìm kiếm gói"
-              placeholder="Tìm theo tên hoặc mã gói..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-caption font-medium text-fg-secondary">Trạng thái:</span>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('all')}
-                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                  statusFilter === 'all'
-                    ? 'bg-primary text-white'
-                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-                }`}
-              >
-                Tất cả
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('ACTIVE')}
-                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                  statusFilter === 'ACTIVE'
-                    ? 'bg-success text-white'
-                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-                }`}
-              >
-                Đang bán
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('INACTIVE')}
-                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                  statusFilter === 'INACTIVE'
-                    ? 'bg-fg-muted text-white'
-                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-                }`}
-              >
-                Ngừng bán
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 border-l border-border pl-3">
-              <span className="text-caption font-medium text-fg-secondary">Chu kỳ:</span>
-              <button
-                type="button"
-                onClick={() => setCycleFilter('all')}
-                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                  cycleFilter === 'all'
-                    ? 'bg-primary text-white'
-                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-                }`}
-              >
-                Tất cả
-              </button>
-              <button
-                type="button"
-                onClick={() => setCycleFilter('YEARLY')}
-                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                  cycleFilter === 'YEARLY'
-                    ? 'bg-primary text-white'
-                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-                }`}
-              >
-                Năm
-              </button>
-              <button
-                type="button"
-                onClick={() => setCycleFilter('MONTHLY')}
-                className={`rounded-lg px-2.5 py-1 text-caption font-medium transition-colors ${
-                  cycleFilter === 'MONTHLY'
-                    ? 'bg-primary text-white'
-                    : 'bg-subtle text-fg-secondary hover:bg-subtle/80'
-                }`}
-              >
-                Tháng
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <Button disabled={!canEdit} onClick={() => setEditing(null)} className="shrink-0">
-          + Thêm gói hội viên
-        </Button>
-      </div>
-
-      {/* FEEDBACK STATE */}
+    <div className="flex flex-col gap-4">
       {editing === undefined ? <ResourceFeedback {...resource} /> : null}
       <ResourceFeedback {...fields} />
-
-      {/* EMPTY STATES */}
-      {items.length === 0 && !resource.loading ? (
-        <EmptyBlock
-          icon="payments"
-          title="Chưa có gói hội viên nào"
-          description="Hiệp hội chưa tạo gói hội viên. Hãy tạo gói đầu tiên để các doanh nghiệp có thể đăng ký gia nhập và tham gia các hoạt động kết nối."
-          action={
-            <Button disabled={!canEdit} onClick={() => setEditing(null)}>
-              Tạo gói hội viên đầu tiên
-            </Button>
-          }
+      <ListPanel label="Danh sách gói hội viên">
+        <FilterTabs
+          label="Trạng thái bán"
+          value={statusFilter}
+          options={[
+            ['all', 'Tất cả'],
+            ['ACTIVE', 'Đang bán'],
+            ['INACTIVE', 'Ngừng bán'],
+          ]}
+          onChange={(value) => setStatusFilter(value as 'all' | 'ACTIVE' | 'INACTIVE')}
         />
-      ) : null}
-
-      {items.length > 0 && filteredItems.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
-          <p className="text-body text-fg-secondary">
-            Không tìm thấy gói hội viên nào khớp với bộ lọc.
-          </p>
-          <Button
-            variant="ghost"
-            className="mt-3"
-            onClick={() => {
-              setSearch('');
-              setStatusFilter('all');
-              setCycleFilter('all');
-            }}
-          >
-            Đặt lại bộ lọc
-          </Button>
-        </div>
-      ) : null}
-
-      {/* PACKAGE LIST */}
-      {filteredItems.length > 0 ? (
-        <Panel title="Danh sách gói hội viên" flush>
-          <DataTable<Row>
-            caption="Danh sách gói hội viên"
-            rows={filteredItems}
-            rowKey={(pkg) => text(pkg, 'packageId')}
-            columns={[
-              {
-                header: 'Gói hội viên',
-                cell: (pkg) => (
-                  <div className="min-w-44">
-                    <p className="font-semibold text-fg">{text(pkg, 'name')}</p>
-                    <p className="text-caption text-fg-muted">{text(pkg, 'code')}</p>
-                    {pkg.description ? (
-                      <p
-                        className="mt-1 max-w-sm truncate text-caption text-fg-secondary"
-                        title={String(pkg.description)}
-                      >
-                        {String(pkg.description)}
-                      </p>
-                    ) : null}
-                  </div>
-                ),
-              },
-              {
-                header: 'Giá / chu kỳ',
-                cell: (pkg) => {
-                  const price = Number(pkg.price);
-                  const cycle = pkg.billingCycle === 'YEARLY' ? 'năm' : 'tháng';
-                  const promotion = pkg.promotion as PackagePromotionOffer | null | undefined;
-                  const discount = promotion
-                    ? (promotion.newPurchaseDiscount ?? promotion.renewalDiscount ?? null)
-                    : null;
-                  const promoPrice = discount && price > discount ? price - discount : null;
-                  return (
-                    <div className="whitespace-nowrap">
-                      {promoPrice !== null ? (
-                        <>
-                          <p className="text-caption text-fg-muted line-through">
-                            {formatMoney(price)} đ
-                          </p>
-                          <p className="font-semibold text-primary">
-                            {formatMoney(promoPrice)} đ / {cycle}
-                          </p>
-                        </>
-                      ) : (
-                        <p className="font-semibold text-fg">
-                          {formatMoney(price)} đ / {cycle}
-                        </p>
-                      )}
-                    </div>
-                  );
-                },
-              },
-              {
-                header: 'Khuyến mãi',
-                cell: (pkg) => {
-                  const promotion = pkg.promotion as PackagePromotionOffer | null | undefined;
-                  return promotion ? (
-                    <div className="min-w-40">
-                      <p className="font-medium text-fg">{promotion.name}</p>
-                      <p className="text-caption text-fg-secondary">
-                        {describeDiscount(
-                          promotion.discountType,
-                          promotion.discountValue,
-                          promotion.maxDiscountAmount,
-                        )}
-                      </p>
-                      <p className="text-caption text-fg-muted">
-                        Đến {formatDate(promotion.endsAt) ?? '—'}
-                        {promotion.remainingRedemptions !== null
-                          ? ` · còn ${promotion.remainingRedemptions} lượt`
-                          : ''}
-                      </p>
-                    </div>
-                  ) : (
-                    <span className="text-fg-muted">—</span>
-                  );
-                },
-              },
-              {
-                header: 'Trạng thái',
-                cell: (pkg) => (
-                  <StatusBadge
-                    label={pkg.status === 'ACTIVE' ? 'Đang mở bán' : 'Tạm ngừng bán'}
-                    tone={pkg.status === 'ACTIVE' ? 'success' : 'neutral'}
-                  />
-                ),
-              },
-              {
-                header: 'Thao tác',
-                align: 'center',
-                cell: (pkg) => (
-                  <div className="flex min-w-max items-center justify-center gap-2">
-                    <Button variant="outline" onClick={() => setViewing(pkg)}>
-                      Chi tiết
-                    </Button>
-                    <Button variant="primary" disabled={!canEdit} onClick={() => setEditing(pkg)}>
-                      Sửa gói
-                    </Button>
-                    <Button
-                      variant={pkg.status === 'ACTIVE' ? 'warning' : 'outline'}
-                      className={
-                        pkg.status === 'INACTIVE'
-                          ? 'border-success text-success hover:bg-success/10'
-                          : ''
-                      }
-                      disabled={!resource.writable}
-                      onClick={() => setConfirmToggle({ pkg, active: pkg.status === 'ACTIVE' })}
-                    >
-                      {pkg.status === 'ACTIVE' ? 'Ngừng bán' : 'Mở bán lại'}
-                    </Button>
-                  </div>
-                ),
-              },
+        <ListToolbar>
+          <SearchInput
+            label="Tìm gói hội viên"
+            placeholder="Tên hoặc mã gói"
+            value={search}
+            onChange={setSearch}
+          />
+          <FilterSelect
+            label="Chu kỳ"
+            value={cycleFilter}
+            options={[
+              ['all', 'Tất cả'],
+              ['YEARLY', 'Năm'],
+              ['MONTHLY', 'Tháng'],
             ]}
+            onChange={(value) => setCycleFilter(value as 'all' | 'YEARLY' | 'MONTHLY')}
           />
-        </Panel>
-      ) : null}
-
-      {/* PAGINATION */}
-      {resource.data && totalPages > 1 ? (
-        <div className="mt-4 rounded-xl border border-border bg-surface shadow-card">
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalCount={Number(resource.data.total)}
-            disabled={resource.loading || resource.busy}
-            onPageChange={setPage}
+          {filtered ? (
+            <ClearFiltersButton
+              onClick={() => {
+                setSearch('');
+                setStatusFilter('all');
+                setCycleFilter('all');
+              }}
+            />
+          ) : null}
+          {/* The page action sits with the list it adds to. */}
+          <div className="ml-auto">
+            <Button variant="primary" disabled={!canEdit} onClick={() => setEditing(null)}>
+              <Icon name="plus" className="h-4 w-4" />
+              Thêm gói hội viên
+            </Button>
+          </div>
+        </ListToolbar>
+        {!resource.data ? (
+          resource.error ? null : (
+            <LoadingBlock />
+          )
+        ) : items.length === 0 ? (
+          <EmptyBlock
+            icon="payments"
+            title="Chưa có gói hội viên nào"
+            description="Tạo gói đầu tiên để doanh nghiệp có thể đăng ký gia nhập hiệp hội."
           />
-        </div>
-      ) : null}
+        ) : filteredItems.length === 0 ? (
+          <EmptyBlock
+            icon="payments"
+            title="Không có gói phù hợp"
+            description="Thử đổi từ khóa hoặc bộ lọc."
+          />
+        ) : (
+          <>
+            <DataTable<Row>
+              caption="Danh sách gói hội viên"
+              rows={filteredItems}
+              rowKey={(pkg) => text(pkg, 'packageId')}
+              columns={[
+                {
+                  header: 'Gói hội viên',
+                  cell: (pkg) => (
+                    <div className="min-w-44">
+                      <p className="font-semibold text-fg">{text(pkg, 'name')}</p>
+                      <p className="text-caption text-fg-muted">{text(pkg, 'code')}</p>
+                      {pkg.description ? (
+                        <p
+                          className="mt-1 max-w-sm truncate text-caption text-fg-secondary"
+                          title={String(pkg.description)}
+                        >
+                          {String(pkg.description)}
+                        </p>
+                      ) : null}
+                    </div>
+                  ),
+                },
+                {
+                  header: 'Giá / chu kỳ',
+                  cell: (pkg) => {
+                    const price = Number(pkg.price);
+                    const cycle = pkg.billingCycle === 'YEARLY' ? 'năm' : 'tháng';
+                    const promotion = pkg.promotion as PackagePromotionOffer | null | undefined;
+                    const discount = promotion
+                      ? (promotion.newPurchaseDiscount ?? promotion.renewalDiscount ?? null)
+                      : null;
+                    const promoPrice = discount && price > discount ? price - discount : null;
+                    return (
+                      <div className="whitespace-nowrap">
+                        {promoPrice !== null ? (
+                          <>
+                            <p className="text-caption text-fg-muted line-through">
+                              {formatMoney(price)} đ
+                            </p>
+                            <p className="font-semibold text-primary">
+                              {formatMoney(promoPrice)} đ / {cycle}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="font-semibold text-fg">
+                            {formatMoney(price)} đ / {cycle}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  },
+                },
+                {
+                  header: 'Khuyến mãi',
+                  cell: (pkg) => {
+                    const promotion = pkg.promotion as PackagePromotionOffer | null | undefined;
+                    return promotion ? (
+                      <div className="min-w-40">
+                        <p className="font-medium text-fg">{promotion.name}</p>
+                        <p className="text-caption text-fg-secondary">
+                          {describeDiscount(
+                            promotion.discountType,
+                            promotion.discountValue,
+                            promotion.maxDiscountAmount,
+                          )}
+                        </p>
+                        <p className="text-caption text-fg-muted">
+                          Đến {formatDate(promotion.endsAt) ?? '—'}
+                          {promotion.remainingRedemptions !== null
+                            ? ` · còn ${promotion.remainingRedemptions} lượt`
+                            : ''}
+                        </p>
+                      </div>
+                    ) : (
+                      <span className="text-fg-muted">—</span>
+                    );
+                  },
+                },
+                {
+                  header: 'Trạng thái',
+                  cell: (pkg) => (
+                    <StatusBadge
+                      label={pkg.status === 'ACTIVE' ? 'Đang mở bán' : 'Tạm ngừng bán'}
+                      tone={pkg.status === 'ACTIVE' ? 'success' : 'neutral'}
+                    />
+                  ),
+                },
+                {
+                  header: 'Thao tác',
+                  align: 'right',
+                  cell: (pkg) => (
+                    <div className="flex items-center justify-end gap-1">
+                      <StatusSwitch
+                        checked={pkg.status === 'ACTIVE'}
+                        label={`${pkg.status === 'ACTIVE' ? 'Ngừng bán' : 'Mở bán lại'} gói ${text(pkg, 'name')}`}
+                        disabled={!resource.writable}
+                        onChange={() => setConfirmToggle({ pkg, active: pkg.status === 'ACTIVE' })}
+                      />
+                      <RowIconButton
+                        icon="edit"
+                        label={`Sửa gói ${text(pkg, 'name')}`}
+                        disabled={!canEdit}
+                        onClick={() => setEditing(pkg)}
+                      />
+                      <RowIconButton
+                        icon="chevronRight"
+                        label={`Xem chi tiết gói ${text(pkg, 'name')}`}
+                        onClick={() => setViewing(pkg)}
+                      />
+                    </div>
+                  ),
+                },
+              ]}
+            />
+            {resource.data ? (
+              <div className="border-t border-border">
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  totalCount={Number(resource.data.total)}
+                  disabled={resource.loading || resource.busy}
+                  onPageChange={setPage}
+                  pageSize={pageSize}
+                  onPageSizeChange={(size) => {
+                    setPageSize(size);
+                    setPage(1);
+                  }}
+                />
+              </div>
+            ) : null}
+          </>
+        )}
+      </ListPanel>
 
       {/* CREATE / EDIT DIALOG */}
       {editing !== undefined ? (

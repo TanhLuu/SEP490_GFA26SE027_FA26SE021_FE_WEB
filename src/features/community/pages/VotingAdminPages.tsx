@@ -1,16 +1,18 @@
 import { VOTING_STATUSES, type VotingStatus } from '../model/contracts';
-import { ActivityCard } from '../components/ActivityCard';
-import { StatusTabs } from '@/shared/ui/SectionTabs';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
+import { FilterTabs, ListPanel, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
 
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 
 import {
   Alert,
   Button,
   buttonClassName,
+  DataTable,
   DetailList,
+  Icon,
   PageHeader,
   Panel,
   StatusBadge,
@@ -25,6 +27,7 @@ import {
   When,
   type LifecycleAction,
 } from '../components/CommunityUi';
+import { EditorPage } from '../components/EditorLayout';
 
 import { type VotingDto } from '../model/contracts';
 
@@ -55,51 +58,64 @@ function VotingUnavailable() {
 /** `/association/community/voting`. */
 export function VotingListPage() {
   const { tenantId, allows } = useCommunityAuthority();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [status, setStatus] = useState<VotingStatus | ''>('');
   const loader = useCallback(
     (signal: AbortSignal) =>
-      votingApi.list(tenantId, { page, pageSize: PAGE_SIZE, status: status || undefined }, signal),
-    [tenantId, page, status],
+      votingApi.list(tenantId, { page, pageSize, status: status || undefined }, signal),
+    [tenantId, page, pageSize, status],
   );
   const sessions = useAsyncResource(loader);
   const disabled = sessions.status === 'error' && sessions.error.category === 'forbidden';
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage) && !disabled;
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <PageHeader
-        title="Biểu quyết"
-        actions={
-          canManage ? (
-            <Link className={buttonClassName('primary')} to={communityAdminPaths.newVoting}>
-              <span aria-hidden>+</span> Tạo phiên biểu quyết
-            </Link>
-          ) : undefined
-        }
-      />
+    <ManagementWorkspace
+      category="Cộng đồng"
+      icon="shield"
+      header={
+        <PageHeader title="Biểu quyết" description="Phiếu kín, kết quả tổng hợp theo quyền." />
+      }
+    >
       {disabled ? (
         <VotingUnavailable />
       ) : (
-        <>
-          <StatusTabs<VotingStatus | ''>
+        <ListPanel label="Phiên biểu quyết">
+          <FilterTabs
             label="Trạng thái biểu quyết"
             value={status}
             options={[
-              { value: '', label: 'Tất cả' },
-              ...VOTING_STATUSES.map((value) => ({ value, label: votingStatus(value).label })),
+              ['', 'Tất cả'],
+              ...VOTING_STATUSES.map((value) => [value, votingStatus(value).label] as const),
             ]}
             onChange={(value) => {
-              setStatus(value);
+              setStatus(value as VotingStatus | '');
               setPage(1);
             }}
           />
+          <ListToolbar>
+            <p className="text-[13px] text-fg-secondary">Bấm một dòng để xem chi tiết.</p>
+            {canManage ? (
+              <div className="ml-auto">
+                <Link className={buttonClassName('primary')} to={communityAdminPaths.newVoting}>
+                  <Icon name="plus" className="h-4 w-4" />
+                  Tạo phiên biểu quyết
+                </Link>
+              </div>
+            ) : null}
+          </ListToolbar>
           <ResourceView resource={sessions} errorCopy={VOTING_ERRORS}>
             {(data) => (
               <PagedList
                 page={data}
-                controlsBesideSummary
                 loading={sessions.status === 'loading'}
                 onPage={setPage}
+                pageSize={pageSize}
+                onPageSize={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
                 empty={{
                   icon: 'shield',
                   title: status
@@ -109,32 +125,61 @@ export function VotingListPage() {
                 }}
               >
                 {(items) => (
-                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {items.map((item) => (
-                      <ActivityCard
-                        key={item.votingSessionId}
-                        title={item.title}
-                        to={communityAdminPaths.votingSession(item.votingSessionId)}
-                        status={votingStatus(item.status)}
-                        eyebrow={<span>Biểu quyết hội viên</span>}
-                      >
-                        <p>
-                          Mở: <When value={item.opensAt} />
-                        </p>
-                        <p>
-                          Đóng: <When value={item.closesAt} />
-                        </p>
-                        <p>Phiếu kín · Kết quả tổng hợp theo quyền được cấp</p>
-                      </ActivityCard>
-                    ))}
-                  </div>
+                  <DataTable
+                    caption="Phiên biểu quyết"
+                    rows={items}
+                    rowKey={(item) => item.votingSessionId}
+                    onRowClick={(item) =>
+                      navigate(communityAdminPaths.votingSession(item.votingSessionId))
+                    }
+                    columns={[
+                      {
+                        header: 'Phiên biểu quyết',
+                        cell: (item) => (
+                          <Link
+                            to={communityAdminPaths.votingSession(item.votingSessionId)}
+                            className="line-clamp-1 font-semibold text-fg hover:text-primary"
+                          >
+                            {item.title}
+                          </Link>
+                        ),
+                      },
+                      {
+                        header: 'Trạng thái',
+                        cell: (item) => <StatusBadge {...votingStatus(item.status)} />,
+                      },
+                      {
+                        header: 'Mở',
+                        hideOnMobile: true,
+                        cell: (item) => <When value={item.opensAt} />,
+                      },
+                      {
+                        header: 'Đóng',
+                        hideOnMobile: true,
+                        cell: (item) => <When value={item.closesAt} />,
+                      },
+                      {
+                        header: '',
+                        align: 'right',
+                        cell: (item) => (
+                          <RowIconButton
+                            icon="chevronRight"
+                            label={`Xem phiên ${item.title}`}
+                            onClick={() =>
+                              navigate(communityAdminPaths.votingSession(item.votingSessionId))
+                            }
+                          />
+                        ),
+                      },
+                    ]}
+                  />
                 )}
               </PagedList>
             )}
           </ResourceView>
-        </>
+        </ListPanel>
       )}
-    </div>
+    </ManagementWorkspace>
   );
 }
 
@@ -153,7 +198,7 @@ export function VotingDetailPage() {
     return <VotingUnavailable />;
   }
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <ResourceView resource={session} errorCopy={VOTING_ERRORS}>
         {(data) => {
           const actions: LifecycleAction[] = [];
@@ -314,16 +359,12 @@ export function VotingEditorPage() {
   if (session.status === 'error' && session.error.category === 'forbidden')
     return <VotingUnavailable />;
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <PageHeader
-        title={sessionId ? 'Chỉnh sửa phiên biểu quyết' : 'Tạo phiên biểu quyết'}
-        description="Phiên được lưu nháp. Danh sách hội viên còn hiệu lực được chốt khi mở phiên."
-        breadcrumbs={[
-          { label: 'Cộng đồng' },
-          { label: 'Biểu quyết', to: communityAdminPaths.voting },
-          { label: sessionId ? 'Chỉnh sửa' : 'Phiên mới' },
-        ]}
-      />
+    <EditorPage
+      title={sessionId ? 'Chỉnh sửa phiên biểu quyết' : 'Tạo phiên biểu quyết'}
+      description="Phiên được lưu nháp. Danh sách hội viên còn hiệu lực được chốt khi mở phiên."
+      backTo={sessionId ? communityAdminPaths.votingSession(sessionId) : communityAdminPaths.voting}
+      backLabel={sessionId ? 'phiên biểu quyết' : 'danh sách biểu quyết'}
+    >
       <ResourceView resource={session} errorCopy={VOTING_ERRORS}>
         {(data) =>
           data && data.status !== 'DRAFT' ? (
@@ -341,6 +382,6 @@ export function VotingEditorPage() {
           )
         }
       </ResourceView>
-    </div>
+    </EditorPage>
   );
 }

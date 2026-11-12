@@ -5,10 +5,10 @@ import type { RegistrationDocumentType } from './documentTypes';
 import { companyFailureMessage } from './companyProfileValidation';
 
 export type VerificationKind = 'CHANGE_REQUEST' | 'REVERIFICATION';
-export type VerificationStatus =
-  'AWAITING_OWNER' | 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+/** Mirrors Company-Membership `VerificationCaseStatus`. */
+export type VerificationStatus = 'AWAITING_OWNER' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
-export const OPEN_STATUSES: VerificationStatus[] = ['AWAITING_OWNER', 'SUBMITTED', 'UNDER_REVIEW'];
+export const OPEN_STATUSES: VerificationStatus[] = ['AWAITING_OWNER', 'SUBMITTED'];
 
 export const kindLabels: Record<VerificationKind, string> = {
   CHANGE_REQUEST: 'Yêu cầu thay đổi thông tin',
@@ -18,7 +18,6 @@ export const kindLabels: Record<VerificationKind, string> = {
 export const statusLabels: Record<VerificationStatus, string> = {
   AWAITING_OWNER: 'Chờ doanh nghiệp bổ sung',
   SUBMITTED: 'Đã nộp, chờ duyệt',
-  UNDER_REVIEW: 'Đang xem xét',
   APPROVED: 'Đã duyệt',
   REJECTED: 'Không được duyệt',
   CANCELLED: 'Đã hủy',
@@ -27,7 +26,6 @@ export const statusLabels: Record<VerificationStatus, string> = {
 export const statusTones: Record<VerificationStatus, StatusTone> = {
   AWAITING_OWNER: 'warning',
   SUBMITTED: 'info',
-  UNDER_REVIEW: 'info',
   APPROVED: 'success',
   REJECTED: 'danger',
   CANCELLED: 'neutral',
@@ -62,6 +60,37 @@ export const historyFieldLabels: Record<string, string> = {
   INDUSTRY: 'Ngành nghề',
   PUBLIC_SETTINGS: 'Thông tin công khai',
 };
+
+/** Fields a company can show on its public page (Company-Membership `PublicSettings`). */
+const publicFieldLabels: Record<string, string> = {
+  DESCRIPTION: 'giới thiệu',
+  FOUNDED_DATE: 'ngày thành lập',
+  EMAIL: 'email',
+  PHONE: 'số điện thoại',
+  ADDRESS: 'địa chỉ',
+  REPRESENTATIVE: 'người đại diện',
+};
+
+/** "Hiện thêm …; ẩn …" for a change of the public-page settings (comma-separated field codes). */
+export function publicSettingsChange(oldValue: string, newValue: string): string {
+  const set = (value: string) =>
+    new Set(
+      value
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    );
+  const before = set(oldValue);
+  const after = set(newValue);
+  const name = (code: string) => publicFieldLabels[code] ?? code.toLowerCase();
+  const shown = [...after].filter((x) => !before.has(x)).map(name);
+  const hidden = [...before].filter((x) => !after.has(x)).map(name);
+  const parts = [
+    shown.length ? `Hiện thêm ${shown.join(', ')}` : null,
+    hidden.length ? `Ẩn ${hidden.join(', ')}` : null,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join('; ')}.` : 'Không đổi mục hiển thị.';
+}
 
 const verificationErrors: Record<string, string> = {
   VERIFICATION_CASE_ALREADY_OPEN: 'Doanh nghiệp đang có một hồ sơ cùng loại chưa xử lý xong.',

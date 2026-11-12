@@ -66,7 +66,7 @@ export function OwnerCaseCard({
             bên dưới nếu cần.
           </Alert>
         ) : null}
-        {status === 'SUBMITTED' || status === 'UNDER_REVIEW' ? (
+        {status === 'SUBMITTED' ? (
           <Alert tone="info">
             Đã gửi. Quản trị nền tảng đang xem xét yêu cầu này.
             {kind === 'CHANGE_REQUEST'

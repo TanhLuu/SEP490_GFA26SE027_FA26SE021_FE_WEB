@@ -1,4 +1,4 @@
-import { StatusTabs } from '@/shared/ui/SectionTabs';
+import { FilterSelect, FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
 import type { BillingOverview } from '../components/AssociationBillingSummary';
 
 import { usePaymentAutoRefresh } from '../model/usePaymentAutoRefresh';
@@ -8,8 +8,7 @@ import { useCallback, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, type Row } from '@/shared/types/records';
-import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Panel, SelectField } from '@/shared/ui';
-import { PageControls } from '@/shared/ui/RecordView';
+import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Pagination } from '@/shared/ui';
 
 import { invoiceApi } from '../api/paymentApi';
 import { billingScope } from '../api/paymentExperience';
@@ -19,17 +18,13 @@ export function BillingCatalogPage({ embedded = false }: { embedded?: boolean } 
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
   return (
-    <div className={`w-full space-y-5${embedded ? '' : ' max-w-4xl'}`}>
+    <div className={`w-full space-y-4${embedded ? '' : ' max-w-4xl'}`}>
       {!embedded ? (
         <PageHeader
           title="Tài khoản nhận tiền"
           description="Thiết lập PayOS để nhận phí gói hội viên và sự kiện từ doanh nghiệp."
         />
-      ) : (
-        <p className="text-body text-fg-secondary">
-          Thiết lập PayOS để nhận phí gói hội viên và sự kiện từ doanh nghiệp.
-        </p>
-      )}
+      ) : null}
       {tenantId ? (
         <PayoutAccountCard key={tenantId} tenantId={tenantId} />
       ) : (
@@ -43,6 +38,7 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [status, setStatus] = useState('');
   const [sourceType, setSourceType] = useState('');
   const query = {
@@ -51,7 +47,7 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
     payerType: 'COMPANY',
     sourceType: sourceType || null,
     page,
-    pageSize: 20,
+    pageSize,
     status: status && status !== 'OVERDUE' ? status : null,
     overdueOnly: status === 'OVERDUE' ? 'true' : null,
   };
@@ -74,45 +70,40 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
   }, [reloadInvoices, reloadOverview]);
   usePaymentAutoRefresh(reload, { busy: resource.loading || resource.busy || overview.loading });
   const items = rows(resource.data?.items ?? []);
+  const total = Number(resource.data?.total ?? 0);
   return (
-    <div className={`w-full space-y-5${embedded ? '' : ' max-w-6xl'}`}>
+    <div className={`flex w-full flex-col gap-4${embedded ? '' : ' max-w-6xl'}`}>
       {!embedded ? (
         <PageHeader
           title="Hóa đơn & thanh toán"
           description="Theo dõi tiền mua gói hội viên và phí sự kiện của doanh nghiệp."
         />
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <StatusTabs
+      <ListPanel label="Hóa đơn thu phí">
+        <FilterTabs
           label="Trạng thái hóa đơn"
           value={status}
-          options={INVOICE_STATUS_TABS}
+          options={INVOICE_STATUS_TABS.map((option) => [option.value, option.label] as const)}
           onChange={(value) => {
             setStatus(value);
             setPage(1);
           }}
         />
-        <div className="flex items-end gap-3">
-          <SelectField
+        <ListToolbar>
+          <FilterSelect
             label="Loại khoản thu"
-            options={SOURCE_FILTERS}
             value={sourceType}
-            onChange={(event) => {
-              setSourceType(event.target.value);
+            options={SOURCE_FILTERS.map((option) => [option.value, option.label] as const)}
+            onChange={(value) => {
+              setSourceType(value);
               setPage(1);
             }}
           />
-        </div>
-      </div>
-      <Panel
-        title="Danh sách hóa đơn"
-        description={
-          resource.data
-            ? `${Number(resource.data.total ?? 0).toLocaleString('vi-VN')} hóa đơn theo bộ lọc`
-            : undefined
-        }
-        flush
-      >
+          <p className="text-[13px] text-fg-secondary">
+            Trạng thái lấy từ hệ thống thanh toán; phiên thất bại hoặc hết hạn không có nghĩa đã
+            trả.
+          </p>
+        </ListToolbar>
         {resource.error ? (
           <ErrorBlock error={resource.error} onRetry={resource.reload} />
         ) : resource.loading && !resource.data ? (
@@ -124,7 +115,7 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
             description="Hóa đơn được tạo khi doanh nghiệp mua gói hội viên hoặc đăng ký sự kiện có phí."
           />
         ) : (
-          <div aria-busy={resource.loading}>
+          <div aria-busy={resource.loading} className="min-h-0 flex-1 overflow-auto">
             <InvoiceTable
               invoices={items}
               detailHref={(id) => `/association/billing/invoices/${id}`}
@@ -133,20 +124,22 @@ export function InvoiceListPage({ embedded = false }: { embedded?: boolean } = {
           </div>
         )}
         {resource.data && !resource.error ? (
-          <div className="px-5">
-            <PageControls
+          <div className="border-t border-border">
+            <Pagination
               page={page}
-              total={Number(resource.data.total)}
+              totalPages={Math.ceil(total / pageSize)}
+              totalCount={total}
               disabled={resource.loading}
-              onPage={setPage}
+              onPageChange={setPage}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
             />
           </div>
         ) : null}
-      </Panel>
-      <p className="text-caption text-fg-muted">
-        Trạng thái được xác nhận từ hệ thống thanh toán. Phiên thanh toán thất bại hoặc hết hạn
-        không có nghĩa hóa đơn đã được thanh toán.
-      </p>
+      </ListPanel>
     </div>
   );
 }

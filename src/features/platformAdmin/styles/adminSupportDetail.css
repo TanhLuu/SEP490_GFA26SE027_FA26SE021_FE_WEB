@@ -1,15 +1,7 @@
 /* SA support detail only. Shared conversation hooks remain inert for AA/Business. */
 .sa-theme .sa-support-detail .management-page-heading h1 {
-  font-weight: 700;
+  font-weight: 600;
   overflow-wrap: anywhere;
-  background: linear-gradient(
-    90deg,
-    var(--bc-color-action-primary),
-    var(--color-indigo-600, var(--bc-color-action-primary-hover))
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
 }
 
 .sa-theme .sa-support-detail .management-context :is(dd, a) {

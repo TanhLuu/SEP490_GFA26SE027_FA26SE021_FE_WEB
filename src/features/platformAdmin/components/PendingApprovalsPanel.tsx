@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Icon, buttonClassName, type IconName } from '@/shared/ui';
 import { tenantChangeApi } from '@/features/platform';
+import { payoutAccountApi } from '@/features/payment';
 import { platformPaths } from '../platformPaths';
 
 function PendingItem({
@@ -38,7 +39,8 @@ function PendingItem({
 }
 
 /**
- * Association change requests waiting for a Super Admin decision. Hidden when none are waiting.
+ * Association change requests and receiving accounts waiting for a Super Admin decision. Hidden when
+ * none are waiting.
  */
 export function PendingApprovalsPanel() {
   const loader = useCallback(
@@ -46,8 +48,15 @@ export function PendingApprovalsPanel() {
     [],
   );
   const tenants = useAsyncResource(loader);
+  const payoutLoader = useCallback(
+    (signal: AbortSignal) =>
+      payoutAccountApi.payoutRequests<unknown[]>({ status: 'PENDING' }, signal),
+    [],
+  );
+  const payouts = useAsyncResource(payoutLoader);
   const tenantCount = tenants.data?.length ?? 0;
-  if (tenantCount === 0) return null;
+  const payoutCount = payouts.data?.length ?? 0;
+  if (tenantCount === 0 && payoutCount === 0) return null;
   return (
     <section
       aria-labelledby="pending-approvals-heading"
@@ -77,6 +86,15 @@ export function PendingApprovalsPanel() {
                 ? `${platformPaths.tenant(tenants.data[0].request.tenantId)}?tab=changes`
                 : platformPaths.tenants
             }
+          />
+        ) : null}
+        {payoutCount > 0 ? (
+          <PendingItem
+            icon="payments"
+            count={payoutCount}
+            title="tài khoản nhận tiền chờ duyệt"
+            description="Hiệp hội chỉ nhận tiền vào tài khoản đã được duyệt."
+            to={platformPaths.payoutRequests}
           />
         ) : null}
       </ul>

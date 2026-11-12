@@ -1,6 +1,7 @@
 import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { Fragment, isValidElement, useId, useState, type ReactNode } from 'react';
 import { Alert, Button, ConfirmDialog, TextField } from '@/shared/ui';
+import { PageSizeSelect, PageStepButton } from './ListToolbar';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import { isGuid, isInstant } from '@/shared/types/serverRecords';
 import type { ButtonVariant } from './buttonStyles';
@@ -125,34 +126,37 @@ export function Pagination({
   onPage: (page: number) => void;
   onSize?: (size: number) => void;
 }) {
+  const from = total ? (page - 1) * size + 1 : 0;
+  const to = Math.min(page * size, total);
   return (
-    <nav aria-label="Phân trang" className="flex flex-wrap items-center gap-3 text-body">
-      <span>
-        Trang {page} / {Math.max(1, Math.ceil(total / size))} · {total} bản ghi
+    <nav
+      aria-label="Phân trang"
+      className="flex w-full flex-wrap items-center justify-between gap-3 text-[13.5px] text-fg-secondary"
+    >
+      <span className="tabular-nums">
+        Hiển thị {from.toLocaleString('vi-VN')}–{to.toLocaleString('vi-VN')} trong{' '}
+        {total.toLocaleString('vi-VN')}
       </span>
-      <Button variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-        Trước
-      </Button>
-      <Button variant="outline" disabled={page * size >= total} onClick={() => onPage(page + 1)}>
-        Tiếp
-      </Button>
-      {onSize ? (
-        <label>
-          Số dòng{' '}
-          <select
-            className="rounded-sm border border-border p-2"
-            value={size}
-            onChange={(e) => onSize(Number(e.target.value))}
-          >
-            {[20, 50, 100].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {onSize ? <PageSizeSelect value={size} onChange={onSize} /> : null}
+        <PageStepButton
+          direction="previous"
+          disabled={page <= 1}
+          onClick={() => onPage(page - 1)}
+        />
+        <span className="min-w-16 text-center tabular-nums">
+          Trang {page}/{Math.max(1, Math.ceil(total / size))}
+        </span>
+        <PageStepButton
+          direction="next"
+          disabled={page * size >= total}
+          onClick={() => onPage(page + 1)}
+        />
+      </div>
     </nav>
   );
 }
+
 export interface FormField {
   /** Optional visual grouping; not included in the submitted values. */
   section?: string;
@@ -168,6 +172,17 @@ export interface FormField {
   maxValue?: number;
   validate?: (value: string) => string | undefined;
 }
+/** Consecutive fields grouped under the section heading that starts them. */
+function fieldGroups(fields: readonly FormField[]) {
+  const groups: { title?: string; fields: FormField[] }[] = [];
+  for (const field of fields) {
+    const last = groups[groups.length - 1];
+    if (field.section || !last) groups.push({ title: field.section, fields: [field] });
+    else last.fields.push(field);
+  }
+  return groups;
+}
+
 export function DataForm({
   fields,
   initial = {},
@@ -183,6 +198,7 @@ export function DataForm({
   onSaveSuccess,
   children,
   fieldLayout = 'two-column',
+  sectionDescriptions,
   fieldsPanelTitle,
   actionsClassName = '',
   actionsAlign = 'start',
@@ -200,7 +216,12 @@ export function DataForm({
   onValuesChange?: (values: Record<string, string>) => void;
   onSaveSuccess?: () => void;
   children?: ReactNode;
-  fieldLayout?: 'two-column' | 'single-column';
+  /**
+   * `sections`: each section's heading (and description) beside its fields; `columns`: one column
+   * per section, for short forms that should fit on one screen.
+   */
+  fieldLayout?: 'two-column' | 'single-column' | 'sections' | 'columns';
+  sectionDescriptions?: Record<string, string>;
   fieldsPanelTitle?: string;
   actionsClassName?: string;
   actionsAlign?: 'start' | 'center' | 'end';
@@ -274,6 +295,97 @@ export function DataForm({
     }
   }
   const isFormBusy = busy || submitting;
+  const renderField = (f: FormField) => {
+    const props = {
+      label: f.label,
+      hint: f.hint,
+      required: f.required,
+      value: values[f.key] ?? '',
+      disabled: isFormBusy,
+      error: errors[f.key],
+      onChange: (e: { target: { value: string } }) => {
+        const value = e.target.value;
+        const next = { ...values, [f.key]: value };
+        setValues(next);
+        onValuesChange?.(next);
+        onDirtyChange?.(true);
+      },
+    };
+    return (
+      <Fragment key={f.key}>
+        {f.options || f.kind === 'multiline' ? (
+          <label key={f.key} className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            <span>
+              {f.label}
+              {f.required ? <span className="text-rose-500 font-bold"> *</span> : ''}
+            </span>
+            {f.options ? (
+              <select
+                className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
+                value={props.value}
+                onChange={props.onChange}
+                disabled={isFormBusy}
+                aria-invalid={!!errors[f.key]}
+                aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
+              >
+                <option value="">Chọn…</option>
+                {Object.entries(f.options).map(([v, s]) => (
+                  <option key={v} value={v}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <textarea
+                className="min-h-32 rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
+                value={props.value}
+                onChange={props.onChange}
+                disabled={isFormBusy}
+                maxLength={f.max}
+                aria-invalid={!!errors[f.key]}
+                aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
+              />
+            )}{' '}
+            {errors[f.key] ? (
+              <span id={`${id}-${f.key}`} className="text-xs text-rose-600 font-medium">
+                {errors[f.key]}
+              </span>
+            ) : null}
+          </label>
+        ) : (
+          <TextField
+            key={f.key}
+            {...props}
+            type={
+              f.kind === 'password'
+                ? visiblePasswords[f.key]
+                  ? 'text'
+                  : 'password'
+                : f.kind === 'email' || f.kind === 'number'
+                  ? f.kind
+                  : 'text'
+            }
+            autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
+            trailing={
+              f.kind === 'password' && f.passwordToggle ? (
+                <button
+                  type="button"
+                  className="min-h-10 px-3 text-caption font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed"
+                  disabled={isFormBusy}
+                  aria-label={visiblePasswords[f.key] ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-pressed={!!visiblePasswords[f.key]}
+                  onClick={() => setVisiblePasswords((v) => ({ ...v, [f.key]: !v[f.key] }))}
+                >
+                  {visiblePasswords[f.key] ? 'Ẩn' : 'Hiện'}
+                </button>
+              ) : undefined
+            }
+            maxLength={f.max}
+          />
+        )}
+      </Fragment>
+    );
+  };
   return (
     <form
       noValidate
@@ -294,105 +406,57 @@ export function DataForm({
         {fieldsPanelTitle ? (
           <h2 className="text-title font-semibold text-fg">{fieldsPanelTitle}</h2>
         ) : null}
-        <div
-          className={`management-data-fields grid gap-4 ${fieldLayout === 'single-column' ? 'grid-cols-1' : 'md:grid-cols-2'}`}
-        >
-          {fields.map((f) => {
-            const props = {
-              label: f.label,
-              hint: f.hint,
-              required: f.required,
-              value: values[f.key] ?? '',
-              disabled: isFormBusy,
-              error: errors[f.key],
-              onChange: (e: { target: { value: string } }) => {
-                const value = e.target.value;
-                const next = { ...values, [f.key]: value };
-                setValues(next);
-                onValuesChange?.(next);
-                onDirtyChange?.(true);
-              },
-            };
-            return (
+        {fieldLayout === 'columns' ? (
+          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-3">
+            {fieldGroups(fields).map((group, index) => (
+              <div
+                key={group.fields[0]?.key}
+                role="group"
+                aria-labelledby={group.title ? `${id}-group-${index}` : undefined}
+                className="flex min-w-0 flex-col gap-3"
+              >
+                {group.title ? (
+                  <h3 id={`${id}-group-${index}`} className="text-sm font-semibold! text-fg">
+                    {group.title}
+                  </h3>
+                ) : null}
+                {group.fields.map(renderField)}
+              </div>
+            ))}
+          </div>
+        ) : fieldLayout === 'sections' ? (
+          <div className="flex flex-col divide-y divide-border">
+            {fieldGroups(fields).map((group) => (
+              <div
+                key={group.fields[0]?.key}
+                className="grid gap-x-8 gap-y-3 py-5 first:pt-0 md:grid-cols-[13rem_minmax(0,1fr)]"
+              >
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-fg">{group.title}</h3>
+                  {group.title && sectionDescriptions?.[group.title] ? (
+                    <p className="mt-1 text-[13px] leading-5 text-fg-secondary">
+                      {sectionDescriptions[group.title]}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="grid min-w-0 content-start gap-4 sm:grid-cols-2">
+                  {group.fields.map(renderField)}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div
+            className={`management-data-fields grid gap-4 ${fieldLayout === 'single-column' ? 'grid-cols-1' : 'md:grid-cols-2'}`}
+          >
+            {fields.map((f) => (
               <Fragment key={f.key}>
                 {f.section ? <h3 className="management-field-heading">{f.section}</h3> : null}
-                {f.options || f.kind === 'multiline' ? (
-                  <label
-                    key={f.key}
-                    className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700"
-                  >
-                    <span>
-                      {f.label}
-                      {f.required ? <span className="text-rose-500 font-bold"> *</span> : ''}
-                    </span>
-                    {f.options ? (
-                      <select
-                        className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
-                        value={props.value}
-                        onChange={props.onChange}
-                        disabled={isFormBusy}
-                        aria-invalid={!!errors[f.key]}
-                        aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
-                      >
-                        <option value="">Chọn…</option>
-                        {Object.entries(f.options).map(([v, s]) => (
-                          <option key={v} value={v}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <textarea
-                        className="min-h-32 rounded-xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:bg-slate-50 disabled:text-slate-400"
-                        value={props.value}
-                        onChange={props.onChange}
-                        disabled={isFormBusy}
-                        maxLength={f.max}
-                        aria-invalid={!!errors[f.key]}
-                        aria-describedby={errors[f.key] ? `${id}-${f.key}` : undefined}
-                      />
-                    )}{' '}
-                    {errors[f.key] ? (
-                      <span id={`${id}-${f.key}`} className="text-xs text-rose-600 font-medium">
-                        {errors[f.key]}
-                      </span>
-                    ) : null}
-                  </label>
-                ) : (
-                  <TextField
-                    key={f.key}
-                    {...props}
-                    type={
-                      f.kind === 'password'
-                        ? visiblePasswords[f.key]
-                          ? 'text'
-                          : 'password'
-                        : f.kind === 'email' || f.kind === 'number'
-                          ? f.kind
-                          : 'text'
-                    }
-                    autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
-                    trailing={
-                      f.kind === 'password' && f.passwordToggle ? (
-                        <button
-                          type="button"
-                          className="min-h-10 px-3 text-caption font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed"
-                          disabled={isFormBusy}
-                          aria-label={visiblePasswords[f.key] ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                          aria-pressed={!!visiblePasswords[f.key]}
-                          onClick={() => setVisiblePasswords((v) => ({ ...v, [f.key]: !v[f.key] }))}
-                        >
-                          {visiblePasswords[f.key] ? 'Ẩn' : 'Hiện'}
-                        </button>
-                      ) : undefined
-                    }
-                    maxLength={f.max}
-                  />
-                )}
+                {renderField(f)}
               </Fragment>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {children}
@@ -431,6 +495,8 @@ export function ConfirmOperation({
   busy,
   reason = false,
   onConfirm,
+  open: openProp,
+  onOpenChange,
 }: {
   title: string;
   description?: ReactNode;
@@ -439,22 +505,34 @@ export function ConfirmOperation({
   reason?: boolean;
   variant?: ButtonVariant;
   onConfirm: (reason: string) => Promise<boolean>;
+  /** Opened from elsewhere (for example an action menu): no trigger button is rendered. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : ownOpen;
   const [value, setValue] = useState('');
+  const setOpen = (next: boolean) => {
+    if (!next) setValue('');
+    if (controlled) onOpenChange?.(next);
+    else setOwnOpen(next);
+  };
   const valid = !reason || (!!value.trim() && value.length <= 500 && !hasControlCharacters(value));
   return (
     <>
-      <Button
-        variant={variant}
-        disabled={disabled}
-        onClick={() => {
-          setValue('');
-          setOpen(true);
-        }}
-      >
-        {title}
-      </Button>
+      {controlled ? null : (
+        <Button
+          variant={variant}
+          disabled={disabled}
+          onClick={() => {
+            setValue('');
+            setOpen(true);
+          }}
+        >
+          {title}
+        </Button>
+      )}
       <ConfirmDialog
         open={open}
         title={title}

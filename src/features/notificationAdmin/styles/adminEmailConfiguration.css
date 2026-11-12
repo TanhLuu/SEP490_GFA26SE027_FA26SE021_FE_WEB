@@ -1,43 +1,4 @@
 /* Scoped to the Super Admin SMTP screen. Shared notification pages retain their styles. */
-.sa-theme .sa-email-configuration .management-page-heading h1 {
-  font-weight: 700;
-  background: linear-gradient(
-    90deg,
-    var(--bc-color-action-primary),
-    var(--color-indigo-600, var(--bc-color-action-primary-hover))
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-
-.sa-theme .sa-email-configuration .management-summary .grid > div {
-  min-width: 0;
-}
-
-.sa-theme .sa-email-configuration .management-summary .truncate {
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.sa-theme .sa-email-configuration .management-summary p.text-xl {
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.sa-theme .sa-email-configuration .management-saved-details {
-  padding: 0.875rem;
-  border: 1px solid var(--bc-color-border);
-  border-radius: var(--radius-lg);
-  background: var(--bc-color-bg-subtle);
-}
-
-.sa-theme .sa-email-configuration .management-saved-details summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
 .sa-theme .sa-email-configuration :is(dd, .management-data-fields > *) {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -59,12 +20,6 @@
 .sa-theme .sa-email-configuration .management-data-fields input:focus {
   outline: none;
   box-shadow: none;
-}
-
-.sa-theme .sa-email-configuration .sa-email-configuration-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
 }
 
 :is(
@@ -129,10 +84,6 @@
 }
 
 @media (max-width: 40rem) {
-  .sa-theme .sa-email-configuration .management-summary > .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sa-theme .sa-email-configuration .sa-email-configuration-actions > *,
   .sa-theme .sa-email-configuration .management-form-actions > button {
     width: 100%;
   }

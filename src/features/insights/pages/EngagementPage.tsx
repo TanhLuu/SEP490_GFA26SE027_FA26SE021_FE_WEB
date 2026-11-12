@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { useCommunityAuthority, When } from '@/features/community';
@@ -9,14 +9,16 @@ import {
   Button,
   DataTable,
   ErrorBlock,
+  Icon,
   LoadingBlock,
   PageHeader,
   Pagination,
-  Panel,
-  SelectField,
   StatusBadge,
+  buttonClassName,
 } from '@/shared/ui';
-import { StatusTabs } from '@/shared/ui/SectionTabs';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
+import { FilterSelect, FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
+import { SideSheet } from '@/shared/ui/SideSheet';
 import { insightsApi } from '../api/insightsApi';
 import {
   ENGAGEMENT_CLASSIFICATIONS,
@@ -24,16 +26,13 @@ import {
   type EngagementDashboardRow,
   type EngagementModel,
   type EngagementSort,
-  type EngagementSummary,
 } from '../model/contracts';
 import {
   ACTIVITY_LABELS,
   ALGORITHM_LABELS,
   CLASSIFICATION_LABELS,
   SORT_LABELS,
-  activityTrend,
   classificationLabel,
-  delta,
   percent,
 } from '../model/engagementFlags';
 import { insightsErrorMessage } from '../model/insightsModel';
@@ -41,121 +40,313 @@ import { MemberSupportActions } from '../components/MemberSupportActions';
 import { EngagementSettingsPanel } from '../components/EngagementSettingsPanel';
 
 type Filter = EngagementClassification | 'ALL';
+const DISCLAIMER =
+  'Phân loại giúp hiệp hội ưu tiên chăm sóc, không phải kết luận về ý định của doanh nghiệp. Lý do hiển thị là các yếu tố tác động mạnh nhất trong mô hình, kèm đúng số liệu của hội viên.';
 
-function SummaryTiles({ summary }: { summary: EngagementSummary }) {
-  const tiles = [
-    {
-      label: 'Cần quan tâm',
-      value: summary.needsAttention,
-      note: delta(summary.needsAttention, summary.needsAttentionPrevious, 'tháng trước'),
-    },
-    {
-      label: 'Hết hạn trong 30 ngày',
-      value: summary.expiringSoon,
-      note: 'Chưa gia hạn kỳ tiếp theo',
-    },
-    {
-      label: 'Có hoạt động trong 30 ngày',
-      value: summary.activeMembers,
-      note: delta(summary.activeMembers, summary.activeMembersPrevious, '30 ngày trước'),
-    },
-    {
-      label: 'Chưa đủ dữ liệu / chưa phân loại',
-      value: summary.insufficientData + summary.notEvaluated,
-      note: `Trên tổng ${summary.members} hội viên`,
-    },
-  ];
+/** Non-renewal probability as a bar, with the flag threshold marked. */
+function RiskBar({
+  probability,
+  threshold,
+  size = 'sm',
+}: {
+  probability: number | null | undefined;
+  threshold: number | null;
+  size?: 'sm' | 'lg';
+}) {
+  if (probability === null || probability === undefined)
+    return <span className="text-fg-muted">—</span>;
+  const over = threshold !== null && probability >= threshold;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {tiles.map((tile) => (
-        <div key={tile.label} className="rounded-xl border border-border bg-surface p-4">
-          <p className="text-caption text-fg-secondary">{tile.label}</p>
-          <p className="mt-1 text-2xl font-semibold text-fg">
-            {tile.value.toLocaleString('vi-VN')}
-          </p>
-          {tile.note ? <p className="mt-1 text-caption text-fg-muted">{tile.note}</p> : null}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ModelDetails({ model }: { model: EngagementModel }) {
-  const metrics = model.testMetrics;
-  return (
-    <details className="rounded-lg border border-border bg-subtle/40 p-4 text-body">
-      <summary className="cursor-pointer font-medium text-fg">
-        Mô hình phân loại: {ALGORITHM_LABELS[model.algorithm]} · AUC{' '}
-        {metrics.auc?.toFixed(2) ?? '—'}
-      </summary>
-      <dl className="mt-3 grid gap-2 text-caption text-fg-secondary sm:grid-cols-2">
-        <div>Phiên bản: {model.modelVersion}</div>
-        <div>
-          Huấn luyện lúc <When value={model.trainedAt} /> trên{' '}
-          {model.trainingRows.toLocaleString('vi-VN')} quan sát
-        </div>
-        <div>
-          Trên tập kiểm tra: F1 {metrics.f1?.toFixed(2) ?? '—'}, độ chính xác{' '}
-          {percent(metrics.precision)}, độ phủ {percent(metrics.recall)}
-        </div>
-        <div>
-          Ngưỡng gắn cờ: xác suất không gia hạn từ{' '}
-          {percent(model.appliedThreshold ?? model.threshold)}
-          {model.appliedThreshold !== undefined &&
-          model.appliedThreshold !== null &&
-          Math.abs(model.appliedThreshold - model.threshold) > 0.001
-            ? ` (ngưỡng riêng của hiệp hội; mô hình chung ${percent(model.threshold)})`
-            : ''}
-        </div>
-      </dl>
-      {model.synthetic ? (
-        <Alert tone="warning">
-          Mô hình đang huấn luyện trên dữ liệu mô phỏng. Kết quả chỉ để minh họa cách phân loại, cần
-          huấn luyện lại khi có lịch sử gia hạn thực tế.
-        </Alert>
-      ) : null}
-    </details>
-  );
-}
-
-function FlagCell({ item }: { item: EngagementDashboardRow }) {
-  const flag = item.flag;
-  const status = classificationLabel(flag);
-  return (
-    <div className="min-w-56 space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge {...status} />
-        {flag?.probability !== null && flag?.probability !== undefined ? (
-          <span className="text-caption text-fg-secondary">
-            Khả năng không gia hạn {percent(flag.probability)}
-          </span>
+    <div className={`flex items-center gap-2.5 ${size === 'lg' ? 'w-full' : 'w-36'}`}>
+      <div
+        className={`relative flex-1 overflow-visible rounded-full bg-subtle ${size === 'lg' ? 'h-2.5' : 'h-1.5'}`}
+        aria-hidden="true"
+      >
+        <div
+          className={`h-full rounded-full ${over ? 'bg-danger' : 'bg-success'}`}
+          style={{ width: `${Math.round(probability * 100)}%` }}
+        />
+        {threshold !== null ? (
+          <span
+            className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-fg"
+            style={{ left: `${Math.round(threshold * 100)}%` }}
+          />
         ) : null}
       </div>
-      {flag ? (
-        <>
-          {flag.reasons.length ? (
-            <ul className="list-disc space-y-1 pl-4 text-caption text-fg-secondary">
-              {flag.reasons.map((reason) => (
-                <li key={reason.code}>{reason.text}</li>
-              ))}
-            </ul>
-          ) : null}
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-caption text-fg-muted">
-            {flag.activities.map((activity) => (
-              <div key={activity.code} className="contents">
-                <dt>{ACTIVITY_LABELS[activity.code] ?? activity.code}</dt>
-                <dd>{activityTrend(activity.current, activity.previous)}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-caption text-fg-muted">
-            Đánh giá lúc <When value={flag.evaluatedAt} />
-          </p>
-        </>
-      ) : (
-        <p className="text-caption text-fg-muted">Chưa có lần đánh giá nào cho hội viên này.</p>
-      )}
+      <span
+        className={`shrink-0 font-semibold tabular-nums ${over ? 'text-danger' : 'text-fg'} ${size === 'lg' ? 'text-lg' : 'text-[13px]'}`}
+      >
+        {percent(probability)}
+      </span>
     </div>
+  );
+}
+
+function SheetSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-2.5">
+      <h3 className="text-[12px] font-semibold! tracking-[0.06em] text-fg-muted uppercase">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** Everything known about one member: classification and reasons, activity, AI notes, care actions. */
+function MemberSheet({
+  tenantId,
+  item,
+  threshold,
+  onUpdated,
+  onClose,
+}: {
+  tenantId: string;
+  item: EngagementDashboardRow | null;
+  threshold: number | null;
+  onUpdated: () => void;
+  onClose: () => void;
+}) {
+  const flag = item?.flag;
+  return (
+    <SideSheet
+      open={item !== null}
+      onClose={onClose}
+      eyebrow="Đánh giá hội viên"
+      title={item ? <EntityName kind="company" id={item.companyId} name={item.companyName} /> : ''}
+      subtitle={item?.industries.length ? item.industries.join(', ') : undefined}
+      footer={
+        item ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-fg-muted">
+              {flag ? (
+                <>
+                  Đánh giá lúc <When value={flag.evaluatedAt} />
+                </>
+              ) : (
+                'Chưa có lần đánh giá nào.'
+              )}
+            </p>
+            {item.membershipId ? (
+              <Link
+                className={buttonClassName('outline')}
+                to={`/association/memberships/${encodeURIComponent(item.membershipId)}`}
+              >
+                Mở hồ sơ hội viên
+                <Icon name="arrowRight" className="h-4 w-4" />
+              </Link>
+            ) : null}
+          </div>
+        ) : null
+      }
+    >
+      {item ? (
+        <div className="flex flex-col gap-6">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-border p-3.5">
+              <p className="text-xs text-fg-secondary">Phân loại</p>
+              <div className="mt-2">
+                <StatusBadge {...classificationLabel(flag)} />
+              </div>
+            </div>
+            <div className="rounded-xl border border-border p-3.5">
+              <p className="text-xs text-fg-secondary">Kỳ hội viên</p>
+              <p className="mt-1.5 text-[15px] font-semibold text-fg">
+                {flag?.daysToTermEnd === null || flag?.daysToTermEnd === undefined
+                  ? '—'
+                  : flag.alreadyRenewed
+                    ? 'Đã gia hạn'
+                    : `Còn ${flag.daysToTermEnd} ngày`}
+              </p>
+            </div>
+          </div>
+
+          {flag ? (
+            <SheetSection title="Khả năng không gia hạn">
+              <RiskBar probability={flag.probability} threshold={threshold} size="lg" />
+              {threshold !== null && flag.probability !== null ? (
+                <p className="text-xs text-fg-secondary">
+                  Vạch đen là ngưỡng gắn cờ {percent(threshold)}; vượt ngưỡng thì hội viên được xếp
+                  “Cần quan tâm”.
+                </p>
+              ) : null}
+              {flag.reasons.length ? (
+                <ul className="flex flex-col gap-1.5">
+                  {flag.reasons.map((reason) => (
+                    <li key={reason.code} className="flex gap-2 text-sm text-fg">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 font-semibold ${
+                          reason.effect === 'RAISES'
+                            ? 'text-danger'
+                            : reason.effect === 'LOWERS'
+                              ? 'text-success'
+                              : 'text-fg-muted'
+                        }`}
+                      >
+                        {reason.effect === 'RAISES' ? '↑' : reason.effect === 'LOWERS' ? '↓' : '•'}
+                      </span>
+                      {reason.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </SheetSection>
+          ) : null}
+
+          {flag?.activities.length ? (
+            <SheetSection title="Hoạt động 30 ngày qua">
+              <div className="grid grid-cols-2 gap-2.5">
+                {flag.activities.map((activity) => {
+                  const before = activity.previous ?? 0;
+                  const now = activity.current;
+                  return (
+                    <div key={activity.code} className="rounded-xl bg-subtle/60 px-3.5 py-3">
+                      <p className="text-xs text-fg-secondary">
+                        {ACTIVITY_LABELS[activity.code] ?? activity.code}
+                      </p>
+                      {now === null ? (
+                        <p className="mt-1 text-sm text-fg-muted">Không áp dụng</p>
+                      ) : (
+                        <p className="mt-1 flex items-baseline gap-2">
+                          <span className="text-lg font-semibold text-fg tabular-nums">{now}</span>
+                          <span
+                            className={`text-xs tabular-nums ${
+                              now > before
+                                ? 'text-success'
+                                : now < before
+                                  ? 'text-danger'
+                                  : 'text-fg-muted'
+                            }`}
+                          >
+                            {now > before ? '↑' : now < before ? '↓' : '='} trước đó {before}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </SheetSection>
+          ) : null}
+
+          <SheetSection title="Nhận xét AI">
+            {item.observations.length ? (
+              <ul className="list-disc space-y-1.5 pl-4 text-sm text-fg">
+                {item.observations.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-fg-secondary">
+                Chưa có bản tổng hợp AI. Chọn “AI phân tích” bên dưới để tạo.
+              </p>
+            )}
+            {item.analyzedAt && item.facts ? (
+              <p className="text-xs text-fg-muted">
+                Kỳ số liệu: <When value={item.facts.windowStart} /> –{' '}
+                <When value={item.facts.windowEnd} />. Phân tích lúc{' '}
+                <When value={item.analyzedAt} />.
+              </p>
+            ) : null}
+          </SheetSection>
+
+          <SheetSection title="Gợi ý chăm sóc">
+            <MemberSupportActions tenantId={tenantId} item={item} onUpdated={onUpdated} />
+          </SheetSection>
+
+          <p className="text-xs text-fg-muted">{DISCLAIMER}</p>
+        </div>
+      ) : null}
+    </SideSheet>
+  );
+}
+
+/** How members are classified (the model) and the association's own choices. */
+function SettingsSheet({
+  open,
+  tenantId,
+  model,
+  onSaved,
+  onClose,
+}: {
+  open: boolean;
+  tenantId: string;
+  model: EngagementModel | null;
+  onSaved: () => void;
+  onClose: () => void;
+}) {
+  const metrics = model?.testMetrics ?? {};
+  const rows: [string, ReactNode][] = model
+    ? [
+        ['Thuật toán', ALGORITHM_LABELS[model.algorithm]],
+        ['Phiên bản', model.modelVersion],
+        [
+          'Huấn luyện',
+          <>
+            <When value={model.trainedAt} /> · {model.trainingRows.toLocaleString('vi-VN')} quan sát
+          </>,
+        ],
+        ['Ngưỡng đang áp dụng', percent(model.appliedThreshold ?? model.threshold)],
+      ]
+    : [];
+  return (
+    <SideSheet
+      open={open}
+      onClose={onClose}
+      eyebrow="Thiết lập"
+      title="Phân loại hội viên"
+      subtitle="Mô hình học máy đang dùng và lựa chọn riêng của hiệp hội."
+    >
+      <div className="flex flex-col gap-6">
+        <SheetSection title="Mô hình đang dùng">
+          {model ? (
+            <>
+              <dl className="divide-y divide-border rounded-xl border border-border">
+                {rows.map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-4 px-4 py-2.5 text-sm">
+                    <dt className="text-fg-secondary">{label}</dt>
+                    <dd className="text-right font-medium text-fg">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="grid grid-cols-4 gap-2">
+                {(
+                  [
+                    ['AUC', metrics.auc?.toFixed(2) ?? '—'],
+                    ['F1', metrics.f1?.toFixed(2) ?? '—'],
+                    ['Độ chính xác', percent(metrics.precision)],
+                    ['Độ phủ', percent(metrics.recall)],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="rounded-xl bg-subtle/60 px-3 py-2.5 text-center">
+                    <p className="text-base font-semibold text-fg tabular-nums">{value}</p>
+                    <p className="text-[11px] text-fg-secondary">{label}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-fg-muted">Chỉ số đo trên tập kiểm tra của mô hình.</p>
+              {model.synthetic ? (
+                <Alert tone="warning">
+                  Mô hình đang huấn luyện trên dữ liệu mô phỏng. Kết quả chỉ để minh họa cách phân
+                  loại, cần huấn luyện lại khi có lịch sử gia hạn thực tế.
+                </Alert>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-sm text-fg-secondary">Chưa có mô hình phân loại.</p>
+          )}
+        </SheetSection>
+        <SheetSection title="Cài đặt của hiệp hội">
+          <EngagementSettingsPanel
+            tenantId={tenantId}
+            sharedThreshold={model?.threshold ?? null}
+            onSaved={onSaved}
+          />
+        </SheetSection>
+        <p className="text-xs text-fg-muted">{DISCLAIMER}</p>
+      </div>
+    </SideSheet>
   );
 }
 
@@ -169,16 +360,19 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
   );
   const [sort, setSort] = useState<EngagementSort>(requested ? 'attention' : 'name');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
   const resource = useAsyncResource(
     useCallback(
       (signal: AbortSignal) =>
         insightsApi.engagement(
           tenantId,
-          { page, size: 20, classification: filter === 'ALL' ? null : filter, sort },
+          { page, size: pageSize, classification: filter === 'ALL' ? null : filter, sort },
           signal,
         ),
-      [tenantId, page, filter, sort],
+      [tenantId, page, pageSize, filter, sort],
     ),
   );
   const evaluate = useSubmitAction((signal) => insightsApi.evaluateEngagement(tenantId, signal));
@@ -200,18 +394,39 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
     }
   }
 
+  function changeFilter(next: Filter) {
+    setPage(1);
+    setFilter(next);
+  }
+
   const data = resource.data;
+  const summary = data?.summary ?? null;
+  const threshold = data?.model ? (data.model.appliedThreshold ?? data.model.threshold) : null;
+  const current = data?.items.find((item) => item.companyId === selected) ?? null;
+  const count = (value: Filter) =>
+    !summary
+      ? ''
+      : ` · ${
+          value === 'ALL'
+            ? summary.members
+            : value === 'NEEDS_ATTENTION'
+              ? summary.needsAttention
+              : value === 'NORMAL'
+                ? summary.normal
+                : summary.insufficientData
+        }`;
+
   return (
-    <div className="flex w-full flex-col gap-5">
-      <PageHeader
-        title="Gợi ý chăm sóc hội viên"
-        description="Mô hình học máy phân loại hội viên có khả năng không gia hạn từ số liệu hoạt động; AI gợi ý cách chăm sóc từng doanh nghiệp."
-        actions={
-          <Button variant="outline" loading={evaluate.pending} onClick={() => void runEvaluation()}>
-            Đánh giá lại
-          </Button>
-        }
-      />
+    <ManagementWorkspace
+      category="Báo cáo"
+      icon="compass"
+      header={
+        <PageHeader
+          title="Gợi ý chăm sóc hội viên"
+          description="Mô hình học máy phân loại hội viên có khả năng không gia hạn từ số liệu hoạt động; AI gợi ý cách chăm sóc từng doanh nghiệp."
+        />
+      }
+    >
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
       {resource.status === 'error' ? (
         <ErrorBlock
@@ -221,62 +436,56 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
         />
       ) : null}
       {!data && resource.status !== 'error' ? <LoadingBlock rows={3} /> : null}
-      {data?.summary ? (
-        <>
-          <SummaryTiles summary={data.summary} />
-          <p className="text-caption text-fg-muted">
-            {data.summary.lastEvaluatedAt ? (
-              <>
-                Lần đánh giá gần nhất: <When value={data.summary.lastEvaluatedAt} />. Hệ thống tự
-                đánh giá mỗi ngày.
-              </>
-            ) : (
-              'Chưa có lần đánh giá nào. Bấm “Đánh giá lại” để phân loại hội viên.'
-            )}
-          </p>
-        </>
-      ) : null}
-      {data?.model ? <ModelDetails model={data.model} /> : null}
       {data ? (
-        <EngagementSettingsPanel
-          tenantId={tenantId}
-          sharedThreshold={data.model?.threshold ?? null}
-          onSaved={resource.reload}
-        />
-      ) : null}
-      {data ? (
-        <Panel flush>
-          <div className="flex flex-wrap items-end justify-between gap-3 p-4">
-            <StatusTabs<Filter>
-              label="Lọc theo phân loại"
-              value={filter}
-              options={[
-                { value: 'ALL', label: 'Tất cả' },
-                ...ENGAGEMENT_CLASSIFICATIONS.map((value) => ({
-                  value,
-                  label: CLASSIFICATION_LABELS[value].label,
-                })),
-              ]}
+        <ListPanel label="Phân loại và gợi ý chăm sóc hội viên">
+          <FilterTabs
+            label="Lọc theo phân loại"
+            value={filter}
+            options={[
+              ['ALL', `Tất cả${count('ALL')}`],
+              ...ENGAGEMENT_CLASSIFICATIONS.map(
+                (value) => [value, `${CLASSIFICATION_LABELS[value].label}${count(value)}`] as const,
+              ),
+            ]}
+            onChange={(value) => changeFilter(value as Filter)}
+          />
+          <ListToolbar>
+            <FilterSelect
+              label="Sắp xếp"
+              value={sort}
+              options={(Object.keys(SORT_LABELS) as EngagementSort[]).map(
+                (value) => [value, SORT_LABELS[value]] as const,
+              )}
               onChange={(value) => {
                 setPage(1);
-                setFilter(value);
+                setSort(value as EngagementSort);
               }}
             />
-            <div className="w-56">
-              <SelectField
-                label="Sắp xếp"
-                value={sort}
-                options={(Object.keys(SORT_LABELS) as EngagementSort[]).map((value) => ({
-                  value,
-                  label: SORT_LABELS[value],
-                }))}
-                onChange={(event) => {
-                  setPage(1);
-                  setSort(event.target.value as EngagementSort);
-                }}
-              />
+            <div className="ml-auto flex items-center gap-2">
+              {summary?.lastEvaluatedAt ? (
+                <span className="text-xs text-fg-muted">
+                  Cập nhật <When value={summary.lastEvaluatedAt} />
+                </span>
+              ) : null}
+              <Button
+                variant="outline"
+                loading={evaluate.pending}
+                onClick={() => void runEvaluation()}
+              >
+                <Icon name="refresh" className="h-4 w-4" />
+                Đánh giá lại
+              </Button>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Thiết lập phân loại"
+                title="Thiết lập phân loại"
+                className="inline-grid size-10 place-items-center rounded-lg border border-border text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+              >
+                <Icon name="layout" className="h-[18px] w-[18px]" />
+              </button>
             </div>
-          </div>
+          </ListToolbar>
           {data.items.length === 0 ? (
             <p role="status" className="p-8 text-center text-fg-secondary">
               {filter === 'ALL'
@@ -288,89 +497,87 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
               caption="Phân loại và gợi ý chăm sóc hội viên"
               rows={data.items}
               rowKey={(item) => item.companyId}
+              selectedRowKey={selected}
+              onRowClick={(item) => setSelected(item.companyId)}
               columns={[
                 {
-                  header: 'Hội viên và tình hình tham gia',
+                  header: 'Hội viên',
                   cell: (item) => (
-                    <div className="min-w-64 space-y-3">
-                      <div className="space-y-1">
-                        {item.membershipId ? (
-                          <Link
-                            className="font-semibold text-primary hover:underline"
-                            to={`/association/memberships/${encodeURIComponent(item.membershipId)}`}
-                          >
-                            <EntityName
-                              kind="membership"
-                              id={item.membershipId}
-                              name={item.companyName}
-                            />
-                          </Link>
-                        ) : (
-                          <EntityName kind="company" id={item.companyId} name={item.companyName} />
-                        )}
-                        {item.industries.length ? (
-                          <p className="text-caption text-fg-muted">{item.industries.join(', ')}</p>
-                        ) : null}
-                        {item.flag?.daysToTermEnd !== null &&
-                        item.flag?.daysToTermEnd !== undefined ? (
-                          <p className="text-caption text-fg-muted">
-                            {item.flag.alreadyRenewed
-                              ? 'Đã gia hạn kỳ tiếp theo'
-                              : `Kỳ hội viên kết thúc sau ${item.flag.daysToTermEnd} ngày`}
-                          </p>
-                        ) : null}
-                      </div>
-                      {item.observations.length ? (
-                        <ul className="list-disc space-y-2 pl-4 text-fg-secondary">
-                          {item.observations.map((text) => (
-                            <li key={text}>{text}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-fg-muted">
-                          Chưa có bản tổng hợp AI. Chọn “AI phân tích” để xem hoạt động đã ghi nhận.
-                        </p>
-                      )}
-                      {item.analyzedAt && item.facts ? (
-                        <p className="text-caption text-fg-muted">
-                          Kỳ số liệu: <When value={item.facts.windowStart} /> –{' '}
-                          <When value={item.facts.windowEnd} />. Phân tích lúc{' '}
-                          <When value={item.analyzedAt} />.
-                        </p>
-                      ) : null}
-                    </div>
+                    <p className="line-clamp-1 font-medium text-fg">
+                      <EntityName kind="company" id={item.companyId} name={item.companyName} />
+                    </p>
                   ),
                 },
-                { header: 'Phân loại', cell: (item) => <FlagCell item={item} /> },
                 {
-                  header: 'Gợi ý chăm sóc hội viên',
+                  header: 'Phân loại',
+                  cell: (item) => <StatusBadge {...classificationLabel(item.flag)} />,
+                },
+                {
+                  header: 'Khả năng không gia hạn',
+                  hideOnMobile: true,
                   cell: (item) => (
-                    <MemberSupportActions
-                      tenantId={tenantId}
-                      item={item}
-                      onUpdated={resource.reload}
-                    />
+                    <RiskBar probability={item.flag?.probability} threshold={threshold} />
+                  ),
+                },
+                {
+                  header: 'Kỳ hội viên',
+                  hideOnMobile: true,
+                  cell: (item) =>
+                    item.flag?.daysToTermEnd === null || item.flag?.daysToTermEnd === undefined ? (
+                      <span className="text-fg-muted">—</span>
+                    ) : item.flag.alreadyRenewed ? (
+                      <span className="text-fg-secondary">Đã gia hạn</span>
+                    ) : (
+                      <span className="whitespace-nowrap text-fg-secondary tabular-nums">
+                        Còn {item.flag.daysToTermEnd} ngày
+                      </span>
+                    ),
+                },
+                {
+                  header: '',
+                  align: 'right',
+                  cell: () => (
+                    <Icon name="chevronRight" className="h-[18px] w-[18px] text-fg-muted" />
                   ),
                 },
               ]}
             />
           )}
-          {data.total > data.size ? (
-            <Pagination
-              page={data.page}
-              totalPages={Math.ceil(data.total / data.size)}
-              totalCount={data.total}
-              disabled={resource.status === 'loading'}
-              onPageChange={setPage}
-            />
+          {data.total > 0 ? (
+            <div className="border-t border-border">
+              <Pagination
+                page={data.page}
+                totalPages={Math.max(1, Math.ceil(data.total / data.size))}
+                totalCount={data.total}
+                pageSize={pageSize}
+                onPageSizeChange={(size) => {
+                  setPage(1);
+                  setPageSize(size);
+                }}
+                disabled={resource.status === 'loading'}
+                onPageChange={setPage}
+              />
+            </div>
           ) : null}
-        </Panel>
+        </ListPanel>
       ) : null}
-      <p className="text-caption text-fg-muted">
-        Phân loại giúp hiệp hội ưu tiên chăm sóc, không phải kết luận về ý định của doanh nghiệp. Lý
-        do hiển thị là các yếu tố tác động mạnh nhất trong mô hình, kèm đúng số liệu của hội viên.
-      </p>
-    </div>
+      <MemberSheet
+        tenantId={tenantId}
+        item={current}
+        threshold={threshold}
+        onUpdated={resource.reload}
+        onClose={() => setSelected(null)}
+      />
+      {data ? (
+        <SettingsSheet
+          open={settingsOpen}
+          tenantId={tenantId}
+          model={data.model ?? null}
+          onSaved={() => void runEvaluation()}
+          onClose={() => setSettingsOpen(false)}
+        />
+      ) : null}
+    </ManagementWorkspace>
   );
 }
 

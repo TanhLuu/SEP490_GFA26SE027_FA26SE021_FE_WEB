@@ -11,6 +11,7 @@ import {
   StatusBadge,
   TextAreaField,
 } from '@/shared/ui';
+import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import {
   tenantChangeApi,
@@ -125,67 +126,37 @@ function DecisionDialog({
   );
 }
 
-function RequestReview({
-  view,
-  busy,
-  onDecide,
-}: {
-  view: TenantChangeRequestView;
-  busy: boolean;
-  onDecide: (decision: Decision) => void;
-}) {
+/** What the association asked to change, why, and its evidence. */
+function RequestDetail({ view }: { view: TenantChangeRequestView }) {
   const { request } = view;
-  const legalChange = request.proposedLegalName !== null;
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusBadge {...tenantChangeStatus[request.status]} />
-        <p className="text-caption text-fg-secondary">
-          Tạo lúc {formatDateTime(request.createdAt)}
-          {request.submittedAt ? ` · Gửi lúc ${formatDateTime(request.submittedAt)}` : ''}
-          {request.decidedAt ? ` · Xử lý lúc ${formatDateTime(request.decidedAt)}` : ''}
-        </p>
-      </div>
-      <TenantProposalTable view={view} />
-      <div>
-        <p className="mb-1 text-caption font-medium text-fg-secondary">Lý do của hiệp hội</p>
-        <p className="text-body whitespace-pre-line">{request.reason}</p>
-      </div>
-      <div className="flex flex-col gap-2">
-        <p className="text-caption font-medium text-fg-secondary">Tệp chứng minh</p>
-        <TenantAttachmentList tenantId={null} view={view} />
-      </div>
-      {request.decisionReason ? (
-        <p className="text-caption text-fg-secondary">Phản hồi đã gửi: {request.decisionReason}</p>
+    <div className="flex flex-col gap-5">
+      {request.status === 'SUBMITTED' && request.proposedLegalName !== null ? (
+        <Alert tone="warning">
+          Yêu cầu đổi tên pháp lý: đối chiếu quyết định đính kèm với tên đề nghị trước khi duyệt.
+        </Alert>
       ) : null}
-      {request.status === 'SUBMITTED' ? (
-        <>
-          {legalChange ? (
-            <Alert tone="warning">
-              Yêu cầu đổi tên pháp lý: đối chiếu quyết định đính kèm với tên đề nghị trước khi
-              duyệt.
-            </Alert>
-          ) : null}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => onDecide('reject')}>
-              Từ chối
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => onDecide('request-more-info')}
-            >
-              Yêu cầu bổ sung
-            </Button>
-            <Button disabled={busy} onClick={() => onDecide('approve')}>
-              Duyệt
-            </Button>
-          </div>
-        </>
+      <TenantProposalTable view={view} />
+      <section aria-label="Lý do của hiệp hội" className="flex flex-col gap-1">
+        <h3 className="text-sm font-semibold! text-fg">Lý do của hiệp hội</h3>
+        <p className="text-sm whitespace-pre-line text-fg-secondary">{request.reason}</p>
+      </section>
+      <section aria-label="Tệp chứng minh" className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold! text-fg">Tệp chứng minh</h3>
+        <TenantAttachmentList tenantId={null} view={view} />
+      </section>
+      {request.decisionReason ? (
+        <section aria-label="Phản hồi đã gửi" className="flex flex-col gap-1">
+          <h3 className="text-sm font-semibold! text-fg">Phản hồi đã gửi</h3>
+          <p className="text-sm whitespace-pre-line text-fg-secondary">{request.decisionReason}</p>
+        </section>
       ) : null}
     </div>
   );
 }
+
+/** Left-column entry for the association's profile history. */
+const HISTORY = 'history';
 
 /**
  * Super Admin's tab on one association: its change requests (approve, reject or ask for more
@@ -210,10 +181,12 @@ export function TenantChangeRequestsTab({
     decision: Decision;
   } | null>(null);
   const [historyKey, setHistoryKey] = useState(0);
+  // The request (or the history) shown on the right; null follows the first request.
+  const [selected, setSelected] = useState<string | null>(null);
   // Only a failure of the decision sent from the open dialog is shown inside it.
   const [attempted, setAttempted] = useState(false);
 
-  async function decide(reason: string | undefined) {
+  async function submitDecision(reason: string | undefined) {
     if (!pending) return;
     setAttempted(true);
     const { view, decision } = pending;
@@ -228,53 +201,144 @@ export function TenantChangeRequestsTab({
     onApplied();
   }
 
-  const views = requests.data ?? [];
-  const open = views.filter((view) => isOpenTenantChange(view.request.status));
-  const closed = views.filter((view) => !isOpenTenantChange(view.request.status));
-  const card = (view: TenantChangeRequestView) => (
-    <RequestReview
-      key={view.request.requestId}
-      view={view}
-      busy={action.pending}
-      onDecide={(decision) => {
-        setAttempted(false);
-        setPending({ view, decision });
-      }}
-    />
+  // Waiting requests first, then the rest, newest first.
+  const views = [...(requests.data ?? [])].sort(
+    (a, b) =>
+      Number(isOpenTenantChange(b.request.status)) - Number(isOpenTenantChange(a.request.status)) ||
+      Date.parse(b.request.updatedAt) - Date.parse(a.request.updatedAt),
   );
+  const openCount = views.filter((view) => isOpenTenantChange(view.request.status)).length;
+  const shownId =
+    selected === HISTORY || views.some((view) => view.request.requestId === selected)
+      ? selected
+      : (views[0]?.request.requestId ?? HISTORY);
+  const shown = views.find((view) => view.request.requestId === shownId) ?? null;
+  const fields = (view: TenantChangeRequestView) =>
+    proposedFields(view.request)
+      .map((field) => field.label)
+      .join(', ') || 'Thông tin hồ sơ';
+  const item = (active: boolean) =>
+    `flex w-full items-start gap-3 rounded-[10px] px-3 py-2.5 text-left transition-colors ${
+      active ? 'bg-primary-subtle' : 'hover:bg-subtle'
+    }`;
+  const decide = (view: TenantChangeRequestView, decision: Decision) => {
+    setAttempted(false);
+    setPending({ view, decision });
+  };
+
   return (
-    <div className="flex flex-col gap-6">
-      <Panel title="Yêu cầu thay đổi thông tin">
-        <div className="flex flex-col gap-4 p-4">
-          <ActionFeedbackAlert feedback={action.feedback} />
+    <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
+      <ActionFeedbackAlert feedback={action.feedback} />
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+        <ScrollPanel
+          title="Yêu cầu thay đổi"
+          description={
+            requests.data
+              ? `${openCount} đang chờ xử lý · ${views.length - openCount} đã xử lý`
+              : undefined
+          }
+          bodyClassName="p-2"
+          pinned={
+            <button
+              type="button"
+              aria-current={shownId === HISTORY ? 'true' : undefined}
+              onClick={() => setSelected(HISTORY)}
+              className={item(shownId === HISTORY)}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-fg">
+                  Lịch sử thay đổi thông tin
+                </span>
+                <span className="block text-xs text-fg-secondary">
+                  Mọi giá trị hồ sơ đã áp dụng
+                </span>
+              </span>
+            </button>
+          }
+        >
           {requests.status === 'error' && !requests.data ? (
             <ErrorBlock error={requests.error} onRetry={requests.reload} />
           ) : !requests.data ? (
             <LoadingBlock />
+          ) : views.length === 0 ? (
+            <p className="px-3 py-2 text-sm text-fg-secondary">Hiệp hội chưa gửi yêu cầu nào.</p>
           ) : (
-            <>
-              {open.length === 0 ? (
-                <p className="text-body text-fg-secondary">Không có yêu cầu nào đang chờ xử lý.</p>
-              ) : (
-                open.map(card)
-              )}
-              {closed.length > 0 ? (
-                <details className="rounded-lg border border-border p-4">
-                  <summary className="cursor-pointer font-semibold">
-                    Yêu cầu đã xử lý ({closed.length})
-                  </summary>
-                  <div className="mt-3 flex flex-col gap-4">{closed.map(card)}</div>
-                </details>
-              ) : null}
-            </>
+            <nav aria-label="Các yêu cầu thay đổi" className="flex flex-col gap-1">
+              {views.map((view) => {
+                const active = view.request.requestId === shownId;
+                return (
+                  <button
+                    key={view.request.requestId}
+                    type="button"
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => setSelected(view.request.requestId)}
+                    className={item(active)}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-fg">
+                        {fields(view)}
+                      </span>
+                      <span className="block text-xs text-fg-secondary tabular-nums">
+                        {formatDateTime(view.request.submittedAt ?? view.request.createdAt)}
+                      </span>
+                    </span>
+                    <StatusBadge {...tenantChangeStatus[view.request.status]} />
+                  </button>
+                );
+              })}
+            </nav>
           )}
-        </div>
-      </Panel>
-      <Panel title="Lịch sử thay đổi thông tin">
-        <div className="p-4">
-          <TenantProfileHistory key={historyKey} tenantId={tenantId} admin />
-        </div>
-      </Panel>
+        </ScrollPanel>
+
+        {shown ? (
+          <ScrollPanel
+            title={`Đổi ${fields(shown).toLocaleLowerCase('vi-VN')}`}
+            description={[
+              `Tạo ${formatDateTime(shown.request.createdAt)}`,
+              shown.request.submittedAt ? `gửi ${formatDateTime(shown.request.submittedAt)}` : null,
+              shown.request.decidedAt ? `xử lý ${formatDateTime(shown.request.decidedAt)}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            actions={
+              <>
+                <StatusBadge {...tenantChangeStatus[shown.request.status]} />
+                {shown.request.status === 'SUBMITTED' ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      disabled={action.pending}
+                      onClick={() => decide(shown, 'request-more-info')}
+                    >
+                      Yêu cầu bổ sung
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="border-danger/40 text-danger hover:bg-danger/10 hover:text-danger"
+                      disabled={action.pending}
+                      onClick={() => decide(shown, 'reject')}
+                    >
+                      Từ chối
+                    </Button>
+                    <Button disabled={action.pending} onClick={() => decide(shown, 'approve')}>
+                      Duyệt
+                    </Button>
+                  </>
+                ) : null}
+              </>
+            }
+          >
+            <RequestDetail view={shown} />
+          </ScrollPanel>
+        ) : (
+          <ScrollPanel
+            title="Lịch sử thay đổi thông tin"
+            description="Giá trị cũ → mới, ai thay đổi và lúc nào."
+          >
+            <TenantProfileHistory key={historyKey} tenantId={tenantId} admin />
+          </ScrollPanel>
+        )}
+      </div>
       {pending ? (
         <DecisionDialog
           decision={pending.decision}
@@ -283,7 +347,7 @@ export function TenantChangeRequestsTab({
             attempted && action.feedback?.tone === 'danger' ? action.feedback.message : undefined
           }
           onClose={() => setPending(null)}
-          onConfirm={(reason) => void decide(reason)}
+          onConfirm={(reason) => void submitDecision(reason)}
         />
       ) : null}
     </div>

@@ -14,7 +14,8 @@ export type ResourceState<T> =
  *
  * The loader must be referentially stable (module function, API method or `useCallback`). A new
  * loader identity (for example a different route parameter) starts a fresh load and drops the data
- * of the previous resource so it is never shown under the new one.
+ * of the previous resource so it is never shown under the new one. Filtered lists may opt into
+ * `keepPreviousData` to keep their rows visible until the next result arrives.
  *
  * `refreshKey` reloads the same resource when something the loader does not read changes (a
  * lifecycle status, a revision counter): like `reload`, the previous data stays visible.
@@ -22,6 +23,7 @@ export type ResourceState<T> =
 export function useAsyncResource<T>(
   loader: (signal: AbortSignal) => Promise<T>,
   refreshKey?: string | number | null,
+  { keepPreviousData = false }: { keepPreviousData?: boolean } = {},
 ) {
   const [state, setState] = useState<ResourceState<T>>({
     status: 'loading',
@@ -36,7 +38,11 @@ export function useAsyncResource<T>(
     const controller = new AbortController();
     if (previousLoader.current !== loader) {
       previousLoader.current = loader;
-      setState({ status: 'loading', data: null, error: null });
+      setState((current) => ({
+        status: 'loading',
+        data: keepPreviousData ? current.data : null,
+        error: null,
+      }));
     } else if (previousKey.current !== refreshKey) {
       setState((current) => ({ status: 'loading', data: current.data, error: null }));
     }
@@ -59,7 +65,7 @@ export function useAsyncResource<T>(
     }
     void load();
     return () => controller.abort();
-  }, [loader, version, refreshKey]);
+  }, [loader, version, refreshKey, keepPreviousData]);
 
   const reload = useCallback(() => {
     setState((current) => ({ status: 'loading', data: current.data, error: null }));

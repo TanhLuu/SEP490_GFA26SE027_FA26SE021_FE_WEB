@@ -152,9 +152,7 @@ export function MemberDetailPage({ association = false }: { association?: boolea
   }
   return (
     <TenantColorScope tenantId={association ? null : m ? text(m, 'tenantId') || null : null}>
-      <div
-        className={`${association ? '' : 'biz-member-detail'} mx-auto w-full max-w-5xl space-y-6`}
-      >
+      <div className={`${association ? '' : 'biz-member-detail'} w-full space-y-6`}>
         {association ? (
           <h1 className="text-h1 font-bold">Chi tiết hội viên</h1>
         ) : (

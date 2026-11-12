@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductCategoryPicker } from '@/features/networking/components/ProductCategoryPicker';
@@ -32,6 +32,7 @@ const leaf = {
   code: 'COFFEE',
   name: 'Cà phê',
   parentName: 'Nông sản',
+  sortOrder: null,
 };
 
 beforeEach(() => {
@@ -67,8 +68,10 @@ describe('Danh mục sản phẩm', () => {
         <ProductCategoriesPage />
       </MemoryRouter>,
     );
-    const deletes = await screen.findAllByRole('button', { name: 'Xóa' });
-    fireEvent.click(deletes[1]);
+    const deletes = await screen.findAllByRole('button', { name: /^Xóa / });
+    const deleteLeaf = deletes[1];
+    if (!deleteLeaf) throw new Error('Không tìm thấy nút xóa danh mục con');
+    fireEvent.click(deleteLeaf);
     expect(api.remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Xóa danh mục' }));
     await waitFor(() => expect(api.remove).toHaveBeenCalledWith(leaf, expect.any(AbortSignal)));
@@ -90,5 +93,110 @@ describe('Danh mục sản phẩm', () => {
     ]);
     expect(groups.map((x) => x.label)).toEqual(['Nông sản › Cà phê', 'Chưa phân loại']);
     expect(groups.flatMap((x) => x.posts).map((x) => x.businessNeedId)).toEqual(['sell', 'old']);
+  });
+  it('shows order for a new group, then hides it and sends null when a parent is selected', async () => {
+    api.save.mockResolvedValue(leaf);
+    render(
+      <MemoryRouter>
+        <ProductCategoriesPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText('COFFEE');
+    expect(screen.getByText('—')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm danh mục' }));
+    expect(screen.getByLabelText(/Thứ tự hiển thị/)).toBeRequired();
+    fireEvent.change(screen.getByLabelText(/Mã danh mục/), { target: { value: 'TEA' } });
+    fireEvent.change(screen.getByLabelText(/Tên danh mục/), { target: { value: 'Trà' } });
+    fireEvent.change(screen.getByLabelText('Nhóm cha'), { target: { value: 'root' } });
+    expect(screen.queryByLabelText(/Thứ tự hiển thị/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu danh mục' }));
+    await waitFor(() =>
+      expect(api.save).toHaveBeenCalledWith(
+        undefined,
+        expect.objectContaining({ parentId: 'root', sortOrder: null }),
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+  it('requires a new order when an existing leaf becomes a group', async () => {
+    api.save.mockResolvedValue({ ...leaf, parentId: null, sortOrder: 7 });
+    render(
+      <MemoryRouter>
+        <ProductCategoriesPage />
+      </MemoryRouter>,
+    );
+    const editLeaf = (await screen.findAllByRole('button', { name: /^Sửa / }))[1];
+    if (!editLeaf) throw new Error('Không tìm thấy nút sửa danh mục con');
+    fireEvent.click(editLeaf);
+    expect(screen.queryByLabelText(/Thứ tự hiển thị/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Nhóm cha'), { target: { value: '' } });
+    const order = screen.getByLabelText(/Thứ tự hiển thị/);
+    expect(order).toHaveValue(null);
+    const form = screen.getByRole('button', { name: 'Lưu danh mục' }).closest('form');
+    if (!form) throw new Error('Không tìm thấy form danh mục');
+    fireEvent.submit(form);
+    expect(
+      await screen.findByText('Nhập thứ tự hiển thị của nhóm là số nguyên từ 0 đến 2.147.483.647.'),
+    ).toBeInTheDocument();
+    expect(api.save).not.toHaveBeenCalled();
+    fireEvent.change(order, { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu danh mục' }));
+    await waitFor(() =>
+      expect(api.save).toHaveBeenCalledWith(
+        'leaf',
+        expect.objectContaining({ parentId: null, sortOrder: 7, expectedVersion: 0 }),
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+  it('clears the saved group order when moving a group under another group', async () => {
+    api.roots.mockResolvedValue([
+      root,
+      { ...root, productCategoryId: 'other', code: 'OTHER', name: 'Khác' },
+    ]);
+    api.save.mockResolvedValue({ ...root, parentId: 'other', sortOrder: null });
+    render(
+      <MemoryRouter>
+        <ProductCategoriesPage />
+      </MemoryRouter>,
+    );
+    const editGroup = (await screen.findAllByRole('button', { name: /^Sửa / }))[0];
+    if (!editGroup) throw new Error('Không tìm thấy nút sửa nhóm danh mục');
+    fireEvent.click(editGroup);
+    await within(screen.getByRole('dialog')).findByRole('option', { name: 'Khác' });
+    fireEvent.change(screen.getByLabelText('Nhóm cha'), { target: { value: 'other' } });
+    expect(screen.queryByLabelText(/Thứ tự hiển thị/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu danh mục' }));
+    await waitFor(() =>
+      expect(api.save).toHaveBeenCalledWith(
+        'root',
+        expect.objectContaining({ parentId: 'other', sortOrder: null }),
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+  it('preserves the display order when saving an existing group', async () => {
+    api.list.mockResolvedValue({
+      items: [{ ...root, sortOrder: 1 }],
+      page: 1,
+      pageSize: 20,
+      totalCount: 1,
+    });
+    api.save.mockResolvedValue({ ...root, sortOrder: 1 });
+    render(
+      <MemoryRouter>
+        <ProductCategoriesPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /^Sửa / }));
+    expect(screen.getByLabelText(/Thứ tự hiển thị/)).toHaveValue(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu danh mục' }));
+    await waitFor(() =>
+      expect(api.save).toHaveBeenCalledWith(
+        'root',
+        expect.objectContaining({ parentId: null, sortOrder: 1 }),
+        expect.any(AbortSignal),
+      ),
+    );
   });
 });

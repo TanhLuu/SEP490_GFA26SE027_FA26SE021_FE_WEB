@@ -24,7 +24,7 @@ export function TenantSettingsPage() {
     accessContext.scopeType === 'TENANT';
   const documents = canManageDocuments && params.get('tab') === 'documents';
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <PageHeader
         title="Tính năng & tài liệu AI"
         description="Xem tính năng được cấp và quản lý tài liệu dùng để trợ lý AI giải đáp cho hội viên."

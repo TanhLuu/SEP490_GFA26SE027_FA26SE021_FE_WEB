@@ -12,8 +12,11 @@ import {
   useTenantLogoUrl,
 } from '@/features/tenant';
 import { useAuth } from '@/core/auth';
-import { Alert } from '@/shared/ui';
+import { Alert, PageTitleShownContext } from '@/shared/ui';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
+import { activeSelection } from '../shellNavigation';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
+import { ApplicationTreeNavigation } from '../ApplicationTreeNavigation';
 import type { ReactNode } from 'react';
 import { BrandImage } from '@/shared/ui/BrandImage';
 
@@ -28,13 +31,25 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     label: 'Hội viên',
     icon: 'members',
     section: 'Vận hành',
-    items: [{ to: '/association/memberships', label: 'Hội viên' }],
+    items: [
+      { to: '/association/memberships', label: 'Danh sách hội viên' },
+      {
+        to: '/association/memberships?tab=applications',
+        label: 'Hồ sơ gia nhập',
+        activePaths: ['/association/membership-applications'],
+      },
+      { to: '/association/memberships?tab=invitations', label: 'Lời mời' },
+    ],
   },
   {
     label: 'Gói hội viên',
     icon: 'sparkles',
     section: 'Vận hành',
-    items: [{ to: '/association/membership-packages', label: 'Gói hội viên' }],
+    items: [
+      { to: '/association/membership-packages', label: 'Gói hội viên' },
+      { to: '/association/membership-packages?tab=promotions', label: 'Khuyến mãi' },
+      { to: '/association/membership-packages?tab=reminders', label: 'Nhắc gia hạn' },
+    ],
   },
   {
     label: 'Cộng đồng',
@@ -65,9 +80,10 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: tenantPaths.profile, label: 'Hồ sơ & trang giới thiệu' },
       { to: tenantPaths.legalDocuments, label: 'Hồ sơ pháp lý' },
       { to: tenantPaths.settings, label: 'Tính năng & tài liệu AI' },
+      { to: '/association/access/staff', label: 'Nhân sự' },
       {
-        to: '/association/access/staff',
-        label: 'Nhân sự & phân quyền',
+        to: '/association/access/staff?tab=roles',
+        label: 'Vai trò & quyền',
         activePaths: ['/association/access/roles'],
       },
       { to: '/association/subscription', label: 'Gói nền tảng' },
@@ -80,16 +96,25 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       {
         to: '/association/billing',
-        label: 'Hóa đơn & Thanh toán',
-        activePaths: ['/association/usage'],
+        label: 'Hóa đơn thu phí',
+        activePaths: ['/association/billing/invoices', '/association/usage'],
       },
+      { to: '/association/billing?tab=receiving', label: 'Tài khoản nhận tiền' },
     ],
   },
   {
     label: 'Hỗ trợ',
     icon: 'help',
     section: 'Thiết lập',
-    items: [{ to: tenantPaths.support, label: 'Hỗ trợ' }],
+    items: [
+      { to: tenantPaths.support, label: 'Gửi yêu cầu' },
+      { to: `${tenantPaths.support}?tab=sent`, label: 'Yêu cầu đã gửi' },
+      {
+        to: `${tenantPaths.support}?tab=received`,
+        label: 'Yêu cầu từ doanh nghiệp',
+        activePaths: ['/association/support/inbox'],
+      },
+    ],
   },
 ];
 
@@ -113,7 +138,11 @@ export function AssociationLayout() {
     accessContext.status === 'resolved' && accessContext.role === 'CUSTOM'
       ? NAVIGATION.map((group) => ({
           ...group,
-          items: group.items.filter((item) => staffCanOpen(item.to, accessContext.permissions)),
+          items: group.items.filter(
+            (item) =>
+              !item.to.includes('tab=received') &&
+              staffCanOpen(item.to.split('?')[0] ?? item.to, accessContext.permissions),
+          ),
         })).filter((group) => group.items.length > 0)
       : NAVIGATION;
   return (
@@ -157,52 +186,70 @@ function AssociationShell({
   notice: ReactNode;
   suspended: boolean;
 }) {
+  // Same presentation as the Super Admin area (surfaces, type, controls, tables); colours stay the association's.
+  useBodyClass('aa-theme-active');
+  const { pathname, search } = useLocation();
+  // A page reached straight from the menu is already named by the menu and the top bar.
+  const selected = activeSelection(navigation, pathname, search);
+  const titleShown = selected?.item.to.split('?')[0] === pathname;
   const name = useTenantDisplayName();
   const logoUrl = useTenantLogoUrl();
   const homeHref = useTenantHomeHref();
-  const monogram = (name ?? 'Hiệp hội')
+  const status = suspended ? 'Hiệp hội tạm đình chỉ' : 'Hiệp hội đang hoạt động';
+  const initials = (name ?? 'Hiệp hội')
     .split(/\s+/)
-    .filter((word) => /^\p{L}/u.test(word))
+    .filter(Boolean)
     .slice(-2)
     .map((word) => word[0]?.toUpperCase())
     .join('');
   return (
-    <ApplicationShell
-      areaLabel="Hiệp hội"
-      tone="brand"
-      navigation={navigation}
-      notice={notice}
-      publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
-      homeLinkHref="/"
-      identity={
-        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.07] p-3">
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/30 bg-white/10 font-serif text-lg text-white">
-            {logoUrl ? (
-              <BrandImage
-                src={logoUrl}
-                authenticated
-                alt={`Logo ${name ?? 'hiệp hội'}`}
-                className="h-full w-full object-contain"
-                fallback={<span aria-hidden="true">{monogram || 'HH'}</span>}
-              />
-            ) : (
-              <span aria-hidden="true">{monogram || 'HH'}</span>
-            )}
-          </span>
-          <div className="min-w-0">
-            <p className="line-clamp-2 text-body font-semibold leading-snug text-white">
-              {name ?? 'Hiệp hội của bạn'}
-            </p>
-            <p className="mt-1 flex items-center gap-1.5 text-caption text-white/70">
+    <PageTitleShownContext value={titleShown}>
+      <div className="aa-theme" data-theme="light">
+        <ApplicationShell
+          areaLabel="Hiệp hội"
+          tone="admin"
+          navigation={navigation}
+          notice={notice}
+          publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
+          homeLinkHref="/"
+          identity={null}
+          accountAvatar={
+            <BrandImage
+              src={logoUrl}
+              authenticated
+              alt={`Logo ${name ?? 'hiệp hội'}`}
+              className="h-full w-full object-contain"
+              fallback={
+                <span className="text-sm font-bold text-(--bc-color-sidebar-brand)">
+                  {initials}
+                </span>
+              }
+            />
+          }
+          renderSidebarNavigation={({ compact, onExpand, onNavigate }) => (
+            <ApplicationTreeNavigation
+              areaLabel="Hiệp hội"
+              navigation={navigation}
+              compact={compact}
+              onExpand={onExpand}
+              onNavigate={onNavigate}
+            />
+          )}
+          accountCaption={
+            <span
+              className="inline-flex max-w-full items-center gap-1.5 align-top"
+              title={`${name ?? 'Hiệp hội của bạn'} · ${status}`}
+            >
               <span
                 aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${suspended ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${suspended ? 'bg-amber-500' : 'bg-emerald-500'}`}
               />
-              {suspended ? 'Hiệp hội tạm đình chỉ' : 'Hiệp hội đang hoạt động'}
-            </p>
-          </div>
-        </div>
-      }
-    />
+              <span className="truncate">{name ?? 'Hiệp hội của bạn'}</span>
+              <span className="sr-only"> · {status}</span>
+            </span>
+          }
+        />
+      </div>
+    </PageTitleShownContext>
   );
 }

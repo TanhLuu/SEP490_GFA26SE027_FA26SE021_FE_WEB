@@ -1,13 +1,16 @@
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { tenantHomeHref, type TenantSite } from '@/core/tenantSite';
 import { BrandImage } from '@/shared/ui/BrandImage';
 import { initials } from '../model/portalIdentity';
 import { publicNewsPaths } from '@/core/tenantSite';
+import { usePortalSection } from '../model/usePortalSection';
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus';
 
 /** The same identity and public navigation remain available on the home, news and article pages. */
 export function AssociationPortalHeader({ site }: { site: TenantSite }) {
+  const headerRef = useRef<HTMLElement>(null);
   const { pathname, hash } = useLocation();
   const onNews =
     pathname === publicNewsPaths.list || pathname.startsWith(`${publicNewsPaths.list}/`);
@@ -19,9 +22,30 @@ export function AssociationPortalHeader({ site }: { site: TenantSite }) {
     { to: '/#join', label: 'Quy trình gia nhập', show: true },
     { to: '/#contact', label: 'Liên hệ', show: true },
   ].filter((item) => item.show);
+  const sectionKey = items.map((item) => item.to.slice(2)).join(',');
+  const visibleSection = usePortalSection(
+    headerRef,
+    sectionKey,
+    `${pathname}${hash}`,
+    pathname === '/',
+  );
+  const activeTarget = onNews ? '/#news' : `/#${visibleSection || hash.slice(1) || 'about'}`;
+
+  useEffect(() => {
+    const active = headerRef.current?.querySelector<HTMLElement>('[aria-current]');
+    const nav = active?.parentElement;
+    if (!active || !nav) return;
+    const bounds = active.getBoundingClientRect();
+    const menu = nav.getBoundingClientRect();
+    if (bounds.left < menu.left) nav.scrollLeft += bounds.left - menu.left;
+    else if (bounds.right > menu.right) nav.scrollLeft += bounds.right - menu.right;
+  }, [activeTarget]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface/90 backdrop-blur-md">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-40 border-b border-border bg-surface shadow-sm"
+    >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-6 sm:px-6">
         <Link
           to="/"
@@ -63,7 +87,7 @@ export function AssociationPortalHeader({ site }: { site: TenantSite }) {
           className="no-scrollbar col-span-2 flex min-w-0 gap-1 overflow-x-auto"
         >
           {items.map((item) => {
-            const active = onNews ? item.to === '/#news' : item.to === `/${hash || '#about'}`;
+            const active = item.to === activeTarget;
             return (
               <Link
                 key={item.to}

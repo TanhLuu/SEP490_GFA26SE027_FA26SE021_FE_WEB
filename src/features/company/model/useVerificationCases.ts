@@ -14,6 +14,5 @@ export function useVerificationCases(companyId: string | null) {
 export function verificationCounts(items: Row[]) {
   return {
     submitted: items.filter((item) => item.status === 'SUBMITTED').length,
-    underReview: items.filter((item) => item.status === 'UNDER_REVIEW').length,
   };
 }

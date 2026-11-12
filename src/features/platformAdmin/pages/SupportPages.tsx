@@ -5,7 +5,6 @@ import { Link, useParams } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
-  Button,
   DataTable,
   DetailList,
   EmptyBlock,
@@ -18,15 +17,22 @@ import {
   StatusBadge,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import {
+  ClearFiltersButton,
+  FilterSelect,
+  FilterTabs,
+  ListPanel,
+  ListToolbar,
+  SearchInput,
+} from '@/shared/ui/ListToolbar';
 import type { SupportRequestListItem } from '@/features/platform';
 import { supportStatus, platformErrorMessage } from '@/features/platform';
 import { platformPaths } from '../platformPaths';
 
-const PAGE_SIZE = 20;
-
 /** `/admin/support-requests`: support requests from every tenant. */
 export function SupportQueuePage() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [channelFilter, setChannelFilter] = useState('');
@@ -36,147 +42,87 @@ export function SupportQueuePage() {
       supportApi.adminSupportRequests(
         {
           page,
-          pageSize: PAGE_SIZE,
+          pageSize,
           search: search || undefined,
           status: statusFilter || undefined,
           channel: channelFilter || undefined,
         },
         signal,
       ),
-    [page, search, statusFilter, channelFilter],
+    [page, pageSize, search, statusFilter, channelFilter],
   );
   const requests = useAsyncResource(loader);
 
-  const allItems = requests.data?.items ?? [];
-  const totalCount = requests.data?.totalCount ?? 0;
-  const openCount = allItems.filter((i) => i.status === 'OPEN').length;
-  const inProgressCount = allItems.filter((i) => i.status === 'IN_PROGRESS').length;
-  const resolvedCount = allItems.filter((i) => i.status === 'RESOLVED').length;
-
-  const filteredItems = allItems;
+  const filteredItems = requests.data?.items ?? [];
+  const filtered = Boolean(search || statusFilter || channelFilter);
 
   return (
     <ManagementWorkspace
       category="Tiếp nhận & hỗ trợ"
       icon="help"
       header={
-        <>
-          <PageHeader
-            title="Yêu cầu hỗ trợ"
-            description="Xử lý các yêu cầu thuộc trách nhiệm BizConnect từ hiệp hội và doanh nghiệp."
-          />
-        </>
-      }
-      summary={
-        <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-                Tổng yêu cầu
-              </p>
-              <p className="mt-2 text-2xl font-bold text-fg">{!requests.data ? '—' : totalCount}</p>
-              <span className="text-xs text-fg-muted">Khớp bộ lọc hiện tại</span>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">
-                Chờ xử lý
-              </p>
-              <p className="mt-2 text-2xl font-bold text-amber-600">
-                {!requests.data ? '—' : openCount}
-              </p>
-              <span className="text-xs text-fg-muted">Trong trang hiện tại</span>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">
-                Đang xử lý
-              </p>
-              <p className="mt-2 text-2xl font-bold text-blue-600">
-                {!requests.data ? '—' : inProgressCount}
-              </p>
-              <span className="text-xs text-fg-muted">Trong trang hiện tại</span>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">
-                Đã giải quyết
-              </p>
-              <p className="mt-2 text-2xl font-bold text-emerald-600">
-                {!requests.data ? '—' : resolvedCount}
-              </p>
-              <span className="text-xs text-fg-muted">Hoàn tất hỗ trợ</span>
-            </div>
-          </div>
-        </>
-      }
-      toolbar={
-        <>
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-md">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-fg-muted">
-                  <Icon name="search" className="h-4 w-4" />
-                </span>
-                <input
-                  type="text"
-                  className="w-full min-h-11 rounded-lg border border-border bg-page pl-9 pr-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Tìm theo tiêu đề yêu cầu..."
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
-                  value={statusFilter}
-                  onChange={(e) => {
-                    setStatusFilter(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">Tất cả trạng thái</option>
-                  <option value="OPEN">Chờ xử lý</option>
-                  <option value="IN_PROGRESS">Đang xử lý</option>
-                  <option value="RESOLVED">Đã giải quyết</option>
-                </select>
-
-                <select
-                  aria-label="Lọc luồng hỗ trợ"
-                  value={channelFilter}
-                  onChange={(event) => {
-                    setChannelFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="min-h-11 rounded-lg border border-border bg-page px-3 py-2"
-                >
-                  <option value="">Tất cả luồng gửi BizConnect</option>
-                  <option value="AA_TO_SA">Hiệp hội → BizConnect</option>
-                  <option value="BUSINESS_TO_SA">Doanh nghiệp → BizConnect</option>
-                </select>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setSearch('');
-                    setStatusFilter('');
-                    setChannelFilter('');
-                    setPage(1);
-                  }}
-                >
-                  Xóa bộ lọc
-                </Button>
-              </div>
-            </div>
-          </div>
-        </>
+        <PageHeader
+          title="Yêu cầu hỗ trợ"
+          meta={
+            requests.data ? (
+              <span className="rounded-full bg-primary-subtle px-2 text-xs leading-[18px] font-semibold text-primary">
+                {requests.data.totalCount.toLocaleString('vi-VN')}
+              </span>
+            ) : null
+          }
+          description="Yêu cầu gửi BizConnect từ hiệp hội và doanh nghiệp."
+        />
       }
     >
-      <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-          <h2 className="text-title font-semibold text-fg">Danh sách yêu cầu</h2>
-          <span className="text-xs text-fg-muted font-medium">Tổng cộng: {totalCount}</span>
-        </div>
+      <ListPanel label="Danh sách yêu cầu hỗ trợ">
+        <FilterTabs
+          label="Trạng thái yêu cầu"
+          value={statusFilter}
+          options={[
+            ['', 'Tất cả'],
+            ['OPEN', 'Chờ xử lý'],
+            ['IN_PROGRESS', 'Đang xử lý'],
+            ['RESOLVED', 'Đã giải quyết'],
+          ]}
+          onChange={(value) => {
+            setStatusFilter(value);
+            setPage(1);
+          }}
+        />
+        <ListToolbar>
+          <SearchInput
+            label="Tìm yêu cầu"
+            placeholder="Tiêu đề yêu cầu"
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+          />
+          <FilterSelect
+            label="Người gửi"
+            value={channelFilter}
+            options={[
+              ['', 'Tất cả'],
+              ['AA_TO_SA', 'Hiệp hội'],
+              ['BUSINESS_TO_SA', 'Doanh nghiệp'],
+            ]}
+            onChange={(value) => {
+              setChannelFilter(value);
+              setPage(1);
+            }}
+          />
+          {filtered ? (
+            <ClearFiltersButton
+              onClick={() => {
+                setSearch('');
+                setStatusFilter('');
+                setChannelFilter('');
+                setPage(1);
+              }}
+            />
+          ) : null}
+        </ListToolbar>
 
         {requests.status === 'error' && !requests.data ? (
           <div className="p-6">
@@ -208,14 +154,12 @@ export function SupportQueuePage() {
                 {
                   header: 'Yêu cầu',
                   cell: (row) => (
-                    <div className="py-1">
-                      <Link
-                        to={platformPaths.supportRequest(row.supportRequestId)}
-                        className="font-semibold text-fg hover:text-primary transition-colors line-clamp-1"
-                      >
-                        {row.subject}
-                      </Link>
-                    </div>
+                    <Link
+                      to={platformPaths.supportRequest(row.supportRequestId)}
+                      className="line-clamp-1 font-semibold text-fg hover:text-primary"
+                    >
+                      {row.subject}
+                    </Link>
                   ),
                 },
                 {
@@ -229,7 +173,7 @@ export function SupportQueuePage() {
                   header: 'Gửi lúc',
                   hideOnMobile: true,
                   cell: (row) => (
-                    <span className="text-xs text-fg-secondary">
+                    <span className="text-sm whitespace-nowrap text-fg-secondary tabular-nums">
                       {formatDateTime(row.createdAt)}
                     </span>
                   ),
@@ -239,32 +183,38 @@ export function SupportQueuePage() {
                   cell: (row) => <StatusBadge {...supportStatus(row.status)} />,
                 },
                 {
-                  header: '',
+                  header: 'Thao tác',
                   align: 'right',
                   cell: (row) => (
                     <Link
                       to={platformPaths.supportRequest(row.supportRequestId)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                      aria-label={`Xem yêu cầu ${row.subject}`}
+                      title="Xem yêu cầu"
+                      className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
                     >
-                      <span>Xem</span>
-                      <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                      <Icon name="chevronRight" className="h-[18px] w-[18px]" />
                     </Link>
                   ),
                 },
               ]}
             />
-            <div className="p-4 border-t border-border">
+            <div className="border-t border-border">
               <Pagination
                 page={requests.data.page}
                 totalPages={requests.data.totalPages}
                 totalCount={requests.data.totalCount}
                 disabled={requests.status === 'loading'}
                 onPageChange={setPage}
+                pageSize={pageSize}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
               />
             </div>
           </>
         )}
-      </div>
+      </ListPanel>
     </ManagementWorkspace>
   );
 }

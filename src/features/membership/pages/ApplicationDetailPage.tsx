@@ -34,7 +34,7 @@ export function ApplicationDetailPage({ association = false }: { association?: b
   const verified = approved.status === 'APPROVED' && company.status === 'ACTIVE';
   return (
     <TenantColorScope tenantId={association ? null : app ? text(app, 'tenantId') || null : null}>
-      <div className="mx-auto w-full max-w-5xl space-y-6">
+      <div className="w-full space-y-6">
         <PageHeader
           actions={
             !association && app ? (

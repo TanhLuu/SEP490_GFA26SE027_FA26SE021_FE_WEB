@@ -2,9 +2,10 @@ import { Suspense } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { Alert, LoadingBlock, PageHeader } from '@/shared/ui';
-import { SectionTabs } from '@/shared/ui/SectionTabs';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { BillingCatalogPage, InvoiceListPage } from './BillingPages';
 
+/** `/association/billing` (and `?tab=receiving`): both sections are sidebar entries. */
 export function AssociationFinancePage() {
   const { accessContext } = useAuth();
   const [params] = useSearchParams();
@@ -13,40 +14,25 @@ export function AssociationFinancePage() {
     accessContext.role === 'ASSOCIATION_ADMIN' &&
     accessContext.scopeType === 'TENANT';
   const requestedTab = params.get('tab');
-  const tab = admin && requestedTab === 'receiving' ? 'receiving' : 'invoices';
-  const receiving = tab === 'receiving';
   if (requestedTab === 'platform') {
     return <Navigate to="/association/subscription" replace />;
   }
+  const receiving = admin && requestedTab === 'receiving';
   return (
-    <div className="flex w-full flex-col gap-5">
-      <PageHeader
-        title="Phí & thanh toán"
-        description="Theo dõi hóa đơn thu phí và quản lý tài khoản nhận tiền của hiệp hội."
-      />
-      <SectionTabs
-        label="Tài chính hiệp hội"
-        items={[
-          ...(admin
-            ? [
-                {
-                  to: '/association/billing',
-                  label: 'Hóa đơn thu phí',
-                  active: !receiving,
-                },
-              ]
-            : []),
-          ...(admin
-            ? [
-                {
-                  to: '/association/billing?tab=receiving',
-                  label: 'Tài khoản nhận tiền',
-                  active: receiving,
-                },
-              ]
-            : []),
-        ]}
-      />
+    <ManagementWorkspace
+      category="Hóa đơn & Thanh toán"
+      icon="payments"
+      header={
+        <PageHeader
+          title={receiving ? 'Tài khoản nhận tiền' : 'Hóa đơn thu phí'}
+          description={
+            receiving
+              ? 'Tài khoản PayOS nhận phí hội viên và phí sự kiện; BizConnect duyệt trước khi nhận tiền.'
+              : 'Hóa đơn phí gói hội viên và phí sự kiện của doanh nghiệp.'
+          }
+        />
+      }
+    >
       <Suspense fallback={<LoadingBlock rows={3} />}>
         {admin ? (
           receiving ? (
@@ -58,6 +44,6 @@ export function AssociationFinancePage() {
           <Alert>Tài khoản chưa được cấp quyền xem thông tin này.</Alert>
         )}
       </Suspense>
-    </div>
+    </ManagementWorkspace>
   );
 }

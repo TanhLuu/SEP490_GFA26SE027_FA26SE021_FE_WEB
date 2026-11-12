@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { notificationAdminApi } from '../api/notificationAdminApi';
 import { Alert, Button, EmptyBlock, Icon, PageHeader, StatusBadge } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
+import { LIST_TD, LIST_TH, ListPanel, LIST_SCROLL } from '@/shared/ui/ListToolbar';
 import {
   DataForm,
   Facts,
@@ -30,76 +31,88 @@ export function TemplateListPage() {
       category="Nội dung email"
       icon="mail"
       header={
-        <>
-          <PageHeader
-            title="Mẫu email thông báo"
-            description="Chọn mẫu để xem nội dung và quản lý phiên bản gửi email."
-            meta={<TemplateHelpTooltip />}
-          />
-        </>
+        <PageHeader
+          title="Mẫu email"
+          meta={<TemplateHelpTooltip />}
+          description="Nội dung và phiên bản của email hệ thống gửi cho người dùng."
+        />
       }
       feedback={
-        <>
-          <ResourceStatus {...resource} errorMessage={notificationError} />
-        </>
+        <ResourceStatus
+          {...resource}
+          showReload={Boolean(resource.error)}
+          errorMessage={notificationError}
+        />
       }
     >
       {resource.data && items.length === 0 ? (
         <EmptyBlock
           icon="mail"
           title="Chưa có mẫu email nào"
-          description="Chưa có mẫu email hệ thống nào được trả về từ máy chủ."
+          description="Máy chủ chưa trả về mẫu email hệ thống nào."
         />
+      ) : resource.data ? (
+        <ListPanel label="Danh sách mẫu email">
+          <div className={LIST_SCROLL}>
+            <table className="w-full min-w-[720px] border-collapse text-left">
+              <caption className="sr-only">Danh sách mẫu email</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={LIST_TH}>
+                    Mẫu email
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    Trạng thái
+                  </th>
+                  <th scope="col" className={LIST_TH}>
+                    Phiên bản đang chạy
+                  </th>
+                  <th scope="col" className={`${LIST_TH} w-14`}>
+                    <span className="sr-only">Thao tác</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((t) => {
+                  const activeVersion = t.versions.find((v) => v.isActive);
+                  const to = `/admin/notifications/templates/${t.notificationTemplateId}`;
+                  return (
+                    <tr key={t.notificationTemplateId} className="hover:bg-subtle/60">
+                      <td className={LIST_TD}>
+                        <Link to={to} className="font-semibold text-fg hover:text-primary">
+                          {t.name}
+                        </Link>
+                        <span className="block font-mono text-xs text-fg-secondary">{t.code}</span>
+                      </td>
+                      <td className={LIST_TD}>
+                        <StatusBadge
+                          label={t.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm dừng'}
+                          tone={t.status === 'ACTIVE' ? 'success' : 'neutral'}
+                        />
+                      </td>
+                      <td className={`${LIST_TD} text-fg-secondary`}>
+                        {activeVersion ? `v${activeVersion.versionNo}` : 'Chưa kích hoạt'}
+                        <span className="text-fg-muted"> · {t.versions.length} phiên bản</span>
+                      </td>
+                      <td className={`${LIST_TD} py-1.5 text-right`}>
+                        <Link
+                          to={to}
+                          aria-label={`Xem chi tiết ${t.name}`}
+                          title="Xem chi tiết"
+                          className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
+                        >
+                          <Icon name="chevronRight" className="h-[18px] w-[18px]" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="px-4 py-3 text-[13.5px] text-fg-secondary">{items.length} mẫu email</p>
+        </ListPanel>
       ) : null}
-      <section className="sa-template-directory" aria-labelledby="email-template-list-heading">
-        <div className="sa-record-heading">
-          <h2 id="email-template-list-heading">Danh sách mẫu</h2>
-          <span className="text-caption text-fg-secondary">
-            {resource.data ? `${items.length} mẫu email` : 'Đang tải…'}
-          </span>
-        </div>
-        <ul className="sa-template-list">
-          {items.map((t) => {
-            const activeVersion = t.versions.find((v) => v.isActive);
-            return (
-              <li key={t.notificationTemplateId} className="sa-template-row">
-                <div className="sa-template-identity">
-                  <span className="sa-record-icon" aria-hidden="true">
-                    <Icon name="mail" className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="text-body font-semibold text-fg">{t.name}</h3>
-                    <span className="sa-template-code font-mono text-xs text-fg-secondary">
-                      {t.code}
-                    </span>
-                  </div>
-                </div>
-                <div className="sa-template-state">
-                  <StatusBadge
-                    label={t.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm dừng'}
-                    tone={t.status === 'ACTIVE' ? 'success' : 'neutral'}
-                  />
-                  <p className="text-xs text-fg-muted">
-                    Phiên bản đang chạy:{' '}
-                    {activeVersion ? `v${activeVersion.versionNo}` : 'Chưa kích hoạt'} · Tổng số:{' '}
-                    {t.versions.length} phiên bản
-                  </p>
-                </div>
-
-                <div className="sa-template-open">
-                  <Link
-                    className="sa-secondary-link"
-                    to={`/admin/notifications/templates/${t.notificationTemplateId}`}
-                  >
-                    <span>Chi tiết</span>
-                    <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
     </ManagementWorkspace>
   );
 }

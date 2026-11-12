@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { Button, DetailList, EmptyBlock, Panel } from '@/shared/ui';
+import { Button, DetailList, EmptyBlock, Icon, Panel, StatusBadge } from '@/shared/ui';
+import { LIST_TD, LIST_TH, RowIconButton } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import type { AiModel, AiProvider } from '../model/contracts';
@@ -12,15 +13,26 @@ export function AiProvidersTable({
   writable,
   onEdit,
   onDelete,
+  onAdd,
 }: {
   providers: readonly AiProvider[];
   models: readonly AiModel[];
   writable: boolean;
   onEdit: (provider: AiProvider) => void;
   onDelete: (provider: AiProvider) => void;
+  onAdd: () => void;
 }) {
   return (
-    <Panel title="Danh sách nhà cung cấp" flush>
+    <Panel
+      title="Danh sách nhà cung cấp"
+      flush
+      actions={
+        <Button disabled={!writable} onClick={onAdd}>
+          <Icon name="plus" className="h-4 w-4" />
+          Thêm nhà cung cấp
+        </Button>
+      }
+    >
       {providers.length === 0 ? (
         <EmptyBlock
           title="Chưa có nhà cung cấp AI"
@@ -28,20 +40,31 @@ export function AiProvidersTable({
         />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-body">
+          <table className="w-full min-w-[760px] border-collapse text-left">
+            <caption className="sr-only">Nhà cung cấp AI</caption>
             <thead>
-              <tr className="border-b border-border bg-subtle text-caption text-fg-muted">
-                <th className="p-4">Nhà cung cấp</th>
-                <th className="p-4">Địa chỉ API</th>
-                <th className="p-4">Trạng thái</th>
-                <th className="p-4">Mô hình</th>
-                <th className="p-4">Thao tác</th>
+              <tr>
+                <th scope="col" className={LIST_TH}>
+                  Nhà cung cấp
+                </th>
+                <th scope="col" className={LIST_TH}>
+                  Địa chỉ API
+                </th>
+                <th scope="col" className={LIST_TH}>
+                  Trạng thái
+                </th>
+                <th scope="col" className={`${LIST_TH} text-right`}>
+                  Mô hình
+                </th>
+                <th scope="col" className={LIST_TH}>
+                  <span className="sr-only">Thao tác</span>
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {providers.map((provider) => (
-                <tr key={provider.id}>
-                  <td className="p-4">
+                <tr key={provider.id} className="hover:bg-subtle/60">
+                  <td className={LIST_TD}>
                     <Link
                       to={`/admin/ai/providers/${encodeURIComponent(provider.code)}`}
                       className="text-left font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -50,29 +73,36 @@ export function AiProvidersTable({
                     </Link>
                     <div className="text-caption text-fg-muted">{provider.code}</div>
                   </td>
-                  <td className="whitespace-nowrap p-4">{provider.baseUrl}</td>
-                  <td className="p-4">{provider.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
-                  <td className="p-4">
+                  <td
+                    className={`${LIST_TD} font-mono text-xs whitespace-nowrap text-fg-secondary`}
+                  >
+                    {provider.baseUrl}
+                  </td>
+                  <td className={LIST_TD}>
+                    <StatusBadge
+                      label={provider.isEnabled ? 'Đang bật' : 'Đang tắt'}
+                      tone={provider.isEnabled ? 'success' : 'neutral'}
+                    />
+                  </td>
+                  <td className={`${LIST_TD} text-right tabular-nums`}>
                     {models.filter((model) => model.providerId === provider.id).length}
                   </td>
-                  <td className="p-4">
-                    <div className="flex flex-wrap items-start gap-2">
+                  <td className={`${LIST_TD} py-1.5`}>
+                    <div className="flex items-center justify-end gap-1">
                       <ConnectionCheck kind="providers" code={provider.code} />
-                      <Button
-                        variant="outline"
+                      <RowIconButton
+                        icon="edit"
+                        label={`Sửa nhà cung cấp ${provider.displayName}`}
                         disabled={!writable}
                         onClick={() => onEdit(provider)}
-                      >
-                        Sửa nhà cung cấp
-                      </Button>
-                      <Button
-                        variant="danger"
+                      />
+                      <RowIconButton
+                        icon="trash"
+                        tone="danger"
+                        label={`Xóa nhà cung cấp ${provider.displayName}`}
                         disabled={!writable}
-                        aria-label={`Xóa nhà cung cấp ${provider.displayName}`}
                         onClick={() => onDelete(provider)}
-                      >
-                        Xóa
-                      </Button>
+                      />
                     </div>
                   </td>
                 </tr>
@@ -117,11 +147,13 @@ export function AiProviderDetail({
                 Sửa nhà cung cấp
               </Button>
               <Button
-                variant="danger"
+                variant="ghost"
+                className="text-danger hover:bg-danger/10 hover:text-danger"
                 disabled={!writable}
                 aria-label={`Xóa nhà cung cấp ${provider.displayName}`}
                 onClick={onDeleteProvider}
               >
+                <Icon name="trash" className="h-4 w-4" />
                 Xóa nhà cung cấp
               </Button>
             </div>
@@ -161,27 +193,38 @@ export function AiProviderDetail({
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-body">
+              <table className="w-full min-w-[760px] border-collapse text-left">
+                <caption className="sr-only">Mô hình của {provider.displayName}</caption>
                 <thead>
-                  <tr className="border-b border-border bg-subtle text-caption text-fg-muted">
-                    <th className="p-4">Mô hình</th>
-                    <th className="p-4">Loại</th>
-                    <th className="p-4">Giới hạn token</th>
-                    <th className="p-4">Trạng thái</th>
-                    <th className="p-4">Thao tác</th>
+                  <tr>
+                    <th scope="col" className={LIST_TH}>
+                      Mô hình
+                    </th>
+                    <th scope="col" className={LIST_TH}>
+                      Loại
+                    </th>
+                    <th scope="col" className={LIST_TH}>
+                      Giới hạn token
+                    </th>
+                    <th scope="col" className={LIST_TH}>
+                      Trạng thái
+                    </th>
+                    <th scope="col" className={LIST_TH}>
+                      <span className="sr-only">Thao tác</span>
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody>
                   {models.map((model) => (
-                    <tr key={model.id}>
-                      <td className="p-4">
+                    <tr key={model.id} className="hover:bg-subtle/60">
+                      <td className={LIST_TD}>
                         <div className="font-semibold">{model.displayName}</div>
                         <div className="text-caption text-fg-muted">
                           {model.code} · {model.providerModelName}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap p-4">{model.modelKind}</td>
-                      <td className="p-4 text-caption">
+                      <td className={`${LIST_TD} whitespace-nowrap`}>{model.modelKind}</td>
+                      <td className={`${LIST_TD} text-xs text-fg-secondary`}>
                         {model.modelKind === 'EMBEDDING' ? (
                           <div>Không áp dụng</div>
                         ) : (
@@ -201,29 +244,32 @@ export function AiProviderDetail({
                           </>
                         )}
                       </td>
-                      <td className="p-4">{model.isEnabled ? 'Đang bật' : 'Đang tắt'}</td>
-                      <td className="p-4">
-                        <div className="flex flex-wrap items-start gap-2">
+                      <td className={LIST_TD}>
+                        <StatusBadge
+                          label={model.isEnabled ? 'Đang bật' : 'Đang tắt'}
+                          tone={model.isEnabled ? 'success' : 'neutral'}
+                        />
+                      </td>
+                      <td className={`${LIST_TD} py-1.5`}>
+                        <div className="flex items-center justify-end gap-1">
                           <ConnectionCheck
                             kind="models"
                             code={model.code}
                             providerCode={provider.code}
                           />
-                          <Button
-                            variant="outline"
+                          <RowIconButton
+                            icon="edit"
+                            label={`Sửa mô hình ${model.displayName}`}
                             disabled={!writable}
                             onClick={() => onEditModel(model)}
-                          >
-                            Sửa mô hình
-                          </Button>
-                          <Button
-                            variant="danger"
+                          />
+                          <RowIconButton
+                            icon="trash"
+                            tone="danger"
+                            label={`Xóa mô hình ${model.displayName}`}
                             disabled={!writable}
-                            aria-label={`Xóa mô hình ${model.displayName}`}
                             onClick={() => onDeleteModel(model)}
-                          >
-                            Xóa
-                          </Button>
+                          />
                         </div>
                       </td>
                     </tr>

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Alert, Button, EmptyBlock, Icon } from '@/shared/ui';
+import { Button, EmptyBlock, Icon } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import { Pagination, ResourceStatus } from '@/shared/ui/ManagementControls';
+import { LIST_TD, LIST_TH, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
 
 import { CreateRoleDialog } from './CreateRoleDialog';
 import { listRoles, type Role, type Scope } from '../api/governanceApi';
@@ -63,21 +64,9 @@ export function RolesTable({
       <ResourceStatus
         {...resource}
         reload={onReload}
-        showReload={scope.type !== 'TENANT'}
+        showReload={scope.type !== 'TENANT' && Boolean(resource.error)}
         errorMessage={governanceError}
       />
-      {canCreate ? (
-        <div className="flex justify-end">
-          <Button disabled={!resource.writable} onClick={() => setCreating(true)}>
-            Tạo vai trò
-          </Button>
-        </div>
-      ) : (
-        <Alert>
-          Các vai trò hệ thống thuộc quyền sở hữu của nền tảng BizConnect, được thiết lập sẵn và
-          không được chỉnh sửa trực tiếp.
-        </Alert>
-      )}
       {canCreate ? (
         <CreateRoleDialog
           open={creating}
@@ -97,14 +86,29 @@ export function RolesTable({
         />
       ) : null}
       {resource.data ? (
-        <div className="rounded-xl border border-border bg-surface shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-            <h2 className="text-title font-semibold text-fg">Danh sách vai trò</h2>
-            <span className="text-xs text-fg-muted font-medium">
-              Tổng số: {resource.data.total}
-            </span>
-          </div>
-
+        <section
+          aria-label="Danh sách vai trò"
+          className="min-w-0 overflow-hidden rounded-[14px] border border-border bg-surface"
+        >
+          <ListToolbar>
+            <p className="text-[13px] text-fg-secondary">
+              {canCreate
+                ? 'Mỗi vai trò là một nhóm quyền; gán vai trò khi thêm nhân sự.'
+                : 'Vai trò hệ thống do BizConnect thiết lập sẵn và không chỉnh sửa trực tiếp.'}
+            </p>
+            {canCreate ? (
+              <div className="ml-auto">
+                <Button
+                  variant="primary"
+                  disabled={!resource.writable}
+                  onClick={() => setCreating(true)}
+                >
+                  <Icon name="plus" className="h-4 w-4" />
+                  Tạo vai trò
+                </Button>
+              </div>
+            ) : null}
+          </ListToolbar>
           {!items.length ? (
             <div className="p-8">
               <EmptyBlock
@@ -115,23 +119,35 @@ export function RolesTable({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-subtle text-fg-muted font-semibold text-xs uppercase tracking-wider border-b border-border">
+              <table className="w-full min-w-[640px] border-collapse text-left">
+                <caption className="sr-only">Danh sách vai trò</caption>
+                <thead>
                   <tr>
-                    <th className="px-5 py-3.5">Tên vai trò</th>
-                    <th className="px-4 py-3.5">Mô tả</th>
-                    <th className="px-4 py-3.5">Trạng thái</th>
-                    <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    <th scope="col" className={LIST_TH}>
+                      Vai trò
+                    </th>
+                    <th scope="col" className={LIST_TH}>
+                      Mô tả
+                    </th>
+                    <th scope="col" className={LIST_TH}>
+                      Trạng thái
+                    </th>
+                    <th scope="col" className={LIST_TH}>
+                      <span className="sr-only">Thao tác</span>
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody>
                   {items.map((r) => (
-                    <tr className="hover:bg-subtle/50 transition-colors" key={r.roleId}>
-                      <td className="px-5 py-4">
+                    <tr className="hover:bg-subtle/60" key={r.roleId}>
+                      <td className={LIST_TD}>
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-sm">
+                          <span
+                            aria-hidden="true"
+                            className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-primary"
+                          >
                             <Icon name="shield" className="h-4 w-4" />
-                          </div>
+                          </span>
                           <div>
                             <Link
                               to={`${base}/roles/${r.roleId}`}
@@ -139,29 +155,31 @@ export function RolesTable({
                             >
                               {r.name}
                             </Link>
-                            <p className="font-mono text-xs text-fg-muted">{r.roleId}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-4 text-fg-secondary max-w-md">
-                        <p className="line-clamp-2 text-xs">{r.description ?? '—'}</p>
+                      <td className={`${LIST_TD} max-w-md text-fg-secondary`}>
+                        <p className="line-clamp-2 text-[13px]">{r.description ?? '—'}</p>
                       </td>
-                      <td className="px-4 py-4">
+                      <td className={LIST_TD}>
                         <RoleStatusBadge status={r.status} />
                       </td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
+                      <td className={`${LIST_TD} py-1.5 text-right`}>
+                        <div className="flex items-center justify-end gap-1">
                           {r.roleType === 'CUSTOM' && canCreate ? (
-                            <Button variant="secondary" onClick={() => setEditingRole(r)}>
-                              Chỉnh sửa
-                            </Button>
+                            <RowIconButton
+                              icon="edit"
+                              label={`Chỉnh sửa ${r.name}`}
+                              onClick={() => setEditingRole(r)}
+                            />
                           ) : null}
                           <Link
                             to={`${base}/roles/${r.roleId}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                            aria-label={`Xem chi tiết ${r.name}`}
+                            title="Xem chi tiết"
+                            className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
                           >
-                            <span>Chi tiết</span>
-                            <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                            <Icon name="chevronRight" className="h-[18px] w-[18px]" />
                           </Link>
                         </div>
                       </td>
@@ -172,7 +190,7 @@ export function RolesTable({
             </div>
           )}
 
-          <div className="p-4 border-t border-border">
+          <div className="border-t border-border px-4 py-3">
             <Pagination
               page={page}
               size={size}
@@ -181,7 +199,7 @@ export function RolesTable({
               onSize={onSize}
             />
           </div>
-        </div>
+        </section>
       ) : null}
     </>
   );

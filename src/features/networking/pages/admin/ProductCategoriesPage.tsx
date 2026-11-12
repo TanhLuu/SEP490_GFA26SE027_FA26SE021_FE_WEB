@@ -8,13 +8,24 @@ import {
   CheckboxField,
   ConfirmDialog,
   FormDialog,
+  Icon,
   PageHeader,
-  Panel,
   Pagination,
   SelectField,
-  StatusBadge,
   TextField,
 } from '@/shared/ui';
+import {
+  ClearFiltersButton,
+  FilterSelect,
+  LIST_TD,
+  LIST_TH,
+  ListPanel,
+  ListToolbar,
+  RowIconButton,
+  SearchInput,
+  StatusSwitch,
+  LIST_SCROLL,
+} from '@/shared/ui/ListToolbar';
 import { ResourceView } from '@/features/community';
 import { productCategoriesApi } from '../../api/productCategoriesApi';
 import { b2bErrorMessage } from '../../model/b2bModel';
@@ -83,17 +94,7 @@ export function ProductCategoriesPage() {
       header={
         <PageHeader
           title="Danh mục sản phẩm"
-          description="Quản lý nhóm và danh mục con dùng chung cho tin mua, bán. Doanh nghiệp chọn danh mục con khi đăng tin."
-          actions={
-            <Button
-              onClick={() => {
-                setError('');
-                setEditing(null);
-              }}
-            >
-              Thêm danh mục
-            </Button>
-          }
+          description="Danh mục hai cấp dùng chung khi doanh nghiệp đăng tin mua, bán."
         />
       }
       dialogs={
@@ -127,125 +128,177 @@ export function ProductCategoriesPage() {
         </>
       }
     >
-      <Panel>
-        <div className="mb-4 grid gap-4 sm:grid-cols-3">
-          <TextField
+      <ListPanel label="Danh mục sản phẩm">
+        <ListToolbar>
+          <SearchInput
             label="Tìm danh mục"
-            placeholder="Tên hoặc mã"
+            placeholder="Tên hoặc mã danh mục"
             maxLength={200}
             value={query.search}
-            onChange={(e) => setQuery({ ...query, search: e.target.value, page: 1 })}
+            onChange={(search) => setQuery({ ...query, search, page: 1 })}
           />
-          <SelectField
+          <FilterSelect
             label="Trạng thái"
             value={query.active}
             options={[
-              { value: '', label: 'Tất cả' },
-              { value: 'true', label: 'Đang bật' },
-              { value: 'false', label: 'Đã tắt' },
+              ['', 'Tất cả'],
+              ['true', 'Đang bật'],
+              ['false', 'Đã tắt'],
             ]}
-            onChange={(e) => setQuery({ ...query, active: e.target.value, page: 1 })}
+            onChange={(active) => setQuery({ ...query, active, page: 1 })}
           />
-          <SelectField
-            label="Nhóm sản phẩm"
+          <FilterSelect
+            label="Nhóm"
             value={query.parentId}
             options={[
-              { value: '', label: 'Tất cả nhóm và danh mục' },
-              ...(roots.data ?? []).map((x) => ({ value: x.productCategoryId, label: x.name })),
+              ['', 'Tất cả nhóm'],
+              ...(roots.data ?? []).map((x) => [x.productCategoryId, x.name] as const),
             ]}
-            onChange={(e) => setQuery({ ...query, parentId: e.target.value, page: 1 })}
+            onChange={(parentId) => setQuery({ ...query, parentId, page: 1 })}
           />
-        </div>
-        {error && !removing ? <Alert tone="danger">{error}</Alert> : null}
+          {query.search || query.active || query.parentId ? (
+            <ClearFiltersButton
+              onClick={() => setQuery({ ...query, search: '', active: '', parentId: '', page: 1 })}
+            />
+          ) : null}
+          {/* The page action sits with the list it adds to. */}
+          <div className="ml-auto">
+            <Button
+              onClick={() => {
+                setError('');
+                setEditing(null);
+              }}
+            >
+              <Icon name="plus" className="h-4 w-4" />
+              Thêm danh mục
+            </Button>
+          </div>
+        </ListToolbar>
+        {error && !removing ? (
+          <div className="px-4 pt-3">
+            <Alert tone="danger">{error}</Alert>
+          </div>
+        ) : null}
         <ResourceView resource={categories} describe={b2bErrorMessage}>
           {(data) => (
             <>
               {!data.items.length ? (
-                <p>Chưa có danh mục phù hợp.</p>
+                <p className="px-4 py-8 text-center text-sm text-fg-secondary">
+                  Chưa có danh mục phù hợp.
+                </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead className="border-b border-border text-caption text-fg-muted">
+                <div className={LIST_SCROLL}>
+                  <table className="w-full min-w-[760px] table-fixed border-collapse text-left">
+                    <caption className="sr-only">Danh mục sản phẩm</caption>
+                    {/* Fixed widths: switching a group on or off never moves the columns. */}
+                    <colgroup>
+                      <col className="w-[36%]" />
+                      <col className="w-[24%]" />
+                      <col className="w-[8%]" />
+                      <col className="w-[20%]" />
+                      <col className="w-[12%]" />
+                    </colgroup>
+                    <thead>
                       <tr>
-                        <th className="p-3">Danh mục</th>
-                        <th className="p-3">Mã</th>
-                        <th className="p-3">Thứ tự</th>
-                        <th className="p-3">Trạng thái</th>
-                        <th className="p-3">Thao tác</th>
+                        <th scope="col" className={LIST_TH}>
+                          Danh mục
+                        </th>
+                        <th scope="col" className={LIST_TH}>
+                          Mã
+                        </th>
+                        <th scope="col" className={`${LIST_TH} text-right`}>
+                          Thứ tự
+                        </th>
+                        <th scope="col" className={LIST_TH}>
+                          Đang dùng
+                        </th>
+                        <th scope="col" className={LIST_TH}>
+                          <span className="sr-only">Thao tác</span>
+                        </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
-                      {data.items.map((item) => (
-                        <tr key={item.productCategoryId}>
-                          <td className={`p-3 ${item.parentId ? 'pl-8' : 'font-semibold'}`}>
-                            {item.parentName ? (
-                              <span className="block text-caption text-fg-muted">
-                                {item.parentName} ›
+                    <tbody>
+                      {data.items.map((item) => {
+                        const groupOff = Boolean(item.parentId) && !item.parentActive;
+                        return (
+                          <tr
+                            key={item.productCategoryId}
+                            className={item.parentId ? 'hover:bg-subtle/60' : 'bg-subtle/40'}
+                          >
+                            <td
+                              className={`${LIST_TD} ${item.parentId ? 'pl-10' : 'font-semibold'}`}
+                            >
+                              {item.parentName ? (
+                                <span className="block text-xs text-fg-secondary">
+                                  {item.parentName} ›
+                                </span>
+                              ) : null}
+                              <span className={item.isActive ? '' : 'text-fg-muted'}>
+                                {item.name}
                               </span>
-                            ) : null}
-                            {item.name}
-                          </td>
-                          <td className="p-3 text-caption">{item.code}</td>
-                          <td className="p-3">{item.sortOrder}</td>
-                          <td className="p-3">
-                            <StatusBadge
-                              label={
-                                !item.isActive
-                                  ? 'Đã tắt'
-                                  : item.parentActive
-                                    ? 'Đang bật'
-                                    : 'Nhóm đang tắt'
-                              }
-                              tone={item.isActive && item.parentActive ? 'success' : 'neutral'}
-                            />
-                          </td>
-                          <td className="p-3">
-                            <div className="flex flex-wrap gap-2">
-                              <Button
-                                variant="outline"
+                            </td>
+                            <td className={`${LIST_TD} font-mono text-xs text-fg-secondary`}>
+                              {item.code}
+                            </td>
+                            <td className={`${LIST_TD} text-right tabular-nums text-fg-secondary`}>
+                              {item.parentId ? '—' : item.sortOrder}
+                            </td>
+                            <td className={LIST_TD}>
+                              <div className="flex items-center gap-2">
+                                {/* A group that is off turns its categories off; switch the group on first. */}
+                                <StatusSwitch
+                                  checked={item.isActive && !groupOff}
+                                  label={`Đang dùng: ${item.name}`}
+                                  disabled={toggle.pending || groupOff}
+                                  onChange={() => void toggleCategory(item)}
+                                />
+                                {groupOff ? (
+                                  <span className="text-xs whitespace-nowrap text-fg-secondary">
+                                    Nhóm đang tắt
+                                  </span>
+                                ) : null}
+                              </div>
+                            </td>
+                            <td className={`${LIST_TD} py-1.5 text-right whitespace-nowrap`}>
+                              <RowIconButton
+                                icon="edit"
+                                label={`Sửa ${item.name}`}
                                 onClick={() => {
                                   setError('');
                                   setEditing(item);
                                 }}
-                              >
-                                Sửa
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                disabled={toggle.pending}
-                                onClick={() => void toggleCategory(item)}
-                              >
-                                {item.isActive ? 'Tắt' : 'Bật'}
-                              </Button>
-                              <Button
-                                variant="danger"
+                              />
+                              <RowIconButton
+                                icon="trash"
+                                tone="danger"
+                                label={`Xóa ${item.name}`}
                                 onClick={() => {
                                   setError('');
                                   setRemoving(item);
                                 }}
-                              >
-                                Xóa
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               )}
-              {data.totalCount > data.pageSize ? (
+              {data.totalCount > 20 ? (
                 <Pagination
                   page={data.page}
                   totalPages={Math.ceil(data.totalCount / data.pageSize)}
                   totalCount={data.totalCount}
                   onPageChange={(page) => setQuery({ ...query, page })}
+                  pageSize={query.pageSize}
+                  onPageSizeChange={(pageSize) => setQuery({ ...query, pageSize, page: 1 })}
                 />
               ) : null}
             </>
           )}
         </ResourceView>
-      </Panel>
+      </ListPanel>
     </ManagementWorkspace>
   );
 }
@@ -271,20 +324,35 @@ function CategoryEditor({
     code: item?.code ?? '',
     name: item?.name ?? '',
     parentId: item?.parentId ?? '',
-    sortOrder: item?.sortOrder ?? 0,
+    sortOrder: item ? item.sortOrder : 0,
     isActive: item?.isActive ?? true,
   });
   const [error, setError] = useState('');
   const save = useSubmitAction((signal) =>
     productCategoriesApi.save(
       item?.productCategoryId,
-      { ...draft, parentId: draft.parentId || null, expectedVersion: item?.version },
+      {
+        ...draft,
+        parentId: draft.parentId || null,
+        sortOrder: draft.parentId ? null : draft.sortOrder,
+        expectedVersion: item?.version,
+      },
       signal,
     ),
   );
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    if (
+      !draft.parentId &&
+      (draft.sortOrder === null ||
+        !Number.isInteger(draft.sortOrder) ||
+        draft.sortOrder < 0 ||
+        draft.sortOrder > 2147483647)
+    ) {
+      setError('Nhập thứ tự hiển thị của nhóm là số nguyên từ 0 đến 2.147.483.647.');
+      return;
+    }
     const result = await save.run();
     if (result.status === 'success') onSaved();
     else if (result.status === 'error') setError(b2bErrorMessage(result.error));
@@ -335,21 +403,34 @@ function CategoryEditor({
                 label: `${x.name}${x.isActive ? '' : ' (đã tắt)'}`,
               })),
           ]}
-          onChange={(e) => setDraft({ ...draft, parentId: e.target.value })}
+          onChange={(e) =>
+            setDraft({
+              ...draft,
+              parentId: e.target.value,
+              sortOrder: e.target.value ? null : draft.sortOrder,
+            })
+          }
         />
         <p className="text-caption text-fg-secondary">
           Tin chỉ chọn danh mục con. Tắt nhóm sẽ làm các danh mục con không thể chọn cho tin mới.
         </p>
-        <TextField
-          label="Thứ tự hiển thị"
-          type="number"
-          required
-          min={0}
-          max={2147483647}
-          step={1}
-          value={draft.sortOrder}
-          onChange={(e) => setDraft({ ...draft, sortOrder: e.target.valueAsNumber })}
-        />
+        {!draft.parentId ? (
+          <TextField
+            label="Thứ tự hiển thị"
+            type="number"
+            required
+            min={0}
+            max={2147483647}
+            step={1}
+            value={draft.sortOrder ?? ''}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                sortOrder: Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber,
+              })
+            }
+          />
+        ) : null}
         <CheckboxField
           label="Đang bật"
           checked={draft.isActive}

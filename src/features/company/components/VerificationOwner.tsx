@@ -14,6 +14,7 @@ import {
   formatDate,
   formatDay,
   historyFieldLabels,
+  publicSettingsChange,
   isOpen,
   list,
   kindLabels,
@@ -148,7 +149,7 @@ export function ProfileChangeList({
       ) : (
         <ul className="divide-y divide-border">
           {items.map((change) => (
-            <li key={text(change, 'changeId')} className="py-3 text-body">
+            <li key={text(change, 'changeId')} className="py-3 text-body break-words">
               <p className="font-medium">
                 {historyFieldLabels[text(change, 'field')] ?? text(change, 'field')}
                 <span className="text-caption font-normal text-fg-secondary">
@@ -162,6 +163,10 @@ export function ProfileChangeList({
               {text(change, 'field') === 'DESCRIPTION' ? (
                 <p className="text-caption text-fg-secondary">
                   Nội dung giới thiệu đã được cập nhật.
+                </p>
+              ) : text(change, 'field') === 'PUBLIC_SETTINGS' ? (
+                <p className="text-caption text-fg-secondary">
+                  {publicSettingsChange(text(change, 'oldValue'), text(change, 'newValue'))}
                 </p>
               ) : (
                 <p className="text-caption text-fg-secondary">

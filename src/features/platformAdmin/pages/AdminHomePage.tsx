@@ -22,6 +22,11 @@ const WORKSPACES: WorkspaceGroup[] = [
         title: 'Hiệp hội',
         description: 'Thông tin, trạng thái và kỳ đăng ký.',
       },
+      {
+        to: platformPaths.payoutRequests,
+        title: 'Duyệt tài khoản nhận tiền',
+        description: 'Đối chiếu và duyệt tài khoản nhận tiền của hiệp hội.',
+      },
       { to: '/admin/companies', title: 'Doanh nghiệp', description: 'Xem hồ sơ và xử lý đăng ký.' },
       {
         to: platformPaths.support,
@@ -116,7 +121,7 @@ export function AdminHomePage() {
     <div className="sa-dashboard pb-6">
       <header className="sa-dashboard-header">
         <div>
-          <h1 className="text-h1 font-semibold tracking-tight text-fg">Tổng quan nền tảng</h1>
+          <h1 className="text-[22px] leading-[30px] font-semibold text-fg">Tổng quan nền tảng</h1>
           <p className="sa-dashboard-description">
             Việc cần xử lý và truy cập nhanh các chức năng quản trị nền tảng.
           </p>

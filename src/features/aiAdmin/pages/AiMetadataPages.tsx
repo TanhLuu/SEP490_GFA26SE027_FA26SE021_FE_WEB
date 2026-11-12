@@ -6,12 +6,11 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { UsagePolicyPanel } from '../components/UsagePolicyPanel';
 import { AiStatisticsContent } from '../components/AiStatisticsContent';
 import { EngagementModelsPanel } from '../components/EngagementModelsPanel';
-import { Button, Alert, PageHeader, ConfirmDialog, FormDialog, buttonClassName } from '@/shared/ui';
+import { Alert, PageHeader, ConfirmDialog, FormDialog, buttonClassName } from '@/shared/ui';
 import { DataForm, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 
 import { aiApi } from '../api/aiAdminApi';
-import { AiAdminTabs } from '../components/AiAdminTabs';
 import { AiProviderDetail, AiProvidersTable } from '../components/AiProviderPanels';
 import { AI_TABS, type AiTab } from '../model/aiTabs';
 import {
@@ -73,6 +72,7 @@ function ProviderModal({
         }
         busy={busy}
         label={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
+        actionsAlign="end"
         onSave={(values) =>
           onSave({
             ...providerBody(values),
@@ -176,6 +176,7 @@ function ModelModal({
         }
         busy={busy}
         label={isEdit ? 'Lưu thay đổi' : 'Thêm mới'}
+        actionsAlign="end"
         validate={(v) => {
           if (
             configuredModels.some(
@@ -277,36 +278,35 @@ export function AiProviderWorkspace({
       category="Quản trị AI"
       icon="ai"
       header={
-        <PageHeader
-          title={
-            isDetail ? (selected?.displayName ?? 'Chi tiết nhà cung cấp') : AI_TABS[activeTab].title
-          }
-          description={
-            isDetail
-              ? 'Thông tin kết nối và các mô hình của nhà cung cấp.'
-              : AI_TABS[activeTab].description
-          }
-          actions={
-            isDetail ? (
-              <Link to="/admin/ai/providers" className={buttonClassName('outline')}>
-                Quay lại danh sách nhà cung cấp
-              </Link>
-            ) : activeTab === 'providers' ? (
-              <Button
-                disabled={!resource.writable}
-                onClick={() => setEditingProvider({ value: null })}
-              >
-                Thêm nhà cung cấp
-              </Button>
-            ) : null
-          }
-        />
+        <>
+          <PageHeader
+            title={
+              isDetail
+                ? (selected?.displayName ?? 'Chi tiết nhà cung cấp')
+                : AI_TABS[activeTab].title
+            }
+            description={
+              isDetail
+                ? 'Thông tin kết nối và các mô hình của nhà cung cấp.'
+                : AI_TABS[activeTab].description
+            }
+            actions={
+              isDetail ? (
+                <Link to="/admin/ai/providers" className={buttonClassName('outline')}>
+                  Quay lại danh sách nhà cung cấp
+                </Link>
+              ) : null
+            }
+          />
+        </>
       }
-      toolbar={!isDetail ? <AiAdminTabs active={activeTab} /> : null}
-      toolbarLabel="Phân hệ Quản trị AI"
       feedback={
         !isDetail && activeTab !== 'providers' ? null : (
-          <ResourceStatus {...resource} errorMessage={aiError} />
+          <ResourceStatus
+            {...resource}
+            showReload={Boolean(resource.error)}
+            errorMessage={aiError}
+          />
         )
       }
       dialogs={
@@ -379,6 +379,7 @@ export function AiProviderWorkspace({
             writable={resource.writable}
             onEdit={(provider) => setEditingProvider({ value: provider })}
             onDelete={(provider) => setDeletion(providerDeletion(provider))}
+            onAdd={() => setEditingProvider({ value: null })}
           />
         ) : null
       ) : resource.status === 'success' ? (

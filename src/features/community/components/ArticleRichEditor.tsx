@@ -1,16 +1,67 @@
-import { useEffect, useRef, useState } from 'react';
-import { Button, FormDialog, TextField } from '@/shared/ui';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  articleTables,
-  formatArticleLines,
-  serializeArticleTable,
-  type EditableArticleTable,
-  type EditorSelection,
-} from '../model/articleEditing';
+  Bold,
+  Heading2,
+  ImagePlus,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Redo2,
+  Table2,
+  Undo2,
+} from 'lucide-react';
+import { Button, FormDialog, TextField } from '@/shared/ui';
+import { articleFileApi } from '../api/articleFileApi';
+import { serializeArticleTable } from '../model/articleEditing';
+import { articleToHtml, htmlToArticle } from '../model/articleHtml';
 import { ArticleTableDialog } from './ArticleTableDialog';
 import { ArticleImageDialog, type ArticleImageLibrary } from './ArticleImageDialog';
-import { articleImageMarkup } from '../model/articleMedia';
 
+const escape = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+type Active = { bold: boolean; italic: boolean; heading: boolean; ul: boolean; ol: boolean };
+const NONE: Active = { bold: false, italic: false, heading: false, ul: false, ol: false };
+
+function ToolButton({
+  label,
+  shortcut,
+  pressed,
+  disabled,
+  onRun,
+  children,
+}: {
+  label: string;
+  shortcut?: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onRun: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={shortcut ? `${label} (${shortcut})` : label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      // Keep the caret in the text while clicking the toolbar.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onRun}
+      className={`inline-grid size-9 min-h-9! place-items-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+        pressed ? 'bg-primary/12 text-primary' : 'text-fg-secondary hover:bg-surface hover:text-fg'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * Visual article editor: what the writer sees is formatted as readers will see it. The stored text
+ * keeps the article format (see articleHtml), so readers, previews and the API are unchanged.
+ */
 export function ArticleRichEditor({
   value,
   onChange,
@@ -24,231 +75,270 @@ export function ArticleRichEditor({
   onFormat: () => void;
   imageLibrary?: ArticleImageLibrary;
 }) {
-  const input = useRef<HTMLTextAreaElement>(null);
-  const pendingSelection = useRef<EditorSelection | null>(null);
-  const [imagePosition, setImagePosition] = useState<EditorSelection | null>(null);
-  const [table, setTable] = useState<{
-    range: EditorSelection;
-    cells: string[][];
-    editing: boolean;
-  } | null>(null);
-  const [link, setLink] = useState<{ range: EditorSelection; label: string; url: string } | null>(
-    null,
-  );
+  const box = useRef<HTMLDivElement>(null);
+  const emitted = useRef<string | null>(null);
+  const range = useRef<Range | null>(null);
+  const imageUrls = useRef(new Map<string, string>());
+  const library = useRef(imageLibrary);
+  const [active, setActive] = useState<Active>(NONE);
+  const [link, setLink] = useState<{ label: string; url: string } | null>(null);
   const [linkError, setLinkError] = useState('');
-  const tables = articleTables(value);
-  useEffect(() => {
-    const selection = pendingSelection.current;
-    if (!selection || table || link || imagePosition) return;
-    input.current?.focus();
-    input.current?.setSelectionRange(selection.start, selection.end);
-    pendingSelection.current = null;
-  });
-  const selection = (): EditorSelection => ({
-    start: input.current?.selectionStart ?? value.length,
-    end: input.current?.selectionEnd ?? value.length,
-  });
-  const replace = (range: EditorSelection, text: string, selected?: EditorSelection) => {
-    onFormat();
-    pendingSelection.current = selected ?? {
-      start: range.start + text.length,
-      end: range.start + text.length,
-    };
-    onChange(value.slice(0, range.start) + text + value.slice(range.end));
-  };
-  const inline = (marker: string) => {
-    const range = selection();
-    const selected = value.slice(range.start, range.end);
-    const before = value.slice(0, range.start).match(/\*+$/)?.[0].length ?? 0;
-    const after = value.slice(range.end).match(/^\*+/)?.[0].length ?? 0;
-    const wrapped =
-      marker.length === 2 ? before >= 2 && after >= 2 : before % 2 === 1 && after % 2 === 1;
-    if (selected && wrapped) {
-      const start = range.start - marker.length;
-      replace({ start, end: range.end + marker.length }, selected, {
-        start,
-        end: start + selected.length,
-      });
-    } else if (
-      selected.startsWith(marker) &&
-      selected.endsWith(marker) &&
-      (marker.length === 2 || (!selected.startsWith('**') && !selected.endsWith('**'))) &&
-      selected.length > marker.length * 2
-    ) {
-      const text = selected.slice(marker.length, -marker.length);
-      replace(range, text, { start: range.start, end: range.start + text.length });
-    } else {
-      const text = selected || 'Nội dung';
-      replace(range, marker + text + marker, {
-        start: range.start + marker.length,
-        end: range.start + marker.length + text.length,
-      });
+  const [tableOpen, setTableOpen] = useState(false);
+  const [imageOpen, setImageOpen] = useState(false);
+
+  /** Shows inserted article images (they need an authenticated download). */
+  function showImages() {
+    const root = box.current;
+    if (!root) return;
+    for (const img of Array.from(root.querySelectorAll<HTMLImageElement>('img[data-file-id]'))) {
+      const id = img.dataset.fileId ?? '';
+      const known = imageUrls.current.get(id);
+      if (known) {
+        if (img.src !== known) img.src = known;
+        continue;
+      }
+      const source = library.current?.images.find((item) => item.fileId === id);
+      if (!source) continue;
+      imageUrls.current.set(id, '');
+      void articleFileApi
+        .download(source.preview)
+        .then((file) => {
+          const url = URL.createObjectURL(file.blob);
+          imageUrls.current.set(id, url);
+          box.current
+            ?.querySelectorAll<HTMLImageElement>(`img[data-file-id="${CSS.escape(id)}"]`)
+            .forEach((node) => (node.src = url));
+        })
+        .catch(() => imageUrls.current.delete(id));
     }
-  };
-  const list = (numbered: boolean) => {
-    const change = formatArticleLines(value, selection(), numbered);
-    replace(change, change.text, { start: change.start, end: change.start + change.text.length });
-  };
-  const heading = () => {
-    const range = selection();
-    const start = range.start === 0 ? 0 : value.lastIndexOf('\n', range.start - 1) + 1;
-    const selectionEnd =
-      range.end > range.start && value[range.end - 1] === '\n' ? range.end - 1 : range.end;
-    const nextBreak = value.indexOf('\n', selectionEnd);
-    const end = nextBreak < 0 ? value.length : nextBreak;
-    const lines = value.slice(start, end).split('\n');
-    const remove = lines.every((line) => /^#{1,3} /.test(line));
-    const text = lines
-      .map((line) =>
-        remove ? line.replace(/^#{1,3} /, '') : `## ${line.replace(/^#{1,3} /, '') || 'Tiêu đề'}`,
-      )
-      .join('\n');
-    replace({ start, end }, text, { start, end: start + text.length });
-  };
-  const openLink = () => {
-    const range = selection();
+  }
+
+  // The stored text is drawn into the editor only when it changes from outside (load, removal).
+  // Images inserted before their upload reached the library are shown on a later render.
+  useLayoutEffect(() => {
+    library.current = imageLibrary;
+    const root = box.current;
+    if (root && emitted.current !== value) {
+      root.innerHTML = articleToHtml(value);
+      emitted.current = value;
+    }
+    showImages();
+  });
+
+  useEffect(() => {
+    const urls = imageUrls.current;
+    const track = () => {
+      const selection = window.getSelection();
+      const root = box.current;
+      if (!selection?.rangeCount || !root?.contains(selection.anchorNode)) return;
+      range.current = selection.getRangeAt(0).cloneRange();
+      const block = String(document.queryCommandValue('formatBlock')).toLowerCase();
+      setActive({
+        bold: document.queryCommandState('bold'),
+        italic: document.queryCommandState('italic'),
+        heading: /^h[1-6]$/.test(block),
+        ul: document.queryCommandState('insertUnorderedList'),
+        ol: document.queryCommandState('insertOrderedList'),
+      });
+    };
+    document.addEventListener('selectionchange', track);
+    return () => {
+      document.removeEventListener('selectionchange', track);
+      urls.forEach((url) => url && URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  function emit() {
+    const root = box.current;
+    if (!root) return;
+    const next = htmlToArticle(root);
+    if (next === emitted.current) return;
+    emitted.current = next;
+    onFormat();
+    onChange(next);
+  }
+
+  function restore() {
+    const root = box.current;
+    if (!root) return;
+    root.focus();
+    const saved = range.current;
+    if (saved && root.contains(saved.startContainer)) {
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(saved);
+    }
+  }
+
+  function run(command: string, argument?: string) {
+    restore();
+    document.execCommand('defaultParagraphSeparator', false, 'p');
+    document.execCommand(command, false, argument);
+    emit();
+    showImages();
+  }
+
+  const insert = (html: string) => run('insertHTML', html);
+
+  function openLink() {
+    restore();
     setLinkError('');
-    setLink({ range, label: value.slice(range.start, range.end), url: '' });
-  };
-  const openTable = (existing?: EditableArticleTable) => {
-    const range = selection();
-    const found =
-      existing ?? tables.find((item) => range.start >= item.start && range.end <= item.end);
-    setTable(
-      found
-        ? { range: found, cells: found.cells, editing: true }
-        : {
-            range,
-            cells: [
-              ['', ''],
-              ['', ''],
-              ['', ''],
-            ],
-            editing: false,
-          },
-    );
-  };
+    setLink({ label: window.getSelection()?.toString() ?? '', url: '' });
+  }
+
+  const empty = !value.trim();
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-1.5">
+      <span className="text-body font-medium text-fg">
+        Nội dung <span aria-hidden="true">*</span>
+      </span>
       <div
-        role="toolbar"
-        aria-label="Định dạng bài viết"
-        className="flex flex-wrap gap-2 rounded-md border border-border bg-subtle p-2"
+        className={`overflow-hidden rounded-xl border bg-surface ${error ? 'border-danger' : 'border-border focus-within:border-primary'}`}
       >
-        <Button variant="outline" onClick={() => inline('**')} title="Ctrl+B">
-          Đậm
-        </Button>
-        <Button variant="outline" onClick={() => inline('*')} title="Ctrl+I">
-          Nghiêng
-        </Button>
-        <Button variant="outline" onClick={heading}>
-          Tiêu đề
-        </Button>
-        <Button variant="outline" onClick={() => list(false)}>
-          Danh sách
-        </Button>
-        <Button variant="outline" onClick={() => list(true)}>
-          Đánh số
-        </Button>
-        <Button variant="outline" onClick={openLink} title="Ctrl+K">
-          Liên kết
-        </Button>
-        <Button variant="outline" onClick={() => openTable()}>
-          Bảng
-        </Button>
-        {imageLibrary ? (
-          <Button
-            variant="outline"
-            disabled={imageLibrary.disabled}
-            onClick={() => {
-              const range = selection();
-              setImagePosition({ start: range.start, end: range.start });
+        <div
+          role="toolbar"
+          aria-label="Định dạng bài viết"
+          className="flex flex-wrap items-center gap-0.5 border-b border-border bg-subtle/60 px-2 py-1.5"
+        >
+          <ToolButton
+            label="In đậm"
+            shortcut="Ctrl+B"
+            pressed={active.bold}
+            onRun={() => run('bold')}
+          >
+            <Bold className="h-4 w-4" />
+          </ToolButton>
+          <ToolButton
+            label="In nghiêng"
+            shortcut="Ctrl+I"
+            pressed={active.italic}
+            onRun={() => run('italic')}
+          >
+            <Italic className="h-4 w-4" />
+          </ToolButton>
+          <ToolButton
+            label="Tiêu đề mục"
+            pressed={active.heading}
+            onRun={() => run('formatBlock', active.heading ? 'p' : 'h3')}
+          >
+            <Heading2 className="h-4 w-4" />
+          </ToolButton>
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+          <ToolButton
+            label="Danh sách"
+            pressed={active.ul}
+            onRun={() => run('insertUnorderedList')}
+          >
+            <List className="h-4 w-4" />
+          </ToolButton>
+          <ToolButton
+            label="Danh sách đánh số"
+            pressed={active.ol}
+            onRun={() => run('insertOrderedList')}
+          >
+            <ListOrdered className="h-4 w-4" />
+          </ToolButton>
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+          <ToolButton label="Chèn liên kết" shortcut="Ctrl+K" onRun={openLink}>
+            <Link2 className="h-4 w-4" />
+          </ToolButton>
+          <ToolButton
+            label="Chèn bảng"
+            onRun={() => {
+              restore();
+              setTableOpen(true);
             }}
           >
-            Chèn ảnh
-          </Button>
-        ) : null}
-      </div>
-      {tables.length ? (
-        <div className="flex flex-wrap items-center gap-2 text-caption text-fg-secondary">
-          <span>Bảng trong bài:</span>
-          {tables.map((item, index) => (
-            <Button key={item.start} variant="outline" onClick={() => openTable(item)}>
-              Sửa bảng {index + 1} ({item.cells[0]?.length} cột)
-            </Button>
-          ))}
+            <Table2 className="h-4 w-4" />
+          </ToolButton>
+          {imageLibrary ? (
+            <ToolButton
+              label="Chèn ảnh"
+              disabled={imageLibrary.disabled}
+              onRun={() => {
+                restore();
+                setImageOpen(true);
+              }}
+            >
+              <ImagePlus className="h-4 w-4" />
+            </ToolButton>
+          ) : null}
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+          <ToolButton label="Hoàn tác" shortcut="Ctrl+Z" onRun={() => run('undo')}>
+            <Undo2 className="h-4 w-4" />
+          </ToolButton>
+          <ToolButton label="Làm lại" shortcut="Ctrl+Y" onRun={() => run('redo')}>
+            <Redo2 className="h-4 w-4" />
+          </ToolButton>
         </div>
-      ) : null}
-      <label className="block text-body font-medium">
-        Nội dung <span aria-hidden="true">*</span>
-        <textarea
-          ref={input}
-          required
-          value={value}
-          maxLength={1000000}
-          rows={14}
-          aria-invalid={!!error}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(event) => {
-            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-            const action = { b: () => inline('**'), i: () => inline('*'), k: openLink }[
-              event.key.toLowerCase()
-            ];
-            if (action) {
+        <div className="relative">
+          {empty ? (
+            <p
+              aria-hidden="true"
+              className="pointer-events-none absolute top-4 left-5 text-body text-fg-muted"
+            >
+              Nhập nội dung bài viết…
+            </p>
+          ) : null}
+          <div
+            ref={box}
+            role="textbox"
+            aria-multiline="true"
+            aria-label="Nội dung"
+            aria-required="true"
+            aria-invalid={!!error}
+            contentEditable
+            suppressContentEditableWarning
+            onInput={emit}
+            onBlur={emit}
+            onPaste={(event) => {
+              // Pasted text arrives without outside formatting; use the toolbar to format it.
               event.preventDefault();
-              action();
-            }
-          }}
-          className="mt-2 block w-full rounded-md border border-border bg-surface p-3 text-body text-fg focus:outline-primary"
-        />
-      </label>
+              document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+            }}
+            onDrop={(event) => event.preventDefault()}
+            onKeyDown={(event) => {
+              if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                openLink();
+              }
+            }}
+            className="min-h-80 px-5 py-4 text-body-lg leading-relaxed break-words text-fg outline-none [&_a]:text-primary [&_a]:underline [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-title [&_h3]:font-semibold [&_img]:my-2 [&_img]:max-h-80 [&_img]:max-w-full [&_img]:rounded-md [&_ol]:ml-6 [&_ol]:list-decimal [&_p]:min-h-6 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:bg-subtle [&_th]:p-2 [&_th]:text-left [&_ul]:ml-6 [&_ul]:list-disc"
+          />
+        </div>
+      </div>
       {error ? (
         <p role="alert" className="text-caption text-danger">
           {error}
         </p>
-      ) : null}
-      <p className="text-caption text-fg-secondary">
-        Bôi đen chữ để định dạng. Nhập bảng bằng hộp thoại; bấm Xem trước để xem bài.
-      </p>
-      {imagePosition && imageLibrary ? (
+      ) : (
+        <p className="text-caption text-fg-secondary">
+          Bôi đen chữ rồi chọn định dạng trên thanh công cụ. Bấm vào ô trong bảng để sửa trực tiếp.
+        </p>
+      )}
+      {imageOpen && imageLibrary ? (
         <ArticleImageDialog
           library={imageLibrary}
-          onClose={() => setImagePosition(null)}
+          onClose={() => setImageOpen(false)}
           onInsert={(fileId, fileName) => {
-            const before = value.slice(0, imagePosition.start);
-            const after = value.slice(imagePosition.end);
-            const prefix =
-              before && !before.endsWith('\n\n') ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
-            const suffix = after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
-            replace(imagePosition, prefix + articleImageMarkup(fileId, fileName) + suffix);
-            setImagePosition(null);
+            setImageOpen(false);
+            const alt = fileName.replace(/[[\]\r\n]/g, ' ').trim() || 'Ảnh bài viết';
+            insert(`<p><img data-file-id="${escape(fileId)}" alt="${escape(alt)}"></p><p><br></p>`);
           }}
         />
       ) : null}
-      {table ? (
+      {tableOpen ? (
         <ArticleTableDialog
-          initial={table.cells}
-          editing={table.editing}
-          onClose={() => setTable(null)}
+          initial={[
+            ['', ''],
+            ['', ''],
+            ['', ''],
+          ]}
+          editing={false}
+          onClose={() => setTableOpen(false)}
           onSave={(cells) => {
-            const text = serializeArticleTable(cells);
-            const before = value.slice(0, table.range.start);
-            const after = value.slice(table.range.end);
-            const prefix =
-              !table.editing && before && !before.endsWith('\n\n')
-                ? before.endsWith('\n')
-                  ? '\n'
-                  : '\n\n'
-                : '';
-            const suffix = !table.editing
-              ? after.startsWith('\n\n')
-                ? ''
-                : after.startsWith('\n')
-                  ? '\n'
-                  : '\n\n'
-              : '';
-            replace(table.range, prefix + text + suffix);
-            setTable(null);
+            setTableOpen(false);
+            insert(`${articleToHtml(serializeArticleTable(cells))}<p><br></p>`);
           }}
         />
       ) : null}
@@ -274,14 +364,10 @@ export function ArticleRichEditor({
                 setLinkError('Nhập địa chỉ HTTPS hợp lệ, ví dụ https://example.com.');
                 return;
               }
-              const label = link.label.trim() || url.hostname;
-              if (label.includes('[') || label.includes(']') || /[\r\n]/.test(label)) {
-                setLinkError('Chữ hiển thị không được chứa dấu [ ], hoặc xuống dòng.');
-                return;
-              }
+              const label = link.label.replace(/[[\]\r\n]/g, ' ').trim() || url.hostname;
               const href = url.href.replace(/\(/g, '%28').replace(/\)/g, '%29');
-              replace(link.range, `[${label}](${href})`);
               setLink(null);
+              insert(`<a href="${escape(href)}">${escape(label)}</a>`);
             }}
           >
             <TextField

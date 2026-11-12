@@ -5,15 +5,7 @@
 }
 
 .sa-theme .sa-company-detail .management-page-heading h1 {
-  font-weight: 700;
-  background: linear-gradient(
-    90deg,
-    var(--bc-color-action-primary),
-    var(--color-indigo-600, var(--bc-color-action-primary-hover))
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  font-weight: 600;
 }
 
 .sa-theme .sa-company-detail .sa-company-facts > div {
@@ -69,13 +61,13 @@
 
 @media (hover: hover) {
   :is(.sa-theme .sa-company-detail, body.sa-theme-active.sa-company-detail-open [role='dialog'])
-    :is(button, a):not(:disabled):hover {
+    :is(button, a):not(:disabled, [role='tab']):hover {
     transform: translateY(-1px);
   }
 }
 
 :is(.sa-theme .sa-company-detail, body.sa-theme-active.sa-company-detail-open [role='dialog'])
-  :is(button, a):not(:disabled):active {
+  :is(button, a):not(:disabled, [role='tab']):active {
   transform: translateY(1px) scale(0.98);
 }
 
@@ -83,6 +75,14 @@
   :is(button, a):focus-visible {
   outline: 2px solid var(--bc-color-focus-ring);
   outline-offset: 3px;
+}
+
+.sa-theme .sa-company-detail [role='tab']:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.sa-theme .sa-company-detail [role='tab']:focus-visible {
+  outline-offset: 0;
 }
 
 :is(.sa-theme .sa-company-detail, body.sa-theme-active.sa-company-detail-open [role='dialog'])
