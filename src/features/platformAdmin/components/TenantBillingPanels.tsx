@@ -1,4 +1,4 @@
-import { InvoicePaymentAttempts } from '@/features/payment';
+import { InvoicePaymentAttempts, TenantPayoutPanel } from '@/features/payment';
 import { SupportSubscriptionDetail } from '@/features/support';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -233,6 +233,7 @@ export function TenantBillingTab({
             <p className="text-sm text-fg-secondary">Hiệp hội chưa có kỳ đăng ký đang hiệu lực.</p>
           )}
         </ScrollPanel>
+        <TenantPayoutPanel tenantId={tenantId} />
         <p className="px-1 text-xs leading-5 text-fg-muted">
           Mỗi lần hiệp hội mua, gia hạn hoặc đổi gói sẽ tạo một kỳ đăng ký kèm một hóa đơn. Kỳ chưa
           được thanh toán sẽ bị hủy. Bấm vào một kỳ để xem chi tiết.

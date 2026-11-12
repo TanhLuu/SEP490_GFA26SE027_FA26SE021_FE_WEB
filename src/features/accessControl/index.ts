@@ -2,3 +2,4 @@
 export { GovernanceLayout } from './components/GovernanceLayout';
 export { usePlatformAuthority } from './model/authorityContext';
 export { governanceError } from './model/governanceErrors';
+export { TenantStaffPanel } from './components/TenantStaffPanel';

@@ -5,6 +5,7 @@ import { FillPageArea, ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { InfoGroup, type InfoItem } from '@/shared/ui/InfoGroup';
 
 import { useCallback, useState } from 'react';
+import { TenantStaffPanel } from '@/features/accessControl';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -125,7 +126,8 @@ export function TenantDetailPage() {
     return requested === 'billing' ||
       requested === 'changes' ||
       requested === 'legal' ||
-      requested === 'features'
+      requested === 'features' ||
+      requested === 'staff'
       ? requested
       : 'overview';
   });
@@ -389,6 +391,7 @@ export function TenantDetailPage() {
           { id: 'overview', label: 'Tổng quan' },
           { id: 'billing', label: 'Gói & hóa đơn' },
           { id: 'features', label: 'Quyền tính năng' },
+          { id: 'staff', label: 'Nhân sự' },
           { id: 'legal', label: 'Hồ sơ pháp lý' },
           { id: 'changes', label: 'Yêu cầu thay đổi', count: changeRequests.data?.length },
           { id: 'history', label: 'Lịch sử trạng thái', count: history.length },
@@ -477,6 +480,8 @@ export function TenantDetailPage() {
             }}
           />
         )}
+
+        {activeTab === 'staff' ? <TenantStaffPanel tenantId={tenantId} /> : null}
 
         {activeTab === 'history' && (
           <ScrollPanel

@@ -245,14 +245,6 @@ body.sa-theme-active .sa-create-tenant-form button[aria-busy='true'] .animate-sp
   line-height: 1.25;
   font-weight: 700;
   letter-spacing: -0.03em;
-  background: linear-gradient(
-    90deg,
-    var(--bc-color-action-primary),
-    var(--color-indigo-600, var(--bc-color-action-primary-hover))
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
 }
 
 .sa-theme .management-page-heading .sa-tenant-list-heading .page-header-description {

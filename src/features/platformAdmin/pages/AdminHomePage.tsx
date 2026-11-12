@@ -22,6 +22,11 @@ const WORKSPACES: WorkspaceGroup[] = [
         title: 'Hiệp hội',
         description: 'Thông tin, trạng thái và kỳ đăng ký.',
       },
+      {
+        to: platformPaths.payoutRequests,
+        title: 'Duyệt tài khoản nhận tiền',
+        description: 'Đối chiếu và duyệt tài khoản nhận tiền của hiệp hội.',
+      },
       { to: '/admin/companies', title: 'Doanh nghiệp', description: 'Xem hồ sơ và xử lý đăng ký.' },
       {
         to: platformPaths.support,

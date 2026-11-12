@@ -1,19 +1,34 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { RegistrationDetailPage } from './RegistrationDetailPage';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, Icon, PageHeader, StatusBadge } from '@/shared/ui';
-import { RecordFacts, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
+import { Alert, Icon, StatusBadge } from '@/shared/ui';
+import { DetailTabs } from '@/shared/ui/DetailTabs';
+import { InfoGroup } from '@/shared/ui/InfoGroup';
+import { LIST_SCROLL, LIST_TD, LIST_TH } from '@/shared/ui/ListToolbar';
+import { FillPageArea, ScrollPanel } from '@/shared/ui/ScrollPanel';
+import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { adminCompanyApi, registrationApi } from '../api/companyApi';
 import { CompanyVerificationTab } from '../components/VerificationAdmin';
 
-import { CompanyStatusPanel, CompanyOwnerContacts } from '../components/AdminCompanyPanels';
+import {
+  CompanyOwnerContacts,
+  CompanyStatusAction,
+  CompanyStatusNote,
+} from '../components/AdminCompanyPanels';
 import { statuses, statusTones, date } from '../model/adminCompanyLabels';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
+
+type CompanyTab = 'overview' | 'memberships' | 'registration' | 'dossier';
+
+const foundedOn = (value: unknown) =>
+  value
+    ? new Date(String(value)).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+    : null;
 
 export function AdminCompanyDetailPage() {
   useBodyClass('sa-company-detail-open');
@@ -30,69 +45,94 @@ export function AdminCompanyDetailPage() {
   const company = resource.data ? row(companyId ? profile?.company : resource.data.company) : null;
   const resolvedCompanyId = companyId || (company ? text(company, 'companyId') : '');
   const registrationId = companyId ? text(resource.data ?? {}, 'registrationId') : id;
+  // `rows` rejects a missing list; a registration (or data still loading) has no memberships.
+  const memberships = Array.isArray(resource.data?.memberships)
+    ? rows(resource.data.memberships)
+    : [];
 
-  const displayName = company ? text(company, 'displayName') || text(company, 'legalName') : '';
+  const legalName = company ? text(company, 'legalName') : '';
+  const displayName = company ? text(company, 'displayName') || legalName : '';
   const status = company ? text(company, 'status') : '';
-  const [detailTab, setDetailTab] = useState<
-    'legal' | 'management' | 'associations' | 'verification'
-  >(() => (detailSearch.get('tab') === 'associations' ? 'associations' : 'legal'));
-  const scrolledRegistration = useRef('');
-  useEffect(() => {
-    if (
-      detailTab !== 'associations' ||
-      !registrationId ||
-      detailSearch.get('tab') !== 'associations' ||
-      scrolledRegistration.current === registrationId
-    )
-      return;
-    const section = document.getElementById('registration');
-    if (section) {
-      section.scrollIntoView?.({ block: 'start' });
-      scrolledRegistration.current = registrationId;
-    }
-  }, [detailTab, registrationId, detailSearch, resource.data]);
+  // A registration still under review opens on its documents and decision.
+  const [detailTab, setDetailTab] = useState<CompanyTab>(() =>
+    !companyId
+      ? 'registration'
+      : detailSearch.get('tab') === 'associations'
+        ? 'dossier'
+        : 'overview',
+  );
+
+  const tabs = [
+    { id: 'overview' as const, label: 'Tổng quan' },
+    ...(companyId
+      ? [{ id: 'memberships' as const, label: 'Hiệp hội tham gia', count: memberships.length }]
+      : []),
+    ...(companyId
+      ? [{ id: 'dossier' as const, label: 'Hồ sơ & xác minh' }]
+      : registrationId
+        ? [{ id: 'registration' as const, label: 'Hồ sơ đăng ký' }]
+        : []),
+  ];
 
   return (
     <ManagementWorkspace
       className="sa-company-detail"
       category="Hồ sơ doanh nghiệp"
       icon="business"
-      back={
-        <>
-          <div className="flex items-center gap-2 text-sm text-fg-muted">
-            <Link
-              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-              to={companyId ? '/admin/companies' : '/admin/companies?tab=registrations'}
-            >
-              <Icon name="arrowLeft" className="h-4 w-4" />
-              <span>{companyId ? 'Danh sách doanh nghiệp' : 'Hồ sơ đăng ký'}</span>
-            </Link>
-            <span>/</span>
-            <span className="text-fg font-medium truncate max-w-md">
-              {displayName || 'Chi tiết'}
-            </span>
-          </div>
-        </>
-      }
       header={
-        <>
-          <PageHeader
-            title={displayName || 'Chi tiết doanh nghiệp'}
-            description={
-              company
-                ? `Mã số thuế: ${text(company, 'taxId') || 'Chưa cập nhật'} · Quản lý bởi BizConnect Platform`
-                : 'Đang tải thông tin doanh nghiệp...'
-            }
-            meta={
-              company ? (
+        <section
+          aria-labelledby="company-detail-title"
+          className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-surface px-4 py-3"
+        >
+          <Link
+            to={companyId ? '/admin/companies' : '/admin/companies?tab=registrations'}
+            aria-label={companyId ? 'Quay lại danh sách doanh nghiệp' : 'Quay lại hồ sơ đăng ký'}
+            title={companyId ? 'Danh sách doanh nghiệp' : 'Hồ sơ đăng ký'}
+            className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+          >
+            <Icon name="chevronLeft" className="h-5 w-5" />
+          </Link>
+          <span
+            aria-hidden="true"
+            className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-sm font-bold text-primary"
+          >
+            {(displayName || '?').trim().slice(0, 2).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h1
+                id="company-detail-title"
+                className="truncate text-lg leading-6 font-semibold text-fg"
+              >
+                {displayName || 'Chi tiết doanh nghiệp'}
+              </h1>
+              {company ? (
                 <StatusBadge
                   label={statuses[status] ?? 'Chờ xác minh'}
                   tone={statusTones[status] ?? 'neutral'}
                 />
-              ) : undefined
-            }
-          />
-        </>
+              ) : null}
+            </div>
+            {company ? (
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-fg-secondary">
+                {legalName && legalName !== displayName ? (
+                  <>
+                    <span className="truncate">{legalName}</span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                ) : null}
+                <span>MST {text(company, 'taxId') || 'chưa cập nhật'}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {company.verifiedAt ? `Duyệt ngày ${date(company.verifiedAt)}` : 'Chưa duyệt'}
+                </span>
+              </p>
+            ) : null}
+          </div>
+          {companyId && company?.verifiedAt ? (
+            <CompanyStatusAction company={company} onChanged={resource.reload} />
+          ) : null}
+        </section>
       }
       feedback={
         <>
@@ -102,280 +142,171 @@ export function AdminCompanyDetailPage() {
               Doanh nghiệp không tồn tại hoặc chưa được duyệt vào hệ thống.
             </Alert>
           ) : null}
+          {company && companyId ? (
+            <CompanyStatusNote
+              company={company}
+              changedBy={text(resource.data ?? {}, 'statusChangedByAccountId')}
+            />
+          ) : null}
         </>
       }
     >
       {company ? (
-        <div className="space-y-6">
-          {/* Quick Metrics Bar */}
-          <div className="sa-summary-cards grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-                Mã số thuế
-              </p>
-              <p className="mt-1 font-mono text-lg font-bold text-fg">
-                {text(company, 'taxId') || '—'}
-              </p>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-                Ngày duyệt
-              </p>
-              <p className="mt-1 text-sm font-semibold text-fg">{date(company.verifiedAt)}</p>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-                Email liên hệ
-              </p>
-              <p className="mt-1 text-sm font-semibold text-fg truncate">
-                {text(company, 'email') || '—'}
-              </p>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4 shadow-xs">
-              <p className="text-xs font-medium text-fg-muted uppercase tracking-wider">
-                Số điện thoại
-              </p>
-              <p className="mt-1 text-sm font-semibold text-fg">{text(company, 'phone') || '—'}</p>
-            </div>
-          </div>
-
-          {/* Company Detail Tabs Navigation */}
-          <div className="flex border-b border-border gap-2" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={detailTab === 'legal'}
-              onClick={() => setDetailTab('legal')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
-                detailTab === 'legal'
-                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
-                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
-              }`}
-            >
-              <Icon name="document" className="h-4 w-4" />
-              <span>Hồ sơ pháp lý & Ngành nghề</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={detailTab === 'management'}
-              onClick={() => setDetailTab('management')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
-                detailTab === 'management'
-                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
-                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
-              }`}
-            >
-              <Icon name="shield" className="h-4 w-4" />
-              <span>Quản trị & Tài khoản</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={detailTab === 'associations'}
-              onClick={() => setDetailTab('associations')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
-                detailTab === 'associations'
-                  ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
-                  : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
-              }`}
-            >
-              <Icon name="association" className="h-4 w-4" />
-              <span>Hiệp hội tham gia & Đăng ký</span>
-            </button>
-            {companyId ? (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={detailTab === 'verification'}
-                onClick={() => setDetailTab('verification')}
-                className={`flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 transition-all -mb-px ${
-                  detailTab === 'verification'
-                    ? 'border-primary text-primary bg-primary/5 rounded-t-lg'
-                    : 'border-transparent text-fg-muted hover:text-fg hover:border-border'
-                }`}
-              >
-                <Icon name="shield" className="h-4 w-4" />
-                <span>Xác minh & lịch sử</span>
-              </button>
-            ) : null}
-          </div>
-
-          {/* Tab 1: Legal Profile & Industries */}
-          {detailTab === 'legal' && (
-            <div className="space-y-4">
-              <RecordPanel title="Thông tin pháp lý & Hồ sơ">
-                <RecordFacts
-                  value={{
-                    ...company,
-                    email: text(company, 'email') || 'Không có',
-                    phone: text(company, 'phone') || 'Không có',
-                    address: text(company, 'address') || 'Không có',
-                  }}
-                  fields={{
-                    legalName: 'Tên pháp lý',
-                    taxId: 'Mã số thuế',
-                    email: 'Email doanh nghiệp',
-                    phone: 'Số điện thoại doanh nghiệp',
-                    address: 'Địa chỉ doanh nghiệp',
-                    status: 'Trạng thái',
-                    foundedDate: 'Ngày thành lập',
-                    description: 'Giới thiệu',
-                    verifiedAt: 'Ngày duyệt',
-                  }}
-                  renderValue={(key) =>
-                    key === 'status'
-                      ? (statuses[text(company, key)] ?? 'Chờ xác minh')
-                      : key === 'verifiedAt'
-                        ? date(company[key])
-                        : key === 'foundedDate'
-                          ? new Date(String(company[key])).toLocaleDateString('vi-VN', {
-                              timeZone: 'Asia/Ho_Chi_Minh',
-                            })
-                          : text(company, key) || 'Không có'
-                  }
-                />
-
-                {profile ? (
-                  <div className="mt-5 pt-4 border-t border-border">
-                    <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider mb-2">
-                      Ngành nghề hoạt động
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {rows(profile.industries).length === 0 ? (
-                        <span className="text-sm text-fg-secondary">
-                          Chưa phân loại ngành nghề.
-                        </span>
-                      ) : (
-                        rows(profile.industries).map((industry) => (
-                          <span
-                            key={text(industry, 'industryId') || text(industry, 'code')}
-                            className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20"
-                          >
-                            {text(industry, 'name')}
-                          </span>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                ) : null}
-              </RecordPanel>
-              <div className="flex justify-end">
-                <Button onClick={() => setDetailTab('management')}>
-                  Tiếp theo <Icon name="arrowRight" className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Tab 2: Management & Owner Accounts */}
-          {detailTab === 'management' && (
-            <div className="space-y-4">
-              <div className="management-editor-columns">
-                {companyId && company.verifiedAt ? (
-                  <CompanyStatusPanel
-                    company={company}
-                    changedBy={text(resource.data ?? {}, 'statusChangedByAccountId')}
-                    onChanged={resource.reload}
+        <>
+          <DetailTabs
+            label="Thông tin doanh nghiệp"
+            idPrefix="sa-company"
+            active={detailTab}
+            onSelect={setDetailTab}
+            tabs={tabs}
+          />
+          {/* Each tab fills the rest of the screen; long content scrolls inside its own panel. */}
+          <FillPageArea
+            role="tabpanel"
+            id="sa-company-tab-panel"
+            aria-labelledby={`sa-company-${detailTab}-tab`}
+            tabIndex={0}
+            className="flex flex-col focus-visible:outline-none"
+          >
+            {detailTab === 'overview' ? (
+              <ScrollPanel title="Thông tin doanh nghiệp" className="lg:h-full">
+                <div className="flex flex-col gap-5">
+                  <InfoGroup
+                    title="Pháp lý"
+                    items={[
+                      ['Tên pháp lý', legalName],
+                      ['Tên hiển thị', text(company, 'displayName')],
+                      ['Mã số thuế', text(company, 'taxId')],
+                      ['Ngày thành lập', foundedOn(company.foundedDate)],
+                    ]}
                   />
-                ) : null}
-
-                {resolvedCompanyId && company.verifiedAt ? (
-                  <CompanyOwnerContacts
-                    companyId={resolvedCompanyId}
-                    companyActive={text(company, 'status') === 'ACTIVE'}
+                  <InfoGroup
+                    title="Liên hệ"
+                    items={[
+                      ['Email', text(company, 'email')],
+                      ['Số điện thoại', text(company, 'phone')],
+                      ['Địa chỉ', text(company, 'address'), true],
+                    ]}
                   />
-                ) : (
-                  <div className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-fg-muted">
-                    Doanh nghiệp chưa hoàn tất xác minh để thiết lập tài khoản quản trị.
-                  </div>
-                )}
-              </div>
-              {company.verifiedAt ? (
-                <div className="flex justify-end">
-                  <Button onClick={() => setDetailTab('associations')}>
-                    Tiếp theo <Icon name="arrowRight" className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          )}
-
-          {detailTab === 'verification' && companyId ? (
-            <CompanyVerificationTab
-              companyId={companyId}
-              verified={!!company.verifiedAt}
-              onDecided={resource.reload}
-            />
-          ) : null}
-
-          {/* Tab 3: Joined Tenants & Registration */}
-          {detailTab === 'associations' && (
-            <div className="space-y-4">
-              <div className="management-editor-columns">
-                {profile ? (
-                  <RecordPanel title="Hiệp hội đã tham gia">
-                    {rows(resource.data?.memberships).length === 0 ? (
-                      <p className="text-sm text-fg-muted py-2">
-                        Doanh nghiệp chưa tham gia hiệp hội nào trên nền tảng.
+                  {resolvedCompanyId && company.verifiedAt ? (
+                    <CompanyOwnerContacts
+                      companyId={resolvedCompanyId}
+                      companyActive={status === 'ACTIVE'}
+                    />
+                  ) : null}
+                  {text(company, 'description') ? (
+                    <section aria-label="Giới thiệu" className="flex flex-col gap-1.5">
+                      <h3 className="text-[12.5px] font-semibold! text-fg-secondary">Giới thiệu</h3>
+                      <p className="text-sm whitespace-pre-line text-fg">
+                        {text(company, 'description')}
                       </p>
-                    ) : (
-                      <div className="divide-y divide-border">
-                        {rows(resource.data?.memberships).map((member) => (
-                          <div
-                            key={text(member, 'membershipId')}
-                            className="py-4 first:pt-0 last:pb-0"
-                          >
-                            <div className="flex items-center justify-between mb-3">
+                    </section>
+                  ) : null}
+                  {profile ? (
+                    <section aria-label="Ngành nghề hoạt động" className="flex flex-col gap-2">
+                      <h3 className="text-[12.5px] font-semibold! text-fg-secondary">
+                        Ngành nghề hoạt động
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {rows(profile.industries).length === 0 ? (
+                          <span className="text-sm text-fg-secondary">
+                            Chưa phân loại ngành nghề.
+                          </span>
+                        ) : (
+                          rows(profile.industries).map((industry) => (
+                            <span
+                              key={text(industry, 'industryId') || text(industry, 'code')}
+                              className="rounded-full bg-primary-subtle px-3 py-1 text-xs font-medium text-primary"
+                            >
+                              {text(industry, 'name')}
+                            </span>
+                          ))
+                        )}
+                      </div>
+                    </section>
+                  ) : null}
+                </div>
+              </ScrollPanel>
+            ) : null}
+
+            {detailTab === 'memberships' ? (
+              <ScrollPanel
+                title="Hiệp hội đã tham gia"
+                description={`${memberships.length} hiệp hội`}
+                className="lg:h-full"
+                bodyClassName="p-0"
+              >
+                {memberships.length === 0 ? (
+                  <p className="px-5 py-6 text-sm text-fg-secondary">
+                    Doanh nghiệp chưa tham gia hiệp hội nào trên nền tảng.
+                  </p>
+                ) : (
+                  <div className={LIST_SCROLL}>
+                    <table className="w-full border-collapse">
+                      <thead>
+                        <tr>
+                          <th className={LIST_TH}>Hiệp hội</th>
+                          <th className={LIST_TH}>Trạng thái</th>
+                          <th className={LIST_TH}>Hiệu lực</th>
+                          <th className={LIST_TH}>Gia nhập</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {memberships.map((member) => (
+                          <tr key={text(member, 'membershipId')}>
+                            <td className={LIST_TD}>
                               <Link
-                                className="font-semibold text-primary hover:underline flex items-center gap-1.5"
+                                className="font-medium text-primary hover:underline"
                                 to={`/admin/tenants/${text(member, 'tenantId')}`}
                               >
-                                <Icon name="association" className="h-4 w-4 text-fg-muted" />
                                 <EntityName kind="tenant" id={text(member, 'tenantId')} />
                               </Link>
-                              <span className="text-xs px-2.5 py-1 rounded-full bg-subtle text-fg font-medium">
-                                {statuses[text(member, 'status')] ?? text(member, 'status')}
-                              </span>
-                            </div>
-                            <RecordFacts
-                              value={member}
-                              fields={{
-                                startsAt: 'Bắt đầu',
-                                endsAt: 'Kết thúc',
-                                createdAt: 'Ngày gia nhập',
-                              }}
-                              renderValue={(key) => date(member[key])}
-                            />
-                          </div>
+                            </td>
+                            <td className={LIST_TD}>
+                              {statuses[text(member, 'status')] ?? text(member, 'status')}
+                            </td>
+                            <td className={`${LIST_TD} tabular-nums`}>
+                              {date(member.startsAt)} – {date(member.endsAt)}
+                            </td>
+                            <td className={`${LIST_TD} tabular-nums`}>{date(member.createdAt)}</td>
+                          </tr>
                         ))}
-                      </div>
-                    )}
-                  </RecordPanel>
-                ) : null}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </ScrollPanel>
+            ) : null}
 
-                {registrationId ? (
-                  <div id="registration" className="scroll-mt-6">
+            {detailTab === 'registration' && registrationId ? (
+              <RegistrationDetailPage
+                key={registrationId}
+                admin
+                embedded
+                registrationId={registrationId}
+                onChanged={resource.reload}
+              />
+            ) : null}
+
+            {detailTab === 'dossier' && companyId ? (
+              <CompanyVerificationTab
+                companyId={companyId}
+                verified={!!company.verifiedAt}
+                onDecided={resource.reload}
+                registration={
+                  registrationId ? (
                     <RegistrationDetailPage
                       key={registrationId}
                       admin
-                      embedded
+                      section
                       registrationId={registrationId}
-                      onChanged={resource.reload}
                     />
-                  </div>
-                ) : null}
-              </div>
-              {company.verifiedAt && companyId ? (
-                <div className="flex justify-end">
-                  <Button onClick={() => setDetailTab('verification')}>
-                    Tiếp theo <Icon name="arrowRight" className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          )}
-        </div>
+                  ) : undefined
+                }
+              />
+            ) : null}
+          </FillPageArea>
+        </>
       ) : null}
     </ManagementWorkspace>
   );

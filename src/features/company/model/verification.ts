@@ -63,6 +63,37 @@ export const historyFieldLabels: Record<string, string> = {
   PUBLIC_SETTINGS: 'Thông tin công khai',
 };
 
+/** Fields a company can show on its public page (Company-Membership `PublicSettings`). */
+const publicFieldLabels: Record<string, string> = {
+  DESCRIPTION: 'giới thiệu',
+  FOUNDED_DATE: 'ngày thành lập',
+  EMAIL: 'email',
+  PHONE: 'số điện thoại',
+  ADDRESS: 'địa chỉ',
+  REPRESENTATIVE: 'người đại diện',
+};
+
+/** "Hiện thêm …; ẩn …" for a change of the public-page settings (comma-separated field codes). */
+export function publicSettingsChange(oldValue: string, newValue: string): string {
+  const set = (value: string) =>
+    new Set(
+      value
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    );
+  const before = set(oldValue);
+  const after = set(newValue);
+  const name = (code: string) => publicFieldLabels[code] ?? code.toLowerCase();
+  const shown = [...after].filter((x) => !before.has(x)).map(name);
+  const hidden = [...before].filter((x) => !after.has(x)).map(name);
+  const parts = [
+    shown.length ? `Hiện thêm ${shown.join(', ')}` : null,
+    hidden.length ? `Ẩn ${hidden.join(', ')}` : null,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join('; ')}.` : 'Không đổi mục hiển thị.';
+}
+
 const verificationErrors: Record<string, string> = {
   VERIFICATION_CASE_ALREADY_OPEN: 'Doanh nghiệp đang có một hồ sơ cùng loại chưa xử lý xong.',
   VERIFICATION_CASE_NOT_EDITABLE: 'Hồ sơ đã được nộp hoặc đã đóng, không thể chỉnh sửa.',

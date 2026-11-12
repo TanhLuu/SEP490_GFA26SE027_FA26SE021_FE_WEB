@@ -52,6 +52,12 @@ export function notificationTarget(
     if (areaRoot !== '/business') return '/association-registration';
     return null;
   }
+  // Receiving account review: the platform opens its queue, the association its receiving account.
+  if (objectType === 'PAYOUT_ACCOUNT') {
+    if (areaRoot === '/admin') return '/admin/association-payout-requests';
+    if (areaRoot === '/association') return '/association/billing?tab=receiving';
+    return null;
+  }
   if (areaRoot === '/association' && objectType === 'MEMBER_ENGAGEMENT')
     return '/association/insights/engagement?classification=NEEDS_ATTENTION';
   if (areaRoot === '/association' && objectType === 'MEMBERSHIP')

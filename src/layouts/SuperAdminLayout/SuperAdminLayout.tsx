@@ -15,6 +15,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: platformPaths.tenants, label: 'Danh sách hiệp hội' },
       { to: platformPaths.legalVerifications, label: 'Hồ sơ pháp lý' },
+      { to: platformPaths.payoutRequests, label: 'Duyệt tài khoản nhận tiền' },
     ],
   },
   {

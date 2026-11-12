@@ -1,5 +1,5 @@
 import { memo, useMemo, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { invoiceStatus } from '@/features/platform';
 import { PayoutAccountCard, usePaymentAutoRefresh } from '@/features/payment';
@@ -44,6 +44,9 @@ const STATUS_OPTIONS = [
 export function FinanceInvoicesPage() {
   const [search] = useSearchParams();
   const tab = search.get('tab');
+  // The review queue moved to the association area; old links and notices still land there.
+  if (tab === 'payout-requests')
+    return <Navigate to="/admin/association-payout-requests" replace />;
   return (
     <ManagementWorkspace
       className="sa-finance-invoices"

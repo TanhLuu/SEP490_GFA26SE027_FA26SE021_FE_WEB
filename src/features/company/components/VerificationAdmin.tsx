@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { normalizeError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
 import { Alert, Button, FormDialog } from '@/shared/ui';
-import { RecordFacts, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
+import { RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
+import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { adminCompanyApi } from '../api/companyApi';
 
@@ -200,14 +201,20 @@ export function VerificationCaseReview({
   );
 }
 
-/** "Xác minh & lịch sử" tab of the platform's company page. */
+/**
+ * "Hồ sơ & xác minh" tab of the platform's company page: every dossier the company submitted (its
+ * registration, then each re-verification) and the changes it made to its own profile.
+ */
 export function CompanyVerificationTab({
   companyId,
   verified,
+  registration,
   onDecided,
 }: {
   companyId: string;
   verified: boolean;
+  /** The approved registration (status, documents, steps), shown first. */
+  registration?: ReactNode;
   /** Called after a decision so the page shows the company's current values. */
   onDecided?: () => void;
 }) {
@@ -223,59 +230,72 @@ export function CompanyVerificationTab({
     (item) => text(item, 'kind') === 'REVERIFICATION' && isOpen(text(item, 'status')),
   );
   return (
-    <div className="space-y-6">
-      <RecordPanel title="Hồ sơ xác minh">
+    <div className="grid gap-4 lg:h-full lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[minmax(0,1fr)]">
+      <ScrollPanel
+        title="Hồ sơ đã nộp"
+        description={
+          openReverification
+            ? 'Đang có một yêu cầu xác minh lại chưa xử lý xong'
+            : 'Hồ sơ đăng ký lên nền tảng và các lần xác minh lại'
+        }
+        className="lg:h-full"
+        bodyClassName="p-0"
+        actions={
+          <Button
+            variant="warning"
+            disabled={!verified || openReverification}
+            onClick={() => setRequesting(true)}
+          >
+            Yêu cầu xác minh lại
+          </Button>
+        }
+      >
         {notice ? (
-          <div className="mb-4">
+          <div className="px-5 pt-4">
             <Alert tone="success">{notice}</Alert>
           </div>
         ) : null}
         <ResourceFeedback {...resource} />
-        <Button
-          className="mb-4"
-          variant="warning"
-          disabled={!verified || openReverification}
-          onClick={() => setRequesting(true)}
-        >
-          Yêu cầu xác minh lại
-        </Button>
-        {openReverification ? (
-          <p className="mb-4 text-caption text-fg-secondary">
-            Doanh nghiệp đang có một yêu cầu xác minh lại chưa xử lý xong.
-          </p>
-        ) : null}
-        {cases.length === 0 && !resource.loading ? (
-          <p className="text-body text-fg-secondary">Chưa có hồ sơ xác minh nào.</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {cases.map((item) => (
-              <li
-                key={text(item, 'caseId')}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
+        {/* One row per dossier, newest re-verification last; each opens its details in a dialog. */}
+        <ul className="divide-y divide-border border-b border-border">
+          {registration ? <li>{registration}</li> : null}
+          {cases.map((item) => (
+            <li key={text(item, 'caseId')}>
+              <button
+                type="button"
+                onClick={() => setSelected(text(item, 'caseId'))}
+                className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-3 text-left hover:bg-subtle"
               >
-                <span className="space-y-1">
+                <span className="min-w-0 space-y-1">
                   <CaseSubject item={item} />
                   <span className="block text-caption text-fg-secondary">
                     Cập nhật {formatDate(item.updatedAt)}
                   </span>
                 </span>
-                <span className="flex items-center gap-3">
+                <span className="flex items-center gap-2">
                   <CaseBadges item={item} overdue={item.overdue === true} />
-                  <Button
-                    variant={awaitsDecision(item) ? 'primary' : 'outline'}
-                    onClick={() => setSelected(text(item, 'caseId'))}
-                  >
-                    {awaitsDecision(item) ? 'Xem & duyệt' : 'Xem'}
-                  </Button>
+                  {awaitsDecision(item) ? (
+                    <span className="text-xs font-semibold text-primary">Cần duyệt</span>
+                  ) : null}
                 </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </RecordPanel>
-      <RecordPanel title="Lịch sử thay đổi hồ sơ">
+              </button>
+            </li>
+          ))}
+        </ul>
+        {cases.length === 0 && !resource.loading ? (
+          <p className="px-5 py-3 text-xs text-fg-muted">
+            Chưa có lần xác minh lại nào. Bấm “Yêu cầu xác minh lại” khi cần doanh nghiệp nộp lại
+            giấy tờ.
+          </p>
+        ) : null}
+      </ScrollPanel>
+      <ScrollPanel
+        title="Thay đổi thông tin"
+        description="Doanh nghiệp tự sửa hoặc được duyệt"
+        className="lg:h-full"
+      >
         <ProfileChangeList companyId={companyId} admin />
-      </RecordPanel>
+      </ScrollPanel>
       <FormDialog
         open={requesting}
         title="Yêu cầu xác minh lại"

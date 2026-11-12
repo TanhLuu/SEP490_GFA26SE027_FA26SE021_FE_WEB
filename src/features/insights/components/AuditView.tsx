@@ -61,6 +61,12 @@ const ACTION_LABELS: Record<string, string> = {
   REPORT_EXPORT_REQUEST: 'Yêu cầu xuất báo cáo',
   AUDIT_EXPORT_REQUEST: 'Yêu cầu xuất nhật ký',
   LOGIN_FAILED: 'Đăng nhập thất bại',
+  PayoutAccount_SUBMITTED: 'Gửi tài khoản nhận tiền để duyệt',
+  PayoutAccount_APPROVED: 'Duyệt tài khoản nhận tiền',
+  PayoutAccount_REJECTED: 'Từ chối tài khoản nhận tiền',
+  PayoutAccount_WITHDRAWN: 'Rút yêu cầu tài khoản nhận tiền',
+  PayoutAccount_LOCKED: 'Khóa tài khoản nhận tiền',
+  PayoutAccount_UNLOCKED: 'Mở khóa tài khoản nhận tiền',
 };
 const ACTOR_LABELS = { ACCOUNT: 'Tài khoản', SYSTEM: 'Hệ thống', PROVIDER: 'Dịch vụ tích hợp' };
 const RESOURCE_LABELS: Record<string, string> = {
@@ -68,6 +74,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   Insights: 'Báo cáo và nhật ký',
   ExportJob: 'Yêu cầu xuất tệp',
   ACCOUNT: 'Tài khoản',
+  PayoutAccount: 'Tài khoản nhận tiền',
 };
 
 const PAGE_SIZE = 20;

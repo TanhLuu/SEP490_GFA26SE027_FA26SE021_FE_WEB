@@ -1,76 +1,269 @@
 import { useState } from 'react';
-import { payoutAccountApi } from '../api/paymentApi';
+import { payoutAccountApi, stepUpApi } from '../api/paymentApi';
 import { paymentConfigurationError } from '@/features/platform';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
-import { Alert, Button, ConfirmDialog, ErrorBlock, FormDialog, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
-import { DataForm, Facts, type FormField } from '@/shared/ui/ManagementControls';
-import '../styles/payoutAccountDialog.css';
-type WebhookStatus = 'REGISTERED' | 'NOT_CONFIGURED' | 'URL_INVALID' | 'REJECTED' | 'UNAVAILABLE';
-// NOT_CONFIGURED and REJECTED show nothing: the account is saved either way and payments are still reconciled.
-const WEBHOOK_FEEDBACK: Partial<
-  Record<WebhookStatus, { tone: 'success' | 'warning' | 'danger'; message: string }>
-> = {
-  REGISTERED: {
-    tone: 'success',
-    message: 'Đã đăng ký webhook với PayOS. Thanh toán sẽ được xác nhận tự động.',
-  },
-  URL_INVALID: {
-    tone: 'danger',
-    message:
-      'URL webhook cấu hình trên máy chủ không phải địa chỉ HTTPS công khai. Liên hệ quản trị hệ thống.',
-  },
-  UNAVAILABLE: {
-    tone: 'warning',
-    message: 'Chưa liên lạc được PayOS để đăng ký webhook. Lưu lại tài khoản để đăng ký lại.',
-  },
-};
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  ErrorBlock,
+  FormDialog,
+  LoadingBlock,
+  Panel,
+  StatusBadge,
+} from '@/shared/ui';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
+import {
+  REVIEW_STATUS,
+  WEBHOOK_FEEDBACK,
+  type PayoutSetup,
+  type WebhookStatus,
+} from '../model/payoutContracts';
+import { bankLabel } from '../model/vietnamBanks';
+import { PayoutAccountForm } from './PayoutAccountForm';
+import { PayoutBankDetails } from './PayoutBankDetails';
 
-interface PayoutAccount {
-  payoutAccountId: string | null;
-  merchantId: string | null;
-  credentialConfigured: boolean;
-  status: 'ACTIVE' | 'INACTIVE' | null;
-  version: string | null;
-  updatedAt: string | null;
-  webhookStatus?: WebhookStatus | null;
-}
+/**
+ * Receiving account of an association (its admin, with tenantId) or of the platform (Super Admin).
+ * An association's new account only receives money once a Super Admin approves it; until then the
+ * approved account keeps receiving. The platform account takes effect when saved.
+ */
 export function PayoutAccountCard({ tenantId }: { tenantId?: string }) {
   const admin = !tenantId;
-  const query = tenantId ? { tenantId, iamScopeType: 'TENANT', iamScopeId: tenantId } : { iamScopeType: 'PLATFORM' };
-  const resource = useManagedResource(signal => payoutAccountApi.getPayoutAccount<PayoutAccount>(admin, query, signal));
-  const [draft, setDraft] = useState<PayoutAccount>();
-  const [deactivating, setDeactivating] = useState(false);
+  const query = tenantId
+    ? { tenantId, iamScopeType: 'TENANT', iamScopeId: tenantId }
+    : { iamScopeType: 'PLATFORM' };
+  const resource = useManagedResource((signal) =>
+    payoutAccountApi.getPayoutAccount<PayoutSetup>(admin, query, signal),
+  );
+  const [editing, setEditing] = useState(false);
+  const [confirm, setConfirm] = useState<'deactivate' | 'withdraw' | null>(null);
   const [webhook, setWebhook] = useState<WebhookStatus>();
-  const fields: FormField[] = [
-    { key: 'merchantId', label: 'Client ID', required: true, max: 100 },
-    { key: 'apiKey', label: 'API Key', kind: 'password', passwordToggle: true, max: 256, required: !draft?.credentialConfigured },
-    { key: 'checksumKey', label: 'Checksum Key', kind: 'password', passwordToggle: true, max: 256, required: !draft?.credentialConfigured },
-  ];
+  const setup = resource.data;
+  const current = setup?.current ?? null;
+  const request = setup?.request ?? null;
+  const receiving = current?.status === 'ACTIVE';
+  const locked = !!current?.lockedAt;
   const notice = webhook ? WEBHOOK_FEEDBACK[webhook] : undefined;
-  return <Panel title="Tài khoản nhận tiền PayOS">
-    {resource.status === 'loading' && !resource.data ? <LoadingBlock rows={2} /> : null}
-    {resource.error ? <ErrorBlock error={resource.error} message={paymentConfigurationError(resource.error)} onRetry={resource.reload} /> : null}
-    {resource.mutationError ? <Alert tone="danger">{paymentConfigurationError(resource.mutationError)}</Alert> : null}
-    {resource.notice ? <Alert tone="success">{resource.notice}</Alert> : null}
-    {resource.data ? <>
-      <Facts values={{ 'Client ID': resource.data.merchantId || 'Chưa thiết lập', 'Trạng thái': <StatusBadge label={resource.data.status === 'ACTIVE' ? 'Đang nhận thanh toán' : 'Chưa bật nhận thanh toán'} tone={resource.data.status === 'ACTIVE' ? 'success' : 'neutral'} /> }} />
-      <div className="flex flex-wrap gap-3">
-        <Button variant="primary" disabled={!resource.writable} onClick={() => setDraft(resource.data ?? undefined)}>{resource.data.credentialConfigured ? 'Chỉnh sửa tài khoản' : 'Thiết lập tài khoản'}</Button>
-        {tenantId && resource.data.status === 'ACTIVE' ? <Button variant="outline" disabled={!resource.writable} onClick={() => setDeactivating(true)}>Ngừng nhận thanh toán</Button> : null}
-        {resource.mutationError?.status === 409 ? <Button variant="outline" onClick={resource.reload}>Tải lại cấu hình</Button> : null}
-      </div>
-      <Alert>Khóa kết nối được mã hóa và không hiển thị lại. Lưu tài khoản sẽ bật nhận thanh toán mới. Các lần thanh toán đã tạo giữ nguyên tài khoản và phiên bản khóa cũ.</Alert>
-    </> : null}
-    {notice ? <Alert tone={notice.tone}>{notice.message}</Alert> : null}
-    <ConfirmDialog open={deactivating} title="Ngừng nhận thanh toán" description="Ngừng tạo thanh toán mới? Các giao dịch đã tạo vẫn được ghi nhận." confirmLabel="Ngừng nhận thanh toán" busy={resource.busy} confirmDisabled={!resource.writable} onCancel={() => setDeactivating(false)} onConfirm={() => {
-      void resource.mutate(context => payoutAccountApi.deactivatePayoutAccount(query, { expectedVersion: resource.data?.version }, context), 'Đã ngừng nhận thanh toán mới.').then(result => { if (result.status === 'success') setDeactivating(false); });
-    }} />
-    {draft ? <FormDialog open className="payout-account-dialog" title="Tài khoản nhận tiền PayOS" busy={resource.busy} onClose={() => setDraft(undefined)}>
-      {resource.mutationError ? <Alert tone="danger">{paymentConfigurationError(resource.mutationError)}</Alert> : null}
-      <DataForm fields={fields} initial={{ merchantId: draft.merchantId ?? '' }} busy={!resource.writable} onCancel={() => setDraft(undefined)} preservePasswordsOnFailure label="Lưu và bật nhận thanh toán" validate={values => (!draft.credentialConfigured || values.merchantId !== draft.merchantId) && (!values.apiKey || !values.checksumKey) ? 'Nhập đủ khóa kết nối cho tài khoản nhận tiền mới.' : undefined} onSave={async values => {
-        const result = await resource.mutate(context => payoutAccountApi.savePayoutAccount(admin, query, { ...values, expectedVersion: draft.version }, context), 'Đã lưu tài khoản nhận tiền.');
-        if (result.status === 'success') { setWebhook((result.value as PayoutAccount).webhookStatus ?? undefined); setDraft(undefined); return true; } return false;
-      }} />
-    </FormDialog> : null}
-  </Panel>;
+  const version = { expectedVersion: setup?.version ?? null };
+
+  return (
+    <Panel title="Tài khoản nhận tiền PayOS">
+      {resource.status === 'loading' && !setup ? <LoadingBlock rows={2} /> : null}
+      {resource.error ? (
+        <ErrorBlock
+          error={resource.error}
+          message={paymentConfigurationError(resource.error)}
+          onRetry={resource.reload}
+        />
+      ) : null}
+      {resource.mutationError && !editing ? (
+        <Alert tone="danger">{paymentConfigurationError(resource.mutationError)}</Alert>
+      ) : null}
+      {resource.notice ? <Alert tone="success">{resource.notice}</Alert> : null}
+      {notice ? <Alert tone={notice.tone}>{notice.message}</Alert> : null}
+
+      {setup ? (
+        <div className="flex flex-col gap-4">
+          <section
+            aria-label="Tài khoản đang dùng"
+            className="flex flex-col gap-3 rounded-[12px] border border-border p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold! text-fg">
+                {current ? 'Tài khoản đang dùng' : 'Chưa có tài khoản nhận tiền'}
+              </h3>
+              <StatusBadge
+                label={
+                  receiving
+                    ? 'Đang nhận thanh toán'
+                    : locked
+                      ? 'Bị BizConnect tạm khóa'
+                      : current
+                        ? 'Đã ngừng nhận'
+                        : 'Chưa nhận thanh toán'
+                }
+                tone={receiving ? 'success' : locked ? 'danger' : 'neutral'}
+              />
+            </div>
+            {locked ? (
+              <Alert tone="danger">
+                Quản trị nền tảng đã tạm khóa tài khoản này lúc {formatDateTime(current?.lockedAt)}.
+                Doanh nghiệp chưa thể thanh toán mới. Liên hệ BizConnect qua Hỗ trợ, hoặc gửi tài
+                khoản khác để được duyệt.
+              </Alert>
+            ) : null}
+            {current ? (
+              <PayoutBankDetails account={current} />
+            ) : (
+              <p className="text-sm text-fg-secondary">
+                {admin
+                  ? 'Thiết lập tài khoản PayOS để nhận tiền mua gói nền tảng.'
+                  : 'Thiết lập tài khoản PayOS để nhận phí hội viên và phí sự kiện. Tài khoản cần được BizConnect duyệt trước khi nhận tiền.'}
+              </p>
+            )}
+          </section>
+
+          {request?.reviewStatus === 'PENDING' ? (
+            <section
+              aria-label="Yêu cầu chờ duyệt"
+              className="flex flex-col gap-3 rounded-[12px] border border-warning/40 bg-warning/5 p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold! text-fg">
+                    Đang chờ BizConnect duyệt tài khoản{' '}
+                    {bankLabel(request.bankBin, request.bankName)} ·{' '}
+                    <span className="font-mono">{request.accountNumber}</span>
+                  </h3>
+                  <p className="text-[13px] text-fg-secondary">
+                    Gửi lúc {formatDateTime(request.submittedAt)}.{' '}
+                    {receiving
+                      ? 'Tài khoản đang dùng vẫn nhận tiền cho đến khi yêu cầu được duyệt.'
+                      : 'Hiệp hội sẽ nhận được tiền ngay khi yêu cầu được duyệt.'}
+                  </p>
+                </div>
+                <StatusBadge {...REVIEW_STATUS.PENDING} pulse />
+              </div>
+              <PayoutBankDetails account={request} />
+              <div>
+                <Button
+                  variant="outline"
+                  disabled={!resource.writable}
+                  onClick={() => setConfirm('withdraw')}
+                >
+                  Rút yêu cầu
+                </Button>
+              </div>
+            </section>
+          ) : null}
+
+          {request?.reviewStatus === 'REJECTED' ? (
+            <Alert tone="danger">
+              <p className="font-semibold">
+                BizConnect đã từ chối tài khoản {bankLabel(request.bankBin, request.bankName)} ·{' '}
+                {request.accountNumber} ({formatDateTime(request.reviewedAt)}).
+              </p>
+              <p className="mt-1 whitespace-pre-line">Lý do: {request.reviewNote}</p>
+              <p className="mt-1">Sửa lại thông tin và gửi yêu cầu mới.</p>
+            </Alert>
+          ) : null}
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              disabled={!resource.writable}
+              onClick={() => {
+                setWebhook(undefined);
+                setEditing(true);
+              }}
+            >
+              {request?.reviewStatus === 'PENDING'
+                ? 'Sửa yêu cầu'
+                : request?.reviewStatus === 'REJECTED'
+                  ? 'Gửi lại yêu cầu'
+                  : current
+                    ? 'Đổi tài khoản nhận tiền'
+                    : 'Thiết lập tài khoản'}
+            </Button>
+            {tenantId && receiving ? (
+              <Button
+                variant="outline"
+                disabled={!resource.writable}
+                onClick={() => setConfirm('deactivate')}
+              >
+                Ngừng nhận thanh toán
+              </Button>
+            ) : null}
+            {resource.mutationError?.status === 409 ? (
+              <Button variant="ghost" onClick={resource.reload}>
+                Tải lại
+              </Button>
+            ) : null}
+          </div>
+          <p className="text-xs leading-5 text-fg-muted">
+            {admin
+              ? 'Khi lưu, BizConnect hỏi PayOS tài khoản ngân hàng đang nhận tiền và chỉ chấp nhận nếu khớp thông tin đã nhập.'
+              : 'BizConnect đối chiếu số tài khoản với PayOS và Quản trị nền tảng duyệt trước khi tài khoản mới nhận tiền. Các thanh toán đã tạo giữ nguyên tài khoản cũ.'}
+          </p>
+        </div>
+      ) : null}
+
+      <ConfirmDialog
+        open={confirm !== null}
+        title={confirm === 'withdraw' ? 'Rút yêu cầu' : 'Ngừng nhận thanh toán'}
+        description={
+          confirm === 'withdraw'
+            ? 'Rút yêu cầu đang chờ duyệt? Tài khoản đang dùng không thay đổi.'
+            : 'Ngừng tạo thanh toán mới? Các giao dịch đã tạo vẫn được ghi nhận. Muốn nhận lại tiền, hiệp hội cần gửi tài khoản để BizConnect duyệt lại.'
+        }
+        confirmLabel={confirm === 'withdraw' ? 'Rút yêu cầu' : 'Ngừng nhận thanh toán'}
+        busy={resource.busy}
+        confirmDisabled={!resource.writable}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          const action = confirm;
+          void resource
+            .mutate(
+              (context) =>
+                action === 'withdraw'
+                  ? payoutAccountApi.withdrawPayoutRequest(query, version, context)
+                  : payoutAccountApi.deactivatePayoutAccount(query, version, context),
+              action === 'withdraw' ? 'Đã rút yêu cầu.' : 'Đã ngừng nhận thanh toán mới.',
+            )
+            .then((result) => {
+              if (result.status === 'success') setConfirm(null);
+            });
+        }}
+      />
+
+      {editing && setup ? (
+        <FormDialog
+          open
+          title={admin ? 'Tài khoản nhận tiền của nền tảng' : 'Gửi tài khoản nhận tiền để duyệt'}
+          description={
+            admin
+              ? undefined
+              : request?.reviewStatus === 'PENDING'
+                ? 'Gửi lại sẽ thay thế yêu cầu đang chờ duyệt.'
+                : undefined
+          }
+          busy={resource.busy}
+          onClose={() => setEditing(false)}
+        >
+          <PayoutAccountForm
+            from={request ?? current}
+            keysStored={!!(request ?? current)?.credentialConfigured}
+            busy={resource.busy || !resource.writable}
+            error={
+              resource.mutationError ? paymentConfigurationError(resource.mutationError) : null
+            }
+            submitLabel={admin ? 'Lưu và bật nhận thanh toán' : 'Gửi yêu cầu duyệt'}
+            onCancel={() => setEditing(false)}
+            onSubmit={async ({ currentPassword, code, ...account }) => {
+              // IAM first checks the password (and MFA code); Billing only receives its short-lived proof.
+              const result = await resource.mutate(
+                async (context) => {
+                  const proof = await stepUpApi.payoutAccount(currentPassword, code, context);
+                  return payoutAccountApi.savePayoutAccount(
+                    admin,
+                    query,
+                    { ...account, stepUpToken: proof.token, expectedVersion: setup.version },
+                    context,
+                  );
+                },
+                admin
+                  ? 'Đã lưu tài khoản nhận tiền.'
+                  : 'Đã gửi yêu cầu. BizConnect sẽ duyệt trước khi tài khoản mới nhận tiền.',
+              );
+              if (result.status !== 'success') return false;
+              setWebhook((result.value as PayoutSetup).webhookStatus ?? undefined);
+              setEditing(false);
+              return true;
+            }}
+          />
+        </FormDialog>
+      ) : null}
+    </Panel>
+  );
 }
