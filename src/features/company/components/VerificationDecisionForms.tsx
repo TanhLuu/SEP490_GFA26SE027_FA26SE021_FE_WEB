@@ -149,6 +149,11 @@ export function DocumentTypePicker({
     <fieldset className="space-y-2">
       <legend className="text-body font-medium">Giấy tờ cần nộp</legend>
       {hint ? <p className="text-caption text-fg-secondary">{hint}</p> : null}
+      {catalog.length === 0 ? (
+        <p className="text-caption text-fg-secondary">
+          Chưa có loại giấy tờ đang dùng cho doanh nghiệp. Thêm trong danh mục Loại giấy tờ.
+        </p>
+      ) : null}
       {catalog.map((type) => (
         <CheckboxField
           key={type.code}

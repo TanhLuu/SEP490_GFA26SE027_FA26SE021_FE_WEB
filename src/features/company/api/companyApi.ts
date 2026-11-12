@@ -179,8 +179,15 @@ const INDUSTRIES = '/admin/industries';
 /** Platform catalogs administered by Super Admin. */
 export const catalogApi = {
   documentTypes: <T>(query: Query, signal?: AbortSignal) => get<T>(DOCUMENT_TYPES, query, signal),
-  activeDocumentTypes: (signal?: AbortSignal) =>
-    get<RegistrationDocumentType[]>(DOCUMENT_TYPES, undefined, signal),
+  /** In-use types for businesses (registration and reverification); the endpoint returns a page. */
+  activeDocumentTypes: async (signal?: AbortSignal) =>
+    (
+      await get<{ items: RegistrationDocumentType[] }>(
+        DOCUMENT_TYPES,
+        { status: 'ACTIVE', audience: 'BUSINESS', page: 1, pageSize: 100 },
+        signal,
+      )
+    ).items,
   saveDocumentType: (
     documentTypeId: string | undefined,
     values: unknown,
