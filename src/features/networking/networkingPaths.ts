@@ -19,5 +19,4 @@ export const networkingPaths = {
   meetings: '/business/networking/meetings',
   meeting: (id: string) => `/business/networking/meetings/${e(id)}`,
   cards: '/business/networking/cards',
-  history: '/business/networking/history',
 } as const;

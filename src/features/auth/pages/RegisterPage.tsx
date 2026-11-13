@@ -2,7 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { AppError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, PasswordField, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  buttonClassName,
+  PasswordField,
+  TEXT_LINK_CLASS,
+  TextField,
+} from '@/shared/ui';
 import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
@@ -102,9 +109,16 @@ export function RegisterPage() {
       <AuthCard title="Kiểm tra email của bạn">
         <div className="flex flex-col gap-4">
           <Alert tone="success" title="Tài khoản đã được tạo">
-            Kiểm tra email <strong>{registeredEmail}</strong> và bấm liên kết để xác thực tài khoản
-            trước khi đăng nhập.
+            BizConnect đã gửi mã xác minh 6 số tới <strong>{registeredEmail}</strong>. Nhập mã để
+            kích hoạt tài khoản trước khi đăng nhập.
           </Alert>
+          <Link
+            to={authPaths.verifyEmail}
+            state={{ email: registeredEmail }}
+            className={buttonClassName('primary')}
+          >
+            Nhập mã xác minh
+          </Link>
           <ResendVerificationForm initialEmail={registeredEmail} editable={false} />
           <Link
             to={authPaths.login}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CompanyLogoImage } from '@/features/company';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
 import { Button } from '@/shared/ui';
@@ -26,15 +27,12 @@ export function MemberCompanyProfile({
       {resource.data ? (
         <>
           <RecordPanel title="Thông tin công ty">
-            {typeof company.logoObjectKey === 'string' &&
-            /^https:\/\//i.test(company.logoObjectKey) ? (
-              <img
-                src={company.logoObjectKey}
-                alt={`Logo ${text(company, 'displayName')}`}
-                referrerPolicy="no-referrer"
-                className="mb-4 h-16 w-16 rounded-sm object-contain"
-              />
-            ) : null}
+            <CompanyLogoImage
+              companyId={text(company, 'companyId')}
+              reference={text(company, 'logoObjectKey')}
+              alt={`Logo ${text(company, 'displayName')}`}
+              className="mb-4 h-16 w-16 rounded-sm bg-white object-contain"
+            />
             <RecordFacts
               value={{
                 ...company,

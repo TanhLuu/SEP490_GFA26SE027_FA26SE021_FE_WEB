@@ -1,12 +1,11 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { LifecycleActions, PagedList, ResourceView, When } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
   Alert,
   Button,
-  buttonClassName,
   PageHeader,
   Panel,
   SelectField,
@@ -17,12 +16,7 @@ import {
 import { b2bOwnerApi } from '../../api/b2bApi';
 import { CompanyName } from '../../components/NetworkingUi';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
-import type {
-  CompanyView,
-  ConnectionView,
-  IntroductionView,
-  InteractionKind,
-} from '../../model/contracts';
+import type { CompanyView, ConnectionView, IntroductionView } from '../../model/contracts';
 import { b2bErrorMessage, connectionStatus, introductionStatus } from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 
@@ -395,83 +389,5 @@ function SendIntroduction({ onSent }: { onSent: () => void }) {
         </Button>
       </div>
     </form>
-  );
-}
-
-// ── Interaction history ──────────────────────────────────────────────────────────────────
-
-const KIND_LABELS: Record<InteractionKind, string> = {
-  INTRODUCTION: 'Lời giới thiệu',
-  CONNECTION_REQUEST: 'Yêu cầu kết nối',
-  CONNECTION_CONTEXT: 'Bối cảnh kết nối',
-  CONNECTION_TRANSITION: 'Thay đổi trạng thái kết nối',
-  MEETING_EVENT: 'Lịch hẹn',
-};
-
-/** `/business/networking/history`: the Company's own B2B activity timeline (metadata only). */
-export function InteractionHistoryPage() {
-  const { companyId } = useOwnerScope();
-  const [page, setPage] = useState(1);
-  const loader = useCallback(
-    (signal: AbortSignal) => b2bOwnerApi.interactions(companyId, { page, pageSize: 20 }, signal),
-    [companyId, page],
-  );
-  const history = useAsyncResource(loader);
-  const linkFor = (kind: InteractionKind, resourceId: string) => {
-    if (kind === 'MEETING_EVENT') return networkingPaths.meeting(resourceId);
-    if (
-      kind === 'CONNECTION_REQUEST' ||
-      kind === 'CONNECTION_CONTEXT' ||
-      kind === 'CONNECTION_TRANSITION'
-    )
-      return networkingPaths.connection(resourceId);
-    if (kind === 'INTRODUCTION') return networkingPaths.introductions;
-    return null;
-  };
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Lịch sử giao thương" breadcrumbs={crumbs('Lịch sử')} />
-      <Panel flush>
-        <ResourceView resource={history} describe={describeB2B}>
-          {(data) => (
-            <PagedList
-              page={data}
-              loading={history.status === 'loading'}
-              onPage={setPage}
-              empty={{ icon: 'network', title: 'Chưa có hoạt động giao thương' }}
-            >
-              {(items) => (
-                <ul className="divide-y divide-border">
-                  {items.map((entry) => {
-                    const to = linkFor(entry.kind, entry.resourceId);
-                    return (
-                      <li
-                        key={`${entry.kind}-${entry.entryId}`}
-                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
-                      >
-                        <div>
-                          <p className="text-body font-medium text-fg">
-                            {KIND_LABELS[entry.kind] ?? entry.kind}
-                            {entry.status ? ` · ${entry.status}` : ''}
-                          </p>
-                          <p className="text-caption text-fg-secondary">
-                            <When value={entry.occurredAt} />
-                          </p>
-                        </div>
-                        {to ? (
-                          <Link className={buttonClassName('ghost')} to={to}>
-                            Mở
-                          </Link>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </PagedList>
-          )}
-        </ResourceView>
-      </Panel>
-    </div>
   );
 }

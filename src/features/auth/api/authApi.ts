@@ -34,10 +34,11 @@ export const authApi = {
     return apiRequest(iamPath('/api/auth/register'), { method: 'POST', body, signal });
   },
 
-  verifyEmail(token: string, signal?: AbortSignal): Promise<void> {
+  /** Activates the account with the 6-digit code from the verification email. */
+  verifyEmail(email: string, code: string, signal?: AbortSignal): Promise<void> {
     return apiRequest(iamPath('/api/auth/verify-email'), {
       method: 'POST',
-      body: { token },
+      body: { email, code },
       signal,
     });
   },
@@ -60,10 +61,16 @@ export const authApi = {
     });
   },
 
-  resetPassword(token: string, newPassword: string, signal?: AbortSignal): Promise<void> {
+  /** New password with the 6-digit code from the reset email. */
+  resetPassword(
+    email: string,
+    code: string,
+    newPassword: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
     return apiRequest(iamPath('/api/auth/reset-password'), {
       method: 'POST',
-      body: { token, newPassword },
+      body: { email, code, newPassword },
       signal,
     });
   },

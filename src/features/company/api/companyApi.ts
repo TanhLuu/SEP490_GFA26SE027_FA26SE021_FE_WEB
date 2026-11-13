@@ -1,4 +1,11 @@
-import { apiDownload, apiRequest, iamPath, type HttpMethod, type RequestContext } from '@/core/api';
+import {
+  apiDownload,
+  apiRequest,
+  gatewayUrl,
+  iamPath,
+  type HttpMethod,
+  type RequestContext,
+} from '@/core/api';
 import type { Row } from '@/shared/types/records';
 import type { RegistrationDocumentType } from '../model/documentTypes';
 
@@ -24,6 +31,9 @@ const company = (companyId: string) => `/companies/${companyId}`;
 
 /** The signed-in owner's company profile and its directory-facing settings. */
 export const companyApi = {
+  /** Public logo endpoint; changing its stored reference also bypasses the previous image cache. */
+  logoUrl: (companyId: string, reference: string) =>
+    gatewayUrl(`${COMPANY}/companies/${id(companyId)}/logo?v=${id(reference)}`),
   get: (companyId: string, signal?: AbortSignal) => get<Row>(company(companyId), undefined, signal),
   update: (companyId: string, fields: Row, context?: RequestContext) =>
     send(company(companyId), 'PUT', fields, context),

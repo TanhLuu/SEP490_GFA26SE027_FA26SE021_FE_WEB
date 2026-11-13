@@ -1,46 +1,55 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth, useAuthSession } from '@/core/auth';
 import type { AppError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, PasswordField, TEXT_LINK_CLASS } from '@/shared/ui';
+import { Alert, Button, PasswordField, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
 import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
 import { PasswordRequirements } from '../components/PasswordRequirements';
-import { useActionTokenFromUrl } from '../model/useActionTokenFromUrl';
 import { fieldForErrorCode, getAuthErrorMessage, toAuthError } from '../model/authErrorMessages';
 import {
   hasErrors,
-  validateActionToken,
+  normalizeEmail,
+  validateEmail,
   validateNewPassword,
   validatePasswordConfirmation,
+  validateTotpCode,
   type FieldErrors,
 } from '../model/validation';
 
 const PASSWORD_RULES_ID = 'reset-password-rules';
 
-type ResetField = 'token' | 'password' | 'confirmPassword';
+type ResetField = 'email' | 'code' | 'password' | 'confirmPassword';
 
+/**
+ * New password with the 6-digit code from the reset email. The email's link opens this page with the
+ * email and code filled in (`?email=…&code=…`); otherwise they are typed.
+ */
 export function ResetPasswordPage() {
   const session = useAuthSession();
   const { status } = useAuth();
   const navigate = useNavigate();
-  const token = useActionTokenFromUrl();
+  const [params] = useSearchParams();
+  const linkCode = params.get('code') ?? '';
+  const [email, setEmail] = useState(params.get('email') ?? '');
+  const [code, setCode] = useState(/^\d{6}$/.test(linkCode) ? linkCode : '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<ResetField>>({});
   const [formError, setFormError] = useState<AppError | null>(null);
 
   const { run, pending } = useSubmitAction(
-    (signal, request: { token: string; newPassword: string }) =>
-      authApi.resetPassword(request.token, request.newPassword, signal),
+    (signal, request: { email: string; code: string; newPassword: string }) =>
+      authApi.resetPassword(request.email, request.code, request.newPassword, signal),
   );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const errors: FieldErrors<ResetField> = {
-      token: validateActionToken(token),
+      email: validateEmail(email),
+      code: validateTotpCode(code),
       password: validateNewPassword(password),
       confirmPassword: validatePasswordConfirmation(password, confirmPassword),
     };
@@ -48,7 +57,11 @@ export function ResetPasswordPage() {
     if (hasErrors(errors)) return;
 
     setFormError(null);
-    const result = await run({ token: token.trim(), newPassword: password });
+    const result = await run({
+      email: normalizeEmail(email),
+      code: code.trim(),
+      newPassword: password,
+    });
     if (result.status === 'success') {
       // IAM revokes every session of the account on reset; drop any local session in this tab too.
       if (status === 'authenticated') await session.logout();
@@ -65,37 +78,14 @@ export function ResetPasswordPage() {
     }
   }
 
-  if (!token.trim()) {
-    return (
-      <AuthCard
-        title="Đặt lại mật khẩu"
-        description="Mở liên kết trong email để đặt lại mật khẩu của bạn."
-        footer={
-          <Link to={authPaths.login} className={TEXT_LINK_CLASS}>
-            Quay lại đăng nhập
-          </Link>
-        }
-      >
-        <Alert
-          tone="warning"
-          title="Thiếu liên kết đặt lại mật khẩu"
-          action={
-            <Link to={authPaths.forgotPassword} className={TEXT_LINK_CLASS}>
-              Yêu cầu liên kết mới
-            </Link>
-          }
-        >
-          Vui lòng mở liên kết được gửi trong email. Nếu chưa nhận được email, hãy yêu cầu liên kết
-          mới.
-        </Alert>
-      </AuthCard>
-    );
-  }
+  const codeProblem =
+    formError?.code === 'INVALID_VERIFICATION_CODE' ||
+    formError?.code === 'VERIFICATION_CODE_LOCKED';
 
   return (
     <AuthCard
       title="Đặt lại mật khẩu"
-      description="Thiết lập mật khẩu bảo mật mới cho tài khoản. Mọi phiên đăng nhập hiện có sẽ tự động đăng xuất."
+      description="Nhập mã 6 số trong email đặt lại mật khẩu và mật khẩu mới. Mọi phiên đăng nhập hiện có sẽ tự động đăng xuất."
       footer={
         <Link to={authPaths.login} className={TEXT_LINK_CLASS}>
           Quay lại đăng nhập
@@ -108,9 +98,9 @@ export function ResetPasswordPage() {
             tone="danger"
             title="Không thể đặt lại mật khẩu"
             action={
-              formError.code === 'INVALID_ACTION_TOKEN' ? (
+              codeProblem ? (
                 <Link to={authPaths.forgotPassword} className={TEXT_LINK_CLASS}>
-                  Yêu cầu liên kết mới
+                  Gửi mã mới
                 </Link>
               ) : undefined
             }
@@ -118,24 +108,35 @@ export function ResetPasswordPage() {
             {getAuthErrorMessage(formError)}
           </Alert>
         ) : null}
-        {fieldErrors.token ? (
-          <Alert
-            tone="danger"
-            action={
-              <Link to={authPaths.forgotPassword} className={TEXT_LINK_CLASS}>
-                Yêu cầu liên kết mới
-              </Link>
-            }
-          >
-            {fieldErrors.token}
-          </Alert>
-        ) : null}
         <div className="grid gap-2.5 sm:grid-cols-2">
+          <TextField
+            label="Email"
+            type="email"
+            name="email"
+            autoComplete="email"
+            required
+            disabled={pending}
+            value={email}
+            error={fieldErrors.email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <TextField
+            label="Mã đặt lại (6 số)"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            required
+            disabled={pending}
+            value={code}
+            error={fieldErrors.code}
+            hint="Hết hạn sau 30 phút; ngừng dùng được sau 5 lần sai."
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+          />
           <PasswordField
             label="Mật khẩu mới"
             name="newPassword"
             autoComplete="new-password"
-            autoFocus
             required
             maxLength={128}
             value={password}

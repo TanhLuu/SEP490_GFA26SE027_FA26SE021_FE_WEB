@@ -6,7 +6,6 @@ export const profileFields: Field[] = [
   { key: 'address', required: true, label: 'Địa chỉ doanh nghiệp', max: 500 },
   { key: 'foundedDate', required: true, label: 'Ngày thành lập', kind: 'date' },
   { key: 'description', required: true, label: 'Giới thiệu', kind: 'multiline', max: 4000 },
-  { key: 'logoObjectKey', label: 'Tham chiếu logo đã lưu', max: 500 },
 ];
 export const registrationFields: Field[] = [
   { key: 'taxId', label: 'Mã số thuế', required: true, max: 10 },

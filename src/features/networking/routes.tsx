@@ -36,7 +36,6 @@ export const networkingOwnerRoutes: RouteObject[] = [
   page('networking/my-needs/:needId', async () => (await needs()).MyNeedDetailPage),
   page('networking/my-needs/:needId/edit', async () => (await needs()).NeedEditorPage),
   page('networking/introductions', async () => (await activity()).IntroductionsPage),
-  page('networking/history', async () => (await activity()).InteractionHistoryPage),
   page('networking/meetings', async () => (await meetings()).MeetingListPage),
   page('networking/meetings/:meetingId', async () => (await meetings()).MeetingDetailPage),
 ];
