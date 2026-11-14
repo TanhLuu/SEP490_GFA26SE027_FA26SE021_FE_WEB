@@ -5,6 +5,7 @@ import { ArrowRight, Menu, X } from 'lucide-react';
 import { useAuth } from '@/core/auth';
 import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
+import { BizConnectLogo } from '@/shared/ui/BizConnectLogo';
 import { LANDING_NAV } from '../model/landingContent';
 
 export function LandingHeader() {
@@ -32,24 +33,7 @@ export function LandingHeader() {
           className="group flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 lg:justify-self-start"
           aria-label="Trang chủ BizConnect"
         >
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-green-700 text-white">
-            <svg
-              viewBox="0 0 24 24"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              aria-hidden="true"
-            >
-              <circle cx="6" cy="12" r="2.5" />
-              <circle cx="18" cy="6" r="2.5" />
-              <circle cx="18" cy="18" r="2.5" />
-              <path d="M8.2 11 15.8 7M8.2 13l7.6 4" />
-            </svg>
-          </span>
-          <span className="text-lg font-bold tracking-tight text-slate-900 transition-colors group-hover:text-green-700">
-            BizConnect
-          </span>
+          <BizConnectLogo />
         </Link>
 
         <ul className="hidden h-full items-center justify-center gap-6 px-8 lg:flex">

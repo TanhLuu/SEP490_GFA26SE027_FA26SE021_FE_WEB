@@ -46,34 +46,6 @@
   text-decoration: none;
 }
 
-.auth-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.auth-logo-icon {
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #38bdf8, #6366f1);
-  color: white;
-}
-
-.auth-logo-icon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.auth-logo-name {
-  color: #f8fafc;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
 .auth-brand-tagline {
   width: 100%;
   padding-left: 56px;
@@ -93,12 +65,6 @@
 .auth-mobile-brand {
   margin-bottom: 20px;
   align-self: flex-start;
-}
-
-.auth-mobile-brand .auth-logo-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
 }
 
 .auth-card {
@@ -425,7 +391,6 @@
     radial-gradient(ellipse at 85% 75%, rgb(139 92 246 / 8%), transparent 42%);
 }
 
-.auth-experience[data-theme='light'] .auth-logo-name,
 .auth-experience[data-theme='light'] .auth-brand-copy h2 {
   color: #0f172a;
 }
@@ -537,7 +502,6 @@
   color: #15803d;
 }
 
-.auth-experience[data-theme='light'] .auth-logo-icon,
 .auth-experience[data-theme='light'] .auth-network-chip-icon {
   background: linear-gradient(135deg, #15803d, #4ade80);
 }

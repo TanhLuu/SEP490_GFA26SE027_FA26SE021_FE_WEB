@@ -1,7 +1,8 @@
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
-import { ArrowLeft, Network, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
+import { BizConnectLogo } from '@/shared/ui/BizConnectLogo';
 import { authPaths } from '../authPaths';
 import './AuthExperience.css';
 
@@ -43,17 +44,6 @@ const brandHighlights = [
     delay: 2.4,
   },
 ];
-
-function AuthLogo() {
-  return (
-    <span className="auth-logo">
-      <span className="auth-logo-icon">
-        <Network aria-hidden="true" />
-      </span>
-      <span className="auth-logo-name">BizConnect</span>
-    </span>
-  );
-}
 
 function AuthBackLink({ className = '' }: { className?: string }) {
   return (
@@ -104,7 +94,7 @@ export function AuthExperience({ children }: { children: ReactNode }) {
               <AuthBackLink className="absolute -left-12 top-1/2 -translate-y-1/2" />
             )}
             <Link to="/" className="auth-brand-link" aria-label="BizConnect — Trang chủ">
-              <AuthLogo />
+              <BizConnectLogo />
               <span className="auth-brand-tagline">Kết nối doanh nghiệp. Tạo cơ hội.</span>
             </Link>
           </div>
@@ -197,7 +187,7 @@ export function AuthExperience({ children }: { children: ReactNode }) {
           <div className="auth-mobile-brand flex items-center gap-3">
             {showBackLink && <AuthBackLink />}
             <Link to="/" aria-label="BizConnect — Trang chủ">
-              <AuthLogo />
+              <BizConnectLogo />
             </Link>
           </div>
           {children}
