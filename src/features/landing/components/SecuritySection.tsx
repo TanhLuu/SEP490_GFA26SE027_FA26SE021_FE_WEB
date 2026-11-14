@@ -5,27 +5,27 @@ import { useLandingReveal } from '../model/useLandingReveal';
 const SECURITY_ITEMS = [
   {
     icon: LockKeyhole,
-    title: 'Cô lập khách thuê',
+    title: 'Dữ liệu riêng cho từng hiệp hội',
     description:
-      'Dữ liệu của từng hiệp hội được phân lập và kiểm soát truy cập theo phạm vi tổ chức.',
+      'Dữ liệu của mỗi hiệp hội được tách biệt. Người dùng chỉ được truy cập thông tin theo quyền được cấp.',
   },
   {
     icon: KeyRound,
-    title: 'Phân quyền theo phạm vi',
+    title: 'Quyền rõ ràng cho từng người',
     description:
-      'Quyền truy cập được quản lý theo vai trò và nhiệm vụ của quản trị viên, nhân viên và thành viên.',
+      'Quản trị viên, nhân viên và hội viên được xem thông tin và sử dụng chức năng phù hợp với nhiệm vụ của mình.',
   },
   {
     icon: BadgeCheck,
-    title: 'Hồ sơ doanh nghiệp đã xác minh',
+    title: 'Hồ sơ doanh nghiệp được xét duyệt',
     description:
-      'Hồ sơ doanh nghiệp được xét duyệt để hỗ trợ kết nối và giới thiệu đối tác trong mạng lưới.',
+      'Hồ sơ đăng ký được kiểm tra và xét duyệt trước khi doanh nghiệp tham gia kết nối trên nền tảng.',
   },
   {
     icon: Lightbulb,
-    title: 'Gợi ý AI có kiểm soát',
+    title: 'AI hỗ trợ, bạn quyết định',
     description:
-      'AI gợi ý, con người quyết định. Quản trị viên quản lý tài liệu và chính sách sử dụng AI.',
+      'AI đề xuất đối tác và hỗ trợ tìm thông tin. Bạn xem xét gợi ý và tự quyết định bước tiếp theo.',
   },
 ];
 
@@ -46,17 +46,17 @@ export function SecuritySection() {
             id="landing-security-title"
             className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl"
           >
-            Niềm tin là nền tảng của mọi kết nối
+            An tâm khi quản lý và kết nối
           </h2>
           <p className="mt-6 text-base leading-7 text-slate-600 sm:text-lg">
-            BizConnect được thiết kế để hiệp hội luôn nắm quyền kiểm soát thành viên, dữ liệu và
-            cách AI được áp dụng.
+            BizConnect giúp hiệp hội quản lý dữ liệu, cấp quyền cho từng người và sử dụng AI để hỗ
+            trợ công việc.
           </p>
 
           <div className="mt-8 flex items-center gap-4 rounded-3xl border border-green-100 bg-white/90 p-5 shadow-lg shadow-green-900/5 sm:mt-10 sm:p-6">
             <ShieldCheck aria-hidden="true" className="h-10 w-10 shrink-0 text-green-600" />
             <p className="text-sm leading-6 text-slate-600">
-              Các nguyên tắc bảo mật được tích hợp trong thiết kế và vận hành nền tảng.
+              Mỗi tài khoản chỉ được xem và thao tác trong phạm vi quyền được cấp.
             </p>
           </div>
         </motion.div>

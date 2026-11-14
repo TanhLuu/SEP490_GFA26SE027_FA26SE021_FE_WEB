@@ -33,8 +33,8 @@ export function FinalCtaSection() {
             size="lg"
             className="landing-green-gradient rounded-full px-6 font-semibold text-white"
           >
-            <Link to={authPaths.register}>
-              Khám phá nền tảng <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
+            <Link to={authPaths.login}>
+              Bắt đầu với nền tảng <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
             </Link>
           </LandingButton>
         </div>
