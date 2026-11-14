@@ -28,8 +28,9 @@ import { defaultPeriodDays, insightsErrorMessage, toPeriod } from '../model/insi
 import { AuditDetailModal } from './AuditDetailModal';
 import { AuditFilterBar, type AuditDraft } from './AuditFilterBar';
 import { TenantAuditFilterBar } from './TenantAuditFilterBar';
-import { ExportJobs } from './InsightsUi';
+import { ExportShelf } from './InsightsUi';
 import { useExportRequests } from '../model/useExportRequests';
+import { ACTION_LABELS, RESOURCE_LABELS } from '../model/auditLabels';
 
 const CATEGORY_LABELS: Record<AuditCategory, string> = {
   SECURITY: 'Bảo mật',
@@ -50,32 +51,7 @@ const RESULT_LABELS: Record<AuditResult, string> = {
   FAILURE: 'Thất bại',
   DENIED: 'Bị từ chối',
 };
-const ACTION_LABELS: Record<string, string> = {
-  Tenant_CLOSING: 'Bắt đầu đóng hiệp hội',
-  Tenant_CLOSED: 'Đóng hiệp hội',
-  Tenant_ACTIVE: 'Hiệp hội chuyển sang hoạt động',
-  Tenant_PENDING_PAYMENT: 'Hiệp hội chờ thanh toán',
-  Tenant_EXPIRED: 'Hiệp hội hết kỳ đăng ký',
-  Tenant_SUSPENDED: 'Tạm đình chỉ hiệp hội (lịch sử)',
-  AUDIT_SEARCH: 'Truy cập nhật ký hiệp hội bằng quyền quản trị nền tảng',
-  REPORT_EXPORT_REQUEST: 'Yêu cầu xuất báo cáo',
-  AUDIT_EXPORT_REQUEST: 'Yêu cầu xuất nhật ký',
-  LOGIN_FAILED: 'Đăng nhập thất bại',
-  PayoutAccount_SUBMITTED: 'Gửi tài khoản nhận tiền để duyệt',
-  PayoutAccount_APPROVED: 'Duyệt tài khoản nhận tiền',
-  PayoutAccount_REJECTED: 'Từ chối tài khoản nhận tiền',
-  PayoutAccount_WITHDRAWN: 'Rút yêu cầu tài khoản nhận tiền',
-  PayoutAccount_LOCKED: 'Khóa tài khoản nhận tiền',
-  PayoutAccount_UNLOCKED: 'Mở khóa tài khoản nhận tiền',
-};
 const ACTOR_LABELS = { ACCOUNT: 'Tài khoản', SYSTEM: 'Hệ thống', PROVIDER: 'Dịch vụ tích hợp' };
-const RESOURCE_LABELS: Record<string, string> = {
-  Tenant: 'Hiệp hội',
-  Insights: 'Báo cáo và nhật ký',
-  ExportJob: 'Yêu cầu xuất tệp',
-  ACCOUNT: 'Tài khoản',
-  PayoutAccount: 'Tài khoản nhận tiền',
-};
 
 const PAGE_SIZE = 20;
 
@@ -207,21 +183,19 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                 <Button
                   variant="outline"
                   loading={exports.pending}
-                  title="Xuất các hoạt động khớp bộ lọc, tối đa 5.000 dòng mỗi tệp."
+                  title="Xuất mọi hoạt động khớp bộ lọc ra tệp Excel."
                   onClick={() => void exports.submit()}
                 >
                   <Icon name="upload" className="h-4 w-4" />
-                  Xuất CSV
+                  Xuất Excel
                 </Button>
               ) : null}
             </>
           }
         />
-        {exports.error || exports.jobs.length ? (
-          <div className="border-b border-border px-4 py-3">
-            <ExportJobs scope={scope} kind="audit" jobs={exports.jobs} error={exports.error} />
-          </div>
-        ) : null}
+        <div className="border-b border-border px-4 empty:hidden">
+          <ExportShelf scope={scope} latest={exports.latest} error={exports.error} />
+        </div>
         {sync && sync.status !== 'UPDATED' ? (
           <div className="border-b border-border px-4 py-2.5" role="status">
             <Alert tone="warning">

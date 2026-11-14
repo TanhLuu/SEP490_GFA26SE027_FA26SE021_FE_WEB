@@ -62,7 +62,8 @@ export const articleFileApi = {
       authenticated: true,
       signal,
     }),
-  deleteDraft: (tenantId: string, articleId: string, version: number, signal?: AbortSignal) =>
+  /** Deletes the article in any status (hard delete); its uploaded files stay for copies that share them. */
+  deleteArticle: (tenantId: string, articleId: string, version: number, signal?: AbortSignal) =>
     apiRequest<unknown>(article(tenantId, articleId), {
       method: 'DELETE',
       authenticated: true,

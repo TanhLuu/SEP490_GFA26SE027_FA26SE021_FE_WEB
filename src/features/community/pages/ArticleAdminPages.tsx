@@ -261,6 +261,7 @@ export function ArticleDetailPage() {
   );
   const article = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.contentManage);
+  const navigate = useNavigate();
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -292,6 +293,12 @@ export function ArticleDetailPage() {
                 contentApi.publishArticle(tenantId, data.articleId, data.version, signal, false),
             });
           }
+          if (canManage)
+            actions.push({
+              key: 'duplicate',
+              label: 'Tạo bản sao',
+              run: (signal) => contentApi.duplicateArticle(tenantId, data.articleId, signal),
+            });
           if (canManage && data.status === 'PUBLISHED') {
             actions.push({
               key: 'archive',
@@ -332,7 +339,13 @@ export function ArticleDetailPage() {
               <LifecycleActions
                 actions={actions}
                 errorCopy={ARTICLE_ERRORS}
-                onDone={(_, result) => article.setData(() => result as ArticleResponse)}
+                onDone={(key, result) => {
+                  const next = result as ArticleResponse;
+                  // A copy is a new draft: continue in its editor.
+                  if (key === 'duplicate')
+                    void navigate(communityAdminPaths.editArticle(next.articleId));
+                  else article.setData(() => next);
+                }}
               />
               <Panel title="Thông tin xuất bản">
                 <DetailList
