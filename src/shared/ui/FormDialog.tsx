@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { getDialogPortalTarget } from './dialogPortal';
@@ -46,6 +53,7 @@ export function FormDialog({
   const panel = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const busyRef = useRef(busy);
+  const backdropPointerRef = useRef(false);
   useEffect(() => {
     closeRef.current = onClose;
     busyRef.current = busy;
@@ -83,6 +91,20 @@ export function FormDialog({
 
   if (!open) return null;
 
+  function handleBackdropPointerDown(event: PointerEvent<HTMLDivElement>) {
+    backdropPointerRef.current = event.target === event.currentTarget;
+  }
+
+  function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
+    const shouldClose =
+      event.target === event.currentTarget &&
+      backdropPointerRef.current &&
+      !busy &&
+      dismissOnBackdrop;
+    backdropPointerRef.current = false;
+    if (shouldClose) onClose();
+  }
+
   const maxWidthClass =
     size === 'sm'
       ? 'max-w-sm'
@@ -95,9 +117,11 @@ export function FormDialog({
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !busy && dismissOnBackdrop) onClose();
+      onPointerDown={handleBackdropPointerDown}
+      onPointerCancel={() => {
+        backdropPointerRef.current = false;
       }}
+      onClick={handleBackdropClick}
     >
       <div
         ref={panel}

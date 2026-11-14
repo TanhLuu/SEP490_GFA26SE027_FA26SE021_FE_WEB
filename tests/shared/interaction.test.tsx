@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { ErrorBlock } from '@/shared/ui/DataState';
+import { FormDialog } from '@/shared/ui/FormDialog';
 import { PasswordField } from '@/shared/ui/PasswordField';
 import { AppError } from '@/core/errors';
 test('WEB-UI-001 [N] confirmation is explicit and Escape cancels without confirming', async () => {
@@ -58,4 +59,38 @@ test('WEB-UI-004 [N] password visibility toggle retains the entered value', asyn
   await userEvent.click(screen.getByRole('button'));
   expect(input).toHaveAttribute('type', 'text');
   expect(input).toHaveValue('fixture-value');
+});
+test('WEB-UI-005 [N] dragging from a form field to the backdrop does not dismiss the modal', () => {
+  const close = vi.fn();
+  render(
+    <FormDialog open title="Thông tin" onClose={close}>
+      <label>
+        Tên
+        <input aria-label="Tên" />
+      </label>
+    </FormDialog>,
+  );
+  const input = screen.getByLabelText('Tên');
+  const backdrop = screen.getByRole('dialog').parentElement;
+  if (!backdrop) throw new Error('Form dialog backdrop is missing');
+
+  fireEvent.pointerDown(input);
+  fireEvent.click(backdrop);
+
+  expect(close).not.toHaveBeenCalled();
+});
+test('WEB-UI-006 [N] clicking the form dialog backdrop dismisses the modal', () => {
+  const close = vi.fn();
+  render(
+    <FormDialog open title="Thông tin" onClose={close}>
+      <p>Nội dung</p>
+    </FormDialog>,
+  );
+  const backdrop = screen.getByRole('dialog').parentElement;
+  if (!backdrop) throw new Error('Form dialog backdrop is missing');
+
+  fireEvent.pointerDown(backdrop);
+  fireEvent.click(backdrop);
+
+  expect(close).toHaveBeenCalledTimes(1);
 });
