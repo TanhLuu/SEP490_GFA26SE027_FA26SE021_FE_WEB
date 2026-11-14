@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Menu, X } from 'lucide-react';
@@ -7,9 +7,18 @@ import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { BizConnectLogo } from '@/shared/ui/BizConnectLogo';
 import { LANDING_NAV } from '../model/landingContent';
+import { usePortalSection } from '../model/usePortalSection';
 
 export function LandingHeader() {
   const [open, setOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const visibleSection = usePortalSection(
+    navRef,
+    LANDING_NAV.map(({ id }) => id).join(','),
+    'landing',
+    true,
+  );
+  const activeSection = visibleSection ?? LANDING_NAV[0].id;
   const { status } = useAuth();
 
   const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
@@ -25,6 +34,7 @@ export function LandingHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-50">
       <nav
+        ref={navRef}
         className="flex h-16 w-full items-center rounded-none border-b border-white/80 bg-white/80 px-3 shadow-lg shadow-slate-900/10 backdrop-blur-xl sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-12"
         aria-label="Điều hướng chính"
       >
@@ -41,6 +51,7 @@ export function LandingHeader() {
             <li key={id} className="flex h-full items-center">
               <a
                 href={`#${id}`}
+                aria-current={activeSection === id ? 'location' : undefined}
                 onClick={(e) => handleScroll(e, id)}
                 className="flex h-full items-center text-sm font-medium text-slate-600 transition-colors hover:text-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-600"
               >
@@ -89,6 +100,7 @@ export function LandingHeader() {
                 <a
                   key={id}
                   href={`#${id}`}
+                  aria-current={activeSection === id ? 'location' : undefined}
                   onClick={(e) => handleScroll(e, id)}
                   className="rounded-lg px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-green-50 hover:text-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
                 >
