@@ -15,12 +15,12 @@
   background:
     radial-gradient(
       ellipse at 85% 0%,
-      color-mix(in oklab, var(--biz-violet) 13%, transparent),
+      color-mix(in oklab, var(--biz-brand-dark) 13%, transparent),
       transparent 65%
     ),
     radial-gradient(
       ellipse at 15% 0%,
-      color-mix(in oklab, var(--biz-cyan) 12%, transparent),
+      color-mix(in oklab, var(--biz-brand-light) 12%, transparent),
       transparent 60%
     ),
     var(--bc-color-bg-surface);
@@ -49,7 +49,7 @@
   width: 17rem;
   height: 17rem;
   opacity: 0.06;
-  color: var(--biz-electric);
+  color: var(--biz-brand-primary);
   pointer-events: none;
   transform: rotate(-15deg);
 }
@@ -103,7 +103,7 @@
   color: var(--bc-color-action-primary);
   background: linear-gradient(
     130deg,
-    color-mix(in oklab, var(--biz-cyan) 10%, white),
+    color-mix(in oklab, var(--biz-brand-light) 10%, white),
     var(--biz-member-tint)
   );
 }
@@ -153,7 +153,7 @@
 .biz-member-facts > div:nth-child(2) {
   background: linear-gradient(
     110deg,
-    color-mix(in oklab, var(--biz-cyan) 8%, white),
+    color-mix(in oklab, var(--biz-brand-light) 8%, white),
     var(--biz-member-tint)
   );
 }
@@ -169,7 +169,7 @@
   border: 1px solid var(--biz-glow-border);
   border-radius: var(--radius-2xl);
   background: var(--biz-glass);
-  box-shadow: 0 3px 12px -6px oklch(0.4 0.1 265 / 0.15);
+  box-shadow: 0 3px 12px -6px color-mix(in oklab, var(--color-green-900) 15%, transparent);
 }
 
 .biz-member-detail [role='tab'] {

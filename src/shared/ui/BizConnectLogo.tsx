@@ -1,7 +1,9 @@
-export function BizConnectLogo() {
+export function BizConnectLogo({ inverse = false }: { inverse?: boolean }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-2.5">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-green-700 text-white">
+      <span
+        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${inverse ? 'bg-white text-green-700' : 'bg-green-700 text-white'}`}
+      >
         <svg
           viewBox="0 0 24 24"
           className="h-4 w-4"
@@ -16,7 +18,9 @@ export function BizConnectLogo() {
           <path d="M8.2 11 15.8 7M8.2 13l7.6 4" />
         </svg>
       </span>
-      <span className="text-lg font-bold tracking-tight text-slate-900 transition-colors group-hover:text-green-700">
+      <span
+        className={`text-lg font-bold tracking-tight transition-colors ${inverse ? 'text-white' : 'text-slate-900 group-hover:text-green-700'}`}
+      >
         BizConnect
       </span>
     </span>

@@ -140,7 +140,7 @@
     .biz-dashboard-theme main :is(button, a).bg-primary:hover:not(:disabled) {
       translate: 0 -2px;
       background-position: 100% 50%;
-      box-shadow: 0 10px 24px -8px color-mix(in oklab, var(--biz-electric) 55%, transparent);
+      box-shadow: 0 10px 24px -8px color-mix(in oklab, var(--biz-brand-primary) 55%, transparent);
     }
 
     .biz-dashboard-theme .biz-task-card:hover .biz-task-icon {

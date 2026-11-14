@@ -7,6 +7,7 @@ import { accountPaths } from '@/features/account';
 import { DisplayNamesProvider } from '@/features/directory';
 import { NotificationBell, useUnreadNotifications } from '@/features/notification';
 import { Button, Icon, type IconName } from '@/shared/ui';
+import { BizConnectLogo } from '@/shared/ui/BizConnectLogo';
 import '@/styles/business.css';
 import '@/styles/business-motion.css';
 
@@ -136,12 +137,7 @@ function BusinessShellContent({ notice }: { notice?: ReactNode }) {
           aria-label="BizConnect — Doanh nghiệp"
           className="order-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:mx-5 lg:mb-4 lg:mt-5 lg:self-start"
         >
-          <span className="biz-brand inline-flex items-center gap-2.5">
-            <span className="biz-brand-symbol" aria-hidden="true">
-              <Icon name="network" className="h-5 w-5" />
-            </span>
-            <span className="text-title font-bold tracking-tight">BizConnect</span>
-          </span>
+          <BizConnectLogo inverse />
         </Link>
         {operational && pathname !== '/business/payments' && !editingPost ? (
           <div className="biz-sidebar-switch order-3 w-full min-w-0 lg:order-2 lg:mb-3 lg:w-auto lg:px-4 [&_button]:max-w-full">

@@ -1,7 +1,7 @@
 /* Company profile presentation. Keep these rules inside the owner page. */
 .biz-company-page {
-  --biz-company-tint: color-mix(in oklab, var(--biz-electric) 5%, white);
-  --biz-company-accent-border: color-mix(in oklab, var(--biz-electric) 20%, white);
+  --biz-company-tint: color-mix(in oklab, var(--biz-brand-primary) 5%, white);
+  --biz-company-accent-border: color-mix(in oklab, var(--biz-brand-primary) 20%, white);
 }
 
 .biz-company-page .biz-company-hero {
@@ -9,13 +9,13 @@
   border: 1px solid oklch(1 0 0 / 0.2);
   background: linear-gradient(
     115deg,
-    oklch(0.33 0.11 245),
-    oklch(0.43 0.18 265) 58%,
-    oklch(0.44 0.18 285)
+    var(--color-green-900),
+    var(--color-green-800) 58%,
+    var(--color-green-800)
   );
   box-shadow:
     0 1px 0 oklch(1 0 0 / 0.2) inset,
-    0 16px 36px -16px oklch(0.4 0.15 265 / 0.45);
+    0 16px 36px -16px color-mix(in oklab, var(--color-green-900) 45%, transparent);
 }
 
 .biz-company-hero::before {
@@ -25,15 +25,23 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 0% 100%, oklch(0.68 0.14 215 / 0.25), transparent 60%),
-    radial-gradient(ellipse at 100% 0%, oklch(0.7 0.17 290 / 0.25), transparent 50%);
+    radial-gradient(
+      ellipse at 0% 100%,
+      color-mix(in oklab, var(--color-green-500) 25%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in oklab, var(--color-green-500) 25%, transparent),
+      transparent 50%
+    );
 }
 
 .biz-company-page .biz-company-avatar {
   background: oklch(1 0 0 / 0.1);
   box-shadow:
     0 1px 0 oklch(1 0 0 / 0.2) inset,
-    0 8px 24px oklch(0.2 0.08 265 / 0.2);
+    0 8px 24px color-mix(in oklab, var(--color-green-950) 20%, transparent);
   backdrop-filter: blur(8px);
 }
 
@@ -49,8 +57,8 @@
   height: 0.375rem;
   flex-shrink: 0;
   border-radius: var(--radius-pill);
-  background: oklch(0.86 0.12 215);
-  box-shadow: 0 0 10px oklch(0.86 0.12 215 / 0.6);
+  background: var(--color-green-300);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--color-green-300) 60%, transparent);
 }
 
 .biz-company-tax > span {
@@ -62,7 +70,7 @@
 }
 
 .biz-company-verification {
-  color: oklch(0.92 0.035 230);
+  color: var(--color-green-200);
 }
 
 .biz-company-actions button {
@@ -74,13 +82,13 @@
 
 .biz-company-actions button:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px -8px oklch(0.15 0.07 265 / 0.5);
+  box-shadow: 0 8px 20px -8px color-mix(in oklab, var(--color-green-950) 50%, transparent);
 }
 
 .biz-company-page .biz-company-tabs {
   border: 1px solid var(--biz-glow-border);
   background: var(--biz-glass);
-  box-shadow: 0 3px 12px -6px oklch(0.4 0.1 265 / 0.15);
+  box-shadow: 0 3px 12px -6px color-mix(in oklab, var(--color-green-900) 15%, transparent);
 }
 
 .biz-company-tabs a {
@@ -96,12 +104,12 @@
   border: 1px solid var(--biz-company-accent-border);
   background: linear-gradient(
     110deg,
-    color-mix(in oklab, var(--biz-cyan) 10%, white),
+    color-mix(in oklab, var(--biz-brand-light) 10%, white),
     var(--biz-company-tint)
   );
   box-shadow:
-    0 2px 8px -2px oklch(0.4 0.15 265 / 0.16),
-    0 -2px 0 var(--biz-electric) inset;
+    0 2px 8px -2px color-mix(in oklab, var(--color-green-900) 16%, transparent),
+    0 -2px 0 var(--biz-brand-primary) inset;
 }
 
 .biz-company-page section.shadow-card {
@@ -144,10 +152,10 @@
   color: var(--bc-color-action-primary);
   background: linear-gradient(
     140deg,
-    color-mix(in oklab, var(--biz-cyan) 12%, white),
-    color-mix(in oklab, var(--biz-violet) 9%, white)
+    color-mix(in oklab, var(--biz-brand-light) 12%, white),
+    color-mix(in oklab, var(--biz-brand-dark) 9%, white)
   );
-  box-shadow: 0 2px 6px -3px oklch(0.4 0.1 265 / 0.15);
+  box-shadow: 0 2px 6px -3px color-mix(in oklab, var(--color-green-900) 15%, transparent);
 }
 
 .biz-company-information dl > div {
@@ -185,7 +193,7 @@
   border-color: var(--biz-company-accent-border);
   background: linear-gradient(
     135deg,
-    color-mix(in oklab, var(--biz-cyan) 7%, white),
+    color-mix(in oklab, var(--biz-brand-light) 7%, white),
     var(--biz-company-tint)
   );
 }
@@ -205,7 +213,7 @@
 
 .biz-company-documents > li:hover {
   border-color: var(--biz-company-accent-border);
-  box-shadow: 0 8px 20px -12px oklch(0.4 0.15 265 / 0.25);
+  box-shadow: 0 8px 20px -12px color-mix(in oklab, var(--color-green-900) 25%, transparent);
 }
 
 .biz-company-documents h3 {
@@ -237,7 +245,11 @@
   top: 1.875rem;
   bottom: 1.875rem;
   width: 2px;
-  background: linear-gradient(var(--biz-cyan), var(--biz-electric), var(--biz-violet));
+  background: linear-gradient(
+    var(--biz-brand-light),
+    var(--biz-brand-primary),
+    var(--biz-brand-dark)
+  );
   opacity: 0.35;
 }
 
@@ -246,7 +258,7 @@
   padding: 1rem 1rem 1rem 4rem;
   border: 1px solid var(--bc-color-border);
   border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--biz-electric) 3%, white);
+  background: color-mix(in oklab, var(--biz-brand-primary) 3%, white);
   counter-increment: company-milestone;
 }
 
@@ -271,7 +283,7 @@
   border-color: var(--biz-company-accent-border);
   background: linear-gradient(
     110deg,
-    color-mix(in oklab, var(--biz-cyan) 8%, white),
+    color-mix(in oklab, var(--biz-brand-light) 8%, white),
     var(--biz-company-tint)
   );
 }
@@ -279,8 +291,8 @@
 .biz-company-page .registration-timeline > li:last-child::before {
   color: var(--bc-color-text-on-action);
   border-color: transparent;
-  background: linear-gradient(120deg, oklch(0.5 0.13 235), var(--biz-electric));
-  box-shadow: 0 4px 12px -4px oklch(0.58 0.21 268 / 0.4);
+  background: linear-gradient(120deg, var(--color-green-700), var(--biz-brand-primary));
+  box-shadow: 0 4px 12px -4px color-mix(in oklab, var(--color-green-600) 40%, transparent);
 }
 
 .biz-company-page .registration-timeline time {
@@ -301,10 +313,10 @@
   border-color: var(--biz-company-accent-border);
   background: linear-gradient(
     115deg,
-    color-mix(in oklab, var(--biz-cyan) 6%, white),
+    color-mix(in oklab, var(--biz-brand-light) 6%, white),
     var(--biz-company-tint)
   );
-  box-shadow: 3px 0 0 var(--biz-electric) inset;
+  box-shadow: 3px 0 0 var(--biz-brand-primary) inset;
 }
 
 .biz-public-option:focus-within {

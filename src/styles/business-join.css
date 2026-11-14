@@ -1,6 +1,6 @@
 /* Scoped to association discovery; picker behavior and tenant colors stay unchanged. */
 .biz-join-page {
-  --biz-join-tint: color-mix(in oklab, var(--biz-electric) 5%, white);
+  --biz-join-tint: color-mix(in oklab, var(--biz-brand-primary) 5%, white);
 }
 
 .biz-join-steps {
@@ -36,7 +36,7 @@
 .biz-join-steps li:first-child .biz-join-step-number {
   background: var(--biz-gradient);
   color: var(--bc-color-text-on-action);
-  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--biz-electric) 50%, transparent);
+  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--biz-brand-primary) 50%, transparent);
 }
 
 .biz-join-steps strong,
@@ -118,7 +118,7 @@
   background:
     radial-gradient(
       ellipse at 50% 0%,
-      color-mix(in oklab, var(--biz-cyan) 12%, transparent),
+      color-mix(in oklab, var(--biz-brand-light) 12%, transparent),
       transparent 65%
     ),
     var(--bc-color-bg-surface);
@@ -194,8 +194,8 @@
     background: linear-gradient(
       90deg,
       transparent,
-      var(--biz-cyan),
-      var(--biz-violet),
+      var(--biz-brand-light),
+      var(--biz-brand-dark),
       transparent
     );
     animation: biz-join-travel 8s ease-in-out infinite;
@@ -237,8 +237,8 @@
   }
 
   .biz-join-workspace > section > .space-y-3 > form:focus-within {
-    border-color: color-mix(in oklab, var(--biz-electric) 45%, transparent);
-    box-shadow: 0 8px 24px -12px color-mix(in oklab, var(--biz-cyan) 45%, transparent);
+    border-color: color-mix(in oklab, var(--biz-brand-primary) 45%, transparent);
+    box-shadow: 0 8px 24px -12px color-mix(in oklab, var(--biz-brand-light) 45%, transparent);
   }
 
   .biz-join-workspace ul[aria-label] > li {
@@ -267,7 +267,7 @@
     background: linear-gradient(
       110deg,
       transparent 25%,
-      color-mix(in oklab, var(--biz-cyan) 14%, transparent) 50%,
+      color-mix(in oklab, var(--biz-brand-light) 14%, transparent) 50%,
       transparent 75%
     );
     transform: translateX(-110%);
@@ -301,7 +301,7 @@
     height: 18rem;
     background: radial-gradient(
       circle,
-      color-mix(in oklab, var(--biz-cyan) 14%, transparent),
+      color-mix(in oklab, var(--biz-brand-light) 14%, transparent),
       transparent 70%
     );
     animation: biz-join-ambient 14s ease-in-out infinite alternate;
@@ -312,10 +312,10 @@
     right: -3rem;
     width: 10rem;
     height: 10rem;
-    border: 1px dashed color-mix(in oklab, var(--biz-electric) 16%, transparent);
+    border: 1px dashed color-mix(in oklab, var(--biz-brand-primary) 16%, transparent);
     background: radial-gradient(
       circle at 50% 0%,
-      color-mix(in oklab, var(--biz-cyan) 65%, transparent) 0 3px,
+      color-mix(in oklab, var(--biz-brand-light) 65%, transparent) 0 3px,
       transparent 4px
     );
     animation: biz-join-orbit 28s linear infinite;
@@ -393,10 +393,10 @@
 @keyframes biz-join-beacon {
   0%,
   100% {
-    box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--biz-electric) 50%, transparent);
+    box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--biz-brand-primary) 50%, transparent);
   }
   50% {
-    box-shadow: 0 8px 24px -4px color-mix(in oklab, var(--biz-cyan) 45%, transparent);
+    box-shadow: 0 8px 24px -4px color-mix(in oklab, var(--biz-brand-light) 45%, transparent);
   }
 }
 
