@@ -46,16 +46,14 @@ export function MyRegistrationsPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Hiệp hội được cấp"
         description="Hiệp hội do Super Admin tạo và cấp tài khoản quản trị. Chọn gói và thanh toán kỳ đầu để bắt đầu hoạt động."
         actions={
-          <>
-            <Link to={onboardingPaths.plans} className={buttonClassName('outline')}>
-              Xem gói dịch vụ
-            </Link>
-          </>
+          <Link to={onboardingPaths.plans} className={buttonClassName('outline')}>
+            Xem gói dịch vụ
+          </Link>
         }
       />
       <Alert tone="info">

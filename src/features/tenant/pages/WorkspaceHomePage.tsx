@@ -99,7 +99,7 @@ function PeriodBar({ startsAt, endsAt }: { startsAt?: string | null; endsAt?: st
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-border/60">
         <div
-          className="h-full rounded-full bg-linear-to-r from-primary to-electric transition-[width] duration-700 ease-out"
+          className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
           style={{ width: `${used}%` }}
         />
       </div>

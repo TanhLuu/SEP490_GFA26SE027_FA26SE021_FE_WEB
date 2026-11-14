@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { getDialogPortalTarget } from './dialogPortal';
 import { Icon } from './Icon';
@@ -29,6 +36,7 @@ export function SideSheet({
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
+  const backdropPointerRef = useRef(false);
   useEffect(() => {
     close.current = onClose;
   }, [onClose]);
@@ -48,12 +56,28 @@ export function SideSheet({
   }, [open]);
 
   if (!open) return null;
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    backdropPointerRef.current = event.target === event.currentTarget;
+  }
+
+  function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget && backdropPointerRef.current) onClose();
+    backdropPointerRef.current = false;
+  }
+
   return createPortal(
-    <div className="side-sheet fixed inset-0 z-50 flex justify-end">
+    <div
+      className="side-sheet fixed inset-0 z-50 flex justify-end"
+      onPointerDown={handlePointerDown}
+      onPointerCancel={() => {
+        backdropPointerRef.current = false;
+      }}
+    >
       <div
         aria-hidden="true"
         className="side-sheet-backdrop absolute inset-0 bg-black/30 backdrop-blur-[1px]"
-        onClick={onClose}
+        onClick={handleBackdropClick}
       />
       <div
         ref={panel}

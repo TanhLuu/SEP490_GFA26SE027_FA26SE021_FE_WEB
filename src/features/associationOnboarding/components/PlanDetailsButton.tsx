@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { getDialogPortalTarget } from '@/shared/ui/dialogPortal';
 import { platformApi, platformErrorMessage } from '@/features/platform';
@@ -23,6 +31,7 @@ function PlanDetailsDialog({
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const backdropPointerRef = useRef(false);
   const loader = useCallback(
     (signal: AbortSignal) => platformApi.getPlan(planId, signal),
     [planId],
@@ -32,6 +41,15 @@ function PlanDetailsDialog({
     resource.data?.versions.filter(
       (version) => !planVersionId || version.planVersionId === planVersionId,
     ) ?? [];
+
+  function handleBackdropPointerDown(event: PointerEvent<HTMLDivElement>) {
+    backdropPointerRef.current = event.target === event.currentTarget;
+  }
+
+  function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget && backdropPointerRef.current) onClose();
+    backdropPointerRef.current = false;
+  }
 
   useEffect(() => {
     const previousFocus =
@@ -72,9 +90,11 @@ function PlanDetailsDialog({
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-inverse/60 p-4"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+      onPointerDown={handleBackdropPointerDown}
+      onPointerCancel={() => {
+        backdropPointerRef.current = false;
       }}
+      onClick={handleBackdropClick}
     >
       <div
         ref={panel}

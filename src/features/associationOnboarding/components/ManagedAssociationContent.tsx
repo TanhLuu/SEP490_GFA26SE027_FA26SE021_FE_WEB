@@ -36,7 +36,7 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
     legal.reload();
   };
   return (
-    <div className="space-y-5">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title={association?.legalName ?? 'Hiệp hội được cấp'}
         description="Hiệp hội do Super Admin tạo. Nộp hồ sơ pháp lý để nền tảng duyệt, sau đó chọn gói và thanh toán để hiệp hội hoạt động."
@@ -45,6 +45,7 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
         <Panel
           title="Thông tin hiệp hội"
           actions={<StatusBadge {...associationProgress(association)} />}
+          className="overflow-hidden"
         >
           <dl className="grid gap-4 text-body sm:grid-cols-2">
             {[
@@ -62,6 +63,25 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
               </div>
             ))}
           </dl>
+        </Panel>
+      ) : null}
+      {association?.activation?.tenantStatus === 'PENDING' &&
+      legal.data &&
+      !legal.data.canPurchase ? (
+        <Panel title="Tình trạng hồ sơ">
+          <div className="grid gap-4 sm:grid-cols-[minmax(10rem,0.35fr)_minmax(0,1fr)]">
+            <span className="text-body text-fg-secondary">Tình trạng</span>
+            <div className="space-y-2">
+              <StatusBadge label="Chưa xác minh pháp lý" tone="warning" />
+              <p className="text-body text-fg-secondary">
+                Hiệp hội cần được nền tảng duyệt hồ sơ pháp lý trước khi chọn gói và thanh toán.
+              </p>
+            </div>
+            <span className="text-body text-fg-secondary">Việc cần làm</span>
+            <p className="text-body text-fg">
+              Tải giấy tờ ở mục “Giấy tờ cần nộp” rồi bấm “Gửi hồ sơ” để nền tảng xác minh.
+            </p>
+          </div>
         </Panel>
       ) : null}
       {registration.status === 'error' ? (
