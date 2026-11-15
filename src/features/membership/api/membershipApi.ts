@@ -1,4 +1,11 @@
-import { apiDownload, apiRequest, type HttpMethod, type RequestContext } from '@/core/api';
+import {
+  apiDownload,
+  documentPageQuery,
+  type DocumentPage,
+  apiRequest,
+  type HttpMethod,
+  type RequestContext,
+} from '@/core/api';
 import type { Row } from '@/shared/types/records';
 import type { AllowanceField, MembershipAllowancesView } from '../model/allowanceContracts';
 import type { PromotionView } from '../model/promotionContracts';
@@ -31,8 +38,8 @@ const send = <T = unknown>(
   body: unknown,
   context: RequestContext = {},
 ) => apiRequest<T>(path, { method, body, authenticated: true, ...context });
-const file = (path: string, signal?: AbortSignal) =>
-  apiDownload(path, { authenticated: true, signal });
+const file = (path: string, signal?: AbortSignal, page?: DocumentPage) =>
+  apiDownload(path, { authenticated: true, signal, query: documentPageQuery(page) });
 
 export const membershipApi = {
   memberships: <T = Row>(scope: MembershipScope, query: Query, signal?: AbortSignal) =>
@@ -53,8 +60,13 @@ export const membershipApi = {
     membershipId: string,
     documentId: string,
     signal?: AbortSignal,
+    page?: DocumentPage,
   ) =>
-    file(`${scoped(scope)}/memberships/${membershipId}/documents/${id(documentId)}/view`, signal),
+    file(
+      `${scoped(scope)}/memberships/${membershipId}/documents/${id(documentId)}/view`,
+      signal,
+      page,
+    ),
   act: (
     scope: MembershipScope,
     membershipId: string,
@@ -111,20 +123,24 @@ export const applicationApi = {
     applicationId: string,
     documentId: string,
     signal?: AbortSignal,
+    page?: DocumentPage,
   ) =>
     file(
       `${applicationPath(scope, applicationId)}/approved-business-documents/${id(documentId)}/view`,
       signal,
+      page,
     ),
   downloadApprovedDocument: (
     scope: MembershipScope,
     applicationId: string,
     documentId: string,
     signal?: AbortSignal,
+    page?: DocumentPage,
   ) =>
     file(
       `${applicationPath(scope, applicationId)}/approved-business-documents/${id(documentId)}/download`,
       signal,
+      page,
     ),
   /** Membership options of one association for the applying company. */
   options: (companyId: string, tenantId: string, signal?: AbortSignal) =>

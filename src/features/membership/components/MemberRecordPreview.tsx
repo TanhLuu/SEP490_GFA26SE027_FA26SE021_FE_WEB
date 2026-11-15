@@ -95,10 +95,10 @@ export function MemberRecordPreview({
           {source ? (
             <CompanyPreviewDocuments
               documents={rows(registration.documents ?? [])}
-              view={(documentId, signal) =>
+              view={(documentId, signal, page) =>
                 kind === 'member'
-                  ? membershipApi.viewDocument(scope, recordId, documentId, signal)
-                  : applicationApi.viewApprovedDocument(scope, recordId, documentId, signal)
+                  ? membershipApi.viewDocument(scope, recordId, documentId, signal, page)
+                  : applicationApi.viewApprovedDocument(scope, recordId, documentId, signal, page)
               }
             />
           ) : null}

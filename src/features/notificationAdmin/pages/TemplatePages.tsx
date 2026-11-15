@@ -1,17 +1,21 @@
-import { ManagementWorkspace, ManagementSection } from '@/shared/ui/ManagementWorkspace';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { notificationAdminApi } from '../api/notificationAdminApi';
-import { Alert, Button, EmptyBlock, Icon, PageHeader, StatusBadge } from '@/shared/ui';
+import {
+  Button,
+  DetailHeader,
+  DetailList,
+  EmptyBlock,
+  Icon,
+  PageHeader,
+  StatusBadge,
+} from '@/shared/ui';
+import { FillPageArea, ScrollPanel } from '@/shared/ui/ScrollPanel';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import { LIST_TD, LIST_TH, ListPanel, LIST_SCROLL } from '@/shared/ui/ListToolbar';
-import {
-  DataForm,
-  Facts,
-  Panel,
-  ResourceStatus,
-  ConfirmOperation,
-} from '@/shared/ui/ManagementControls';
+import { DataForm, ResourceStatus, ConfirmOperation } from '@/shared/ui/ManagementControls';
 import {
   templateFields,
   validateTemplate,
@@ -154,66 +158,55 @@ function TemplateDetail({ id }: { id: string }) {
     bodyTemplate: string;
   }>({ subjectTemplate: '', bodyTemplate: '' });
   const [seedKey, setSeedKey] = useState(0);
+  const [openVersion, setOpenVersion] = useState<string | null>(null);
   const t = resource.data;
+  const active = t?.versions.find((version) => version.isActive);
+  const versions = [...(t?.versions ?? [])].sort((a, b) => b.versionNo - a.versionNo);
 
   return (
     <ManagementWorkspace
       className="sa-template-detail"
       category="Chi tiết mẫu email"
       icon="mail"
-      back={
-        <>
-          <Link
-            className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-            to="/admin/notifications/templates"
-          >
-            <Icon name="arrowLeft" className="h-4 w-4" />
-            <span>Danh sách mẫu email</span>
-          </Link>
-        </>
-      }
       header={
-        <>
-          <PageHeader
-            title={t?.name ?? 'Chi tiết mẫu email'}
-            description={
-              t ? `Mã mẫu: ${t.code} · Trạng thái: ${t.status}` : 'Đang tải thông tin...'
-            }
-            meta={
-              t ? (
-                <StatusBadge
-                  label={t.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm dừng'}
-                  tone={t.status === 'ACTIVE' ? 'success' : 'neutral'}
-                />
-              ) : undefined
-            }
-          />
-        </>
+        <DetailHeader
+          back={{ to: '/admin/notifications/templates', label: 'Quay lại danh sách mẫu email' }}
+          title={t?.name ?? 'Chi tiết mẫu email'}
+          status={
+            t ? (
+              <StatusBadge
+                label={t.status === 'ACTIVE' ? 'Đang hoạt động' : 'Tạm dừng'}
+                tone={t.status === 'ACTIVE' ? 'success' : 'neutral'}
+              />
+            ) : null
+          }
+          meta={
+            t ? (
+              <>
+                <span className="font-mono">{t.code}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {active ? `Đang dùng phiên bản ${active.versionNo}` : 'Chưa kích hoạt phiên bản'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{t.versions.length} phiên bản</span>
+              </>
+            ) : (
+              'Đang tải thông tin…'
+            )
+          }
+        />
       }
-      feedback={
-        <>
-          <ResourceStatus {...resource} errorMessage={notificationError} />
-        </>
-      }
+      feedback={<ResourceStatus {...resource} errorMessage={notificationError} />}
     >
       {t ? (
-        <div className="management-content">
-          <Panel title="Thông tin mẫu">
-            <Facts
-              values={{
-                Mã: t.code,
-                'Trạng thái': t.status,
-                'Placeholder cho phép': t.allowedPlaceholders,
-                'Placeholder bắt buộc': t.requiredPlaceholders,
-              }}
-            />
-            <Alert>
-              Nội dung phiên bản bất biến. Tạo phiên bản mới để sửa; kích hoạt sẽ thay thế phiên bản
-              email hệ thống hiện tại. Nội dung được hiển thị dạng văn bản an toàn.
-            </Alert>
-          </Panel>
-          <div className="sa-template-editor management-editor-columns">
-            <Panel title="Tạo phiên bản mới">
+        <FillPageArea className="sa-template-editor grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[minmax(0,1fr)]">
+          <ScrollPanel
+            title="Tạo phiên bản mới"
+            description="Phiên bản đã tạo không sửa được; tạo bản mới rồi kích hoạt để thay bản đang dùng."
+          >
+            <div className="flex flex-col gap-4">
+              <PlaceholderList template={t} />
               <DataForm
                 key={seedKey}
                 fields={templateFields}
@@ -237,36 +230,54 @@ function TemplateDetail({ id }: { id: string }) {
                   );
                 }}
               />
-            </Panel>
-            <ManagementSection title="Lịch sử phiên bản">
-              {t.versions.map((v) => (
+            </div>
+          </ScrollPanel>
+          <ScrollPanel
+            title={`Lịch sử phiên bản (${versions.length})`}
+            description="Mới nhất ở trên; bấm một phiên bản để xem nội dung."
+            bodyClassName="p-0"
+          >
+            <div className="[&>details:first-child]:border-t-0">
+              {versions.map((v) => (
                 <details
                   key={v.templateVersionId}
                   className="sa-template-version"
-                  open={v.isActive}
+                  open={openVersion === v.templateVersionId}
                 >
-                  <summary>
-                    <span>Phiên bản {v.versionNo}</span>
+                  <summary
+                    onClick={(event) => {
+                      // One version open at a time keeps the whole list in view.
+                      event.preventDefault();
+                      setOpenVersion((current) =>
+                        current === v.templateVersionId ? null : v.templateVersionId,
+                      );
+                    }}
+                  >
+                    <span className="font-semibold text-fg">Phiên bản {v.versionNo}</span>
                     <StatusBadge
                       label={v.isActive ? 'Đang sử dụng' : 'Chưa sử dụng'}
                       tone={v.isActive ? 'success' : 'neutral'}
                     />
-                    <Icon name="arrowRight" className="h-4 w-4" />
+                    <span className="text-caption text-fg-muted">
+                      {formatDateTime(v.createdAt)}
+                    </span>
+                    <Icon name="chevronRight" className="h-4 w-4" />
                   </summary>
                   <div className="sa-template-version-body">
-                    <Facts
-                      values={{
-                        'Version ID': v.templateVersionId,
-                        'Đang hoạt động': v.isActive,
-                        'Tạo lúc': v.createdAt,
-                        'Kích hoạt lúc': v.activatedAt,
-                        'Tiêu đề': v.subjectTemplate,
-                      }}
+                    <DetailList
+                      items={[
+                        { label: 'Tiêu đề', value: v.subjectTemplate, wide: true },
+                        { label: 'Tạo lúc', value: formatDateTime(v.createdAt) },
+                        {
+                          label: 'Kích hoạt lúc',
+                          value: v.activatedAt ? formatDateTime(v.activatedAt) : 'Chưa kích hoạt',
+                        },
+                      ]}
                     />
-                    <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800">
+                    <pre className="max-h-56! rounded-lg border border-border bg-subtle font-mono text-xs text-fg">
                       {v.bodyTemplate}
                     </pre>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         variant="outline"
                         disabled={!resource.writable}
@@ -293,8 +304,7 @@ function TemplateDetail({ id }: { id: string }) {
                                   notificationAdminApi.activateTemplateVersion(
                                     id,
                                     v.templateVersionId,
-                                    t.versions.find((version) => version.isActive)
-                                      ?.templateVersionId ?? null,
+                                    active?.templateVersionId ?? null,
                                     context,
                                   ),
                                 'Backend đã kích hoạt phiên bản được chọn.',
@@ -307,11 +317,52 @@ function TemplateDetail({ id }: { id: string }) {
                   </div>
                 </details>
               ))}
-              {!t.versions.length ? <Alert>Chưa có phiên bản email cho mẫu này.</Alert> : null}
-            </ManagementSection>
-          </div>
-        </div>
+            </div>
+            {!versions.length ? (
+              <EmptyBlock
+                icon="mail"
+                title="Chưa có phiên bản"
+                description="Tạo phiên bản đầu tiên ở khung bên trái."
+              />
+            ) : null}
+          </ScrollPanel>
+        </FillPageArea>
       ) : null}
     </ManagementWorkspace>
+  );
+}
+
+/** Placeholders the template accepts, required ones marked, written as they appear in the text. */
+function PlaceholderList({ template }: { template: EmailTemplate }) {
+  if (!template.allowedPlaceholders.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-subtle/40 px-3 py-2">
+      <span id="template-placeholders" className="mr-1 text-caption text-fg-secondary">
+        Biến thay thế (* bắt buộc):
+      </span>
+      <ul className="flex flex-wrap gap-1.5" aria-labelledby="template-placeholders">
+        {template.allowedPlaceholders.map((name) => {
+          const required = template.requiredPlaceholders.includes(name);
+          return (
+            <li
+              key={name}
+              className={`rounded-md border bg-surface px-2 py-0.5 font-mono text-xs ${
+                required ? 'border-primary text-fg' : 'border-border text-fg-secondary'
+              }`}
+            >
+              {`{{${name}}}`}
+              {required ? (
+                <>
+                  <span aria-hidden="true" className="text-danger">
+                    *
+                  </span>
+                  <span className="sr-only"> (bắt buộc)</span>
+                </>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

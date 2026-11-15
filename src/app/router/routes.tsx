@@ -16,6 +16,7 @@ import { associationOnboardingRoutes } from '@/features/associationOnboarding/ro
 import { aiAssistantOwnerRoutes } from '@/features/aiAssistant/routes';
 import { authGuestRoutes, authPublicRoutes } from '@/features/auth/routes';
 import { businessHomeRoutes } from '@/features/businessHome/routes';
+import { associationHomeRoutes } from '@/features/associationHome/routes';
 import { BusinessCommunityScope, CommunityAuthorityScope } from '@/features/community';
 import { communityAssociationRoutes, communityOwnerRoutes } from '@/features/community/routes';
 import { ScopeGate } from '@/features/company';
@@ -107,6 +108,7 @@ const associationRoutes: RouteObject[] = [
   {
     element: <ScopeGate type="TENANT" />,
     children: [
+      ...associationHomeRoutes,
       ...tenantWorkspaceRoutes,
       ...subscriptionAssociationRoutes,
       ...associationAssignmentRoutes,
@@ -193,7 +195,7 @@ export const appRoutes: RouteObject[] = [
           applicationArea('BUSINESS_OWNER', <BusinessLayout />, businessRoutes),
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
+      { path: '*', element: <NotFoundPage standalone /> },
     ],
   },
 ];

@@ -199,6 +199,8 @@ export function apiStream<T>(path: string, options: ApiStreamOptions): Promise<T
 /** Binary file returned by a download endpoint. */
 export interface DownloadedFile {
   blob: Blob;
+  /** Pages of a view-only document, from X-Page-Count when the response is one page image. */
+  pageCount?: number | null;
   /** From Content-Disposition when the browser can read it (not exposed cross-origin). */
   fileName: string | null;
 }
@@ -221,8 +223,22 @@ async function readFile(response: Response): Promise<DownloadedFile> {
   return {
     blob: await response.blob(),
     fileName: fileNameFrom(response.headers.get('Content-Disposition')),
+    pageCount: Number(response.headers.get('X-Page-Count')) || null,
   };
 }
+
+/**
+ * One page of a view-only document. The services answer it with a PNG of that page stamped with the
+ * viewer (never the original file); `label` is the viewer name shown in the stamp.
+ */
+export interface DocumentPage {
+  page: number;
+  width: number;
+  label: string;
+}
+
+export const documentPageQuery = (page?: DocumentPage) =>
+  page ? { page: page.page, width: page.width, label: page.label } : undefined;
 
 /** Authenticated binary download with the same token, refresh and error rules as apiRequest. */
 export function apiDownload(

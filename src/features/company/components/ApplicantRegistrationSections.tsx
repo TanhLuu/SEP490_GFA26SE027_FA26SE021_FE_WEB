@@ -37,12 +37,13 @@ export function RegistrationDocumentList({
           </div>
           <div className="flex flex-wrap gap-2">
             <FilePreviewButton
-              load={(signal) =>
+              load={(signal, page) =>
                 registrationApi.viewDocument(
                   registrationId,
                   false,
                   text(document, 'documentId'),
                   signal,
+                  page,
                 )
               }
               name={text(document, 'fileName')}

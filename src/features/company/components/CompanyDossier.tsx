@@ -77,12 +77,13 @@ export function CompanyDossier({
               </div>
             </div>
             <FilePreviewButton
-              load={(signal) =>
+              load={(signal, page) =>
                 registrationApi.viewDocument(
                   registrationId,
                   false,
                   text(document, 'documentId'),
                   signal,
+                  page,
                 )
               }
               name={text(document, 'fileName')}

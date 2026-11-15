@@ -20,7 +20,8 @@ const messages: Record<string, string> = {
     'Nhân sự đã tự đặt mật khẩu nên không cấp lại mật khẩu tạm. Họ có thể dùng “Quên mật khẩu”.',
   STAFF_ROLE_INVALID: 'Vai trò nhân sự không tồn tại hoặc không còn hoạt động.',
   STAFF_ACCOUNT_NOT_FOUND: 'Không tìm thấy nhân sự trong hiệp hội.',
-  ROLE_ALREADY_ASSIGNED: 'Tài khoản đang giữ một vai trò khác trên BizConnect nên không cấp thêm được.',
+  ROLE_ALREADY_ASSIGNED:
+    'Tài khoản đang giữ một vai trò khác trên BizConnect nên không cấp thêm được.',
   CONCURRENCY_CONFLICT: 'Dữ liệu đã thay đổi. Không gửi lại thao tác cũ.',
 };
 export const governanceError = (error: AppError) =>

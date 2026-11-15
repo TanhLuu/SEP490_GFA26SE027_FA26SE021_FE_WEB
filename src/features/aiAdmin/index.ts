@@ -8,3 +8,4 @@ export {
   AiStatisticsPage,
   AiTenantStatisticsPage,
 } from './pages/AiTenantPages';
+export { engagementApi } from './api/aiAdminApi';

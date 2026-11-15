@@ -39,6 +39,15 @@ export function ResourceView<T>({
   children: (data: T) => ReactNode;
 }) {
   const message = (error: AppError) => describe?.(error) ?? communityErrorMessage(error, errorCopy);
+  // A revoked association state must also hide content retained from an earlier successful read.
+  if (resource.error?.code === 'TENANT_NOT_ACTIVE')
+    return (
+      <ErrorBlock
+        error={resource.error}
+        message={communityErrorMessage(resource.error)}
+        onRetry={resource.reload}
+      />
+    );
   if (resource.status === 'error' && resource.error && !resource.data) {
     return (
       <ErrorBlock

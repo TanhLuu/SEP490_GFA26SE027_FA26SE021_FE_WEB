@@ -4,14 +4,14 @@ import { expect, test, vi } from 'vitest';
 import * as api from '@/core/api';
 import { AdminHomePage } from '@/features/platformAdmin/pages/AdminHomePage';
 
-// Approval data has its own feature tests; this check covers the overview's composition and IO.
-vi.mock('@/features/platformAdmin/components/PendingApprovalsPanel', () => ({
-  PendingApprovalsPanel: () => <section aria-label="Hồ sơ cần xử lý">Hồ sơ cần xử lý</section>,
+vi.mock('@/core/auth', async (original) => ({
+  ...(await original<typeof import('@/core/auth')>()),
+  useAuth: () => ({ account: { id: 'sa-1', displayName: 'SA' } }),
 }));
 
-test('WEB-ADMIN-001 overview retains business navigation without background monitoring requests', async () => {
+test('WEB-ADMIN-001 overview loads its queues once and never polls in the background', async () => {
   vi.useFakeTimers();
-  const request = vi.spyOn(api, 'apiRequest').mockRejectedValue(new Error('Unexpected request'));
+  const request = vi.spyOn(api, 'apiRequest').mockRejectedValue(new Error('Unavailable'));
   try {
     render(
       <MemoryRouter>
@@ -19,20 +19,18 @@ test('WEB-ADMIN-001 overview retains business navigation without background moni
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { name: 'Tổng quan nền tảng' })).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Hồ sơ cần xử lý' })).toBeVisible();
-    expect(screen.getByRole('link', { name: /Quản lý hiệp hội/ })).toHaveAttribute(
-      'href',
-      '/admin/tenants',
-    );
-    expect(screen.getByRole('link', { name: /Xem doanh nghiệp/ })).toHaveAttribute(
-      'href',
-      '/admin/companies',
-    );
+    expect(screen.getByRole('region', { name: 'Cần xử lý' })).toBeVisible();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const loaded = request.mock.calls.length;
+    expect(loaded).toBeGreaterThan(0);
+    // Unreadable sources are left out: no tile, no system health box.
     expect(screen.queryByRole('region', { name: 'Tình trạng hệ thống' })).not.toBeInTheDocument();
     await act(async () => {
-      vi.advanceTimersByTime(45000);
+      await vi.advanceTimersByTimeAsync(45000);
     });
-    expect(request).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(loaded);
   } finally {
     vi.useRealTimers();
   }

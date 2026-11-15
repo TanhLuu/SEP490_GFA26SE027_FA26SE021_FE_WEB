@@ -223,11 +223,7 @@ export const platformApi = {
       signal,
     });
   },
-  tenantLifecycle(
-    tenantId: string,
-    action: 'reactivate' | 'start-closing' | 'close',
-    signal?: AbortSignal,
-  ) {
+  tenantLifecycle(tenantId: string, action: 'reactivate' | 'close', signal?: AbortSignal) {
     return call<TenantLifecycleResult>(`/api/admin/tenants/${id(tenantId)}/${action}`, {
       method: 'POST',
       signal,
@@ -279,9 +275,6 @@ export const platformApi = {
       body,
       signal,
     });
-  },
-  entitlements(tenantId: string, signal?: AbortSignal) {
-    return call<EffectiveEntitlements>(`/api/tenants/${id(tenantId)}/entitlements`, { signal });
   },
   featureSettings(tenantId: string, signal?: AbortSignal) {
     return call<EffectiveEntitlements>(`/api/tenants/${id(tenantId)}/feature-settings`, {

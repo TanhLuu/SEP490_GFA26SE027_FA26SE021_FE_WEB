@@ -74,8 +74,8 @@ function CaseDocuments({ tenantId, view }: { tenantId: string; view: LegalVerifi
           </div>
           <FilePreviewButton
             compact
-            load={(signal) =>
-              legalApi.viewDocument({ kind: 'admin', tenantId }, doc.documentId, signal)
+            load={(signal, page) =>
+              legalApi.viewDocument({ kind: 'admin', tenantId }, doc.documentId, signal, page)
             }
             name={doc.fileName}
           />

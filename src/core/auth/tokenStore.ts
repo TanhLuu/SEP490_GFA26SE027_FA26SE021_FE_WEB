@@ -78,3 +78,13 @@ export class TokenStore {
     this.persisted.remove(PERSISTED_SESSION_KEY);
   }
 }
+
+/** The IAM session of this tab, or null when signed out: lets a page remember something for one sign-in only. */
+export function currentSessionId(persisted: KeyValueStore): string | null {
+  try {
+    const value: unknown = JSON.parse(persisted.get(PERSISTED_SESSION_KEY) ?? 'null');
+    return isPersistedSession(value) ? value.sessionId : null;
+  } catch {
+    return null;
+  }
+}

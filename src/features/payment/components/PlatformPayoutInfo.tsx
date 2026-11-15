@@ -8,9 +8,7 @@ export function PlatformPayoutInfo({
 }) {
   if (resource.status === 'error')
     return (
-      <Alert tone="warning">
-        Chưa tải được kênh thanh toán của nền tảng. Vui lòng thử lại.
-      </Alert>
+      <Alert tone="warning">Chưa tải được kênh thanh toán của nền tảng. Vui lòng thử lại.</Alert>
     );
   if (!resource.data) return <LoadingBlock rows={1} label="Đang tải kênh thanh toán…" />;
   if (!resource.data.available)

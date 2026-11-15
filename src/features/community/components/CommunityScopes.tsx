@@ -1,4 +1,4 @@
-import { TenantColorScope, useTenantId } from '@/features/tenant';
+import { TenantColorScope, useTenantId, useAssociationAvailability } from '@/features/tenant';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { readEffectivePermissions, useAuth } from '@/core/auth';
@@ -443,6 +443,7 @@ export function BusinessCommunityScope() {
   const workspace = useBusinessAssociations();
   if (!workspace) throw new Error('BusinessAssociationProvider is required.');
   const { associations, companyId, current } = workspace;
+  const availability = useAssociationAvailability(current?.tenantId ?? null);
   const value =
     companyId && current
       ? { companyId, current, associations: associations.data ?? [], select: workspace.select }
@@ -484,7 +485,26 @@ export function BusinessCommunityScope() {
     <BusinessCommunityContext.Provider value={value}>
       <TenantColorScope tenantId={value.current.tenantId}>
         <div key={value.current.tenantId} className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-          <Outlet />
+          {availability.error ? (
+            <ErrorBlock error={availability.error} onRetry={availability.reload} />
+          ) : !availability.data || availability.loading ? (
+            <LoadingBlock label="Đang kiểm tra trạng thái hiệp hội…" />
+          ) : availability.data.status !== 'ACTIVE' ? (
+            <Panel>
+              <EmptyBlock
+                icon="association"
+                title="Hiệp hội đang tạm ngưng"
+                description="Nội dung cộng đồng sẽ mở lại khi hiệp hội hoạt động trở lại. Bạn có thể chọn hiệp hội khác để tiếp tục."
+                action={
+                  <Button variant="outline" onClick={availability.reload}>
+                    Tải lại
+                  </Button>
+                }
+              />
+            </Panel>
+          ) : (
+            <Outlet />
+          )}
         </div>
       </TenantColorScope>
     </BusinessCommunityContext.Provider>

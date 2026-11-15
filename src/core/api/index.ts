@@ -1,5 +1,6 @@
 export {
   apiDownload,
+  documentPageQuery,
   apiRequest,
   apiStream,
   currentAccessToken,
@@ -8,6 +9,7 @@ export {
   type ApiRequestOptions,
   type ApiStreamOptions,
   type AuthBridge,
+  type DocumentPage,
   type DownloadedFile,
   type HttpMethod,
   type RequestContext,

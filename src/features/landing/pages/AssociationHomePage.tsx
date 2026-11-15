@@ -1,21 +1,24 @@
 import { tenantHomeHref, useTenantSite } from '@/core/tenantSite';
-import { PageLoader, StatusPanel, buttonClassName } from '@/shared/ui';
+import { ErrorScreen, PageLoader, buttonClassName } from '@/shared/ui';
 import { AssociationLandingPage } from './AssociationLandingPage';
 
 export function PortalStatusPage({ unavailable = false }: { unavailable?: boolean }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-page px-4">
-      <StatusPanel
-        icon="association"
-        title={unavailable ? 'Chưa tải được trang hiệp hội' : 'Không tìm thấy trang hiệp hội'}
-        description="Bạn có thể trở về trang chính BizConnect."
-        actions={
-          <a href={tenantHomeHref(null)} className={buttonClassName()}>
-            Về trang chính BizConnect
-          </a>
-        }
-      />
-    </div>
+    <ErrorScreen
+      code={unavailable ? undefined : '404'}
+      icon="association"
+      title={unavailable ? 'Chưa tải được trang hiệp hội' : 'Không tìm thấy trang hiệp hội'}
+      description={
+        unavailable
+          ? 'Trang giới thiệu tạm thời chưa phản hồi. Hãy thử lại sau ít phút hoặc trở về trang chính BizConnect.'
+          : 'Địa chỉ này không thuộc hiệp hội nào đang hoạt động trên BizConnect, hoặc trang đã ngừng công khai.'
+      }
+      actions={
+        <a href={tenantHomeHref(null)} className={buttonClassName()}>
+          Về trang chính BizConnect
+        </a>
+      }
+    />
   );
 }
 

@@ -4,6 +4,8 @@ import { onboardingPaths } from '@/features/associationOnboarding';
 import { Alert, buttonClassName, Icon, PageLoader, type IconName } from '@/shared/ui';
 import { accountPaths } from '../accountPaths';
 import { AccountSummary } from '../components/AccountSummary';
+import { useClosedAssociation } from '../model/useClosedAssociation';
+import { formatDate } from '@/shared/utils/formatMoney';
 
 const TABS: readonly { to: string; label: string; icon: IconName; end: boolean }[] = [
   { to: accountPaths.home, label: 'Hồ sơ', icon: 'user', end: true },
@@ -17,7 +19,9 @@ const TABS: readonly { to: string; label: string; icon: IconName; end: boolean }
  */
 export function AccountLayout() {
   const { account, accessContext } = useAuth();
+  const closed = useClosedAssociation(accessContext.status === 'unresolved');
   if (!account) return <PageLoader />;
+  const association = closed.data;
 
   return (
     <div className="mx-auto grid w-full max-w-[1280px] items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
@@ -82,7 +86,19 @@ export function AccountLayout() {
               ? 'Đăng ký và thanh toán gói để hiệp hội bắt đầu hoạt động.'
               : 'Nhập thông tin, tải giấy đăng ký kinh doanh và gửi hồ sơ để Super Admin xét duyệt. Doanh nghiệp hoạt động sau khi được duyệt.'}
           </Alert>
-        ) : accessContext.status === 'unresolved' ? (
+        ) : accessContext.status === 'unresolved' && association ? (
+          <Alert
+            tone="warning"
+            title={
+              association.status === 'CLOSING' ? 'Hiệp hội đang được đóng' : 'Hiệp hội đã đóng'
+            }
+          >
+            {association.name} {association.status === 'CLOSING' ? 'đang được đóng' : 'đã đóng'}
+            {association.changedAt ? ` từ ${formatDate(association.changedAt)}` : ''}. Tài khoản
+            không còn quyền quản trị hiệp hội; hồ sơ, bảo mật và phiên đăng nhập vẫn dùng bình
+            thường. Liên hệ quản trị nền tảng nếu cần mở lại hiệp hội.
+          </Alert>
+        ) : accessContext.status === 'unresolved' && closed.status !== 'loading' ? (
           <Alert tone="info" title="Chưa xác định được quyền truy cập">
             Thử đăng nhập lại hoặc liên hệ quản trị viên. Thông tin tài khoản không tự cấp quyền
             nghiệp vụ.

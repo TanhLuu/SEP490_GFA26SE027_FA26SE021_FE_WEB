@@ -1,87 +1,56 @@
-import { useState } from 'react';
-import { normalizeError } from '@/core/errors';
-import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Button, Icon } from '@/shared/ui';
-import { aiApi } from '../api/aiAdminApi';
-import { aiError, type AiConnectionResult } from '../model/contracts';
+import { Button, Icon, type IconName } from '@/shared/ui';
+import type { ConnectionKind, ConnectionOutcome } from '../model/connectionOutcome';
+import { useConnectionCheck } from './useConnectionCheck';
 
-const connectionMessages: Record<string, string> = {
-  AI_CONNECTION_OK: 'Kết nối thành công',
-  AI_CONNECTION_FAILED: 'Không thể kết nối nhà cung cấp. Kiểm tra địa chỉ API.',
-  AI_CONNECTION_MODELS_UNSUPPORTED: 'Nhà cung cấp không hỗ trợ kiểm tra danh sách mô hình.',
-  AI_CONNECTION_RATE_LIMITED: 'Nhà cung cấp đang giới hạn yêu cầu. Hãy thử lại sau.',
-  AI_CONNECTION_INVALID_RESPONSE: 'Máy chủ AI trả dữ liệu không đúng định dạng.',
-  AI_CONNECTION_MODEL_NOT_FOUND: 'Không tìm thấy mô hình tại nhà cung cấp.',
-  AI_CONNECTION_MODEL_KIND_UNSUPPORTED: 'Mô hình không hỗ trợ chức năng đã chọn.',
-  AI_CONNECTION_TIMEOUT: 'Kết nối quá thời gian chờ. Hãy thử lại.',
-  AI_CONNECTION_CONFIGURATION_INVALID: 'Địa chỉ API hoặc biến môi trường chứa khóa chưa hợp lệ.',
+const TONES: Record<ConnectionOutcome['tone'], { icon: IconName; className: string }> = {
+  success: { icon: 'check', className: 'border-success/40! bg-success/10! text-success!' },
+  warning: { icon: 'help', className: 'border-warning/40! bg-warning/10! text-warning!' },
+  danger: { icon: 'close', className: 'border-danger/40! bg-danger/10! text-danger!' },
 };
 
+/**
+ * Tests a provider or model connection. The button itself shows the result and keeps a fixed
+ * width, so a table row never grows or shifts; the full message is in its tooltip.
+ */
 export function ConnectionCheck({
   kind,
   code,
   providerCode,
+  compact = false,
 }: {
-  kind: 'providers' | 'models';
+  kind: ConnectionKind;
   code: string;
   providerCode?: string;
+  /** Smaller button for table rows; next to other header buttons it keeps their size. */
+  compact?: boolean;
 }) {
-  const [result, setResult] = useState<AiConnectionResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const action = useSubmitAction((signal) =>
-    aiApi.testConnection(kind, code, providerCode, signal),
-  );
-
-  const confirmed =
-    result?.success === true && (kind !== 'models' || result.modelKindSupported === true);
-
+  const check = useConnectionCheck(kind, code, providerCode);
+  const outcome = check.pending ? null : check.outcome;
+  const tone = outcome ? TONES[outcome.tone] : null;
   return (
-    <div className="flex flex-col gap-1.5 min-w-[140px]">
+    <>
       <Button
         variant="outline"
-        className="text-xs py-1 px-2.5"
-        disabled={action.pending || (kind === 'models' && !providerCode)}
-        loading={action.pending}
-        onClick={async () => {
-          setResult(null);
-          setError(null);
-          const response = await action.run();
-          if (response.status === 'success') setResult(response.value);
-          if (response.status === 'error') setError(aiError(normalizeError(response.error)));
-        }}
+        title={outcome?.message}
+        className={[
+          'shrink-0',
+          compact ? 'min-h-8 w-44 px-3 py-1 text-caption' : 'w-52',
+          tone?.className ?? '',
+        ].join(' ')}
+        disabled={check.pending || check.unavailable}
+        loading={check.pending}
+        onClick={check.run}
       >
-        <span className="flex items-center gap-1.5 text-xs">
-          <Icon name="refresh" className="h-3.5 w-3.5" />
-          <span>Kiểm tra kết nối</span>
+        {check.pending ? null : (
+          <Icon name={tone?.icon ?? 'refresh'} className="h-4 w-4 shrink-0" />
+        )}
+        <span className="truncate">
+          {check.pending ? 'Đang kiểm tra…' : (outcome?.label ?? 'Kiểm tra kết nối')}
         </span>
       </Button>
-      {result ? (
-        <span
-          role="status"
-          className={`inline-flex items-center gap-1 text-[11px] font-medium ${
-            confirmed ? 'text-emerald-600' : 'text-amber-600'
-          }`}
-        >
-          <Icon name={confirmed ? 'check' : 'help'} className="h-3 w-3 shrink-0" />
-          <span>
-            {kind === 'models' && result.success
-              ? result.modelKindSupported === true
-                ? 'Mô hình hỗ trợ chức năng đã chọn.'
-                : 'Đã tìm thấy mô hình; chưa xác minh được chức năng hỗ trợ.'
-              : (connectionMessages[result.code] ??
-                (result.success ? 'Kết nối thành công' : 'Không thể kiểm tra kết nối.'))}
-          </span>
-        </span>
-      ) : null}
-      {error ? (
-        <span
-          role="alert"
-          className="text-[11px] font-medium text-rose-600 line-clamp-1"
-          title={error}
-        >
-          {error}
-        </span>
-      ) : null}
-    </div>
+      <span role="status" className="sr-only">
+        {outcome?.message ?? ''}
+      </span>
+    </>
   );
 }

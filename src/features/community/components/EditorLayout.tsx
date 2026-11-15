@@ -20,10 +20,14 @@ const EditorContext = createContext<{ heading: Heading; setHasForm: (on: boolean
   null,
 );
 
-/** Back link, title and (when a form is open) its save buttons, pinned to the top while scrolling. */
+/**
+ * Back link, title and (when a form is open) its save buttons, pinned flush to the top of the page area.
+ * The editor page removes the scroll area's top padding; only horizontal margins extend the bar
+ * across the page gutters, so it starts and sticks directly below the shell header.
+ */
 function EditorBar({ heading, actions }: { heading: Heading; actions?: ReactNode }) {
   return (
-    <header className="sticky -top-8 z-20 -mx-4 -mt-8 flex items-center gap-3 border-b border-border bg-page px-4 pt-8 pb-3 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+    <header className="sticky top-0 z-20 -mx-4 flex items-center gap-3 border-b border-border bg-page px-4 pt-4 pb-3 md:-mx-8 md:px-8">
       <Link
         to={heading.backTo}
         aria-label={`Quay lại ${heading.backLabel}`}
@@ -58,7 +62,7 @@ export function EditorPage({ children, ...heading }: Heading & { children: React
   );
   return (
     <EditorContext value={value}>
-      <div className="flex w-full flex-col gap-5">
+      <div className="community-editor-page flex w-full flex-col gap-5">
         {hasForm ? null : <EditorBar heading={value.heading} />}
         {children}
       </div>

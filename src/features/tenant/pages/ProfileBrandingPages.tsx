@@ -12,14 +12,7 @@ import {
   type TenantProfile,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  Button,
-  LoadingBlock,
-  PageHeader,
-  Panel,
-  TextAreaField,
-  TextField,
-} from '@/shared/ui';
+import { Button, LoadingBlock, PageHeader, Panel, TextAreaField, TextField } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { LandingSettingsPanel } from '../components/LandingSettingsPanel';
 import { TenantVerifiedInfoPanel } from '../components/TenantVerifiedInfoPanel';

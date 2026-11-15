@@ -1,192 +1,334 @@
-import { Link } from 'react-router';
-import { Icon, type IconName } from '@/shared/ui';
+import { aiApi, engagementApi } from '@/features/aiAdmin';
+import { adminCompanyApi, registrationApi } from '@/features/company';
+import { notificationAdminApi, type ConfigurationState } from '@/features/notificationAdmin';
+import { financeApi, payoutAccountApi } from '@/features/payment';
+import { legalApi, platformApi, tenantChangeApi } from '@/features/platform';
+import { supportApi } from '@/features/support';
+import {
+  OverviewTimeline,
+  OverviewTodoList,
+  type OverviewDated,
+  type OverviewTodo,
+} from '@/shared/ui/Overview';
+import { formatMoney } from '@/shared/utils/formatMoney';
+import { overviewToday } from '@/shared/utils/overviewToday';
+import { DAY, activityTime, addDays, isoDay, useOverviewSource } from '../model/overviewSources';
 import { platformPaths } from '../platformPaths';
 
-import { PendingApprovalsPanel } from '../components/PendingApprovalsPanel';
-
-interface WorkspaceGroup {
-  title: string;
-  description: string;
-  icon: IconName;
-  items: { to: string; title: string; description: string }[];
-}
-
-const WORKSPACES: WorkspaceGroup[] = [
-  {
-    title: 'Vận hành',
-    description: 'Theo dõi các tổ chức và hỗ trợ công việc hằng ngày.',
-    icon: 'association',
-    items: [
-      {
-        to: platformPaths.tenants,
-        title: 'Hiệp hội',
-        description: 'Thông tin, trạng thái và kỳ đăng ký.',
-      },
-      {
-        to: platformPaths.payoutRequests,
-        title: 'Duyệt tài khoản nhận tiền',
-        description: 'Đối chiếu và duyệt tài khoản nhận tiền của hiệp hội.',
-      },
-      { to: '/admin/companies', title: 'Doanh nghiệp', description: 'Xem hồ sơ và xử lý đăng ký.' },
-      {
-        to: platformPaths.support,
-        title: 'Yêu cầu hỗ trợ',
-        description: 'Tiếp nhận và phản hồi cho hiệp hội.',
-      },
-    ],
-  },
-  {
-    title: 'Gói & tài chính',
-    description: 'Quản lý quyền lợi, biểu phí và các khoản thanh toán.',
-    icon: 'payments',
-    items: [
-      {
-        to: platformPaths.plans,
-        title: 'Gói nền tảng',
-        description: 'Giá, chu kỳ, tính năng và hạn mức.',
-      },
-      {
-        to: '/admin/finance/invoices',
-        title: 'Hóa đơn & thanh toán',
-        description: 'Tra cứu hóa đơn và tình trạng thu tiền.',
-      },
-      {
-        to: '/admin/finance/invoices?tab=payout-account',
-        title: 'Tài khoản nhận tiền',
-        description: 'Thiết lập tài khoản nhận tiền.',
-      },
-    ],
-  },
-  {
-    title: 'Quản trị & thiết lập',
-    description: 'Duy trì tài khoản và cấu hình dùng chung của nền tảng.',
-    icon: 'shield',
-    items: [
-      {
-        to: '/admin/accounts',
-        title: 'Tài khoản',
-        description: 'Danh tính và trạng thái người dùng.',
-      },
-      {
-        to: '/admin/access/roles',
-        title: 'Vai trò & quyền',
-        description: 'Tra cứu các vai trò và quyền hệ thống.',
-      },
-      {
-        to: '/admin/industries',
-        title: 'Danh mục hệ thống',
-        description: 'Ngành nghề, giấy tờ và đơn vị tính.',
-      },
-      {
-        to: '/admin/notifications/email',
-        title: 'Email & thông báo',
-        description: 'SMTP, mẫu email và cấu hình gửi tin.',
-      },
-      {
-        to: '/admin/ai/providers',
-        title: 'Quản trị AI',
-        description: 'Nhà cung cấp và mô hình sử dụng.',
-      },
-    ],
-  },
-  {
-    title: 'Giám sát',
-    description: 'Xem báo cáo và tra cứu những thay đổi đã diễn ra.',
-    icon: 'compass',
-    items: [
-      {
-        to: '/admin/insights/audit',
-        title: 'Nhật ký hoạt động',
-        description: 'Tìm hoạt động theo người dùng và thời gian.',
-      },
-      {
-        to: '/admin/ai/statistics',
-        title: 'Thống kê sử dụng AI',
-        description: 'Theo dõi mức sử dụng các mô hình.',
-      },
-    ],
-  },
-];
-
-// Existing directory destinations, presented as four frequently used shortcuts.
-const QUICK_ACCESS: Record<string, IconName> = {
-  [platformPaths.support]: 'help',
-  '/admin/accounts': 'members',
-  '/admin/insights/audit': 'compass',
-  '/admin/ai/providers': 'ai',
+type Page = { items?: unknown[]; total?: number; totalCount?: number };
+type FinancePage = {
+  items: {
+    invoiceId: string;
+    invoiceNumber: string;
+    tenantId: string;
+    totalAmount: number;
+    dueAt: string | null;
+  }[];
+};
+type VerificationCase = {
+  caseId: string;
+  displayName?: string;
+  legalName?: string;
+  dueAt: string | null;
 };
 
+const today = () => new Date();
+const finance = (query: Record<string, string | number>, signal: AbortSignal) =>
+  financeApi.invoices<FinancePage>({ iamScopeType: 'PLATFORM', unlinkedPage: 1, ...query }, signal);
+
+// Module-level loaders keep a stable identity, so each source loads once per visit.
+const loaders = {
+  activeTenants: (signal: AbortSignal) =>
+    platformApi.adminTenants({ page: 1, pageSize: 100, status: 'ACTIVE' }, signal),
+  dueInvoices: (signal: AbortSignal) =>
+    finance(
+      {
+        status: 'ISSUED',
+        dateField: 'DUE',
+        fromDate: isoDay(today()),
+        toDate: isoDay(addDays(today(), 7)),
+        page: 1,
+        pageSize: 20,
+      },
+      signal,
+    ),
+  legalSubmitted: (signal: AbortSignal) => legalApi.queue('SUBMITTED', signal),
+  legalOpen: (signal: AbortSignal) => legalApi.queue('OPEN', signal),
+  changes: (signal: AbortSignal) => tenantChangeApi.queue(null, 'SUBMITTED', signal),
+  payouts: (signal: AbortSignal) =>
+    payoutAccountApi.payoutRequests<unknown[]>({ status: 'PENDING' }, signal),
+  registrations: (signal: AbortSignal) =>
+    registrationApi.queue({ status: 'SUBMITTED', page: 1, pageSize: 1 }, signal) as Promise<Page>,
+  verificationsSubmitted: (signal: AbortSignal) =>
+    adminCompanyApi.cases({ status: 'SUBMITTED', page: 1, pageSize: 1 }, signal) as Promise<Page>,
+  verificationsAwaiting: (signal: AbortSignal) =>
+    adminCompanyApi.cases({ status: 'AWAITING_OWNER', page: 1, pageSize: 100 }, signal) as Promise<{
+      items: VerificationCase[];
+    }>,
+  supportOpen: (signal: AbortSignal) =>
+    supportApi.adminSupportRequests({ page: 1, pageSize: 1, status: 'OPEN' }, signal),
+  supportInProgress: (signal: AbortSignal) =>
+    supportApi.adminSupportRequests({ page: 1, pageSize: 1, status: 'IN_PROGRESS' }, signal),
+  email: (signal: AbortSignal) =>
+    notificationAdminApi.emailConfiguration<ConfigurationState>(signal),
+  schedule: (signal: AbortSignal) => engagementApi.schedule(signal),
+  providers: (signal: AbortSignal) => aiApi.providers(signal),
+};
+
+const within = (value: string | null | undefined, days: number) =>
+  !!value && Date.parse(value) - Date.now() <= days * DAY;
+const count = (page: Page | null | undefined) =>
+  page === undefined
+    ? undefined
+    : page === null
+      ? null
+      : (page.total ?? page.totalCount ?? page.items?.length ?? 0);
+const length = (rows: readonly unknown[] | null | undefined) =>
+  rows === undefined ? undefined : rows === null ? null : rows.length;
+const sum = (...values: (number | null | undefined)[]) =>
+  values.some((v) => v === null)
+    ? null
+    : values.every((v) => v === undefined)
+      ? undefined
+      : values.reduce<number>((total, v) => total + (v ?? 0), 0);
+
+function useAdminOverview() {
+  const s = loaders;
+  return {
+    activeTenants: useOverviewSource(s.activeTenants),
+    dueInvoices: useOverviewSource(s.dueInvoices),
+    legalSubmitted: useOverviewSource(s.legalSubmitted),
+    legalOpen: useOverviewSource(s.legalOpen),
+    changes: useOverviewSource(s.changes),
+    payouts: useOverviewSource(s.payouts),
+    registrations: useOverviewSource(s.registrations),
+    verificationsSubmitted: useOverviewSource(s.verificationsSubmitted),
+    verificationsAwaiting: useOverviewSource(s.verificationsAwaiting),
+    supportOpen: useOverviewSource(s.supportOpen),
+    supportInProgress: useOverviewSource(s.supportInProgress),
+    email: useOverviewSource(s.email),
+    schedule: useOverviewSource(s.schedule),
+    providers: useOverviewSource(s.providers),
+  };
+}
+
 export function AdminHomePage() {
+  const d = useAdminOverview();
+
+  const tenantNames = new Map((d.activeTenants?.items ?? []).map((t) => [t.tenantId, t.legalName]));
+  const legalDueSoon = d.legalOpen?.filter((row) => within(row.dueAt, 3)) ?? [];
+  const companiesDueSoon =
+    d.verificationsAwaiting?.items.filter((row) => within(row.dueAt, 3)) ?? [];
+  const dueSoonCount =
+    d.legalOpen === null || d.verificationsAwaiting === null
+      ? null
+      : d.legalOpen === undefined && d.verificationsAwaiting === undefined
+        ? undefined
+        : legalDueSoon.length + companiesDueSoon.length;
+  const supportCount = sum(count(d.supportOpen), count(d.supportInProgress));
+
+  const todos: OverviewTodo[] = [
+    {
+      key: 'due',
+      count: dueSoonCount,
+      title: 'Sắp bị đình chỉ vì thiếu giấy tờ',
+      meta: `Hạn bổ sung trong 3 ngày tới: ${companiesDueSoon.length} doanh nghiệp, ${legalDueSoon.length} hiệp hội`,
+      to:
+        companiesDueSoon.length >= legalDueSoon.length
+          ? '/admin/companies?tab=verification'
+          : platformPaths.legalVerifications,
+      action: 'Xem danh sách',
+      tone: 'urgent',
+    },
+    {
+      key: 'support',
+      count: supportCount,
+      title: 'Yêu cầu hỗ trợ đang mở',
+      meta: 'Hiệp hội và doanh nghiệp đang chờ phản hồi',
+      to: platformPaths.support,
+      action: 'Phản hồi',
+      tone: 'urgent',
+    },
+    {
+      key: 'registrations',
+      count: count(d.registrations),
+      title: 'Hồ sơ đăng ký doanh nghiệp chờ duyệt',
+      to: '/admin/companies?tab=registrations',
+      action: 'Duyệt',
+      tone: 'normal',
+    },
+    {
+      key: 'verifications',
+      count: count(d.verificationsSubmitted),
+      title: 'Hồ sơ xác minh doanh nghiệp đã nộp',
+      meta: 'Giấy tờ bổ sung hoặc thay đổi thông tin',
+      to: '/admin/companies?tab=verification',
+      action: 'Duyệt',
+      tone: 'normal',
+    },
+    {
+      key: 'legal',
+      count: length(d.legalSubmitted),
+      title: 'Hồ sơ pháp lý hiệp hội chờ duyệt',
+      to: platformPaths.legalVerifications,
+      action: 'Duyệt',
+      tone: 'normal',
+    },
+    {
+      key: 'changes',
+      count: length(d.changes),
+      title: 'Yêu cầu thay đổi thông tin hiệp hội',
+      meta: 'Thông tin đã xác minh chỉ đổi sau khi bạn duyệt',
+      to: platformPaths.tenants,
+      action: 'Duyệt',
+      tone: 'normal',
+    },
+    {
+      key: 'payouts',
+      count: length(d.payouts),
+      title: 'Tài khoản nhận tiền chờ duyệt',
+      meta: 'Hiệp hội chỉ nhận tiền vào tài khoản đã duyệt',
+      to: platformPaths.payoutRequests,
+      action: 'Đối chiếu',
+      tone: 'calm',
+    },
+  ];
+  const waiting = todos.reduce(
+    (total, t) => total + (typeof t.count === 'number' ? t.count : 0),
+    0,
+  );
+
+  const dated: OverviewDated[] = [
+    ...(d.activeTenants?.items ?? []).flatMap((t) =>
+      t.currentSubscription && within(t.currentSubscription.endsAt, 7)
+        ? [
+            {
+              key: `term-${t.tenantId}`,
+              at: new Date(t.currentSubscription.endsAt),
+              title: 'Kỳ gói nền tảng hết hạn',
+              detail: t.legalName,
+              to: platformPaths.tenant(t.tenantId),
+            },
+          ]
+        : [],
+    ),
+    ...(d.dueInvoices?.items ?? []).flatMap((i) =>
+      i.dueAt
+        ? [
+            {
+              key: `invoice-${i.invoiceId}`,
+              at: new Date(i.dueAt),
+              title: `Hóa đơn ${i.invoiceNumber} đến hạn`,
+              detail: `${tenantNames.get(i.tenantId) ?? 'Hiệp hội'} · ${formatMoney(i.totalAmount)}`,
+              to: `/admin/finance/invoices/${encodeURIComponent(i.invoiceId)}`,
+            },
+          ]
+        : [],
+    ),
+    ...legalDueSoon.map((row) => ({
+      key: `legal-${row.verificationId}`,
+      at: new Date(row.dueAt ?? 0),
+      withTime: true,
+      title: 'Hạn bổ sung hồ sơ pháp lý',
+      detail: row.tenantName,
+      to: platformPaths.legalVerifications,
+    })),
+    ...companiesDueSoon.map((row) => ({
+      key: `company-${row.caseId}`,
+      at: new Date(row.dueAt ?? 0),
+      withTime: true,
+      title: 'Hạn bổ sung giấy tờ doanh nghiệp',
+      detail: row.displayName ?? row.legalName,
+      to: '/admin/companies?tab=verification',
+    })),
+  ];
+
+  const health: { name: string; state: string; ok: boolean }[] = [];
+  if (d.providers)
+    health.push({
+      name: 'Nhà cung cấp AI',
+      state: d.providers.some((p) => p.isEnabled)
+        ? `${d.providers.filter((p) => p.isEnabled).length} đang bật`
+        : 'Chưa bật nhà cung cấp nào',
+      ok: d.providers.some((p) => p.isEnabled),
+    });
+  if (d.email)
+    health.push({
+      name: 'Gửi email (SMTP)',
+      state: d.email.configured ? 'Đã cấu hình' : 'Chưa cấu hình',
+      ok: d.email.configured,
+    });
+  if (d.schedule)
+    health.push({
+      name: 'Tự phân loại hội viên',
+      state: !d.schedule.enabled
+        ? 'Đang tắt'
+        : d.schedule.lastRunAt
+          ? `Chạy lần cuối ${activityTime(d.schedule.lastRunAt)}`
+          : 'Chưa chạy lần nào',
+      ok: d.schedule.enabled,
+    });
+
   return (
-    <div className="sa-dashboard pb-6">
-      <header className="sa-dashboard-header">
-        <div>
-          <h1 className="text-[22px] leading-[30px] font-semibold text-fg">Tổng quan nền tảng</h1>
-          <p className="sa-dashboard-description">
-            Việc cần xử lý và truy cập nhanh các chức năng quản trị nền tảng.
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-body text-fg-secondary first-letter:uppercase">{overviewToday()}</p>
+          <h1 className="text-[24px] leading-8 font-semibold text-fg">Tổng quan nền tảng</h1>
+          <p className="mt-1 text-body text-fg-secondary">
+            {waiting > 0 ? (
+              <>
+                Có <strong className="text-warning">{waiting} việc</strong> đang chờ bạn
+                {typeof dueSoonCount === 'number' && dueSoonCount > 0
+                  ? `, trong đó ${dueSoonCount} việc đến hạn trong 3 ngày`
+                  : ''}
+                .
+              </>
+            ) : (
+              'Việc cần xử lý và những mốc sắp tới của nền tảng.'
+            )}
           </p>
         </div>
       </header>
 
-      <PendingApprovalsPanel />
-
-      <section aria-labelledby="quick-access-heading" className="sa-dashboard-quick-access">
-        <h2 id="quick-access-heading">Truy cập nhanh</h2>
-        <div className="sa-dashboard-quick-grid">
-          <Link
-            to={platformPaths.tenants}
-            className="sa-dashboard-quick-card assoc-settings-card group"
-          >
-            <span className="sa-dashboard-quick-icon">
-              <Icon name="association" className="h-5 w-5" />
-            </span>
-            <div className="sa-dashboard-quick-copy">
-              <h3>Quản lý hiệp hội</h3>
-              <p title="Thông tin, trạng thái và kỳ đăng ký.">
-                Thông tin, trạng thái và kỳ đăng ký.
-              </p>
-            </div>
-            <Icon
-              name="chevron"
-              className="sa-dashboard-quick-chevron h-4 w-4 -rotate-90 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
-            />
-          </Link>
-          <Link to="/admin/companies" className="sa-dashboard-quick-card assoc-settings-card group">
-            <span className="sa-dashboard-quick-icon">
-              <Icon name="business" className="h-5 w-5" />
-            </span>
-            <div className="sa-dashboard-quick-copy">
-              <h3>Xem doanh nghiệp</h3>
-              <p title="Xem hồ sơ và xử lý đăng ký.">Xem hồ sơ và xử lý đăng ký.</p>
-            </div>
-            <Icon
-              name="chevron"
-              className="sa-dashboard-quick-chevron h-4 w-4 -rotate-90 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
-            />
-          </Link>
-          {WORKSPACES.flatMap((group) => group.items)
-            .filter((item) => QUICK_ACCESS[item.to])
-            .map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="sa-dashboard-quick-card assoc-settings-card group"
-              >
-                <span className="sa-dashboard-quick-icon">
-                  <Icon name={QUICK_ACCESS[item.to] ?? 'arrowRight'} className="h-5 w-5" />
-                </span>
-                <div className="sa-dashboard-quick-copy">
-                  <h3>{item.title}</h3>
-                  <p title={item.description}>{item.description}</p>
-                </div>
-                <Icon
-                  name="chevron"
-                  className="sa-dashboard-quick-chevron h-4 w-4 -rotate-90 shrink-0 text-fg-muted transition-transform group-hover:translate-x-1 group-hover:text-primary"
-                />
-              </Link>
-            ))}
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="min-w-0 flex-[2_1_560px]">
+          <OverviewTodoList
+            title="Cần xử lý"
+            description="Sắp theo mức gấp; bấm để mở thẳng hàng chờ."
+            items={todos}
+            empty="Không có việc nào đang chờ bạn."
+          />
         </div>
-      </section>
+        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-5">
+          <OverviewTimeline
+            title="Hôm nay & 7 ngày tới"
+            items={dated}
+            empty="Không có hạn nào trong 7 ngày tới."
+          />
+          {health.length > 0 ? (
+            <section
+              aria-label="Tình trạng hệ thống"
+              className="rounded-xl border border-border bg-surface px-5 py-4 shadow-card"
+            >
+              <h2 className="text-title text-fg">Tình trạng hệ thống</h2>
+              <ul className="mt-3 flex flex-col gap-2.5">
+                {health.map((h) => (
+                  <li key={h.name} className="flex items-center justify-between gap-3 text-body">
+                    <span className="text-fg-secondary">{h.name}</span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-caption font-semibold ${h.ok ? 'text-success' : 'text-warning'}`}
+                    >
+                      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />
+                      {h.state}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

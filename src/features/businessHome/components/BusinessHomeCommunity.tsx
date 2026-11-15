@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Panel } from '@/shared/ui';
+import { Button, ErrorBlock, LoadingBlock, Panel } from '@/shared/ui';
+import { useAssociationAvailability } from '@/features/tenant';
 import {
   contentApi,
   surveyApi,
@@ -14,6 +15,26 @@ import {
 
 /** Only mounted for the selected active membership; backend still validates every read. */
 export function BusinessHomeCommunity({ tenantId, name }: { tenantId: string; name: string }) {
+  const availability = useAssociationAvailability(tenantId);
+  if (availability.error)
+    return <ErrorBlock error={availability.error} onRetry={availability.reload} />;
+  if (!availability.data || availability.loading)
+    return <LoadingBlock label="Đang kiểm tra trạng thái hiệp hội…" />;
+  if (availability.data.status !== 'ACTIVE')
+    return (
+      <Panel title="Hiệp hội đang tạm ngưng">
+        <p className="text-body text-fg-secondary">
+          Hoạt động tại {name} sẽ hiển thị lại khi hiệp hội hoạt động trở lại.
+        </p>
+        <Button variant="outline" onClick={availability.reload}>
+          Tải lại
+        </Button>
+      </Panel>
+    );
+  return <ActiveBusinessHomeCommunity tenantId={tenantId} name={name} />;
+}
+
+function ActiveBusinessHomeCommunity({ tenantId, name }: { tenantId: string; name: string }) {
   const news = useAsyncResource(
     useCallback(
       (signal: AbortSignal) => contentApi.feed(tenantId, { page: 1, pageSize: 2 }, signal),

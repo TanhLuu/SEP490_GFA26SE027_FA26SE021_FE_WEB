@@ -3,14 +3,7 @@ import { useNavigate } from 'react-router';
 import { platformApi, platformErrorMessage, type PlatformPlanListItem } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import {
-  Alert,
-  Button,
-  EmptyBlock,
-  ErrorBlock,
-  LoadingBlock,
-  Panel,
-} from '@/shared/ui';
+import { Alert, Button, EmptyBlock, ErrorBlock, LoadingBlock, Panel } from '@/shared/ui';
 import { onboardingPaths } from '../onboardingPaths';
 import { PlanVersionPrice } from './PlanVersionSummary';
 import { PlanVersionBenefits } from './PlanVersionBenefits';

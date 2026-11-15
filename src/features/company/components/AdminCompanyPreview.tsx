@@ -91,8 +91,8 @@ export function AdminCompanyPreview({
               load={(signal) =>
                 registrationApi.documents(encodeURIComponent(registrationId), true, signal)
               }
-              view={(documentId, signal) =>
-                registrationApi.viewDocument(registrationId, true, documentId, signal)
+              view={(documentId, signal, page) =>
+                registrationApi.viewDocument(registrationId, true, documentId, signal, page)
               }
             />
           ) : null}

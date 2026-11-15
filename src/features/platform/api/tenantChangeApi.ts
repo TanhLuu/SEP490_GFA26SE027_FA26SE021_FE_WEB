@@ -1,4 +1,11 @@
-import { apiDownload, apiRequest, platformTenantPath, type HttpMethod } from '@/core/api';
+import {
+  apiDownload,
+  documentPageQuery,
+  type DocumentPage,
+  apiRequest,
+  platformTenantPath,
+  type HttpMethod,
+} from '@/core/api';
 import type {
   AssociationDocumentType,
   TenantChangeAttachment,
@@ -87,6 +94,7 @@ export const tenantChangeApi = {
     requestId: string,
     attachmentId: string,
     signal?: AbortSignal,
+    page?: DocumentPage,
   ) {
     const scope = tenantId
       ? `${tenantBase(tenantId)}/change-requests`
@@ -95,7 +103,7 @@ export const tenantChangeApi = {
       platformTenantPath(
         `${scope}/${id(requestId)}/attachments/${id(attachmentId)}/view` as `/api/${string}`,
       ),
-      { authenticated: true, signal },
+      { authenticated: true, signal, query: documentPageQuery(page) },
     );
   },
   profileChanges(tenantId: string, admin: boolean, signal?: AbortSignal) {

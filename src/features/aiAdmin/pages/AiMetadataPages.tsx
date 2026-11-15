@@ -2,11 +2,20 @@ import { withFormSections } from '@/shared/ui/formSections';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useEffect, useState } from 'react';
 
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { UsagePolicyPanel } from '../components/UsagePolicyPanel';
 import { AiStatisticsContent } from '../components/AiStatisticsContent';
 import { EngagementModelsPanel } from '../components/EngagementModelsPanel';
-import { Alert, PageHeader, ConfirmDialog, FormDialog, buttonClassName } from '@/shared/ui';
+import {
+  Alert,
+  ConfirmDialog,
+  DetailHeader,
+  FormDialog,
+  PageHeader,
+  StatusBadge,
+} from '@/shared/ui';
+import { ActionMenu } from '@/shared/ui/ActionMenu';
+import { ConnectionCheck } from '../components/ConnectionCheck';
 import { DataForm, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 
@@ -278,27 +287,58 @@ export function AiProviderWorkspace({
       category="Quản trị AI"
       icon="ai"
       header={
-        <>
-          <PageHeader
-            title={
-              isDetail
-                ? (selected?.displayName ?? 'Chi tiết nhà cung cấp')
-                : AI_TABS[activeTab].title
+        isDetail ? (
+          <DetailHeader
+            back={{ to: '/admin/ai/providers', label: 'Quay lại danh sách nhà cung cấp' }}
+            title={selected?.displayName ?? 'Chi tiết nhà cung cấp'}
+            status={
+              selected ? (
+                <StatusBadge
+                  label={selected.isEnabled ? 'Đang bật' : 'Đang tắt'}
+                  tone={selected.isEnabled ? 'success' : 'neutral'}
+                />
+              ) : null
             }
-            description={
-              isDetail
-                ? 'Thông tin kết nối và các mô hình của nhà cung cấp.'
-                : AI_TABS[activeTab].description
+            meta={
+              selected ? (
+                <>
+                  <span className="font-mono">{selected.code}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="truncate">{selected.baseUrl}</span>
+                </>
+              ) : null
             }
             actions={
-              isDetail ? (
-                <Link to="/admin/ai/providers" className={buttonClassName('outline')}>
-                  Quay lại danh sách nhà cung cấp
-                </Link>
+              selected ? (
+                <>
+                  <ConnectionCheck kind="providers" code={selected.code} />
+                  <ActionMenu
+                    items={[
+                      {
+                        key: 'edit',
+                        label: 'Sửa nhà cung cấp',
+                        disabled: !resource.writable,
+                        onSelect: () => setEditingProvider({ value: selected }),
+                      },
+                      {
+                        key: 'delete',
+                        label: 'Xóa nhà cung cấp',
+                        tone: 'danger',
+                        disabled: !resource.writable,
+                        onSelect: () => setDeletion(providerDeletion(selected)),
+                      },
+                    ]}
+                  />
+                </>
               ) : null
             }
           />
-        </>
+        ) : (
+          <PageHeader
+            title={AI_TABS[activeTab].title}
+            description={AI_TABS[activeTab].description}
+          />
+        )
       }
       feedback={
         !isDetail && activeTab !== 'providers' ? null : (
@@ -387,8 +427,6 @@ export function AiProviderWorkspace({
           provider={selected}
           models={selectedModels}
           writable={resource.writable}
-          onEditProvider={() => selected && setEditingProvider({ value: selected })}
-          onDeleteProvider={() => selected && setDeletion(providerDeletion(selected))}
           onAddModel={() => setEditingModel({ value: null })}
           onEditModel={(model) => setEditingModel({ value: model })}
           onDeleteModel={(model) =>

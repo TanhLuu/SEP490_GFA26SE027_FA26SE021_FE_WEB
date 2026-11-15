@@ -86,7 +86,6 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
                   <th className={LIST_TH}>Vai trò</th>
                   <th className={LIST_TH}>Trạng thái</th>
                   <th className={LIST_TH}>Cấp từ</th>
-                  <th className={LIST_TH}>Thu hồi</th>
                 </tr>
               </thead>
               <tbody>
@@ -116,18 +115,6 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
                       </td>
                       <td className={`${LIST_TD} tabular-nums`}>
                         {formatDateTime(assignment.effectiveFrom)}
-                      </td>
-                      <td className={`${LIST_TD} text-fg-secondary`}>
-                        {assignment.revokedAt ? (
-                          <span title={assignment.revokeReason ?? undefined}>
-                            {formatDateTime(assignment.revokedAt)}
-                            {assignment.revokedByAccountName
-                              ? ` · ${assignment.revokedByAccountName}`
-                              : ''}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
                       </td>
                     </tr>
                   );

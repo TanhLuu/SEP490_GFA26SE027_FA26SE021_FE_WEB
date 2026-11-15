@@ -74,12 +74,13 @@ export function TenantAttachmentList({
             </p>
           </div>
           <FilePreviewButton
-            load={(signal) =>
+            load={(signal, page) =>
               tenantChangeApi.viewAttachment(
                 tenantId,
                 view.request.requestId,
                 file.attachmentId,
                 signal,
+                page,
               )
             }
             name={file.fileName}

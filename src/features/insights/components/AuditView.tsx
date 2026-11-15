@@ -15,7 +15,11 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ListPanel, RowIconButton } from '@/shared/ui/ListToolbar';
-import { readAuditActorNames, type AuditActorName } from '../api/auditActorsApi';
+import {
+  readAuditActorNames,
+  readTenantAuditActorNames,
+  type AuditActorName,
+} from '../api/auditActorsApi';
 import { insightsApi } from '../api/insightsApi';
 import {
   type AuditCategory,
@@ -84,11 +88,14 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
   const events = useAsyncResource(loader);
   const { account, status: authStatus } = useAuth();
   const authority = usePlatformAuthority();
+  // Super Admin reads names from IAM directly; an association reads them through Insights, which names its members and
+  // businesses but reports any platform administrator only as "Quản trị nền tảng".
   const canReadActorNames =
     authStatus === 'authenticated' &&
-    scope.type === 'admin' &&
-    authority?.scopeType === 'PLATFORM' &&
-    authority.permissions.includes('iam.accounts.read');
+    (tenantKey !== null ||
+      (scope.type === 'admin' &&
+        authority?.scopeType === 'PLATFORM' &&
+        authority.permissions.includes('iam.accounts.read')));
   const actorKey = [
     ...new Set(
       (events.data?.items ?? []).flatMap((row) =>
@@ -102,10 +109,12 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
     .join(',');
   const nameLoader = useCallback(
     (signal: AbortSignal) =>
-      canReadActorNames
-        ? readAuditActorNames(actorKey ? actorKey.split(',') : [], signal)
-        : Promise.resolve<Record<string, AuditActorName>>({}),
-    [canReadActorNames, actorKey],
+      !canReadActorNames
+        ? Promise.resolve<Record<string, AuditActorName>>({})
+        : tenantKey
+          ? readTenantAuditActorNames(tenantKey, actorKey ? actorKey.split(',') : [], signal)
+          : readAuditActorNames(actorKey ? actorKey.split(',') : [], signal),
+    [canReadActorNames, tenantKey, actorKey],
   );
   const actorNames = useAsyncResource(nameLoader);
   const exports = useExportRequests((signal) =>
@@ -124,7 +133,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
     if (row.actorId === account?.id && account.displayName.trim()) return account.displayName;
     // Never show previously loaded admin names after authority has changed.
     if (!canReadActorNames) return 'Chưa lấy được tên tài khoản';
-    const resolved = actorNames.data?.[row.actorId];
+    const resolved = actorNames.data?.[row.actorId] ?? actorNames.data?.[row.actorId.toLowerCase()];
     if (resolved?.displayName) return resolved.displayName;
     if (actorNames.status === 'loading') return 'Đang tải tên…';
     return resolved?.status === 'NOT_FOUND'

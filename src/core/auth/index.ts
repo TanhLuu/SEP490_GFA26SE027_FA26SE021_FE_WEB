@@ -4,6 +4,7 @@ export {
   type ScopeCandidateSource,
 } from './accessContext';
 export { AuthSession } from './authSession';
+export { currentSessionId } from './tokenStore';
 export { readEffectivePermissions } from './effectivePermissions';
 export { AuthSessionProvider } from './AuthSessionProvider';
 export {

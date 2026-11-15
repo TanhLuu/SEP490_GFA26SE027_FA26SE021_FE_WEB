@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import type { DownloadedFile } from '@/core/api';
+import type { DocumentPage, DownloadedFile } from '@/core/api';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { Alert, Button, DataTable, Icon, Panel, StatusBadge, Timeline } from '@/shared/ui';
 import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
@@ -131,7 +131,8 @@ export function SubmittedDocumentsTable({
   const loader = (row: SubmittedDocument) =>
     row.source === 'CHANGE_REQUEST'
       ? changeAttachment(scope, row.sourceId, row.fileId)
-      : (signal: AbortSignal) => legalApi.viewDocument(scope, row.fileId, signal);
+      : (signal: AbortSignal, page: DocumentPage) =>
+          legalApi.viewDocument(scope, row.fileId, signal, page);
   if (variant === 'list')
     return (
       <ul aria-label="Giấy tờ đã nộp" className="divide-y divide-border">
@@ -199,14 +200,15 @@ function changeAttachment(
   scope: LegalScope,
   requestId: string,
   attachmentId: string,
-): ((signal: AbortSignal) => Promise<DownloadedFile>) | null {
+): ((signal: AbortSignal, page: DocumentPage) => Promise<DownloadedFile>) | null {
   if (scope.kind === 'onboarding') return null; // an association being set up has no change requests
-  return (signal) =>
+  return (signal, page) =>
     tenantChangeApi.viewAttachment(
       scope.kind === 'tenant' ? scope.tenantId : null,
       requestId,
       attachmentId,
       signal,
+      page,
     );
 }
 
@@ -354,7 +356,9 @@ function LegalRoundSheet({
                     </div>
                     <FilePreviewButton
                       compact
-                      load={(signal) => legalApi.viewDocument(scope, doc.documentId, signal)}
+                      load={(signal, page) =>
+                        legalApi.viewDocument(scope, doc.documentId, signal, page)
+                      }
                       name={doc.fileName}
                     />
                   </li>
@@ -525,7 +529,9 @@ export function LegalDossierPanel({
                           </span>
                         </span>
                         <FilePreviewButton
-                          load={(signal) => legalApi.viewDocument(scope, doc.documentId, signal)}
+                          load={(signal, page) =>
+                            legalApi.viewDocument(scope, doc.documentId, signal, page)
+                          }
                           name={doc.fileName}
                         />
                         {editable && !doc.submitted && current ? (

@@ -1,2 +1,4 @@
 import { BillingCatalogPage } from './BillingPages';
-export function ReceivingAccountPage() { return <BillingCatalogPage />; }
+export function ReceivingAccountPage() {
+  return <BillingCatalogPage />;
+}

@@ -1,6 +1,6 @@
 import { rows, text, type Row } from '@/shared/types/records';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
-import type { DownloadedFile } from '@/core/api';
+import type { DocumentPage, DownloadedFile } from '@/core/api';
 import { useResource } from '@/shared/hooks/useResource';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { CompanyLogoImage } from './CompanyLogoImage';
@@ -101,7 +101,11 @@ export function CompanyPreviewContent({
   );
 }
 /** Opens one document of the previewed company; supplied by the API that owns those documents. */
-export type DocumentViewer = (documentId: string, signal: AbortSignal) => Promise<DownloadedFile>;
+export type DocumentViewer = (
+  documentId: string,
+  signal: AbortSignal,
+  page: DocumentPage,
+) => Promise<DownloadedFile>;
 
 export function CompanyPreviewDocuments({
   documents,
@@ -124,7 +128,7 @@ export function CompanyPreviewDocuments({
             >
               <span className="min-w-0 break-words text-body">{text(document, 'fileName')}</span>
               <FilePreviewButton
-                load={(signal) => view(text(document, 'documentId'), signal)}
+                load={(signal, page) => view(text(document, 'documentId'), signal, page)}
                 name={text(document, 'fileName')}
               />
             </li>

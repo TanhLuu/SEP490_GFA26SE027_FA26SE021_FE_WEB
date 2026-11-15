@@ -1,11 +1,11 @@
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { createRedirectState, readRedirectTarget, useAuth } from '@/core/auth';
 import { staffCanOpen } from '@/features/tenant';
 import type { SystemRole } from '@/core/permissions';
 import { authPaths } from '@/features/auth';
-import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
-import { Button, PageLoader, StatusPanel } from '@/shared/ui';
+import { PageLoader } from '@/shared/ui';
 import { resolveLandingPath } from './landing';
+import { ForbiddenPage } from './statusPages';
 
 // Route guards shape navigation only (UX). IAM and each backend service enforce authorization.
 
@@ -47,7 +47,6 @@ export function GuestOnly() {
 export function RequireSystemRole({ role }: { role: SystemRole }) {
   const { accessContext } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
   if (accessContext.status !== 'resolved')
     return <Navigate to={resolveLandingPath(accessContext)} replace />;
   const staffAllowed =
@@ -55,21 +54,7 @@ export function RequireSystemRole({ role }: { role: SystemRole }) {
     accessContext.role === 'CUSTOM' &&
     staffCanOpen(location.pathname, accessContext.permissions);
   if (accessContext.role !== role && !staffAllowed) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-page px-4">
-        <StatusPanel
-          icon="lock"
-          eyebrow="403"
-          title="Bạn không có quyền truy cập trang này."
-          description="Khu vực này không thuộc phạm vi tài khoản của bạn."
-          actions={
-            <Button onClick={() => void navigate(APP_ENTRY_PATH, { replace: true })}>
-              Quay lại
-            </Button>
-          }
-        />
-      </div>
-    );
+    return <ForbiddenPage />;
   }
   return <Outlet />;
 }

@@ -401,7 +401,7 @@ export function ApplicationShell({
         >
           <div ref={page} className="w-full max-w-7xl">
             <DisplayNamesProvider>
-              {notice ? <div className="mb-4">{notice}</div> : null}
+              {notice ? <div className="mb-4 empty:hidden">{notice}</div> : null}
               <Outlet />
             </DisplayNamesProvider>
           </div>

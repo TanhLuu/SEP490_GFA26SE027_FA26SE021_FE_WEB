@@ -1,5 +1,7 @@
 import {
   apiDownload,
+  documentPageQuery,
+  type DocumentPage,
   apiRequest,
   gatewayUrl,
   iamPath,
@@ -24,8 +26,8 @@ const send = <T = unknown>(
   body: unknown,
   context: RequestContext = {},
 ) => apiRequest<T>(`${COMPANY}${path}`, { method, body, authenticated: true, ...context });
-const file = (path: string, signal?: AbortSignal) =>
-  apiDownload(`${COMPANY}${path}`, { authenticated: true, signal });
+const file = (path: string, signal?: AbortSignal, page?: DocumentPage) =>
+  apiDownload(`${COMPANY}${path}`, { authenticated: true, signal, query: documentPageQuery(page) });
 const id = encodeURIComponent;
 const company = (companyId: string) => `/companies/${companyId}`;
 
@@ -92,8 +94,13 @@ export const ownerVerificationApi = {
     context?: RequestContext,
   ) =>
     send(`${ownerCase(companyId, caseId)}/documents/${documentId}`, 'DELETE', { version }, context),
-  viewDocument: (companyId: string, caseId: string, documentId: string, signal?: AbortSignal) =>
-    file(`${ownerCase(companyId, caseId)}/documents/${documentId}/view`, signal),
+  viewDocument: (
+    companyId: string,
+    caseId: string,
+    documentId: string,
+    signal?: AbortSignal,
+    page?: DocumentPage,
+  ) => file(`${ownerCase(companyId, caseId)}/documents/${documentId}/view`, signal, page),
   act: (
     companyId: string,
     caseId: string,
@@ -135,8 +142,12 @@ export const adminCompanyApi = {
     get<Row>(`${ADMIN_CASES}/${caseId}`, undefined, signal),
   decide: (caseId: string, decision: string, body: Row, context?: RequestContext) =>
     send(`${ADMIN_CASES}/${caseId}/${decision}`, 'POST', body, context),
-  viewCaseDocument: (caseId: string, documentId: string, signal?: AbortSignal) =>
-    file(`${ADMIN_CASES}/${caseId}/documents/${documentId}/view`, signal),
+  viewCaseDocument: (
+    caseId: string,
+    documentId: string,
+    signal?: AbortSignal,
+    page?: DocumentPage,
+  ) => file(`${ADMIN_CASES}/${caseId}/documents/${documentId}/view`, signal, page),
 };
 
 const registration = (registrationId: string, admin = false) =>
@@ -161,7 +172,9 @@ export const registrationApi = {
     admin: boolean,
     documentId: string,
     signal?: AbortSignal,
-  ) => file(`${registration(registrationId, admin)}/documents/${id(documentId)}/view`, signal),
+    page?: DocumentPage,
+  ) =>
+    file(`${registration(registrationId, admin)}/documents/${id(documentId)}/view`, signal, page),
   update: (registrationId: string, body: Row, context?: RequestContext) =>
     send(registration(registrationId), 'PUT', body, context),
   /** submit / resubmit (owner) or approve / request-more-info (admin). */

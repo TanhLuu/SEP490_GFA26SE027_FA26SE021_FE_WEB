@@ -159,12 +159,13 @@ export function RegistrationDetailPage({
                       </div>
                       <FilePreviewButton
                         compact
-                        load={(signal) =>
+                        load={(signal, page) =>
                           registrationApi.viewDocument(
                             id,
                             admin,
                             text(document, 'documentId'),
                             signal,
+                            page,
                           )
                         }
                         name={text(document, 'fileName')}
@@ -301,12 +302,13 @@ export function RegistrationDetailPage({
                       </div>
                       <FilePreviewButton
                         compact
-                        load={(signal) =>
+                        load={(signal, page) =>
                           registrationApi.viewDocument(
                             id,
                             admin,
                             text(document, 'documentId'),
                             signal,
+                            page,
                           )
                         }
                         name={text(document, 'fileName')}
@@ -419,12 +421,13 @@ export function RegistrationDetailPage({
                         </p>
                       </div>
                       <FilePreviewButton
-                        load={(signal) =>
+                        load={(signal, page) =>
                           registrationApi.viewDocument(
                             id,
                             admin,
                             text(document, 'documentId'),
                             signal,
+                            page,
                           )
                         }
                         name={text(document, 'fileName')}

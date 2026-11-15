@@ -6,7 +6,8 @@ import { companyFailureMessage } from './companyProfileValidation';
 
 export type VerificationKind = 'CHANGE_REQUEST' | 'REVERIFICATION';
 /** Mirrors Company-Membership `VerificationCaseStatus`. */
-export type VerificationStatus = 'AWAITING_OWNER' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+export type VerificationStatus =
+  'AWAITING_OWNER' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
 export const OPEN_STATUSES: VerificationStatus[] = ['AWAITING_OWNER', 'SUBMITTED'];
 

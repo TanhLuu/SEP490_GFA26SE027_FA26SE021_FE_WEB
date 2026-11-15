@@ -8,6 +8,7 @@ export { EmptyBlock, ErrorBlock, LoadingBlock } from './DataState';
 export { FilterChips, type FilterChipOption, type FilterChipsProps } from './FilterChips';
 export { FormDialog, type FormDialogProps } from './FormDialog';
 export { DataTable, type Column } from './DataTable';
+export { DetailHeader, type DetailHeaderProps } from './DetailHeader';
 export { DetailList, Timeline, type DetailItem, type TimelineEntry } from './DetailList';
 export {
   CheckboxField,
@@ -25,5 +26,6 @@ export { PageLoader } from './PageLoader';
 export { Spinner, type SpinnerProps } from './Spinner';
 export { StatusBadge, type StatusTone } from './StatusBadge';
 export { StatusPanel, type StatusPanelProps } from './StatusPanel';
+export { ErrorScreen, type ErrorScreenProps } from './ErrorScreen';
 export { TEXT_LINK_CLASS } from './styles';
 export { TextField, type TextFieldProps } from './TextField';

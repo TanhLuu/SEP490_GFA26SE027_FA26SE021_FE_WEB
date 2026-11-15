@@ -26,7 +26,7 @@ export function ArticleUnsavedGuard({
 function NavigationGuard({ dirty, saved }: { dirty: boolean; saved: MutableRefObject<boolean> }) {
   const blocker = useBlocker(() => dirty && !saved.current);
   return (
-    <div onSubmit={(event) => event.stopPropagation()}>
+    <div className="contents" onSubmit={(event) => event.stopPropagation()}>
       <ConfirmDialog
         open={blocker.state === 'blocked'}
         title="Rời trang khi chưa lưu?"

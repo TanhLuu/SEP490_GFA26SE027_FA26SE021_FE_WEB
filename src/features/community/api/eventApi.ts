@@ -16,7 +16,7 @@ import type {
 export const eventApi = {
   list: (
     tenantId: string,
-    query: PageQuery & { status?: EventSummary['status'] },
+    query: PageQuery & { status?: EventSummary['status']; upcoming?: boolean },
     signal?: AbortSignal,
   ) => read<CommunityPage<EventSummary>>(tenantId, '/events', signal, query),
   get: (tenantId: string, eventId: string, signal?: AbortSignal) =>

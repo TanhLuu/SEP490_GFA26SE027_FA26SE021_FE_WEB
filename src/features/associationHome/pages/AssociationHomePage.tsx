@@ -1,0 +1,478 @@
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
+import { useAuth } from '@/core/auth';
+import { normalizeError } from '@/core/errors';
+import { eventApi, surveyApi, votingApi } from '@/features/community';
+import { applicationApi, membershipApi } from '@/features/membership';
+import {
+  billingApi,
+  billingPeriodLabel,
+  platformApi,
+  subscriptionStatus,
+} from '@/features/platform';
+import { supportApi } from '@/features/support';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import {
+  Alert,
+  buttonClassName,
+  DetailList,
+  ErrorBlock,
+  Icon,
+  LoadingBlock,
+  Panel,
+  StatusBadge,
+} from '@/shared/ui';
+import {
+  OverviewTimeline,
+  OverviewTodoList,
+  type OverviewDated,
+  type OverviewTodo,
+} from '@/shared/ui/Overview';
+import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { overviewToday } from '@/shared/utils/overviewToday';
+import { staffCanOpen, tenantPaths, useTenantHomeHref, useTenantId } from '@/features/tenant';
+
+const DAY = 86_400_000;
+const pad = (n: number) => String(n).padStart(2, '0');
+const clock = (value: string) => {
+  const at = new Date(value);
+  return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+};
+
+function periodProgress(startsAt: string | null | undefined, endsAt: string | null | undefined) {
+  const start = startsAt ? Date.parse(startsAt) : NaN;
+  const end = endsAt ? Date.parse(endsAt) : NaN;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+  return Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100));
+}
+
+function PeriodBar({ startsAt, endsAt }: { startsAt?: string | null; endsAt?: string | null }) {
+  const used = periodProgress(startsAt, endsAt);
+  if (used === null) return null;
+  const pct = Math.round(used);
+  return (
+    <div className="mt-4 pt-3 border-t border-border/70 space-y-2">
+      <div className="flex items-center justify-between text-caption font-medium">
+        <span className="text-fg-secondary">Thời gian đã dùng trong kỳ</span>
+        <span className="font-semibold text-primary">{pct}%</span>
+      </div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-border/60">
+        <div
+          className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
+          style={{ width: `${used}%` }}
+        />
+      </div>
+      <div className="flex items-center justify-between text-caption text-fg-muted">
+        <span>Bắt đầu: {formatDate(startsAt)}</span>
+        <span>Kết thúc: {formatDate(endsAt)}</span>
+      </div>
+    </div>
+  );
+}
+
+/** The current platform term: status, price and how much of the period is used. */
+function TermPanel({ tenantId }: { tenantId: string }) {
+  const loadCurrent = useCallback(
+    (signal: AbortSignal) => platformApi.currentSubscription(tenantId, signal),
+    [tenantId],
+  );
+  const current = useAsyncResource(loadCurrent);
+  const noCurrent = current.status === 'error' && normalizeError(current.error).status === 404;
+  return (
+    <Panel
+      title="Kỳ đăng ký hiện tại"
+      actions={
+        <Link to={tenantPaths.subscription} className={buttonClassName('outline')}>
+          Quản lý
+        </Link>
+      }
+    >
+      {noCurrent ? (
+        <Alert tone="warning">
+          Hiệp hội không có kỳ đăng ký đang hiệu lực.{' '}
+          <Link to={tenantPaths.subscription} className="font-medium underline">
+            Xem gói và đăng ký
+          </Link>
+        </Alert>
+      ) : current.status === 'error' && !current.data ? (
+        <ErrorBlock error={current.error} onRetry={current.reload} />
+      ) : !current.data ? (
+        <LoadingBlock rows={1} />
+      ) : (
+        <div>
+          <DetailList
+            items={[
+              {
+                label: 'Trạng thái',
+                value: (
+                  <StatusBadge
+                    {...subscriptionStatus(
+                      current.data.status,
+                      current.data.paymentVerified,
+                      current.data.operation,
+                    )}
+                    pulse
+                  />
+                ),
+              },
+              {
+                label: 'Giá',
+                value: `${formatMoney(current.data.planVersion.priceAmount) ?? ''} đ / ${billingPeriodLabel(current.data.planVersion.billingPeriod).toLowerCase()}`,
+              },
+              { label: 'Bắt đầu', value: formatDate(current.data.startsAt) },
+              { label: 'Kết thúc', value: formatDate(current.data.endsAt) },
+            ]}
+          />
+          <PeriodBar startsAt={current.data.startsAt} endsAt={current.data.endsAt} />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** Data of one overview source: null while loading, undefined when it cannot be read (left out). */
+function useSource<T>(loader: (signal: AbortSignal) => Promise<T>, allowed = true) {
+  const guarded = useCallback(
+    (signal: AbortSignal) => (allowed ? loader(signal) : Promise.reject(new Error('not allowed'))),
+    [loader, allowed],
+  );
+  const resource = useAsyncResource(guarded);
+  if (resource.data !== null && resource.data !== undefined) return resource.data;
+  return resource.status === 'error' ? undefined : null;
+}
+const totalOf = (page: { total?: number; totalCount?: number } | null | undefined) =>
+  page === undefined ? undefined : page === null ? null : (page.total ?? page.totalCount ?? 0);
+
+/** What needs doing today in the association; each source shows only to those who may open it. */
+function AssociationOverview({
+  tenantId,
+  canOpen,
+}: {
+  tenantId: string;
+  canOpen: (path: string) => boolean;
+}) {
+  // Fixed for the visit: the page groups dates against one moment.
+  const [now] = useState(() => Date.now());
+  const members = canOpen('/association/memberships');
+  const events = canOpen('/association/community/events');
+
+  const expiring7 = useSource(
+    useCallback(
+      (signal: AbortSignal) =>
+        membershipApi.memberships<{ total: number }>(
+          { association: true, scopeId: tenantId },
+          {
+            status: 'ACTIVE',
+            endsBefore: new Date(Date.now() + 7 * DAY).toISOString(),
+            page: 1,
+            pageSize: 1,
+          },
+          signal,
+        ),
+      [tenantId],
+    ),
+    members,
+  );
+  const applications = useSource(
+    useCallback(
+      (signal: AbortSignal) =>
+        applicationApi.list<{ total: number }>(
+          { association: true, scopeId: tenantId },
+          { status: 'SUBMITTED', page: 1, pageSize: 1 },
+          signal,
+        ),
+      [tenantId],
+    ),
+    canOpen('/association/memberships?tab=applications'),
+  );
+  const support = useSource(
+    useCallback(
+      (signal: AbortSignal) =>
+        supportApi.associationSupportInbox(tenantId, { page: 1, pageSize: 50 }, signal),
+      [tenantId],
+    ),
+    canOpen(`${tenantPaths.support}?tab=received`),
+  );
+  const upcoming = useSource(
+    useCallback(
+      (signal: AbortSignal) =>
+        eventApi.list(tenantId, { upcoming: true, page: 1, pageSize: 20 }, signal),
+      [tenantId],
+    ),
+    events,
+  );
+  const surveys = useSource(
+    useCallback(
+      (signal: AbortSignal) =>
+        surveyApi.list(tenantId, { status: 'OPEN', page: 1, pageSize: 20 }, signal),
+      [tenantId],
+    ),
+    canOpen('/association/community/surveys'),
+  );
+  const votes = useSource(
+    useCallback(
+      (signal: AbortSignal) =>
+        votingApi.list(tenantId, { status: 'OPEN', page: 1, pageSize: 20 }, signal),
+      [tenantId],
+    ),
+    canOpen('/association/community/voting'),
+  );
+  const invoices = useSource(
+    useCallback(
+      (signal: AbortSignal) =>
+        billingApi.subscriptionInvoices(
+          { iamScopeType: 'TENANT', iamScopeId: tenantId },
+          tenantId,
+          undefined,
+          signal,
+        ),
+      [tenantId],
+    ),
+    canOpen(tenantPaths.subscription),
+  );
+
+  const eventRows = upcoming?.items ?? [];
+  const todayKey = new Date().toDateString();
+  const todayEvents = eventRows.filter((e) => new Date(e.startsAt).toDateString() === todayKey);
+  const weekEvents = eventRows.filter(
+    (e) =>
+      new Date(e.startsAt).toDateString() !== todayKey && Date.parse(e.startsAt) - now <= 7 * DAY,
+  );
+  const waitlisted =
+    upcoming === undefined
+      ? undefined
+      : upcoming === null
+        ? null
+        : eventRows.reduce((sum, e) => sum + (e.waitlistedCount ?? 0), 0);
+  const openSupport =
+    support === undefined
+      ? undefined
+      : support === null
+        ? null
+        : support.items.filter((r) => r.status !== 'RESOLVED').length;
+  const closingSurveys = (surveys?.items ?? []).filter(
+    (s) => s.closesAt && Date.parse(s.closesAt) - now <= 3 * DAY,
+  );
+  const unpaid = (invoices?.items ?? []).filter((i) => i.status === 'ISSUED');
+
+  const todos: OverviewTodo[] = [
+    {
+      key: 'applications',
+      count: totalOf(applications),
+      title: 'Đơn gia nhập chờ duyệt',
+      to: '/association/memberships?tab=applications',
+      action: 'Duyệt đơn',
+      tone: 'urgent',
+    },
+    {
+      key: 'expiring',
+      count: totalOf(expiring7),
+      title: 'Hội viên hết hạn trong 7 ngày tới',
+      meta: 'Nhắc gia hạn trước khi quyền lợi bị khóa',
+      to: '/association/memberships',
+      action: 'Xem hội viên',
+      tone: 'urgent',
+    },
+    {
+      key: 'support',
+      count: openSupport,
+      title: 'Yêu cầu hỗ trợ từ hội viên',
+      meta: 'Chưa được giải quyết',
+      to: `${tenantPaths.support}?tab=received`,
+      action: 'Phản hồi',
+      tone: 'normal',
+    },
+    {
+      key: 'waitlist',
+      count: waitlisted,
+      title: 'Đăng ký đang chờ trong danh sách chờ',
+      meta: 'Của các sự kiện sắp diễn ra',
+      to: '/association/community/events',
+      action: 'Xem sự kiện',
+      tone: 'normal',
+    },
+    {
+      key: 'surveys',
+      count: surveys === undefined ? undefined : surveys === null ? null : closingSurveys.length,
+      title: 'Khảo sát đóng trong 3 ngày tới',
+      to: '/association/community/surveys',
+      action: 'Xem khảo sát',
+      tone: 'calm',
+    },
+    {
+      key: 'invoices',
+      count: invoices === undefined ? undefined : invoices === null ? null : unpaid.length,
+      title: 'Hóa đơn gói nền tảng chưa thanh toán',
+      meta: unpaid[0]?.dueAt ? `Hạn ${formatDate(unpaid[0].dueAt)}` : undefined,
+      to: tenantPaths.subscription,
+      action: 'Thanh toán',
+      tone: 'calm',
+    },
+  ];
+  const waiting = todos.reduce(
+    (total, t) => total + (typeof t.count === 'number' ? t.count : 0),
+    0,
+  );
+
+  const dated: OverviewDated[] = [
+    ...weekEvents.map((e) => ({
+      key: `event-${e.eventId}`,
+      at: new Date(e.startsAt),
+      withTime: true,
+      title: e.title,
+      detail: `${e.registeredCount ?? 0}${e.capacity ? `/${e.capacity}` : ''} đã đăng ký${e.venueName ? ` · ${e.venueName}` : ''}`,
+      to: `/association/community/events/${encodeURIComponent(e.eventId)}`,
+    })),
+    ...(surveys?.items ?? [])
+      .filter((s) => s.closesAt && Date.parse(s.closesAt) - now <= 7 * DAY)
+      .map((s) => ({
+        key: `survey-${s.surveyId}`,
+        at: new Date(s.closesAt ?? 0),
+        title: `Khảo sát đóng: ${s.title}`,
+        to: `/association/community/surveys/${encodeURIComponent(s.surveyId)}`,
+      })),
+    ...(votes?.items ?? [])
+      .filter((v) => v.closesAt && Date.parse(v.closesAt) - now <= 7 * DAY)
+      .map((v) => ({
+        key: `vote-${v.votingSessionId}`,
+        at: new Date(v.closesAt),
+        title: `Biểu quyết kết thúc: ${v.title}`,
+        to: `/association/community/voting/${encodeURIComponent(v.votingSessionId)}`,
+      })),
+    ...unpaid
+      .filter((i) => i.dueAt && Date.parse(i.dueAt) - now <= 7 * DAY)
+      .map((i) => ({
+        key: `invoice-${i.invoiceId}`,
+        at: new Date(i.dueAt ?? 0),
+        title: 'Hạn hóa đơn gói nền tảng',
+        detail: `${formatMoney(i.totalAmount)} ₫`,
+        to: tenantPaths.subscription,
+      })),
+  ];
+
+  return (
+    <>
+      <p className="-mt-3 text-body text-fg-secondary">
+        Hôm nay có <strong className="text-fg">{todayEvents.length} sự kiện</strong>
+        {waiting > 0 ? (
+          <>
+            {' '}
+            và <strong className="text-warning">{waiting} việc</strong> cần bạn xử lý
+          </>
+        ) : null}
+        .
+      </p>
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="min-w-0 flex-[2_1_560px]">
+          <OverviewTodoList
+            title="Việc cần làm"
+            description="Chỉ hiện những việc bạn có quyền xử lý."
+            items={todos}
+            empty="Không có việc nào đang chờ bạn."
+          />
+        </div>
+        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-5">
+          {events ? (
+            <section
+              aria-label="Sự kiện hôm nay"
+              className="rounded-xl border border-border bg-surface px-5 py-4 shadow-card"
+            >
+              <h2 className="text-title text-fg">Hôm nay</h2>
+              {todayEvents.length === 0 ? (
+                <p className="mt-3 text-body text-fg-secondary">
+                  {upcoming === null ? 'Đang tải sự kiện…' : 'Không có sự kiện nào hôm nay.'}
+                </p>
+              ) : (
+                todayEvents.map((e) => (
+                  <div
+                    key={e.eventId}
+                    className="mt-3 flex flex-col gap-2 rounded-lg border border-border p-3.5"
+                  >
+                    <span className="text-caption font-semibold text-primary">
+                      {clock(e.startsAt)} – {clock(e.endsAt)}
+                      {e.venueName ? ` · ${e.venueName}` : ''}
+                    </span>
+                    <span className="text-body font-semibold text-fg">{e.title}</span>
+                    <span className="text-caption text-fg-secondary">
+                      {e.registeredCount ?? 0}
+                      {e.capacity ? `/${e.capacity}` : ''} đã đăng ký
+                      {e.waitlistedCount ? ` · ${e.waitlistedCount} đang chờ` : ''}
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        to={`/association/community/events/${encodeURIComponent(e.eventId)}`}
+                        className={buttonClassName('primary')}
+                      >
+                        Mở sự kiện &amp; điểm danh
+                      </Link>
+                      <Link
+                        to={`/association/community/events/${encodeURIComponent(e.eventId)}/attendees`}
+                        className={buttonClassName('outline')}
+                      >
+                        Danh sách đăng ký
+                      </Link>
+                    </div>
+                  </div>
+                ))
+              )}
+            </section>
+          ) : null}
+          <OverviewTimeline
+            title="7 ngày tới"
+            items={dated}
+            empty="Không có mốc nào trong 7 ngày tới."
+          />
+          {canOpen(tenantPaths.subscription) ? <TermPanel tenantId={tenantId} /> : null}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** `/association`: association workspace overview. */
+export function AssociationHomePage() {
+  const tenantId = useTenantId();
+  const { accessContext, account } = useAuth();
+  const homeHref = useTenantHomeHref();
+  const canOpen = (path: string) =>
+    accessContext.status === 'resolved' &&
+    (accessContext.role === 'ASSOCIATION_ADMIN' ||
+      (accessContext.role === 'CUSTOM' &&
+        staffCanOpen(path.split('?')[0] ?? path, accessContext.permissions)));
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-body text-fg-secondary first-letter:uppercase">{overviewToday()}</p>
+          <h1 className="text-[24px] leading-8 font-semibold text-fg">
+            {account?.displayName ? `Xin chào, ${account.displayName}` : 'Tổng quan hiệp hội'}
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={homeHref}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonClassName('outline')}
+          >
+            Xem trang giới thiệu
+            <Icon name="arrowRight" className="h-4 w-4 -rotate-45" />
+          </a>
+          {canOpen('/association/community/events') ? (
+            <Link to="/association/community/events/new" className={buttonClassName('primary')}>
+              Tạo sự kiện
+            </Link>
+          ) : null}
+        </div>
+      </header>
+      {tenantId ? (
+        <AssociationOverview tenantId={tenantId} canOpen={canOpen} />
+      ) : (
+        <Alert tone="warning" title="Chưa xác định được hiệp hội">
+          Không xác định được hiệp hội mà tài khoản đang quản trị. Vui lòng đăng nhập lại.
+        </Alert>
+      )}
+    </div>
+  );
+}

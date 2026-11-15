@@ -17,6 +17,7 @@ import {
 import { tenantColorStyle } from '@/features/tenant';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, Icon } from '@/shared/ui';
+import { communityErrorMessage } from '@/features/community';
 
 import { LegalVerifiedBadge } from '../components/LegalVerifiedBadge';
 import '@/styles/association-portal.css';
@@ -197,7 +198,9 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
 
         {landing?.showEvents ? (
           <Section id="events" kicker="Sự kiện" title="Sự kiện sắp tới">
-            {community.data && community.data.events.length === 0 ? (
+            {community.status === 'error' ? (
+              <Notice tone="danger">{communityErrorMessage(community.error)}</Notice>
+            ) : community.data && community.data.events.length === 0 ? (
               <Notice>Chưa có sự kiện công khai sắp diễn ra.</Notice>
             ) : (
               <LandingEventList events={community.data?.events ?? []} />
@@ -209,7 +212,11 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
           <Section id="news" tinted kicker="Bản tin" title="Tin tức">
             {community.status === 'error' ? (
               <div role="alert" className="space-y-3">
-                <Notice tone="danger">Chưa tải được tin tức. Vui lòng thử lại.</Notice>
+                <Notice tone="danger">
+                  {community.error.code === 'TENANT_NOT_ACTIVE'
+                    ? communityErrorMessage(community.error)
+                    : 'Chưa tải được tin tức. Vui lòng thử lại.'}
+                </Notice>
                 <Button variant="outline" onClick={community.reload}>
                   Thử lại
                 </Button>

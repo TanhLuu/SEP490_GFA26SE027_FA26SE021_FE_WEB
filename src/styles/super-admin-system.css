@@ -61,6 +61,10 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
   padding: 24px 32px 32px;
   background: var(--bc-color-bg-page);
 }
+/* Community editors place their sticky action bar directly below the shell header. */
+:is(.sa-theme, .aa-theme) main:has(.community-editor-page) {
+  padding-top: 0;
+}
 :is(.sa-theme, .aa-theme) main > div {
   max-width: 1280px;
 }
@@ -329,17 +333,17 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+/* Unread count on the bell, in the theme accent; the number stays readable. */
 :is(.sa-theme, .aa-theme) header button[aria-label^='Thông báo'] > span.absolute {
-  top: 5px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  min-width: 0;
-  padding: 0;
+  top: 0;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
   background: var(--color-accent);
-  color: transparent;
-  font-size: 0;
-  box-shadow: none;
+  color: #fff;
+  font-size: 10px;
+  box-shadow: 0 0 0 2px #fff;
 }
 :is(.sa-theme, .aa-theme) header button[aria-label^='Thông báo'] {
   color: var(--bc-color-text-secondary);
@@ -1204,7 +1208,7 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
   white-space: pre-wrap;
 }
 :is(.sa-theme, .aa-theme) main .sa-template-editor textarea {
-  min-height: 260px;
+  min-height: 200px;
   resize: vertical;
 }
 

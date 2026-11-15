@@ -1,4 +1,11 @@
-import { apiDownload, apiRequest, platformTenantPath, type HttpMethod } from '@/core/api';
+import {
+  apiDownload,
+  documentPageQuery,
+  type DocumentPage,
+  apiRequest,
+  platformTenantPath,
+  type HttpMethod,
+} from '@/core/api';
 import type {
   AssociationLegalView,
   LegalBadge,
@@ -49,10 +56,11 @@ export const legalApi = {
   submit(scope: LegalScope, version: number) {
     return call<AssociationLegalView>(`${base(scope)}/submit`, 'POST', { version });
   },
-  viewDocument(scope: LegalScope, documentId: string, signal?: AbortSignal) {
+  viewDocument(scope: LegalScope, documentId: string, signal?: AbortSignal, page?: DocumentPage) {
     return apiDownload(platformTenantPath(`${base(scope)}/documents/${id(documentId)}/view`), {
       authenticated: true,
       signal,
+      query: documentPageQuery(page),
     });
   },
 

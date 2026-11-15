@@ -1,13 +1,7 @@
 import { DetailTabs, type DetailTabItem } from '@/shared/ui/DetailTabs';
 
 export type TenantDetailTab =
-  | 'overview'
-  | 'billing'
-  | 'features'
-  | 'staff'
-  | 'legal'
-  | 'changes'
-  | 'history';
+  'overview' | 'billing' | 'features' | 'staff' | 'legal' | 'changes' | 'history';
 
 export type TenantDetailTabItem = DetailTabItem<TenantDetailTab>;
 

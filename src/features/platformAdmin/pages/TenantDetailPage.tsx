@@ -44,7 +44,7 @@ import { TenantDetailTabs, type TenantDetailTab } from '../components/TenantDeta
 import { TenantBillingTab } from '../components/TenantBillingPanels';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
-type LifecycleAction = 'reactivate' | 'start-closing' | 'close';
+type LifecycleAction = 'reactivate' | 'close';
 
 const LIFECYCLE: Record<
   LifecycleAction,
@@ -57,26 +57,23 @@ const LIFECYCLE: Record<
       'Mở lại hiệp hội để đăng ký hoặc gia hạn gói. Các chức năng chỉ sử dụng được khi có gói còn hiệu lực.',
     danger: false,
   },
-  'start-closing': {
-    label: 'Bắt đầu đóng',
-    title: 'Bắt đầu đóng hiệp hội?',
-    description:
-      'Hiệp hội chuyển sang trạng thái đang đóng và dừng hoạt động. Sau khi đóng, Super Admin có thể mở lại để đăng ký hoặc gia hạn gói.',
-    danger: true,
-  },
   close: {
     label: 'Đóng hiệp hội',
     title: 'Đóng hiệp hội?',
-    description: 'Hiệp hội dừng hoạt động. Super Admin có thể mở lại để đăng ký hoặc gia hạn gói.',
+    description:
+      'Hiệp hội dừng hoạt động ngay và quản trị hiệp hội mất quyền truy cập. Super Admin có thể kích hoạt lại để đăng ký hoặc gia hạn gói.',
     danger: true,
   },
 };
 
-/** Lifecycle actions offered per tenant status (Tenant domain transitions). */
+/**
+ * Lifecycle actions offered per tenant status (Tenant domain transitions). Closing is one step; CLOSING is only left
+ * by the former two-step closing and can still be closed.
+ */
 function availableActions(status: TenantStatus): LifecycleAction[] {
   switch (status) {
     case 'ACTIVE':
-      return ['start-closing'];
+    case 'SUSPENDED':
     case 'CLOSING':
       return ['close'];
     case 'CLOSED':

@@ -5,3 +5,4 @@ export { CompanyPreviewContent, CompanyPreviewDocuments } from './components/Com
 export { IndustryPicker } from './components/IndustryPicker';
 export { useCompanyStanding } from './model/useCompanyStanding';
 export { ScopeGate } from './pages/CapabilityPages';
+export { adminCompanyApi, registrationApi } from './api/companyApi';

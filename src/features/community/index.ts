@@ -30,3 +30,4 @@ export {
   type BusinessCommunity,
 } from './model/scopeContext';
 export { useCommunityClock } from './model/useCommunityClock';
+export { communityErrorMessage } from './model/communityErrors';

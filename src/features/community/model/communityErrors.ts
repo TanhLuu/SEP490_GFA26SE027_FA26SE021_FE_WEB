@@ -25,6 +25,8 @@ function isDependencyUnavailable(error: AppError): boolean {
 
 export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy = {}): string {
   const appError = normalizeError(error);
+  if (appError.code === 'TENANT_NOT_ACTIVE')
+    return 'Hiệp hội đang tạm ngưng. Nội dung cộng đồng sẽ mở lại khi hiệp hội hoạt động trở lại.';
   const validationMessages: Record<string, string> = {
     INVALID_EVENT_FEE: 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
     EVENT_TIME_INVALID:

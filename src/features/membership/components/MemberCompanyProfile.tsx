@@ -120,8 +120,14 @@ export function MemberCompanyProfile({
       {document ? (
         <FilePreview
           key={text(document, 'documentId')}
-          load={(signal) =>
-            membershipApi.viewDocument(scope, membershipId, text(document, 'documentId'), signal)
+          load={(signal, page) =>
+            membershipApi.viewDocument(
+              scope,
+              membershipId,
+              text(document, 'documentId'),
+              signal,
+              page,
+            )
           }
           name={text(document, 'fileName')}
           onClose={() => setDocument(undefined)}

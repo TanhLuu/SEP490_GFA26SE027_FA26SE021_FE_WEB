@@ -139,8 +139,13 @@ export function VerificationCaseReview({
                       </span>
                     </span>
                     <FilePreviewButton
-                      load={(signal) =>
-                        adminCompanyApi.viewCaseDocument(caseId, text(doc, 'documentId'), signal)
+                      load={(signal, page) =>
+                        adminCompanyApi.viewCaseDocument(
+                          caseId,
+                          text(doc, 'documentId'),
+                          signal,
+                          page,
+                        )
                       }
                       name={text(doc, 'fileName')}
                     />

@@ -15,6 +15,7 @@ export { useResourceAction, type ActionFeedback } from './model/useResourceActio
 export { isSafePayUrl, paymentAttempts, type PaymentAttempt } from './model/paymentAttempts';
 export { ActionFeedbackAlert } from './components/ActionFeedbackAlert';
 export { legalApi } from './api/legalApi';
+export { LegalRequestNotice } from './components/LegalRequestNotice';
 export { tenantChangeApi } from './api/tenantChangeApi';
 export {
   LegalDossierPanel,

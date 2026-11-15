@@ -88,7 +88,9 @@ export function PublicProfileSettings({
                   !value ? (
                     'Chưa có dữ liệu. Cập nhật thông tin doanh nghiệp trước khi bật.'
                   ) : field === 'foundedDate' ? (
-                    new Date(`${value}T00:00:00+07:00`).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+                    new Date(`${value}T00:00:00+07:00`).toLocaleDateString('vi-VN', {
+                      timeZone: 'Asia/Ho_Chi_Minh',
+                    })
                   ) : (
                     <span className="break-words whitespace-pre-wrap">{value}</span>
                   )

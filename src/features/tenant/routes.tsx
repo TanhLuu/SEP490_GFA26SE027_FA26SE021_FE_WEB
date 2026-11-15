@@ -3,11 +3,9 @@ import { TenantProfilePage } from './pages/ProfileBrandingPages';
 import { TenantSettingsPage } from './pages/SettingsPage';
 import { LegalDocumentsPage } from './pages/LegalDocumentsPage';
 import { TenantSupportPage, AssociationReceivedSupportPage } from './pages/SupportPages';
-import { WorkspaceHomePage } from './pages/WorkspaceHomePage';
 
 /** Children of the `/association` area (ASSOCIATION_ADMIN); the app router supplies guard and layout. */
 export const tenantWorkspaceRoutes: RouteObject[] = [
-  { index: true, element: <WorkspaceHomePage /> },
   { path: 'profile', element: <TenantProfilePage /> },
   { path: 'legal-documents', element: <LegalDocumentsPage /> },
   { path: 'branding', element: <Navigate to="/association/profile" replace /> },

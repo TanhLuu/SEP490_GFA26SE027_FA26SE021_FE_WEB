@@ -125,12 +125,13 @@ export function OwnerCaseCard({
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
                     <FilePreviewButton
-                      load={(signal) =>
+                      load={(signal, page) =>
                         ownerVerificationApi.viewDocument(
                           companyId,
                           caseId,
                           text(doc, 'documentId'),
                           signal,
+                          page,
                         )
                       }
                       name={text(doc, 'fileName')}

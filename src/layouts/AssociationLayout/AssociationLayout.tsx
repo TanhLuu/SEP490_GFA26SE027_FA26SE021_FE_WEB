@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { MutationAvailabilityProvider } from '@/core/permissions/MutationAvailability';
 import {
   useAssociationAvailability,
@@ -9,10 +9,12 @@ import {
   useTenantId,
   TenantColorScope,
   AssociationWorkspace,
+  AssociationSuspensionStatus,
   useTenantLogoUrl,
 } from '@/features/tenant';
 import { useAuth } from '@/core/auth';
-import { Alert, PageTitleShownContext } from '@/shared/ui';
+import { LegalRequestNotice } from '@/features/platform';
+import { PageTitleShownContext } from '@/shared/ui';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 import { activeSelection } from '../shellNavigation';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
@@ -152,20 +154,15 @@ export function AssociationLayout() {
           <AssociationShell
             navigation={navigation}
             suspended={suspended}
-            notice={
-              <>
-                {suspended ? (
-                  <Alert tone="warning">
-                    Hiệp hội đang tạm đình chỉ
-                    {availability.data?.reason ? `: ${availability.data.reason}` : ''}. Bạn vẫn xem
-                    được thông tin, hóa đơn và{' '}
-                    <Link className="underline" to="/association/support">
-                      gửi hỗ trợ
-                    </Link>
-                    .
-                  </Alert>
-                ) : null}
-              </>
+            suspensionReason={availability.data?.reason}
+            // The legal request sits in the top bar next to the public-page link; not on the page where it is answered,
+            // nor while suspended (that status already leads to the legal documents).
+            legalRequest={
+              !tenantId ||
+              suspended ||
+              location.pathname.startsWith('/association/legal-documents') ? null : (
+                <LegalRequestNotice tenantId={tenantId} />
+              )
             }
           />
         </TenantColorScope>
@@ -179,12 +176,14 @@ export function AssociationLayout() {
  */
 function AssociationShell({
   navigation,
-  notice,
+  legalRequest,
   suspended,
+  suspensionReason,
 }: {
   navigation: readonly AreaNavGroup[];
-  notice: ReactNode;
+  legalRequest: ReactNode;
   suspended: boolean;
+  suspensionReason?: string | null;
 }) {
   // Same presentation as the Super Admin area (surfaces, type, controls, tables); colours stay the association's.
   useBodyClass('aa-theme-active');
@@ -209,7 +208,9 @@ function AssociationShell({
           areaLabel="Hiệp hội"
           tone="admin"
           navigation={navigation}
-          notice={notice}
+          headerActions={
+            suspended ? <AssociationSuspensionStatus reason={suspensionReason} /> : legalRequest
+          }
           publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
           homeLinkHref="/"
           identity={null}

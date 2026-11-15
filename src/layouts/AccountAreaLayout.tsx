@@ -4,20 +4,8 @@ import { AssociationLayout } from '@/layouts/AssociationLayout';
 import { AssociationOnboardingLayout } from '@/layouts/AssociationOnboardingLayout';
 import { BusinessLayout } from '@/layouts/BusinessLayout';
 import { BusinessShell } from '@/layouts/BusinessShell';
-import { ApplicationShell, type AreaNavGroup } from '@/layouts/ApplicationShell';
-import { accountPaths } from '@/features/account';
-
-const ACCOUNT_NAVIGATION: readonly AreaNavGroup[] = [
-  {
-    label: 'Cài đặt tài khoản',
-    icon: 'user',
-    items: [
-      { to: accountPaths.home, label: 'Hồ sơ', end: true },
-      { to: accountPaths.security, label: 'Bảo mật' },
-      { to: accountPaths.sessions, label: 'Phiên & thiết bị' },
-    ],
-  },
-];
+import { ApplicationShell } from '@/layouts/ApplicationShell';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 /**
  * Ensures account self-service pages (`/account/*`) retain the workspace shell
@@ -43,5 +31,24 @@ export function AccountAreaLayout() {
     if (accessContext.role === 'ASSOCIATION_ADMIN') return <AssociationOnboardingLayout />;
     return <BusinessShell />;
   }
-  return <ApplicationShell areaLabel="Tài khoản" navigation={ACCOUNT_NAVIGATION} />;
+  return <AccountShell />;
+}
+
+/**
+ * An account without a workspace (for example the administrator of a closed association) keeps the administration
+ * look of the Super Admin and association areas. It has nothing to operate, so the sidebar holds only the brand and the
+ * account footer, and there is no notification bell; the account pages carry their own navigation.
+ */
+function AccountShell() {
+  useBodyClass('sa-theme-active');
+  return (
+    <div className="sa-theme" data-theme="light">
+      <ApplicationShell
+        areaLabel="Tài khoản"
+        tone="admin"
+        navigation={[]}
+        showHeaderActions={false}
+      />
+    </div>
+  );
 }

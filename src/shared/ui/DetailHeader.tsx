@@ -1,0 +1,43 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Icon } from './Icon';
+
+export interface DetailHeaderProps {
+  /** List page the record belongs to; shown as a Back button before the title. */
+  back: { to: string; label: string };
+  title: string;
+  /** Status badge shown next to the title. */
+  status?: ReactNode;
+  /** One quiet line under the title: code, key facts. */
+  meta?: ReactNode;
+  /** Record actions: the main ones as buttons, destructive ones in an action menu. */
+  actions?: ReactNode;
+}
+
+/** Header of a record page: Back, title with status, a meta line and the record's actions. */
+export function DetailHeader({ back, title, status, meta, actions }: DetailHeaderProps) {
+  return (
+    <header className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+      <Link
+        to={back.to}
+        aria-label={back.label}
+        title={back.label}
+        className="inline-grid size-9 shrink-0 place-items-center rounded-lg text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+      >
+        <Icon name="chevronLeft" className="h-5 w-5" />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+          <h1 className="truncate text-title text-fg">{title}</h1>
+          {status}
+        </div>
+        {meta ? (
+          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-caption text-fg-secondary">
+            {meta}
+          </div>
+        ) : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-start gap-2">{actions}</div> : null}
+    </header>
+  );
+}

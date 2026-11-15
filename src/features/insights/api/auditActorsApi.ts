@@ -1,4 +1,4 @@
-import { apiRequest, iamPath } from '@/core/api';
+import { apiRequest, iamPath, insightsPath } from '@/core/api';
 import { isAbortError, normalizeError } from '@/core/errors';
 
 /** Minimal projection of the existing IAM AdminAccountDetail; not an Insights response field. */
@@ -41,5 +41,37 @@ export async function readAuditActorNames(ids: readonly string[], signal: AbortS
       }
     }),
   );
+  return names;
+}
+
+interface TenantAuditActor {
+  accountId: string;
+  kind: 'PLATFORM' | 'ACCOUNT';
+  displayName: string | null;
+}
+
+/**
+ * Names behind an association's own activity log, resolved by Insights through IAM (one call per page). A platform
+ * administrator is never named; Insights only answers for accounts recorded in that association's log.
+ */
+export async function readTenantAuditActorNames(
+  tenantId: string,
+  ids: readonly string[],
+  signal: AbortSignal,
+): Promise<Record<string, AuditActorName>> {
+  const unique = [...new Set(ids)].slice(0, 50);
+  if (unique.length === 0) return {};
+  const query = unique.map((id) => `ids=${encodeURIComponent(id)}`).join('&');
+  const rows = await apiRequest<TenantAuditActor[]>(
+    insightsPath(`/api/insights/tenants/${encodeURIComponent(tenantId)}/audit/actors?${query}`),
+    { authenticated: true, signal },
+  );
+  const names: Record<string, AuditActorName> = {};
+  for (const row of rows) {
+    names[row.accountId.toLowerCase()] = {
+      displayName: row.kind === 'PLATFORM' ? 'Quản trị nền tảng' : row.displayName,
+      status: 'FOUND',
+    };
+  }
   return names;
 }
