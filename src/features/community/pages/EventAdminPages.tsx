@@ -231,11 +231,6 @@ export function EventDetailPage() {
               <PageHeader
                 title={data.title}
                 meta={<StatusBadge {...eventStatus(data.status)} />}
-                breadcrumbs={[
-                  { label: 'Cộng đồng' },
-                  { label: 'Sự kiện', to: communityAdminPaths.events },
-                  { label: data.title },
-                ]}
                 actions={
                   <>
                     {canSeeAttendees && data.status !== 'DRAFT' ? (

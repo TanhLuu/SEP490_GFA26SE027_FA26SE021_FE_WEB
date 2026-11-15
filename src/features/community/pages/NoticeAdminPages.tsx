@@ -359,11 +359,6 @@ export function NoticeDetailPage() {
                     <PriorityBadge priority={data.priority} />
                   </span>
                 }
-                breadcrumbs={[
-                  { label: 'Cộng đồng' },
-                  { label: 'Thông báo', to: communityAdminPaths.notices },
-                  { label: data.title },
-                ]}
                 actions={
                   <Button
                     variant="outline"

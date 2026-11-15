@@ -253,11 +253,6 @@ export function VotingDetailPage() {
                 title={data.title}
                 meta={<StatusBadge {...votingStatus(data.status)} />}
                 description={data.description ?? undefined}
-                breadcrumbs={[
-                  { label: 'Cộng đồng' },
-                  { label: 'Biểu quyết', to: communityAdminPaths.voting },
-                  { label: data.title },
-                ]}
                 actions={
                   canManage && data.status === 'DRAFT' ? (
                     <>

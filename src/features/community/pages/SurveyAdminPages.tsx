@@ -225,11 +225,6 @@ export function SurveyDetailPage() {
                 title={data.title}
                 meta={<StatusBadge {...surveyStatus(data.status)} />}
                 description={data.description ?? undefined}
-                breadcrumbs={[
-                  { label: 'Cộng đồng' },
-                  { label: 'Khảo sát', to: communityAdminPaths.surveys },
-                  { label: data.title },
-                ]}
                 actions={
                   canManage && data.status === 'DRAFT' ? (
                     <Link

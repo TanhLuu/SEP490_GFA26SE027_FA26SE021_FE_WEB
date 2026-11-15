@@ -320,11 +320,6 @@ export function ArticleDetailPage() {
               <PageHeader
                 title={data.title}
                 meta={<StatusBadge {...articleStatus(data.status)} />}
-                breadcrumbs={[
-                  { label: 'Cộng đồng' },
-                  { label: 'Tin tức', to: communityAdminPaths.content },
-                  { label: data.title },
-                ]}
                 actions={
                   canManage && data.status !== 'ARCHIVED' ? (
                     <Link

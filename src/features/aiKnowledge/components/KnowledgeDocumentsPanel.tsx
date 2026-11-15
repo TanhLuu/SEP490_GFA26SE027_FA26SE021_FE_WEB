@@ -210,7 +210,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
                   cell: (item) => (
                     <div className="flex flex-wrap justify-end gap-1">
                       <Button
-                        variant="ghost"
+                        variant="primary"
                         disabled={!item.hasOriginalFile || download.pending}
                         onClick={() => void downloadOriginal(item)}
                       >
@@ -227,7 +227,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
                       ) : (
                         <>
                           <Button
-                            variant="ghost"
+                            variant="primary-outline"
                             disabled={
                               !resource.writable || !limits.writable || item.status === 'PROCESSING'
                             }
@@ -237,7 +237,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
                           </Button>
                           {item.status === 'ACTIVE' || item.status === 'INACTIVE' ? (
                             <Button
-                              variant="ghost"
+                              variant={item.status === 'ACTIVE' ? 'danger-outline' : 'info-outline'}
                               disabled={!resource.writable}
                               onClick={() =>
                                 void resource.mutate((context) =>
@@ -262,7 +262,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
                           ) : null}
                           {item.status !== 'PROCESSING' ? (
                             <Button
-                              variant="ghost"
+                              variant="danger"
                               disabled={!resource.writable}
                               onClick={() => setDeleting(item)}
                             >

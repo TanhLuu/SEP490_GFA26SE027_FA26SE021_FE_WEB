@@ -36,16 +36,9 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
     Number(i?.paidAmount) === 0;
   return (
     <div className="w-full max-w-6xl space-y-5">
-      {payer ? <ReportSupportProblem area="association" /> : null}
       <PageHeader
         title="Chi tiết hóa đơn"
-        breadcrumbs={[
-          {
-            label: payer ? 'Gói đăng ký' : 'Hóa đơn & thanh toán',
-            to: payer ? '/association/subscription' : '/association/billing',
-          },
-          { label: 'Chi tiết' },
-        ]}
+        actions={payer ? <ReportSupportProblem area="association" /> : undefined}
       />
       {!payer ? (
         <Link className="text-primary hover:underline" to="/association/billing">
