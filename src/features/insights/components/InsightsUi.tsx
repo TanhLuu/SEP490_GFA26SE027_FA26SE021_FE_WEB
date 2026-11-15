@@ -361,7 +361,12 @@ function ExportJobRow({ scope, initial }: { scope: InsightsScope; initial: Expor
       </div>
       <StatusBadge {...status} />
       {job.status === 'READY' ? (
-        <Button variant="outline" size="sm" loading={download.pending} onClick={() => void save()}>
+        <Button
+          variant="outline"
+          className="min-h-8 px-3 py-1"
+          loading={download.pending}
+          onClick={() => void save()}
+        >
           Tải
         </Button>
       ) : null}
@@ -449,7 +454,7 @@ export function ExportShelf({
             <ExportJobRow key={newest.id} scope={scope} initial={newest} />
           </ul>
           {jobs.length > 1 ? (
-            <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+            <Button variant="ghost" className="min-h-8 px-3 py-1" onClick={() => setOpen(true)}>
               Xem tất cả ({jobs.length})
             </Button>
           ) : null}
