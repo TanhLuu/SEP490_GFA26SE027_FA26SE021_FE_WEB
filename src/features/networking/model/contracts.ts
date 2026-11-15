@@ -461,26 +461,6 @@ export interface MeetingDetailView {
 
 /** Returned once at issuance; the QR token is never readable again afterwards. */
 
-// ── Interaction history (own Company, read-only) ─────────────────────────────────────────
-
-export type InteractionKind =
-  | 'INTRODUCTION'
-  | 'CONNECTION_REQUEST'
-  | 'CONNECTION_CONTEXT'
-  | 'CONNECTION_TRANSITION'
-  | 'MEETING_EVENT';
-
-export interface InteractionView {
-  entryId: string;
-  kind: InteractionKind;
-  resourceId: string;
-  occurredAt: string;
-  status: string | null;
-  tenantId: string | null;
-  sourceType: string | null;
-  sourceRefId: string | null;
-}
-
 /** Visible post for which this Company was selected by matching. */
 export interface RecommendedPostView {
   productCategory?: ProductCategorySummary | null;

@@ -6,6 +6,7 @@ import { Alert, Button, Icon, StatusBadge, Panel } from '@/shared/ui';
 import { RecordFacts, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 
 import { companyApi } from '../api/companyApi';
+import { CompanyLogoImage } from './CompanyLogoImage';
 
 export function PublicCompanyContent({
   companyId,
@@ -52,15 +53,12 @@ export function PublicCompanyContent({
         <RecordPanel
           title={
             <span className="flex items-center gap-3">
-              {text(company, 'logoObjectKey').startsWith('https://') ? (
-                <img
-                  src={text(company, 'logoObjectKey')}
-                  alt=""
-                  className="h-12 w-12 rounded-lg border border-border object-contain"
-                />
-              ) : (
-                <Icon name="business" className="h-6 w-6 shrink-0 text-primary" />
-              )}
+              <CompanyLogoImage
+                companyId={companyId}
+                reference={text(company, 'logoObjectKey')}
+                className="h-12 w-12 shrink-0 rounded-lg border border-border bg-white object-contain"
+                fallback={<Icon name="business" className="h-6 w-6 shrink-0 text-primary" />}
+              />
               <span>{text(company, 'displayName')}</span>
             </span>
           }

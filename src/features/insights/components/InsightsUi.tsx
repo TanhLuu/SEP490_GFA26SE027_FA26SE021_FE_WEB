@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, DataTable, SelectField, StatusBadge, TextField } from '@/shared/ui';
+import { Alert, Button, DataTable, Icon, SelectField, StatusBadge, TextField } from '@/shared/ui';
+import { SideSheet } from '@/shared/ui/SideSheet';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { insightsApi, type ExportKind } from '../api/insightsApi';
 import { useExportRequests } from '../model/useExportRequests';
@@ -285,19 +287,16 @@ export function AvailabilityNote({
 const TERMINAL = new Set(['READY', 'FAILED', 'EXPIRED']);
 const POLL_MS = 3000;
 
-/** One export job requested in this browser session (the Backend has no export history API). */
-function ExportJobRow({
-  scope,
-  kind,
-  initial,
-}: {
-  scope: InsightsScope;
-  kind: ExportKind;
-  initial: ExportStatus;
-}) {
+const kindOf = (job: ExportStatus): ExportKind => (job.kind === 'AUDIT' ? 'audit' : 'report');
+const nameOf = (job: ExportStatus) =>
+  job.fileName ?? `${job.kind.toLowerCase()}-${job.id}.${(job.format ?? 'csv').toLowerCase()}`;
+
+/** One exported file on a single line: name, time and status, a download while it has not expired. */
+function ExportJobRow({ scope, initial }: { scope: InsightsScope; initial: ExportStatus }) {
   const [job, setJob] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const kind = kindOf(job);
   const download = useSubmitAction((signal) => insightsApi.download(scope, kind, job.id, signal));
   // Polling depends on the scope's identity by value, not on the object the parent re-creates.
   const tenantKey = scope.type === 'tenant' ? scope.tenantId : null;
@@ -329,9 +328,7 @@ function ExportJobRow({
       const url = URL.createObjectURL(outcome.value.blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download =
-        outcome.value.fileName ??
-        `${job.kind.toLowerCase()}-${job.id}.${(job.format ?? 'csv').toLowerCase()}`;
+      anchor.download = nameOf(job);
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -342,38 +339,32 @@ function ExportJobRow({
   }
 
   const status = exportStatusLabel(job.status);
+  const detail =
+    job.status === 'READY' && job.expiresAt
+      ? `Tải được đến ${formatDateTime(job.expiresAt)}`
+      : job.status === 'FAILED'
+        ? 'Không tạo được tệp; hãy gửi yêu cầu mới.'
+        : job.status === 'EXPIRED'
+          ? 'Tệp đã hết hạn; hãy gửi yêu cầu mới.'
+          : 'Đang tạo tệp…';
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-border p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-body font-medium">
-          {job.kind} · {job.format ?? 'CSV'} · {formatDateTime(job.requestedAt)}
-        </span>
-        <StatusBadge {...status} />
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+      <Icon name="document" className="h-4 w-4 shrink-0 text-fg-muted" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-body font-medium" title={nameOf(job)}>
+          {nameOf(job)}
+        </p>
+        <p className="text-caption text-fg-secondary">
+          Yêu cầu lúc {formatDateTime(job.requestedAt)} · {detail}
+        </p>
+        {error ? <p className="text-caption text-danger">{error}</p> : null}
       </div>
+      <StatusBadge {...status} />
       {job.status === 'READY' ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" loading={download.pending} onClick={() => void save()}>
-            Tải tệp
-          </Button>
-          {job.expiresAt ? (
-            <span className="text-caption text-fg-secondary">
-              Hết hạn lúc {formatDateTime(job.expiresAt)}
-            </span>
-          ) : null}
-        </div>
+        <Button variant="outline" size="sm" loading={download.pending} onClick={() => void save()}>
+          Tải
+        </Button>
       ) : null}
-      {job.status === 'FAILED' ? (
-        <Alert tone="danger">
-          Hệ thống không tạo được tệp cho yêu cầu này. Không có thông tin lý do chi tiết; bạn có thể
-          gửi yêu cầu mới khi dữ liệu đã sẵn sàng.
-        </Alert>
-      ) : null}
-      {job.status === 'EXPIRED' ? (
-        <Alert tone="warning">
-          Tệp đã hết hạn và không còn tải được. Gửi yêu cầu mới để lấy tệp.
-        </Alert>
-      ) : null}
-      {error ? <Alert tone="danger">{error}</Alert> : null}
     </li>
   );
 }
@@ -398,7 +389,6 @@ export function ReportExportPanel({
   return (
     <ExportRequests
       scope={scope}
-      kind="report"
       disabled={disabled}
       note={note}
       label={label}
@@ -419,41 +409,71 @@ export function ReportExportPanel({
   );
 }
 
-/** Error and progress of the export requests made in this session. */
-export function ExportJobs({
+/**
+ * The newest export on one line, with every earlier export of this scope in a side sheet; a file can be
+ * downloaded again until it expires.
+ */
+export function ExportShelf({
   scope,
-  kind,
-  jobs,
+  latest,
   error,
 }: {
   scope: InsightsScope;
-  kind: ExportKind;
-  jobs: readonly ExportStatus[];
+  latest: ExportStatus | null;
   error: string | null;
 }) {
-  if (!error && jobs.length === 0) return null;
+  const [open, setOpen] = useState(false);
+  const tenantKey = scope.type === 'tenant' ? scope.tenantId : null;
+  const latestId = latest?.id;
+  const loader = useCallback(
+    (signal: AbortSignal) =>
+      insightsApi.exports(
+        tenantKey ? { type: 'tenant', tenantId: tenantKey } : { type: 'admin' },
+        signal,
+      ),
+    // A new request reloads the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tenantKey, latestId],
+  );
+  const history = useAsyncResource(loader);
+  const listed = history.data ?? [];
+  const jobs = latest && !listed.some((job) => job.id === latest.id) ? [latest, ...listed] : listed;
+  const newest = jobs[0];
+  if (!error && !newest) return null;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      {jobs.length > 0 ? (
-        <>
-          <p className="text-caption text-fg-muted">
-            Các yêu cầu trong phiên làm việc này (hệ thống chưa có lịch sử xuất tệp).
-          </p>
-          <ul className="flex flex-col gap-2">
-            {jobs.map((job) => (
-              <ExportJobRow key={job.id} scope={scope} kind={kind} initial={job} />
-            ))}
+      {newest ? (
+        <div className="flex flex-wrap items-center gap-x-3">
+          <ul className="min-w-0 flex-1">
+            <ExportJobRow key={newest.id} scope={scope} initial={newest} />
           </ul>
-        </>
+          {jobs.length > 1 ? (
+            <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+              Xem tất cả ({jobs.length})
+            </Button>
+          ) : null}
+        </div>
       ) : null}
+      <SideSheet
+        open={open}
+        title="Tệp đã xuất"
+        subtitle="Các tệp bạn đã xuất gần đây. Tệp còn hạn có thể tải lại."
+        onClose={() => setOpen(false)}
+        width="lg"
+      >
+        <ul className="divide-y divide-border px-5">
+          {jobs.map((job) => (
+            <ExportJobRow key={job.id} scope={scope} initial={job} />
+          ))}
+        </ul>
+      </SideSheet>
     </div>
   );
 }
 
 export function ExportRequests({
   scope,
-  kind,
   queue,
   controls,
   note,
@@ -461,7 +481,6 @@ export function ExportRequests({
   disabled = false,
 }: {
   scope: InsightsScope;
-  kind: ExportKind;
   queue: (signal: AbortSignal) => Promise<ExportStatus>;
   controls?: React.ReactNode;
   note?: string;
@@ -484,7 +503,7 @@ export function ExportRequests({
         </Button>
       </div>
       {note ? <Alert tone="warning">{note}</Alert> : null}
-      <ExportJobs scope={scope} kind={kind} jobs={exports.jobs} error={exports.error} />
+      <ExportShelf scope={scope} latest={exports.latest} error={exports.error} />
     </div>
   );
 }

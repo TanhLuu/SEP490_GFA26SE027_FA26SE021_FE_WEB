@@ -10,12 +10,12 @@ const LABELS: Record<TradeCondition['code'], string> = {
 const STATUS: Record<TradeCondition['status'], { label: string; tone: StatusTone }> = {
   MET: { label: 'Đáp ứng', tone: 'success' },
   NOT_MET: { label: 'Không đáp ứng', tone: 'warning' },
-  UNKNOWN: { label: 'Chưa đủ thông tin', tone: 'neutral' },
+  UNKNOWN: { label: 'Chưa so được', tone: 'neutral' },
 };
 
 /**
  * Trade terms of the related post compared with the user's post. Shown apart from the relevance
- * score and never summed into a "match percentage"; missing data reads "Chưa đủ thông tin".
+ * score and never summed into a "match percentage"; missing or unconvertible data reads "Chưa so được".
  */
 export function TradeConditions({ conditions }: { conditions?: TradeCondition[] | null }) {
   const known = (conditions ?? []).filter((x) => LABELS[x.code] && STATUS[x.status]);

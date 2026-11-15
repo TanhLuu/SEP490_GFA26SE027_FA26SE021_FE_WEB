@@ -247,6 +247,8 @@ export interface ExportStatus {
   completedAt: string | null;
   expiresAt: string | null;
   checksum: string | null;
+  /** Readable download name, e.g. nhat-ky-hoat-dong_14-11-2026_1832.xlsx. */
+  fileName?: string;
 }
 
 /** `{ type: 'tenant', tenantId }` uses `/api/insights/tenants/{id}`; `admin` (audit) uses `/api/admin/insights`. */

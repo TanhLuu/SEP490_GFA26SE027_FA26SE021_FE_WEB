@@ -357,6 +357,10 @@ export function TwoFactorCard() {
               <dd className="mt-1 text-body font-semibold text-fg">
                 {status.recoveryCodesRemaining}
               </dd>
+              <dd className="mt-1 text-caption text-fg-muted">
+                Mã chỉ hiện một lần khi tạo, không xem lại được. Nếu làm mất, hãy tạo lại mã khôi
+                phục.
+              </dd>
             </div>
           ) : null}
           {status.enabled && status.verifiedAt ? (

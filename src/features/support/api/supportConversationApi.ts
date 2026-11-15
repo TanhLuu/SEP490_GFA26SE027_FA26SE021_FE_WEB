@@ -41,7 +41,7 @@ export const supportConversationApi = {
       query: { page, pageSize: 20 },
       signal,
     }),
-  /** Reply, reopen or resolve; never replayed after a session refresh. */
+  /** Reply or resolve; never replayed after a session refresh. */
   act: <T>(thread: SupportThread, action: string, body: unknown) =>
     apiRequest<T>(path(thread, `/${action}`), {
       method: 'POST',

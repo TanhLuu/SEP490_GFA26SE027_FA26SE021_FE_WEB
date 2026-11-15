@@ -1,4 +1,11 @@
-import { apiDownload, apiRequest, iamPath, type HttpMethod, type RequestContext } from '@/core/api';
+import {
+  apiDownload,
+  apiRequest,
+  gatewayUrl,
+  iamPath,
+  type HttpMethod,
+  type RequestContext,
+} from '@/core/api';
 import type { Row } from '@/shared/types/records';
 import type { RegistrationDocumentType } from '../model/documentTypes';
 
@@ -24,6 +31,9 @@ const company = (companyId: string) => `/companies/${companyId}`;
 
 /** The signed-in owner's company profile and its directory-facing settings. */
 export const companyApi = {
+  /** Public logo endpoint; changing its stored reference also bypasses the previous image cache. */
+  logoUrl: (companyId: string, reference: string) =>
+    gatewayUrl(`${COMPANY}/companies/${id(companyId)}/logo?v=${id(reference)}`),
   get: (companyId: string, signal?: AbortSignal) => get<Row>(company(companyId), undefined, signal),
   update: (companyId: string, fields: Row, context?: RequestContext) =>
     send(company(companyId), 'PUT', fields, context),
@@ -179,8 +189,15 @@ const INDUSTRIES = '/admin/industries';
 /** Platform catalogs administered by Super Admin. */
 export const catalogApi = {
   documentTypes: <T>(query: Query, signal?: AbortSignal) => get<T>(DOCUMENT_TYPES, query, signal),
-  activeDocumentTypes: (signal?: AbortSignal) =>
-    get<RegistrationDocumentType[]>(DOCUMENT_TYPES, undefined, signal),
+  /** In-use types for businesses (registration and reverification); the endpoint returns a page. */
+  activeDocumentTypes: async (signal?: AbortSignal) =>
+    (
+      await get<{ items: RegistrationDocumentType[] }>(
+        DOCUMENT_TYPES,
+        { status: 'ACTIVE', audience: 'BUSINESS', page: 1, pageSize: 100 },
+        signal,
+      )
+    ).items,
   saveDocumentType: (
     documentTypeId: string | undefined,
     values: unknown,

@@ -14,6 +14,8 @@ interface Props {
   label?: string;
   /** A unit that may not be chosen here (e.g. the post's own unit for its packaging). */
   excludeId?: string;
+  /** Only units that can be a conversion base (they have no base themselves). */
+  baseOnly?: boolean;
   onChange: (id: string, name: string, unit?: MeasurementUnit) => void;
 }
 export function MeasurementUnitPicker(props: Props) {
@@ -42,7 +44,13 @@ export function MeasurementUnitPicker(props: Props) {
     </div>
   );
 }
-function UnitChoices({ id, excludeId, onChange, onClose }: Props & { onClose: () => void }) {
+function UnitChoices({
+  id,
+  excludeId,
+  baseOnly,
+  onChange,
+  onClose,
+}: Props & { onClose: () => void }) {
   // The active catalog fits one read (Backend max 100). It is loaded once and filtered locally,
   // so typing never reloads the list or resizes the dialog.
   const load = useCallback(
@@ -54,8 +62,11 @@ function UnitChoices({ id, excludeId, onChange, onClose }: Props & { onClose: ()
   const [active, setActive] = useState(0);
   const list = useRef<HTMLUListElement>(null);
   const catalog = useMemo(
-    () => (result.data?.items ?? []).filter((unit) => unit.measurementUnitId !== excludeId),
-    [result.data, excludeId],
+    () =>
+      (result.data?.items ?? []).filter(
+        (unit) => unit.measurementUnitId !== excludeId && !(baseOnly && unit.baseUnitId),
+      ),
+    [result.data, excludeId, baseOnly],
   );
   const units = useMemo(() => rankUnits(catalog, search), [catalog, search]);
   const recent = useMemo(() => {

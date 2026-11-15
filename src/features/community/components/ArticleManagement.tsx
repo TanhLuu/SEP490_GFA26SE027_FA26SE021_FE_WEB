@@ -62,20 +62,29 @@ export function ArticleManagement({
       run: (signal) =>
         contentApi.restoreArticle(article.tenantId, article.articleId, article.version, signal),
     });
-  if (canManage && article.status === 'DRAFT')
+  const draft = article.status === 'DRAFT';
+  if (canManage)
     actions.push({
       key: 'delete',
-      label: 'Xóa bản nháp',
+      label: draft ? 'Xóa bản nháp' : 'Xóa vĩnh viễn',
       variant: 'danger',
-      confirm: {
-        title: 'Xóa bản nháp?',
-        description: 'Bản nháp và lịch sử của bài sẽ bị xóa. Không thể hoàn tác.',
-        confirmLabel: 'Xóa bản nháp',
-        danger: true,
-      },
+      confirm: draft
+        ? {
+            title: 'Xóa bản nháp?',
+            description: 'Bản nháp và lịch sử của bài sẽ bị xóa. Không thể hoàn tác.',
+            confirmLabel: 'Xóa bản nháp',
+            danger: true,
+          }
+        : {
+            title: `Xóa vĩnh viễn “${article.title}”?`,
+            description:
+              'Bài viết, lượt đọc và lịch sử chỉnh sửa bị xóa hẳn. Hội viên mở thông báo hoặc liên kết cũ sẽ thấy bài không còn. Muốn chỉ ẩn bài, hãy dùng Lưu trữ. Không thể hoàn tác.',
+            confirmLabel: 'Xóa vĩnh viễn',
+            danger: true,
+          },
       run: async (signal) => {
         try {
-          return await articleFileApi.deleteDraft(tenantId, articleId, article.version, signal);
+          return await articleFileApi.deleteArticle(tenantId, articleId, article.version, signal);
         } catch (cause) {
           const error = normalizeError(cause);
           if (error.category === 'network' || error.category === 'server') {

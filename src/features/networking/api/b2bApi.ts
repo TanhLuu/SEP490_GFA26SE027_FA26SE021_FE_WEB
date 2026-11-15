@@ -14,7 +14,6 @@ import type {
   ConversationView,
   CreateMeetingInput,
   IntroductionView,
-  InteractionView,
   MeetingDetailView,
   MeetingHistoryView,
   MeetingView,
@@ -399,10 +398,6 @@ export const b2bOwnerApi = {
       { expectedVersion },
       signal,
     ),
-
-  // Interaction history (own Company, read-only)
-  interactions: (companyId: string, query: PageQuery, signal?: AbortSignal) =>
-    get<B2BPage<InteractionView>>(`${company(companyId)}/interactions`, signal, { ...query }),
 
   // Business cards
   personalCard: (companyId: string, signal?: AbortSignal) =>

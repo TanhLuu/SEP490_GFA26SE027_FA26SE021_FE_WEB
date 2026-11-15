@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { AppError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
+import { Alert, Button, buttonClassName, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
 import { authApi } from '../api/authApi';
 import { authPaths } from '../authPaths';
 import { AuthCard } from '../components/AuthCard';
@@ -42,12 +42,19 @@ export function ForgotPasswordPage() {
       <AuthCard title="Kiểm tra email của bạn" footer={footer}>
         <div className="flex flex-col gap-4">
           <Alert tone="success">
-            Nếu <strong>{submittedEmail}</strong> thuộc một tài khoản đủ điều kiện, hướng dẫn đặt
-            lại mật khẩu sẽ được gửi tới email này.
+            Nếu <strong>{submittedEmail}</strong> thuộc một tài khoản đủ điều kiện, BizConnect sẽ
+            gửi mã đặt lại mật khẩu 6 số (hiệu lực 30 phút) tới email này.
           </Alert>
           <p className="text-sm text-[var(--bc-color-text-secondary)]">
-            Mở liên kết trong email để đặt lại mật khẩu.
+            Nhập mã ở trang đặt lại mật khẩu, hoặc bấm liên kết trong email để mở trang với mã đã
+            điền sẵn.
           </p>
+          <Link
+            to={`${authPaths.resetPassword}?email=${encodeURIComponent(submittedEmail)}`}
+            className={buttonClassName('primary')}
+          >
+            Nhập mã đặt lại
+          </Link>
         </div>
       </AuthCard>
     );
@@ -56,7 +63,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthCard
       title="Quên mật khẩu"
-      description="Nhập địa chỉ email doanh nghiệp để nhận hướng dẫn khôi phục bảo mật."
+      description="Nhập địa chỉ email đăng ký để nhận mã đặt lại mật khẩu."
       footer={footer}
     >
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
@@ -74,7 +81,7 @@ export function ForgotPasswordPage() {
           error={emailError}
         />
         <Button type="submit" loading={pending} fullWidth>
-          {pending ? 'Đang gửi…' : 'Gửi hướng dẫn'}
+          {pending ? 'Đang gửi…' : 'Gửi mã'}
         </Button>
       </form>
     </AuthCard>

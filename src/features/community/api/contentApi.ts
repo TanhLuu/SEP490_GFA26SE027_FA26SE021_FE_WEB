@@ -45,6 +45,15 @@ export const contentApi = {
       { version },
       signal,
     ),
+  /** A new DRAFT with the article's content and files, to publish edited content as a new article. */
+  duplicateArticle: (tenantId: string, articleId: string, signal?: AbortSignal) =>
+    write<ArticleResponse>(
+      tenantId,
+      `/articles/${id(articleId)}/duplicate`,
+      'POST',
+      undefined,
+      signal,
+    ),
   archiveArticle: (tenantId: string, articleId: string, version: number, signal?: AbortSignal) =>
     write<ArticleResponse>(
       tenantId,

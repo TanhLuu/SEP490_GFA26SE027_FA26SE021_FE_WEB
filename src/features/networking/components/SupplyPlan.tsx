@@ -11,7 +11,7 @@ const TIME: Record<TradeCondition['status'], { label: string; tone: StatusTone }
 const AMOUNT: Record<TradeCondition['status'], { label: string; tone: StatusTone }> = {
   MET: { label: 'Trong ngân sách', tone: 'success' },
   NOT_MET: { label: 'Vượt ngân sách', tone: 'warning' },
-  UNKNOWN: { label: 'Chưa ước tính được', tone: 'neutral' },
+  UNKNOWN: { label: 'Chưa so được với ngân sách', tone: 'neutral' },
 };
 
 const number = (value: number) => value.toLocaleString('vi-VN', { maximumFractionDigits: 3 });

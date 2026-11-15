@@ -36,14 +36,15 @@ export function ResendVerificationForm({
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <h2 className="text-title text-fg">Chưa nhận được email?</h2>
+      <h2 className="text-title text-fg">Chưa nhận được mã?</h2>
       <p className="text-body text-fg-secondary">
-        Kiểm tra thư rác hoặc yêu cầu gửi lại liên kết xác thực.
+        Kiểm tra thư rác, hoặc yêu cầu gửi mã mới. Mã có hiệu lực 24 giờ và ngừng dùng được sau 5
+        lần nhập sai.
       </p>
       {sent ? (
         <Alert tone="success">
-          Nếu tài khoản đủ điều kiện, liên kết xác thực mới sẽ được gửi tới email này. Vui lòng kiểm
-          tra hộp thư.
+          Nếu tài khoản đủ điều kiện, mã xác minh mới sẽ được gửi tới email này. Vui lòng kiểm tra
+          hộp thư.
         </Alert>
       ) : null}
       {error ? <Alert tone="danger">{getAuthErrorMessage(error)}</Alert> : null}
@@ -66,7 +67,7 @@ export function ResendVerificationForm({
         <Alert tone="danger">{emailError}</Alert>
       ) : null}
       <Button type="submit" variant="primary" fullWidth loading={pending}>
-        Gửi lại email xác thực
+        Gửi lại mã
       </Button>
     </form>
   );

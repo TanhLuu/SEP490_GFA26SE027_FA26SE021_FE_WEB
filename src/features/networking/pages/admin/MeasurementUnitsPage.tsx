@@ -297,6 +297,8 @@ function UnitEditor({
       input?.setSelectionRange(start + symbol.length, start + symbol.length);
     });
   }
+  /** A unit other units convert into cannot get a base itself (conversions are one level). */
+  const baseOfOthers = !!unit?.isStandard && !unit.baseUnitId;
   const factor = draft.factorToBase.trim() === '' ? null : Number(draft.factorToBase);
   const save = useSubmitAction((signal) =>
     measurementUnitsApi.save(
@@ -382,21 +384,28 @@ function UnitEditor({
           <p className="text-caption text-fg-secondary">
             Ví dụ: tấn có đơn vị gốc kg, hệ số 1.000. Để trống nếu đơn vị không có quy đổi cố định.
           </p>
-          <MeasurementUnitPicker
-            label="Đơn vị gốc"
-            id={draft.baseUnitId}
-            name={draft.baseUnitName}
-            excludeId={unit?.measurementUnitId}
-            disabled={save.pending}
-            onChange={(baseUnitId, baseUnitName) =>
-              setDraft({
-                ...draft,
-                baseUnitId,
-                baseUnitName,
-                factorToBase: baseUnitId ? draft.factorToBase : '',
-              })
-            }
-          />
+          {baseOfOthers ? (
+            <p className="text-caption text-fg-secondary">
+              Đơn vị này đang là gốc quy đổi của đơn vị khác nên không gán thêm đơn vị gốc.
+            </p>
+          ) : (
+            <MeasurementUnitPicker
+              label="Đơn vị gốc"
+              id={draft.baseUnitId}
+              name={draft.baseUnitName}
+              excludeId={unit?.measurementUnitId}
+              baseOnly
+              disabled={save.pending}
+              onChange={(baseUnitId, baseUnitName) =>
+                setDraft({
+                  ...draft,
+                  baseUnitId,
+                  baseUnitName,
+                  factorToBase: baseUnitId ? draft.factorToBase : '',
+                })
+              }
+            />
+          )}
           {draft.baseUnitId ? (
             <TextField
               label={`1 ${draft.name.trim() || 'đơn vị này'} bằng bao nhiêu ${draft.baseUnitName}`}

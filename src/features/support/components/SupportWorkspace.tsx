@@ -60,6 +60,7 @@ export function SupportRequestList({
   const [page, setPage] = useState(1);
   const [selectedRequest, setSelectedRequest] = useState<SupportRequestListItem | null>(null);
   const [replyBusy, setReplyBusy] = useState(false);
+  const [replyOpen, setReplyOpen] = useState(false);
   const replyFormId = selectedRequest
     ? `support-reply-form-${selectedRequest.supportRequestId}`
     : undefined;
@@ -184,9 +185,11 @@ export function SupportRequestList({
               >
                 Đóng
               </Button>
-              <Button type="submit" form={replyFormId} loading={replyBusy} disabled={!canReply}>
-                {selectedRequest.status === 'RESOLVED' ? 'Vẫn cần hỗ trợ' : 'Gửi phản hồi'}
-              </Button>
+              {selectedRequest.status !== 'RESOLVED' && replyOpen ? (
+                <Button type="submit" form={replyFormId} loading={replyBusy} disabled={!canReply}>
+                  Gửi phản hồi
+                </Button>
+              ) : null}
             </div>
           }
         >
@@ -199,6 +202,7 @@ export function SupportRequestList({
             showHeader={false}
             replyFormId={replyFormId}
             onReplyBusyChange={setReplyBusy}
+            onReplyOpenChange={setReplyOpen}
           />
         </FormDialog>
       ) : null}
@@ -215,6 +219,7 @@ export function SupportRequestDetail({
   showHeader = true,
   replyFormId,
   onReplyBusyChange,
+  onReplyOpenChange,
 }: {
   owner: SupportOwner;
   requestId: string;
@@ -224,6 +229,7 @@ export function SupportRequestDetail({
   showHeader?: boolean;
   replyFormId?: string;
   onReplyBusyChange?: (busy: boolean) => void;
+  onReplyOpenChange?: (open: boolean) => void;
 }) {
   const loader = useCallback(
     (signal: AbortSignal) => api.get(owner, requestId, signal),
@@ -294,6 +300,7 @@ export function SupportRequestDetail({
         canWrite={canReply}
         replyFormId={replyFormId}
         onBusyChange={onReplyBusyChange}
+        onComposeChange={onReplyOpenChange}
         onChange={(value) =>
           request.setData((previous) => ({
             ...value,

@@ -74,7 +74,7 @@ export function VerificationBanner({ cases }: { cases: Row[] }) {
   );
 }
 
-/** Description is the only free text value; the stored logo reference is preserved. */
+/** Description is edited here; logo changes use their own upload endpoint. */
 export function FreeProfileForm({
   company,
   busy,
@@ -98,7 +98,6 @@ export function FreeProfileForm({
         if (invalid || busy) return;
         void onSave({
           description: description.trim(),
-          logoObjectKey: text(company, 'logoObjectKey') || null,
           version: version(company),
         });
       }}

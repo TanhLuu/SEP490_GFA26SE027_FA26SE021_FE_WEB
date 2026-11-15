@@ -133,6 +133,9 @@ export const insightsApi = {
     post<ExportStatus>(`${base(scope)}/report-exports`, input, signal),
   queueAuditExport: (scope: InsightsScope, filter: AuditFilter, signal?: AbortSignal) =>
     post<ExportStatus>(`${base(scope)}/audit-exports`, filter, signal),
+  /** The caller's own exports in this scope, newest first (files stay downloadable until they expire). */
+  exports: (scope: InsightsScope, signal?: AbortSignal) =>
+    get<ExportStatus[]>(`${base(scope)}/exports`, signal),
   exportStatus: (scope: InsightsScope, kind: ExportKind, id: string, signal?: AbortSignal) =>
     get<ExportStatus>(`${base(scope)}/${exportSegment(kind)}/${e(id)}`, signal),
   download: (scope: InsightsScope, kind: ExportKind, id: string, signal?: AbortSignal) =>

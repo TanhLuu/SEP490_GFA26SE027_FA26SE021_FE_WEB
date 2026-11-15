@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeError, getErrorMessage } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -45,6 +45,7 @@ export function SupportConversation({
   canWrite = true,
   replyFormId,
   onBusyChange,
+  onComposeChange,
 }: {
   data: SupportRequest;
   tenantId?: string;
@@ -55,6 +56,8 @@ export function SupportConversation({
   canWrite?: boolean;
   replyFormId?: string;
   onBusyChange?: (busy: boolean) => void;
+  /** Whether the reply form is shown (it waits while the other side has not answered yet). */
+  onComposeChange?: (open: boolean) => void;
 }) {
   const thread = supportThread({
     requestId: data.supportRequestId,
@@ -63,7 +66,7 @@ export function SupportConversation({
     inboxTenantId,
   });
   const threadKey = thread.key;
-  // Requesters reopen; receivers answer and resolve in their own workspace.
+  // Receivers answer and resolve in their own workspace; a resolved request is closed for good.
   const requester = !inboxTenantId && Boolean(tenantId || companyId);
   const [page, setPage] = useState(1);
   const loader = useCallback(
@@ -81,13 +84,33 @@ export function SupportConversation({
   const [uncertain, setUncertain] = useState(false);
   const pendingAction = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const canCompose = canWrite && (data.status !== 'RESOLVED' || requester);
+  const canCompose = canWrite && data.status !== 'RESOLVED';
+  // Turns alternate: each side answers only after the other side has written. The newest author
+  // is known from page 1 (undefined until it loads).
+  const receiverRole = data.recipientTenantId ? 'AA' : 'SA';
+  const newest =
+    page === 1 && messages.data
+      ? (messages.data.items.find((message) => message.authorRole !== 'SYSTEM')?.authorRole ?? null)
+      : undefined;
+  const [lastAuthor, setLastAuthor] = useState<string | null | undefined>(undefined);
+  if (newest !== undefined && newest !== lastAuthor) setLastAuthor(newest);
+  const myTurn =
+    uncertain ||
+    (lastAuthor !== undefined &&
+      (lastAuthor === null ||
+        (requester ? lastAuthor === receiverRole : lastAuthor !== receiverRole)));
+  // Receivers keep the form while waiting so they can still resolve with a note.
+  const showComposer = canCompose && (myTurn || !requester);
+  useEffect(() => {
+    onComposeChange?.(showComposer && myTurn);
+  }, [onComposeChange, showComposer, myTurn]);
 
   async function send(nextAction: string) {
     if (sending.current || !canWrite) return;
     if (uncertain && pendingAction.current) nextAction = pendingAction.current;
     const content = body.trim();
-    if (!content) {
+    // Resolving may come without a note (the platform records a standard closing line).
+    if (!content && nextAction !== 'resolve') {
       setError('Vui lòng nhập nội dung phản hồi hoặc kết quả xử lý.');
       return;
     }
@@ -157,19 +180,14 @@ export function SupportConversation({
       onBusyChange?.(false);
     }
   }
-  const responseActions = canCompose ? (
+  const responseActions = showComposer ? (
     <>
-      <Button
-        loading={busy}
-        onClick={() => void send(requester && data.status === 'RESOLVED' ? 'reopen' : 'messages')}
-      >
-        {uncertain
-          ? 'Kiểm tra và gửi lại'
-          : requester && data.status === 'RESOLVED'
-            ? 'Vẫn cần hỗ trợ'
-            : 'Gửi phản hồi'}
-      </Button>
-      {!requester && data.status === 'IN_PROGRESS' ? (
+      {myTurn ? (
+        <Button loading={busy} onClick={() => void send('messages')}>
+          {uncertain ? 'Kiểm tra và gửi lại' : 'Gửi phản hồi'}
+        </Button>
+      ) : null}
+      {!requester && data.status !== 'RESOLVED' ? (
         <Button variant="outline" disabled={busy || uncertain} onClick={() => void send('resolve')}>
           Đánh dấu đã giải quyết
         </Button>
@@ -179,21 +197,35 @@ export function SupportConversation({
   return (
     <Panel title="Trao đổi và kết quả xử lý">
       {data.resolutionText ? <Alert tone="success">{data.resolutionText}</Alert> : null}
+      {data.status === 'RESOLVED' && requester ? (
+        <p className="text-caption text-fg-secondary">
+          Yêu cầu đã kết thúc. Nếu có vấn đề khác, hãy gửi yêu cầu hỗ trợ mới.
+        </p>
+      ) : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      {canCompose ? (
+      {canCompose && lastAuthor !== undefined && !myTurn ? (
+        <Alert tone="info">
+          {requester
+            ? 'Đang chờ bên hỗ trợ phản hồi. Bạn có thể trả lời sau khi họ phản hồi.'
+            : 'Đang chờ người gửi phản hồi. Bạn vẫn có thể đánh dấu đã giải quyết.'}
+        </Alert>
+      ) : null}
+      {showComposer ? (
         <form
           id={replyFormId}
           className="support-reply-composer mt-4 space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            void send(requester && data.status === 'RESOLVED' ? 'reopen' : 'messages');
+            if (myTurn) void send('messages');
           }}
         >
           <TextAreaField
             label={
-              requester && data.status === 'RESOLVED'
-                ? 'Vấn đề vẫn còn'
-                : 'Nội dung phản hồi hoặc kết quả xử lý'
+              requester
+                ? 'Nội dung phản hồi'
+                : myTurn
+                  ? 'Nội dung phản hồi hoặc kết quả xử lý (không bắt buộc khi đánh dấu đã giải quyết)'
+                  : 'Kết quả xử lý (không bắt buộc)'
             }
             value={body}
             maxLength={8000}

@@ -59,7 +59,12 @@ export function MemberRecordPreview({
             }
             label={label || 'Đang cập nhật'}
           />
-          {source ? <CompanyPreviewContent company={company} /> : null}
+          {source ? (
+            <CompanyPreviewContent
+              company={company}
+              representatives={kind === 'member' ? rows(source.accounts ?? []) : undefined}
+            />
+          ) : null}
           <section className="space-y-3">
             <h3 className="text-caption font-semibold uppercase tracking-wide text-fg-muted">
               {kind === 'member' ? 'Thông tin hội viên' : 'Thông tin yêu cầu'}

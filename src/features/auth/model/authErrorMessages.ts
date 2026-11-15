@@ -22,6 +22,10 @@ const AUTH_CODE_MESSAGES: Record<string, string> = {
   PASSWORD_REQUIRES_DIGIT: 'Mật khẩu cần có chữ số.',
   PASSWORD_REQUIRES_NON_ALPHANUMERIC: 'Mật khẩu cần có ký tự đặc biệt.',
   INVALID_ACTION_TOKEN: 'Liên kết hoặc mã không hợp lệ, đã được sử dụng hoặc đã hết hạn.',
+  INVALID_VERIFICATION_CODE:
+    'Mã xác minh không đúng hoặc đã hết hạn. Kiểm tra lại email, hoặc gửi lại mã mới.',
+  VERIFICATION_CODE_LOCKED:
+    'Bạn đã nhập sai mã quá 5 lần nên mã này không còn dùng được. Hãy gửi lại mã mới.',
   ROLE_ALREADY_ASSIGNED: 'Tài khoản đã có vai trò đang hoạt động. Vui lòng liên hệ quản trị viên.',
   MFA_INVALID_CODE: 'Mã xác thực không đúng. Vui lòng thử lại.',
   MFA_CODE_REPLAYED: 'Mã này đã được sử dụng. Vui lòng chờ mã mới.',

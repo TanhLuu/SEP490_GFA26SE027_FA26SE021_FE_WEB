@@ -95,13 +95,6 @@ export function validateRecoveryCode(code: string): string | undefined {
   return code.trim() ? undefined : 'Vui lòng nhập mã khôi phục.';
 }
 
-/** IAM email-verification / password-reset tokens are 43-character base64url strings. */
-export function validateActionToken(token: string): string | undefined {
-  const value = token.trim();
-  if (!value) return 'Vui lòng nhập mã từ email.';
-  return /^[A-Za-z0-9_-]{43}$/.test(value) ? undefined : 'Mã không hợp lệ. Vui lòng kiểm tra lại.';
-}
-
 export type FieldErrors<TField extends string> = Partial<Record<TField, string>>;
 
 export function hasErrors<TField extends string>(errors: FieldErrors<TField>): boolean {
