@@ -85,7 +85,14 @@ export const customDelegable = (p: Permission, scope: ScopeType) =>
   p.status === 'ACTIVE' &&
   p.isCustomAssignable &&
   p.allowedScopes.includes(scope) &&
-  !['iam.roles.manage', 'iam.role_permissions.manage'].includes(p.code);
+  ![
+    'iam.permissions.read',
+    'iam.roles.read',
+    'iam.roles.manage',
+    'iam.role_permissions.manage',
+    'iam.role_assignments.read',
+    'iam.role_assignments.manage',
+  ].includes(p.code);
 
 export interface StaffAccountResult {
   accountId: string;
