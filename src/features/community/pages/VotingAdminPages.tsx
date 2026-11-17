@@ -263,7 +263,7 @@ export function VotingDetailPage() {
                         Chỉnh sửa
                       </Link>
                       <Button disabled={data.options.length < 2} onClick={() => setOpening(true)}>
-                        Mở phiên…
+                        Mở phiên
                       </Button>
                     </>
                   ) : undefined

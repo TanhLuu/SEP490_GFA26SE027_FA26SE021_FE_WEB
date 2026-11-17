@@ -8,13 +8,13 @@ export interface LandingButtonProps extends React.ButtonHTMLAttributes<HTMLButto
 }
 
 const variantStyles: Record<NonNullable<LandingButtonProps['variant']>, string> = {
-  primary: 'btn-primary text-[#080B14]',
-  default: 'btn-primary text-[#080B14]',
+  primary: 'btn-primary',
+  default: 'btn-primary',
   secondary: 'btn-ghost',
   outline: 'btn-ghost',
   ghost: 'hover:bg-white/10 text-slate-200 hover:text-white',
-  destructive: 'bg-red-600 text-white rounded-full hover:bg-red-700 shadow-sm',
-  link: 'text-cyan-400 underline-offset-4 hover:underline normal-case tracking-normal',
+  destructive: 'bg-danger text-fg-on-action rounded-full hover:brightness-95 shadow-sm',
+  link: 'text-primary underline-offset-4 hover:underline normal-case tracking-normal',
 };
 
 const sizeStyles: Record<NonNullable<LandingButtonProps['size']>, string> = {
@@ -36,7 +36,7 @@ function buttonVariants({
   const v = variant ?? 'primary';
   const s = size ?? 'default';
   return [
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
     variantStyles[v] || variantStyles.primary,
     sizeStyles[s] || sizeStyles.default,
     className,

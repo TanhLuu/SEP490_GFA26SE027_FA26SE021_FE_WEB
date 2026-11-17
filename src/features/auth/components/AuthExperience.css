@@ -175,8 +175,8 @@
   gap: 8px;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(105deg, #3b82f6, #8b5cf6);
-  box-shadow: 0 12px 26px rgb(59 130 246 / 22%);
+  background: var(--bc-color-action-primary);
+  box-shadow: var(--shadow-card);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
@@ -184,7 +184,7 @@
 }
 
 .auth-card button[type='submit']:hover:not(:disabled) {
-  background: linear-gradient(105deg, #2563eb, #7c3aed);
+  background: var(--bc-color-action-primary-hover);
 }
 
 .auth-card button[type='submit'] svg {
@@ -378,6 +378,16 @@
   color: var(--bc-color-action-secondary-text);
 }
 
+.auth-card-system a.bc-system-button {
+  background: var(--bc-color-action-primary);
+  color: var(--bc-color-text-on-action);
+}
+
+.auth-card-system a.bc-system-button:hover {
+  background: var(--bc-color-action-primary-hover);
+  color: var(--bc-color-text-on-action);
+}
+
 .auth-experience[data-theme='light'] {
   background:
     radial-gradient(ellipse at 34% 35%, rgb(59 130 246 / 11%), transparent 42%),
@@ -510,18 +520,23 @@
   color: #166534;
 }
 
+.auth-experience[data-theme='light'] .auth-card-system a.bc-system-button,
+.auth-experience[data-theme='light'] .auth-card-system a.bc-system-button:hover {
+  color: var(--bc-color-text-on-action);
+}
+
 .auth-experience[data-theme='light'] .auth-card label + div:focus-within {
   border-color: #16a34a;
   --tw-ring-color: rgb(22 163 74 / 24%);
 }
 
 .auth-experience[data-theme='light'] .auth-card button[type='submit'] {
-  background: linear-gradient(105deg, #15803d, #22c55e);
-  box-shadow: 0 12px 26px rgb(21 128 61 / 20%);
+  background: var(--bc-color-action-primary);
+  box-shadow: var(--shadow-card);
 }
 
 .auth-experience[data-theme='light'] .auth-card button[type='submit']:hover:not(:disabled) {
-  background: linear-gradient(105deg, #166534, #16a34a);
+  background: var(--bc-color-action-primary-hover);
 }
 
 @media (min-width: 640px) {
