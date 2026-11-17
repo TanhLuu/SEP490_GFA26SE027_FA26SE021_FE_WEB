@@ -2,9 +2,9 @@ import { getErrorMessage, type AppError } from '@/core/errors';
 const messages: Record<string, string> = {
   ASSOCIATION_ADMIN_REQUIRED:
     'Chỉ quản trị hiệp hội được quản lý quyền nhân sự trong hiệp hội mình.',
-  LAST_SUPER_ADMIN_PROTECTED: 'Không thể vô hiệu hóa quản trị viên cuối cùng.',
-  LAST_SUPER_ADMIN: 'Không thể vô hiệu hóa quản trị viên cuối cùng.',
-  CANNOT_CHANGE_OWN_ADMIN_STATE: 'Không thể vô hiệu hóa chính tài khoản quản trị đang sử dụng.',
+  LAST_SUPER_ADMIN_PROTECTED: 'Phải giữ ít nhất một quản trị viên nền tảng đang hoạt động.',
+  LAST_SUPER_ADMIN: 'Phải giữ ít nhất một quản trị viên nền tảng đang hoạt động.',
+  CANNOT_CHANGE_OWN_ADMIN_STATE: 'Không thể khóa chính tài khoản quản trị đang sử dụng.',
   SYSTEM_ROLE_IMMUTABLE: 'Vai trò SYSTEM được quản lý bởi provisioning, không chỉnh sửa tại đây.',
   INVALID_ROLE_OWNER_SCOPE: 'CUSTOM role chỉ thuộc TENANT.',
   ACCOUNT_HAS_ACTIVE_ROLE: 'Tài khoản đã có vai trò hoạt động. Không thể gán thêm vai trò.',

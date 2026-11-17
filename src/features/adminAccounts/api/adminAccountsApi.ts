@@ -45,7 +45,7 @@ export const adminAccountsApi = {
     apiRequest<ServerPage<AdminAccount>>(accounts(), { authenticated: true, signal, query }),
   get: (id: string, signal?: AbortSignal) =>
     apiRequest<AdminAccountDetail>(accounts(`/${id}`), { authenticated: true, signal }),
-  /** Suspensions, reactivations, deactivations, handovers and forced sign-outs, newest first, with reasons. */
+  /** Lock/unlock actions and historical administrator events, newest first, with reasons. */
   statusHistory: (id: string, signal?: AbortSignal) =>
     apiRequest<AccountStatusChange[]>(accounts(`/${id}/status-history`), {
       authenticated: true,
