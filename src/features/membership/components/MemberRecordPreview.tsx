@@ -49,16 +49,21 @@ export function MemberRecordPreview({
       {kind === 'member' ? <ResourceFeedback {...profile} /> : null}
       {record ? (
         <>
-          <StatusBadge
-            tone={
-              status === 'ACTIVE' || status === 'APPROVED'
-                ? 'success'
-                : status === 'SUBMITTED' || status === 'PENDING_FEE'
-                  ? 'warning'
-                  : 'neutral'
-            }
-            label={label || 'Đang cập nhật'}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-subtle/40 px-4 py-3">
+            <span className="text-caption font-semibold uppercase tracking-wide text-fg-muted">
+              Trạng thái hồ sơ
+            </span>
+            <StatusBadge
+              tone={
+                status === 'ACTIVE' || status === 'APPROVED'
+                  ? 'success'
+                  : status === 'SUBMITTED' || status === 'PENDING_FEE'
+                    ? 'warning'
+                    : 'neutral'
+              }
+              label={label || 'Đang cập nhật'}
+            />
+          </div>
           {source ? (
             <CompanyPreviewContent
               company={company}
@@ -102,7 +107,7 @@ export function MemberRecordPreview({
               }
             />
           ) : null}
-          <div className="border-t border-border pt-4">
+          <div className="flex justify-end border-t border-border pt-4">
             <Link
               className={buttonClassName('outline')}
               to={
@@ -126,7 +131,7 @@ export function MemberRecordPreview({
       size="xl"
       onClose={onClose}
     >
-      <div className="space-y-5 [&_dl]:grid-cols-1">{content}</div>
+      <div className="space-y-6">{content}</div>
     </FormDialog>
   );
 }
