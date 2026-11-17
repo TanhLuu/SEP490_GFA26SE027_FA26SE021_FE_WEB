@@ -28,7 +28,7 @@ export function CompanyPreviewContent({
       <p className="text-caption font-semibold uppercase tracking-wide text-fg-muted">
         Doanh nghiệp
       </p>
-      <div className="space-y-2 rounded-lg border border-border p-4">
+      <div className="space-y-4 rounded-lg border border-border p-4">
         <div className="flex items-center gap-3">
           <CompanyLogoImage
             companyId={text(company, 'companyId')}
@@ -55,7 +55,7 @@ export function CompanyPreviewContent({
             </p>
           </div>
         ) : null}
-        <dl className="space-y-2 text-body">
+        <dl className="grid gap-x-6 gap-y-3 text-body sm:grid-cols-2">
           {Object.entries({
             taxId: 'Mã số thuế',
             legalName: 'Tên pháp lý',
@@ -64,7 +64,7 @@ export function CompanyPreviewContent({
             phone: 'Điện thoại',
           }).map(([key, label]) =>
             text(company, key) ? (
-              <div key={key}>
+              <div key={key} className={key === 'address' ? 'sm:col-span-2' : undefined}>
                 <dt className="text-caption text-fg-muted">{label}</dt>
                 <dd className="break-words text-fg-secondary">{text(company, key)}</dd>
               </div>
