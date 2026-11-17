@@ -1,4 +1,5 @@
 import { useAuth } from '@/core/auth';
+import { useBodyClass } from '@/shared/hooks/useBodyClass';
 import { ApplicationShell, type AreaNavGroup } from './ApplicationShell';
 import { AssociationLayout } from './AssociationLayout';
 import { ApplicationTreeNavigation } from './ApplicationTreeNavigation';
@@ -11,9 +12,20 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
 ];
 
+/** Before activation the account has no association colours yet: it takes the same green palette as the
+ * personal account area (buttons, dialogs), matching the green sidebar of this frame. */
+function OnboardingShell() {
+  useBodyClass('sa-theme-active');
+  return (
+    <div className="sa-theme" data-theme="light">
+      <OnboardingFrame />
+    </div>
+  );
+}
+
 /** Same sidebar frame for owned onboarding and personal settings; grants no tenant access. */
-export function AssociationOnboardingLayout() {
-  const { accessContext, account } = useAuth();
+function OnboardingFrame() {
+  const { account } = useAuth();
   const displayName = account?.displayName || 'Tài khoản';
   const initials = displayName
     .split(/\s+/)
@@ -21,12 +33,6 @@ export function AssociationOnboardingLayout() {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join('');
-  if (
-    accessContext.status === 'resolved' &&
-    (accessContext.role === 'ASSOCIATION_ADMIN' || accessContext.role === 'CUSTOM')
-  ) {
-    return <AssociationLayout />;
-  }
   return (
     <ApplicationShell
       areaLabel="Quản trị hiệp hội"
@@ -50,4 +56,15 @@ export function AssociationOnboardingLayout() {
       )}
     />
   );
+}
+
+export function AssociationOnboardingLayout() {
+  const { accessContext } = useAuth();
+  if (
+    accessContext.status === 'resolved' &&
+    (accessContext.role === 'ASSOCIATION_ADMIN' || accessContext.role === 'CUSTOM')
+  ) {
+    return <AssociationLayout />;
+  }
+  return <OnboardingShell />;
 }

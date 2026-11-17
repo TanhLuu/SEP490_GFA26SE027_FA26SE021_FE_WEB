@@ -27,7 +27,12 @@ import {
 import { b2bOwnerApi } from '../../api/b2bApi';
 import { describeB2B, useOwnerScope } from '../../model/ownerScope';
 import { MEETING_STATUSES, type MeetingDetailView, type MeetingView } from '../../model/contracts';
-import { b2bErrorMessage, isVersionConflict, meetingStatus } from '../../model/b2bModel';
+import {
+  b2bErrorMessage,
+  isVersionConflict,
+  meetingHistoryLabel,
+  meetingStatus,
+} from '../../model/b2bModel';
 import { networkingPaths } from '../../networkingPaths';
 import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 
@@ -35,16 +40,6 @@ const RESPONSE_LABELS: Record<string, string> = {
   PENDING: 'Chờ phản hồi',
   ACCEPTED: 'Đồng ý',
   DECLINED: 'Từ chối',
-};
-
-const HISTORY_LABELS: Record<string, string> = {
-  CREATED: 'Tạo lịch hẹn',
-  RESCHEDULED: 'Đổi thời gian',
-  CONFIRMED: 'Đã xác nhận',
-  CANCELLED: 'Đã hủy',
-  COMPLETED: 'Đã diễn ra',
-  DECLINED: 'Đối tác từ chối',
-  EXPIRED: 'Tự hủy do quá giờ chưa xác nhận',
 };
 
 /** `/business/networking/meetings`. */
@@ -141,12 +136,7 @@ function meetingActions(
       key: 'accept',
       label: 'Đồng ý tham gia',
       variant: 'primary',
-      run: (signal) => b2bOwnerApi.respondMeeting(companyId, meeting.meetingId, true, signal),
-    });
-    actions.push({
-      key: 'decline',
-      label: 'Từ chối',
-      run: (signal) => b2bOwnerApi.respondMeeting(companyId, meeting.meetingId, false, signal),
+      run: (signal) => b2bOwnerApi.acceptMeeting(companyId, meeting.meetingId, signal),
     });
   }
   if (meeting.status === 'CONFIRMED' && Date.parse(meeting.startsAt) <= now) {
@@ -316,7 +306,11 @@ export function MeetingDetailPage() {
                     label="Lịch sử lịch hẹn"
                     entries={data.history.map((entry) => ({
                       id: entry.meetingHistoryId,
-                      title: HISTORY_LABELS[entry.eventType] ?? entry.eventType,
+                      title: meetingHistoryLabel(
+                        entry.eventType,
+                        entry.changedByAccountId,
+                        account?.id,
+                      ),
                       meta: <When value={entry.occurredAt} />,
                     }))}
                   />

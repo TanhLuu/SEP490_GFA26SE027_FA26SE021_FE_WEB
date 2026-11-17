@@ -329,12 +329,6 @@ export interface ConnectionView {
   closedAt: string | null;
   version: number;
 }
-export interface ConnectionParticipant {
-  companyId: string;
-  accountId: string;
-  displayName: string;
-}
-
 export interface ConnectionContextView {
   connectionContextId: string;
   connectionId: string;
@@ -399,11 +393,6 @@ export const MEETING_STATUSES = [
 ] as const;
 export type MeetingStatus = (typeof MEETING_STATUSES)[number];
 
-export interface ParticipantIdentity {
-  companyId: string;
-  accountId: string;
-}
-
 export interface CreateMeetingInput {
   tenantId?: string;
   title: string;
@@ -413,7 +402,6 @@ export interface CreateMeetingInput {
   meetingUrl?: string | null;
   startsAt: string;
   endsAt: string;
-  invitedParticipants: ParticipantIdentity[];
 }
 
 export interface MeetingView {

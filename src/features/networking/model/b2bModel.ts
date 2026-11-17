@@ -103,8 +103,10 @@ const CODE_MESSAGES: Record<string, string> = {
   CONNECTION_UNAVAILABLE: 'Hiện không thể tiếp tục trao đổi với doanh nghiệp này.',
   CONNECTION_REOPEN_POLICY_REQUIRED: 'Chưa thể gửi lại lời mời lúc này.',
   MESSAGING_RELATIONSHIP_NOT_ACTIVE: 'Hiện không thể gửi tin nhắn cho doanh nghiệp này.',
-  MEETING_BOTH_COMPANIES_REQUIRED: 'Lịch hẹn cần người đại diện của cả hai doanh nghiệp.',
-  INVALID_OR_DUPLICATE_MEETING_PARTICIPANT: 'Danh sách người tham gia không hợp lệ hoặc bị trùng.',
+  MEETING_COUNTERPART_REPRESENTATIVE_REQUIRED:
+    'Đối tác chưa có người đại diện để nhận lịch hẹn. Hãy thử lại sau.',
+  SELF_INTRODUCTION_NOT_ALLOWED:
+    'Không thể tự giới thiệu doanh nghiệp của bạn. Hãy gửi lời mời kết nối trực tiếp.',
   MEETING_COMPLETION_NOT_ALLOWED: 'Chỉ đánh dấu hoàn thành lịch hẹn đã xác nhận và đã đến giờ.',
   MEETING_RESPONSE_CONFLICT: 'Bạn đã phản hồi lịch hẹn này.',
   MEETING_TERMINAL: 'Lịch hẹn đã kết thúc hoặc bị hủy.',
@@ -239,3 +241,32 @@ const errorCode = (error: unknown) => normalizeError(error).code;
 /** Version conflicts mean another participant changed the record: the caller reloads it. */
 export const isVersionConflict = (error: unknown) =>
   errorCode(error)?.endsWith('_VERSION_CONFLICT') ?? false;
+
+/** "Bạn" when the reader made the change, "Đối tác" otherwise; a former decline reads as a cancellation. */
+export function meetingHistoryLabel(
+  eventType: string,
+  changedByAccountId: string | null,
+  readerAccountId: string | undefined,
+): string {
+  const who =
+    readerAccountId && changedByAccountId?.toLowerCase() === readerAccountId.toLowerCase()
+      ? 'Bạn'
+      : 'Đối tác';
+  switch (eventType) {
+    case 'CREATED':
+      return `${who} đã tạo lịch hẹn`;
+    case 'RESCHEDULED':
+      return `${who} đã đổi thời gian`;
+    case 'CONFIRMED':
+      return `${who} đã đồng ý, lịch hẹn được xác nhận`;
+    case 'CANCELLED':
+    case 'DECLINED':
+      return `${who} đã hủy lịch hẹn`;
+    case 'COMPLETED':
+      return `${who} đã đánh dấu đã diễn ra`;
+    case 'EXPIRED':
+      return 'Tự hủy do quá giờ chưa xác nhận';
+    default:
+      return eventType;
+  }
+}

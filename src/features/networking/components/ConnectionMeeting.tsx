@@ -1,62 +1,22 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ResourceView } from '@/features/community';
 import { fromLocalInput } from '@/shared/utils/dateTimeInput';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import {
-  Alert,
-  Button,
-  CheckboxField,
-  Panel,
-  SelectField,
-  TextAreaField,
-  TextField,
-} from '@/shared/ui';
+import { Alert, Button, Panel, SelectField, TextAreaField, TextField } from '@/shared/ui';
 import { b2bOwnerApi } from '../api/b2bApi';
-import { describeB2B, useOwnerScope } from '../model/ownerScope';
-import {
-  type ConnectionParticipant,
-  type ConnectionView,
-  type MeetingType,
-} from '../model/contracts';
-import { b2bErrorMessage, counterpartOf } from '../model/b2bModel';
+import { useOwnerScope } from '../model/ownerScope';
+import { type ConnectionView, type MeetingType } from '../model/contracts';
+import { b2bErrorMessage } from '../model/b2bModel';
 import { networkingPaths } from '../networkingPaths';
 
-/** The Backend discloses only verified representatives of this connected counterpart. */
+/** Proposed from the conversation: the Backend invites the counterpart's representative, nobody is chosen here. */
 export function MeetingTab({ connection }: { connection: ConnectionView }) {
-  const { companyId } = useOwnerScope();
-  const loader = useCallback(
-    (signal: AbortSignal) =>
-      connection.status === 'CONNECTED'
-        ? b2bOwnerApi.connectionParticipants(companyId, connection.connectionId, signal)
-        : Promise.resolve<ConnectionParticipant[]>([]),
-    [companyId, connection.connectionId, connection.status],
-  );
-  const people = useAsyncResource(loader);
-  return (
-    <ResourceView resource={people} describe={describeB2B}>
-      {(candidates) => (
-        <CreateMeetingPanel
-          key={connection.version}
-          connection={connection}
-          candidates={candidates}
-        />
-      )}
-    </ResourceView>
-  );
+  return <CreateMeetingPanel key={connection.version} connection={connection} />;
 }
 
-export function CreateMeetingPanel({
-  connection,
-  candidates,
-}: {
-  connection: ConnectionView;
-  candidates: readonly ConnectionParticipant[];
-}) {
+export function CreateMeetingPanel({ connection }: { connection: ConnectionView }) {
   const { companyId } = useOwnerScope();
   const navigate = useNavigate();
-  const counterpart = counterpartOf(connection, companyId);
   const [draft, setDraft] = useState({
     title: '',
     description: '',
@@ -66,7 +26,6 @@ export function CreateMeetingPanel({
     startsAt: '',
     endsAt: '',
   });
-  const [invited, setInvited] = useState<string[]>(candidates.map((item) => item.accountId));
   const [error, setError] = useState<string | null>(null);
   const { tenantId, tenantName } = useOwnerScope();
   const create = useSubmitAction((signal) =>
@@ -82,7 +41,6 @@ export function CreateMeetingPanel({
         locationText: draft.meetingType === 'OFFLINE' ? draft.locationText.trim() : null,
         startsAt: fromLocalInput(draft.startsAt) ?? '',
         endsAt: fromLocalInput(draft.endsAt) ?? '',
-        invitedParticipants: invited.map((accountId) => ({ companyId: counterpart, accountId })),
       },
       signal,
     ),
@@ -113,7 +71,6 @@ export function CreateMeetingPanel({
       return setError('Nhập đường dẫn họp trực tuyến (http/https).');
     if (draft.meetingType === 'OFFLINE' && !draft.locationText.trim())
       return setError('Nhập địa điểm gặp.');
-    if (invited.length === 0) return setError('Chọn ít nhất một người đại diện của đối tác.');
     const outcome = await create.run();
     if (outcome.status === 'success')
       void navigate(networkingPaths.meeting(outcome.value.meetingId));
@@ -123,7 +80,7 @@ export function CreateMeetingPanel({
   return (
     <Panel
       title="Đề xuất lịch hẹn"
-      description="Bạn được tự động thêm vào lịch hẹn. Lịch hẹn được xác nhận khi đại diện cả hai doanh nghiệp đồng ý."
+      description="Lịch hẹn được gửi tới người đại diện của đối tác trong cuộc trò chuyện này, bạn được thêm tự động. Lịch hẹn được xác nhận khi đối tác đồng ý."
     >
       <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
         <TextField
@@ -180,33 +137,9 @@ export function CreateMeetingPanel({
             onChange={(event) => setDraft({ ...draft, endsAt: event.target.value })}
           />
         </div>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-body font-semibold text-fg">Mời đại diện đối tác</legend>
-          {candidates.length === 0 ? (
-            <Alert tone="info" title="Chưa xác định được người đại diện của đối tác">
-              Chưa có người đại diện đủ điều kiện của đối tác. Hãy thử tải lại sau.
-            </Alert>
-          ) : (
-            candidates.map(({ accountId, displayName }) => (
-              <CheckboxField
-                key={accountId}
-                label={displayName}
-                description="Người đại diện đã được hệ thống xác thực của đối tác."
-                checked={invited.includes(accountId)}
-                onChange={(checked) =>
-                  setInvited((current) =>
-                    checked
-                      ? [...current, accountId]
-                      : current.filter((item) => item !== accountId),
-                  )
-                }
-              />
-            ))
-          )}
-        </fieldset>
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <div>
-          <Button type="submit" loading={create.pending} disabled={candidates.length === 0}>
+          <Button type="submit" loading={create.pending}>
             Gửi đề xuất lịch hẹn
           </Button>
         </div>

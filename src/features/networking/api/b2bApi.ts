@@ -7,7 +7,6 @@ import type {
   BusinessNeedView,
   CompanyView,
   ConnectionCommand,
-  ConnectionParticipant,
   ConnectionDetailView,
   ConnectionRequestInput,
   ConnectionView,
@@ -256,11 +255,6 @@ export const b2bOwnerApi = {
     }),
   requestConnection: (companyId: string, input: ConnectionRequestInput, signal?: AbortSignal) =>
     post<ConnectionView>(`${company(companyId)}/connections`, input, signal),
-  connectionParticipants: (companyId: string, connectionId: string, signal?: AbortSignal) =>
-    get<ConnectionParticipant[]>(
-      `${company(companyId)}/connections/${e(connectionId)}/participants`,
-      signal,
-    ),
   transitionConnection: (
     companyId: string,
     id: string,
@@ -373,12 +367,8 @@ export const b2bOwnerApi = {
       input,
       signal,
     ),
-  respondMeeting: (companyId: string, meetingId: string, accept: boolean, signal?: AbortSignal) =>
-    post<MeetingView>(
-      `${company(companyId)}/meetings/${e(meetingId)}/${accept ? 'accept' : 'decline'}`,
-      undefined,
-      signal,
-    ),
+  acceptMeeting: (companyId: string, meetingId: string, signal?: AbortSignal) =>
+    post<MeetingView>(`${company(companyId)}/meetings/${e(meetingId)}/accept`, undefined, signal),
   rescheduleMeeting: (
     companyId: string,
     meetingId: string,

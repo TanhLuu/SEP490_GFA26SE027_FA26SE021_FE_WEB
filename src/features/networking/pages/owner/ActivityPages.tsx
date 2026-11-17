@@ -323,7 +323,6 @@ function DirectoryPicker({
 function SendIntroduction({ onSent }: { onSent: () => void }) {
   const { companyId, tenantId } = useOwnerScope();
   const [from, setFrom] = useState<CompanyView | null>(null);
-  const [fromSelf, setFromSelf] = useState(true);
   const [to, setTo] = useState<CompanyView | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -339,13 +338,17 @@ function SendIntroduction({ onSent }: { onSent: () => void }) {
     event.preventDefault();
     setError(null);
     setDone(false);
-    const fromId = fromSelf ? companyId : from?.companyId;
+    const fromId = from?.companyId;
     if (!fromId || !to) {
       setError('Chọn đủ hai doanh nghiệp.');
       return;
     }
     if (fromId.toLowerCase() === to.companyId.toLowerCase()) {
       setError('Hai doanh nghiệp phải khác nhau.');
+      return;
+    }
+    if ([fromId, to.companyId].some((id) => id.toLowerCase() === companyId.toLowerCase())) {
+      setError('Không thể tự giới thiệu doanh nghiệp của bạn. Hãy gửi lời mời kết nối trực tiếp.');
       return;
     }
     const outcome = await send.run(fromId, to.companyId);
@@ -361,18 +364,11 @@ function SendIntroduction({ onSent }: { onSent: () => void }) {
   }
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-      <SelectField
-        label="Bên được giới thiệu"
-        value={fromSelf ? 'self' : 'other'}
-        options={[
-          { value: 'self', label: 'Doanh nghiệp của tôi' },
-          { value: 'other', label: 'Một doanh nghiệp khác trong hiệp hội' },
-        ]}
-        onChange={(event) => setFromSelf(event.target.value === 'self')}
-      />
-      {fromSelf ? null : (
-        <DirectoryPicker label="Doanh nghiệp được giới thiệu" value={from} onChange={setFrom} />
-      )}
+      <p className="text-body text-fg-secondary">
+        Bạn đứng ra giới thiệu hai doanh nghiệp quen biết trong hiệp hội cho nhau. Muốn tự kết nối
+        với ai, hãy gửi lời mời kết nối.
+      </p>
+      <DirectoryPicker label="Doanh nghiệp được giới thiệu" value={from} onChange={setFrom} />
       <DirectoryPicker label="Giới thiệu tới" value={to} onChange={setTo} />
       <TextAreaField
         label="Lời nhắn (không bắt buộc)"

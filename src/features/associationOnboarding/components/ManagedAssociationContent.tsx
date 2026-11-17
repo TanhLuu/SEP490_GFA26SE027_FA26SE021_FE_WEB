@@ -47,19 +47,21 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
           actions={<StatusBadge {...associationProgress(association)} />}
           className="overflow-hidden"
         >
-          <dl className="grid gap-4 text-body sm:grid-cols-2">
+          {/* The legal name is already the page title; the rest fits in two short rows. */}
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              ['Tên hiệp hội', association.legalName],
               ['Tên viết tắt', association.shortName],
-              ['Email liên hệ', association.contactEmail],
-              ['Email quản trị viên', association.representativeEmail],
               ['Quản trị viên', association.representativeName],
-              ['Số điện thoại hiệp hội', association.contactPhone],
+              ['Email quản trị viên', association.representativeEmail],
+              ['Email liên hệ', association.contactEmail],
+              ['Số điện thoại', association.contactPhone],
               ['Địa chỉ', association.addressText],
             ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-fg-secondary">{label}</dt>
-                <dd className="mt-1 break-words font-medium text-fg">{value || 'Chưa cập nhật'}</dd>
+              <div key={label} className="min-w-0">
+                <dt className="text-caption text-fg-muted">{label}</dt>
+                <dd className="truncate text-body font-medium text-fg" title={value || undefined}>
+                  {value || 'Chưa cập nhật'}
+                </dd>
               </div>
             ))}
           </dl>
