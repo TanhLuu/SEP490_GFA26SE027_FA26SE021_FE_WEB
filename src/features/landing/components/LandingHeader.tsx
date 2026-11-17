@@ -26,7 +26,10 @@ export function LandingHeader() {
     setOpen(false);
     const section = document.getElementById(id);
     if (section) {
-      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Navigate directly to the selected section. Smooth scrolling made the
+      // header briefly activate intermediate sections (for example Solutions)
+      // before arriving at the requested destination.
+      section.scrollIntoView({ behavior: 'instant', block: 'start' });
       window.history.pushState(null, '', `#${id}`);
     }
   };

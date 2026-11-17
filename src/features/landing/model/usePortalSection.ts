@@ -28,7 +28,10 @@ export function usePortalSection(
         .filter((section): section is HTMLElement => !!section);
       let id = sections[0]?.id;
       for (const section of sections) {
-        if (section.getBoundingClientRect().top <= bounds.bottom + 24) id = section.id;
+        // Sections use scroll-mt-24 (96px), so the activation line must sit below
+        // the fixed 64px header. Otherwise a hash navigation can land correctly
+        // while the previous section remains active in the header.
+        if (section.getBoundingClientRect().top <= bounds.bottom + 40) id = section.id;
       }
       // A short footer cannot reach the header when the document has reached its end.
       if (
