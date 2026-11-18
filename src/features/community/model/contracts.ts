@@ -234,6 +234,21 @@ export interface SurveyTextAnswer {
   text: string;
 }
 
+export interface SurveyResponseDetail {
+  responseId: string;
+  accountId: string | null;
+  companyId: string | null;
+  companyName: string | null;
+  accountName: string | null;
+  submittedAt: string;
+  answers: {
+    questionId: string;
+    textValue: string | null;
+    numberValue: number | null;
+    optionIds: string[];
+  }[];
+}
+
 export interface SurveyResults {
   participatingCompanies?: number | null;
   eligibleCompanies?: number | null;

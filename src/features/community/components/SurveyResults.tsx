@@ -6,6 +6,7 @@ import { PagedList, ResourceView } from './CommunityUi';
 import { type SurveyDto, type SurveyResults } from '../model/contracts';
 import { QUESTION_TYPE_LABELS } from '../model/labels';
 import { SURVEY_ERRORS } from '../model/surveyLabels';
+import { SurveyResponsesPanel } from './SurveyResponses';
 
 export function SurveyResultsPanel({ tenantId, survey }: { tenantId: string; survey: SurveyDto }) {
   const loader = useCallback(
@@ -15,34 +16,41 @@ export function SurveyResultsPanel({ tenantId, survey }: { tenantId: string; sur
   // Reload results when the lifecycle changes (open → close).
   const results = useAsyncResource(loader, survey.status);
   return (
-    <Panel
-      title="Kết quả tổng hợp"
-      description="Xem kết quả và góp ý; không hiển thị danh tính người trả lời."
-      actions={
-        <Button variant="outline" loading={results.status === 'loading'} onClick={results.reload}>
-          Làm mới
-        </Button>
-      }
-    >
-      <ResourceView resource={results} errorCopy={SURVEY_ERRORS}>
-        {(data) => (
-          <>
-            <SurveyResultsView results={data} />
-            {data.questions
-              .filter((q) => q.questionType === 'TEXT')
-              .map((q) => (
-                <SurveyTextAnswers
-                  key={q.questionId}
-                  tenantId={tenantId}
-                  surveyId={survey.surveyId}
-                  questionId={q.questionId}
-                  title={q.questionText}
-                />
-              ))}
-          </>
-        )}
-      </ResourceView>
-    </Panel>
+    <>
+      <Panel
+        title="Kết quả tổng hợp"
+        description={
+          survey.anonymousResponse
+            ? 'Khảo sát ẩn danh: kết quả và góp ý không kèm danh tính người trả lời.'
+            : 'Thống kê chung; thông tin người gửi nằm ở phần Phản hồi chi tiết bên dưới.'
+        }
+        actions={
+          <Button variant="outline" loading={results.status === 'loading'} onClick={results.reload}>
+            Làm mới
+          </Button>
+        }
+      >
+        <ResourceView resource={results} errorCopy={SURVEY_ERRORS}>
+          {(data) => (
+            <>
+              <SurveyResultsView results={data} />
+              {data.questions
+                .filter((q) => q.questionType === 'TEXT')
+                .map((q) => (
+                  <SurveyTextAnswers
+                    key={q.questionId}
+                    tenantId={tenantId}
+                    surveyId={survey.surveyId}
+                    questionId={q.questionId}
+                    title={q.questionText}
+                  />
+                ))}
+            </>
+          )}
+        </ResourceView>
+      </Panel>
+      <SurveyResponsesPanel tenantId={tenantId} survey={survey} />
+    </>
   );
 }
 

@@ -256,7 +256,7 @@ function SurveyResponseForm({
             )}
             {survey.anonymousResponse
               ? 'Khảo sát ẩn danh: câu trả lời không được lưu kèm tài khoản hay doanh nghiệp.'
-              : 'Câu trả lời được ghi nhận theo doanh nghiệp của bạn.'}
+              : 'Câu trả lời được lưu kèm tài khoản và doanh nghiệp; ban quản trị có quyền đọc sẽ xem được người gửi và nội dung trả lời.'}
           </>
         }
         actions={
@@ -282,7 +282,7 @@ function SurveyResponseForm({
       <Alert tone="info">
         {survey.anonymousResponse
           ? 'Khảo sát ẩn danh: hệ thống không lưu tài khoản hay doanh nghiệp cùng câu trả lời.'
-          : 'Câu trả lời được ghi nhận theo doanh nghiệp của bạn.'}{' '}
+          : 'Câu trả lời được lưu kèm tài khoản và doanh nghiệp; ban quản trị có quyền đọc sẽ xem được người gửi và nội dung trả lời.'}{' '}
         Hạn trả lời: <When value={survey.closesAt} />.
       </Alert>
       <div className="rounded-xl border border-border bg-surface p-4">

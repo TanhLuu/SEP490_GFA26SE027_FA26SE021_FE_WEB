@@ -21,6 +21,13 @@ Prefix `/api/tenants/{tenantId}/surveys`:
 | POST /{id}/responses | `{answers}`; trả `{responseId,submittedAt,alreadySubmitted}`. Gửi trùng: hai trường đầu null, alreadySubmitted=true |
 | GET /{id}/results | AA/Staff có quyền đọc: tổng phản hồi, participatingCompanies, eligibleCompanies, eligibleParticipatingCompanies, participationRate, thống kê câu hỏi |
 | GET /{id}/questions/{questionId}/text-answers?page=1&pageSize=20 | AA/Staff có quyền đọc: phân trang `{items:[{text}],totalCount,page,pageSize}`; không lộ danh tính hoặc mã phản hồi |
+| GET /{id}/responses?page=1&pageSize=20 | AA/Staff có quyền đọc đúng tenant; chỉ khảo sát không ẩn danh. Chi tiết dưới đây. |
+
+## Phản hồi chi tiết không ẩn danh
+
+GET `/community-event/api/tenants/{tenantId}/surveys/{surveyId}/responses` trả `{items:[{responseId,accountId,companyId,submittedAt,companyName,accountName,answers:[{questionId,textValue,numberValue,optionIds}]}],totalCount,page,pageSize}`. Khảo sát ẩn danh trả 403, không lộ danh tính, mã phản hồi hoặc thời điểm gửi. Giữ nguyên API tổng hợp và góp ý text ở cả hai chế độ.
+
+Tên company/account có thể null nếu danh bạ hiện tại không truy cập được hoặc tài khoản không còn khớp. Không suy tên từ ID; UI ghi chưa có tên. Tên tài khoản chỉ lấy khi trùng cả account/company của phản hồi. Thời gian submittedAt là UTC. Thứ tự submittedAt giảm dần rồi responseId. Các câu hỏi/option được đối chiếu theo ID với survey. API đọc lịch sử không đòi quyền lợi SURVEYS còn hiệu lực; vẫn bắt buộc `COMMUNITY_SURVEY_READ` đúng hiệp hội. Không thay schema; không truy ngược phản hồi ẩn danh từ participation.
 
 Tỷ lệ tham gia tính trên doanh nghiệp đủ điều kiện **hiện tại**, không phải danh sách đóng băng lúc mở. Nếu Company tạm không truy cập được hoặc vượt giới hạn 10.000 doanh nghiệp, các trường đủ điều kiện/tỷ lệ là null, phản hồi cũ vẫn đọc được. Phản hồi ẩn danh cũ không thể dựng lại doanh nghiệp đã tham gia.
 

@@ -339,7 +339,11 @@ export function SurveyForm({ tenantId, survey }: { tenantId: string; survey: Sur
               <CheckboxField
                 label="Trả lời ẩn danh"
                 checked={draft.anonymousResponse}
-                description="Hệ thống không lưu tài khoản hay doanh nghiệp cùng câu trả lời."
+                description={
+                  draft.anonymousResponse
+                    ? 'Hệ thống không lưu tài khoản hay doanh nghiệp cùng câu trả lời.'
+                    : 'Ban quản trị có quyền đọc sẽ xem được người gửi, doanh nghiệp và nội dung trả lời.'
+                }
                 onChange={(checked) => set('anonymousResponse', checked)}
               />
               <div className="flex flex-col gap-4">
