@@ -14,20 +14,26 @@ import {
 // Same bounds as the AI service validates; generation budgets are server-owned (read-only below).
 const fields = [
   ['questionMaxChars', 'Câu hỏi tối đa (ký tự)', 50, 8000],
-  ['matchingRequestsPerCompanyMinute', 'Lần tính gợi ý mỗi doanh nghiệp/phút', 1, 600],
-  ['modelMaxConcurrency', 'Yêu cầu chạy cùng lúc trên mỗi nhà cung cấp', 1, 16],
+  ['modelMaxConcurrency', 'Yêu cầu model chạy cùng lúc trên mỗi máy chủ', 1, 16],
   ['maxFailovers', 'Số lần chuyển mô hình khi lỗi', 0, 5],
 ] as const;
-const serverLimitLabels: ReadonlyArray<readonly [keyof AiServerLimits, string]> = [
-  ['chatOutputTokens', 'Trả lời chat (token)'],
+type ServerLimitLabel = readonly [keyof AiServerLimits, string];
+const chatbotLimits: ReadonlyArray<ServerLimitLabel> = [
+  ['chatOutputTokens', 'Trả lời tài liệu (token)'],
   ['summaryOutputTokens', 'Tóm tắt, so sánh (token)'],
-  ['matchingOutputTokens', 'Giải thích ghép đối tác (token)'],
-  ['engagementOutputTokens', 'Phân tích hiệp hội (token)'],
   ['planningOutputTokens', 'Xác định yêu cầu (token)'],
   ['clarificationOutputTokens', 'Hỏi làm rõ (token)'],
-  ['dialogueOutputTokens', 'Xã giao (token)'],
-  ['contextMaxChars', 'Ngữ cảnh tài liệu (ký tự)'],
-  ['historyMaxChars', 'Lịch sử hội thoại (ký tự)'],
+  ['contextMaxChars', 'Ngữ cảnh tài liệu mỗi lượt (ký tự)'],
+  ['historyMaxChars', 'Lịch sử hội thoại mỗi lượt (ký tự)'],
+  ['documentReadMaxCalls', 'Lô đọc tối đa mỗi câu hỏi'],
+  ['documentReadMaxChunks', 'Đoạn nguồn tối đa mỗi câu hỏi'],
+  ['documentReadOutputTokens', 'Chọn trích đoạn mỗi lô (token)'],
+  ['documentReadMaxCitations', 'Trích dẫn tối đa mỗi câu trả lời'],
+  ['documentWorkflowTimeoutSeconds', 'Thời gian xử lý tối đa (giây)'],
+];
+const independentFeatureLimits: ReadonlyArray<ServerLimitLabel> = [
+  ['matchingOutputTokens', 'Giải thích ghép đối tác (token)'],
+  ['engagementOutputTokens', 'Phân tích hiệp hội (token)'],
 ];
 const fieldClass =
   'mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-fg';
@@ -84,8 +90,9 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-5">
       <Alert tone="info">
-        Độ dài đầu ra và ngữ cảnh do máy chủ AI quản lý theo khả năng mô hình. Lượt sử dụng được cấu
-        hình riêng trong gói dịch vụ.
+        Chatbot chỉ trả lời từ tài liệu được cấp quyền. Gợi ý đối tác B2B và phân tích hiệp hội là
+        các tính năng AI độc lập. Độ dài đầu ra và ngữ cảnh do máy chủ AI quản lý theo khả năng mô
+        hình. Lượt sử dụng được cấu hình riêng trong gói dịch vụ.
       </Alert>
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {done ? <Alert tone="success">Đã lưu chính sách.</Alert> : null}
@@ -131,8 +138,8 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
             Dùng lại câu trả lời chung có căn cứ
           </label>
           <p className="text-caption text-fg-muted">
-            Chỉ chia sẻ trong cùng hiệp hội và cùng quyền xem tài liệu. Thông tin tài khoản và câu
-            hỏi nối tiếp không dùng chung.
+            Dùng lại câu trả lời cho câu hỏi độc lập trong cùng hiệp hội, với quyền đọc và phiên bản
+            tài liệu còn hợp lệ. Ngữ cảnh hội thoại không dùng chung.
           </p>
           <label className="block">
             Thời gian lưu câu trả lời (giây)
@@ -148,6 +155,23 @@ function PolicyForm({ data, reload }: { data: AiUsagePolicy; reload: () => void 
             />
           </label>
         </div>
+        <fieldset className="space-y-3 rounded-xl border border-border p-4">
+          <legend className="px-1 font-medium text-fg">AI gợi ý đối tác B2B</legend>
+          <p className="text-caption text-fg-muted">Áp dụng cho chức năng tính gợi ý đối tác.</p>
+          <label className="block">
+            Lần tính gợi ý mỗi doanh nghiệp/phút
+            <input
+              className={fieldClass}
+              type="number"
+              required
+              min={1}
+              max={600}
+              step={1}
+              value={draft.matchingRequestsPerCompanyMinute}
+              onChange={(e) => change('matchingRequestsPerCompanyMinute', e.target.valueAsNumber)}
+            />
+          </label>
+        </fieldset>
         <Button type="submit" loading={busy}>
           Lưu thay đổi
         </Button>
@@ -167,14 +191,44 @@ function ServerLimits({ limits }: { limits: AiServerLimits }) {
         Thay đổi bằng cấu hình triển khai của dịch vụ AI để tránh đặt nhầm làm trợ lý ngừng hoạt
         động.
       </p>
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2">
-        {serverLimitLabels.map(([key, label]) => (
+      <p className="mt-2 text-caption text-fg-muted">
+        Ngữ cảnh tài liệu là trần trích đoạn trong một lô đọc, còn bị giới hạn bởi cửa sổ model. Một
+        câu hỏi có thể đọc nhiều lô rồi tổng hợp; khi vượt giới hạn, câu trả lời báo chưa bao quát
+        toàn bộ nguồn. Giới hạn số tài liệu, số trang và dung lượng tệp được hiển thị tại phần quản
+        lý tài liệu hiệp hội.
+      </p>
+      <ServerLimitGroup title="Chatbot tài liệu" labels={chatbotLimits} limits={limits} />
+      <ServerLimitGroup
+        title="AI gợi ý đối tác và phân tích hiệp hội"
+        labels={independentFeatureLimits}
+        limits={limits}
+      />
+    </details>
+  );
+}
+
+function ServerLimitGroup({
+  title,
+  labels,
+  limits,
+}: {
+  title: string;
+  labels: ReadonlyArray<ServerLimitLabel>;
+  limits: AiServerLimits;
+}) {
+  return (
+    <section aria-label={title} className="mt-4">
+      <h3 className="font-medium text-fg">{title}</h3>
+      <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+        {labels.map(([key, label]) => (
           <div key={key} className="flex justify-between gap-3">
             <dt className="text-fg-muted">{label}</dt>
-            <dd className="font-medium text-fg">{limits[key].toLocaleString('vi-VN')}</dd>
+            <dd className="font-medium text-fg">
+              {limits[key]?.toLocaleString('vi-VN') ?? 'Chưa được máy chủ cung cấp'}
+            </dd>
           </div>
         ))}
       </dl>
-    </details>
+    </section>
   );
 }

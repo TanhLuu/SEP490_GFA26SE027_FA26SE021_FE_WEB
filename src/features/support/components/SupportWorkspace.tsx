@@ -252,7 +252,7 @@ export function SupportRequestDetail({
   const data = request.data;
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       {showHeader ? (
         <PageHeader
           title={data.subject}
@@ -308,6 +308,6 @@ export function SupportRequestDetail({
           }))
         }
       />
-    </>
+    </div>
   );
 }

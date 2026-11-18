@@ -19,6 +19,7 @@ import {
   Alert,
   buttonClassName,
   DataTable,
+  DetailHeader,
   Icon,
   PageHeader,
   Panel,
@@ -228,11 +229,26 @@ export function EventDetailPage() {
             : [];
           return (
             <>
-              <PageHeader
+              <DetailHeader
+                back={{ to: communityAdminPaths.events, label: 'Quay lại danh sách sự kiện' }}
                 title={data.title}
-                meta={<StatusBadge {...eventStatus(data.status)} />}
+                wrapTitle
+                status={<StatusBadge {...eventStatus(data.status)} />}
+                meta={
+                  <span className="flex flex-wrap items-center gap-x-2">
+                    <span>
+                      Bắt đầu: <When value={data.startsAt} />
+                    </span>
+                    {data.location?.name ? (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{data.location.name}</span>
+                      </>
+                    ) : null}
+                  </span>
+                }
                 actions={
-                  <>
+                  <div className="flex flex-wrap items-center gap-2">
                     {canSeeAttendees && data.status !== 'DRAFT' ? (
                       <Link
                         className={buttonClassName('outline')}
@@ -249,14 +265,13 @@ export function EventDetailPage() {
                         Chỉnh sửa
                       </Link>
                     ) : null}
-                  </>
+                    <LifecycleActions
+                      actions={actions}
+                      errorCopy={EVENT_ERRORS}
+                      onDone={(_, result) => event.setData(() => result as EventDto)}
+                    />
+                  </div>
                 }
-              />
-
-              <LifecycleActions
-                actions={actions}
-                errorCopy={EVENT_ERRORS}
-                onDone={(_, result) => event.setData(() => result as EventDto)}
               />
               <EventSummaryPanel event={data} />
 
@@ -339,16 +354,15 @@ export function EventAttendeesPage() {
       <ResourceView resource={event} errorCopy={EVENT_ERRORS}>
         {(data) => (
           <>
-            <PageHeader
+            <DetailHeader
+              back={{
+                to: communityAdminPaths.event(data.eventId),
+                label: `Quay lại ${data.title}`,
+              }}
               title="Đăng ký & điểm danh"
-              description={data.title}
-              meta={<StatusBadge {...eventStatus(data.status)} />}
-              breadcrumbs={[
-                { label: 'Cộng đồng' },
-                { label: 'Sự kiện', to: communityAdminPaths.events },
-                { label: data.title, to: communityAdminPaths.event(data.eventId) },
-                { label: 'Đăng ký & điểm danh' },
-              ]}
+              wrapTitle
+              status={<StatusBadge {...eventStatus(data.status)} />}
+              meta={data.title}
             />
             <Alert tone="info">
               Mỗi người đăng ký chiếm một chỗ. Chờ thanh toán cũng giữ chỗ; danh sách chờ chưa chiếm

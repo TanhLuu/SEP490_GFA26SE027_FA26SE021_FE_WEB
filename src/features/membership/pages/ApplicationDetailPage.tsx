@@ -9,7 +9,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
-import { Button, Alert, FormDialog, PageHeader, StatusBadge } from '@/shared/ui';
+import { Button, Alert, DetailHeader, FormDialog, StatusBadge } from '@/shared/ui';
 import { RecordForm } from '@/shared/ui/RecordForm';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { applicationApi } from '../api/membershipApi';
@@ -69,10 +69,16 @@ export function ApplicationDetailPage({ association = false }: { association?: b
   return (
     <TenantColorScope tenantId={association ? null : app ? text(app, 'tenantId') || null : null}>
       <div className="flex w-full flex-col gap-5">
-        <PageHeader
-          title={association && companyName ? companyName : 'Yêu cầu gia nhập hiệp hội'}
-          meta={statusBadge}
-          description={
+        <DetailHeader
+          back={{
+            to: association
+              ? '/association/memberships?tab=applications'
+              : '/business/memberships?tab=applications',
+            label: association ? 'Hồ sơ gia nhập' : 'Yêu cầu đã gửi',
+          }}
+          title={companyName || 'Yêu cầu gia nhập hiệp hội'}
+          status={statusBadge}
+          meta={
             association ? (
               'Yêu cầu gia nhập hiệp hội'
             ) : app ? (
@@ -82,15 +88,6 @@ export function ApplicationDetailPage({ association = false }: { association?: b
             ) : (
               'Theo dõi kết quả và bước tiếp theo của yêu cầu gia nhập.'
             )
-          }
-          breadcrumbs={
-            association
-              ? undefined
-              : [
-                  { label: 'Hiệp hội & gói', to: '/business/memberships' },
-                  { label: 'Yêu cầu đã gửi', to: '/business/memberships?tab=applications' },
-                  { label: 'Chi tiết yêu cầu' },
-                ]
           }
           actions={
             decide ? (
@@ -117,7 +114,7 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                       )
                       .then((outcome) => {
                         if (outcome.status === 'success')
-                          navigate('/association/memberships', { replace: true });
+                          navigate('/association/memberships?tab=applications', { replace: true });
                       })
                   }
                 >

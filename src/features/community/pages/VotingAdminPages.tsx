@@ -11,6 +11,7 @@ import {
   Button,
   buttonClassName,
   DataTable,
+  DetailHeader,
   DetailList,
   Icon,
   PageHeader,
@@ -249,34 +250,38 @@ export function VotingDetailPage() {
           }
           return (
             <>
-              <PageHeader
+              <DetailHeader
+                back={{ to: communityAdminPaths.voting, label: 'Quay lại danh sách biểu quyết' }}
                 title={data.title}
-                meta={<StatusBadge {...votingStatus(data.status)} />}
-                description={data.description ?? undefined}
+                wrapTitle
+                status={<StatusBadge {...votingStatus(data.status)} />}
+                meta={data.description ?? undefined}
                 actions={
-                  canManage && data.status === 'DRAFT' ? (
-                    <>
-                      <Link
-                        className={buttonClassName('outline')}
-                        to={communityAdminPaths.editVoting(data.votingSessionId)}
-                      >
-                        Chỉnh sửa
-                      </Link>
-                      <Button disabled={data.options.length < 2} onClick={() => setOpening(true)}>
-                        Mở phiên
-                      </Button>
-                    </>
-                  ) : undefined
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canManage && data.status === 'DRAFT' ? (
+                      <>
+                        <Link
+                          className={buttonClassName('outline')}
+                          to={communityAdminPaths.editVoting(data.votingSessionId)}
+                        >
+                          Chỉnh sửa
+                        </Link>
+                        <Button disabled={data.options.length < 2} onClick={() => setOpening(true)}>
+                          Mở phiên
+                        </Button>
+                      </>
+                    ) : null}
+                    <LifecycleActions
+                      actions={actions}
+                      errorCopy={VOTING_ERRORS}
+                      onDone={(_, result) => session.setData(() => result as VotingDto)}
+                    />
+                  </div>
                 }
               />
               {canManage && data.status === 'DRAFT' && data.options.length < 2 ? (
                 <Alert tone="info">Cần tối thiểu hai phương án trước khi mở phiên.</Alert>
               ) : null}
-              <LifecycleActions
-                actions={actions}
-                errorCopy={VOTING_ERRORS}
-                onDone={(_, result) => session.setData(() => result as VotingDto)}
-              />
               <Panel title="Cấu hình">
                 <DetailList
                   items={[

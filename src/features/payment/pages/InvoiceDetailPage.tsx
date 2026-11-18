@@ -5,11 +5,12 @@ import { usePaymentAutoRefresh } from '../model/usePaymentAutoRefresh';
 import { paymentLifecycleError } from '@/features/platform';
 
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
-import { Alert, Button, ConfirmDialog, ErrorBlock, LoadingBlock, PageHeader } from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, DetailHeader, ErrorBlock, LoadingBlock } from '@/shared/ui';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { invoiceApi } from '../api/paymentApi';
 import { billingScope } from '../api/paymentExperience';
 
@@ -34,17 +35,50 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
     i?.sourceType !== 'PLATFORM_SUBSCRIPTION' &&
     ['DRAFT', 'ISSUED'].includes(text(i ?? {}, 'status')) &&
     Number(i?.paidAmount) === 0;
+
   return (
-    <div className="w-full max-w-6xl space-y-5">
-      <PageHeader
-        title="Chi tiết hóa đơn"
-        actions={payer ? <ReportSupportProblem area="association" /> : undefined}
-      />
-      {!payer ? (
-        <Link className="text-primary hover:underline" to="/association/billing">
-          Về Phí & thanh toán
-        </Link>
-      ) : null}
+    <ManagementWorkspace
+      category="Hóa đơn & Thanh toán"
+      icon="payments"
+      header={
+        <DetailHeader
+          back={{ to: '/association/billing', label: 'Phí & Thanh toán' }}
+          title="Chi tiết hóa đơn"
+          actions={payer ? <ReportSupportProblem area="association" /> : undefined}
+        />
+      }
+      dialogs={
+        <ConfirmDialog
+          open={action !== null}
+          title={action === 'issue' ? 'Phát hành hóa đơn?' : 'Hủy hóa đơn?'}
+          confirmLabel={action === 'issue' ? 'Phát hành' : 'Hủy hóa đơn'}
+          cancelLabel="Quay lại"
+          confirmVariant={action === 'void' ? 'danger' : 'primary'}
+          busy={invoice.busy}
+          confirmDisabled={!invoice.writable || !(action === 'issue' ? canIssue : canVoid)}
+          description={
+            action === 'void'
+              ? 'Chỉ hủy hóa đơn chưa nhận tiền. Doanh nghiệp sẽ không thể thanh toán hóa đơn này.'
+              : 'Nội dung và số tiền được giữ cố định sau khi phát hành.'
+          }
+          onCancel={() => setAction(null)}
+          onConfirm={async () => {
+            if (!action || !i) return;
+            const outcome = await invoice.mutate((context) =>
+              invoiceApi.act(id, action, version(i), selector, context),
+            );
+            if (outcome.status === 'success') setAction(null);
+          }}
+        >
+          {invoice.error ? (
+            <Alert tone="danger">
+              {paymentLifecycleError(invoice.error) ??
+                'Thao tác chưa thành công. Quay lại và tải lại hóa đơn trước khi thử lại.'}
+            </Alert>
+          ) : null}
+        </ConfirmDialog>
+      }
+    >
       {invoice.error ? <ErrorBlock error={invoice.error} onRetry={invoice.reload} /> : null}
       {!invoice.data && invoice.loading ? <LoadingBlock /> : null}
       {i ? (
@@ -88,35 +122,6 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
           ) : null}
         </InvoiceDetailSections>
       ) : null}
-      <ConfirmDialog
-        open={action !== null}
-        title={action === 'issue' ? 'Phát hành hóa đơn?' : 'Hủy hóa đơn?'}
-        confirmLabel={action === 'issue' ? 'Phát hành' : 'Hủy hóa đơn'}
-        cancelLabel="Quay lại"
-        confirmVariant={action === 'void' ? 'danger' : 'primary'}
-        busy={invoice.busy}
-        confirmDisabled={!invoice.writable || !(action === 'issue' ? canIssue : canVoid)}
-        description={
-          action === 'void'
-            ? 'Chỉ hủy hóa đơn chưa nhận tiền. Doanh nghiệp sẽ không thể thanh toán hóa đơn này.'
-            : 'Nội dung và số tiền được giữ cố định sau khi phát hành.'
-        }
-        onCancel={() => setAction(null)}
-        onConfirm={async () => {
-          if (!action || !i) return;
-          const outcome = await invoice.mutate((context) =>
-            invoiceApi.act(id, action, version(i), selector, context),
-          );
-          if (outcome.status === 'success') setAction(null);
-        }}
-      >
-        {invoice.error ? (
-          <Alert tone="danger">
-            {paymentLifecycleError(invoice.error) ??
-              'Thao tác chưa thành công. Quay lại và tải lại hóa đơn trước khi thử lại.'}
-          </Alert>
-        ) : null}
-      </ConfirmDialog>
-    </div>
+    </ManagementWorkspace>
   );
 }

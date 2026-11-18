@@ -134,6 +134,8 @@ export function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Pr
 export interface ApiStreamOptions extends ApiRequestOptions {
   /** Each piece of text as the server produces it. Pieces are provisional: the resolved value replaces them. */
   onDelta: (text: string) => void;
+  onProgress?: (value: unknown) => void;
+  timeoutMs?: number;
 }
 
 function parseEvent(block: string): { name: string; data: unknown } {
@@ -150,7 +152,11 @@ function parseEvent(block: string): { name: string; data: unknown } {
   }
 }
 
-async function readStream<T>(response: Response, onDelta: (text: string) => void): Promise<T> {
+async function readStream<T>(
+  response: Response,
+  onDelta: (text: string) => void,
+  onProgress?: (value: unknown) => void,
+): Promise<T> {
   // A server that answers without streaming is still a complete answer.
   if (!response.headers.get('Content-Type')?.includes('text/event-stream'))
     return readBody<T>(response);
@@ -168,6 +174,8 @@ async function readStream<T>(response: Response, onDelta: (text: string) => void
       if (event.name === 'delta') {
         const text = (event.data as { text?: unknown } | null)?.text;
         if (typeof text === 'string') onDelta(text);
+      } else if (event.name === 'progress') {
+        onProgress?.(event.data);
       } else if (event.name === 'done') {
         void reader.cancel();
         return event.data as T;
@@ -189,11 +197,24 @@ async function readStream<T>(response: Response, onDelta: (text: string) => void
  * Server-sent events endpoint with the same token, refresh and error rules as apiRequest: relays
  * `delta` text while it arrives and resolves with the `done` payload; an `error` event rejects.
  */
-export function apiStream<T>(path: string, options: ApiStreamOptions): Promise<T> {
-  const { onDelta, ...request } = options;
-  return execute(path, { accept: 'text/event-stream, application/json', ...request }, (response) =>
-    readStream<T>(response, onDelta),
-  );
+export async function apiStream<T>(path: string, options: ApiStreamOptions): Promise<T> {
+  const { onDelta, onProgress, timeoutMs, ...request } = options;
+  const deadline = new AbortController();
+  const timeout = timeoutMs ? setTimeout(() => deadline.abort(), timeoutMs) : undefined;
+  const signal = timeoutMs
+    ? request.signal
+      ? AbortSignal.any([request.signal, deadline.signal])
+      : deadline.signal
+    : request.signal;
+  try {
+    return await execute(
+      path,
+      { accept: 'text/event-stream, application/json', ...request, signal },
+      (response) => readStream<T>(response, onDelta, onProgress),
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 /** Binary file returned by a download endpoint. */

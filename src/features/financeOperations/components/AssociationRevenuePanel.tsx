@@ -14,6 +14,7 @@ import {
   Panel,
   type Column,
 } from '@/shared/ui';
+import { ListPanel } from '@/shared/ui/ListToolbar';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { revenuePage, revenuePeriod, todayInVietnam } from '../model/associationRevenueNavigation';
 
@@ -64,7 +65,7 @@ export function AssociationRevenuePanel() {
     { header: 'Hóa đơn', align: 'right', cell: (r) => Number(r.invoiceCount) },
   ];
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-4">
       <Panel
         title="Tổng thu của hiệp hội"
         description="Chỉ tính hóa đơn đã xác minh thanh toán đủ. Khoản thu nền tảng được thống kê riêng; thời gian theo giờ Việt Nam."
@@ -118,32 +119,36 @@ export function AssociationRevenuePanel() {
         ) : !report.data ? (
           <LoadingBlock />
         ) : (
-          <>
-            <div className="sa-summary-cards grid gap-4 sm:grid-cols-3">
-              {[
-                ['Phí hội viên', totals.membershipRevenue],
-                ['Phí sự kiện', totals.eventRevenue],
-                ['Tổng đã thu', totals.totalRevenue],
-              ].map(([label, amount]) => (
-                <div key={String(label)} className="rounded-lg bg-subtle p-4">
-                  <p className="text-caption text-fg-muted">{String(label)}</p>
-                  <p className="text-h3 font-semibold">{formatMoney(Number(amount))}</p>
-                </div>
-              ))}
-            </div>
-            <p className="text-body text-fg-secondary">
-              {Number(totals.invoiceCount)} hóa đơn đã thanh toán trong kỳ.
-            </p>
-            {rows(associations.items).length ? (
-              <DataTable
-                caption="Khoản thu theo hiệp hội"
-                columns={columns}
-                rows={rows(associations.items)}
-                rowKey={(r) => text(r, 'tenantId')}
-              />
-            ) : (
-              <EmptyBlock title="Chưa có khoản thu trong kỳ" />
-            )}
+          <div className="sa-summary-cards grid gap-4 sm:grid-cols-3">
+            {[
+              ['Phí hội viên', totals.membershipRevenue],
+              ['Phí sự kiện', totals.eventRevenue],
+              ['Tổng đã thu', totals.totalRevenue],
+            ].map(([label, amount]) => (
+              <div key={String(label)} className="rounded-lg bg-subtle p-4">
+                <p className="text-caption text-fg-muted">{String(label)}</p>
+                <p className="text-h3 font-semibold">{formatMoney(Number(amount))}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+      {report.data ? (
+        <ListPanel label="Khoản thu theo hiệp hội">
+          <p className="border-b border-border px-4 py-2.5 text-body text-fg-secondary">
+            {Number(totals.invoiceCount)} hóa đơn đã thanh toán trong kỳ.
+          </p>
+          {rows(associations.items).length ? (
+            <DataTable
+              caption="Khoản thu theo hiệp hội"
+              columns={columns}
+              rows={rows(associations.items)}
+              rowKey={(r) => text(r, 'tenantId')}
+            />
+          ) : (
+            <EmptyBlock title="Chưa có khoản thu trong kỳ" />
+          )}
+          <div className="px-4 py-3">
             <Pagination
               page={page}
               totalPages={Math.ceil(Number(associations.total ?? 0) / PAGE_SIZE)}
@@ -151,9 +156,9 @@ export function AssociationRevenuePanel() {
               onPageChange={setPage}
               disabled={report.loading}
             />
-          </>
-        )}
-      </Panel>
+          </div>
+        </ListPanel>
+      ) : null}
     </div>
   );
 }

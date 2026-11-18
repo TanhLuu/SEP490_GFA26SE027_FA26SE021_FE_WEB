@@ -89,13 +89,17 @@ export function ResourceFeedback({
 }
 export function ConfirmAction({
   title,
+  description,
   buttonLabel = title,
+  confirmLabel = 'Xác nhận',
   onConfirm,
   disabled = false,
   icon = false,
 }: {
   title: string;
+  description?: ReactNode;
   buttonLabel?: string;
+  confirmLabel?: string;
   onConfirm: () => void;
   disabled?: boolean;
   /** Table rows: a 32px trash icon whose accessible name is `title`, instead of a red button. */
@@ -120,7 +124,8 @@ export function ConfirmAction({
       <ConfirmDialog
         open={open}
         title={title}
-        confirmLabel="Xác nhận"
+        description={description}
+        confirmLabel={confirmLabel}
         confirmDisabled={disabled}
         onCancel={() => setOpen(false)}
         onConfirm={() => {

@@ -6,6 +6,7 @@ import { EntityName } from '@/features/directory';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   DataTable,
+  DetailHeader,
   DetailList,
   EmptyBlock,
   ErrorBlock,
@@ -263,29 +264,13 @@ export function SupportDetailPage() {
       category="Xử lý yêu cầu"
       icon="help"
       contextFirstOnMobile
-      back={
-        <>
-          <div className="flex items-center gap-2 text-sm text-fg-muted">
-            <Link
-              className="inline-flex items-center gap-1.5 font-medium text-fg-secondary hover:text-primary transition-colors"
-              to={platformPaths.support}
-            >
-              <Icon name="arrowLeft" className="h-4 w-4" />
-              <span>Danh sách yêu cầu</span>
-            </Link>
-            <span>/</span>
-            <span className="text-fg font-medium truncate max-w-md">{data.subject}</span>
-          </div>
-        </>
-      }
       header={
-        <>
-          <PageHeader
-            title={data.subject}
-            meta={<StatusBadge {...supportStatus(data.status)} />}
-            description={`Gửi lúc: ${formatDateTime(data.createdAt)}`}
-          />
-        </>
+        <DetailHeader
+          back={{ to: platformPaths.support, label: 'Danh sách yêu cầu' }}
+          title={data.subject}
+          status={<StatusBadge {...supportStatus(data.status)} />}
+          meta={`Gửi lúc: ${formatDateTime(data.createdAt)}`}
+        />
       }
       aside={
         <>

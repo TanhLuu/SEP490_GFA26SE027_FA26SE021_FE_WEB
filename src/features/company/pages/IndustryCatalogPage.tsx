@@ -3,8 +3,8 @@ import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, EmptyBlock, FormDialog, Icon, PageHeader } from '@/shared/ui';
-import { ResourceFeedback, PageControls, ConfirmAction } from '@/shared/ui/RecordView';
+import { Alert, Button, ConfirmDialog, EmptyBlock, FormDialog, Icon, PageHeader } from '@/shared/ui';
+import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 import {
   ClearFiltersButton,
   FilterSelect,
@@ -36,6 +36,7 @@ export function IndustryCatalogPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [editing, setEditing] = useState<Row | null | undefined>();
+  const [deleting, setDeleting] = useState<Row | null>(null);
   const query = { search: search || null, status: status || null, page, pageSize };
   const resource = useResource<Row>((signal) => catalogApi.industries(query, signal), [query]);
   const [error, setError] = useState('');
@@ -99,6 +100,40 @@ export function IndustryCatalogPage() {
               />
             </FormDialog>
           ) : null}
+          <ConfirmDialog
+            open={!!deleting}
+            title={deleting ? `Xóa ngành nghề “${text(deleting, 'name')}”?` : 'Xóa ngành nghề?'}
+            description={
+              deleting ? (
+                <div className="space-y-3 text-sm text-slate-600">
+                  <p>
+                    Bạn có chắc chắn muốn xóa ngành nghề{' '}
+                    <strong className="font-semibold text-slate-900">{text(deleting, 'name')}</strong>{' '}
+                    (mã:{' '}
+                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">
+                      {text(deleting, 'code')}
+                    </code>
+                    ) khỏi danh mục hệ thống?
+                  </p>
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
+                    Lưu ý: Ngành nghề đã được doanh nghiệp sử dụng sẽ không thể xóa. Bạn có thể chọn ngừng sử dụng thay vì xóa.
+                  </p>
+                </div>
+              ) : null
+            }
+            confirmLabel="Xóa ngành"
+            confirmVariant="danger"
+            busy={resource.busy}
+            onCancel={() => setDeleting(null)}
+            onConfirm={() => {
+              if (!deleting) return;
+              void write((context) =>
+                catalogApi.deleteIndustry(deleting.industryId, context),
+              ).then((result) => {
+                if (result.status === 'success') setDeleting(null);
+              });
+            }}
+          />
         </>
       }
     >
@@ -232,15 +267,15 @@ export function IndustryCatalogPage() {
                             setError('');
                           }}
                         />
-                        <ConfirmAction
-                          icon
-                          title={`Xóa ngành ${iName}`}
+                        <RowIconButton
+                          icon="trash"
+                          tone="danger"
+                          label={`Xóa ${iName}`}
                           disabled={!resource.writable}
-                          onConfirm={() =>
-                            void write((context) =>
-                              catalogApi.deleteIndustry(item.industryId, context),
-                            )
-                          }
+                          onClick={() => {
+                            setError('');
+                            setDeleting(item);
+                          }}
                         />
                       </td>
                     </TableRow>
