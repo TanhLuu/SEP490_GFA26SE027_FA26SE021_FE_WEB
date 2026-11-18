@@ -8,12 +8,13 @@ import {
   buttonClassName,
   DataTable,
   DetailHeader,
-  DetailList,
   Icon,
   PageHeader,
+  Pagination,
   Panel,
   StatusBadge,
 } from '@/shared/ui';
+import { DetailTabs } from '@/shared/ui/DetailTabs';
 import { surveyApi } from '../api/surveyApi';
 import { communityAdminPaths } from '../communityPaths';
 import {
@@ -30,6 +31,8 @@ import { COMMUNITY_PERMISSIONS } from '../model/permissions';
 import { useCommunityAuthority } from '../model/scopeContext';
 import { referenceLabel, useTenantCatalog } from '../model/useTenantCatalog';
 import { SurveyResultsPanel } from '../components/SurveyResults';
+import { SurveyResponsesPanel } from '../components/SurveyResponses';
+import { DetailColumns, DetailFacts } from '../components/DetailFacts';
 import { SurveyForm } from '../components/SurveyForm';
 import { SURVEY_ERRORS } from '../model/surveyLabels';
 
@@ -158,6 +161,8 @@ export function SurveyListPage() {
   );
 }
 
+type SurveyTab = 'questions' | 'results' | 'responses';
+
 export function SurveyDetailPage() {
   const { surveyId = '' } = useParams();
   const { tenantId, allows } = useCommunityAuthority();
@@ -168,6 +173,7 @@ export function SurveyDetailPage() {
   const survey = useAsyncResource(loader);
   const catalog = useTenantCatalog(tenantId);
   const canManage = allows(COMMUNITY_PERMISSIONS.surveyManage);
+  const [chosen, setChosen] = useState<SurveyTab | null>(null);
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -220,6 +226,15 @@ export function SurveyDetailPage() {
               run: command('cancel'),
             });
           }
+          const hasResults = data.status !== 'DRAFT';
+          const tabs = [
+            ...(hasResults ? [{ id: 'results' as const, label: 'Kết quả' }] : []),
+            ...(hasResults && !data.anonymousResponse
+              ? [{ id: 'responses' as const, label: 'Phản hồi' }]
+              : []),
+            { id: 'questions' as const, label: 'Bảng hỏi', count: data.questions.length },
+          ];
+          const tab = tabs.find((item) => item.id === chosen)?.id ?? tabs[0]?.id ?? 'questions';
           return (
             <>
               <DetailHeader
@@ -246,77 +261,147 @@ export function SurveyDetailPage() {
                   </div>
                 }
               />
-              <Panel title="Cấu hình">
-                <DetailList
-                  items={[
-                    {
-                      label: 'Câu trả lời',
-                      value: data.anonymousResponse
-                        ? 'Ẩn danh — không gắn doanh nghiệp với nội dung trả lời'
-                        : 'Ghi nhận theo doanh nghiệp',
-                    },
-                    { label: 'Mở lúc', value: <When value={data.opensAt} /> },
-                    { label: 'Đóng lúc', value: <When value={data.closesAt} /> },
-                    {
-                      label: 'Đối tượng',
-                      wide: true,
-                      value:
-                        data.audiences.length === 0 ? null : (
-                          <ul className="flex flex-wrap gap-2">
-                            {data.audiences.map((audience) => (
-                              <li
-                                key={`${audience.audienceType}-${audience.audienceId ?? 'all'}`}
-                                className="rounded-pill border border-border px-3 py-0.5"
-                              >
-                                {audience.audienceType === 'ALL_MEMBERS'
-                                  ? AUDIENCE_LABELS.ALL_MEMBERS
-                                  : `${AUDIENCE_LABELS[audience.audienceType]}: ${referenceLabel(
-                                      audience.audienceType,
-                                      audience.audienceId,
-                                      catalog.data,
-                                    )}`}
-                              </li>
-                            ))}
-                          </ul>
-                        ),
-                    },
-                  ]}
-                />
-              </Panel>
-              <Panel title={`Bảng hỏi (${data.questions.length} câu)`}>
-                {data.questions.length === 0 ? (
-                  <p className="text-body text-fg-muted">Chưa có câu hỏi.</p>
-                ) : (
-                  <ol className="flex list-decimal flex-col gap-3 pl-5">
-                    {data.questions.map((question) => (
-                      <li key={question.questionId} className="text-body text-fg">
-                        <p className="font-medium">
-                          {question.questionText}
-                          {question.isRequired ? <span className="text-danger"> *</span> : null}
-                        </p>
-                        <p className="text-caption text-fg-secondary">
-                          {QUESTION_TYPE_LABELS[question.questionType]}
-                        </p>
-                        {question.options.length > 0 ? (
-                          <ul className="mt-1 list-disc pl-5 text-fg-secondary">
-                            {question.options.map((option) => (
-                              <li key={option.optionId}>{option.optionText}</li>
-                            ))}
-                          </ul>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </Panel>
-              {data.status !== 'DRAFT' ? (
-                <SurveyResultsPanel tenantId={tenantId} survey={data} />
-              ) : null}
+              <DetailColumns
+                asideLabel="Thiết lập khảo sát"
+                navigation={
+                  tabs.length > 1 ? (
+                    <DetailTabs<SurveyTab>
+                      label="Khảo sát"
+                      idPrefix="survey"
+                      active={tab}
+                      onSelect={setChosen}
+                      tabs={tabs}
+                    />
+                  ) : null
+                }
+                main={
+                  <>
+                    <div
+                      id="survey-tab-panel"
+                      role="tabpanel"
+                      aria-labelledby={`survey-${tab}-tab`}
+                    >
+                      {tab === 'results' ? (
+                        <SurveyResultsPanel tenantId={tenantId} survey={data} />
+                      ) : tab === 'responses' ? (
+                        <SurveyResponsesPanel tenantId={tenantId} survey={data} />
+                      ) : (
+                        <SurveyQuestions survey={data} />
+                      )}
+                    </div>
+                  </>
+                }
+                aside={
+                  <Panel title="Thiết lập">
+                    <DetailFacts
+                      items={[
+                        {
+                          label: 'Câu trả lời',
+                          value: data.anonymousResponse ? 'Ẩn danh' : 'Theo doanh nghiệp',
+                        },
+                        { label: 'Mở lúc', value: <When value={data.opensAt} /> },
+                        { label: 'Đóng lúc', value: <When value={data.closesAt} /> },
+                        {
+                          label: 'Đối tượng',
+                          value:
+                            data.audiences.length === 0
+                              ? null
+                              : data.audiences
+                                  .map((audience) =>
+                                    audience.audienceType === 'ALL_MEMBERS'
+                                      ? AUDIENCE_LABELS.ALL_MEMBERS
+                                      : `${AUDIENCE_LABELS[audience.audienceType]}: ${referenceLabel(
+                                          audience.audienceType,
+                                          audience.audienceId,
+                                          catalog.data,
+                                        )}`,
+                                  )
+                                  .join(', '),
+                        },
+                      ]}
+                    />
+                    <p className="text-caption text-fg-secondary">
+                      {data.anonymousResponse
+                        ? 'Câu trả lời không gắn với doanh nghiệp gửi.'
+                        : 'Hiệp hội xem được doanh nghiệp và người gửi của từng phản hồi.'}
+                    </p>
+                  </Panel>
+                }
+              />
             </>
           );
         }}
       </ResourceView>
     </div>
+  );
+}
+
+/** Questions of one page: with the tabs and the panel header they fit a laptop screen. */
+const QUESTIONS_PAGE_SIZE = 4;
+
+/** The questionnaire, a few questions per page, each option as a small chip. */
+function SurveyQuestions({ survey }: { survey: SurveyDto }) {
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(survey.questions.length / QUESTIONS_PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const shown = survey.questions.slice(
+    (current - 1) * QUESTIONS_PAGE_SIZE,
+    current * QUESTIONS_PAGE_SIZE,
+  );
+  return (
+    <Panel flush>
+      {survey.questions.length === 0 ? (
+        <p className="p-5 text-body text-fg-muted">Chưa có câu hỏi.</p>
+      ) : (
+        <ol className="flex flex-col divide-y divide-border">
+          {shown.map((question, offset) => (
+            <li key={question.questionId} className="flex gap-3 px-5 py-3.5">
+              <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-caption font-semibold text-primary">
+                {(current - 1) * QUESTIONS_PAGE_SIZE + offset + 1}
+              </span>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="text-body font-medium text-fg">
+                  {question.questionText}
+                  {question.isRequired ? (
+                    <span className="text-danger" title="Bắt buộc">
+                      {' '}
+                      *
+                    </span>
+                  ) : null}
+                </p>
+                <p className="text-caption text-fg-secondary">
+                  {QUESTION_TYPE_LABELS[question.questionType]}
+                  {question.isRequired ? ' · Bắt buộc' : ''}
+                </p>
+                {question.options.length > 0 ? (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {question.options.map((option) => (
+                      <li
+                        key={option.optionId}
+                        className="rounded-pill border border-border bg-subtle/50 px-2.5 py-0.5 text-caption text-fg"
+                      >
+                        {option.optionText}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {pages > 1 ? (
+        <div className="border-t border-border">
+          <Pagination
+            page={current}
+            totalPages={pages}
+            totalCount={survey.questions.length}
+            controlsBesideSummary
+            onPageChange={setPage}
+          />
+        </div>
+      ) : null}
+    </Panel>
   );
 }
 

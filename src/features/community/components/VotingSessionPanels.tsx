@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Button, ConfirmDialog, Panel, SelectField } from '@/shared/ui';
+import { Button, ConfirmDialog, Panel, StatusBadge } from '@/shared/ui';
+import { StatusTabs } from '@/shared/ui/SectionTabs';
 import { votingApi } from '../api/votingApi';
 
 import { MutationError, PagedList, ResourceView } from './CommunityUi';
@@ -10,6 +11,9 @@ import { VotingResultsView } from './VotingResultsView';
 import { communityErrorMessage } from '../model/communityErrors';
 import { type VotingDto } from '../model/contracts';
 import { VOTING_ERRORS } from '../model/votingLabels';
+
+/** Rows of one participants page: with the tabs and the panel header they fit a laptop screen. */
+const PARTICIPANTS_PAGE_SIZE = 6;
 
 export function VotingParticipants({
   tenantId,
@@ -19,13 +23,17 @@ export function VotingParticipants({
   sessionId: string;
 }) {
   const [page, setPage] = useState(1);
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState<'' | 'true' | 'false'>('');
   const loader = useCallback(
     (signal: AbortSignal) =>
       votingApi.participants(
         tenantId,
         sessionId,
-        { page, pageSize: 20, hasVoted: filter === '' ? undefined : filter === 'true' },
+        {
+          page,
+          pageSize: PARTICIPANTS_PAGE_SIZE,
+          hasVoted: filter === '' ? undefined : filter === 'true',
+        },
         signal,
       ),
     [tenantId, sessionId, page, filter],
@@ -33,27 +41,25 @@ export function VotingParticipants({
   const participants = useAsyncResource(loader);
   return (
     <Panel
+      flush
       title="Danh sách tham gia"
-      description="Chỉ hiện trạng thái tham gia, không hiện lựa chọn hoặc thời điểm bỏ phiếu."
+      description="Chỉ hiện trạng thái tham gia, không hiện lựa chọn."
       actions={
-        <Button variant="outline" onClick={participants.reload}>
-          Làm mới
-        </Button>
+        <StatusTabs<'' | 'true' | 'false'>
+          label="Lọc theo tham gia"
+          value={filter}
+          options={[
+            { value: '', label: 'Tất cả' },
+            { value: 'true', label: 'Đã bỏ phiếu' },
+            { value: 'false', label: 'Chưa bỏ phiếu' },
+          ]}
+          onChange={(value) => {
+            setFilter(value);
+            setPage(1);
+          }}
+        />
       }
     >
-      <SelectField
-        label="Tham gia"
-        value={filter}
-        placeholder="Tất cả"
-        options={[
-          { value: 'true', label: 'Đã bỏ phiếu' },
-          { value: 'false', label: 'Chưa bỏ phiếu' },
-        ]}
-        onChange={(event) => {
-          setFilter(event.target.value);
-          setPage(1);
-        }}
-      />
       <ResourceView resource={participants} errorCopy={VOTING_ERRORS}>
         {(data) => (
           <PagedList
@@ -64,11 +70,17 @@ export function VotingParticipants({
             empty={{ icon: 'members', title: 'Không có doanh nghiệp khớp bộ lọc' }}
           >
             {(items) => (
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border border-b border-border">
                 {items.map((item) => (
-                  <li key={item.membershipId} className="flex justify-between gap-3 py-3">
-                    <span>{item.companyName}</span>
-                    <span>{item.hasVoted ? 'Đã bỏ phiếu' : 'Chưa bỏ phiếu'}</span>
+                  <li
+                    key={item.membershipId}
+                    className="flex items-center justify-between gap-3 px-5 py-2.5 text-body"
+                  >
+                    <span className="min-w-0 truncate">{item.companyName}</span>
+                    <StatusBadge
+                      label={item.hasVoted ? 'Đã bỏ phiếu' : 'Chưa bỏ phiếu'}
+                      tone={item.hasVoted ? 'success' : 'neutral'}
+                    />
                   </li>
                 ))}
               </ul>

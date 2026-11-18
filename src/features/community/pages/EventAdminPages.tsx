@@ -28,8 +28,9 @@ import {
 import { eventApi } from '../api/eventApi';
 import { EventForm } from '../components/EventForm';
 import { EventScheduleList } from '../components/EventScheduleList';
-import { EventSummaryPanel } from '../components/EventSummaryPanel';
-import { VenueQrPanel } from '../components/VenueQrPanel';
+import { VenueQrButton } from '../components/VenueQrPanel';
+import { DetailColumns, DetailFacts } from '../components/DetailFacts';
+import { safeExternalUrl } from '@/shared/utils/externalUrl';
 import { type EventDto, EVENT_STATUSES, type EventStatus } from '../model/eventContracts';
 import { availableEventCommands, EVENT_VISIBILITY_LABELS, eventStatus } from '../model/eventModel';
 import { RegistrationList, CheckInRegistrations } from '../components/EventRegistrations';
@@ -273,16 +274,91 @@ export function EventDetailPage() {
                   </div>
                 }
               />
-              <EventSummaryPanel event={data} />
-
-              <Panel title="Chương trình">
-                <EventScheduleList schedule={data.schedule} />
-              </Panel>
+              <DetailColumns
+                asideLabel="Thông tin sự kiện"
+                main={
+                  <Panel title="Giới thiệu và chương trình">
+                    {data.description ? (
+                      <p className="whitespace-pre-wrap break-words text-body text-fg">
+                        {data.description}
+                      </p>
+                    ) : null}
+                    <div className={data.description ? 'border-t border-border pt-2' : undefined}>
+                      <EventScheduleList schedule={data.schedule} compact />
+                    </div>
+                  </Panel>
+                }
+                aside={
+                  <Panel title="Thông tin sự kiện">
+                    <EventFacts event={data} />
+                  </Panel>
+                }
+              />
             </>
           );
         }}
       </ResourceView>
     </div>
+  );
+}
+
+/** Date, registration window, audience, capacity, fee and place as compact rows. */
+function EventFacts({ event }: { event: EventDto }) {
+  const joinUrl = safeExternalUrl(event.onlineUrl);
+  return (
+    <DetailFacts
+      items={[
+        { label: 'Bắt đầu', value: <When value={event.startsAt} /> },
+        { label: 'Kết thúc', value: <When value={event.endsAt} /> },
+        {
+          label: 'Mở đăng ký',
+          value: event.registrationOpensAt ? (
+            <When value={event.registrationOpensAt} />
+          ) : (
+            'Khi mở đăng ký'
+          ),
+        },
+        {
+          label: 'Đóng đăng ký',
+          value: event.registrationClosesAt ? (
+            <When value={event.registrationClosesAt} />
+          ) : (
+            'Trước giờ bắt đầu'
+          ),
+        },
+        { label: 'Đối tượng', value: EVENT_VISIBILITY_LABELS[event.visibility] },
+        { label: 'Sức chứa', value: event.capacity ? `${event.capacity} chỗ` : 'Không giới hạn' },
+        {
+          label: 'Phí tham gia',
+          value: event.paymentRequired
+            ? event.feeAmount == null
+              ? 'Chưa có thông tin phí'
+              : new Intl.NumberFormat('vi-VN').format(event.feeAmount) + ' đ'
+            : 'Miễn phí',
+        },
+        { label: 'Địa điểm', value: event.venueName },
+        { label: 'Địa chỉ', value: event.addressText },
+        ...(event.onlineUrl
+          ? [
+              {
+                label: 'Trực tuyến',
+                value: joinUrl ? (
+                  <a
+                    href={joinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all text-primary underline"
+                  >
+                    Mở liên kết
+                  </a>
+                ) : (
+                  event.onlineUrl
+                ),
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }
 
@@ -363,12 +439,12 @@ export function EventAttendeesPage() {
               wrapTitle
               status={<StatusBadge {...eventStatus(data.status)} />}
               meta={data.title}
+              actions={
+                canCheckIn ? (
+                  <VenueQrButton tenantId={tenantId} eventId={data.eventId} />
+                ) : undefined
+              }
             />
-            <Alert tone="info">
-              Mỗi người đăng ký chiếm một chỗ. Chờ thanh toán cũng giữ chỗ; danh sách chờ chưa chiếm
-              chỗ. Người trong danh sách chờ được đôn theo thứ tự khi có chỗ trống.
-            </Alert>
-            {canCheckIn ? <VenueQrPanel tenantId={tenantId} eventId={data.eventId} /> : null}
             {canReadAttendance ? (
               <CheckInRegistrations
                 tenantId={tenantId}

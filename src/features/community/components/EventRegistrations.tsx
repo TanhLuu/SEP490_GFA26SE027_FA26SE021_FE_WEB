@@ -13,7 +13,12 @@ import {
   type RegistrationStatus,
 } from '../model/eventContracts';
 import { CHECK_IN_METHOD_LABELS, registrationStatus } from '../model/eventModel';
-import { EVENT_ERRORS, PAGE_SIZE } from '../model/eventLabels';
+import { EVENT_ERRORS } from '../model/eventLabels';
+
+/** Rows of one page: with the panel header they fit a laptop screen. */
+const ATTENDEES_PAGE_SIZE = 5;
+const SEAT_RULE =
+  'Mỗi đăng ký chiếm một chỗ; chờ thanh toán cũng giữ chỗ, danh sách chờ được đôn theo thứ tự.';
 
 export function RegistrationList({ tenantId, eventId }: { tenantId: string; eventId: string }) {
   const [page, setPage] = useState(1);
@@ -23,7 +28,7 @@ export function RegistrationList({ tenantId, eventId }: { tenantId: string; even
       eventApi.registrations(
         tenantId,
         eventId,
-        { page, pageSize: PAGE_SIZE, status: status || undefined },
+        { page, pageSize: ATTENDEES_PAGE_SIZE, status: status || undefined },
         signal,
       ),
     [tenantId, eventId, page, status],
@@ -32,6 +37,7 @@ export function RegistrationList({ tenantId, eventId }: { tenantId: string; even
   return (
     <Panel
       title="Đăng ký"
+      description={SEAT_RULE}
       flush
       actions={
         <div className="w-48">
@@ -116,7 +122,7 @@ export function CheckInRegistrations({
         eventId,
         {
           page,
-          pageSize: PAGE_SIZE,
+          pageSize: ATTENDEES_PAGE_SIZE,
           status: status || undefined,
           checkedIn: checkedIn === '' ? undefined : checkedIn === 'true',
         },
@@ -127,7 +133,8 @@ export function CheckInRegistrations({
   const registrations = useAsyncResource(loader);
   return (
     <Panel
-      title="Đăng ký và trạng thái điểm danh"
+      title="Đăng ký và điểm danh"
+      description={SEAT_RULE}
       flush
       actions={
         <div className="flex flex-wrap gap-3">

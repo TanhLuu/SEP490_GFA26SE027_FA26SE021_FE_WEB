@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { AppError } from '@/core/errors';
 import { SurveyResponsesPanel } from '@/features/community/components/SurveyResponses';
@@ -80,9 +80,12 @@ test('identified responses show actual sender, company, text, zero and option la
   const { rerender } = render(<SurveyResponsesPanel tenantId="tenant" survey={survey} />);
   expect(await screen.findByText('Người gửi mẫu')).toBeVisible();
   expect(screen.getByText('Doanh nghiệp mẫu')).toBeVisible();
-  expect(screen.getByText('Nội dung góp ý')).toBeVisible();
-  expect(screen.getByText('0')).toBeVisible();
-  expect(screen.getByText('Đồng ý')).toBeVisible();
+  // Answers open in a dialog from the response row.
+  fireEvent.click(screen.getByRole('button', { name: 'Xem phản hồi của Doanh nghiệp mẫu' }));
+  const answers = await screen.findByRole('dialog', { name: 'Phản hồi của Doanh nghiệp mẫu' });
+  expect(within(answers).getByText('Nội dung góp ý')).toBeVisible();
+  expect(within(answers).getByText('0')).toBeVisible();
+  expect(within(answers).getByText('Đồng ý')).toBeVisible();
   rerender(
     <SurveyResponsesPanel tenantId="tenant" survey={{ ...survey, anonymousResponse: true }} />,
   );

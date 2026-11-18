@@ -12,7 +12,6 @@ import {
   buttonClassName,
   DataTable,
   DetailHeader,
-  DetailList,
   Icon,
   PageHeader,
   Panel,
@@ -37,6 +36,8 @@ import { COMMUNITY_PERMISSIONS } from '../model/permissions';
 import { useCommunityAuthority } from '../model/scopeContext';
 
 import { VotingForm } from '../components/VotingForm';
+import { DetailColumns, DetailFacts } from '../components/DetailFacts';
+import { DetailTabs } from '@/shared/ui/DetailTabs';
 import {
   VotingParticipants,
   ManagementResults,
@@ -193,6 +194,7 @@ export function VotingDetailPage() {
   );
   const session = useAsyncResource(loader);
   const [opening, setOpening] = useState(false);
+  const [tab, setTab] = useState<'results' | 'participants'>('results');
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage);
 
   if (session.status === 'error' && session.error.category === 'forbidden' && !session.data) {
@@ -248,6 +250,7 @@ export function VotingDetailPage() {
               run: (signal) => votingApi.publishResults(tenantId, data.votingSessionId, signal),
             });
           }
+          const hasResults = data.status === 'OPEN' || data.status === 'CLOSED';
           return (
             <>
               <DetailHeader
@@ -279,56 +282,101 @@ export function VotingDetailPage() {
                   </div>
                 }
               />
-              {canManage && data.status === 'DRAFT' && data.options.length < 2 ? (
-                <Alert tone="info">Cần tối thiểu hai phương án trước khi mở phiên.</Alert>
-              ) : null}
-              <Panel title="Cấu hình">
-                <DetailList
-                  items={[
-                    { label: 'Mở lúc', value: <When value={data.opensAt} /> },
-                    { label: 'Đóng lúc', value: <When value={data.closesAt} /> },
-                    { label: 'Quy tắc quyết định', value: DECISION_RULE_LABELS[data.decisionRule] },
-                    {
-                      label: 'Tỷ lệ tham gia tối thiểu',
-                      value:
-                        data.minimumTurnoutPercent == null
-                          ? 'Phiên cũ chưa áp dụng'
-                          : `${data.minimumTurnoutPercent}%`,
-                    },
-                    {
-                      label: 'Ngưỡng',
-                      value: data.thresholdPercent !== null ? `${data.thresholdPercent}%` : null,
-                    },
-                    {
-                      label: 'Hiển thị kết quả',
-                      value: RESULT_VISIBILITY_LABELS[data.resultVisibility],
-                    },
-                    {
-                      label: 'Chốt danh sách đủ điều kiện',
-                      value: <When value={data.eligibilitySnapshottedAt} />,
-                    },
-                    { label: 'Đóng thực tế', value: <When value={data.closedAt} /> },
-                    { label: 'Công bố kết quả', value: <When value={data.publishedAt} /> },
-                  ]}
-                />
-              </Panel>
-              <Panel title={`Phương án (${data.options.length})`}>
-                {data.options.length === 0 ? (
-                  <p className="text-body text-fg-muted">Chưa có phương án.</p>
-                ) : (
-                  <ol className="list-decimal pl-5 text-body">
-                    {data.options.map((option) => (
-                      <li key={option.votingOptionId}>{option.optionText}</li>
-                    ))}
-                  </ol>
-                )}
-              </Panel>
-              {data.status === 'OPEN' || data.status === 'CLOSED' ? (
-                <>
-                  <ManagementResults tenantId={tenantId} session={data} />
-                  <VotingParticipants tenantId={tenantId} sessionId={data.votingSessionId} />
-                </>
-              ) : null}
+              <DetailColumns
+                asideLabel="Cấu hình phiên biểu quyết"
+                navigation={
+                  hasResults ? (
+                    <DetailTabs<'results' | 'participants'>
+                      label="Phiên biểu quyết"
+                      idPrefix="voting"
+                      active={tab}
+                      onSelect={setTab}
+                      tabs={[
+                        { id: 'results', label: 'Kết quả' },
+                        { id: 'participants', label: 'Người tham gia' },
+                      ]}
+                    />
+                  ) : null
+                }
+                main={
+                  hasResults ? (
+                    <>
+                      <div
+                        id="voting-tab-panel"
+                        role="tabpanel"
+                        aria-labelledby={`voting-${tab}-tab`}
+                      >
+                        {tab === 'results' ? (
+                          <ManagementResults tenantId={tenantId} session={data} />
+                        ) : (
+                          <VotingParticipants
+                            tenantId={tenantId}
+                            sessionId={data.votingSessionId}
+                          />
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {canManage && data.status === 'DRAFT' && data.options.length < 2 ? (
+                        <Alert tone="info">Cần tối thiểu hai phương án trước khi mở phiên.</Alert>
+                      ) : null}
+                      <Panel title={`Phương án (${data.options.length})`}>
+                        {data.options.length === 0 ? (
+                          <p className="text-body text-fg-muted">Chưa có phương án.</p>
+                        ) : (
+                          <ol className="flex flex-col divide-y divide-border">
+                            {data.options.map((option, index) => (
+                              <li
+                                key={option.votingOptionId}
+                                className="flex gap-3 py-2.5 text-body"
+                              >
+                                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-caption font-semibold text-primary">
+                                  {index + 1}
+                                </span>
+                                {option.optionText}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                      </Panel>
+                    </>
+                  )
+                }
+                aside={
+                  <Panel title="Cấu hình">
+                    <DetailFacts
+                      items={[
+                        { label: 'Mở lúc', value: <When value={data.opensAt} /> },
+                        { label: 'Đóng lúc', value: <When value={data.closesAt} /> },
+                        { label: 'Quy tắc', value: DECISION_RULE_LABELS[data.decisionRule] },
+                        {
+                          label: 'Tham gia tối thiểu',
+                          value:
+                            data.minimumTurnoutPercent == null
+                              ? 'Chưa áp dụng'
+                              : `${data.minimumTurnoutPercent}%`,
+                        },
+                        {
+                          label: 'Ngưỡng',
+                          value:
+                            data.thresholdPercent !== null ? `${data.thresholdPercent}%` : null,
+                        },
+                        {
+                          label: 'Kết quả',
+                          value: RESULT_VISIBILITY_LABELS[data.resultVisibility],
+                        },
+                        {
+                          label: 'Chốt danh sách',
+                          value: <When value={data.eligibilitySnapshottedAt} />,
+                        },
+                        { label: 'Đóng thực tế', value: <When value={data.closedAt} /> },
+                        { label: 'Công bố', value: <When value={data.publishedAt} /> },
+                      ]}
+                    />
+                  </Panel>
+                }
+              />
               <OpenSessionDialog
                 open={opening}
                 tenantId={tenantId}

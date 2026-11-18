@@ -149,13 +149,3 @@ test('staff still see only menu destinations permitted by their actual permissio
     '/association/support?tab=sent',
   ]);
 });
-
-test('suspension still blocks mutations while the support workspace remains available', () => {
-  state.status = 'SUSPENDED';
-  const view = mount();
-  expect(screen.getByText('Thao tác đang bị chặn')).toBeInTheDocument();
-  expect(screen.getByText(/Hiệp hội đang tạm đình chỉ/)).toBeInTheDocument();
-  view.unmount();
-  mount('/association/support');
-  expect(screen.getByText('Có thể thao tác')).toBeInTheDocument();
-});

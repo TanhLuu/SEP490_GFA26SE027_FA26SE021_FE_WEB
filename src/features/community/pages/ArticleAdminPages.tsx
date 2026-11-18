@@ -27,6 +27,7 @@ import {
 import { contentApi } from '../api/contentApi';
 import { communityAdminPaths } from '../communityPaths';
 import { ArticleBody } from '../components/ArticleBody';
+import { DetailColumns, DetailFacts } from '../components/DetailFacts';
 import { EditorPage } from '../components/EditorLayout';
 
 import { ArticleActions } from '../components/ArticleActions';
@@ -277,36 +278,22 @@ export function ArticleDetailPage() {
                   />
                 }
               />
-              <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
-                <div className="min-w-0">
-                  <ArticleBody article={data} mode="management" />
-                </div>
-                <aside
-                  aria-label="Thông tin và quản lý bài viết"
-                  className="management-context flex min-w-0 flex-col gap-5"
-                >
-                  <Panel title="Thông tin xuất bản">
-                    <dl className="flex min-w-0 flex-col gap-4">
-                      {[
+              <DetailColumns
+                asideLabel="Thông tin và lượt đọc bài viết"
+                main={<ArticleBody article={data} mode="management" />}
+                aside={
+                  <Panel title="Xuất bản và lượt đọc">
+                    <DetailFacts
+                      items={[
                         { label: 'Hiển thị', value: visibilityLabel(data.visibility) },
                         { label: 'Xuất bản lúc', value: <When value={data.publishedAt} /> },
                         { label: 'Cập nhật lúc', value: <When value={data.updatedAt} /> },
-                      ].map(({ label, value }) => (
-                        <div
-                          key={label}
-                          className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
-                        >
-                          <dt className="shrink-0 text-caption text-fg-secondary">{label}</dt>
-                          <dd className="break-words text-right text-body font-medium text-fg">
-                            {value}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
+                      ]}
+                    />
+                    <ArticleManagement article={data} />
                   </Panel>
-                  <ArticleManagement article={data} />
-                </aside>
-              </div>
+                }
+              />
             </>
           );
         }}

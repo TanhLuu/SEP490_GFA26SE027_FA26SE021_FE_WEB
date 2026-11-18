@@ -89,7 +89,8 @@ export function EditorLayout({
   /** What is still missing, or an error; shown above the settings. */
   notes?: ReactNode;
   main: ReactNode;
-  side: ReactNode;
+  /** Settings column; without it the content takes the whole width. */
+  side?: ReactNode;
 }) {
   const context = useContext(EditorContext);
   const setHasForm = context?.setHasForm;
@@ -104,6 +105,9 @@ export function EditorLayout({
       ) : (
         <div className="flex justify-end gap-2">{actions}</div>
       )}
+      {side === undefined && !notes ? (
+        <div className="flex min-w-0 flex-col gap-5">{main}</div>
+      ) : (
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-5">{main}</div>
         <div className="flex min-w-0 flex-col gap-4">
@@ -118,6 +122,7 @@ export function EditorLayout({
           {side}
         </div>
       </div>
+      )}
     </>
   );
 }

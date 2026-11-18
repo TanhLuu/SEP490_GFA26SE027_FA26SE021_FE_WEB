@@ -1,10 +1,13 @@
 import { useCallback, useState } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Button, Panel } from '@/shared/ui';
+import { Button, DataTable, FormDialog, Panel } from '@/shared/ui';
 import { surveyApi } from '../api/surveyApi';
 import type { CommunityPage, SurveyDto, SurveyResponseDetail } from '../model/contracts';
 import { SURVEY_ERRORS } from '../model/surveyLabels';
 import { PagedList, ResourceView, When } from './CommunityUi';
+
+/** Responses of one page: with the tabs and the panel header they fit a laptop screen. */
+const RESPONSES_PAGE_SIZE = 5;
 
 export function SurveyResponsesPanel({
   tenantId,
@@ -25,9 +28,15 @@ export function SurveyResponsesPanel({
 
 function IdentifiedResponses({ tenantId, survey }: { tenantId: string; survey: SurveyDto }) {
   const [page, setPage] = useState(1);
+  const [open, setOpen] = useState<SurveyResponseDetail | null>(null);
   const loader = useCallback(
     (signal: AbortSignal) =>
-      surveyApi.responses(tenantId, survey.surveyId, { page, pageSize: 20 }, signal),
+      surveyApi.responses(
+        tenantId,
+        survey.surveyId,
+        { page, pageSize: RESPONSES_PAGE_SIZE },
+        signal,
+      ),
     [tenantId, survey.surveyId, page],
   );
   const responses = useAsyncResource(loader, survey.status);
@@ -37,8 +46,9 @@ function IdentifiedResponses({ tenantId, survey }: { tenantId: string; survey: S
       : responses;
   return (
     <Panel
+      flush
       title="Phản hồi chi tiết"
-      description="Khảo sát không ẩn danh: xem người gửi, doanh nghiệp và nội dung từng phản hồi."
+      description="Người gửi, doanh nghiệp và câu trả lời của từng phản hồi."
       actions={
         <Button
           variant="outline"
@@ -56,6 +66,7 @@ function IdentifiedResponses({ tenantId, survey }: { tenantId: string; survey: S
         {(data) => (
           <PagedList
             page={data}
+            controlsBesideSummary
             loading={responses.status === 'loading'}
             onPage={setPage}
             empty={{
@@ -64,24 +75,63 @@ function IdentifiedResponses({ tenantId, survey }: { tenantId: string; survey: S
             }}
           >
             {(items) => (
-              <div className="flex flex-col gap-4">
-                {items.map((response) => (
-                  <SurveyResponseCard
-                    key={response.responseId}
-                    response={response}
-                    survey={survey}
-                  />
-                ))}
-              </div>
+              <DataTable<SurveyResponseDetail>
+                caption="Phản hồi khảo sát"
+                rows={items}
+                rowKey={(row) => row.responseId}
+                onRowClick={setOpen}
+                columns={[
+                  {
+                    header: 'Doanh nghiệp',
+                    cell: (row) => row.companyName || 'Chưa có tên trong danh bạ hiện tại',
+                  },
+                  {
+                    header: 'Người gửi',
+                    cell: (row) => row.accountName || 'Chưa có tên trong danh bạ hiện tại',
+                  },
+                  { header: 'Gửi lúc', cell: (row) => <When value={row.submittedAt} /> },
+                  {
+                    header: '',
+                    align: 'right',
+                    cell: (row) => (
+                      <Button
+                        variant="ghost"
+                        className="min-h-8! px-3! py-1!"
+                        aria-label={`Xem phản hồi của ${row.companyName || row.accountName || 'người gửi'}`}
+                        onClick={() => setOpen(row)}
+                      >
+                        Xem
+                      </Button>
+                    ),
+                  },
+                ]}
+              />
             )}
           </PagedList>
         )}
       </ResourceView>
+      {open && readable.data ? (
+        <FormDialog
+          open
+          size="lg"
+          title={`Phản hồi của ${open.companyName || 'doanh nghiệp'}`}
+          description={
+            <>
+              {open.accountName || 'Chưa có tên người gửi'} · gửi lúc{' '}
+              <When value={open.submittedAt} />
+            </>
+          }
+          onClose={() => setOpen(null)}
+        >
+          <SurveyAnswers response={open} survey={survey} />
+        </FormDialog>
+      ) : null}
     </Panel>
   );
 }
 
-function SurveyResponseCard({
+/** Every question of the survey with this response's answer, in the bảng hỏi order. */
+function SurveyAnswers({
   response,
   survey,
 }: {
@@ -89,47 +139,27 @@ function SurveyResponseCard({
   survey: SurveyDto;
 }) {
   return (
-    <article className="rounded-xl border border-border p-4">
-      <dl className="mb-4 grid gap-2 text-body">
-        <div>
-          <dt className="text-fg-secondary">Doanh nghiệp</dt>
-          <dd className="font-semibold">
-            {response.companyName || 'Chưa có tên doanh nghiệp trong danh bạ hiện tại'}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-fg-secondary">Người gửi</dt>
-          <dd>{response.accountName || 'Chưa có tên người gửi trong danh bạ hiện tại'}</dd>
-        </div>
-        <div>
-          <dt className="text-fg-secondary">Gửi lúc</dt>
-          <dd>
-            <When value={response.submittedAt} />
-          </dd>
-        </div>
-      </dl>
-      <ol className="flex list-decimal flex-col gap-3 pl-5">
-        {survey.questions.map((question) => {
-          const answer = response.answers.find((a) => a.questionId === question.questionId);
-          const choices =
-            answer?.optionIds.map(
-              (id) =>
-                question.options.find((o) => o.optionId === id)?.optionText ??
-                'Phương án không còn trong bảng hỏi',
-            ) ?? [];
-          const value =
-            answer?.textValue ??
-            (answer?.numberValue != null
-              ? answer.numberValue.toLocaleString('vi-VN')
-              : choices.join('; '));
-          return (
-            <li key={question.questionId}>
-              <p className="font-semibold">{question.questionText}</p>
-              <p className="whitespace-pre-wrap text-body">{value || 'Không trả lời'}</p>
-            </li>
-          );
-        })}
-      </ol>
-    </article>
+    <ol className="flex list-decimal flex-col gap-3 pl-5">
+      {survey.questions.map((question) => {
+        const answer = response.answers.find((a) => a.questionId === question.questionId);
+        const choices =
+          answer?.optionIds.map(
+            (id) =>
+              question.options.find((o) => o.optionId === id)?.optionText ??
+              'Phương án không còn trong bảng hỏi',
+          ) ?? [];
+        const value =
+          answer?.textValue ??
+          (answer?.numberValue != null
+            ? answer.numberValue.toLocaleString('vi-VN')
+            : choices.join('; '));
+        return (
+          <li key={question.questionId}>
+            <p className="font-semibold">{question.questionText}</p>
+            <p className="whitespace-pre-wrap text-body">{value || 'Không trả lời'}</p>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

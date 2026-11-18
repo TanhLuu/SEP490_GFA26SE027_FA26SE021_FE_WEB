@@ -11,7 +11,6 @@ import {
   CheckboxField,
   DataTable,
   DetailHeader,
-  DetailList,
   PageHeader,
   Panel,
   SelectField,
@@ -21,6 +20,7 @@ import {
   Icon,
 } from '@/shared/ui';
 import { StatusTabs } from '@/shared/ui/SectionTabs';
+import { DetailTabs } from '@/shared/ui/DetailTabs';
 import { noticeApi } from '../api/noticeApi';
 import { communityAdminPaths } from '../communityPaths';
 import {
@@ -31,6 +31,7 @@ import {
   When,
 } from '../components/CommunityUi';
 import { EditorPage, EditorLayout } from '../components/EditorLayout';
+import { DetailColumns, DetailFacts } from '../components/DetailFacts';
 import { communityErrorMessage, type CommunityErrorCopy } from '../model/communityErrors';
 import {
   NOTICE_AUDIENCES,
@@ -349,6 +350,7 @@ export function NoticeDetailPage() {
     [tenantId, noticeId],
   );
   const notice = useAsyncResource(loader);
+  const [tab, setTab] = useState<'content' | 'recipients'>('content');
   const packageName = (id: string) => referenceLabel('MEMBERSHIP_PACKAGE', id, catalog.data);
 
   return (
@@ -356,6 +358,7 @@ export function NoticeDetailPage() {
       <ResourceView resource={notice} errorCopy={NOTICE_ERRORS}>
         {(data) => {
           const blocked = reminderBlockReason(data.reminderBlockedBy);
+          const unread = Math.max(data.recipientCount - data.readCount, 0);
           return (
             <>
               <DetailHeader
@@ -374,68 +377,100 @@ export function NoticeDetailPage() {
                   </span>
                 }
                 actions={
-                  <Button
-                    variant="outline"
-                    loading={notice.status === 'loading'}
-                    onClick={notice.reload}
-                  >
-                    Làm mới
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="outline"
+                      loading={notice.status === 'loading'}
+                      onClick={notice.reload}
+                    >
+                      Làm mới
+                    </Button>
+                    <LifecycleActions
+                      errorCopy={NOTICE_ERRORS}
+                      actions={
+                        blocked
+                          ? []
+                          : [
+                              {
+                                key: 'remind',
+                                label: 'Nhắc lại người chưa đọc',
+                                variant: 'primary',
+                                confirm: {
+                                  title: 'Nhắc lại người chưa đọc?',
+                                  description: `${unread.toLocaleString('vi-VN')} hội viên chưa đọc sẽ nhận lại thông báo. Mỗi thông báo nhắc tối đa ${NOTICE_LIMITS.reminders} lần, cách nhau 24 giờ.`,
+                                  confirmLabel: 'Nhắc lại',
+                                },
+                                run: (signal) =>
+                                  noticeApi.remind(tenantId, data.noticeId, data.version, signal),
+                              },
+                            ]
+                      }
+                      onDone={(_, result) => notice.setData(() => result as NoticeDto)}
+                    />
+                  </div>
                 }
               />
-              <Panel title="Theo dõi">
-                <DetailList
-                  items={[
-                    { label: 'Đã đọc', value: readRate(data.readCount, data.recipientCount) },
-                    { label: 'Người nhận', value: audienceText(data, packageName) },
-                    { label: 'Gửi lúc', value: <When value={data.sentAt ?? data.createdAt} /> },
-                    {
-                      label: 'Đã nhắc lại',
-                      value:
-                        data.reminderCount === 0 ? (
-                          'Chưa nhắc'
-                        ) : (
-                          <>
-                            {data.reminderCount}/{NOTICE_LIMITS.reminders} lần, lần gần nhất{' '}
-                            <When value={data.lastRemindedAt} />
-                          </>
-                        ),
-                    },
-                  ]}
-                />
-                <div className="mt-4 flex flex-col gap-2">
-                  <LifecycleActions
-                    errorCopy={NOTICE_ERRORS}
-                    actions={
-                      blocked
-                        ? []
-                        : [
-                            {
-                              key: 'remind',
-                              label: 'Nhắc lại người chưa đọc',
-                              variant: 'primary',
-                              confirm: {
-                                title: 'Nhắc lại người chưa đọc?',
-                                description: `${(data.recipientCount - data.readCount).toLocaleString('vi-VN')} hội viên chưa đọc sẽ nhận lại thông báo. Mỗi thông báo nhắc tối đa ${NOTICE_LIMITS.reminders} lần, cách nhau 24 giờ.`,
-                                confirmLabel: 'Nhắc lại',
-                              },
-                              run: (signal) =>
-                                noticeApi.remind(tenantId, data.noticeId, data.version, signal),
-                            },
-                          ]
-                    }
-                    onDone={(_, result) => notice.setData(() => result as NoticeDto)}
+              <DetailColumns
+                asideLabel="Theo dõi đọc thông báo"
+                navigation={
+                  <DetailTabs<'content' | 'recipients'>
+                    label="Thông báo"
+                    idPrefix="notice"
+                    active={tab}
+                    onSelect={setTab}
+                    tabs={[
+                      { id: 'content', label: 'Nội dung' },
+                      { id: 'recipients', label: 'Người nhận', count: data.recipientCount },
+                    ]}
                   />
-                  {blocked ? <p className="text-caption text-fg-secondary">{blocked}</p> : null}
-                </div>
-              </Panel>
-              <Panel title="Nội dung">
-                <p className="whitespace-pre-line text-body text-fg">{data.body}</p>
-              </Panel>
-              <NoticeRecipientsPanel
-                tenantId={tenantId}
-                noticeId={data.noticeId}
-                revision={data.readCount + data.recipientCount}
+                }
+                main={
+                  <>
+                    <div
+                      id="notice-tab-panel"
+                      role="tabpanel"
+                      aria-labelledby={`notice-${tab}-tab`}
+                    >
+                      {tab === 'content' ? (
+                        <Panel>
+                          <p className="whitespace-pre-line text-body text-fg">{data.body}</p>
+                        </Panel>
+                      ) : (
+                        <NoticeRecipientsPanel
+                          tenantId={tenantId}
+                          noticeId={data.noticeId}
+                          revision={data.readCount + data.recipientCount}
+                        />
+                      )}
+                    </div>
+                  </>
+                }
+                aside={
+                  <Panel title="Theo dõi đọc">
+                    <ReadSummary read={data.readCount} total={data.recipientCount} />
+                    <DetailFacts
+                      items={[
+                        { label: 'Người nhận', value: audienceText(data, packageName) },
+                        { label: 'Gửi lúc', value: <When value={data.sentAt ?? data.createdAt} /> },
+                        {
+                          label: 'Đã nhắc lại',
+                          value:
+                            data.reminderCount === 0 ? (
+                              'Chưa nhắc'
+                            ) : (
+                              <>
+                                {data.reminderCount}/{NOTICE_LIMITS.reminders} lần ·{' '}
+                                <When value={data.lastRemindedAt} />
+                              </>
+                            ),
+                        },
+                      ]}
+                    />
+                    <p className="text-caption text-fg-secondary">
+                      {blocked ?? 'Thông báo đã gửi không thể chỉnh sửa hoặc thu hồi.'}
+                    </p>
+                  </Panel>
+                }
               />
             </>
           );
@@ -444,6 +479,43 @@ export function NoticeDetailPage() {
     </div>
   );
 }
+
+/** Recipients, read and unread, with the read rate as a bar. */
+function ReadSummary({ read, total }: { read: number; total: number }) {
+  const percent = total > 0 ? Math.round((read / total) * 100) : 0;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {(
+          [
+            ['Tổng', total],
+            ['Đã đọc', read],
+            ['Chưa đọc', Math.max(total - read, 0)],
+          ] as const
+        ).map(([label, value]) => (
+          <p key={label} className="flex flex-col rounded-lg bg-subtle/60 px-2 py-2">
+            <span className="text-caption text-fg-secondary">{label}</span>
+            <strong className="text-title font-semibold tabular-nums text-fg">
+              {value.toLocaleString('vi-VN')}
+            </strong>
+          </p>
+        ))}
+      </div>
+      <div className="flex items-center gap-3">
+        <progress
+          aria-label="Tỷ lệ đã đọc"
+          max={100}
+          value={percent}
+          className="h-2 min-w-0 flex-1 overflow-hidden rounded-pill accent-primary"
+        />
+        <span className="text-caption font-medium tabular-nums text-fg-secondary">{percent}%</span>
+      </div>
+    </div>
+  );
+}
+
+/** Rows of one recipients page: with the tabs and the panel header they fit a laptop screen. */
+const RECIPIENTS_PAGE_SIZE = 5;
 
 function NoticeRecipientsPanel({
   tenantId,
@@ -459,28 +531,39 @@ function NoticeRecipientsPanel({
   const [page, setPage] = useState(1);
   const loader = useCallback(
     (signal: AbortSignal) =>
-      noticeApi.recipients(tenantId, noticeId, { page, pageSize: PAGE_SIZE, unreadOnly }, signal),
+      noticeApi.recipients(
+        tenantId,
+        noticeId,
+        { page, pageSize: RECIPIENTS_PAGE_SIZE, unreadOnly },
+        signal,
+      ),
     [tenantId, noticeId, page, unreadOnly],
   );
   const recipients = useAsyncResource(loader, revision);
   return (
-    <Panel title="Người nhận">
-      <StatusTabs<'unread' | 'all'>
-        label="Lọc người nhận"
-        value={unreadOnly ? 'unread' : 'all'}
-        options={[
-          { value: 'unread', label: 'Chưa đọc' },
-          { value: 'all', label: 'Tất cả' },
-        ]}
-        onChange={(value) => {
-          setPage(1);
-          setUnreadOnly(value === 'unread');
-        }}
-      />
+    <Panel
+      flush
+      title={unreadOnly ? 'Người nhận chưa đọc' : 'Tất cả người nhận'}
+      actions={
+        <StatusTabs<'unread' | 'all'>
+          label="Lọc người nhận"
+          value={unreadOnly ? 'unread' : 'all'}
+          options={[
+            { value: 'unread', label: 'Chưa đọc' },
+            { value: 'all', label: 'Tất cả' },
+          ]}
+          onChange={(value) => {
+            setPage(1);
+            setUnreadOnly(value === 'unread');
+          }}
+        />
+      }
+    >
       <ResourceView resource={recipients} errorCopy={NOTICE_ERRORS}>
         {(data) => (
           <PagedList
             page={data}
+            controlsBesideSummary
             loading={recipients.status === 'loading'}
             onPage={setPage}
             empty={{
