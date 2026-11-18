@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Icon, PageHeader } from '@/shared/ui';
-import { AiMarkdown } from '@/shared/ui/AiMarkdown';
 import { useBusinessCommunity, type BusinessCommunity } from '@/features/community';
 
 import { useResource } from '@/shared/hooks/useResource';
 import { normalizeError } from '@/core/errors';
-import { assistantApi } from '../api/aiAssistantApi';
+import {
+  assistantApi,
+  type AssistantCitation,
+  type AssistantReadCoverage,
+  type AssistantProgress,
+} from '../api/aiAssistantApi';
+import { AssistantDocumentControl } from '../components/AssistantDocumentControl';
+import { AssistantAnswerContent } from '../components/AssistantAnswerContent';
 import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 interface ChatMessage {
   role: string;
   text: string;
   disclaimer?: string;
+  citations?: AssistantCitation[];
+  readCoverage?: AssistantReadCoverage | null;
 }
 const denialMessages: Record<string, string> = {
   MEMBERSHIP_BENEFIT_LIMIT_REACHED:
@@ -37,6 +45,17 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
       : null,
     [company, tenant],
   );
+  const documents = useResource(
+    (signal) => assistantApi.documents(company, tenant, signal),
+    [company, tenant],
+  );
+  const [selectedDocuments, setSelectedDocuments] = useState<string[] | null>(null);
+  const documentScopeReady =
+    !documents.loading &&
+    !documents.error &&
+    !!documents.data?.length &&
+    (selectedDocuments === null ||
+      selectedDocuments.every((id) => documents.data?.some((d) => d.documentId === id)));
   const [restriction, setRestriction] = useState('');
   const benefit = benefits.data?.allowances?.find(
     (item) => item.fieldName === 'aiQuestionsPerMonth',
@@ -61,6 +80,8 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
   const [draft, setDraft] = useState('');
   const tooLong = maximum !== undefined && draft.length > maximum;
   const [busy, setBusy] = useState(false);
+  const [scopeLocked, setScopeLocked] = useState(false);
+  const [progress, setProgress] = useState<AssistantProgress>();
   const [pending, setPending] = useState<string | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -79,13 +100,23 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
     };
   }, []);
   async function send() {
-    if (busy || request.current || accessMessage || tooLong || !maximum || !draft.trim()) return;
+    if (
+      busy ||
+      request.current ||
+      accessMessage ||
+      !documentScopeReady ||
+      tooLong ||
+      !maximum ||
+      !draft.trim()
+    )
+      return;
     const controller = new AbortController();
     request.current = controller;
     const text = draft.trim();
     if (attempt.current?.text !== text) attempt.current = { text, id: crypto.randomUUID() };
     const requestId = attempt.current.id;
     setBusy(true);
+    setProgress(undefined);
     setError('');
     try {
       let id = conversation;
@@ -98,15 +129,28 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
         id = created.conversationId;
         setConversation(id);
       }
+      setScopeLocked(true);
       setPending(text);
       // A provider delta is not an approved answer, including during a rolling backend update.
-      const answer = await assistantApi.ask(company, tenant, id, text, requestId, {
-        replayOnUnauthorized: false,
-        signal: controller.signal,
-      });
+      const answer = await assistantApi.ask(
+        company,
+        tenant,
+        id,
+        text,
+        requestId,
+        {
+          replayOnUnauthorized: false,
+          signal: controller.signal,
+        },
+        (value) => {
+          if (active.current && request.current === controller) setProgress(value);
+        },
+        selectedDocuments,
+      );
       if (!active.current) return;
       if (answer.status === 'FAILED' || answer.status === 'CANCELLED') {
         attempt.current = null;
+        setScopeLocked(false);
       }
       const answerText = answer.content;
       if (answer.status !== 'SUCCEEDED' || !answerText) {
@@ -122,25 +166,39 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
           role: 'Trợ lý AI',
           text: answerText,
           disclaimer: answer.disclaimer,
+          citations: answer.noEvidence ? [] : (answer.citations ?? []),
+          readCoverage: answer.readCoverage,
         },
       ]);
       setDraft('');
       attempt.current = null;
+      setScopeLocked(false);
     } catch (error) {
       if (controller.signal.aborted || !active.current) return;
       const denial = denialMessages[normalizeError(error).code ?? ''];
       if (denial) {
         attempt.current = null;
+        setScopeLocked(false);
         setRestriction(denial);
         benefits.reload();
       }
       const code = normalizeError(error).code;
-      if (code === 'AI_QUESTION_TOO_LONG') {
+      if (
+        code === 'AI_DOCUMENT_SELECTION_UNAVAILABLE' ||
+        code === 'AI_DOCUMENT_SELECTION_REQUIRED'
+      ) {
         attempt.current = null;
+        setScopeLocked(false);
+        documents.reload();
+        setError('Tài liệu đã thay đổi hoặc không còn được phép đọc. Vui lòng chọn lại tài liệu.');
+      } else if (code === 'AI_QUESTION_TOO_LONG') {
+        attempt.current = null;
+        setScopeLocked(false);
         benefits.reload();
         setError('AI_QUESTION_TOO_LONG');
       } else if (code === 'AI_BUSY' || code === 'AI_RATE_LIMITED') {
         attempt.current = null;
+        setScopeLocked(false);
         setError(
           code === 'AI_BUSY'
             ? 'Hệ thống AI đang bận, vui lòng thử lại sau.'
@@ -148,6 +206,7 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
         );
       } else if (code === 'AI_OUTPUT_TRUNCATED') {
         attempt.current = null;
+        setScopeLocked(false);
         setError(
           'AI chưa trả lời trọn vẹn trong giới hạn hiện tại. Hãy chia câu hỏi thành từng ý hoặc yêu cầu tóm tắt ngắn hơn. Nội dung bạn nhập vẫn được giữ.',
         );
@@ -156,6 +215,7 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
         code === 'ASSISTANT_INVALID_RESPONSE'
       ) {
         attempt.current = null;
+        setScopeLocked(false);
         setError('AI chưa tạo được câu trả lời tiếng Việt phù hợp. Bạn có thể gửi lại câu hỏi.');
       } else if (!denial) {
         setError('Chưa thể trả lời. Vui lòng thử lại. Nội dung đã nhập được giữ nguyên.');
@@ -164,16 +224,18 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
       if (request.current === controller) request.current = null;
       if (active.current) {
         setPending(null);
+        setProgress(undefined);
         setBusy(false);
         benefits.reload();
       }
     }
   }
-  async function reset() {
-    if (request.current) return;
+  async function reset(preserveDraft = false): Promise<boolean> {
+    if (request.current) return false;
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
+    setProgress(undefined);
     setError('');
     try {
       if (conversation)
@@ -181,18 +243,48 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
           replayOnUnauthorized: false,
           signal: controller.signal,
         });
-      if (!active.current) return;
+      if (!active.current) return false;
       setConversation(undefined);
       setMessages([]);
-      setDraft('');
+      if (!preserveDraft) setDraft('');
       attempt.current = null;
+      setScopeLocked(false);
+      return true;
     } catch {
       if (active.current && !controller.signal.aborted)
         setError('Chưa kết thúc được cuộc trò chuyện. Vui lòng thử lại.');
+      return false;
     } finally {
       if (request.current === controller) request.current = null;
       if (active.current) setBusy(false);
     }
+  }
+  async function selectDocuments(ids: string[] | null): Promise<boolean> {
+    if (
+      busy ||
+      request.current ||
+      scopeLocked ||
+      documents.loading ||
+      documents.error ||
+      !documents.data?.length
+    )
+      return false;
+    if (
+      ids &&
+      (!ids.length ||
+        ids.length > 5 ||
+        ids.some((id) => !documents.data?.some((d) => d.documentId === id)))
+    )
+      return false;
+    const next = ids && ids.length !== documents.data.length ? [...new Set(ids)].sort() : null;
+    if (
+      JSON.stringify(next) ===
+      JSON.stringify(selectedDocuments ? [...selectedDocuments].sort() : null)
+    )
+      return true;
+    if (!(await reset(true))) return false;
+    setSelectedDocuments(next);
+    return true;
   }
   const disclaimer =
     [...messages].reverse().find((item) => item.disclaimer)?.disclaimer ?? policy.data?.disclaimer;
@@ -201,7 +293,7 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
       <BusinessWorkspaceHero icon="ai" label="Trợ lý dành cho doanh nghiệp">
         <PageHeader
           title="Trợ lý AI"
-          description="Giải đáp từ tài liệu của hiệp hội đang chọn; kiểm tra gói và thời hạn hội viên của bạn."
+          description="Tra cứu, giải thích, tóm tắt và so sánh tài liệu được cấp quyền của hiệp hội, kèm nguồn tham khảo. Hỗ trợ tiếng Việt và tiếng Anh."
         />
       </BusinessWorkspaceHero>
       <section
@@ -233,6 +325,15 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
             <Icon name="sparkles" className="h-4 w-4" /> Cuộc trò chuyện mới
           </Button>
         </div>
+        <AssistantDocumentControl
+          documents={documents.data ?? []}
+          selected={selectedDocuments}
+          loading={documents.loading}
+          failed={!!documents.error}
+          disabled={busy || scopeLocked}
+          onRefresh={documents.reload}
+          onApply={selectDocuments}
+        />
         <div
           ref={log}
           role="log"
@@ -259,8 +360,8 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
                       'Tóm tắt tài liệu',
                       'Hãy tóm tắt những nội dung chính trong tài liệu của hiệp hội.',
                     ],
-                    ['Gói đang dùng', 'Tôi đang sử dụng gói hội viên nào?'],
-                    ['Thời hạn hội viên', 'Tư cách hội viên của tôi có thời hạn đến khi nào?'],
+                    ['Giải thích tài liệu', 'Giải thích một phần trong tài liệu giúp tôi.'],
+                    ['So sánh', 'Compare the policies described in the documents.'],
                   ] as const
                 ).map(([label, question]) => (
                   <Button
@@ -307,7 +408,13 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
                       {item.text}
                     </p>
                   ) : (
-                    <AiMarkdown>{item.text}</AiMarkdown>
+                    <>
+                      <AssistantAnswerContent
+                        text={item.text}
+                        citations={item.citations}
+                        coverage={item.readCoverage}
+                      />
+                    </>
                   )}
                 </div>
               </div>
@@ -325,7 +432,13 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon name="ai" className="h-4 w-4 animate-pulse motion-reduce:animate-none" />
                 </span>
-                Đang trả lời
+                {progress?.stage === 'SEARCHING'
+                  ? 'Đang tìm tài liệu…'
+                  : progress?.stage === 'READING'
+                    ? `Đang đọc tài liệu (${progress.completed}/${progress.total})…`
+                    : progress?.stage === 'SYNTHESIZING'
+                      ? 'Đang tổng hợp câu trả lời…'
+                      : 'Đang trả lời'}
               </div>
             </>
           ) : null}
@@ -390,7 +503,9 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
             <Button
               type="submit"
               loading={busy}
-              disabled={!!accessMessage || tooLong || !maximum || !draft.trim()}
+              disabled={
+                !!accessMessage || !documentScopeReady || tooLong || !maximum || !draft.trim()
+              }
               aria-label="Gửi câu hỏi"
               className="!min-h-11 !rounded-xl !px-3"
             >
@@ -400,8 +515,8 @@ function Assistant({ scope }: { scope: BusinessCommunity }) {
           </form>
           <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-caption text-fg-muted">
             <span>
-              Chỉ dùng tài liệu của hiệp hội đang chọn và dữ liệu hội viên được cấp quyền. Đổi hiệp
-              hội sẽ bắt đầu lại.
+              Chỉ trả lời từ tài liệu được cấp quyền; không tra cứu dữ liệu tài khoản thực tế. Đổi
+              hiệp hội sẽ bắt đầu lại.
             </span>
             <span className="hidden sm:inline">Enter để gửi · Shift + Enter để xuống dòng</span>
           </div>

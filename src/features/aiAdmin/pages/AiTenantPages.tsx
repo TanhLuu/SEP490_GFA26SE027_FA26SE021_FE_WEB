@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { EntityName } from '@/features/directory';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { buttonClassName, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
+import { DetailHeader, LoadingBlock, Panel } from '@/shared/ui';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { aiApi } from '../api/aiAdminApi';
@@ -24,15 +26,30 @@ export function AiTenantStatisticsPage() {
   const usage = useAsyncResource(loader);
   const data = usage.data;
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Lượt sử dụng AI của hiệp hội"
-        description="Tháng dương lịch theo giờ Việt Nam. Lỗi và kết quả phân tích dùng lại không trừ lượt phân tích."
-      />
-      <Link className={buttonClassName('outline')} to="/admin/ai/statistics">
-        Về trang thống kê
-      </Link>
-      <ResourceStatus {...usage} errorMessage={aiError} />
+    <ManagementWorkspace
+      category="Quản trị AI"
+      icon="ai"
+      header={
+        <DetailHeader
+          back={{ to: '/admin/ai/statistics', label: 'Quay lại thống kê sử dụng' }}
+          title="Lượt sử dụng AI của hiệp hội"
+          meta={
+            tenantId ? (
+              <span className="flex flex-wrap items-center gap-x-2">
+                <span className="font-medium text-fg">
+                  <EntityName kind="tenant" id={tenantId} />
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>Tháng dương lịch theo giờ Việt Nam. Lỗi và kết quả phân tích dùng lại không trừ lượt phân tích.</span>
+              </span>
+            ) : (
+              'Tháng dương lịch theo giờ Việt Nam. Lỗi và kết quả phân tích dùng lại không trừ lượt phân tích.'
+            )
+          }
+        />
+      }
+      feedback={<ResourceStatus {...usage} errorMessage={aiError} />}
+    >
       {!data && usage.status === 'loading' ? <LoadingBlock /> : null}
       {data ? (
         <Panel
@@ -63,6 +80,6 @@ export function AiTenantStatisticsPage() {
           </dl>
         </Panel>
       ) : null}
-    </div>
+    </ManagementWorkspace>
   );
 }

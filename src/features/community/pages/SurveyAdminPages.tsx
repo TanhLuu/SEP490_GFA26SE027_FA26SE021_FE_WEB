@@ -7,6 +7,7 @@ import {
   Alert,
   buttonClassName,
   DataTable,
+  DetailHeader,
   DetailList,
   Icon,
   PageHeader,
@@ -221,25 +222,29 @@ export function SurveyDetailPage() {
           }
           return (
             <>
-              <PageHeader
+              <DetailHeader
+                back={{ to: communityAdminPaths.surveys, label: 'Quay lại danh sách khảo sát' }}
                 title={data.title}
-                meta={<StatusBadge {...surveyStatus(data.status)} />}
-                description={data.description ?? undefined}
+                wrapTitle
+                status={<StatusBadge {...surveyStatus(data.status)} />}
+                meta={data.description ?? undefined}
                 actions={
-                  canManage && data.status === 'DRAFT' ? (
-                    <Link
-                      className={buttonClassName('outline')}
-                      to={communityAdminPaths.editSurvey(data.surveyId)}
-                    >
-                      Chỉnh sửa
-                    </Link>
-                  ) : undefined
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canManage && data.status === 'DRAFT' ? (
+                      <Link
+                        className={buttonClassName('outline')}
+                        to={communityAdminPaths.editSurvey(data.surveyId)}
+                      >
+                        Chỉnh sửa
+                      </Link>
+                    ) : null}
+                    <LifecycleActions
+                      actions={actions}
+                      errorCopy={SURVEY_ERRORS}
+                      onDone={(_, result) => survey.setData(() => result as SurveyDto)}
+                    />
+                  </div>
                 }
-              />
-              <LifecycleActions
-                actions={actions}
-                errorCopy={SURVEY_ERRORS}
-                onDone={(_, result) => survey.setData(() => result as SurveyDto)}
               />
               <Panel title="Cấu hình">
                 <DetailList

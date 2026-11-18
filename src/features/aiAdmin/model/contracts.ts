@@ -51,9 +51,13 @@ export interface AiServerLimits {
   summaryOutputTokens: number;
   matchingOutputTokens: number;
   engagementOutputTokens: number;
-  dialogueOutputTokens: number;
   planningOutputTokens: number;
   clarificationOutputTokens: number;
+  documentReadMaxCalls?: number;
+  documentReadMaxChunks?: number;
+  documentReadOutputTokens?: number;
+  documentReadMaxCitations?: number;
+  documentWorkflowTimeoutSeconds?: number;
   contextMaxChars: number;
   historyMaxChars: number;
 }

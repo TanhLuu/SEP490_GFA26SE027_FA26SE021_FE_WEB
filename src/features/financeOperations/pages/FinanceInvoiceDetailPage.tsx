@@ -1,8 +1,8 @@
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { InvoiceDetailSections, ReceiverInvoiceCancellation, financeApi } from '@/features/payment';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useResource } from '@/shared/hooks/useResource';
-import { ErrorBlock, LoadingBlock, PageHeader } from '@/shared/ui';
+import { DetailHeader, ErrorBlock, LoadingBlock } from '@/shared/ui';
 import { type FinanceInvoiceDetail } from '../model/financeContracts';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
@@ -22,12 +22,7 @@ export function FinanceInvoiceDetailPage() {
       className="sa-finance-invoice-detail"
       category="Hồ sơ thanh toán"
       icon="payments"
-      back={
-        <Link className="font-medium text-primary" to={back}>
-          ← Quay lại danh sách hóa đơn
-        </Link>
-      }
-      header={<PageHeader title="Chi tiết hóa đơn" />}
+      header={<DetailHeader back={{ to: back, label: 'Quay lại danh sách hóa đơn' }} title="Chi tiết hóa đơn" />}
     >
       {record.error ? (
         <ErrorBlock error={record.error} onRetry={record.reload} />

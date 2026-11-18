@@ -213,7 +213,7 @@ export function SupportConversation({
       {showComposer ? (
         <form
           id={replyFormId}
-          className="support-reply-composer mt-4 space-y-4"
+          className="support-reply-composer space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (myTurn) void send('messages');
@@ -289,9 +289,9 @@ export function SupportConversation({
       ) : null}
       {messages.data ? (
         <>
-          <ol className="mt-4 divide-y divide-border">
+          <ol className="divide-y divide-border">
             {messages.data.items.map((message) => (
-              <li key={message.messageId} className="py-4">
+              <li key={message.messageId} className="py-3.5 first:pt-0 last:pb-0">
                 <p className="text-caption text-fg-secondary">
                   {message.authorRole === 'SA'
                     ? 'Quản trị nền tảng'
@@ -315,7 +315,7 @@ export function SupportConversation({
             ))}
           </ol>
           {messages.data.total === 0 ? (
-            <p className="mt-4 text-body text-fg-secondary">Chưa có phản hồi.</p>
+            <p className="text-body text-fg-secondary">Chưa có phản hồi.</p>
           ) : null}
           {messages.data.total > 20 ? (
             <Pagination

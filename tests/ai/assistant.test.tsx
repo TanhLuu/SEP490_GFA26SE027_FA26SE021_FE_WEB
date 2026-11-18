@@ -33,6 +33,8 @@ beforeEach(() => {
   mocks.request.mockReset();
   mocks.stream.mockReset();
   mocks.request.mockImplementation(async (path: string) => {
+    if (path.endsWith('/documents'))
+      return [{ documentId: 'document-a', title: 'Quy chế', sourceVersion: 1 }];
     if (path.endsWith('/policy')) return { disclaimer: 'Thông tin chỉ để tham khảo' };
     if (path.endsWith('/membership-allowances'))
       return {

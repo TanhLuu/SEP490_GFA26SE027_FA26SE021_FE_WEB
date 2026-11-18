@@ -18,10 +18,11 @@
 
 :is(.sa-theme, .aa-theme) .page-action-bar .management-page-heading {
   position: static;
+  width: 100%;
 }
 
 :is(.sa-theme, .aa-theme) .page-action-bar .management-page-heading header {
-  align-items: center;
+  align-items: stretch;
   gap: 0.75rem;
 }
 

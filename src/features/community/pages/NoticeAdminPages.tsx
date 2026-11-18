@@ -10,6 +10,7 @@ import {
   buttonClassName,
   CheckboxField,
   DataTable,
+  DetailHeader,
   DetailList,
   PageHeader,
   Panel,
@@ -357,12 +358,19 @@ export function NoticeDetailPage() {
           const blocked = reminderBlockReason(data.reminderBlockedBy);
           return (
             <>
-              <PageHeader
+              <DetailHeader
+                back={{ to: communityAdminPaths.notices, label: 'Quay lại danh sách thông báo' }}
                 title={data.title}
-                meta={
-                  <span className="flex flex-wrap gap-2">
+                wrapTitle
+                status={
+                  <span className="flex flex-wrap items-center gap-2">
                     <StatusBadge {...noticeStatus(data.status)} />
                     <PriorityBadge priority={data.priority} />
+                  </span>
+                }
+                meta={
+                  <span>
+                    Gửi lúc: <When value={data.sentAt ?? data.createdAt} />
                   </span>
                 }
                 actions={

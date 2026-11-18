@@ -24,7 +24,7 @@ import { membershipApi } from '../api/membershipApi';
 
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { rows, text, version, type Row } from '@/shared/types/records';
-import { Alert, Button, ConfirmDialog, Icon, PageActionBar, PageHeader } from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, DetailHeader, Icon, PageHeader } from '@/shared/ui';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import '@/styles/business-member-detail.css';
 
@@ -154,9 +154,10 @@ export function MemberDetailPage({ association = false }: { association?: boolea
     <TenantColorScope tenantId={association ? null : m ? text(m, 'tenantId') || null : null}>
       <div className={`${association ? '' : 'biz-member-detail'} w-full space-y-6`}>
         {association ? (
-          <PageActionBar>
-            <h1 className="text-h1 font-bold">Chi tiết hội viên</h1>
-          </PageActionBar>
+          <DetailHeader
+            back={{ to: '/association/memberships', label: 'Danh sách hội viên' }}
+            title="Chi tiết hội viên"
+          />
         ) : (
           <div className="biz-member-hero">
             <span className="biz-member-eyebrow">

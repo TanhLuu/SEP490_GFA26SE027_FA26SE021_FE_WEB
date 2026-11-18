@@ -139,14 +139,16 @@ export function ConfirmDialog({
               <Icon name="close" className="h-5 w-5" />
             </button>
           </div>
-          <div className="management-dialog-body flex flex-col gap-4">
-            {description ? (
-              <div id={descriptionId} className="text-sm text-slate-600 leading-relaxed space-y-2">
-                {description}
-              </div>
-            ) : null}
-            {children}
-          </div>
+          {description || children ? (
+            <div className="management-dialog-body flex flex-col gap-4">
+              {description ? (
+                <div id={descriptionId} className="text-sm text-slate-600 leading-relaxed space-y-2">
+                  {description}
+                </div>
+              ) : null}
+              {children}
+            </div>
+          ) : null}
           <div className="management-dialog-footer mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button ref={cancelRef} variant="outline" disabled={busy} onClick={onCancel}>
               {cancelLabel}
