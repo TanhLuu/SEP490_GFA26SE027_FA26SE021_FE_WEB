@@ -1,3 +1,4 @@
+import { PageActionBar } from '@/shared/ui';
 import { aiApi, engagementApi } from '@/features/aiAdmin';
 import { adminCompanyApi, registrationApi } from '@/features/company';
 import { notificationAdminApi, type ConfigurationState } from '@/features/notificationAdmin';
@@ -271,25 +272,27 @@ export function AdminHomePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 pb-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-body text-fg-secondary first-letter:uppercase">{overviewToday()}</p>
-          <h1 className="text-[24px] leading-8 font-semibold text-fg">Tổng quan nền tảng</h1>
-          <p className="mt-1 text-body text-fg-secondary">
-            {waiting > 0 ? (
-              <>
-                Có <strong className="text-warning">{waiting} việc</strong> đang chờ bạn
-                {typeof dueSoonCount === 'number' && dueSoonCount > 0
-                  ? `, trong đó ${dueSoonCount} việc đến hạn trong 3 ngày`
-                  : ''}
-                .
-              </>
-            ) : (
-              'Việc cần xử lý và những mốc sắp tới của nền tảng.'
-            )}
-          </p>
-        </div>
-      </header>
+      <PageActionBar>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-body text-fg-secondary first-letter:uppercase">{overviewToday()}</p>
+            <h1 className="text-[24px] leading-8 font-semibold text-fg">Tổng quan nền tảng</h1>
+            <p className="mt-1 text-body text-fg-secondary">
+              {waiting > 0 ? (
+                <>
+                  Có <strong className="text-warning">{waiting} việc</strong> đang chờ bạn
+                  {typeof dueSoonCount === 'number' && dueSoonCount > 0
+                    ? `, trong đó ${dueSoonCount} việc đến hạn trong 3 ngày`
+                    : ''}
+                  .
+                </>
+              ) : (
+                'Việc cần xử lý và những mốc sắp tới của nền tảng.'
+              )}
+            </p>
+          </div>
+        </header>
+      </PageActionBar>
 
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[2_1_560px]">

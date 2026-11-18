@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { useResource } from '@/shared/hooks/useResource';
@@ -186,7 +187,17 @@ export function IndustryCatalogPage() {
                   const isActive = item.status === 'ACTIVE';
 
                   return (
-                    <tr key={iId} className="hover:bg-subtle/60">
+                    <TableRow
+                      key={iId}
+                      onOpen={
+                        resource.writable
+                          ? () => {
+                              setEditing(item);
+                              setError('');
+                            }
+                          : undefined
+                      }
+                    >
                       <td className={`${LIST_TD} font-semibold`}>
                         <span className={isActive ? '' : 'text-fg-muted'}>{iName}</span>
                       </td>
@@ -232,7 +243,7 @@ export function IndustryCatalogPage() {
                           }
                         />
                       </td>
-                    </tr>
+                    </TableRow>
                   );
                 })}
               </tbody>

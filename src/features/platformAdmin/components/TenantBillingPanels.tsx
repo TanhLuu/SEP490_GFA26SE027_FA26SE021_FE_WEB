@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { InvoicePaymentAttempts, TenantPayoutPanel } from '@/features/payment';
 import { SupportSubscriptionDetail } from '@/features/support';
 import { useCallback, useState, type ReactNode } from 'react';
@@ -328,10 +329,10 @@ export function TenantBillingTab({
                   const invoice = invoiceOf(term);
                   const label = `${OPERATION[term.operation] ?? 'Kỳ đăng ký'} · ${planName(term)} v${term.planVersion.versionNo}`;
                   return (
-                    <tr
+                    <TableRow
                       key={term.subscriptionId}
-                      onClick={() => setOpenTerm(term)}
-                      className={`cursor-pointer hover:bg-subtle/60 ${term.status === 'CANCELLED' ? 'text-fg-muted' : ''}`}
+                      onOpen={() => setOpenTerm(term)}
+                      className={term.status === 'CANCELLED' ? 'text-fg-muted' : ''}
                     >
                       <td className={LIST_TD}>
                         <p className="truncate font-medium">{label}</p>
@@ -369,7 +370,7 @@ export function TenantBillingTab({
                           <Icon name="chevronRight" className="h-[18px] w-[18px]" />
                         </button>
                       </td>
-                    </tr>
+                    </TableRow>
                   );
                 })}
               </tbody>

@@ -150,6 +150,7 @@ export function SupportQueuePage() {
               caption="Yêu cầu hỗ trợ"
               rows={filteredItems}
               rowKey={(row) => row.supportRequestId}
+              rowHref={(row) => platformPaths.supportRequest(row.supportRequestId)}
               columns={[
                 {
                   header: 'Yêu cầu',

@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { Link } from 'react-router';
 
 import { EmptyBlock, Icon } from '@/shared/ui';
@@ -81,7 +82,7 @@ export function AccountTable({
                 </thead>
                 <tbody>
                   {resource.data.items.map((a) => (
-                    <tr key={a.accountId} className="hover:bg-subtle/60">
+                    <TableRow key={a.accountId} href={`/admin/accounts/${a.accountId}`}>
                       <td className={LIST_TD}>
                         <div className="flex min-w-0 items-center gap-3">
                           <span
@@ -142,7 +143,7 @@ export function AccountTable({
                           <Icon name="chevronRight" className="h-[18px] w-[18px]" />
                         </Link>
                       </td>
-                    </tr>
+                    </TableRow>
                   ))}
                 </tbody>
               </table>

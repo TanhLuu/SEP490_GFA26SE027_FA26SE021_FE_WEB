@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button, EmptyBlock, Icon } from '@/shared/ui';
@@ -139,7 +140,7 @@ export function RolesTable({
                 </thead>
                 <tbody>
                   {items.map((r) => (
-                    <tr className="hover:bg-subtle/60" key={r.roleId}>
+                    <TableRow key={r.roleId} href={`${base}/roles/${r.roleId}`}>
                       <td className={LIST_TD}>
                         <div className="flex items-center gap-3">
                           <span
@@ -183,7 +184,7 @@ export function RolesTable({
                           </Link>
                         </div>
                       </td>
-                    </tr>
+                    </TableRow>
                   ))}
                 </tbody>
               </table>

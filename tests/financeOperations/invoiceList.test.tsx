@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { FinanceInvoicesPage } from '@/features/financeOperations/pages/FinanceInvoicesPage';
 
@@ -37,6 +37,26 @@ const invoice = {
   description: 'Gói Cơ bản - chu kỳ tháng',
   dueAt: '2026-10-17T00:00:00Z',
 };
+function Location() {
+  const location = useLocation();
+  return <output aria-label="Location">{location.pathname + location.search}</output>;
+}
+
+test('SA invoice rows open from the amount and retain list filters in the detail URL', async () => {
+  mocks.invoices.mockResolvedValue(page);
+  render(
+    <MemoryRouter initialEntries={['/admin/finance/invoices?status=ISSUED&page=3']}>
+      <FinanceInvoicesPage />
+      <Location />
+    </MemoryRouter>,
+  );
+  await screen.findByRole('link', { name: 'INV-1' });
+  const table = screen.getByRole('table', { name: 'Hóa đơn gói nền tảng' });
+  const destination = within(table).getByRole('link', { name: 'INV-1' }).getAttribute('href');
+  await userEvent.click(within(table).getByRole('cell', { name: '1.000' }));
+  expect(screen.getByLabelText('Location')).toHaveTextContent(destination ?? 'missing');
+  expect(screen.getByLabelText('Location')).toHaveTextContent('page=3');
+});
 const page = {
   items: [invoice],
   total: 1,

@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { useCallback, useState } from 'react';
 import { EntityName } from '@/features/directory';
 import { paymentConfigurationError } from '@/features/platform';
@@ -93,20 +94,15 @@ export function PayoutRequestQueue() {
               {rows.map((row) => {
                 const review = REVIEW_STATUS[row.reviewStatus ?? 'APPROVED'];
                 return (
-                  <tr
-                    key={row.payoutAccountId}
-                    tabIndex={0}
-                    className="cursor-pointer hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none"
-                    onClick={() => setOpen(row)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        setOpen(row);
-                      }
-                    }}
-                  >
+                  <TableRow key={row.payoutAccountId} onOpen={() => setOpen(row)}>
                     <td className={`${LIST_TD} font-medium`}>
-                      <EntityName kind="tenant" id={row.tenantId ?? ''} />
+                      <button
+                        type="button"
+                        className="text-left font-semibold hover:text-primary"
+                        onClick={() => setOpen(row)}
+                      >
+                        <EntityName kind="tenant" id={row.tenantId ?? ''} />
+                      </button>
                     </td>
                     <td className={LIST_TD}>
                       {row.accountNumber ? (
@@ -142,7 +138,7 @@ export function PayoutRequestQueue() {
                     <td className={`${LIST_TD} w-10 text-fg-muted`}>
                       <Icon name="chevronRight" className="h-4 w-4" />
                     </td>
-                  </tr>
+                  </TableRow>
                 );
               })}
             </tbody>

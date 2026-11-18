@@ -1,5 +1,6 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { useCallback, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ErrorBlock, LoadingBlock, StatusBadge, type StatusTone } from '@/shared/ui';
 import { FilterTabs, LIST_SCROLL, LIST_TD, LIST_TH, PageStepButton } from '@/shared/ui/ListToolbar';
@@ -22,7 +23,6 @@ const STATUS: Record<string, { label: string; tone: StatusTone }> = {
  * platform locks accounts or ends sessions; roles are managed by the association itself.
  */
 export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
-  const navigate = useNavigate();
   const [status, setStatus] = useState<'ACTIVE' | ''>('ACTIVE');
   const [page, setPage] = useState(1);
   const loader = useCallback(
@@ -94,20 +94,18 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
                     label: assignment.status,
                     tone: 'neutral' as const,
                   };
-                  const open = () => navigate(`/admin/accounts/${assignment.accountId}`);
                   return (
-                    <tr
+                    <TableRow
                       key={assignment.assignmentId}
-                      tabIndex={0}
-                      onClick={open}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') open();
-                      }}
-                      className="cursor-pointer hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none"
-                      aria-label={`Mở tài khoản ${assignment.accountName ?? ''}`}
+                      href={`/admin/accounts/${assignment.accountId}`}
                     >
                       <td className={`${LIST_TD} font-medium`}>
-                        {assignment.accountName || 'Chưa có tên'}
+                        <Link
+                          to={`/admin/accounts/${assignment.accountId}`}
+                          className="font-semibold hover:text-primary"
+                        >
+                          {assignment.accountName || 'Chưa có tên'}
+                        </Link>
                       </td>
                       <td className={LIST_TD}>{assignment.roleName ?? 'Vai trò'}</td>
                       <td className={LIST_TD}>
@@ -116,7 +114,7 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
                       <td className={`${LIST_TD} tabular-nums`}>
                         {formatDateTime(assignment.effectiveFrom)}
                       </td>
-                    </tr>
+                    </TableRow>
                   );
                 })}
               </tbody>

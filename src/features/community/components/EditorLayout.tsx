@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router';
-import { Icon } from '@/shared/ui';
+import { Icon, PageActionBar } from '@/shared/ui';
 
 interface Heading {
   title: string;
@@ -22,30 +22,35 @@ const EditorContext = createContext<{ heading: Heading; setHasForm: (on: boolean
 
 /**
  * Back link, title and (when a form is open) its save buttons, pinned flush to the top of the page area.
- * The editor page removes the scroll area's top padding; only horizontal margins extend the bar
- * across the page gutters, so it starts and sticks directly below the shell header.
+ * The administration shell places the bar outside the scroll area, directly below its header.
  */
 function EditorBar({ heading, actions }: { heading: Heading; actions?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 -mx-4 flex items-center gap-3 border-b border-border bg-page px-4 pt-4 pb-3 md:-mx-8 md:px-8">
-      <Link
-        to={heading.backTo}
-        aria-label={`Quay lại ${heading.backLabel}`}
-        title={`Quay lại ${heading.backLabel}`}
-        className="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-      >
-        <Icon name="arrowLeft" className="h-[18px] w-[18px]" />
-      </Link>
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[18px] leading-6 font-semibold text-fg">{heading.title}</h1>
-        {heading.description ? (
-          <p className="truncate text-[13px] text-fg-secondary" title={heading.description}>
-            {heading.description}
-          </p>
+    <PageActionBar>
+      <header className="flex min-w-0 flex-wrap items-center gap-3">
+        <Link
+          to={heading.backTo}
+          aria-label={`Quay lại ${heading.backLabel}`}
+          title={`Quay lại ${heading.backLabel}`}
+          className="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+        >
+          <Icon name="arrowLeft" className="h-[18px] w-[18px]" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[18px] leading-6 font-semibold text-fg">{heading.title}</h1>
+          {heading.description ? (
+            <p className="truncate text-[13px] text-fg-secondary" title={heading.description}>
+              {heading.description}
+            </p>
+          ) : null}
+        </div>
+        {actions ? (
+          <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
+            {actions}
+          </div>
         ) : null}
-      </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
-    </header>
+      </header>
+    </PageActionBar>
   );
 }
 
@@ -99,7 +104,7 @@ export function EditorLayout({
       ) : (
         <div className="flex justify-end gap-2">{actions}</div>
       )}
-      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-5">{main}</div>
         <div className="flex min-w-0 flex-col gap-4">
           {notes ? (

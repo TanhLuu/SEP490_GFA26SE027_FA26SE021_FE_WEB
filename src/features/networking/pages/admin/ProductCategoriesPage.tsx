@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { useCallback, useState, type FormEvent } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -221,9 +222,13 @@ export function ProductCategoriesPage() {
                       {data.items.map((item) => {
                         const groupOff = Boolean(item.parentId) && !item.parentActive;
                         return (
-                          <tr
+                          <TableRow
                             key={item.productCategoryId}
-                            className={item.parentId ? 'hover:bg-subtle/60' : 'bg-subtle/40'}
+                            onOpen={() => {
+                              setError('');
+                              setEditing(item);
+                            }}
+                            className={item.parentId ? '' : 'bg-subtle/40'}
                           >
                             <td
                               className={`${LIST_TD} ${item.parentId ? 'pl-10' : 'font-semibold'}`}
@@ -278,7 +283,7 @@ export function ProductCategoriesPage() {
                                 }}
                               />
                             </td>
-                          </tr>
+                          </TableRow>
                         );
                       })}
                     </tbody>

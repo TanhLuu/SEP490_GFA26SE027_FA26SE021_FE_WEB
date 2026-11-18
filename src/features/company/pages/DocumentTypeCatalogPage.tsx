@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState, type FormEvent } from 'react';
 import { normalizeError } from '@/core/errors';
@@ -210,7 +211,17 @@ export function DocumentTypeCatalogPage() {
               </thead>
               <tbody>
                 {resource.data.items.map((item) => (
-                  <tr key={item.documentTypeId} className="hover:bg-subtle/60">
+                  <TableRow
+                    key={item.documentTypeId}
+                    onOpen={
+                      resource.writable
+                        ? () => {
+                            setError('');
+                            setEditing(item);
+                          }
+                        : undefined
+                    }
+                  >
                     <td className={`${LIST_TD} max-w-md`}>
                       <p className="font-semibold break-words">{item.name}</p>
                       {item.description ? (
@@ -264,7 +275,7 @@ export function DocumentTypeCatalogPage() {
                         />
                       ) : null}
                     </td>
-                  </tr>
+                  </TableRow>
                 ))}
               </tbody>
             </table>

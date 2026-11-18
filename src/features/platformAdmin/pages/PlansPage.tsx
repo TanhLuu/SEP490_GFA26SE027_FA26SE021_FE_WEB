@@ -265,6 +265,7 @@ export function PlansPage() {
             caption="Gói dịch vụ nền tảng"
             rows={plans.data}
             rowKey={(row) => row.planId}
+            onRowClick={(row) => setViewing(row)}
             columns={[
               {
                 header: 'Tên gói',

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { buttonClassName, DataTable, Pagination, Panel, StatusBadge } from '@/shared/ui';
+import { Icon, DataTable, Pagination, Panel, StatusBadge } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { formatDate } from '@/shared/utils/formatMoney';
 import {
@@ -28,6 +28,7 @@ export function AiTenantUsageList() {
             caption="Sử dụng theo hiệp hội"
             rows={tenants.data.items}
             rowKey={(r) => r.tenantId}
+            rowHref={(r) => `/admin/ai/statistics/${r.tenantId}`}
             columns={[
               {
                 header: 'Hiệp hội',
@@ -62,13 +63,15 @@ export function AiTenantUsageList() {
                   ),
               },
               {
-                header: 'Thao tác',
+                header: '',
+                align: 'right',
                 cell: (r) => (
                   <Link
-                    className={buttonClassName('outline')}
+                    className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
+                    aria-label={`Xem sử dụng AI của ${r.legalName}`}
                     to={`/admin/ai/statistics/${r.tenantId}`}
                   >
-                    Chi tiết
+                    <Icon name="chevronRight" className="h-[18px] w-[18px]" />
                   </Link>
                 ),
               },

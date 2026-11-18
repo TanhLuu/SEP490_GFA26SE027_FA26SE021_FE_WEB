@@ -12,6 +12,8 @@ import {
 
 /** Administrator actions kept by IAM with their reason. */
 const ADMIN_ACTIONS: Record<string, string> = {
+  AccountLocked: 'Khóa tài khoản',
+  AccountUnlocked: 'Mở khóa tài khoản',
   AccountSuspended: 'Tạm ngưng',
   AccountReactivated: 'Kích hoạt lại',
   AccountDeactivated: 'Vô hiệu hóa',
@@ -22,7 +24,7 @@ const ADMIN_ACTIONS: Record<string, string> = {
 const STATUS: Record<string, string> = {
   ACTIVE: 'Đang hoạt động',
   PENDING_VERIFICATION: 'Chờ xác minh email',
-  SUSPENDED: 'Tạm ngưng',
+  SUSPENDED: 'Đã khóa',
   DEACTIVATED: 'Đã vô hiệu hóa',
 };
 
@@ -31,8 +33,6 @@ const EVENTS: Record<string, string> = {
   ...ADMIN_ACTIONS,
   AccountRegistered: 'Tạo tài khoản',
   AccountEmailVerified: 'Xác minh email',
-  AccountLocked: 'Khóa tài khoản',
-  AccountUnlocked: 'Mở khóa tài khoản',
   AccountTemporarilyLocked: 'Khóa tạm thời do đăng nhập sai',
   AccountLoggedIn: 'Đăng nhập',
   PasswordChanged: 'Đổi mật khẩu',
@@ -72,7 +72,7 @@ function AdminActions({ accountId }: { accountId: string }) {
   if (history.data.length === 0)
     return (
       <p className="px-5 py-6 text-sm text-fg-secondary">
-        Chưa có lần tạm ngưng, vô hiệu hóa hay bàn giao nào.
+        Chưa có thao tác khóa, mở khóa hoặc bàn giao nào.
       </p>
     );
   const status = (value: string | null) => (value ? (STATUS[value] ?? value) : null);
@@ -171,7 +171,7 @@ export function AccountHistory({
       title="Lịch sử tài khoản"
       description={
         view === 'admin'
-          ? 'Mọi lần tạm ngưng, vô hiệu hóa, bàn giao kèm lý do'
+          ? 'Khóa, mở khóa, bàn giao và các thao tác trước đây kèm lý do'
           : 'Mọi hoạt động trong 12 tháng gần nhất'
       }
       bodyClassName="p-0"

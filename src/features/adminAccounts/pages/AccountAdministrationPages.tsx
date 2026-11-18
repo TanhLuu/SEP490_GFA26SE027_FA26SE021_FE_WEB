@@ -80,8 +80,7 @@ export function AccountListPage() {
               ['', 'Tất cả'],
               ['ACTIVE', 'Đang hoạt động'],
               ['PENDING_VERIFICATION', 'Chờ xác minh email'],
-              ['SUSPENDED', 'Đang bị khóa'],
-              ['DEACTIVATED', 'Đã vô hiệu hóa'],
+              ['SUSPENDED', 'Đã khóa'],
             ]}
           />
           <FilterSelect

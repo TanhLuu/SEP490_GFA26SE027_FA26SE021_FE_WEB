@@ -1,18 +1,11 @@
-import type { MouseEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
+import { TableRow } from '@/shared/ui/TableRow';
 import { Button, DetailList, EmptyBlock, Icon, Panel, StatusBadge } from '@/shared/ui';
 import { LIST_TD, LIST_TH, RowIconButton } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import type { AiModel, AiProvider } from '../model/contracts';
 import { ConnectionCheck } from './ConnectionCheck';
-
-/** A click anywhere on a row opens it, except on the row's own links and buttons. */
-function rowClick(open: () => void) {
-  return (event: MouseEvent<HTMLTableRowElement>) => {
-    if (!(event.target as HTMLElement).closest('a, button')) open();
-  };
-}
 
 /** Every AI provider with its model count; edit and delete stay with the workspace. */
 export function AiProvidersTable({
@@ -203,10 +196,9 @@ function ProviderRow({
   onEdit: (provider: AiProvider) => void;
   onDelete: (provider: AiProvider) => void;
 }) {
-  const navigate = useNavigate();
   const detail = `/admin/ai/providers/${encodeURIComponent(provider.code)}`;
   return (
-    <tr className="cursor-pointer hover:bg-subtle/60" onClick={rowClick(() => navigate(detail))}>
+    <TableRow href={detail}>
       <td className={LIST_TD}>
         <Link
           to={detail}
@@ -244,7 +236,7 @@ function ProviderRow({
           />
         </div>
       </td>
-    </tr>
+    </TableRow>
   );
 }
 
@@ -262,7 +254,7 @@ function ModelRow({
   onDelete: (model: AiModel) => void;
 }) {
   return (
-    <tr className="hover:bg-subtle/60">
+    <TableRow onOpen={writable ? () => onEdit(model) : undefined}>
       <td className={LIST_TD}>
         <div className="font-semibold">{model.displayName}</div>
         <div className="text-caption text-fg-muted">
@@ -312,6 +304,6 @@ function ModelRow({
           />
         </div>
       </td>
-    </tr>
+    </TableRow>
   );
 }

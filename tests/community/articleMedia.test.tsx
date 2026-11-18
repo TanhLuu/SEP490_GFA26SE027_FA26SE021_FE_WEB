@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ArticleForm } from '@/features/community/components/ArticleForm';
+import { EditorPage } from '@/features/community/components/EditorLayout';
+import { PageActionBarOutlet, PageActionBarScope } from '@/shared/ui/PageActionBar';
 import { ArticleBody } from '@/features/community/components/ArticleBody';
 import { articleFileApi } from '@/features/community/api/articleFileApi';
 import { contentApi } from '@/features/community/api/contentApi';
@@ -67,6 +69,31 @@ function mount(value: ArticleResponse | null = article()) {
 function savedRequest() {
   return vi.mocked(contentApi.updateArticle).mock.calls.at(-1)?.[2].content as ArticleWriteRequest;
 }
+
+test('article save remains connected to its form in the shell action bar', async () => {
+  render(
+    <MemoryRouter>
+      <PageActionBarScope enabled>
+        <PageActionBarOutlet />
+        <main>
+          <EditorPage title="Viết bài mới" backTo="/association/news" backLabel="tin tức">
+            <ArticleForm tenantId="tenant-a" article={article()} />
+          </EditorPage>
+        </main>
+      </PageActionBarScope>
+    </MemoryRouter>,
+  );
+  const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Lưu bản nháp' });
+  expect(save.closest('form')).toBeNull();
+  expect(save.form).toBe(screen.getByRole('textbox', { name: /Tiêu đề/ }).closest('form'));
+  await userEvent.click(save);
+  expect(contentApi.updateArticle).toHaveBeenCalledWith(
+    'tenant-a',
+    'article-a',
+    expect.objectContaining({ content: expect.objectContaining({ title: 'Tin hiệp hội' }) }),
+    expect.any(AbortSignal),
+  );
+});
 
 test('new article uploads a standalone cover, blocks saving while uploading and saves its media', async () => {
   let finish!: (value: UploadedArticleFile) => void;

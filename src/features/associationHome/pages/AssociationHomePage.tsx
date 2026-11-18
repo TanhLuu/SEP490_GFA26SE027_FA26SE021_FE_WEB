@@ -1,3 +1,4 @@
+import { PageActionBar } from '@/shared/ui';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -442,30 +443,32 @@ export function AssociationHomePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 pb-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-body text-fg-secondary first-letter:uppercase">{overviewToday()}</p>
-          <h1 className="text-[24px] leading-8 font-semibold text-fg">
-            {account?.displayName ? `Xin chào, ${account.displayName}` : 'Tổng quan hiệp hội'}
-          </h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={homeHref}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonClassName('outline')}
-          >
-            Xem trang giới thiệu
-            <Icon name="arrowRight" className="h-4 w-4 -rotate-45" />
-          </a>
-          {canOpen('/association/community/events') ? (
-            <Link to="/association/community/events/new" className={buttonClassName('primary')}>
-              Tạo sự kiện
-            </Link>
-          ) : null}
-        </div>
-      </header>
+      <PageActionBar>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-body text-fg-secondary first-letter:uppercase">{overviewToday()}</p>
+            <h1 className="text-[24px] leading-8 font-semibold text-fg">
+              {account?.displayName ? `Xin chào, ${account.displayName}` : 'Tổng quan hiệp hội'}
+            </h1>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={homeHref}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonClassName('outline')}
+            >
+              Xem trang giới thiệu
+              <Icon name="arrowRight" className="h-4 w-4 -rotate-45" />
+            </a>
+            {canOpen('/association/community/events') ? (
+              <Link to="/association/community/events/new" className={buttonClassName('primary')}>
+                Tạo sự kiện
+              </Link>
+            ) : null}
+          </div>
+        </header>
+      </PageActionBar>
       {tenantId ? (
         <AssociationOverview tenantId={tenantId} canOpen={canOpen} />
       ) : (

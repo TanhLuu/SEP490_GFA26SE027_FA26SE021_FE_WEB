@@ -250,7 +250,13 @@ function LegalRoundsTable({
           header: 'Lần xác minh',
           cell: (round) => (
             <div className="min-w-0">
-              <p className="font-medium text-fg">{legalKind[round.verification.kind]}</p>
+              <button
+                type="button"
+                className="text-left font-medium text-fg hover:text-primary"
+                onClick={() => onOpen(round.verification.verificationId)}
+              >
+                {legalKind[round.verification.kind]}
+              </button>
               <p className="text-xs text-fg-secondary">{formatDateTime(roundDate(round))}</p>
             </div>
           ),

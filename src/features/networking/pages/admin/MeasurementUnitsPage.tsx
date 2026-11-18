@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -180,7 +181,7 @@ export function MeasurementUnitsPage() {
                     </thead>
                     <tbody>
                       {data.items.map((item) => (
-                        <tr key={item.measurementUnitId} className="hover:bg-subtle/60">
+                        <TableRow key={item.measurementUnitId} onOpen={() => setEditing(item)}>
                           <td className={`${LIST_TD} font-semibold`}>
                             {superscriptPowers(item.name)}
                           </td>
@@ -215,7 +216,7 @@ export function MeasurementUnitsPage() {
                               }}
                             />
                           </td>
-                        </tr>
+                        </TableRow>
                       ))}
                     </tbody>
                   </table>

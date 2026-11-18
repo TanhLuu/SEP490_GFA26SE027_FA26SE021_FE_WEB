@@ -8,6 +8,7 @@ export { EmptyBlock, ErrorBlock, LoadingBlock } from './DataState';
 export { FilterChips, type FilterChipOption, type FilterChipsProps } from './FilterChips';
 export { FormDialog, type FormDialogProps } from './FormDialog';
 export { DataTable, type Column } from './DataTable';
+export { TableRow } from './TableRow';
 export { DetailHeader, type DetailHeaderProps } from './DetailHeader';
 export { DetailList, Timeline, type DetailItem, type TimelineEntry } from './DetailList';
 export {
@@ -17,6 +18,7 @@ export {
   type SelectFieldProps,
   type TextAreaFieldProps,
 } from './FormControls';
+export { PageActionBar, PageActionBarScope, PageActionBarOutlet } from './PageActionBar';
 export { PageHeader, type Breadcrumb, type PageHeaderProps } from './PageHeader';
 export { PageTitleShownContext } from './pageTitleContext';
 export { Pagination } from './Pagination';

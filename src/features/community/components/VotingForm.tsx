@@ -1,5 +1,5 @@
 import { normalizeError } from '@/core/errors';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -32,6 +32,7 @@ import { VOTING_ERRORS } from '../model/votingLabels';
 
 export function VotingForm({ tenantId, session }: { tenantId: string; session: VotingDto | null }) {
   const navigate = useNavigate();
+  const formId = useId();
   const [draft, setDraft] = useState<VotingDraft>(() => votingDraftFrom(session));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -69,7 +70,12 @@ export function VotingForm({ tenantId, session }: { tenantId: string; session: V
   }
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+    <form
+      id={formId}
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-5"
+    >
       <EditorLayout
         actions={
           <>
@@ -86,7 +92,7 @@ export function VotingForm({ tenantId, session }: { tenantId: string; session: V
             >
               Hủy
             </Button>
-            <Button type="submit" loading={save.pending}>
+            <Button type="submit" form={formId} loading={save.pending}>
               Lưu bản nháp
             </Button>
           </>

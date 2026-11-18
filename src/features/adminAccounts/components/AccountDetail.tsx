@@ -49,11 +49,7 @@ export function AccountDetail({ id }: { id: string }) {
   const canManage = authority.permissions.includes('iam.accounts.manage');
   const statusActions = a && canManage ? accountActions(a, actor?.id ?? '') : [];
   const canHandover =
-    !!a &&
-    canManage &&
-    actor?.id !== id &&
-    a.status !== 'DEACTIVATED' &&
-    !detail?.effectiveSystemRoles.includes('SUPER_ADMIN');
+    !!a && canManage && actor?.id !== id && !detail?.effectiveSystemRoles.includes('SUPER_ADMIN');
   const canRevoke =
     !!a && authority.permissions.includes('iam.sessions.force_revoke') && a.activeSessionCount > 0;
   const soleAdmin = detail?.soleAdministratorOfTenants?.length
@@ -67,7 +63,7 @@ export function AccountDetail({ id }: { id: string }) {
       .map((action) => ({
         key: action,
         label: accountActionLabels[action],
-        tone: action === 'deactivate' ? ('danger' as const) : ('warning' as const),
+        tone: 'warning' as const,
         disabled: !resource.writable,
         onSelect: () => setPending(action),
       })),
@@ -104,15 +100,15 @@ export function AccountDetail({ id }: { id: string }) {
       header={
         <section
           aria-labelledby="account-detail-title"
-          className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-surface px-4 py-3"
+          className="flex min-w-0 flex-wrap items-center gap-3"
         >
           <Link
             to="/admin/accounts"
             aria-label="Quay lại danh sách tài khoản"
             title="Danh sách tài khoản"
-            className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+            className="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
           >
-            <Icon name="chevronLeft" className="h-5 w-5" />
+            <Icon name="arrowLeft" className="h-[18px] w-[18px]" />
           </Link>
           <span
             aria-hidden="true"
@@ -159,7 +155,7 @@ export function AccountDetail({ id }: { id: string }) {
                   reason
                   busy={resource.busy}
                   disabled={!resource.writable}
-                  description={`Mở lại tài khoản ${a.email}. Lý do được lưu cùng người thực hiện và thời điểm.`}
+                  description={`Mở khóa tài khoản ${a.email}. ${a.emailVerified ? 'Người dùng cần đăng nhập lại.' : 'Người dùng vẫn phải xác minh email trước khi đăng nhập.'} Lý do được lưu cùng người thực hiện và thời điểm.`}
                   onConfirm={async (reason) =>
                     (
                       await resource.mutate((context) =>
@@ -190,8 +186,8 @@ export function AccountDetail({ id }: { id: string }) {
                   <EntityName kind="tenant" id={tenant} />
                 </span>
               ))}
-              . Khóa hoặc vô hiệu hóa sẽ để hiệp hội không còn người quản trị; nếu người cũ không
-              tiếp tục được, hãy dùng “Bàn giao cho người khác”.
+              . Khóa tài khoản sẽ để hiệp hội không còn người quản trị; nếu người cũ không tiếp tục
+              được, hãy dùng “Bàn giao cho người khác”.
             </Alert>
           ) : null}
         </>
@@ -229,8 +225,8 @@ export function AccountDetail({ id }: { id: string }) {
                 ]}
               />
               <p className="text-xs text-fg-muted">
-                Mỗi lần tạm ngưng, vô hiệu hóa hay bàn giao đều thu hồi phiên đăng nhập hiện tại; lý
-                do của từng lần xem ở Lịch sử tài khoản.
+                Mỗi lần khóa, mở khóa hay bàn giao đều thu hồi phiên đăng nhập hiện tại; lý do của
+                từng lần xem ở Lịch sử tài khoản.
               </p>
             </div>
           </ScrollPanel>
@@ -251,7 +247,7 @@ export function AccountDetail({ id }: { id: string }) {
                 open={pending === action}
                 onOpenChange={close}
                 title={accountActionLabels[action]}
-                variant={action === 'deactivate' ? 'danger' : 'warning'}
+                variant="warning"
                 reason
                 busy={resource.busy}
                 disabled={!resource.writable}

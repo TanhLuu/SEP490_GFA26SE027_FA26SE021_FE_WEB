@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useResource } from '@/shared/hooks/useResource';
@@ -138,7 +139,7 @@ export function CompanyDirectory() {
                       const to = `/admin/companies/${encodeURIComponent(cId)}`;
 
                       return (
-                        <tr key={cId} className="hover:bg-subtle/60">
+                        <TableRow key={cId} href={to}>
                           <td className={`${LIST_TD} min-w-60`}>
                             <div className="flex min-w-0 items-center gap-3">
                               <span
@@ -193,7 +194,7 @@ export function CompanyDirectory() {
                               <Icon name="chevronRight" className="h-[18px] w-[18px]" />
                             </Link>
                           </td>
-                        </tr>
+                        </TableRow>
                       );
                     })}
                   </tbody>

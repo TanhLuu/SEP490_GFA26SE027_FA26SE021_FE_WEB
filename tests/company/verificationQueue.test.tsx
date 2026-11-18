@@ -61,12 +61,12 @@ test('verification filters keep the table, summary and totals visible while load
   expect(pagination.textContent).toBe(originalTotals);
   expect(screen.queryByText('Đang xử lý…')).not.toBeInTheDocument();
   expect(within(pagination).getByRole('button', { name: 'Trang sau' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Xem & duyệt' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Xem & duyệt An Bình' })).toBeDisabled();
 
   await act(async () => next.resolve(page('Bình Minh', 1)));
   expect(await screen.findByText('Bình Minh')).toBeVisible();
   expect(screen.queryByText('An Bình')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Xem & duyệt' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Xem & duyệt Bình Minh' })).toBeEnabled();
 });
 
 test('rapid filter changes cancel old requests and ignore late results', async () => {

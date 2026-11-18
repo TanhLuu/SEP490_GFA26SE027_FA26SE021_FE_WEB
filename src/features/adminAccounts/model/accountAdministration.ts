@@ -28,18 +28,16 @@ export interface AdminAccountDetail {
   /** Associations this account administers alone; locking it leaves them without an administrator. */
   soleAdministratorOfTenants?: string[];
 }
-export type AccountAction = 'suspend' | 'reactivate' | 'deactivate';
+export type AccountAction = 'suspend' | 'reactivate';
 export function accountActions(account: AdminAccount, actorId: string): AccountAction[] {
   if (account.accountId === actorId) return [];
   const actions: AccountAction[] = [];
-  if (account.status === 'ACTIVE') actions.push('suspend');
-  if (['SUSPENDED', 'DEACTIVATED'].includes(account.status) && account.emailVerified)
-    actions.push('reactivate');
-  if (account.status !== 'DEACTIVATED') actions.push('deactivate');
+  if (account.status === 'ACTIVE' || account.status === 'PENDING_VERIFICATION')
+    actions.push('suspend');
+  if (account.status === 'SUSPENDED') actions.push('reactivate');
   return actions;
 }
 export const accountActionLabels: Record<AccountAction, string> = {
-  suspend: 'Tạm ngưng',
-  reactivate: 'Kích hoạt lại',
-  deactivate: 'Vô hiệu hóa',
+  suspend: 'Khóa tài khoản',
+  reactivate: 'Mở khóa tài khoản',
 };

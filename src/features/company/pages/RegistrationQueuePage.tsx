@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { registrationStatusLabels, registrationDate } from '../model/registrationPresentation';
 import { useState } from 'react';
 
@@ -112,7 +113,7 @@ export function RegistrationQueuePage() {
                       const to = `/admin/companies/registrations/${encodeURIComponent(rId)}`;
 
                       return (
-                        <tr key={rId} className="hover:bg-subtle/60">
+                        <TableRow key={rId} href={to}>
                           <td className={`${LIST_TD} min-w-60`}>
                             <Link
                               to={to}
@@ -153,7 +154,7 @@ export function RegistrationQueuePage() {
                               <Icon name="chevronRight" className="h-[18px] w-[18px]" />
                             </Link>
                           </td>
-                        </tr>
+                        </TableRow>
                       );
                     })}
                   </tbody>

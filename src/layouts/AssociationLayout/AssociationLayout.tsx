@@ -66,13 +66,10 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     ],
   },
   {
-    label: 'Báo cáo',
+    label: 'Phân tích hội viên',
     icon: 'compass',
     section: 'Vận hành',
-    items: [
-      { to: '/association/insights/engagement', label: 'Gợi ý chăm sóc hội viên' },
-      { to: '/association/insights/audit', label: 'Lịch sử hoạt động' },
-    ],
+    items: [{ to: '/association/insights/engagement', label: 'Phân tích hội viên' }],
   },
   {
     label: 'Hiệp hội',
@@ -117,6 +114,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
         activePaths: ['/association/support/inbox'],
       },
     ],
+  },
+  {
+    label: 'Nhật ký hệ thống',
+    icon: 'shield',
+    section: 'Giám sát',
+    items: [{ to: '/association/insights/audit', label: 'Nhật ký hệ thống' }],
   },
 ];
 
