@@ -20,7 +20,6 @@ import {
   Icon,
 } from '@/shared/ui';
 import { StatusTabs } from '@/shared/ui/SectionTabs';
-import { DetailTabs } from '@/shared/ui/DetailTabs';
 import { noticeApi } from '../api/noticeApi';
 import { communityAdminPaths } from '../communityPaths';
 import {
@@ -350,7 +349,6 @@ export function NoticeDetailPage() {
     [tenantId, noticeId],
   );
   const notice = useAsyncResource(loader);
-  const [tab, setTab] = useState<'content' | 'recipients'>('content');
   const packageName = (id: string) => referenceLabel('MEMBERSHIP_PACKAGE', id, catalog.data);
 
   return (
@@ -412,37 +410,19 @@ export function NoticeDetailPage() {
               />
               <DetailColumns
                 asideLabel="Theo dõi đọc thông báo"
-                navigation={
-                  <DetailTabs<'content' | 'recipients'>
-                    label="Thông báo"
-                    idPrefix="notice"
-                    active={tab}
-                    onSelect={setTab}
-                    tabs={[
-                      { id: 'content', label: 'Nội dung' },
-                      { id: 'recipients', label: 'Người nhận', count: data.recipientCount },
-                    ]}
-                  />
-                }
                 main={
                   <>
-                    <div
-                      id="notice-tab-panel"
-                      role="tabpanel"
-                      aria-labelledby={`notice-${tab}-tab`}
+                    <Panel
+                      title="Nội dung thông báo"
+                      className="[&>div:first-child]:py-2.5! [&>div:last-child]:py-4!"
                     >
-                      {tab === 'content' ? (
-                        <Panel>
-                          <p className="whitespace-pre-line text-body text-fg">{data.body}</p>
-                        </Panel>
-                      ) : (
-                        <NoticeRecipientsPanel
-                          tenantId={tenantId}
-                          noticeId={data.noticeId}
-                          revision={data.readCount + data.recipientCount}
-                        />
-                      )}
-                    </div>
+                      <p className="whitespace-pre-line text-body text-fg">{data.body}</p>
+                    </Panel>
+                    <NoticeRecipientsPanel
+                      tenantId={tenantId}
+                      noticeId={data.noticeId}
+                      revision={data.readCount + data.recipientCount}
+                    />
                   </>
                 }
                 aside={
@@ -514,7 +494,7 @@ function ReadSummary({ read, total }: { read: number; total: number }) {
   );
 }
 
-/** Rows of one recipients page: with the tabs and the panel header they fit a laptop screen. */
+/** Keep the recipients list compact beneath the notice content. */
 const RECIPIENTS_PAGE_SIZE = 5;
 
 function NoticeRecipientsPanel({
@@ -544,6 +524,7 @@ function NoticeRecipientsPanel({
     <Panel
       flush
       title={unreadOnly ? 'Người nhận chưa đọc' : 'Tất cả người nhận'}
+      className="[&>div:first-child]:py-2.5! [&_td]:py-2.5! [&_nav]:py-2.5!"
       actions={
         <StatusTabs<'unread' | 'all'>
           label="Lọc người nhận"

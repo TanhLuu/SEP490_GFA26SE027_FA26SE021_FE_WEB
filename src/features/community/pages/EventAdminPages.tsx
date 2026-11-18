@@ -240,10 +240,10 @@ export function EventDetailPage() {
                     <span>
                       Bắt đầu: <When value={data.startsAt} />
                     </span>
-                    {data.location?.name ? (
+                    {data.venueName || data.addressText ? (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span>{data.location.name}</span>
+                        <span>{data.venueName || data.addressText}</span>
                       </>
                     ) : null}
                   </span>

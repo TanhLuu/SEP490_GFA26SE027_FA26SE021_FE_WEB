@@ -24,9 +24,14 @@ export const directoryApi = {
       signal,
     ),
   role: (roleId: string) => read<Row>(iamPath(`/api/roles/${id(roleId)}`)),
-  /** Association as Super Admin sees it (legalName, profile.displayName). */
-  adminTenant: (tenantId: string) =>
-    read<Row>(platformTenantPath(`/api/admin/tenants/${id(tenantId)}`)),
+  /** Bounded name-only lookup; the Platform service verifies the current Super Admin. */
+  tenantNames: (tenantIds: readonly string[]) => {
+    const query = new URLSearchParams();
+    tenantIds.forEach((tenantId) => query.append('tenantIds', tenantId));
+    return read<{ tenantId: string; displayName: string }[]>(
+      platformTenantPath(`/api/admin/tenants/names?${query}`),
+    );
+  },
   /** The signed-in administrator's own association profile (displayName). */
   ownTenantProfile: (tenantId: string) =>
     read<Row>(platformTenantPath(`/api/tenants/${id(tenantId)}/profile`)),

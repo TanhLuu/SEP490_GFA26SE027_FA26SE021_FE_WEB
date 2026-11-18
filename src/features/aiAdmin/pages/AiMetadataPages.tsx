@@ -219,6 +219,8 @@ async function loadAiCatalog(signal: AbortSignal) {
   return { providers, models };
 }
 
+const emptyAiCatalog = async () => ({ providers: [] as AiProvider[], models: [] as AiModel[] });
+
 type Deletion = { kind: 'providers' | 'models'; code: string; name: string; providerCode: string };
 
 const providerDeletion = (provider: AiProvider): Deletion => ({
@@ -258,7 +260,11 @@ export function AiProviderWorkspace({
         : location.pathname.endsWith('/engagement-models')
           ? 'engagement'
           : (params.get('tab') as AiTab) || 'providers');
-  const resource = useManagedResource(loadAiCatalog);
+  const needsCatalog = isDetail || activeTab === 'providers';
+  const resource = useManagedResource(
+    needsCatalog ? loadAiCatalog : emptyAiCatalog,
+    needsCatalog ? 'catalog' : 'panel',
+  );
   const [editingProvider, setEditingProvider] = useState<{ value: AiProvider | null } | null>(null);
   const [editingModel, setEditingModel] = useState<{ value: AiModel | null } | null>(null);
   const [deletion, setDeletion] = useState<Deletion | null>(null);

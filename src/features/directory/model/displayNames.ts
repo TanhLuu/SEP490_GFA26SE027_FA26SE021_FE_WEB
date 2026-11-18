@@ -1,6 +1,7 @@
 import { directoryApi } from '../api/directoryApi';
 import { rows, text, row, type Row } from '@/shared/types/records';
 import { createCompanyNameLookup } from './companyNameLookup';
+import { createBatchNameLookup } from './batchNameLookup';
 
 export type EntityKind = 'tenant' | 'company' | 'package' | 'membership' | 'role' | 'account';
 export interface NameScope {
@@ -48,6 +49,10 @@ export function providedName(value: Row, key: string): string | undefined {
 export function createNameResolver(scope: NameScope) {
   const pending = new Map<string, Promise<string | null>>();
   const companyName = createCompanyNameLookup();
+  const tenantName = createBatchNameLookup(async (ids) => {
+    const result = await directoryApi.tenantNames(ids);
+    return new Map(result.map((item) => [item.tenantId, item.displayName]));
+  });
   const members = () => {
     const key = 'member-directory';
     let work = directories.get(key);
@@ -71,9 +76,7 @@ export function createNameResolver(scope: NameScope) {
     if (kind === 'account') return id === scope.accountId ? scope.accountName : null;
     if (kind === 'tenant') {
       if (scope.scopeType === 'PLATFORM') {
-        const tenant = await directoryApi.adminTenant(id);
-        const profile = tenant.profile as Row | null | undefined;
-        return (profile && text(profile, 'displayName')) || text(tenant, 'legalName') || null;
+        return tenantName(id);
       }
       const profile =
         scope.scopeType === 'TENANT' && scope.scopeId === id
