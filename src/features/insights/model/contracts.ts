@@ -6,8 +6,8 @@
 export const REPORT_CODES = ['MEMBERSHIP', 'TRADE_PROMOTION', 'PAYMENT'] as const;
 export type ReportCode = (typeof REPORT_CODES)[number];
 
-export const EXPORT_FORMATS = ['CSV', 'XLSX', 'PDF'] as const;
-export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+/** Reports are exported as Excel workbooks only. */
+export type ExportFormat = 'XLSX';
 
 export const AUDIT_CATEGORIES = [
   'SECURITY',

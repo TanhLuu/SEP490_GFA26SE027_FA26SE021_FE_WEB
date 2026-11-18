@@ -1,5 +1,7 @@
 # Quản trị AI của SA
 
+Phân loại hội viên LR/RF: [Hợp đồng huấn luyện và kích hoạt hiện hành](engagement-training.md).
+
 Nguồn chuẩn: [Chính sách và lượt sử dụng](../api/ai-usage-policy.md).
 
 SA quản lý nhà cung cấp tự host (tên, baseUrl, isEnabled), mô hình (provider, tên model thực tế, CHAT/EMBEDDING, contextWindow, maxOutputTokens, trạng thái), kiểm tra kết nối, chính sách dùng AI và thống kê theo hiệp hội.

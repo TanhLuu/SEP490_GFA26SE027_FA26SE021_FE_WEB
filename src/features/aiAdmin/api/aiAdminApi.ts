@@ -87,10 +87,17 @@ export const aiApi = {
 };
 
 export const engagementApi = {
+  remove: (id: string, signal?: AbortSignal) =>
+    apiRequest<{ deleted: boolean }>(`${AI_ADMIN}/engagement-models/${encodeURIComponent(id)}`, {
+      authenticated: true,
+      replayOnUnauthorized: false,
+      method: 'DELETE',
+      signal,
+    }),
   models: (signal: AbortSignal) =>
     apiRequest<EngagementModel[]>(`${AI_ADMIN}/engagement-models`, { authenticated: true, signal }),
   train: (
-    body: { source: ModelSource; activate: boolean; parameters: TrainingParameters; csv?: string },
+    body: { source: ModelSource; activate: boolean; parameters: TrainingParameters },
     signal?: AbortSignal,
   ) =>
     apiRequest<EngagementModel>(`${AI_ADMIN}/engagement-models/train`, {

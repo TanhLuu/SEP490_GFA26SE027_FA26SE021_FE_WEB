@@ -59,7 +59,7 @@ their own PlanVersion, price, benefits and StartsAt/EndsAt until their cycle exp
 | SURVEYS | Survey lifecycle, audience, responses and results | none |
 | B2B_NETWORKING | Needs, opportunities, introductions, connections, chat, meetings and AI matching | none; per-company frequency and shared model concurrency still apply |
 | ADVANCED_ANALYTICS | Tenant engagement reports, risk projections and AI explanation | AI_ANALYSES_PER_MONTH (required; 0 disables explanation, not deterministic scoring) |
-| REPORT_EXPORT | Tenant report/audit CSV, XLSX and PDF exports | none |
+| REPORT_EXPORT | Tenant report/audit Excel (XLSX) exports | none |
 
 ACTIVE_MEMBERS counts ACTIVE plus reserved PENDING_FEE memberships per association.
 EVENTS_PER_MONTH counts all creations in the Vietnam calendar month (UTC+7), including drafts/cancellations.

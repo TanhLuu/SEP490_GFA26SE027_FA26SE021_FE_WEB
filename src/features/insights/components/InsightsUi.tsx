@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, DataTable, Icon, SelectField, StatusBadge, TextField } from '@/shared/ui';
+import { Alert, Button, DataTable, Icon, StatusBadge, TextField } from '@/shared/ui';
 import { SideSheet } from '@/shared/ui/SideSheet';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { insightsApi, type ExportKind } from '../api/insightsApi';
 import { useExportRequests } from '../model/useExportRequests';
 import {
-  EXPORT_FORMATS,
-  type ExportFormat,
   type ExportStatus,
   type InsightsScope,
   type MetricRow,
@@ -289,7 +287,7 @@ const POLL_MS = 3000;
 
 const kindOf = (job: ExportStatus): ExportKind => (job.kind === 'AUDIT' ? 'audit' : 'report');
 const nameOf = (job: ExportStatus) =>
-  job.fileName ?? `${job.kind.toLowerCase()}-${job.id}.${(job.format ?? 'csv').toLowerCase()}`;
+  job.fileName ?? `${job.kind.toLowerCase()}-${job.id}.${(job.format ?? 'xlsx').toLowerCase()}`;
 
 /** One exported file on a single line: name, time and status, a download while it has not expired. */
 function ExportJobRow({ scope, initial }: { scope: InsightsScope; initial: ExportStatus }) {
@@ -374,7 +372,7 @@ function ExportJobRow({ scope, initial }: { scope: InsightsScope; initial: Expor
   );
 }
 
-/** Queue a report export and follow its real lifecycle: QUEUED → PROCESSING → READY / FAILED / EXPIRED. */
+/** Queue an Excel (.xlsx) report export and follow its real lifecycle: QUEUED → PROCESSING → READY / FAILED / EXPIRED. */
 export function ReportExportPanel({
   scope,
   reportCode,
@@ -390,25 +388,14 @@ export function ReportExportPanel({
   note?: string;
   label?: string;
 }) {
-  const [format, setFormat] = useState<ExportFormat>('CSV');
   return (
     <ExportRequests
       scope={scope}
       disabled={disabled}
       note={note}
-      label={label}
-      controls={
-        <div className="w-40">
-          <SelectField
-            label="Định dạng"
-            value={format}
-            options={EXPORT_FORMATS.map((value) => ({ value, label: value }))}
-            onChange={(event) => setFormat(event.target.value as ExportFormat)}
-          />
-        </div>
-      }
+      label={label ?? 'Xuất Excel'}
       queue={(signal) =>
-        insightsApi.queueReportExport(scope, { reportCode, format, period }, signal)
+        insightsApi.queueReportExport(scope, { reportCode, format: 'XLSX', period }, signal)
       }
     />
   );

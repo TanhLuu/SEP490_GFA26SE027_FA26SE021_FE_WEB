@@ -7,6 +7,8 @@ import {
   pointAt,
   testMetrics,
   type EngagementModel,
+  modelStatus,
+  modelSourceLabel,
 } from '@/features/aiAdmin/model/engagementModels';
 
 const curve = [0.2, 0.22, 0.5, 0.52].map((threshold) => ({
@@ -19,7 +21,7 @@ const curve = [0.2, 0.22, 0.5, 0.52].map((threshold) => ({
 
 test('WEB-AI-004 [N] default training parameters are valid; simulated-only fields are ignored for CSV', () => {
   expect(parameterErrors(DEFAULT_PARAMETERS, 'SYNTHETIC')).toBeNull();
-  expect(parameterErrors({ ...DEFAULT_PARAMETERS, companies: 0 }, 'CSV')).toBeNull();
+  expect(parameterErrors({ ...DEFAULT_PARAMETERS, companies: 0 }, 'OBSERVED')).toBeNull();
 });
 test('WEB-AI-005 [B] out-of-range parameters are named before sending', () => {
   expect(parameterErrors({ ...DEFAULT_PARAMETERS, rfTrees: 501 }, 'SYNTHETIC')).toBe(
@@ -43,11 +45,32 @@ test('WEB-AI-006 [N] the threshold slider reads the nearest validation point and
 });
 
 test('WEB-AI-007 [B] pooled real data below the training minimum is explained before sending', () => {
-  const base = { rows: 150, companies: 40, nonRenewals: 20, associations: 2, csv: '' };
+  const base = {
+    rows: 150,
+    companies: 40,
+    nonRenewals: 20,
+    associations: 2,
+    csv: '',
+    excludedDemoObservations: 0,
+    pendingObservations: 0,
+    outcomeSource: 'PAID_MEMBERSHIP_TERMS_V1',
+    observationDates: 3,
+  };
   expect(trainingDataShortfall(base)).toBeNull();
   expect(trainingDataShortfall({ ...base, associations: 0 })).toBe(
     'Chưa có hiệp hội nào đồng ý chia sẻ dữ liệu.',
   );
   expect(trainingDataShortfall({ ...base, nonRenewals: 9 })).toContain('Chưa đủ dữ liệu');
-  expect(SOURCE_LABELS.OBSERVED).toBe('Dữ liệu thật các hiệp hội');
+  expect(SOURCE_LABELS.OBSERVED).toBe('Kỳ hội viên đã đối chiếu');
+});
+
+test('historical source labels remain descriptive while status only tracks active selection', () => {
+  const model = {
+    source: 'OBSERVED',
+    isActive: false,
+    metrics: {},
+  } as EngagementModel;
+  expect(modelSourceLabel(model)).toBe('Dữ liệu hiệp hội (bản cũ)');
+  expect(modelStatus(model).label).toBe('Chưa sử dụng');
+  expect(modelStatus({ ...model, isActive: true }).label).toBe('Đang dùng');
 });

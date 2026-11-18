@@ -6,17 +6,20 @@ import {
   Button,
   CheckboxField,
   DetailList,
+  EmptyBlock,
+  FormDialog,
   LoadingBlock,
   Panel,
-  StatusBadge,
   TextField,
 } from '@/shared/ui';
+import { DetailTabs } from '@/shared/ui/DetailTabs';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 
 import { engagementApi } from '../api/aiAdminApi';
 import {
   ALGORITHM_LABELS,
   engagementError,
+  modelSourceLabel,
   percent,
   pointAt,
   testMetrics,
@@ -25,68 +28,121 @@ import {
 } from '../model/engagementModels';
 import { TrainPanel, HistoryPanel } from './EngagementTraining';
 import { when } from '../model/engagementLabels';
+import { EngagementMetricStrip } from './EngagementMetricStrip';
 
-/** Super Admin page body: the active model first, then the schedule, training and history. */
+type EngagementView = 'current' | 'train' | 'history';
+
+/**
+ * Super Admin page body: the serving model, training and model history as tabs, each sized to fit
+ * one screen. The schedule is a one-line summary beside the tabs; it is edited in a dialog.
+ */
 export function EngagementModelsPanel() {
   const models = useAsyncResource(engagementApi.models);
   const active = models.data?.find((model) => model.isActive) ?? null;
+  const [view, setView] = useState<EngagementView>('current');
   return (
-    <div className="flex flex-col gap-6">
-      <Alert tone="info">
-        Mô hình xếp hội viên vào nhóm “Cần quan tâm”, “Bình thường” hoặc “Chưa đủ dữ liệu” theo khả
-        năng không gia hạn. Hệ thống huấn luyện cả Hồi quy logistic (LR) và Rừng ngẫu nhiên (RF),
-        chọn mô hình có AUC cao hơn; lý do hiển thị cho hiệp hội luôn lấy từ LR.
-      </Alert>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <DetailTabs
+          label="Phân loại hội viên"
+          idPrefix="engagement"
+          active={view}
+          onSelect={setView}
+          tabs={[
+            { id: 'current', label: 'Mô hình đang dùng' },
+            { id: 'train', label: 'Huấn luyện mới' },
+            { id: 'history', label: 'Lịch sử huấn luyện', count: models.data?.length },
+          ]}
+        />
+        <ScheduleSummary />
+      </div>
       {/* ResourceStatus always renders a wrapper; only mount it with an error so the gap stays even. */}
       {models.error ? <ResourceStatus {...models} errorMessage={engagementError} /> : null}
-      {models.data ? (
-        active ? (
-          <ActiveModelPanel
-            key={`${active.id}:${active.threshold}`}
-            model={active}
-            onChanged={models.reload}
-          />
-        ) : (
-          <Alert tone="warning">
-            Chưa có mô hình đang dùng: trang của hiệp hội chưa phân loại được hội viên. Huấn luyện
-            và kích hoạt một mô hình bên dưới.
-          </Alert>
-        )
-      ) : models.status === 'loading' ? (
-        <LoadingBlock />
-      ) : null}
-      {/* On wide screens training and the schedule sit side by side; history keeps the full width. */}
-      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_26rem]">
-        {models.data ? <TrainPanel onTrained={models.reload} /> : null}
-        <SchedulePanel />
+      <div id="engagement-tab-panel" role="tabpanel" aria-labelledby={`engagement-${view}-tab`}>
+        {view === 'current' ? (
+          models.data ? (
+            active ? (
+              <ActiveModelPanel
+                key={`${active.id}:${active.threshold}`}
+                model={active}
+                onChanged={models.reload}
+              />
+            ) : (
+              <Panel title="Mô hình đang dùng">
+                <EmptyBlock
+                  title="Chưa chọn mô hình"
+                  description="Mở “Lịch sử huấn luyện”, chọn một bản và bấm “Kích hoạt” để dùng cho lần phân loại tiếp theo."
+                />
+              </Panel>
+            )
+          ) : models.status === 'loading' ? (
+            <LoadingBlock />
+          ) : null
+        ) : view === 'train' ? (
+          <TrainPanel onTrained={models.reload} />
+        ) : models.data ? (
+          <HistoryPanel models={models.data} onChanged={models.reload} />
+        ) : models.status === 'loading' ? (
+          <LoadingBlock />
+        ) : null}
       </div>
-      {models.data ? <HistoryPanel models={models.data} onChanged={models.reload} /> : null}
     </div>
   );
 }
 
-function SchedulePanel() {
+function scheduleText(data: EngagementSchedule) {
+  if (!data.enabled) return 'Đang tắt';
+  const hour = `${String(data.runAtHour).padStart(2, '0')}:00`;
+  const every =
+    data.intervalHours === 24
+      ? `hằng ngày lúc ${hour}`
+      : data.intervalHours % 24 === 0
+        ? `mỗi ${data.intervalHours / 24} ngày lúc ${hour}`
+        : `mỗi ${data.intervalHours} giờ`;
+  return `Đang bật · ${every} · lần tới ${when(data.nextRunAt)}`;
+}
+
+function ScheduleSummary() {
   const schedule = useAsyncResource(engagementApi.schedule);
+  const [open, setOpen] = useState(false);
+  const data = schedule.data;
   return (
-    <Panel
-      title="Lịch tự phân loại"
-      description="Áp dụng cho mọi hiệp hội có gói “Phân tích nâng cao”. Hiệp hội vẫn có thể bấm “Đánh giá lại” bất cứ lúc nào."
-      actions={
-        schedule.data ? (
-          <StatusBadge
-            label={schedule.data.enabled ? 'Đang bật' : 'Đang tắt'}
-            tone={schedule.data.enabled ? 'success' : 'neutral'}
+    <div className="flex min-w-0 items-center gap-3">
+      <p className="min-w-0 truncate text-caption text-fg-secondary">
+        <span className="font-semibold text-fg">Tự phân loại:</span>{' '}
+        {data
+          ? scheduleText(data)
+          : schedule.error
+            ? engagementError(schedule.error)
+            : 'Đang tải lịch…'}
+      </p>
+      <Button
+        variant="outline"
+        className="min-h-9! shrink-0 px-3! py-1!"
+        disabled={!data && !schedule.error}
+        onClick={() => (data ? setOpen(true) : schedule.reload())}
+      >
+        {data ? 'Chỉnh lịch' : 'Tải lại'}
+      </Button>
+      {data && open ? (
+        <FormDialog
+          open
+          title="Lịch tự phân loại"
+          description="Áp dụng cho hiệp hội có gói “Phân tích nâng cao”; hiệp hội vẫn có thể “Đánh giá lại” thủ công."
+          size="sm"
+          onClose={() => setOpen(false)}
+        >
+          <ScheduleForm
+            key={data.version}
+            data={data}
+            onSaved={() => {
+              schedule.reload();
+              setOpen(false);
+            }}
           />
-        ) : null
-      }
-    >
-      <ResourceStatus {...schedule} errorMessage={engagementError} />
-      {schedule.data ? (
-        <ScheduleForm key={schedule.data.version} data={schedule.data} onSaved={schedule.reload} />
-      ) : schedule.status === 'loading' ? (
-        <LoadingBlock />
+        </FormDialog>
       ) : null}
-    </Panel>
+    </div>
   );
 }
 
@@ -137,10 +193,8 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
           },
         ]}
       />
-      <div className="border-t border-border" />
       <CheckboxField label="Tự động phân loại theo lịch" checked={enabled} onChange={setEnabled} />
-      {/* Short numbers: a readable width at full panel width, stacked in the narrow side column. */}
-      <div className="grid gap-4 sm:max-w-xl sm:grid-cols-2 2xl:max-w-none 2xl:grid-cols-1">
+      <div className="grid grid-cols-2 gap-3">
         <TextField
           label="Chạy mỗi (giờ)"
           type="number"
@@ -151,18 +205,18 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
           onChange={(event) => setInterval(event.target.value)}
         />
         <TextField
-          label="Giờ chạy (giờ Việt Nam)"
+          label="Giờ chạy (VN)"
           type="number"
           min={0}
           max={23}
           value={hour}
           disabled={!daily}
-          hint={daily ? 'Dùng khi chạy theo ngày' : 'Chỉ dùng khi khoảng cách là bội số của 24 giờ'}
+          hint={daily ? '0–23 giờ' : 'Chỉ khi chạy theo ngày'}
           onChange={(event) => setHour(event.target.value)}
         />
       </div>
       {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
-      <div>
+      <div className="flex justify-end">
         <Button type="submit" loading={save.pending}>
           Lưu lịch chạy
         </Button>
@@ -189,36 +243,50 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
 
   return (
     <Panel
-      title="Mô hình đang dùng"
-      description={`${ALGORITHM_LABELS[model.selectedAlgorithm]} · phiên bản ${model.modelVersion} · huấn luyện ${when(model.trainedAt)}`}
+      title={ALGORITHM_LABELS[model.selectedAlgorithm]}
+      description={
+        <span className="text-caption">
+          {modelSourceLabel(model)} · huấn luyện {when(model.trainedAt)} ·{' '}
+          <span className="break-all text-fg-muted">{model.modelVersion}</span>
+        </span>
+      }
     >
       {model.synthetic ? (
         <Alert tone="warning">
           Mô hình học trên dữ liệu mô phỏng: chỉ để minh họa cách phân loại. Khi có lịch sử gia hạn
-          thật, hãy huấn luyện lại bằng tệp CSV.
+          thật, hãy huấn luyện lại từ các hiệp hội đồng ý chia sẻ.
         </Alert>
       ) : null}
       {/* Test-set quality on the left, the threshold the SA tunes on the right. */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <section aria-labelledby="engagement-metrics" className="flex flex-col gap-3">
-          <h3 id="engagement-metrics" className="text-body font-semibold text-fg">
-            Chất lượng trên tập kiểm tra
-          </h3>
-          <dl className="grid grid-cols-2 gap-3">
-            {[
-              ['AUC', metrics.auc?.toFixed(2) ?? '—'],
-              ['F1', metrics.f1?.toFixed(2) ?? '—'],
-              ['Độ chính xác', percent(metrics.precision)],
-              ['Độ phủ', percent(metrics.recall)],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-border bg-subtle/40 px-4 py-3">
-                <dt className="text-caption text-fg-secondary">{label}</dt>
-                <dd className="mt-0.5 text-title font-semibold text-fg tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="engagement-metrics" className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 id="engagement-metrics" className="text-body font-semibold text-fg">
+              Chất lượng trên nhóm kiểm tra
+            </h3>
+            <span className="text-caption text-fg-muted">
+              tại ngưỡng huấn luyện {percent(model.trainedThreshold)}
+            </span>
+          </div>
+          <EngagementMetricStrip
+            label="Chất lượng trên nhóm kiểm tra"
+            items={[
+              { label: 'AUC', value: metrics.auc?.toFixed(2) ?? '—' },
+              { label: 'F1', value: metrics.f1?.toFixed(2) ?? '—' },
+              { label: 'Cảnh báo đúng', value: percent(metrics.precision), hint: 'Precision' },
+              { label: 'Phát hiện', value: percent(metrics.recall), hint: 'Recall' },
+            ]}
+          />
+          <p className="text-caption text-fg-muted">
+            Đối chứng (theo tỷ lệ gia hạn chung): AUC{' '}
+            {model.metrics.baseline?.test?.auc?.toFixed(2) ?? '—'}, AP{' '}
+            {model.metrics.baseline?.test?.average_precision?.toFixed(2) ?? '—'} · AP mô hình{' '}
+            {metrics.average_precision?.toFixed(2) ?? '—'} · Mẫu học / kiểm định / kiểm tra:{' '}
+            {model.metrics.data?.train?.rows ?? '—'} / {model.metrics.data?.validation?.rows ?? '—'}{' '}
+            / {model.metrics.data?.test?.rows ?? '—'}. Lý do hiển thị cho hiệp hội luôn lấy từ LR.
+          </p>
         </section>
-        <section className="flex flex-col gap-3 lg:border-l lg:border-border lg:pl-6">
+        <section className="min-w-0 space-y-3 lg:border-l lg:border-border lg:pl-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <label className="text-body font-semibold text-fg" htmlFor="engagement-threshold">
               Ngưỡng gắn cờ “Cần quan tâm”
@@ -234,59 +302,53 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
             <input
               id="engagement-threshold"
               type="range"
-              min={0.2}
-              max={0.8}
-              step={0.02}
+              min={0.05}
+              max={0.95}
+              step={0.01}
               value={threshold}
               className="w-full accent-primary"
               onChange={(event) => setThreshold(Number(event.target.value))}
             />
             <div className="flex justify-between text-caption text-fg-muted tabular-nums">
-              <span>20%</span>
-              <span>80%</span>
+              <span>5%</span>
+              <span>95%</span>
             </div>
           </div>
           {point ? (
             <>
-              <dl className="grid grid-cols-3 gap-3">
-                {[
-                  ['Hội viên bị gắn cờ', percent(point.flaggedShare)],
-                  ['Bắt được người thật sự bỏ', percent(point.recall)],
-                  ['Gắn cờ đúng', percent(point.precision)],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-lg border border-border px-3 py-2">
-                    <dt className="text-caption text-fg-secondary">{label}</dt>
-                    <dd className="font-semibold text-fg tabular-nums">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="text-caption text-fg-secondary">
-                Tính trên nhóm doanh nghiệp kiểm định. Ngưỡng thấp bắt được nhiều hơn nhưng báo nhầm
-                nhiều hơn.
-              </p>
+              <EngagementMetricStrip
+                label="Kết quả tại ngưỡng đang chọn"
+                items={[
+                  { label: 'Hội viên bị gắn cờ', value: percent(point.flaggedShare) },
+                  { label: 'Phát hiện', value: percent(point.recall), hint: 'Recall' },
+                  { label: 'Cảnh báo đúng', value: percent(point.precision), hint: 'Precision' },
+                ]}
+              />
             </>
           ) : null}
           <p className="text-caption text-fg-muted">
-            Ngưỡng máy đề xuất khi huấn luyện: {percent(model.trainedThreshold)}
+            Tính trên nhóm kiểm định; ngưỡng thấp bắt được nhiều hơn nhưng báo nhầm nhiều hơn.
+            Ngưỡng máy đề xuất: {percent(model.trainedThreshold)}
             {model.thresholdSource === 'MANUAL'
               ? ` · đang dùng ngưỡng chỉnh tay ${percent(model.threshold)}`
               : ''}
+            .
           </p>
           {error ? <Alert tone="danger">{error}</Alert> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              loading={save.pending}
-              disabled={Math.abs(threshold - model.threshold) < 0.001}
-              onClick={() => void apply(Math.round(threshold * 100) / 100)}
-            >
-              Lưu ngưỡng
-            </Button>
+          <div className="flex flex-wrap justify-end gap-2">
             <Button
               variant="outline"
               disabled={save.pending || model.thresholdSource === 'TRAINED'}
               onClick={() => void apply(null)}
             >
               Dùng ngưỡng máy đề xuất
+            </Button>
+            <Button
+              loading={save.pending}
+              disabled={Math.abs(threshold - model.threshold) < 0.001}
+              onClick={() => void apply(Math.round(threshold * 100) / 100)}
+            >
+              Lưu ngưỡng
             </Button>
           </div>
         </section>

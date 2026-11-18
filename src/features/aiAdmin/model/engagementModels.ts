@@ -1,7 +1,7 @@
 import { getErrorMessage, normalizeError } from '@/core/errors';
 
 /** Member non-renewal classifiers trained and switched by Super Admin (ai-service via Platform). */
-export type ModelSource = 'SYNTHETIC' | 'CSV' | 'OBSERVED';
+export type ModelSource = 'SYNTHETIC' | 'OBSERVED';
 export type Algorithm = 'logistic_regression' | 'random_forest';
 
 export interface ThresholdPoint {
@@ -41,6 +41,9 @@ export interface TrainingParameters {
   rfTrees: number;
   rfMaxDepth: number;
   rfMinSamplesLeaf: number;
+  targetPrecision: number;
+  minimumRecall: number;
+  maximumFlaggedShare: number;
 }
 
 /** Same bounds as Platform and the AI service validate. */
@@ -97,6 +100,30 @@ export const PARAMETER_FIELDS: readonly {
     max: 50,
     step: 1,
   },
+  {
+    key: 'targetPrecision',
+    label: 'Tỷ lệ cảnh báo đúng tối thiểu',
+    hint: '0,05–0,95; 0,60 = 60%',
+    min: 0.05,
+    max: 0.95,
+    step: 0.01,
+  },
+  {
+    key: 'minimumRecall',
+    label: 'Tỷ lệ phát hiện tối thiểu',
+    hint: '0,05–0,95; 0,50 = 50%',
+    min: 0.05,
+    max: 0.95,
+    step: 0.01,
+  },
+  {
+    key: 'maximumFlaggedShare',
+    label: 'Tỷ lệ hội viên được gắn cờ tối đa',
+    hint: '0,05–0,95; 0,40 = 40%',
+    min: 0.05,
+    max: 0.95,
+    step: 0.01,
+  },
 ];
 
 export const DEFAULT_PARAMETERS: TrainingParameters = {
@@ -107,6 +134,9 @@ export const DEFAULT_PARAMETERS: TrainingParameters = {
   rfTrees: 150,
   rfMaxDepth: 6,
   rfMinSamplesLeaf: 5,
+  targetPrecision: 0.6,
+  minimumRecall: 0.5,
+  maximumFlaggedShare: 0.4,
 };
 
 export const ALGORITHM_LABELS: Record<Algorithm, string> = {
@@ -116,12 +146,22 @@ export const ALGORITHM_LABELS: Record<Algorithm, string> = {
 
 export const SOURCE_LABELS: Record<ModelSource, string> = {
   SYNTHETIC: 'Mô phỏng',
-  CSV: 'CSV tải lên',
-  OBSERVED: 'Dữ liệu thật các hiệp hội',
+  OBSERVED: 'Kỳ hội viên đã đối chiếu',
 };
 
-export const CSV_COLUMNS =
-  'company_key,events_attended,community_participations,b2b_posts_published,b2b_connections_made,previous_total,days_to_term_end,non_renewal';
+export function modelSourceLabel(model: EngagementModel): string {
+  if (model.source === 'OBSERVED' && model.metrics.quality?.validation?.protocol !== 2)
+    return 'Dữ liệu hiệp hội (bản cũ)';
+  return SOURCE_LABELS[model.source];
+}
+
+export function modelStatus(model: EngagementModel): {
+  label: string;
+  tone: 'success' | 'neutral';
+} {
+  if (model.isActive) return { label: 'Đang dùng', tone: 'success' };
+  return { label: 'Chưa sử dụng', tone: 'neutral' };
+}
 
 export function parameterErrors(values: TrainingParameters, source: ModelSource): string | null {
   for (const field of PARAMETER_FIELDS) {
@@ -133,7 +173,7 @@ export function parameterErrors(values: TrainingParameters, source: ModelSource)
   return null;
 }
 
-/** The validation point closest to a threshold (the curve is sampled every 0,02). */
+/** The validation point closest to a threshold (new models sample every 0,01). */
 export function pointAt(
   curve: readonly ThresholdPoint[],
   threshold: number,
@@ -158,6 +198,10 @@ export interface TrainingData {
   nonRenewals: number;
   associations: number;
   csv: string;
+  excludedDemoObservations: number;
+  pendingObservations: number;
+  outcomeSource: string;
+  observationDates: number;
 }
 
 /** Same minimum the AI service requires to train and evaluate. */
@@ -170,6 +214,8 @@ export function trainingDataShortfall(data: TrainingData): string | null {
     data.rows - data.nonRenewals < 10
   )
     return 'Chưa đủ dữ liệu: cần ít nhất 100 dòng, 30 doanh nghiệp, 10 trường hợp gia hạn và 10 trường hợp không gia hạn.';
+  if (data.observationDates < 3)
+    return 'Cần quan sát từ ít nhất 3 ngày khác nhau để tách học và kiểm tra theo thời gian.';
   return null;
 }
 
@@ -185,8 +231,14 @@ export interface EngagementSchedule {
 }
 
 const MESSAGES: Record<string, string> = {
+  AI_ENGAGEMENT_MODEL_IN_USE:
+    'Mô hình đang được dùng để phân loại. Kích hoạt một bản đủ điều kiện khác trước khi xóa.',
+  AI_TRAINING_DATA_UNAVAILABLE:
+    'Không tải được nguồn học đã đối chiếu từ Insights. Vui lòng thử lại.',
+  AI_TRAINING_DATA_UNVERIFIED:
+    'Nguồn học chưa xác minh kết quả từ kỳ hội viên đã thanh toán. Không gửi dữ liệu cũ để huấn luyện.',
   AI_ENGAGEMENT_INVALID_INPUT:
-    'Không huấn luyện được: dữ liệu chưa đủ (cần ít nhất 100 dòng, 30 doanh nghiệp, mỗi kết quả có ít nhất 10 dòng) hoặc tệp CSV sai cột.',
+    'Không huấn luyện được: dữ liệu chưa đủ (cần ít nhất 100 dòng, 30 doanh nghiệp, mỗi kết quả có ít nhất 10 dòng).',
   AI_ENGAGEMENT_MODEL_NOT_FOUND: 'Mô hình không còn tồn tại. Hãy tải lại danh sách.',
   AI_ADMIN_UNAVAILABLE:
     'Không kết nối được dịch vụ AI hoặc huấn luyện quá thời gian. Vui lòng thử lại.',
