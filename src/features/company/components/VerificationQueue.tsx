@@ -1,9 +1,10 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { text } from '@/shared/types/records';
-import { Alert, Button, EmptyBlock, FormDialog } from '@/shared/ui';
+import { Alert, EmptyBlock, FormDialog } from '@/shared/ui';
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 import {
   FilterSelect,
@@ -13,6 +14,7 @@ import {
   ListToolbar,
   SearchInput,
   LIST_SCROLL,
+  RowIconButton,
 } from '@/shared/ui/ListToolbar';
 
 import { adminCompanyApi } from '../api/companyApi';
@@ -170,7 +172,12 @@ export function VerificationQueue() {
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={text(item, 'caseId')} className="hover:bg-subtle/60">
+                  <TableRow
+                    key={text(item, 'caseId')}
+                    onOpen={
+                      loading || resource.error ? undefined : () => open(text(item, 'caseId'))
+                    }
+                  >
                     <td className={LIST_TD}>
                       <p className="font-semibold">{text(item, 'companyDisplayName')}</p>
                       <p className="text-xs text-fg-secondary">{text(item, 'companyLegalName')}</p>
@@ -185,15 +192,14 @@ export function VerificationQueue() {
                       {formatDate(item.submittedAt ?? item.updatedAt)}
                     </td>
                     <td className={`${LIST_TD} py-1.5 text-right whitespace-nowrap`}>
-                      <Button
+                      <RowIconButton
+                        icon="chevronRight"
+                        label={`${awaitsDecision(item) ? 'Xem & duyệt' : 'Xem'} ${text(item, 'companyDisplayName')}`}
                         disabled={loading || !!resource.error}
-                        variant={awaitsDecision(item) ? 'primary' : 'outline'}
                         onClick={() => open(text(item, 'caseId'))}
-                      >
-                        {awaitsDecision(item) ? 'Xem & duyệt' : 'Xem'}
-                      </Button>
+                      />
                     </td>
-                  </tr>
+                  </TableRow>
                 ))}
               </tbody>
             </table>

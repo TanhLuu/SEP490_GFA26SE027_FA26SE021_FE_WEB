@@ -100,15 +100,15 @@ export function AccountDetail({ id }: { id: string }) {
       header={
         <section
           aria-labelledby="account-detail-title"
-          className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-surface px-4 py-3"
+          className="flex min-w-0 flex-wrap items-center gap-3"
         >
           <Link
             to="/admin/accounts"
             aria-label="Quay lại danh sách tài khoản"
             title="Danh sách tài khoản"
-            className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+            className="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
           >
-            <Icon name="chevronLeft" className="h-5 w-5" />
+            <Icon name="arrowLeft" className="h-[18px] w-[18px]" />
           </Link>
           <span
             aria-hidden="true"

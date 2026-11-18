@@ -418,11 +418,11 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
 
   return (
     <ManagementWorkspace
-      category="Báo cáo"
+      category="Phân tích hội viên"
       icon="compass"
       header={
         <PageHeader
-          title="Gợi ý chăm sóc hội viên"
+          title="Phân tích hội viên"
           description="Mô hình học máy phân loại hội viên có khả năng không gia hạn từ số liệu hoạt động; AI gợi ý cách chăm sóc từng doanh nghiệp."
         />
       }
@@ -503,9 +503,13 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
                 {
                   header: 'Hội viên',
                   cell: (item) => (
-                    <p className="line-clamp-1 font-medium text-fg">
+                    <button
+                      type="button"
+                      className="line-clamp-1 text-left font-medium text-fg hover:text-primary"
+                      onClick={() => setSelected(item.companyId)}
+                    >
                       <EntityName kind="company" id={item.companyId} name={item.companyName} />
-                    </p>
+                    </button>
                   ),
                 },
                 {

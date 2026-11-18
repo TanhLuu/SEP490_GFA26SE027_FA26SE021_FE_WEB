@@ -149,6 +149,7 @@ export function TenantsPage() {
               caption="Danh sách hiệp hội"
               rows={filteredItems}
               rowKey={(row) => row.tenantId}
+              rowHref={(row) => platformPaths.tenant(row.tenantId)}
               columns={[
                 {
                   header: 'Hiệp hội',

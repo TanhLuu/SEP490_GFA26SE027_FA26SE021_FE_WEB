@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { TableRow } from './TableRow';
 
 export interface Column<T> {
   header: string;
@@ -14,6 +15,8 @@ export interface DataTableProps<T> {
   rows: readonly T[];
   rowKey: (row: T) => string;
   selectedRowKey?: string | null;
+  /** Existing detail route; the primary cell should retain its real link. */
+  rowHref?: (row: T) => string;
   /**
    * Opens a row with a click anywhere on it. Keep a link in one cell for keyboard and screen
    * reader users; this only enlarges the pointer target.
@@ -29,6 +32,7 @@ export function DataTable<T>({
   rowKey,
   selectedRowKey,
   onRowClick,
+  rowHref,
 }: DataTableProps<T>) {
   return (
     <div className="min-h-0 flex-1 overflow-auto [scrollbar-width:thin]">
@@ -47,37 +51,27 @@ export function DataTable<T>({
                   column.hideOnMobile ? 'hidden md:table-cell' : '',
                 ].join(' ')}
               >
-                {column.header}
+                {column.header || <span className="sr-only">Thao tác</span>}
               </th>
             ))}
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map((row) => (
-            <tr
+            <TableRow
               key={rowKey(row)}
-              onClick={
-                onRowClick
-                  ? (event) => {
-                      // A click on the row's own link or button keeps its own behaviour.
-                      if (!(event.target as HTMLElement).closest('a, button')) onRowClick(row);
-                    }
-                  : undefined
-              }
+              href={rowHref?.(row)}
+              onOpen={onRowClick ? () => onRowClick(row) : undefined}
               aria-selected={
                 selectedRowKey === undefined ? undefined : selectedRowKey === rowKey(row)
               }
-              className={`${
-                selectedRowKey === rowKey(row)
-                  ? 'align-top bg-primary-subtle'
-                  : 'align-top hover:bg-subtle/60'
-              }${onRowClick ? ' cursor-pointer' : ''}`}
+              className={`${selectedRowKey === rowKey(row) ? 'bg-primary-subtle' : ''}`}
             >
               {columns.map((column) => (
                 <td
                   key={column.header}
                   className={[
-                    'px-4 py-3 text-fg',
+                    'px-4 py-3 align-middle text-sm text-fg',
                     column.align === 'center' ? 'text-center' : '',
                     column.align === 'right' ? 'text-right' : '',
                     column.hideOnMobile ? 'hidden md:table-cell' : '',
@@ -86,7 +80,7 @@ export function DataTable<T>({
                   {column.cell(row)}
                 </td>
               ))}
-            </tr>
+            </TableRow>
           ))}
         </tbody>
       </table>

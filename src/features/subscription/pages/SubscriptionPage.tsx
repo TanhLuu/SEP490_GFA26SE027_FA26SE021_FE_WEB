@@ -349,6 +349,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
               caption="Lịch sử kỳ đăng ký"
               rows={terms.data.items}
               rowKey={(row) => row.subscriptionId}
+              rowHref={(row) => tenantPaths.subscriptionDetail(row.subscriptionId)}
               columns={[
                 {
                   header: 'Kỳ',

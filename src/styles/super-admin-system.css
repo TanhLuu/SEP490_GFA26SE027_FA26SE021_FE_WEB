@@ -2,6 +2,7 @@
    The palette is scoped to SA and its portal dialogs. */
 :is(.sa-theme, .aa-theme),
 :is(.sa-theme, .aa-theme) main,
+:is(.sa-theme, .aa-theme) .page-action-bar,
 body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar) {
   color-scheme: light;
   --background: #f4f6f8;
@@ -61,15 +62,11 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
   padding: 24px 32px 32px;
   background: var(--bc-color-bg-page);
 }
-/* Community editors place their sticky action bar directly below the shell header. */
-:is(.sa-theme, .aa-theme) main:has(.community-editor-page) {
-  padding-top: 0;
-}
 :is(.sa-theme, .aa-theme) main > div {
   max-width: 1280px;
 }
 :is(
-  :is(.sa-theme, .aa-theme) main,
+  :is(.sa-theme, .aa-theme) :is(main, .page-action-bar),
   body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
 ) {
   & h2 {

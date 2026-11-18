@@ -15,7 +15,8 @@ Request nội dung thêm `bodyFormat:TEXT|MARKDOWN` (mặc định TEXT), `cover
 
 - Sửa được DRAFT và PUBLISHED. Sửa bài đã đăng lưu lịch sử trước khi sửa; không phát lại thông báo. Bài ARCHIVED phải khôi phục trước.
 - `POST /{articleId}/restore` body `{version}`: ARCHIVED → PUBLISHED, giữ PublishedAt, không gửi lại thông báo.
-- `DELETE /{articleId}?version=N`: chỉ xóa DRAFT, 204.
+- `DELETE /{articleId}?version=N`: xóa vĩnh viễn bài ở trạng thái DRAFT, PUBLISHED hoặc ARCHIVED; yêu cầu quyền `COMMUNITY_CONTENT_MANAGE` của đúng hiệp hội và version hiện tại, trả 204. Xóa kèm metadata media, lượt đọc và các phiên bản lịch sử của bài; không thể lấy lại bằng API khôi phục.
+- Tệp upload được giữ vì có thể được bản sao khác sử dụng. Thông báo đã gửi không bị thu hồi, nhưng liên kết tới bài đã xóa không mở lại được nội dung. Nếu chỉ muốn ngừng hiển thị và còn có thể khôi phục, dùng Lưu trữ thay vì Xóa vĩnh viễn.
 - `GET /{articleId}/revisions?page=1`: tối đa 20 phiên bản trước mỗi trang, mới nhất trước. `{revisionId,version,savedAt,editedByAccountId}[]`, không tải nội dung tất cả phiên bản cùng lúc.
 - `GET /{articleId}/revisions/{revisionId}`: metadata và `content:ArticleResponse` của một phiên bản, chỉ người có quyền quản lý/đọc tin tức hiệp hội.
 - `GET /{articleId}/statistics`: `{uniqueReaders,lastReadAt}`. Không công khai danh sách tài khoản đọc.
@@ -43,7 +44,11 @@ Lần xuất bản đầu phát sự kiện `CommunityArticlePublished` trong c�
 
 Worker dùng API S2S hiện có `GET /api/internal/community/tenants/{tenantId}/member-owner-accounts?page=1` → `{tenantId,accountIds,page,hasMore}`. Xác thực RSA Community, tenant trong token phải khớp. Notification dùng trust Community đã có, dedup event/page.
 
-Worker chỉ xử lý sự kiện xuất bản mới có `notifyReaders=true`, không thông báo lại bài cũ khi nâng cấp. Mỗi giao dịch xử lý một trang người nhận, lưu công việc trang tiếp trong cùng transaction. Khi phụ thuộc lỗi, `outbox_messages.next_attempt_at` lưu lịch thử lại tăng dần; gửi lại dùng mã ổn định. Sửa/khôi phục không tạo thông báo xuất bản mới. Thông báo không chép nội dung bài riêng tư vào hộp thư.
+`POST /{articleId}/publish` chỉ nhận `{version}`. Web chỉ có nút **Xuất bản**; bài hợp lệ được hiển thị theo phạm vi đã chọn và luôn tự tạo công việc thông báo tới hội viên. Không có lựa chọn hoặc tham số tắt thông báo. Trường `notifyMembers` của client cũ không còn điều khiển việc gửi.
+
+Payload `CommunityArticlePublished` mới dùng phiên bản 2, không có `notifyReaders`. Migration `20261118003000_RetireLegacyQuietArticleAnnouncements` đóng các công việc v1 cũ không được phép gửi trước khi worker bỏ điều kiện opt-in; không phát lại bài cũ. Phải backup, áp migration public và nâng schema hiệp hội trước khi chạy Community mới.
+
+Mỗi giao dịch worker xử lý một trang người nhận và lưu công việc trang tiếp trong cùng transaction. Khi phụ thuộc lỗi, `outbox_messages.next_attempt_at` lưu lịch thử lại; gửi lại dùng mã ổn định. Sửa/khôi phục không tạo thông báo xuất bản mới. Không chép thân bài riêng tư vào hộp thư. Chuông/hộp thư Web và push Android tiếp tục dùng pipeline Notification hiện có; mục Thông báo độc lập không thay đổi.
 
 
 ## Business: danh sách tin tức (17/10/2026)

@@ -233,6 +233,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
               caption={scope.type === 'admin' ? 'Nhật ký hoạt động' : 'Lịch sử hoạt động'}
               rows={page.items}
               rowKey={(row) => row.auditEventId}
+              onRowClick={(row) => setSelectedEvent(row)}
               columns={[
                 { header: 'Thời điểm', cell: (row) => formatDateTime(row.occurredAt) ?? '—' },
                 {

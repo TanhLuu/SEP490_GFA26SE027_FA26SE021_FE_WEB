@@ -3,6 +3,7 @@
 @import './ivory-fonts.css';
 @import './super-admin.css';
 @import './super-admin-system.css';
+@import './page-action-bar.css';
 
 .association-workspace {
   min-height: 100vh;

@@ -168,6 +168,7 @@ export function PackagesPanel() {
               caption="Danh sách gói hội viên"
               rows={filteredItems}
               rowKey={(pkg) => text(pkg, 'packageId')}
+              onRowClick={(pkg) => setViewing(pkg)}
               columns={[
                 {
                   header: 'Gói hội viên',

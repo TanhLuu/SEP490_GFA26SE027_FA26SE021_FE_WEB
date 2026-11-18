@@ -18,7 +18,7 @@ import {
   buttonClassName,
   DataTable,
   Icon,
-  DetailList,
+  DetailHeader,
   PageHeader,
   Panel,
   StatusBadge,
@@ -29,19 +29,13 @@ import { communityAdminPaths } from '../communityPaths';
 import { ArticleBody } from '../components/ArticleBody';
 import { EditorPage } from '../components/EditorLayout';
 
+import { ArticleActions } from '../components/ArticleActions';
 import { ArticleManagement } from '../components/ArticleManagement';
-import {
-  LifecycleActions,
-  PagedList,
-  ResourceView,
-  When,
-  type LifecycleAction,
-} from '../components/CommunityUi';
+import { PagedList, ResourceView, When } from '../components/CommunityUi';
 
 import {
   ARTICLE_STATUSES,
   ARTICLE_VISIBILITIES,
-  type ArticleResponse,
   type ArticleStatus,
   type ArticleSummary,
   type ArticleVisibility,
@@ -261,98 +255,58 @@ export function ArticleDetailPage() {
   );
   const article = useAsyncResource(loader);
   const canManage = allows(COMMUNITY_PERMISSIONS.contentManage);
-  const navigate = useNavigate();
 
   return (
     <div className="flex w-full flex-col gap-6">
       <ResourceView resource={article} errorCopy={ARTICLE_ERRORS}>
         {(data) => {
-          const actions: LifecycleAction[] = [];
-          if (canManage && data.status === 'DRAFT') {
-            actions.push({
-              key: 'publish',
-              label: 'Xuất bản và thông báo',
-              variant: 'primary',
-              confirm: {
-                title: `Xuất bản “${data.title}”?`,
-                description: `Bài viết sẽ hiển thị cho: ${visibilityLabel(data.visibility)}. Hội viên nhận thông báo kèm tiêu đề bài. Có thể chỉnh sửa sau khi xuất bản; hệ thống lưu lịch sử thay đổi.`,
-                confirmLabel: 'Xuất bản và thông báo',
-              },
-              run: (signal) =>
-                contentApi.publishArticle(tenantId, data.articleId, data.version, signal),
-            });
-            actions.push({
-              key: 'publish-quiet',
-              label: 'Xuất bản không thông báo',
-              confirm: {
-                title: `Xuất bản “${data.title}” mà không thông báo?`,
-                description: `Bài viết hiển thị cho: ${visibilityLabel(data.visibility)} nhưng hội viên không nhận thông báo. Phù hợp với tin nhỏ; thông báo không thể gửi lại sau.`,
-                confirmLabel: 'Xuất bản',
-              },
-              run: (signal) =>
-                contentApi.publishArticle(tenantId, data.articleId, data.version, signal, false),
-            });
-          }
-          if (canManage)
-            actions.push({
-              key: 'duplicate',
-              label: 'Tạo bản sao',
-              run: (signal) => contentApi.duplicateArticle(tenantId, data.articleId, signal),
-            });
-          if (canManage && data.status === 'PUBLISHED') {
-            actions.push({
-              key: 'archive',
-              label: 'Lưu trữ',
-              variant: 'danger',
-              confirm: {
-                title: `Lưu trữ “${data.title}”?`,
-                description:
-                  'Bài viết sẽ không còn hiển thị với hội viên. Có thể khôi phục bài viết khi cần.',
-                confirmLabel: 'Lưu trữ',
-                danger: true,
-              },
-              run: (signal) =>
-                contentApi.archiveArticle(tenantId, data.articleId, data.version, signal),
-            });
-          }
           return (
             <>
-              <PageHeader
+              <DetailHeader
+                back={{ to: communityAdminPaths.content, label: 'Quay lại danh sách tin tức' }}
                 title={data.title}
-                meta={<StatusBadge {...articleStatus(data.status)} />}
+                wrapTitle
+                status={<StatusBadge {...articleStatus(data.status)} />}
+                meta={visibilityLabel(data.visibility)}
                 actions={
-                  canManage && data.status !== 'ARCHIVED' ? (
-                    <Link
-                      className={buttonClassName('outline')}
-                      to={communityAdminPaths.editArticle(data.articleId)}
-                    >
-                      Chỉnh sửa
-                    </Link>
-                  ) : undefined
+                  <ArticleActions
+                    article={data}
+                    canManage={canManage}
+                    onUpdated={(next) => article.setData(() => next)}
+                    onRestored={article.reload}
+                  />
                 }
               />
-              <LifecycleActions
-                actions={actions}
-                errorCopy={ARTICLE_ERRORS}
-                onDone={(key, result) => {
-                  const next = result as ArticleResponse;
-                  // A copy is a new draft: continue in its editor.
-                  if (key === 'duplicate')
-                    void navigate(communityAdminPaths.editArticle(next.articleId));
-                  else article.setData(() => next);
-                }}
-              />
-              <Panel title="Thông tin xuất bản">
-                <DetailList
-                  items={[
-                    { label: 'Hiển thị', value: visibilityLabel(data.visibility) },
-                    { label: 'Xuất bản lúc', value: <When value={data.publishedAt} /> },
-                    { label: 'Cập nhật lúc', value: <When value={data.updatedAt} /> },
-                  ]}
-                />
-              </Panel>
-              <ArticleManagement article={data} canManage={canManage} onChanged={article.reload} />
-              <ArticleBody article={data} mode="management" />
+              <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="min-w-0">
+                  <ArticleBody article={data} mode="management" />
+                </div>
+                <aside
+                  aria-label="Thông tin và quản lý bài viết"
+                  className="management-context flex min-w-0 flex-col gap-5"
+                >
+                  <Panel title="Thông tin xuất bản">
+                    <dl className="flex min-w-0 flex-col gap-4">
+                      {[
+                        { label: 'Hiển thị', value: visibilityLabel(data.visibility) },
+                        { label: 'Xuất bản lúc', value: <When value={data.publishedAt} /> },
+                        { label: 'Cập nhật lúc', value: <When value={data.updatedAt} /> },
+                      ].map(({ label, value }) => (
+                        <div
+                          key={label}
+                          className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+                        >
+                          <dt className="shrink-0 text-caption text-fg-secondary">{label}</dt>
+                          <dd className="break-words text-right text-body font-medium text-fg">
+                            {value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </Panel>
+                  <ArticleManagement article={data} />
+                </aside>
+              </div>
             </>
           );
         }}

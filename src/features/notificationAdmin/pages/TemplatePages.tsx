@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -81,7 +82,7 @@ export function TemplateListPage() {
                   const activeVersion = t.versions.find((v) => v.isActive);
                   const to = `/admin/notifications/templates/${t.notificationTemplateId}`;
                   return (
-                    <tr key={t.notificationTemplateId} className="hover:bg-subtle/60">
+                    <TableRow key={t.notificationTemplateId} href={to}>
                       <td className={LIST_TD}>
                         <Link to={to} className="font-semibold text-fg hover:text-primary">
                           {t.name}
@@ -108,7 +109,7 @@ export function TemplateListPage() {
                           <Icon name="chevronRight" className="h-[18px] w-[18px]" />
                         </Link>
                       </td>
-                    </tr>
+                    </TableRow>
                   );
                 })}
               </tbody>

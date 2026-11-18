@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { RegistrationDetailPage } from './RegistrationDetailPage';
 
@@ -253,7 +254,10 @@ export function AdminCompanyDetailPage() {
                       </thead>
                       <tbody>
                         {memberships.map((member) => (
-                          <tr key={text(member, 'membershipId')}>
+                          <TableRow
+                            key={text(member, 'membershipId')}
+                            href={`/admin/tenants/${text(member, 'tenantId')}`}
+                          >
                             <td className={LIST_TD}>
                               <Link
                                 className="font-medium text-primary hover:underline"
@@ -269,7 +273,7 @@ export function AdminCompanyDetailPage() {
                               {date(member.startsAt)} – {date(member.endsAt)}
                             </td>
                             <td className={`${LIST_TD} tabular-nums`}>{date(member.createdAt)}</td>
-                          </tr>
+                          </TableRow>
                         ))}
                       </tbody>
                     </table>

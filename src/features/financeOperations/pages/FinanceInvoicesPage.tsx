@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { memo, useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
@@ -254,7 +255,10 @@ const InvoiceRows = memo(function InvoiceRows({
           {invoices.map((invoice) => {
             const status = invoiceStatus(invoice.status);
             return (
-              <tr key={invoice.invoiceId} className="hover:bg-subtle/60">
+              <TableRow
+                key={invoice.invoiceId}
+                href={`/admin/finance/invoices/${encodeURIComponent(invoice.invoiceId)}${back ? `?${back}` : ''}`}
+              >
                 <td className={LIST_TD}>
                   <Link
                     className="font-semibold text-primary tabular-nums hover:underline"
@@ -283,7 +287,7 @@ const InvoiceRows = memo(function InvoiceRows({
                 <td className={LIST_TD}>
                   <StatusBadge label={status.label} tone={status.tone} />
                 </td>
-              </tr>
+              </TableRow>
             );
           })}
         </tbody>

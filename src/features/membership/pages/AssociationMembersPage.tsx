@@ -234,6 +234,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
               columns={columns}
               rows={items}
               rowKey={(m) => m.membershipId}
+              onRowClick={(m) => setSelected(m.membershipId)}
             />
             <div className="border-t border-border">
               <Pagination
@@ -370,6 +371,7 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
               columns={columns}
               rows={items}
               rowKey={(a) => a.applicationId}
+              rowHref={href}
             />
             <div className="border-t border-border">
               <Pagination

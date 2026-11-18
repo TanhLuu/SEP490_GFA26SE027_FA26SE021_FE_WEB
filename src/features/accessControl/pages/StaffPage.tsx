@@ -1,3 +1,4 @@
+import { TableRow } from '@/shared/ui/TableRow';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -205,7 +206,11 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
                     const active = a.status === 'ACTIVE';
                     const menu = menuFor(a, custom);
                     return (
-                      <tr key={a.assignmentId} className={active ? undefined : 'bg-subtle/40'}>
+                      <TableRow
+                        key={a.assignmentId}
+                        onOpen={() => setViewing(a.accountId)}
+                        className={active ? undefined : 'bg-subtle/40'}
+                      >
                         <td className={LIST_TD}>
                           <button
                             type="button"
@@ -244,7 +249,7 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
                             </button>
                           </div>
                         </td>
-                      </tr>
+                      </TableRow>
                     );
                   })}
                 </tbody>

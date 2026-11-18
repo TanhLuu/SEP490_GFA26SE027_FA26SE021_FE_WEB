@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { invoiceStatus } from '@/features/platform';
 import { text, type Row } from '@/shared/types/records';
-import { DataTable, StatusBadge, type Column } from '@/shared/ui';
+import { DataTable, Icon, StatusBadge, type Column } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { remainingAmount, sourceLabel } from '../model/invoicePresentation';
@@ -90,15 +90,16 @@ export function InvoiceTable({
       ),
     },
     {
-      header: 'Chi tiết',
+      header: '',
       align: 'right',
       cell: (i) => (
         <Link
-          className="text-primary hover:underline"
+          className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
           to={detailHref(text(i, 'invoiceId'))}
           aria-label={`Xem hóa đơn ${text(i, 'invoiceNumber')}`}
+          title="Xem hóa đơn"
         >
-          Xem chi tiết
+          <Icon name="chevronRight" className="h-[18px] w-[18px]" />
         </Link>
       ),
     },
@@ -110,6 +111,7 @@ export function InvoiceTable({
         columns={columns}
         rows={invoices}
         rowKey={(i) => text(i, 'invoiceId')}
+        rowHref={(i) => detailHref(text(i, 'invoiceId'))}
       />
     </div>
   );

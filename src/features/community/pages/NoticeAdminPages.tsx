@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useId, useState, type FormEvent } from 'react';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -180,6 +180,7 @@ export function NoticeListPage() {
 
 /** `/association/community/notices/new`: notices are sent at once; there is no draft. */
 export function NoticeSendPage() {
+  const formId = useId();
   const { tenantId } = useCommunityAuthority();
   const navigate = useNavigate();
   const catalog = useTenantCatalog(tenantId);
@@ -220,14 +221,19 @@ export function NoticeSendPage() {
       backTo={communityAdminPaths.notices}
       backLabel="danh sách thông báo"
     >
-      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(event) => void submit(event)}
+        className="flex flex-col gap-5"
+      >
         <EditorLayout
           actions={
             <>
               <Link className={buttonClassName('outline')} to={communityAdminPaths.notices}>
                 Hủy
               </Link>
-              <Button type="submit" loading={send.pending}>
+              <Button type="submit" form={formId} loading={send.pending}>
                 Gửi thông báo
               </Button>
             </>

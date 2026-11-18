@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { normalizeError } from '@/core/errors';
 
@@ -42,6 +42,7 @@ export function ArticleForm({
   tenantId: string;
   article: ArticleResponse | null;
 }) {
+  const formId = useId();
   const navigate = useNavigate();
   const [preview, setPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -154,7 +155,12 @@ export function ArticleForm({
   }
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+    <form
+      id={formId}
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-5"
+    >
       <ArticleUnsavedGuard
         saved={saved}
         dirty={JSON.stringify(draft) !== JSON.stringify(draftFrom(article))}
@@ -175,7 +181,12 @@ export function ArticleForm({
             >
               Hủy
             </Button>
-            <Button type="submit" loading={save.pending} disabled={uploading || uncertainSave}>
+            <Button
+              type="submit"
+              form={formId}
+              loading={save.pending}
+              disabled={uploading || uncertainSave}
+            >
               {article?.status === 'PUBLISHED' ? 'Lưu thay đổi' : 'Lưu bản nháp'}
             </Button>
           </>

@@ -1,5 +1,5 @@
 import { normalizeError } from '@/core/errors';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Button, CheckboxField, Panel, SelectField, TextAreaField, TextField } from '@/shared/ui';
@@ -31,6 +31,7 @@ import { CHOICE_TYPES, SURVEY_ERRORS } from '../model/surveyLabels';
 
 export function SurveyForm({ tenantId, survey }: { tenantId: string; survey: SurveyDto | null }) {
   const navigate = useNavigate();
+  const formId = useId();
   const [draft, setDraft] = useState<SurveyDraft>(() => surveyDraftFrom(survey));
   const [errors, setErrors] = useState<SurveyErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -85,7 +86,12 @@ export function SurveyForm({ tenantId, survey }: { tenantId: string; survey: Sur
 
   const readiness = openReadiness(draft);
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+    <form
+      id={formId}
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-5"
+    >
       <EditorLayout
         actions={
           <>
@@ -102,7 +108,7 @@ export function SurveyForm({ tenantId, survey }: { tenantId: string; survey: Sur
             >
               Hủy
             </Button>
-            <Button type="submit" loading={save.pending}>
+            <Button type="submit" form={formId} loading={save.pending}>
               Lưu bản nháp
             </Button>
           </>

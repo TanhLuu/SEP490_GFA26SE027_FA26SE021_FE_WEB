@@ -1,5 +1,5 @@
 import { normalizeError } from '@/core/errors';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { MutationError } from './CommunityUi';
 import { EditorLayout } from './EditorLayout';
 import { communityErrorMessage, type CommunityErrorCopy } from '../model/communityErrors';
@@ -185,6 +185,7 @@ export function EventForm<T>({
   onSuccess,
   onCancel,
 }: EventFormProps<T>) {
+  const formId = useId();
   const [draft, setDraft] = useState<EventDraft>(() => draftFrom(initial));
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -224,14 +225,19 @@ export function EventForm<T>({
   }));
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+    <form
+      id={formId}
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-5"
+    >
       <EditorLayout
         actions={
           <>
             <Button variant="outline" disabled={save.pending} onClick={onCancel}>
               Hủy
             </Button>
-            <Button type="submit" loading={save.pending}>
+            <Button type="submit" form={formId} loading={save.pending}>
               {submitLabel}
             </Button>
           </>

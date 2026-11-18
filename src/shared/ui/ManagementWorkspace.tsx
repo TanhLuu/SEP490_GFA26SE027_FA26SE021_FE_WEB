@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useInRouterContext, useLocation } from 'react-router';
 import { Icon, type IconName } from './Icon';
+import { PageActionBar } from './PageActionBar';
 
 export interface ManagementWorkspaceProps {
   /** Optional styling hook; requests, authorization and page state stay with callers. */
@@ -56,10 +57,12 @@ function AdminWorkspace({
     <div
       className={`management-workspace mx-auto flex w-full max-w-[1280px] min-w-0 flex-col gap-4${className ? ` ${className}` : ''}`}
     >
-      <div className="management-page-heading flex min-w-0 flex-col gap-1 has-[>.page-header-empty:only-child]:absolute">
-        {back ? <div className="management-back">{back}</div> : null}
-        {header}
-      </div>
+      <PageActionBar>
+        <div className="management-page-heading flex min-w-0 flex-col gap-1 has-[>.page-header-empty:only-child]:absolute">
+          {back ? <div className="management-back">{back}</div> : null}
+          {header}
+        </div>
+      </PageActionBar>
       {feedback ? (
         <div className="management-feedback flex flex-col gap-2 empty:hidden" aria-live="polite">
           {feedback}
