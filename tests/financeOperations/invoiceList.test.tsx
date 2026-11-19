@@ -100,13 +100,13 @@ test('lists platform invoices with one combined search and no association dropdo
   );
 });
 
-test('searching an association name sends matching IDs with the text to Billing', async () => {
+test('searching an association name delegates matching to Billing and resets pagination', async () => {
   await mount();
   await userEvent.type(screen.getByRole('searchbox', { name: 'Tìm hóa đơn' }), 'hoa binh');
   await userEvent.click(screen.getByRole('button', { name: 'Tìm' }));
   await waitFor(() =>
     expect(mocks.invoices).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: 'hoa binh', searchTenantIds: 'tenant-1', page: 1 }),
+      expect.objectContaining({ search: 'hoa binh', page: 1 }),
       expect.anything(),
     ),
   );

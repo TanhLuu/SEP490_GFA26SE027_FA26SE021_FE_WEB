@@ -12,6 +12,7 @@ import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 
 import {
   Alert,
@@ -69,7 +70,7 @@ export function ArticleListPage() {
   const [visibility, setVisibility] = useState<ArticleVisibility | ''>('');
   const [search, setSearch] = useState('');
   const [within, setWithin] = useState('');
-  const term = search.trim();
+  const term = useDebounce(search, 350).trim();
   const loader = useCallback(
     (signal: AbortSignal) =>
       contentApi.articles(

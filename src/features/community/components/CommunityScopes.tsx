@@ -167,7 +167,8 @@ async function loadAssociations(companyId: string, signal: AbortSignal) {
  * association list comes only from that Company's memberships. No identifier is typed by the user.
  */
 export function BusinessAssociationProvider({ children }: { children: ReactNode }) {
-  const { accessContext } = useAuth();
+  const { accessContext, account } = useAuth();
+  const accountId = account?.id;
   const companyId =
     accessContext.status === 'resolved' &&
     accessContext.role === 'BUSINESS_OWNER' &&
@@ -177,20 +178,27 @@ export function BusinessAssociationProvider({ children }: { children: ReactNode 
   const loader = useCallback(
     async (signal: AbortSignal) => ({
       companyId,
+      accountId,
       items: companyId ? await loadAssociations(companyId, signal) : [],
     }),
-    [companyId],
+    [companyId, accountId],
   );
-  const resource = useAsyncResource(loader);
+  const resource = useAsyncResource(loader, undefined, { keepPreviousData: true });
   // Discard another company's data immediately, while preserving the onboarding page lifetime.
   const associations = useMemo(
     () => ({
       status: resource.status,
       error: resource.error,
       reload: resource.reload,
-      data: resource.data?.companyId === companyId ? resource.data.items : null,
+      data:
+        resource.error?.status !== 401 &&
+        resource.error?.status !== 403 &&
+        resource.data?.companyId === companyId &&
+        resource.data?.accountId === accountId
+          ? resource.data.items
+          : null,
     }),
-    [resource.status, resource.error, resource.reload, resource.data, companyId],
+    [resource.status, resource.error, resource.reload, resource.data, companyId, accountId],
   );
 
   const [selection, setSelected] = useState(() => ({
@@ -202,18 +210,27 @@ export function BusinessAssociationProvider({ children }: { children: ReactNode 
       ? selection.tenantId
       : tabSessionStore.get(`${SELECTION_KEY}.${companyId}`);
   const { pathname } = useLocation();
-  const previousPath = useRef(pathname);
   const reload = associations.reload;
+  const lastRefresh = useRef(0);
+  const loadStatus = useRef(resource.status);
   useEffect(() => {
-    if (previousPath.current !== pathname) {
-      previousPath.current = pathname;
+    loadStatus.current = resource.status;
+    if (resource.status === 'success') lastRefresh.current = Date.now();
+  }, [resource.status, resource.data]);
+  // Quick route/focus changes reuse the list; stale lists still discover membership changes.
+  const refreshIfStale = useCallback(() => {
+    if (Date.now() - lastRefresh.current >= 60_000 && loadStatus.current !== 'loading') {
+      lastRefresh.current = Date.now();
       reload();
     }
-  }, [pathname, reload]);
-  useEffect(() => {
-    window.addEventListener('focus', reload);
-    return () => window.removeEventListener('focus', reload);
   }, [reload]);
+  useEffect(() => {
+    refreshIfStale();
+  }, [pathname, refreshIfStale]);
+  useEffect(() => {
+    window.addEventListener('focus', refreshIfStale);
+    return () => window.removeEventListener('focus', refreshIfStale);
+  }, [refreshIfStale]);
 
   const value = useMemo(() => {
     const list = associations.data ?? [];

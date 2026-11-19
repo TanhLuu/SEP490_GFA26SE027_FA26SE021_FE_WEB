@@ -1,6 +1,7 @@
 import { TableRow } from '@/shared/ui/TableRow';
 import { useCallback, useState, type FormEvent } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import {
@@ -40,9 +41,12 @@ export function ProductCategoriesPage() {
     page: 1,
     pageSize: 20,
   });
+  const search = useDebounce(query.search);
+  const { active, parentId, page, pageSize } = query;
   const load = useCallback(
-    (signal: AbortSignal) => productCategoriesApi.list(query, signal),
-    [query],
+    (signal: AbortSignal) =>
+      productCategoriesApi.list({ search, active, parentId, page, pageSize }, signal),
+    [search, active, parentId, page, pageSize],
   );
   const categories = useAsyncResource(load);
   const roots = useAsyncResource(productCategoriesApi.roots);

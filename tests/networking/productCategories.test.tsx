@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductCategoryPicker } from '@/features/networking/components/ProductCategoryPicker';
@@ -42,6 +42,33 @@ beforeEach(() => {
   api.roots.mockResolvedValue([root]);
 });
 describe('Danh mục sản phẩm', () => {
+  it('coalesces rapid search typing into one request after 350ms', async () => {
+    render(
+      <MemoryRouter>
+        <ProductCategoriesPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText('COFFEE');
+    vi.useFakeTimers();
+    try {
+      const input = screen.getByPlaceholderText('Tên hoặc mã danh mục');
+      const before = api.list.mock.calls.length;
+      fireEvent.change(input, { target: { value: 'c' } });
+      fireEvent.change(input, { target: { value: 'ca' } });
+      fireEvent.change(input, { target: { value: 'caphe' } });
+      expect(api.list).toHaveBeenCalledTimes(before);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(350);
+      });
+      expect(api.list).toHaveBeenCalledTimes(before + 1);
+      expect(api.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: 'caphe', page: 1 }),
+        expect.any(AbortSignal),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('requires choosing a group before a leaf and never submits a root as a post category', async () => {
     const change = vi.fn();
     const view = render(<ProductCategoryPicker value="" onChange={change} />);

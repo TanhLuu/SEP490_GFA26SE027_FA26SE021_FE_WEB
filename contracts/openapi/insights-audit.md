@@ -30,7 +30,7 @@ exports are REPORT_EXPORT. BUSINESS_OWNER has no Insights screen in this change.
 - GET `/api/admin/insights/audit` reads platform and tenant audit evidence; the tenant
   route still restricts results to its authorized tenant. SA audit exports share this scope.
 - After authorization, admin audit reads reconcile Platform `tenant-history` through the
-  existing authenticated owner adapter. Requests coalesce for five seconds. No new public
+  existing authenticated owner adapter. Requests coalesce for sixty seconds after completion. No new public
   ingest endpoint, source business write or schema change. Other sources use background sync.
 - PageResult adds optional `synchronization` with `status` UPDATED / UNAVAILABLE /
   NOT_CONFIGURED and nullable `lastSynchronizedAt`. This is Platform lifecycle freshness,

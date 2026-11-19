@@ -1,5 +1,7 @@
 /** One bounded lookup queue per authenticated account/scope resolver. */
-export function createBatchNameLookup(read: (ids: string[]) => Promise<ReadonlyMap<string, string>>) {
+export function createBatchNameLookup(
+  read: (ids: string[]) => Promise<ReadonlyMap<string, string>>,
+) {
   type Waiting = { resolve: (name: string | null) => void; reject: (error: unknown) => void };
   const waiting = new Map<string, Waiting[]>();
   let scheduled = false;

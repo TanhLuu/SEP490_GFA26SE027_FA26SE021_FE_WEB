@@ -2,8 +2,17 @@ import { TableRow } from '@/shared/ui/TableRow';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
 import { useResource } from '@/shared/hooks/useResource';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, ConfirmDialog, EmptyBlock, FormDialog, Icon, PageHeader } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  EmptyBlock,
+  FormDialog,
+  Icon,
+  PageHeader,
+} from '@/shared/ui';
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 import {
   ClearFiltersButton,
@@ -37,7 +46,8 @@ export function IndustryCatalogPage() {
   const [pageSize, setPageSize] = useState(20);
   const [editing, setEditing] = useState<Row | null | undefined>();
   const [deleting, setDeleting] = useState<Row | null>(null);
-  const query = { search: search || null, status: status || null, page, pageSize };
+  const debouncedSearch = useDebounce(search);
+  const query = { search: debouncedSearch || null, status: status || null, page, pageSize };
   const resource = useResource<Row>((signal) => catalogApi.industries(query, signal), [query]);
   const [error, setError] = useState('');
 
@@ -108,7 +118,9 @@ export function IndustryCatalogPage() {
                 <div className="space-y-3 text-sm text-slate-600">
                   <p>
                     Bạn có chắc chắn muốn xóa ngành nghề{' '}
-                    <strong className="font-semibold text-slate-900">{text(deleting, 'name')}</strong>{' '}
+                    <strong className="font-semibold text-slate-900">
+                      {text(deleting, 'name')}
+                    </strong>{' '}
                     (mã:{' '}
                     <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">
                       {text(deleting, 'code')}
@@ -116,7 +128,8 @@ export function IndustryCatalogPage() {
                     ) khỏi danh mục hệ thống?
                   </p>
                   <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
-                    Lưu ý: Ngành nghề đã được doanh nghiệp sử dụng sẽ không thể xóa. Bạn có thể chọn ngừng sử dụng thay vì xóa.
+                    Lưu ý: Ngành nghề đã được doanh nghiệp sử dụng sẽ không thể xóa. Bạn có thể chọn
+                    ngừng sử dụng thay vì xóa.
                   </p>
                 </div>
               ) : null
@@ -127,11 +140,11 @@ export function IndustryCatalogPage() {
             onCancel={() => setDeleting(null)}
             onConfirm={() => {
               if (!deleting) return;
-              void write((context) =>
-                catalogApi.deleteIndustry(deleting.industryId, context),
-              ).then((result) => {
-                if (result.status === 'success') setDeleting(null);
-              });
+              void write((context) => catalogApi.deleteIndustry(deleting.industryId, context)).then(
+                (result) => {
+                  if (result.status === 'success') setDeleting(null);
+                },
+              );
             }}
           />
         </>

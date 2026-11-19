@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
 
 /** Local API Gateway (API-CONVENTIONS: local Gateway on port 5000; the Gateway serves HTTPS). */
-const DEFAULT_DEV_GATEWAY = 'https://localhost:5000';
+const DEFAULT_DEV_GATEWAY = 'https://127.0.0.1:5000';
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');

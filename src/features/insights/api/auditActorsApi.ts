@@ -9,9 +9,14 @@ export interface AuditActorName {
   displayName: string | null;
   status: 'FOUND' | 'NOT_FOUND' | 'UNAVAILABLE';
 }
+export type AuditActorCache = Map<string, { value: AuditActorName; expiresAt: number }>;
 
 /** One read per distinct account on the visible page, at most four concurrent requests. */
-export async function readAuditActorNames(ids: readonly string[], signal: AbortSignal) {
+export async function readAuditActorNames(
+  ids: readonly string[],
+  signal: AbortSignal,
+  cache?: AuditActorCache,
+) {
   const unique = [...new Set(ids)];
   const names: Record<string, AuditActorName> = {};
   let next = 0;
@@ -20,6 +25,12 @@ export async function readAuditActorNames(ids: readonly string[], signal: AbortS
       while (next < unique.length && !signal.aborted) {
         const id = unique[next++];
         if (!id) continue;
+        const key = id.toLowerCase();
+        const cached = cache?.get(key);
+        if (cached && cached.expiresAt > Date.now()) {
+          names[id] = cached.value;
+          continue;
+        }
         try {
           const detail = await apiRequest<ActorAccountDetail>(
             iamPath(`/api/admin/accounts/${encodeURIComponent(id)}`),
@@ -31,6 +42,13 @@ export async function readAuditActorNames(ids: readonly string[], signal: AbortS
               ? detail.account.displayName.trim()
               : '';
           names[id] = { displayName: name || null, status: name ? 'FOUND' : 'UNAVAILABLE' };
+          if (name && cache && !signal.aborted) {
+            if (cache.size >= 256 && !cache.has(key)) {
+              const oldest = cache.keys().next().value;
+              if (oldest !== undefined) cache.delete(oldest);
+            }
+            cache.set(key, { value: names[id], expiresAt: Date.now() + 60_000 });
+          }
         } catch (error) {
           if (signal.aborted || isAbortError(error)) throw error;
           names[id] = {

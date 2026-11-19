@@ -3,6 +3,7 @@ import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState, type FormEvent } from 'react';
 import { normalizeError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import {
   Alert,
   CheckboxField,
@@ -45,7 +46,14 @@ export function DocumentTypeCatalogPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [audience, setAudience] = useState<DocumentAudience | ''>('');
-  const query = { page, pageSize, search, status: status || null, audience: audience || null };
+  const debouncedSearch = useDebounce(search);
+  const query = {
+    page,
+    pageSize,
+    search: debouncedSearch,
+    status: status || null,
+    audience: audience || null,
+  };
   const resource = useResource<Page>(
     (signal) => catalogApi.documentTypes<Page>(query, signal),
     [query],

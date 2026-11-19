@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { usePlatformAuthority } from '@/features/accessControl';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -19,6 +19,7 @@ import {
   readAuditActorNames,
   readTenantAuditActorNames,
   type AuditActorName,
+  type AuditActorCache,
 } from '../api/auditActorsApi';
 import { insightsApi } from '../api/insightsApi';
 import {
@@ -96,6 +97,14 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
       (scope.type === 'admin' &&
         authority?.scopeType === 'PLATFORM' &&
         authority.permissions.includes('iam.accounts.read')));
+  // The cache dies with this actor/scope/authorization; never reuse names across sign-ins.
+  const actorCache = useMemo(
+    () => ({
+      identity: [account?.id, authStatus, tenantKey, canReadActorNames],
+      values: new Map() as AuditActorCache,
+    }),
+    [account?.id, authStatus, tenantKey, canReadActorNames],
+  );
   const actorKey = [
     ...new Set(
       (events.data?.items ?? []).flatMap((row) =>
@@ -113,8 +122,8 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
         ? Promise.resolve<Record<string, AuditActorName>>({})
         : tenantKey
           ? readTenantAuditActorNames(tenantKey, actorKey ? actorKey.split(',') : [], signal)
-          : readAuditActorNames(actorKey ? actorKey.split(',') : [], signal),
-    [canReadActorNames, tenantKey, actorKey],
+          : readAuditActorNames(actorKey ? actorKey.split(',') : [], signal, actorCache.values),
+    [canReadActorNames, tenantKey, actorKey, actorCache],
   );
   const actorNames = useAsyncResource(nameLoader);
   const exports = useExportRequests((signal) =>

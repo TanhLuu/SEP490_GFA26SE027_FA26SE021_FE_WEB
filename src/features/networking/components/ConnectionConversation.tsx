@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { normalizeError } from '@/core/errors';
+import { currentSessionId, useAuth } from '@/core/auth';
+import { tabSessionStore } from '@/core/storage';
 import { HUBS, useHubEvent } from '@/core/realtime';
 import { LifecycleActions, ResourceView } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -11,6 +13,7 @@ import { type ConnectionView, type ConversationView } from '../model/contracts';
 import { b2bErrorMessage } from '../model/b2bModel';
 import { ChatFilePicker, ChatMessageAttachments } from './ChatAttachments';
 import { connectionActions } from '../model/connectionActions';
+import { ReadReceiptQueue } from '../model/readReceiptQueue';
 
 export const POLL_MS = 10_000;
 
@@ -109,16 +112,28 @@ export function ConversationPanel({
   );
 }
 
-export function MessageThread({
-  conversation,
-  live,
-  onUnavailable,
-}: {
+interface MessageThreadProps {
   conversation: ConversationView;
   live: boolean;
   onUnavailable: () => void;
-}) {
+}
+
+export function MessageThread(props: MessageThreadProps) {
   const { companyId } = useOwnerScope();
+  const { account } = useAuth();
+  const sessionId = currentSessionId(tabSessionStore);
+  return (
+    <ScopedMessageThread
+      key={`${account?.id}:${sessionId}:${companyId}:${props.conversation.conversationId}`}
+      {...props}
+    />
+  );
+}
+
+function ScopedMessageThread({ conversation, live, onUnavailable }: MessageThreadProps) {
+  const { companyId } = useOwnerScope();
+  const { account } = useAuth();
+  const sessionId = currentSessionId(tabSessionStore);
   const [limit, setLimit] = useState(30);
   const loader = useCallback(
     (signal: AbortSignal) =>
@@ -132,7 +147,7 @@ export function MessageThread({
   );
   const page = useAsyncResource(loader);
   const { reload } = page;
-  const acknowledged = useRef(new Set<string>());
+  const receipts = useRef<ReadReceiptQueue | null>(null);
   const clearRequestId = useRef<string | null>(null);
   const [draft, setDraft] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -197,17 +212,28 @@ export function MessageThread({
 
   const items = page.data?.items;
   useEffect(() => {
+    const queue = new ReadReceiptQueue((id, signal) =>
+      b2bOwnerApi.markMessage(companyId, conversation.conversationId, id, 'read', signal),
+    );
+    receipts.current = queue;
+    return () => {
+      queue.dispose();
+      receipts.current = null;
+    };
+  }, [account?.id, sessionId, companyId, conversation.conversationId]);
+  useEffect(() => {
     if (!items) return;
     // Mark the counterparty's displayed messages as read (which also records delivery).
-    for (const message of items) {
-      if (message.senderCompanyId.toLowerCase() === companyId.toLowerCase()) continue;
-      if (message.ownReceipt?.readAt || acknowledged.current.has(message.messageId)) continue;
-      acknowledged.current.add(message.messageId);
-      void b2bOwnerApi
-        .markMessage(companyId, conversation.conversationId, message.messageId, 'read')
-        .catch(() => acknowledged.current.delete(message.messageId));
-    }
-  }, [items, companyId, conversation.conversationId]);
+    receipts.current?.add(
+      items
+        .filter(
+          (message) =>
+            message.senderCompanyId.toLowerCase() !== companyId.toLowerCase() &&
+            !message.ownReceipt?.readAt,
+        )
+        .map((message) => message.messageId),
+    );
+  }, [items, account?.id, sessionId, companyId, conversation.conversationId]);
 
   async function sendDraft() {
     const content = draft.trim();
@@ -282,7 +308,7 @@ export function MessageThread({
             ]}
             onDone={() => {
               clearRequestId.current = null;
-              acknowledged.current.clear();
+              receipts.current?.clearAcknowledged();
               setHasNewMessages(false);
               nearBottom.current = true;
               page.setData((current) => ({
