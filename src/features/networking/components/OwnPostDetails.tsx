@@ -264,7 +264,7 @@ function NeedRecommendations({
         path: (id) => recommendationExplanationPath(companyId, needId, id),
       }}
       title="Đối tác phù hợp"
-      description="AI matching tìm doanh nghiệp phù hợp với bài đăng này trong từng hiệp hội. Xem lý do và hồ sơ trước khi kết nối."
+      description="Hệ thống tìm doanh nghiệp phù hợp với bài đăng này trong từng hiệp hội. Xem lý do và hồ sơ trước khi kết nối."
       unavailableReason={unavailableReason}
       load={load}
       refresh={refresh}

@@ -7,7 +7,11 @@ import { Link } from 'react-router';
 import { HUBS, useHubEvent } from '@/core/realtime';
 import { RecommendationExplanation } from './RecommendationExplanation';
 import { RecommendationScore } from './RecommendationScore';
-import { matchingAssessment } from '../model/recommendationAssessment';
+import {
+  BASIC_RANKING,
+  basicRankingNotice,
+  matchingAssessment,
+} from '../model/recommendationAssessment';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, Panel, StatusBadge } from '@/shared/ui';
@@ -195,6 +199,9 @@ function StoredRecommendations({
             {b2bCodeMessage(data.lastErrorCode)}
             {items.length > 0 ? ' Đang hiển thị gợi ý gần nhất còn hợp lệ.' : ''}
           </Alert>
+        ) : null}
+        {data?.rankingMethod === BASIC_RANKING && items.length > 0 ? (
+          <Alert tone="info">{basicRankingNotice}</Alert>
         ) : null}
         {data?.status === 'READY' && data.refreshing && !data.lastErrorCode ? (
           <p className="text-caption text-fg-secondary" role="status">

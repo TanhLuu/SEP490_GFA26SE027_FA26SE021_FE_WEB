@@ -51,7 +51,7 @@ export interface CompanyRecommendationView {
     /** The partner's own product specification, shown beside yours; not compared. */
     specification?: string | null;
   } | null;
-  scoreKind?: 'LEXICAL_FTS' | 'EMBEDDING_COSINE';
+  scoreKind?: 'LEXICAL_FTS' | 'EMBEDDING_COSINE' | 'BASIC_KEYWORD';
   /** Trade terms compared with the related post; separate from the relevance score. */
   conditions?: TradeCondition[] | null;
 }

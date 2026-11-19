@@ -13,7 +13,7 @@ import { networkingPaths } from '../../networkingPaths';
 import { PostNavigation } from '../../components/PostNavigation';
 import { RecommendationExplanation } from '../../components/RecommendationExplanation';
 import { RecommendationScore } from '../../components/RecommendationScore';
-import { matchingAssessment } from '../../model/recommendationAssessment';
+import { BASIC_RANKING, matchingAssessment } from '../../model/recommendationAssessment';
 import { BusinessWorkspaceHero } from '@/shared/ui/BusinessWorkspaceHero';
 
 const PAGE_SIZE = 10;
@@ -181,6 +181,9 @@ function NeedSummary({ summary }: { summary: NeedRecommendationsSummary }) {
           <p className="text-caption text-fg-secondary">
             Chưa cập nhật được gợi ý. Mở bài để thử lại.
           </p>
+        ) : null}
+        {list.rankingMethod === BASIC_RANKING && list.items.length > 0 ? (
+          <p className="text-caption text-fg-secondary">Gợi ý cơ bản khi trợ lý AI tạm ngưng.</p>
         ) : null}
         {list.refreshing && list.status === 'READY' ? (
           <p className="text-caption text-fg-secondary">Đang cập nhật gợi ý mới…</p>
