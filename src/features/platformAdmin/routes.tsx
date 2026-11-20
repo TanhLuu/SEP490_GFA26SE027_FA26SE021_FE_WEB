@@ -5,7 +5,6 @@ import {
   AiProvidersPage,
   AiEngagementModelsPage,
   AiStatisticsPage,
-  AiTenantStatisticsPage,
   AiPolicyPage,
 } from '@/features/aiAdmin';
 import { Navigate } from 'react-router';
@@ -31,8 +30,9 @@ export const platformAdminRoutes: RouteObject[] = [
   { path: 'ai/statistics', element: <AiStatisticsPage /> },
   { path: 'ai/engagement-models', element: <AiEngagementModelsPage /> },
   { path: 'ai/tenants', element: <Navigate to="/admin/ai/statistics" replace /> },
-  { path: 'ai/statistics/:tenantId', element: <AiTenantStatisticsPage /> },
-  { path: 'ai/tenants/:tenantId', element: <AiTenantStatisticsPage /> },
+  // Each association's AI use is shown on the statistics table; saved detail links open it.
+  { path: 'ai/statistics/:tenantId', element: <Navigate to="/admin/ai/statistics" replace /> },
+  { path: 'ai/tenants/:tenantId', element: <Navigate to="/admin/ai/statistics" replace /> },
   { path: 'association-registrations', element: <Navigate to="/admin/tenants" replace /> },
   { path: 'association-registrations/:id', element: <Navigate to="/admin/tenants" replace /> },
   { path: 'platform/plans', element: <PlansPage /> },

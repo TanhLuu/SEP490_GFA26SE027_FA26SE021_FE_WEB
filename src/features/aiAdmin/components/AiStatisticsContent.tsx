@@ -1,14 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { useCallback, useState } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  DataTable,
-  EmptyBlock,
-  Icon,
-  LoadingBlock,
-  Pagination,
-  StatusBadge,
-} from '@/shared/ui';
+import { useDebounce } from '@/shared/hooks/useDebounce';
+import { DataTable, EmptyBlock, LoadingBlock, Pagination, StatusBadge } from '@/shared/ui';
 import {
   ClearFiltersButton,
   FilterTabs,
@@ -17,18 +10,23 @@ import {
   SearchInput,
 } from '@/shared/ui/ListToolbar';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
-import { formatDate } from '@/shared/utils/formatMoney';
-import {
-  platformApi,
-  platformErrorMessage,
-  subscriptionStatus,
-  tenantStatus,
-  type TenantSummary,
-} from '@/features/platform';
+import { tenantStatus } from '@/features/platform';
 import { aiApi } from '../api/aiAdminApi';
-import { aiError, type AiModelUsage } from '../model/contracts';
+import { aiError, type AiModelUsage, type AiTenantUsageRow } from '../model/contracts';
 
 const number = (n: number | null) => (n === null ? 'Chưa có số liệu' : n.toLocaleString('vi-VN'));
+const count = (n: number | null) => (n === null ? '—' : n.toLocaleString('vi-VN'));
+/** "11/2026": the Vietnam calendar month that starts at this instant. */
+const monthLabel = (start: string) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  }).formatToParts(new Date(start));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('month')}/${part('year')}`;
+};
+const PAGE_SIZE = 20;
 
 type StatsTab = 'tenants' | 'models';
 
@@ -36,14 +34,16 @@ export function AiStatisticsContent() {
   const [tab, setTab] = useState<StatsTab>('tenants');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const term = useDebounce(search).trim();
 
   const stats = useAsyncResource(aiApi.statistics);
 
-  const tenantLoader = useCallback(
-    (signal: AbortSignal) => platformApi.adminTenants({ page, pageSize: 20 }, signal),
-    [page],
+  const usageLoader = useCallback(
+    (signal: AbortSignal) =>
+      aiApi.tenantUsage({ page, pageSize: PAGE_SIZE, search: term || undefined }, signal),
+    [page, term],
   );
-  const tenants = useAsyncResource(tenantLoader);
+  const usage = useAsyncResource(usageLoader);
 
   const models = stats.data?.models ?? [];
   const totalRequests = models.reduce((acc, m) => acc + m.requests, 0);
@@ -52,20 +52,10 @@ export function AiStatisticsContent() {
   const successRate =
     totalRequests > 0 ? `${((totalSucceeded / totalRequests) * 100).toFixed(1)}%` : '—';
 
-  const filteredTenants = useMemo(() => {
-    if (!tenants.data?.items) return [];
-    if (!search.trim()) return tenants.data.items;
-    const q = search.trim().toLowerCase();
-    return tenants.data.items.filter(
-      (item) =>
-        item.legalName.toLowerCase().includes(q) || item.tenantCode.toLowerCase().includes(q),
-    );
-  }, [tenants.data, search]);
-
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <ResourceStatus {...stats} errorMessage={aiError} />
-      <ResourceStatus {...tenants} errorMessage={platformErrorMessage} />
+      <ResourceStatus {...usage} errorMessage={aiError} />
 
       {/* Summary KPI metric cards */}
       {stats.data ? (
@@ -113,41 +103,54 @@ export function AiStatisticsContent() {
               <SearchInput
                 label="Tìm hiệp hội"
                 placeholder="Tìm theo tên hoặc mã hiệp hội..."
+                maxLength={255}
                 value={search}
-                onChange={(val) => {
-                  setSearch(val);
+                onChange={(value) => {
+                  setSearch(value);
+                  setPage(1);
                 }}
               />
-              {search.trim() ? <ClearFiltersButton onClick={() => setSearch('')} /> : null}
-              {tenants.data ? (
+              {search.trim() ? (
+                <ClearFiltersButton
+                  onClick={() => {
+                    setSearch('');
+                    setPage(1);
+                  }}
+                />
+              ) : null}
+              {usage.data ? (
                 <div className="ml-auto text-caption text-fg-muted">
+                  Tháng {monthLabel(usage.data.periodStart)} ·{' '}
                   <strong className="font-semibold text-fg">
-                    {tenants.data.totalCount.toLocaleString('vi-VN')}
+                    {usage.data.totalCount.toLocaleString('vi-VN')}
                   </strong>{' '}
                   hiệp hội
                 </div>
               ) : null}
             </ListToolbar>
 
-            {!tenants.data && tenants.status === 'loading' ? (
+            {!usage.data && usage.status === 'loading' ? (
               <div className="p-8">
                 <LoadingBlock />
               </div>
-            ) : filteredTenants.length === 0 ? (
+            ) : usage.data && usage.data.items.length === 0 ? (
               <div className="p-8">
                 <EmptyBlock
                   icon="association"
                   title="Không tìm thấy hiệp hội"
-                  description="Không có hiệp hội nào khớp với từ khóa tìm kiếm."
+                  description={
+                    term
+                      ? 'Không có hiệp hội nào khớp với từ khóa tìm kiếm.'
+                      : 'Chưa có hiệp hội nào trên nền tảng.'
+                  }
                 />
               </div>
-            ) : (
+            ) : usage.data ? (
               <>
-                <DataTable<TenantSummary>
-                  caption="Sử dụng theo hiệp hội"
-                  rows={filteredTenants}
+                <DataTable<AiTenantUsageRow>
+                  caption="Sử dụng AI theo hiệp hội trong tháng"
+                  rows={usage.data.items}
                   rowKey={(r) => r.tenantId}
-                  rowHref={(r) => `/admin/ai/statistics/${r.tenantId}`}
                   columns={[
                     {
                       header: 'Hiệp hội',
@@ -160,64 +163,67 @@ export function AiStatisticsContent() {
                             {r.legalName.charAt(0).toUpperCase()}
                           </span>
                           <div className="min-w-0">
-                            <Link
-                              className="line-clamp-1 font-semibold text-fg hover:text-primary"
-                              to={`/admin/ai/statistics/${r.tenantId}`}
-                            >
-                              {r.legalName}
-                            </Link>
-                            <span className="font-mono text-xs text-fg-muted">{r.tenantCode}</span>
+                            <div className="line-clamp-1 font-semibold text-fg">{r.legalName}</div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-xs text-fg-muted">
+                                {r.tenantCode}
+                              </span>
+                              {r.status !== 'ACTIVE' ? (
+                                <StatusBadge {...tenantStatus(r.status)} />
+                              ) : null}
+                            </div>
                           </div>
                         </div>
                       ),
                     },
                     {
-                      header: 'Trạng thái',
-                      cell: (r) => <StatusBadge {...tenantStatus(r.status)} />,
+                      header: 'Câu hỏi của hội viên',
+                      align: 'right',
+                      cell: (r) => count(r.chatQuestionsUsed),
                     },
                     {
-                      header: 'Gói hiện tại',
-                      cell: (r) =>
-                        r.currentSubscription ? (
-                          <div>
-                            <div className="font-medium text-fg">
-                              {subscriptionStatus(r.currentSubscription.status).label}
-                            </div>
-                            <div className="text-caption text-fg-muted">
-                              Đến {formatDate(r.currentSubscription.endsAt) ?? '—'}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-fg-muted">Chưa có gói</span>
-                        ),
-                    },
-                    {
-                      header: '',
+                      header: 'Phân tích hội viên',
                       align: 'right',
                       cell: (r) => (
-                        <Link
-                          className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
-                          aria-label={`Xem chi tiết lượt dùng AI của ${r.legalName}`}
-                          to={`/admin/ai/statistics/${r.tenantId}`}
-                        >
-                          <Icon name="chevronRight" className="h-[18px] w-[18px]" />
-                        </Link>
+                        <span className="tabular-nums">
+                          {count(r.analysesUsed)}
+                          <span className="text-fg-muted">
+                            {' / '}
+                            {r.analysesLimit === null ? 'chưa cấu hình' : count(r.analysesLimit)}
+                          </span>
+                        </span>
                       ),
+                    },
+                    {
+                      header: 'Yêu cầu AI',
+                      align: 'right',
+                      cell: (r) => count(r.succeeded + r.failed),
+                    },
+                    {
+                      header: 'Lỗi',
+                      align: 'right',
+                      cell: (r) =>
+                        r.failed > 0 ? (
+                          <span className="font-medium tabular-nums text-danger">
+                            {count(r.failed)} (
+                            {((r.failed / (r.succeeded + r.failed)) * 100).toFixed(1)}%)
+                          </span>
+                        ) : (
+                          <span className="text-fg-muted">0</span>
+                        ),
                     },
                   ]}
                 />
-                {tenants.data ? (
-                  <div className="border-t border-border">
-                    <Pagination
-                      page={page}
-                      totalPages={Math.ceil(tenants.data.totalCount / 20)}
-                      totalCount={tenants.data.totalCount}
-                      onPageChange={setPage}
-                    />
-                  </div>
-                ) : null}
+                <div className="border-t border-border">
+                  <Pagination
+                    page={page}
+                    totalPages={usage.data.totalPages}
+                    totalCount={usage.data.totalCount}
+                    onPageChange={setPage}
+                  />
+                </div>
               </>
-            )}
+            ) : null}
           </>
         ) : (
           <>

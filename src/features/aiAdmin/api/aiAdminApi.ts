@@ -4,7 +4,7 @@ import type {
   AiModel,
   AiProvider,
   AiStatistics,
-  AiTenantUsage,
+  AiTenantUsagePage,
   AiUsageConfiguration,
   AiUsagePolicy,
 } from '../model/contracts';
@@ -52,9 +52,10 @@ export const aiApi = {
     apiRequest<AiProvider[]>(`${AI_ADMIN}/providers`, { authenticated: true, signal }),
   models: (signal: AbortSignal) =>
     apiRequest<AiModel[]>(`${AI_ADMIN}/models`, { authenticated: true, signal }),
-  usage: (tenant: string, signal: AbortSignal) =>
-    apiRequest<AiTenantUsage>(`${AI_ADMIN}/tenants/${encodeURIComponent(tenant)}/usage`, {
+  tenantUsage: (query: { page: number; pageSize: number; search?: string }, signal: AbortSignal) =>
+    apiRequest<AiTenantUsagePage>(`${AI_ADMIN}/tenant-usage`, {
       authenticated: true,
+      query: { page: query.page, pageSize: query.pageSize, search: query.search || undefined },
       signal,
     }),
   saveProvider: (code: string, body: Record<string, unknown>, context: RequestContext = {}) =>

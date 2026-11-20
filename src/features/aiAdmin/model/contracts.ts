@@ -67,16 +67,28 @@ export interface AiUsagePolicy {
   source?: string;
   limitRule?: string;
 }
-export interface AiTenantUsage {
+/** One association on the statistics table: this month's member questions, analyses and AI request outcomes. */
+export interface AiTenantUsageRow {
   tenantId: string;
-  periodStart: string;
-  periodEnd: string;
-  analysesUsed: number;
-  analysesLimit: number;
-  analysesRemaining: number;
+  tenantCode: string;
+  legalName: string;
+  status: string;
+  /** Null when the association's member questions could not be read. */
   chatQuestionsUsed: number | null;
+  analysesUsed: number;
+  /** Null while the association's plan has no AI analysis limit configured. */
+  analysesLimit: number | null;
   succeeded: number;
   failed: number;
+}
+export interface AiTenantUsagePage {
+  items: AiTenantUsageRow[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  periodStart: string;
+  periodEnd: string;
 }
 export interface AiConnectionResult {
   success: boolean;

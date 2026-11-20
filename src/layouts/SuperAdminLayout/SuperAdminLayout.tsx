@@ -90,7 +90,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: '/admin/ai/providers', label: 'Nhà cung cấp & mô hình' },
       { to: '/admin/ai/policy', label: 'Chính sách AI' },
-      { to: '/admin/ai/statistics', label: 'Thống kê sử dụng', activePaths: ['/admin/ai/tenants'] },
+      { to: '/admin/ai/statistics', label: 'Thống kê sử dụng' },
       { to: '/admin/ai/engagement-models', label: 'Phân loại hội viên' },
     ],
   },
