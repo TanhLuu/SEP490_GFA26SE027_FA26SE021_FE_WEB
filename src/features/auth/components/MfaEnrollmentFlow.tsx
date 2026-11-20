@@ -19,8 +19,8 @@ export interface MfaEnrollmentFlowProps {
 }
 
 /**
- * Mandatory TOTP enrollment during login (IAM `MFA_ENROLLMENT_REQUIRED`, applied to SUPER_ADMIN and
- * ASSOCIATION_ADMIN). A successful OTP establishes the session immediately; recovery codes are
+ * Mandatory TOTP enrollment during login (IAM `MFA_ENROLLMENT_REQUIRED`, applied to SUPER_ADMIN,
+ * ASSOCIATION_ADMIN and association staff with a CUSTOM role). A successful OTP establishes the session immediately; recovery codes are
  * shown in an in-memory notice after routing into the authenticated application.
  */
 export function MfaEnrollmentFlow({ challenge, onRestart }: MfaEnrollmentFlowProps) {

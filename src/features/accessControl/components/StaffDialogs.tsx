@@ -160,7 +160,7 @@ export function AddStaffDialog({
     <FormDialog
       open={open}
       title="Thêm nhân sự"
-      description="Hệ thống tạo tài khoản, gửi mật khẩu tạm tới email và bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên."
+      description="Hệ thống tạo tài khoản và gửi mật khẩu tạm tới email. Ở lần đăng nhập đầu tiên, nhân sự phải đổi mật khẩu rồi thiết lập xác thực hai lớp."
       busy={action.pending}
       onClose={close}
     >
