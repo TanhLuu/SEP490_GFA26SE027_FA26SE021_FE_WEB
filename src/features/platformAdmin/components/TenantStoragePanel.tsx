@@ -27,19 +27,16 @@ const SERVICE_NAMES: Record<string, string> = {
 
 const STATUS: Record<string, { label: string; tone: StatusTone }> = {
   READY: { label: 'Sẵn sàng', tone: 'success' },
-  SHARED: { label: 'Dùng chung', tone: 'success' },
-  DISABLED: { label: 'Không áp dụng', tone: 'neutral' },
   PROVISIONING: { label: 'Đang khởi tạo', tone: 'warning' },
   MISSING: { label: 'Chưa khởi tạo', tone: 'neutral' },
   FAILED: { label: 'Khởi tạo lỗi', tone: 'danger' },
   UNREACHABLE: { label: 'Không kết nối được', tone: 'danger' },
 };
 
-const DONE = new Set(['READY', 'SHARED', 'DISABLED']);
+const DONE = new Set(['READY']);
 
 /**
- * Super Admin: the association's data storage in every service. Ready = its own schema exists; shared = the
- * service keeps it in the common schema; not applicable = that service's per-association storage is off.
+ * Super Admin: the association's data storage in every service. Ready = its own schema exists and is migrated.
  */
 export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
   const loader = useCallback(
