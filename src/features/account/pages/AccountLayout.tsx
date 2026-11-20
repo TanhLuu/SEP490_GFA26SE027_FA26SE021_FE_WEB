@@ -87,13 +87,8 @@ export function AccountLayout() {
               : 'Nhập thông tin, tải giấy đăng ký kinh doanh và gửi hồ sơ để Super Admin xét duyệt. Doanh nghiệp hoạt động sau khi được duyệt.'}
           </Alert>
         ) : accessContext.status === 'unresolved' && association ? (
-          <Alert
-            tone="warning"
-            title={
-              association.status === 'CLOSING' ? 'Hiệp hội đang được đóng' : 'Hiệp hội đã đóng'
-            }
-          >
-            {association.name} {association.status === 'CLOSING' ? 'đang được đóng' : 'đã đóng'}
+          <Alert tone="warning" title="Hiệp hội đã đóng">
+            {association.name} đã đóng
             {association.changedAt ? ` từ ${formatDate(association.changedAt)}` : ''}. Tài khoản
             không còn quyền quản trị hiệp hội; hồ sơ, bảo mật và phiên đăng nhập vẫn dùng bình
             thường. Liên hệ quản trị nền tảng nếu cần mở lại hiệp hội.

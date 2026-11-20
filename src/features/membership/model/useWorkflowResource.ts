@@ -41,15 +41,12 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
     PLATFORM_QUOTA_UNAVAILABLE: 'Chưa xác minh được hạn mức từ Platform. Vui lòng thử lại sau.',
     PLATFORM_OPERATIONAL_ACCESS_DENIED: 'Hiệp hội hoặc gói dịch vụ chưa hoạt động.',
     SCHEDULED_PACKAGE_PURCHASE_EXISTS:
-      'Đã có kỳ tiếp theo chờ áp dụng. Bạn có thể áp dụng kỳ đã thanh toán ngay trước khi mua thêm.',
+      'Đã có kỳ trả trước. Kỳ này tự bắt đầu khi kỳ hiện tại kết thúc; bạn có thể mua thêm sau đó.',
     RENEWAL_PREVIEW_CHANGED:
       'Gói hoặc kỳ đăng ký đã thay đổi. Tải lại thông tin gia hạn trước khi xác nhận.',
     PACKAGE_RENEWAL_UNAVAILABLE: 'Gói hiện tại đã ngừng bán. Chọn đổi gói khác.',
     PACKAGE_CHANGE_NOT_ALLOWED:
       'Chỉ đổi ngay khi có kỳ hội viên đang hoạt động. Tải lại trạng thái mới nhất.',
-    EARLIEST_PREPAID_PACKAGE_REQUIRED:
-      'Áp dụng kỳ trả trước gần nhất trước, các kỳ sau sẽ được giữ đủ thời lượng.',
-    PAID_PACKAGE_REQUIRED: 'Chưa xác minh được kỳ gói đã thanh toán để áp dụng ngay.',
     USE_RENEWAL_OR_CHANGE_PLAN: 'Chọn Gia hạn hoặc Đổi gói ngay cho kỳ đang sử dụng.',
     BUSINESS_REGISTRATION_NOT_APPROVED:
       'Doanh nghiệp cần được Super Admin duyệt hồ sơ trước khi gia nhập hiệp hội.',
