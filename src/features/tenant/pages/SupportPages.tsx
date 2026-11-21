@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import { useAuth } from '@/core/auth';
 import { useParams, useSearchParams } from 'react-router';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { supportApi, SupportConversation, SupportRequestList, type SupportOwner } from '@/features/support';
@@ -55,9 +54,8 @@ function SupportList({
 /** `/association/support`: send, follow and answer support requests; each section is a sidebar entry. */
 export function TenantSupportPage() {
   const [query] = useSearchParams();
-  const { accessContext } = useAuth();
-  const canReceive =
-    accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
+  // The admin, or staff granted the support permission, answers requests from member businesses.
+  const canReceive = useTenantPermission('TENANT_SUPPORT_READ');
   const tab = query.get('tab');
   const received = canReceive && tab === 'received';
   const sent = tab === 'sent';

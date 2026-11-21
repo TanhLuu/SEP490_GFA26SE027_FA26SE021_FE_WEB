@@ -145,7 +145,6 @@ export function AssociationLayout() {
           ...group,
           items: group.items.filter(
             (item) =>
-              !item.to.includes('tab=received') &&
               staffCanOpen(item.to.split('?')[0] ?? item.to, accessContext.permissions),
           ),
         })).filter((group) => group.items.length > 0)
