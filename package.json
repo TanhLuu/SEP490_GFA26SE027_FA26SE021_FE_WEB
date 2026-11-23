@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:integration": "vitest run tests/integration",
     "test:types": "tsc -p tsconfig.tests.json --noEmit"
   },
   "dependencies": {
