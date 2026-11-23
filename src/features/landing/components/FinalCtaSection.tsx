@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Download } from 'lucide-react';
+import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
 import { motion } from 'framer-motion';
 import { authPaths } from '@/features/auth';
 import { LandingButton } from './LandingButton';
@@ -37,6 +38,14 @@ export function FinalCtaSection() {
               Bắt đầu với nền tảng <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
             </Link>
           </LandingButton>
+          <a
+            href={MOBILE_APP_DOWNLOAD_URL}
+            download
+            className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-white px-6 py-3 text-base font-semibold text-green-800 shadow-sm transition-colors hover:border-green-300 hover:bg-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+          >
+            <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
+            Tải ứng dụng
+          </a>
         </div>
       </motion.div>
     </section>
