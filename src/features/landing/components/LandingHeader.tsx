@@ -84,10 +84,13 @@ export function LandingHeader() {
           <a
             href={MOBILE_APP_DOWNLOAD_URL}
             download
-            className="hidden h-11 items-center gap-2 rounded-full border border-green-200 bg-white px-4 text-sm font-semibold text-green-800 transition-colors hover:border-green-300 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 sm:flex"
+            aria-label="Tải ứng dụng BizConnect"
+            title="Tải ứng dụng BizConnect"
+            className="hidden h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-green-200 bg-white px-3.5 text-sm font-semibold text-green-800 transition-colors hover:border-green-300 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 sm:flex xl:px-4"
           >
             <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
-            Tải ứng dụng
+            {/* Icon only while the section links share the header (lg); the label returns at xl. */}
+            <span className="lg:hidden xl:inline">Tải ứng dụng</span>
           </a>
           <Link
             to={status === 'authenticated' ? APP_ENTRY_PATH : authPaths.login}
