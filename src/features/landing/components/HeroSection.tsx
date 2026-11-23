@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { Download, Sparkles } from 'lucide-react';
+import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
 import { LANDING_SECTIONS } from '../model/landingContent';
 
 export function HeroSection() {
@@ -47,6 +48,24 @@ export function HeroSection() {
           thành viên, tổ chức sự kiện và để AI gợi mở những đối tác, lời giới thiệu cùng cơ hội giao
           thương thực sự quan trọng.
         </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.2 }}
+          transition={{ duration: 1.5, delay: 0.3, ease: 'easeInOut' }}
+          className="mt-10 flex flex-col items-center gap-3"
+        >
+          <a
+            href={MOBILE_APP_DOWNLOAD_URL}
+            download
+            className="landing-green-gradient inline-flex items-center gap-2.5 rounded-full bg-green-700 px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-green-700/25 transition-all hover:scale-[1.02] hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 active:scale-[0.98]"
+          >
+            <Download aria-hidden="true" className="h-5 w-5 shrink-0" />
+            Tải ứng dụng BizConnect
+          </a>
+          <p className="text-sm text-slate-500">Dành cho doanh nghiệp · Android 7.0 trở lên</p>
+        </motion.div>
       </div>
     </section>
   );

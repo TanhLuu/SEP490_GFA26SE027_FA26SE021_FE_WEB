@@ -198,6 +198,8 @@ export interface SurveyParticipationDto {
   opensAt: string | null;
   closesAt: string | null;
   questions: SurveyQuestionDto[];
+  /** Display status: OPEN, SCHEDULED, CLOSED or CANCELLED. */
+  status?: string;
 }
 
 export interface SurveyAnswerInput {

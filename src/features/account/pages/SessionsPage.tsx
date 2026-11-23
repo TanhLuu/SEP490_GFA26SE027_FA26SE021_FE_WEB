@@ -287,7 +287,7 @@ export function SessionsPage() {
           pending?.kind === 'device'
             ? pending.isCurrentDevice
               ? 'Đây là thiết bị bạn đang dùng. Bạn sẽ bị đăng xuất ngay sau khi thu hồi.'
-              : `Mọi phiên trên “${describeClient(pending.item)}” sẽ kết thúc và thiết bị này không thể đăng nhập lại bằng định danh cũ.`
+              : `Mọi phiên trên “${describeClient(pending.item)}” sẽ kết thúc. Thiết bị cần đăng nhập lại bằng mật khẩu để tiếp tục sử dụng.`
             : pending
               ? `Phiên trên “${describeClient(pending.item)}” sẽ bị đăng xuất.`
               : undefined

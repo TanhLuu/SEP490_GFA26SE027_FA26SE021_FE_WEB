@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -250,4 +250,90 @@ test('WEB-TENANT-FEATURE-009 [N] SA association detail mounts the feature tab fo
     'tenant-a',
     expect.any(AbortSignal),
   );
+});
+
+test('WEB-TENANT-FEATURE-010 [N] AA opens a feature detail with its quota and current usage', async () => {
+  context = {
+    status: 'resolved',
+    role: 'ASSOCIATION_ADMIN',
+    scopeType: 'TENANT',
+    scopeId: 'tenant-a',
+  };
+  vi.mocked(platformApi.featureSettings).mockResolvedValue({
+    ...settings(),
+    features: [
+      { ...feature, featureId: 'f-event', code: 'EVENT_CREATION', name: 'Sự kiện và điểm danh' },
+    ],
+  });
+  vi.mocked(platformApi.quotasForTenant).mockResolvedValue({
+    tenantId: 'tenant-a',
+    tenantOperational: true,
+    evaluatedAt: settings().evaluatedAt,
+    quotas: [
+      {
+        quotaId: 'q-ev',
+        code: 'EVENTS_PER_MONTH',
+        name: 'Sự kiện mỗi tháng',
+        unit: 'sự kiện/tháng',
+        limitValue: 5,
+        source: 'PLAN',
+      },
+      {
+        quotaId: 'q-mem',
+        code: 'ACTIVE_MEMBERS',
+        name: 'Số hội viên tối đa',
+        unit: 'hội viên',
+        limitValue: 50,
+        source: 'PLAN',
+      },
+    ],
+  });
+  const read = vi.spyOn(api, 'apiRequest').mockResolvedValue({
+    tenantId: 'tenant-a',
+    code: 'EVENTS_PER_MONTH',
+    usageValue: 3,
+    limitValue: 5,
+    periodStart: '2026-10-31T17:00:00Z',
+    periodEnd: '2026-11-30T17:00:00Z',
+  });
+  render(
+    <MemoryRouter initialEntries={['/association/settings']}>
+      <TenantSettingsPage />
+    </MemoryRouter>,
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Xem chi tiết Sự kiện và điểm danh' }),
+  );
+  const sheet = await screen.findByRole('dialog');
+  expect(within(sheet).getByRole('region', { name: 'Hạn mức hiệu lực' })).toBeVisible();
+  expect(await within(sheet).findByText('Sự kiện mỗi tháng')).toBeVisible();
+  expect(within(sheet).getByText('5 sự kiện/tháng')).toBeVisible();
+  // Only the quota that belongs to this feature is listed.
+  expect(within(sheet).queryByText('Số hội viên tối đa')).toBeNull();
+  expect(within(sheet).getByRole('region', { name: 'Mức sử dụng hiện tại' })).toBeVisible();
+  expect(await within(sheet).findByText('3 / 5 sự kiện tháng này')).toBeVisible();
+  expect(read).toHaveBeenCalledWith(
+    expect.stringContaining('/events/quota-usage'),
+    expect.objectContaining({ authenticated: true }),
+  );
+});
+
+test('WEB-TENANT-FEATURE-011 [A] a feature without its own quota says so', async () => {
+  context = {
+    status: 'resolved',
+    role: 'ASSOCIATION_ADMIN',
+    scopeType: 'TENANT',
+    scopeId: 'tenant-a',
+  };
+  vi.mocked(platformApi.featureSettings).mockResolvedValue({
+    ...settings(),
+    features: [{ ...feature, featureId: 'f-vote', code: 'VOTING', name: 'Biểu quyết' }],
+  });
+  render(
+    <MemoryRouter initialEntries={['/association/settings']}>
+      <TenantSettingsPage />
+    </MemoryRouter>,
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết Biểu quyết' }));
+  expect(await screen.findByText(/Gói không đặt hạn mức riêng cho tính năng này/)).toBeVisible();
 });

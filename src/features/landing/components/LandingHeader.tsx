@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, Download, Menu, X } from 'lucide-react';
 import { useAuth } from '@/core/auth';
 import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
+import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
 import { BizConnectLogo } from '@/shared/ui/BizConnectLogo';
 import { LANDING_NAV } from '../model/landingContent';
 import { usePortalSection } from '../model/usePortalSection';
@@ -79,13 +80,23 @@ export function LandingHeader() {
           )}
         </button>
 
-        <Link
-          to={status === 'authenticated' ? APP_ENTRY_PATH : authPaths.login}
-          className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-green-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 sm:gap-3 sm:px-6 lg:justify-self-end"
-        >
-          {status === 'authenticated' ? 'Vào ứng dụng' : 'Đăng nhập'}
-          <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-        </Link>
+        <div className="flex shrink-0 items-center gap-2 lg:justify-self-end">
+          <a
+            href={MOBILE_APP_DOWNLOAD_URL}
+            download
+            className="hidden h-11 items-center gap-2 rounded-full border border-green-200 bg-white px-4 text-sm font-semibold text-green-800 transition-colors hover:border-green-300 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 sm:flex"
+          >
+            <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
+            Tải ứng dụng
+          </a>
+          <Link
+            to={status === 'authenticated' ? APP_ENTRY_PATH : authPaths.login}
+            className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-green-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 sm:gap-3 sm:px-6"
+          >
+            {status === 'authenticated' ? 'Vào ứng dụng' : 'Đăng nhập'}
+            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+          </Link>
+        </div>
       </nav>
 
       <AnimatePresence>
