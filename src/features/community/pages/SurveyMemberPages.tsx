@@ -268,6 +268,31 @@ function SurveyResponseForm({
     );
   }
 
+  if (survey.status && survey.status !== 'OPEN') {
+    return (
+      <StatusPanel
+        icon="lock"
+        title={
+          survey.status === 'CANCELLED'
+            ? 'Khảo sát đã bị hiệp hội hủy'
+            : survey.status === 'SCHEDULED'
+              ? 'Khảo sát chưa mở'
+              : 'Khảo sát đã đóng'
+        }
+        description={
+          survey.status === 'CANCELLED'
+            ? 'Khảo sát không còn nhận câu trả lời.'
+            : 'Khảo sát đã đóng hoặc chưa đến thời gian nhận câu trả lời.'
+        }
+        actions={
+          <Link className={buttonClassName('primary')} to={communityMemberPaths.surveys}>
+            Về danh sách khảo sát
+          </Link>
+        }
+      />
+    );
+  }
+
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
       <PageHeader
