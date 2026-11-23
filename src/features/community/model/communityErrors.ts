@@ -1,0 +1,91 @@
+import { getErrorMessage, normalizeError, type AppError } from '@/core/errors';
+import { paymentLifecycleError } from '@/features/platform';
+
+/**
+ * Community & Event errors are ProblemDetails with only `status`/`title`, so the HTTP status is the
+ * contract: 400 invalid input, 403 not allowed (or VOTING disabled by Platform), 404 not found or
+ * hidden by scope, 409 lifecycle/version/duplicate conflict, 503 a dependency (IAM, Company &
+ * Membership, Platform) is temporarily unavailable. 401 is resolved by the HTTP client
+ * (one refresh, then sign-out).
+ */
+export interface CommunityErrorCopy {
+  validation?: string;
+  forbidden?: string;
+  notFound?: string;
+  conflict?: string;
+  unavailable?: string;
+}
+
+const UNAVAILABLE_MESSAGE =
+  'Dịch vụ liên quan đang tạm thời gián đoạn. Dữ liệu chưa bị thay đổi — vui lòng thử lại sau ít phút.';
+
+function isDependencyUnavailable(error: AppError): boolean {
+  return error.status === 503;
+}
+
+export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy = {}): string {
+  const appError = normalizeError(error);
+  if (appError.code === 'TENANT_NOT_ACTIVE')
+    return 'Hiệp hội đang tạm ngưng. Nội dung cộng đồng sẽ mở lại khi hiệp hội hoạt động trở lại.';
+  const validationMessages: Record<string, string> = {
+    INVALID_EVENT_FEE: 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
+    EVENT_TIME_INVALID:
+      'Thời gian sự kiện không hợp lệ. Khi công bố, thời điểm bắt đầu phải ở tương lai.',
+    EVENT_LOCATION_REQUIRED:
+      'Bổ sung địa điểm, địa chỉ hoặc liên kết trực tuyến trước khi công bố.',
+    EVENT_CAPACITY_INVALID: 'Sức chứa phải là số nguyên dương.',
+    EVENT_URL_INVALID: 'Nhập liên kết HTTP(S) hợp lệ, không chứa tài khoản hay mật khẩu.',
+    EVENT_SCHEDULE_INVALID: 'Kiểm tra thời gian, nội dung và thứ tự lịch trình.',
+    COMMUNITY_TEXT_INVALID: 'Nội dung trống, quá dài hoặc chứa ký tự không hợp lệ.',
+    NOTICE_AUDIENCE_INVALID:
+      'Chọn đúng người nhận: tất cả hội viên, 1–50 gói hội viên, hoặc hội viên hết hạn trong 1–90 ngày.',
+    NOTICE_PRIORITY_INVALID: 'Chọn mức độ thông báo hợp lệ.',
+    NOTICE_NOT_SENT: 'Thông báo đang được gửi; chờ gửi xong rồi mới nhắc lại.',
+    NOTICE_NOTHING_TO_REMIND: 'Mọi người nhận đã đọc thông báo, không cần nhắc lại.',
+    NOTICE_REMINDER_LIMIT: 'Đã nhắc lại tối đa 3 lần cho thông báo này.',
+    NOTICE_REMINDER_TOO_SOON: 'Mỗi lần nhắc lại cách nhau ít nhất 24 giờ.',
+    SURVEY_OPTIONS_DUPLICATE: 'Các phương án trong một câu hỏi phải khác nhau.',
+    VOTING_OPTIONS_DUPLICATE: 'Các phương án biểu quyết phải khác nhau.',
+    VOTING_VISIBILITY_INVALID: 'Chọn cách hiển thị kết quả hợp lệ.',
+    VOTING_DECISION_INVALID: 'Chọn quy tắc xác định kết quả hợp lệ.',
+    VOTING_OPTION_INVALID: 'Phương án biểu quyết không hợp lệ.',
+    VOTING_TIME_INVALID: 'Thời điểm đóng phải sau thời điểm mở.',
+    VOTING_TURNOUT_INVALID:
+      'Tỷ lệ tham gia phải lớn hơn 0, không quá 100 và tối đa 2 chữ số thập phân.',
+    VOTING_THRESHOLD_INVALID:
+      'Ngưỡng biểu quyết phải lớn hơn 0, không quá 100 và tối đa 2 chữ số thập phân.',
+  };
+  const validationMessage = appError.code ? validationMessages[appError.code] : undefined;
+  if (validationMessage) return validationMessage;
+  const paymentMessage = paymentLifecycleError(appError);
+  if (paymentMessage) return paymentMessage;
+  if (appError.code === 'EVENT_PAYMENT_ALREADY_COLLECTED')
+    return 'Sự kiện đã có khoản phí được thanh toán nên không thể hủy. Hiệp hội có thể đóng đăng ký để ngừng nhận người tham dự mới.';
+  if (appError.code === 'EVENT_PAYMENT_CANCELLATION_PENDING')
+    return 'Cổng thanh toán chưa xác nhận đóng giao dịch. Chỗ vẫn được giữ; vui lòng kiểm tra lại sau.';
+  if (appError.code === 'EVENT_PAYMENT_HOLD_EXPIRED')
+    return 'Đã hết thời gian giữ chỗ. Tải lại trạng thái đăng ký trước khi thanh toán.';
+  if (appError.code === 'EVENT_QUOTA_EXCEEDED')
+    return 'Đã đạt hạn mức sự kiện trong tháng theo giờ Việt Nam của gói. Sự kiện nháp hoặc đã hủy vẫn được tính.';
+  if (isDependencyUnavailable(appError)) return copy.unavailable ?? UNAVAILABLE_MESSAGE;
+  switch (appError.category) {
+    case 'validation':
+      return (
+        copy.validation ??
+        'Thông tin chưa đáp ứng quy tắc của hệ thống. Vui lòng kiểm tra lại các trường đã nhập.'
+      );
+    case 'forbidden':
+      return copy.forbidden ?? 'Bạn không có quyền thực hiện thao tác này.';
+    case 'not_found':
+      return (
+        copy.notFound ?? 'Không tìm thấy mục này hoặc mục không hiển thị với tài khoản của bạn.'
+      );
+    case 'conflict':
+      return (
+        copy.conflict ??
+        'Trạng thái vừa thay đổi hoặc thao tác không còn hợp lệ. Vui lòng tải lại và thử lại.'
+      );
+    default:
+      return getErrorMessage(appError);
+  }
+}

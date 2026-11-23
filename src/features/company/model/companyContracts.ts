@@ -1,0 +1,25 @@
+import type { Field } from '@/shared/ui/RecordForm';
+export const profileFields: Field[] = [
+  { key: 'displayName', label: 'Tên hiển thị', required: true, max: 255 },
+  { key: 'email', required: true, label: 'Email doanh nghiệp', kind: 'email', max: 320 },
+  { key: 'phone', required: true, label: 'Số điện thoại doanh nghiệp', max: 10 },
+  { key: 'address', required: true, label: 'Địa chỉ doanh nghiệp', max: 500 },
+  { key: 'foundedDate', required: true, label: 'Ngày thành lập', kind: 'date' },
+  { key: 'description', required: true, label: 'Giới thiệu', kind: 'multiline', max: 4000 },
+];
+export const registrationFields: Field[] = [
+  { key: 'taxId', label: 'Mã số thuế', required: true, max: 10 },
+  { key: 'legalName', label: 'Tên pháp lý', required: true, max: 255 },
+  ...profileFields,
+];
+export function registrationActions(status: string, admin: boolean): string[] {
+  return admin
+    ? status === 'SUBMITTED'
+      ? ['request-more-info', 'approve']
+      : []
+    : status === 'DRAFT'
+      ? ['submit']
+      : status === 'NEED_MORE_INFO'
+        ? ['resubmit']
+        : [];
+}

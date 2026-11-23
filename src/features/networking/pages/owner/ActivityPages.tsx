@@ -1,0 +1,389 @@
+import { useCallback, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { LifecycleActions, PagedList, ResourceView, When } from '@/features/community';
+import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
+import {
+  Alert,
+  Button,
+  PageHeader,
+  Panel,
+  SelectField,
+  StatusBadge,
+  TextAreaField,
+  TextField,
+} from '@/shared/ui';
+import { b2bOwnerApi } from '../../api/b2bApi';
+import { CompanyName } from '../../components/NetworkingUi';
+import { describeB2B, useOwnerScope } from '../../model/ownerScope';
+import type { CompanyView, ConnectionView, IntroductionView } from '../../model/contracts';
+import { b2bErrorMessage, connectionStatus, introductionStatus } from '../../model/b2bModel';
+import { networkingPaths } from '../../networkingPaths';
+
+const crumbs = (label: string) => [{ label: 'Giao thương', to: networkingPaths.home }, { label }];
+
+// ── Introductions ────────────────────────────────────────────────────────────────────────
+
+const INTRODUCER_LABELS: Record<string, string> = {
+  BUSINESS: 'Doanh nghiệp giới thiệu',
+};
+
+/** `/business/networking/introductions`: received/sent introductions and member referrals. */
+export function IntroductionsPage() {
+  const { companyId, tenantId } = useOwnerScope();
+
+  const [query, setQuery] = useState({ status: '', page: 1 });
+  const loader = useCallback(
+    (signal: AbortSignal) =>
+      b2bOwnerApi.introductions(
+        companyId,
+        { page: query.page, pageSize: 20, status: query.status },
+        signal,
+      ),
+    [companyId, query],
+  );
+  const introductions = useAsyncResource(loader);
+  const own = companyId.toLowerCase();
+  const replace = (next: IntroductionView) =>
+    introductions.setData((current) => ({
+      ...(current ?? { items: [], page: 1, pageSize: 20, totalCount: 0 }),
+      items: (current?.items ?? []).map((item) =>
+        item.introductionId === next.introductionId ? next : item,
+      ),
+    }));
+  const contextTenant = () => tenantId;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Giới thiệu"
+        description="Lời giới thiệu giữa các doanh nghiệp hội viên."
+        breadcrumbs={crumbs('Giới thiệu')}
+      />
+      <Panel flush>
+        <div className="max-w-xs p-5 pb-0">
+          <SelectField
+            label="Trạng thái"
+            value={query.status}
+            placeholder="Tất cả"
+            options={(['SENT', 'ACCEPTED', 'DECLINED', 'EXPIRED'] as const).map((value) => ({
+              value,
+              label: introductionStatus(value).label,
+            }))}
+            onChange={(event) => setQuery({ status: event.target.value, page: 1 })}
+          />
+        </div>
+        <ResourceView resource={introductions} describe={describeB2B}>
+          {(data) => (
+            <PagedList
+              page={data}
+              loading={introductions.status === 'loading'}
+              onPage={(page) => setQuery((current) => ({ ...current, page }))}
+              empty={{ icon: 'network', title: 'Chưa có lời giới thiệu nào' }}
+            >
+              {(items) => (
+                <ul className="divide-y divide-border">
+                  {items.map((item) => {
+                    const recipient = item.toCompanyId.toLowerCase() === own;
+                    const other = recipient ? item.fromCompanyId : item.toCompanyId;
+                    const involved = recipient || item.fromCompanyId.toLowerCase() === own;
+                    const contextTenantId = contextTenant();
+                    return (
+                      <li key={item.introductionId} className="flex flex-col gap-3 px-5 py-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-body font-semibold text-fg">
+                              <CompanyName
+                                tenantId={tenantId}
+                                companyId={item.fromCompanyId}
+                                own={companyId}
+                              />{' '}
+                              →{' '}
+                              <CompanyName
+                                tenantId={tenantId}
+                                companyId={item.toCompanyId}
+                                own={companyId}
+                              />
+                            </p>
+                            <p className="text-caption text-fg-secondary">
+                              {INTRODUCER_LABELS[item.introducerType] ?? item.introducerType}
+                              {item.introducerType === 'BUSINESS' &&
+                              item.introducerId?.toLowerCase() === own
+                                ? ' (bạn giới thiệu)'
+                                : ''}{' '}
+                              · <When value={item.createdAt} />
+                            </p>
+                          </div>
+                          <StatusBadge {...introductionStatus(item.status)} />
+                        </div>
+                        {item.message ? (
+                          <p className="whitespace-pre-line text-body text-fg-secondary">
+                            {item.message}
+                          </p>
+                        ) : null}
+                        {recipient && item.status === 'SENT' ? (
+                          <LifecycleActions
+                            describe={describeB2B}
+                            actions={[
+                              {
+                                key: 'accept',
+                                label: 'Nhận lời giới thiệu',
+                                variant: 'primary',
+                                run: (signal) =>
+                                  b2bOwnerApi.respondIntroduction(
+                                    companyId,
+                                    item.introductionId,
+                                    true,
+                                    signal,
+                                  ),
+                              },
+                              {
+                                key: 'decline',
+                                label: 'Từ chối',
+                                run: (signal) =>
+                                  b2bOwnerApi.respondIntroduction(
+                                    companyId,
+                                    item.introductionId,
+                                    false,
+                                    signal,
+                                  ),
+                              },
+                            ]}
+                            onDone={(_, result) => replace(result as IntroductionView)}
+                          />
+                        ) : null}
+                        {involved && item.status === 'ACCEPTED' ? (
+                          contextTenantId ? (
+                            <IntroductionConnect
+                              introduction={item}
+                              targetCompanyId={other}
+                              tenantId={contextTenantId}
+                            />
+                          ) : (
+                            <p className="text-caption text-fg-secondary">
+                              Lời giới thiệu thuộc hiệp hội khác; chọn hiệp hội đó để gửi lời mời
+                              kết nối.
+                            </p>
+                          )
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </PagedList>
+          )}
+        </ResourceView>
+      </Panel>
+      <Panel
+        title="Giới thiệu hai doanh nghiệp"
+        description="Doanh nghiệp hội viên có thể giới thiệu hai doanh nghiệp trong cùng hiệp hội khi hiệp hội bật tính năng giới thiệu hội viên."
+      >
+        <SendIntroduction onSent={() => introductions.reload()} />
+      </Panel>
+    </div>
+  );
+}
+
+function IntroductionConnect({
+  introduction,
+  targetCompanyId,
+  tenantId,
+}: {
+  introduction: IntroductionView;
+  targetCompanyId: string;
+  tenantId: string;
+}) {
+  const { companyId } = useOwnerScope();
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ConnectionView | null>(null);
+  const request = useSubmitAction((signal) =>
+    b2bOwnerApi.requestConnection(
+      companyId,
+      {
+        targetCompanyId,
+        tenantId,
+        sourceType: 'INTRODUCTION',
+        sourceRefId: introduction.introductionId,
+      },
+      signal,
+    ),
+  );
+  async function run() {
+    setError(null);
+    const outcome = await request.run();
+    if (outcome.status === 'success') setResult(outcome.value);
+    else if (outcome.status === 'error') setError(b2bErrorMessage(outcome.error));
+  }
+  if (result) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <StatusBadge {...connectionStatus(result.status)} />
+        <Button
+          variant="outline"
+          onClick={() => void navigate(networkingPaths.connection(result.connectionId))}
+        >
+          Xem kết nối
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <Button variant="outline" loading={request.pending} onClick={() => void run()}>
+          Gửi lời mời kết nối từ lời giới thiệu
+        </Button>
+      </div>
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+    </div>
+  );
+}
+
+/** Pick a company from this owner's B2B directory (the only company list the Backend exposes to BO). */
+function DirectoryPicker({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: CompanyView | null;
+  onChange: (company: CompanyView | null) => void;
+}) {
+  const { tenantId } = useOwnerScope();
+  const [draft, setDraft] = useState('');
+  const [keyword, setKeyword] = useState<string | null>(null);
+  const loader = useCallback(
+    (signal: AbortSignal) =>
+      keyword === null
+        ? Promise.resolve(null)
+        : b2bOwnerApi.companies(tenantId, { page: 1, pageSize: 10, keyword }, signal),
+    [tenantId, keyword],
+  );
+  const results = useAsyncResource(loader);
+  if (value) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-body">
+          {label}: <strong>{value.displayName}</strong>
+        </span>
+        <Button type="button" variant="ghost" onClick={() => onChange(null)}>
+          Đổi
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-60 flex-1">
+          <TextField
+            label={label}
+            value={draft}
+            placeholder="Tìm doanh nghiệp trong hiệp hội"
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                setKeyword(draft.trim());
+              }
+            }}
+          />
+        </div>
+        <Button type="button" variant="outline" onClick={() => setKeyword(draft.trim())}>
+          Tìm
+        </Button>
+      </div>
+      {results.status === 'error' ? (
+        <Alert tone="danger">{b2bErrorMessage(results.error)}</Alert>
+      ) : null}
+      {results.data ? (
+        results.data.items.length === 0 ? (
+          <p className="text-caption text-fg-secondary">Không tìm thấy doanh nghiệp.</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {results.data.items.map((company) => (
+              <li key={company.companyId}>
+                <button
+                  type="button"
+                  className="text-primary underline"
+                  onClick={() => onChange(company)}
+                >
+                  {company.displayName}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+function SendIntroduction({ onSent }: { onSent: () => void }) {
+  const { companyId, tenantId } = useOwnerScope();
+  const [from, setFrom] = useState<CompanyView | null>(null);
+  const [to, setTo] = useState<CompanyView | null>(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const send = useSubmitAction((signal, fromCompanyId: string, toCompanyId: string) =>
+    b2bOwnerApi.sendIntroduction(
+      companyId,
+      { tenantId, fromCompanyId, toCompanyId, message: message.trim() || null },
+      signal,
+    ),
+  );
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setDone(false);
+    const fromId = from?.companyId;
+    if (!fromId || !to) {
+      setError('Chọn đủ hai doanh nghiệp.');
+      return;
+    }
+    if (fromId.toLowerCase() === to.companyId.toLowerCase()) {
+      setError('Hai doanh nghiệp phải khác nhau.');
+      return;
+    }
+    if ([fromId, to.companyId].some((id) => id.toLowerCase() === companyId.toLowerCase())) {
+      setError('Không thể tự giới thiệu doanh nghiệp của bạn. Hãy gửi lời mời kết nối trực tiếp.');
+      return;
+    }
+    const outcome = await send.run(fromId, to.companyId);
+    if (outcome.status === 'success') {
+      setDone(true);
+      setTo(null);
+      setFrom(null);
+      setMessage('');
+      onSent();
+    } else if (outcome.status === 'error') {
+      setError(b2bErrorMessage(outcome.error));
+    }
+  }
+  return (
+    <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+      <p className="text-body text-fg-secondary">
+        Bạn đứng ra giới thiệu hai doanh nghiệp quen biết trong hiệp hội cho nhau. Muốn tự kết nối
+        với ai, hãy gửi lời mời kết nối.
+      </p>
+      <DirectoryPicker label="Doanh nghiệp được giới thiệu" value={from} onChange={setFrom} />
+      <DirectoryPicker label="Giới thiệu tới" value={to} onChange={setTo} />
+      <TextAreaField
+        label="Lời nhắn (không bắt buộc)"
+        rows={3}
+        maxLength={4000}
+        value={message}
+        onChange={(event) => setMessage(event.target.value)}
+      />
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      {done ? <Alert tone="success">Đã gửi lời giới thiệu.</Alert> : null}
+      <div>
+        <Button type="submit" loading={send.pending}>
+          Gửi lời giới thiệu
+        </Button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,137 @@
+/* The shared audit component keeps tenant styling; these workspace rules apply only to SA. */
+.sa-theme .sa-audit-filters {
+  --sa-control-min-height: 44px;
+}
+.sa-theme .sa-audit-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 170px) minmax(140px, 160px) auto;
+  align-items: center;
+  gap: 12px;
+}
+.sa-theme .sa-audit-search {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.sa-theme .sa-audit-search input {
+  height: 44px;
+  padding-right: 44px;
+  font-size: 14px;
+  background: var(--bc-color-bg-surface);
+}
+.sa-theme .sa-audit-search-clear {
+  display: inline-flex;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+}
+.sa-theme .sa-audit-presets {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.sa-theme .sa-audit-controls :is(button, select),
+.sa-theme .sa-audit-date-form :is(input, button) {
+  min-height: 44px;
+  height: auto;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.sa-theme .sa-audit-select select {
+  width: 100%;
+  min-width: 0;
+}
+.sa-theme .sa-audit-actions {
+  margin-left: 0;
+}
+.sa-theme .sa-audit-actions:empty {
+  display: none;
+}
+.sa-theme .sa-audit-date-form {
+  padding: 16px;
+  gap: 12px;
+  background: var(--bc-color-bg-subtle);
+}
+.sa-theme .sa-audit-date-form label {
+  font-size: 12px;
+  line-height: 18px;
+}
+.sa-theme .sa-audit-date-form > div {
+  min-width: 0;
+}
+.sa-theme .sa-audit-date-form input {
+  width: 100%;
+  min-width: 0;
+}
+.sa-theme .sa-audit-summary [class~='text-[11px]'] {
+  font-size: 12px;
+}
+.sa-theme .sa-audit-summary {
+  --sa-control-min-height: 32px;
+  row-gap: 12px;
+}
+.sa-theme .sa-audit-summary > div:first-child > span:not(:first-child) {
+  min-height: 32px;
+  max-width: 100%;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.sa-theme .sa-audit-summary button {
+  display: inline-flex;
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+}
+.sa-theme .sa-audit-summary button svg {
+  width: 14px;
+  height: 14px;
+}
+.sa-theme .sa-audit-filters :is(button, input, select):focus-visible {
+  outline: 2px solid var(--bc-color-focus-ring);
+  outline-offset: 2px;
+}
+@container sa-workspace (max-width: 1100px) {
+  .sa-theme .sa-audit-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sa-theme :is(.sa-audit-search, .sa-audit-presets, .sa-audit-actions) {
+    grid-column: 1 / -1;
+  }
+  .sa-theme .sa-audit-actions {
+    justify-content: end;
+  }
+}
+@media (max-width: 639px) {
+  .sa-theme .sa-audit-summary {
+    --sa-control-min-height: 44px;
+  }
+  .sa-theme .sa-audit-presets {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sa-theme .sa-audit-presets button {
+    justify-content: center;
+  }
+  .sa-theme .sa-audit-date-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sa-theme .sa-audit-date-form > div {
+    width: 100%;
+  }
+  .sa-theme .sa-audit-date-form > div:last-of-type {
+    margin: 0;
+    flex-wrap: wrap;
+  }
+  .sa-theme .sa-audit-summary button {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

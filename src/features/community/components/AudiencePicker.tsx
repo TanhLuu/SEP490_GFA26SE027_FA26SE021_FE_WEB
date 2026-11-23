@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import { Alert, Button, SelectField } from '@/shared/ui';
+import { AUDIENCE_LABELS } from '../model/labels';
+import { packageLabel, referenceLabel, type TenantCatalog } from '../model/useTenantCatalog';
+
+export type AudienceKind = 'ALL_MEMBERS' | 'MEMBERSHIP_PACKAGE';
+
+/** One selected audience; `audienceId` always comes from a lookup response, never free text. */
+export interface AudienceChoice {
+  audienceType: AudienceKind;
+  audienceId: string | null;
+  label: string;
+}
+
+interface AudiencePickerProps {
+  legend: string;
+  types: readonly AudienceKind[];
+  value: readonly AudienceChoice[];
+  onChange: (next: AudienceChoice[]) => void;
+  catalog: TenantCatalog | null;
+  disabled?: boolean;
+  error?: string;
+  /** Display name for choices loaded from the server without a label (resolved from lookups). */
+  resolveLabel?: (choice: AudienceChoice) => string;
+}
+
+const same = (a: AudienceChoice, b: Pick<AudienceChoice, 'audienceType' | 'audienceId'>) =>
+  a.audienceType === b.audienceType &&
+  (a.audienceId ?? '').toLowerCase() === (b.audienceId ?? '').toLowerCase();
+
+export function AudiencePicker({
+  legend,
+  types,
+  value,
+  onChange,
+  catalog,
+  disabled,
+  error,
+  resolveLabel,
+}: AudiencePickerProps) {
+  const display = (item: AudienceChoice) =>
+    item.audienceType === 'MEMBERSHIP_PACKAGE'
+      ? referenceLabel(
+          item.audienceType,
+          item.audienceId,
+          catalog,
+          item.audienceId && item.label
+            ? new Map([[item.audienceId.toLowerCase(), item.label]])
+            : undefined,
+        )
+      : item.label || resolveLabel?.(item) || '—';
+  const [kind, setKind] = useState<AudienceKind>(types[0] ?? 'MEMBERSHIP_PACKAGE');
+  const [pending, setPending] = useState('');
+
+  function add(choice: AudienceChoice) {
+    if (value.some((item) => same(item, choice))) return;
+    // ALL_MEMBERS is exclusive in the Backend contract: it replaces, and is replaced by, targets.
+    const base =
+      choice.audienceType === 'ALL_MEMBERS'
+        ? []
+        : value.filter((item) => item.audienceType !== 'ALL_MEMBERS');
+    onChange([...base, choice]);
+    setPending('');
+  }
+
+  const packageOptions = (catalog?.packages ?? [])
+    .filter(
+      (membershipPackage) =>
+        membershipPackage.status === 'ACTIVE' &&
+        !value.some((item) =>
+          same(item, {
+            audienceType: 'MEMBERSHIP_PACKAGE',
+            audienceId: membershipPackage.packageId,
+          }),
+        ),
+    )
+    .map((membershipPackage) => ({
+      value: membershipPackage.packageId,
+      label: packageLabel(membershipPackage),
+    }));
+
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-md border border-border p-4">
+      <legend className="px-1 text-body font-medium text-fg-secondary">{legend}</legend>
+      {value.length === 0 ? (
+        <p className="text-body text-fg-muted">Chưa chọn đối tượng nào.</p>
+      ) : (
+        <ul className="flex flex-wrap gap-2" aria-label="Đối tượng đã chọn">
+          {value.map((item) => (
+            <li
+              key={`${item.audienceType}-${item.audienceId ?? 'all'}`}
+              className="inline-flex items-center gap-2 rounded-pill border border-border-strong bg-subtle px-3 py-1 text-body"
+            >
+              <span>
+                <span className="text-fg-secondary">{AUDIENCE_LABELS[item.audienceType]}:</span>{' '}
+                {display(item)}
+              </span>
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={`Bỏ ${AUDIENCE_LABELS[item.audienceType]} ${display(item)}`}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-pill text-fg-secondary hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                onClick={() => onChange(value.filter((other) => !same(other, item)))}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error ? <p className="text-caption text-danger">{error}</p> : null}
+      <div className="grid items-start gap-3 sm:grid-cols-[14rem_1fr]">
+        <SelectField
+          label="Loại đối tượng"
+          value={kind}
+          disabled={disabled}
+          options={types.map((type) => ({ value: type, label: AUDIENCE_LABELS[type] }))}
+          onChange={(event) => {
+            setKind(event.target.value as AudienceKind);
+            setPending('');
+          }}
+        />
+        <div className="flex flex-col gap-2">
+          {kind === 'ALL_MEMBERS' ? (
+            <div className="sm:pt-7">
+              <Button
+                variant="outline"
+                disabled={disabled || value.some((item) => item.audienceType === 'ALL_MEMBERS')}
+                onClick={() =>
+                  add({ audienceType: 'ALL_MEMBERS', audienceId: null, label: 'Tất cả hội viên' })
+                }
+              >
+                Chọn tất cả hội viên đang hoạt động
+              </Button>
+            </div>
+          ) : null}
+          {kind === 'MEMBERSHIP_PACKAGE' ? (
+            <CatalogChoice
+              options={packageOptions}
+              unavailable={!!catalog?.packagesError}
+              loading={!catalog}
+              pending={pending}
+              disabled={disabled}
+              onPending={setPending}
+              onAdd={(id, label) => add({ audienceType: kind, audienceId: id, label })}
+            />
+          ) : null}
+        </div>
+      </div>
+    </fieldset>
+  );
+}
+
+function CatalogChoice({
+  options,
+  unavailable,
+  loading,
+  pending,
+  disabled,
+  onPending,
+  onAdd,
+}: {
+  options: { value: string; label: string }[];
+  unavailable: boolean;
+  loading: boolean;
+  pending: string;
+  disabled?: boolean;
+  onPending: (value: string) => void;
+  onAdd: (id: string, label: string) => void;
+}) {
+  if (unavailable) {
+    return (
+      <Alert tone="warning">
+        Không tải được danh sách gói hội viên. Tài khoản có thể chưa được cấp quyền xem danh mục hội
+        viên.
+      </Alert>
+    );
+  }
+  const label = 'Gói hội viên';
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <div className="min-w-[14rem] flex-1">
+        <SelectField
+          label={label}
+          value={pending}
+          disabled={disabled || loading}
+          placeholder={loading ? 'Đang tải…' : options.length ? 'Chọn…' : 'Không còn mục để chọn'}
+          options={options}
+          onChange={(event) => onPending(event.target.value)}
+        />
+      </div>
+      <Button
+        variant="outline"
+        disabled={disabled || !options.some((item) => item.value === pending)}
+        onClick={() => {
+          const option = options.find((item) => item.value === pending);
+          if (option) onAdd(option.value, option.label);
+        }}
+      >
+        Thêm
+      </Button>
+    </div>
+  );
+}

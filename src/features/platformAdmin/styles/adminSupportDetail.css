@@ -1,0 +1,133 @@
+/* SA support detail only. Shared conversation hooks remain inert for AA/Business. */
+.sa-theme .sa-support-detail .management-page-heading h1 {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sa-theme .sa-support-detail .management-context :is(dd, a) {
+  overflow-wrap: anywhere;
+}
+
+.sa-theme .sa-support-detail .support-composer {
+  padding: 1rem;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: var(--bc-color-bg-subtle);
+}
+
+.sa-theme .sa-support-detail .support-upload {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--bc-color-text-secondary);
+}
+
+.sa-theme .sa-support-detail .support-upload input {
+  max-width: 100%;
+  font-size: 0.8125rem;
+  white-space: normal;
+}
+
+.sa-theme .sa-support-detail .support-draft-file {
+  flex-wrap: wrap;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-md);
+  background: var(--bc-color-bg-surface);
+}
+
+.sa-theme .sa-support-detail .support-draft-file > span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.sa-theme .sa-support-detail .support-message-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sa-theme .sa-support-detail .support-message {
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: var(--bc-color-bg-surface);
+}
+
+.sa-theme .sa-support-detail .support-message[data-author-role='SA'] {
+  border-inline-start: 3px solid var(--bc-color-action-primary);
+  background: var(--bc-color-action-primary-subtle);
+}
+
+.sa-theme .sa-support-detail .support-message > p:first-child {
+  font-weight: 600;
+}
+
+.sa-theme .sa-support-detail .support-message :is(p, button) {
+  overflow-wrap: anywhere;
+}
+
+.sa-theme .sa-support-detail :is(button, a) {
+  position: relative;
+  max-width: 100%;
+  transition:
+    transform 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .sa-theme .sa-support-detail :is(button, a):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+
+.sa-theme .sa-support-detail :is(button, a):not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.sa-theme .sa-support-detail :is(button, a):focus-visible {
+  outline: 2px solid var(--bc-color-focus-ring);
+  outline-offset: 3px;
+}
+
+.sa-theme .sa-support-detail button:disabled {
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* Keep the existing Button.loading indicator clear of the text without expanding
+   the button when a request starts. No new pending state or request is introduced. */
+.sa-theme .sa-support-detail .management-page-heading button,
+.sa-theme .sa-support-detail .support-composer-actions > button:first-child {
+  padding-inline: 2.5rem;
+}
+
+.sa-theme .sa-support-detail button[aria-busy='true'] > .animate-spin {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: calc(50% - 0.5rem);
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 40rem) {
+  .sa-theme .sa-support-detail .support-composer {
+    padding: 0.75rem;
+  }
+  .sa-theme .sa-support-detail .support-composer-actions > button {
+    width: 100%;
+  }
+  .sa-theme .sa-support-detail .support-message {
+    padding: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-theme .sa-support-detail :is(button, a) {
+    transition: none;
+    transform: none !important;
+    scale: 1;
+  }
+}

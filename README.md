@@ -25,17 +25,46 @@ Trade Promotion in Enterprise Associations in Ho Chi Minh City.
 |-----------|---------|
 | `src/` | Web application source (router, core, features, layouts, shared, assets, styles) |
 | `public/` | Static public assets |
-| `tests/` | Web test infrastructure (setup, mocks, helpers) |
 | `contracts/` | Backend API contract location (`openapi/`) |
-| `docs/` | Web frontend governance documentation |
 | `scripts/` | Repository helper scripts |
 
 ## Current State
 
-**Structure and governance baseline only.**
+**Initialized (React + Vite + TypeScript + TailwindCSS). Identity & Access phase 1 implemented.**
 
-The Web application has **NOT** yet been initialized or implemented from this baseline.
-No React, Vite, TypeScript, or Tailwind source exists in this repository at this time.
+Only authentication/account foundations exist; no other business feature is implemented yet.
+
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Vite dev server at http://localhost:5173 |
+| `npm run typecheck` / `npm run lint` / `npm run format:check` | Static checks |
+| `npm run build` | Production build |
+
+### Run locally
+
+1. Start the Backend: API Gateway on `https://localhost:5000` and IAM on `https://localhost:5100`
+   (see the Backend service READMEs). Check `https://localhost:5000/iam/health` returns 200.
+   First time on a machine: `dotnet dev-certs https --trust`.
+2. `npm install`, then `npm run dev`, and open http://localhost:5173.
+   The dev server proxies `/iam` to `https://localhost:5000` by default. To use another Gateway,
+   copy `.env.example` to `.env.local`, edit `VITE_DEV_GATEWAY_PROXY_TARGET`, and restart
+   `npm run dev`.
+3. Running the dev server in Docker instead of a local Node install:
+
+   ```powershell
+   docker run --rm -it --name bizconnect-web-dev --add-host=host.docker.internal:host-gateway -p 5173:5173 `
+     -e VITE_DEV_GATEWAY_PROXY_TARGET=https://host.docker.internal:5000 `
+     -v "${PWD}:/app" -v bizconnect-web-node-modules:/app/node_modules -w /app node:22 `
+     sh -c "npm ci && npx vite --host 0.0.0.0 --port 5173 --strictPort"
+   ```
+
+Troubleshooting `POST /iam/api/auth/login` in the browser:
+
+| Status | Meaning |
+|--------|---------|
+| 404 | The dev proxy is off: restart `npm run dev` (Vite only reads env files at start-up) |
+| 502 | The proxy cannot reach the Gateway: wrong `http`/`https`, or the Gateway is not running |
+| 401 `INVALID_CREDENTIALS` | Connected; wrong email or password |
 
 ---
 
