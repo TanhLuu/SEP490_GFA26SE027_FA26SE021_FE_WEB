@@ -1,0 +1,121 @@
+/* Public association pages only. The host color scope supplies these brand accents. */
+.association-portal,
+.association-portal-dialog {
+  --portal-accent: var(--bc-color-brand-accent, var(--bc-color-action-primary));
+  --portal-accent-subtle: var(
+    --bc-color-brand-accent-subtle,
+    var(--bc-color-action-primary-subtle)
+  );
+  --portal-accent-border: var(--bc-color-brand-accent-border, var(--bc-color-border));
+}
+
+.association-portal {
+  overflow-x: clip;
+}
+
+.association-portal .portal-section-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--portal-accent);
+}
+
+/* Keep full public names readable even when the association enters an unbroken string. */
+.association-portal .portal-association-name {
+  overflow-wrap: anywhere;
+}
+.association-portal .portal-section-kicker::before {
+  content: '';
+  width: 1.5rem;
+  height: 2px;
+  flex-shrink: 0;
+  background: var(--portal-accent);
+}
+
+.association-portal .portal-secondary-action {
+  border-color: var(--portal-accent-border);
+  background: var(--portal-accent-subtle);
+  color: var(--portal-accent);
+}
+.association-portal .portal-secondary-action:hover {
+  border-color: var(--portal-accent);
+  background: var(--secondary-hover, var(--portal-accent-subtle));
+}
+
+.association-portal .portal-event-date {
+  border: 1px solid var(--portal-accent-border);
+  background: var(--portal-accent-subtle);
+  color: var(--portal-accent);
+}
+.association-portal .portal-join-step {
+  border: 1px solid var(--bc-color-border);
+  border-top: 2px solid var(--portal-accent-border);
+}
+.association-portal .portal-step-number {
+  background: var(--portal-accent);
+  color: var(--bc-color-text-on-action);
+}
+.association-portal .portal-package-card:hover,
+.association-portal .portal-news-card:hover {
+  border-color: var(--portal-accent-border);
+}
+.association-portal .portal-text-link,
+.association-portal .portal-nav-active {
+  color: var(--portal-accent);
+}
+.association-portal .portal-nav-active {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.5rem;
+}
+.association-portal .portal-benefit-mark,
+.association-portal-dialog .portal-benefit-mark {
+  background: var(--portal-accent-subtle);
+  color: var(--portal-accent);
+}
+.association-portal .portal-news-sidebar {
+  border-top: 2px solid var(--portal-accent-border);
+}
+
+.association-portal :is(section, article, footer[id]) {
+  scroll-margin-top: calc(var(--portal-header-height, 8rem) + 1rem);
+}
+.association-portal header {
+  border-color: var(--portal-accent-border);
+  background: var(--surface);
+}
+.association-portal .portal-package-card,
+.association-portal .portal-news-card {
+  border-color: var(--bc-color-border);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(32 39 34 / 5%);
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.association-portal :is(.portal-package-card, .portal-news-card):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgb(32 39 34 / 8%);
+}
+.association-portal :is(a, button):focus-visible {
+  outline-color: var(--portal-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .association-portal header nav a {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+  .association-portal main > section:first-child h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .association-portal .portal-package-card,
+  .association-portal .portal-news-card {
+    transition: none;
+  }
+}

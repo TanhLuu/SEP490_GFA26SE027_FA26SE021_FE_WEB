@@ -1,0 +1,115 @@
+import {
+  apiDownload,
+  documentPageQuery,
+  type DocumentPage,
+  apiRequest,
+  platformTenantPath,
+  type HttpMethod,
+} from '@/core/api';
+import type {
+  AssociationLegalView,
+  LegalBadge,
+  LegalQueueItem,
+  LegalScope,
+  LegalSeverity,
+  LegalVerificationStatus,
+} from '../model/legalVerification';
+
+function call<T>(
+  path: `/api/${string}`,
+  method: HttpMethod = 'GET',
+  body?: unknown,
+  signal?: AbortSignal,
+) {
+  return apiRequest<T>(platformTenantPath(path), { method, body, signal, authenticated: true });
+}
+
+const id = encodeURIComponent;
+
+function base(scope: LegalScope): `/api/${string}` {
+  switch (scope.kind) {
+    case 'onboarding':
+      return `/api/association-registrations/${id(scope.registrationId)}/legal-verification`;
+    case 'tenant':
+      return `/api/tenants/${id(scope.tenantId)}/legal-verification`;
+    default:
+      return `/api/admin/tenants/${id(scope.tenantId)}/legal-verification`;
+  }
+}
+
+export const legalApi = {
+  get(scope: LegalScope, signal?: AbortSignal) {
+    return call<AssociationLegalView>(base(scope), 'GET', undefined, signal);
+  },
+  upload(scope: LegalScope, version: number | null, documentType: string, file: File) {
+    const form = new FormData();
+    if (version !== null) form.append('version', String(version));
+    form.append('documentType', documentType);
+    form.append('file', file);
+    return call<AssociationLegalView>(`${base(scope)}/documents`, 'POST', form);
+  },
+  remove(scope: LegalScope, documentId: string, version: number) {
+    return call<AssociationLegalView>(`${base(scope)}/documents/${id(documentId)}`, 'DELETE', {
+      version,
+    });
+  },
+  submit(scope: LegalScope, version: number) {
+    return call<AssociationLegalView>(`${base(scope)}/submit`, 'POST', { version });
+  },
+  viewDocument(scope: LegalScope, documentId: string, signal?: AbortSignal, page?: DocumentPage) {
+    return apiDownload(platformTenantPath(`${base(scope)}/documents/${id(documentId)}/view`), {
+      authenticated: true,
+      signal,
+      query: documentPageQuery(page),
+    });
+  },
+
+  // ---- Super Admin ----
+  queue(status: LegalVerificationStatus | 'OPEN' | null, signal?: AbortSignal) {
+    return apiRequest<LegalQueueItem[]>(
+      platformTenantPath('/api/admin/association-verifications'),
+      {
+        query: { status: status ?? undefined },
+        signal,
+        authenticated: true,
+      },
+    );
+  },
+  decide(
+    verificationId: string,
+    decision: 'approve' | 'reject' | 'request-more-info' | 'cancel',
+    version: number,
+    reason?: string,
+  ) {
+    return call<AssociationLegalView>(
+      `/api/admin/association-verifications/${id(verificationId)}/${decision}`,
+      'POST',
+      { version, reason: reason?.trim() || null },
+    );
+  },
+  suspend(verificationId: string, version: number) {
+    return call<AssociationLegalView>(
+      `/api/admin/association-verifications/${id(verificationId)}/suspend`,
+      'POST',
+      { version },
+    );
+  },
+  reverify(
+    tenantId: string,
+    input: { documentTypes: string[]; reason: string; dueDays: number; severity: LegalSeverity },
+  ) {
+    return call<AssociationLegalView>(
+      `/api/admin/tenants/${id(tenantId)}/legal-verification/reverification`,
+      'POST',
+      input,
+    );
+  },
+
+  // ---- Public ----
+  badge(tenantId: string, signal?: AbortSignal) {
+    return apiRequest<LegalBadge>(
+      platformTenantPath(`/api/public/associations/${id(tenantId)}/legal-badge`),
+      { signal },
+    );
+  },
+};

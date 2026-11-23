@@ -1,0 +1,82 @@
+/*
+ * BizConnect design tokens.
+ * Style: Prestigious multi-industry business association.
+ * Primary: soft off-white background, elegant deep slate blue typography, minimal champagne gold accents.
+ */
+:root {
+  /* Primitive — Slate Blue & Deep Navy */
+  --bc-navy-950: #0a1422;
+  --bc-navy-900: #0f1d30;
+  --bc-navy-800: #182a42;
+  --bc-navy-700: #233a59;
+  --bc-navy-600: #334e72;
+  --bc-navy-500: #466791;
+  --bc-navy-400: #6283ad;
+  --bc-navy-300: #8fa4bd;
+  --bc-navy-200: #c2d0e0;
+  --bc-navy-100: #e4ecf4;
+  --bc-navy-50: #f3f7fa;
+
+  /* Primitive — Champagne Gold */
+  --bc-gold-700: #9e7d36;
+  --bc-gold-600: #b8934a;
+  --bc-gold-500: #c5a059;
+  --bc-gold-400: #d4af37;
+  --bc-gold-300: #e4c87f;
+  --bc-gold-100: #f7f1e1;
+  --bc-gold-50: #faf6ed;
+
+  /* Primitive — Soft Off-White & Smooth Slate */
+  --bc-offwhite: #f8f9fa;
+  --bc-white: #ffffff;
+  --bc-slate-hairline: #e2e7ed;
+  --bc-slate-border: #d1d9e2;
+
+  /* Primitive — status */
+  --bc-green-600: #16a34a;
+  --bc-amber-600: #d97706;
+  --bc-red-600: #dc2626;
+  --bc-sky-600: #0284c7;
+
+  /* Shared BizConnect brand actions across application workspaces. */
+  --bc-brand-primary: #1a56db;
+  --bc-brand-primary-hover: #1e40af;
+  --bc-brand-primary-pressed: #1e3a8a;
+  --bc-brand-primary-subtle: #ebf2fe;
+
+  /* Semantic */
+  --bc-color-bg-page: #f8f9fa;
+  --bc-color-bg-surface: #ffffff;
+  --bc-color-bg-subtle: #f1f4f8;
+  --bc-color-text-primary: #0f1d30;
+  --bc-color-text-secondary: #3e526a;
+  --bc-color-text-muted: #647890;
+  --bc-color-text-placeholder: #8e9faa;
+  --bc-color-text-on-action: #ffffff;
+  --bc-color-border: #e2e7ed;
+  --bc-color-border-strong: #d1d9e2;
+  --bc-color-action-primary: var(--bc-brand-primary);
+  --bc-color-action-primary-hover: var(--bc-brand-primary-hover);
+  --bc-color-action-primary-pressed: var(--bc-brand-primary-pressed);
+  --bc-color-action-primary-subtle: var(--bc-brand-primary-subtle);
+  --bc-color-action-secondary: #f1f4f8;
+  --bc-color-action-secondary-text: #0f1d30;
+  --bc-color-focus-ring: #1a56db;
+  --bc-color-success: var(--bc-green-600);
+  --bc-color-warning: var(--bc-amber-600);
+  --bc-color-danger: var(--bc-red-600);
+  --bc-color-info: var(--bc-sky-600);
+
+  /* Semantic — inverse (dark brand surfaces: auth brand panel) */
+  --bc-color-bg-inverse: #163d6d;
+  --bc-color-bg-inverse-raised: #182a42;
+  --bc-color-border-inverse: #233a59;
+  --bc-color-text-inverse: #ffffff;
+  --bc-color-text-inverse-muted: #8fa4bd;
+  --bc-color-sidebar-foreground: #e2edfc;
+  --bc-color-sidebar-muted: #b8ccec;
+  --bc-color-sidebar-focus: #b8e8ff;
+  --bc-color-sidebar-background: linear-gradient(170deg, #14532d, #15803d);
+  --bc-color-sidebar-brand: #15803d;
+  --bc-sidebar-width: 272px;
+}

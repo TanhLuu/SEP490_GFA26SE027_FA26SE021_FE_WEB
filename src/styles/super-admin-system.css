@@ -1,0 +1,1400 @@
+/* Neutral slate surfaces beside the green rail; green stays for actions and selected states.
+   The palette is scoped to SA and its portal dialogs. */
+:is(.sa-theme, .aa-theme),
+:is(.sa-theme, .aa-theme) main,
+:is(.sa-theme, .aa-theme) .page-action-bar,
+body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar) {
+  color-scheme: light;
+  --background: #f4f6f8;
+  --foreground: var(--bc-navy-900);
+  --surface: var(--bc-white);
+  --card: var(--bc-white);
+  --card-foreground: var(--bc-navy-900);
+  --secondary: #f1f4f7;
+  --secondary-foreground: var(--bc-navy-900);
+  --muted: #f1f4f7;
+  --muted-foreground: #647890;
+  --border: #e3e8ee;
+  --glass: var(--bc-white);
+  --glass-border: var(--border);
+  --grid-line: var(--border);
+  --color-accent: #16a34a;
+  --sa-accent-ink: #166534;
+  --primary: #15803d;
+  --primary-foreground: var(--bc-white);
+  --primary-hover: #166534;
+  --primary-pressed: #14532d;
+  --bc-color-action-primary: #15803d;
+  --bc-color-action-primary-hover: #166534;
+  --bc-color-action-primary-pressed: #14532d;
+  --bc-color-action-primary-subtle: #dcfce7;
+  --bc-color-text-on-action: var(--bc-white);
+  --bc-color-bg-page: var(--background);
+  --bc-color-bg-surface: var(--surface);
+  --bc-color-bg-subtle: var(--secondary);
+  --bc-color-text-primary: var(--bc-navy-900);
+  --bc-color-text-secondary: #3e526a;
+  --bc-color-text-muted: #647890;
+  --bc-color-text-placeholder: #647890;
+  --bc-color-border: var(--border);
+  --bc-color-border-strong: #cfd8e3;
+  --bc-color-focus-ring: #86efac;
+  --bc-color-success: var(--bc-green-600);
+  --bc-color-warning: var(--bc-amber-600);
+  --bc-color-danger: var(--bc-red-600);
+  --bc-color-info: var(--bc-sky-600);
+  --sa-content-max-width: 1280px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --shadow-card: 0 1px 2px rgb(14 35 71 / 0.05), 0 8px 24px rgb(14 35 71 / 0.05);
+  --sa-text-xs: 12px;
+  --sa-text-sm: 14px;
+  --sa-text-base: 16px;
+  --sa-text-xl: 28px;
+  --sa-text-display: 28px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+:is(.sa-theme, .aa-theme) main {
+  padding: 24px 32px 32px;
+  background: var(--bc-color-bg-page);
+}
+:is(.sa-theme, .aa-theme) main > div {
+  max-width: 1280px;
+}
+:is(
+  :is(.sa-theme, .aa-theme) :is(main, .page-action-bar),
+  body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+) {
+  & h2 {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  & h3 {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  & :is(.text-xs, .text-caption) {
+    font-size: 12px;
+    line-height: 20px;
+  }
+  & .text-body {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  & .text-title {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  & :is(.p-5, .p-6) {
+    padding: 24px;
+  }
+  & .p-4 {
+    padding: 16px;
+  }
+  & :is(.px-5, .px-6) {
+    padding-inline: 24px;
+  }
+  & :is(.py-5, .py-6) {
+    padding-block: 24px;
+  }
+  & .gap-4 {
+    gap: 16px;
+  }
+  & .gap-5 {
+    gap: 20px;
+  }
+  & .gap-6 {
+    gap: 24px;
+  }
+  & .gap-8 {
+    gap: 32px;
+  }
+  & .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+  & :is(.font-bold, .font-extrabold) {
+    font-weight: 600;
+  }
+  & :is(.text-slate-900, .text-slate-800, .text-slate-700) {
+    color: var(--bc-color-text-primary);
+  }
+  & :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-fg-muted) {
+    color: var(--bc-color-text-secondary);
+  }
+  & :is(button, input, textarea, select) {
+    font-family: var(--font-sans);
+    font-size: 14px;
+  }
+  & input[type='checkbox'],
+  & input[type='radio'] {
+    accent-color: var(--bc-color-action-primary);
+  }
+  & :is(button, a.inline-flex):not(.bc-system-button) {
+    border-radius: var(--radius-md);
+    transition-duration: 150ms;
+  }
+  & button:not(.bc-system-button) {
+    min-height: var(--sa-control-min-height, 36px);
+  }
+  & :is(button, a).bg-primary:not(.bc-system-button) {
+    background: var(--bc-color-action-primary);
+    color: #fff;
+    box-shadow: var(--shadow-card);
+  }
+  & :is(button, a).bg-primary:not(.bc-system-button):hover:not(:disabled) {
+    background: var(--bc-color-action-primary-hover);
+  }
+  & :is(button, a).bg-primary:not(.bc-system-button):active:not(:disabled) {
+    background: var(--bc-color-action-primary-pressed);
+  }
+  &
+    :is(button, a).border.bg-white:not(.bc-system-button):not(
+      .text-danger,
+      .sa-ai-delete,
+      [class*='text-rose-'],
+      [class*='text-red-']
+    ) {
+    border-color: var(--bc-color-action-primary);
+    color: var(--bc-color-action-primary);
+    box-shadow: none;
+  }
+  & :is(button, a).border.bg-white:not(.bc-system-button):hover:not(:disabled) {
+    background: var(--bc-color-action-primary-subtle);
+  }
+  & :is(button, a, summary):not(.bc-system-button):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    box-shadow: none;
+  }
+  & button:disabled {
+    cursor: not-allowed;
+  }
+  & button[aria-busy='true'] {
+    opacity: 1;
+    cursor: progress;
+  }
+  & :is(.text-amber-600, .text-orange-500, .text-warning) {
+    color: #92400e;
+  }
+  & :is(.text-emerald-600, .text-green-600, .text-success) {
+    color: #166534;
+  }
+  & :is(.text-rose-500, .text-rose-600, .text-danger) {
+    color: #b91c1c;
+  }
+  & label {
+    line-height: 1.5;
+  }
+  & :is(input, textarea)::placeholder {
+    color: var(--bc-color-text-placeholder);
+    opacity: 1;
+  }
+  & select {
+    border: 1px solid var(--bc-color-border);
+    border-radius: var(--radius-md);
+    background: var(--bc-color-bg-surface);
+    color: var(--bc-color-text-primary);
+  }
+  & :is(select, textarea):focus {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 0;
+    box-shadow: none;
+  }
+  /* TextField owns the frame, including password controls; never draw another on its input. */
+  & div:has(> input.flex-1) {
+    border-radius: var(--radius-md);
+    background: #fff;
+    box-shadow: none;
+  }
+  & div:has(> input.flex-1):focus-within {
+    border-color: var(--color-accent);
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+  & div > input.flex-1,
+  & div > input.flex-1:is(:focus, :focus-visible) {
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    outline: none;
+    box-shadow: none;
+  }
+  & div:has(> input[aria-invalid='true']) {
+    border-color: var(--bc-color-danger);
+  }
+  & div:has(> input[aria-invalid='true']):focus-within {
+    outline-color: var(--bc-color-danger);
+  }
+  & span.rounded-pill {
+    border-radius: 999px;
+  }
+  & span.rounded-pill.border-success {
+    border-color: transparent;
+    background: #edf8f1;
+    color: #166534;
+  }
+  & span.rounded-pill.border-warning {
+    border-color: transparent;
+    background: #fff6e8;
+    color: #92400e;
+  }
+  & span.rounded-pill.border-danger {
+    border-color: transparent;
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+  & span.rounded-pill.border-info {
+    border-color: transparent;
+    background: #eff6ff;
+    color: #1e40af;
+  }
+  & span.rounded-pill.border-border-strong {
+    border-color: transparent;
+    background: var(--bc-color-bg-subtle);
+    color: #4b5563;
+  }
+  & :is([class*='bg-gradient-'], [class*='bg-linear-']) {
+    background-image: none;
+  }
+}
+
+/* SA topbar keeps location only; menu search remains in the sidebar. */
+:is(.sa-theme, .aa-theme) :is(.application-topbar, .sa-mobile-header) {
+  height: 68px;
+  min-height: 68px;
+  background: #fff;
+  backdrop-filter: none;
+  padding-inline: 24px;
+  border-color: var(--bc-color-border);
+}
+/* The compact mark sits on a light mobile header, unlike the inverse sidebar mark. */
+:is(.sa-theme, .aa-theme) .sa-mobile-header .sa-brand [aria-hidden='true'] {
+  background: var(--bc-color-action-primary);
+  color: var(--bc-color-text-on-action);
+}
+:is(.sa-theme, .aa-theme) .sa-header-search-slot {
+  width: 240px;
+  order: 0;
+}
+:is(.sa-theme, .aa-theme) .sa-search-shortcut {
+  display: none;
+}
+:is(.sa-theme, .aa-theme) .sa-header-search-slot .sa-search-shortcut {
+  display: block;
+  flex-shrink: 0;
+  color: var(--bc-color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+}
+:is(.sa-theme, .aa-theme) :is(.sa-header-search, .sa-header-account-trigger) {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bc-color-text-secondary);
+  font: inherit;
+  white-space: nowrap;
+}
+:is(.sa-theme, .aa-theme) .sa-header-search :is(span, kbd) {
+  display: none;
+}
+:is(.sa-theme, .aa-theme) .sa-header-search {
+  width: 40px;
+  justify-content: center;
+}
+:is(.sa-theme, .aa-theme) .sa-header-avatar {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
+}
+:is(.sa-theme, .aa-theme) :is(.sa-header-search, .sa-header-account-trigger):hover {
+  background: var(--bc-color-bg-subtle);
+}
+:is(.sa-theme, .aa-theme) :is(.sa-header-search, .sa-header-account-trigger):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+/* Unread count on the bell, in the theme accent; the number stays readable. */
+:is(.sa-theme, .aa-theme) header button[aria-label^='Thông báo'] > span.absolute {
+  top: 0;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 10px;
+  box-shadow: 0 0 0 2px #fff;
+}
+:is(.sa-theme, .aa-theme) header button[aria-label^='Thông báo'] {
+  color: var(--bc-color-text-secondary);
+}
+:is(.sa-theme, .aa-theme) .sa-topbar-account-popover {
+  position: fixed;
+  inset: 72px 16px auto auto;
+  width: 264px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  color: var(--bc-color-text-primary);
+  box-shadow: var(--shadow-card);
+}
+:is(.sa-theme, .aa-theme) .sa-topbar-account-popover :is(a, button) {
+  color: var(--bc-color-text-primary);
+  box-shadow: none;
+}
+:is(.sa-theme, .aa-theme) .sa-topbar-account-popover :is(a, button):hover {
+  background: var(--bc-color-bg-subtle);
+}
+
+/* SA cards stay white with dark readable text. */
+:is(.sa-theme, .aa-theme)
+  main
+  :is(
+    .management-section,
+    .management-guide,
+    .sa-list-toolbar,
+    .sa-action-card,
+    .sa-dashboard-quick-card,
+    .sa-dashboard-attention > ul > li,
+    [class~='shadow-card']
+  ) {
+  background-color: #ffffff;
+  color: var(--bc-color-text-primary);
+}
+
+:is(.sa-theme, .aa-theme) .management-back {
+  margin-bottom: 12px;
+}
+:is(.sa-theme, .aa-theme) .management-page-heading :is(.page-header-description, .page-header-breadcrumbs) {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--bc-color-text-secondary);
+}
+:is(.sa-theme, .aa-theme) .management-page-heading .page-header-content {
+  align-items: center;
+  gap: 16px;
+}
+:is(.sa-theme, .aa-theme) .management-page-heading .font-mono {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+:is(.sa-theme, .aa-theme) :is(.management-section, .management-guide, .sa-list-toolbar) {
+  border-color: var(--bc-color-border);
+  border-radius: var(--radius-xl);
+  background-image: none;
+  box-shadow: var(--shadow-card);
+}
+:is(.sa-theme, .aa-theme)
+  main
+  :is(
+    .management-section,
+    .management-guide,
+    .sa-list-toolbar,
+    .sa-action-card,
+    .sa-dashboard-quick-card,
+    .sa-dashboard-attention > ul > li,
+    [class~='shadow-card']
+  ):not(.sa-dashboard-attention) {
+  border-color: var(--bc-color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+:is(.sa-theme, .aa-theme) main :is(.sa-action-card, .sa-dashboard-quick-card):hover {
+  transform: translateY(-1px);
+  border-color: var(--color-accent);
+}
+:is(.sa-theme, .aa-theme) .management-section-heading {
+  padding: 24px;
+}
+:is(.sa-theme, .aa-theme) :is(.sa-list-count, .sa-list-filter-chip) {
+  border: 0;
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
+  font-size: 12px;
+}
+:is(.sa-theme, .aa-theme) .sa-list-filter-chip {
+  border-radius: 999px;
+}
+:is(.sa-theme, .aa-theme) .management-context {
+  gap: 24px;
+}
+:is(.sa-theme, .aa-theme) main [role='tablist'] {
+  padding: 0;
+  gap: 20px;
+  border: 0;
+  border-bottom: 1px solid var(--bc-color-border);
+  border-radius: 0;
+  background: transparent;
+}
+:is(.sa-theme, .aa-theme) main [role='tablist'] [role='tab'] {
+  min-height: 44px;
+  padding: 12px 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--bc-color-text-secondary);
+  font-weight: 500;
+}
+:is(.sa-theme, .aa-theme) main [role='tablist'] [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--bc-color-action-primary);
+  color: var(--bc-color-action-primary);
+}
+
+/* Existing validation, busy flags, submit callbacks and modal focus traps are untouched. */
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+  .management-data-fields,
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+  .management-form-fields {
+  /* Retain the shared DataForm one/two-column responsive layout used by tenants. */
+  gap: 16px;
+}
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+  .management-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 0 0;
+  margin-top: 24px;
+  border-top: 1px solid var(--bc-color-border);
+  background: #fff;
+}
+body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar) {
+  border-radius: var(--radius-lg);
+  border-color: var(--bc-color-border);
+  box-shadow: var(--shadow-card);
+}
+body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar) > div:first-child {
+  background: #fff;
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-body {
+  padding: 24px;
+  scrollbar-width: thin;
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-body::-webkit-scrollbar {
+  display: block;
+  width: 5px;
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-body .management-form-actions {
+  bottom: -24px;
+  padding-block: 16px;
+}
+body:is(.sa-theme-active, .aa-theme-active) .sa-create-tenant-form button[type='submit']:not(:disabled),
+:is(.sa-theme, .aa-theme) .sa-create-tenant-trigger:not(:disabled) {
+  animation: none;
+  box-shadow: var(--shadow-card);
+  transform: none;
+}
+body:is(.sa-theme-active, .aa-theme-active) .sa-create-tenant-form button[type='submit']::after,
+:is(.sa-theme, .aa-theme) .sa-create-tenant-trigger::after {
+  content: none;
+  animation: none;
+}
+/* Reserve the longer existing pending label before submission; Spinner keeps its own slot. */
+body:is(.sa-theme-active, .aa-theme-active).sa-tenant-workspace-open
+  .sa-create-tenant-form
+  .management-form-actions
+  button[type='submit'] {
+  inline-size: 14rem;
+  min-inline-size: min(14rem, 100%);
+  max-inline-size: 100%;
+  padding-inline: 16px;
+}
+
+/* Dashboard: actionable real counts, six shortcuts and optional existing overview. */
+:is(.sa-theme, .aa-theme) .sa-dashboard {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  max-width: 1280px;
+  gap: 24px;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard > * {
+  grid-column: 1 / -1;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-header {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  gap: 8px;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-description {
+  margin-top: 4px;
+  max-width: none;
+  color: var(--bc-color-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+:is(.sa-theme, .aa-theme) main .sa-dashboard .sa-dashboard-attention.shadow-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+:is(.sa-theme, .aa-theme) main .sa-dashboard .sa-dashboard-attention > div {
+  padding: 0 0 16px;
+  border: 0;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-attention > div p {
+  display: none;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-attention > ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+:is(.sa-theme, .aa-theme) main .sa-dashboard .sa-dashboard-attention > ul > li {
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-attention li > span {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-attention li > div {
+  min-width: 0;
+}
+:is(.sa-theme, .aa-theme) .sa-attention-label {
+  color: var(--bc-color-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+:is(.sa-theme, .aa-theme) .sa-attention-label::first-letter {
+  text-transform: uppercase;
+}
+:is(.sa-theme, .aa-theme) .sa-attention-value {
+  margin-top: 4px;
+  color: var(--bc-color-text-primary);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 32px;
+}
+:is(.sa-theme, .aa-theme) .sa-attention-description {
+  display: none;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-attention li > a {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--bc-color-action-primary);
+  background: #fff;
+  color: var(--bc-color-action-primary);
+  font-size: 12px;
+  box-shadow: none;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-quick-access > h2 {
+  margin-bottom: 16px;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+:is(.sa-theme, .aa-theme) main .sa-dashboard-quick-card {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 72px;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-quick-card::before {
+  display: none;
+}
+:is(.sa-theme, .aa-theme) main .sa-dashboard-quick-card:hover {
+  border-color: var(--color-accent);
+  transform: translateY(-1.5px);
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-quick-copy {
+  min-width: 0;
+  flex: 1;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-quick-card h3 {
+  color: var(--bc-color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-quick-card p {
+  margin-top: 2px;
+  color: var(--bc-color-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-quick-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-quick-card:hover .sa-dashboard-quick-icon {
+  background: var(--bc-color-action-primary-subtle);
+  color: var(--bc-color-action-primary);
+  transform: none;
+}
+:is(.sa-theme, .aa-theme) .sa-dashboard-quick-card:hover .sa-dashboard-quick-chevron {
+  color: var(--bc-color-action-primary);
+}
+
+@media (max-width: 79.999rem) {
+  :is(.sa-theme, .aa-theme) .sa-dashboard-quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is(.sa-theme, .aa-theme) .sa-header-account-name {
+    display: none;
+  }
+}
+@media (max-width: 63.999rem) {
+  :is(.sa-theme, .aa-theme) .sa-mobile-header > div:first-child > span {
+    display: none;
+  }
+  :is(.sa-theme, .aa-theme) .sa-header-account-trigger > :is(.sa-header-account-name, svg) {
+    display: none;
+  }
+}
+@media (max-width: 47.999rem) {
+  :is(.sa-theme, .aa-theme) main {
+    padding: 24px 16px;
+  }
+  :is(.sa-theme, .aa-theme) :is(.application-topbar, .sa-mobile-header) {
+    padding-inline: 16px;
+  }
+  :is(.sa-theme, .aa-theme) .sa-dashboard-attention > ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.sa-theme, .aa-theme) .sa-dashboard-quick-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+  :is(.sa-theme, .aa-theme) main .sa-dashboard-quick-card {
+    min-height: 72px;
+  }
+  :is(
+      :is(.sa-theme, .aa-theme) main,
+      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+    )
+    :is(button, select, .min-h-10, .min-h-11) {
+    min-height: 44px;
+  }
+  :is(.sa-theme, .aa-theme) .management-page-heading .page-header-content {
+    align-items: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.sa-theme, .aa-theme) :is(a, button, summary) {
+    transition: none;
+  }
+}
+
+@media (max-width: 639px) {
+  :is(.sa-theme, .aa-theme) main .management-workspace .management-toolbar > .flex:has(> [role='tab']) {
+    flex-wrap: wrap;
+  }
+}
+
+/* Operational workspaces: one reading order, fluid records, and contained forms.
+   These rules only change SA presentation; existing data and action conditions stay in callers. */
+:is(.sa-theme, .aa-theme) main :is(.management-workspace, .sa-record-page) {
+  container-name: sa-workspace;
+  container-type: inline-size;
+  --sa-workspace-gap: 20px;
+  --sa-workspace-inset: 20px;
+}
+:is(.sa-theme, .aa-theme) main .management-page-heading .page-header {
+  gap: 6px;
+}
+:is(.sa-theme, .aa-theme) main :is(h1, h2, h3, .management-back, .page-header-description) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.sa-theme, .aa-theme) main .management-back {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+:is(.sa-theme, .aa-theme) main .management-back a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+}
+:is(.sa-theme, .aa-theme)
+  main
+  .management-feedback:has(> [aria-live]:empty):not(:has([role='alert'], [role='status'])) {
+  display: none;
+}
+:is(.sa-theme, .aa-theme) main .management-content,
+:is(.sa-theme, .aa-theme) main .management-context {
+  gap: var(--sa-workspace-gap, 20px);
+}
+:is(.sa-theme, .aa-theme) main :is(.management-columns, .management-detail-columns, .management-editor-columns) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sa-workspace-gap, 20px);
+  align-items: start;
+}
+:is(.sa-theme, .aa-theme)
+  main
+  :is(.management-columns, .management-detail-columns, .management-editor-columns, .grid)
+  > * {
+  min-width: 0;
+}
+:is(.sa-theme, .aa-theme) main .management-guide {
+  padding: 16px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: var(--bc-color-bg-surface);
+  box-shadow: none;
+}
+:is(.sa-theme, .aa-theme) main .management-guide > div:first-child {
+  align-items: start;
+}
+:is(.sa-theme, .aa-theme) main .management-guide p,
+:is(.sa-theme, .aa-theme) main .management-guide .text-body {
+  font-size: 12px;
+  line-height: 20px;
+}
+:is(.sa-theme, .aa-theme) main .management-section {
+  overflow: visible;
+}
+:is(.sa-theme, .aa-theme) main .management-section-heading {
+  margin-bottom: 0;
+  padding: 16px 20px;
+}
+:is(.sa-theme, .aa-theme) main :is(section, .sa-action-card) > .p-5,
+:is(.sa-theme, .aa-theme) main :is(section, .sa-action-card).p-5 {
+  padding: 20px;
+}
+:is(.sa-theme, .aa-theme) main dl {
+  min-width: 0;
+  gap: 0 24px;
+}
+:is(.sa-theme, .aa-theme) main dl > div {
+  min-width: 0;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+:is(.sa-theme, .aa-theme) main dt {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--bc-color-text-secondary);
+}
+:is(.sa-theme, .aa-theme) main dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 22px;
+}
+:is(.sa-theme, .aa-theme) main :is(code, .font-mono, pre, td, th, label) {
+  overflow-wrap: anywhere;
+}
+:is(.sa-theme, .aa-theme) main .rounded-pill.border.inline-flex {
+  max-width: 100%;
+  width: fit-content;
+  align-self: start;
+}
+:is(.sa-theme, .aa-theme) main .sa-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: var(--bc-color-border);
+}
+:is(.sa-theme, .aa-theme) main .sa-action-card > :is(h3, p) {
+  margin: 0;
+}
+:is(.sa-theme, .aa-theme) main .sa-action-card > div:last-child {
+  gap: 8px;
+}
+:is(.sa-theme, .aa-theme) main .sa-action-card button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(.sa-theme, .aa-theme) main button,
+body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar) button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(.sa-theme, .aa-theme)
+  main
+  .management-workspace
+  :is(
+    .management-content,
+    .management-columns,
+    .management-detail-columns,
+    .management-editor-columns,
+    .sa-invoice-sections
+  )
+  > :not(:last-child) {
+  margin-block: 0;
+}
+:is(.sa-theme, .aa-theme) main :is(td, th).text-right {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-variant-numeric: tabular-nums;
+}
+:is(.sa-theme, .aa-theme) main .empty-state {
+  gap: 8px;
+  padding: 24px 16px;
+}
+:is(.sa-theme, .aa-theme) main .sa-support-detail .management-context {
+  order: -1;
+}
+:is(.sa-theme, .aa-theme) main .sa-support-conversation .support-reply-composer {
+  padding: 16px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-md);
+  background: var(--bc-color-bg-page);
+}
+:is(.sa-theme, .aa-theme) main .sa-support-conversation .support-reply-composer textarea {
+  background: var(--bc-color-bg-surface);
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-version {
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: var(--bc-color-bg-surface);
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-version > summary {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 60px;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 500;
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-version > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-version > summary > svg {
+  flex-shrink: 0;
+  margin-left: auto;
+  transition: transform 150ms;
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-version[open] > summary > svg {
+  transform: rotate(90deg);
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-version[open] > summary {
+  border-bottom: 1px solid var(--bc-color-border);
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-version-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-version-body > :not(:last-child) {
+  margin-block: 0;
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-list .management-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+:is(.sa-theme, .aa-theme) main .sa-plan-list .management-context details {
+  padding: 16px;
+  background: transparent;
+  box-shadow: none;
+}
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+  .management-data-fields
+  div:has(> input.flex-1) {
+  transition-property: border-color, background-color;
+}
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+  .management-data-fields
+  div:has(> input.flex-1):focus-within {
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+  .management-data-fields
+  div:has(> input.flex-1):has(> button:focus-visible) {
+  border-color: var(--bc-color-border-strong);
+  outline: none;
+  box-shadow: none;
+}
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+  .management-data-fields
+  div:has(> input.flex-1)
+  > button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+  input:not(.flex-1):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+  box-shadow: none;
+}
+:is(.sa-theme, .aa-theme) main .sa-permission-list,
+:is(.sa-theme, .aa-theme) main .sa-permission-picker {
+  gap: 0 20px;
+}
+:is(.sa-theme, .aa-theme) main :is(.sa-permission-list > li, .sa-permission-picker > label) {
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--bc-color-border);
+  border-radius: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+:is(.sa-theme, .aa-theme) main .sa-permission-picker > label:focus-within {
+  background: var(--bc-color-action-primary-subtle);
+}
+:is(.sa-theme, .aa-theme) main .sa-permission-picker input {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+:is(.sa-theme, .aa-theme) main .sa-invoice-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+:is(.sa-theme, .aa-theme) main .sa-invoice-sections > * {
+  min-width: 0;
+  margin-block: 0;
+}
+:is(.sa-theme, .aa-theme) main .sa-invoice-totals {
+  padding-block: 8px;
+  border-top: 1px solid var(--bc-color-border);
+  border-bottom: 1px solid var(--bc-color-border);
+}
+:is(.sa-theme, .aa-theme) main .sa-invoice-totals > div {
+  padding-block: 8px;
+  border-bottom: 0;
+}
+:is(.sa-theme, .aa-theme) main .sa-invoice-totals dd {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+:is(.sa-theme, .aa-theme) main .sa-support-conversation :is(p, a, pre) {
+  overflow-wrap: anywhere;
+}
+:is(.sa-theme, .aa-theme) main :is(table, .overflow-x-auto) {
+  max-width: 100%;
+}
+:is(.sa-theme, .aa-theme) main :is(th, td) {
+  min-width: 0;
+}
+:is(.sa-theme, .aa-theme) main .management-toolbar > .flex:has(> [role='tab']) {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+:is(.sa-theme, .aa-theme) main [role='tablist'] {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 4px 16px;
+}
+:is(.sa-theme, .aa-theme) main [role='tablist'] [role='tab'] {
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-directory {
+  overflow: hidden;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: var(--bc-color-bg-surface);
+  box-shadow: var(--shadow-card);
+}
+:is(.sa-theme, .aa-theme) main .sa-record-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+:is(.sa-theme, .aa-theme) main .sa-template-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 0.65fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+:is(.sa-theme, .aa-theme) main .sa-template-row:last-child {
+  border-bottom: 0;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-row:hover,
+:is(.sa-theme, .aa-theme) main .sa-template-row:focus-within {
+  background: var(--bc-color-bg-page);
+}
+:is(.sa-theme, .aa-theme) main .sa-template-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+:is(.sa-theme, .aa-theme) main .sa-record-icon {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--bc-color-bg-subtle);
+  color: var(--bc-color-text-secondary);
+}
+:is(.sa-theme, .aa-theme) main .sa-template-code {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+  line-height: 20px;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-state {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: start;
+  gap: 6px;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-open {
+  justify-self: end;
+}
+:is(.sa-theme, .aa-theme) main .sa-secondary-link {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--bc-color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--bc-color-action-primary);
+  background: var(--bc-color-bg-surface);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    border-color 150ms,
+    background-color 150ms;
+}
+:is(.sa-theme, .aa-theme) main .sa-secondary-link:hover {
+  border-color: var(--bc-color-action-primary);
+  background: var(--bc-color-action-primary-subtle);
+}
+:is(.sa-theme, .aa-theme) main .sa-template-editor > .management-section {
+  min-width: 0;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--radius-lg);
+  background: var(--bc-color-bg-surface);
+}
+:is(.sa-theme, .aa-theme) main .sa-template-editor > .management-section > .management-content {
+  gap: 0;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-version {
+  min-width: 0;
+  border-top: 1px solid var(--bc-color-border);
+}
+:is(.sa-theme, .aa-theme) main .sa-template-version > summary {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-version > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-version > summary > svg {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--bc-color-text-secondary);
+  transition: transform 150ms;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-version[open] > summary > svg {
+  transform: rotate(90deg);
+}
+:is(.sa-theme, .aa-theme) main .sa-template-version-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 20px 20px;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-version pre {
+  max-height: 320px;
+  padding: 16px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+:is(.sa-theme, .aa-theme) main .sa-template-editor textarea {
+  min-height: 200px;
+  resize: vertical;
+}
+
+/* Action rows stay in document flow. A short viewport must not put buttons over fields. */
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+  .management-form-actions {
+  position: static;
+  z-index: auto;
+  bottom: auto;
+  margin-top: 20px;
+  padding: 16px 0 0;
+  background: var(--bc-color-bg-surface);
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-header {
+  flex-shrink: 0;
+  padding: 16px 20px;
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-body {
+  min-height: 0;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-body .management-form-actions {
+  position: static;
+  bottom: auto;
+  padding-bottom: 0;
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-dialog {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-dialog > form {
+  min-height: 0;
+  max-height: inherit;
+  gap: 0;
+  overflow: hidden;
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-dialog-header {
+  flex-shrink: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--bc-color-border);
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-dialog-body {
+  min-height: 0;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+body:is(.sa-theme-active, .aa-theme-active) .management-dialog-footer {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--bc-color-border);
+  background: var(--bc-color-bg-surface);
+}
+
+@container sa-workspace (min-width: 960px) {
+  :is(.sa-theme, .aa-theme) main .management-detail-columns {
+    grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  }
+  :is(.sa-theme, .aa-theme) main .sa-template-editor {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  :is(.sa-theme, .aa-theme) main .sa-support-detail .management-columns {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  :is(.sa-theme, .aa-theme) main .sa-support-detail .management-context {
+    position: sticky;
+    top: 20px;
+    order: initial;
+  }
+}
+@container sa-workspace (max-width: 959px) {
+  :is(.sa-theme, .aa-theme) main .lg\:grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.sa-theme, .aa-theme) main .management-page-heading .page-header > div:last-child {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@container sa-workspace (min-width: 1120px) {
+  :is(.sa-theme, .aa-theme) main .management-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 280px);
+  }
+}
+@container sa-workspace (max-width: 760px) {
+  :is(.sa-theme, .aa-theme) main :is(.lg\:grid-cols-3, .md\:grid-cols-4, .sm\:grid-cols-4) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is(.sa-theme, .aa-theme) main .sa-template-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  :is(.sa-theme, .aa-theme) main .sa-template-identity {
+    grid-column: 1 / -1;
+  }
+  :is(.sa-theme, .aa-theme) main .sa-template-state {
+    padding-left: 48px;
+  }
+}
+@container sa-workspace (max-width: 540px) {
+  :is(.sa-theme, .aa-theme)
+    main
+    :is(.sm\:grid-cols-2, .md\:grid-cols-2, .lg\:grid-cols-3, .md\:grid-cols-4, .sm\:grid-cols-4) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.sa-theme, .aa-theme) main .sa-template-row {
+    padding: 16px;
+  }
+  :is(.sa-theme, .aa-theme) main .sa-template-state {
+    padding-left: 0;
+  }
+  :is(.sa-theme, .aa-theme) main .sa-template-version > summary {
+    flex-wrap: wrap;
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 639px) {
+  :is(
+      :is(.sa-theme, .aa-theme) main,
+      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+    )
+    .management-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :is(
+      :is(.sa-theme, .aa-theme) main,
+      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+    )
+    .management-form-actions
+    > button {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* Comfortable mobile targets without enlarging password toggles or changing button variants. */
+@media (max-width: 639px) {
+  :is(.sa-theme, .aa-theme) main table {
+    --sa-control-min-height: 44px;
+  }
+  :is(
+      :is(.sa-theme, .aa-theme) main,
+      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+    )
+    .bc-system-button,
+  :is(.sa-theme, .aa-theme) main table :is(a, button).inline-flex {
+    min-height: 44px;
+  }
+}
+
+/* Shared SA guidance for horizontally scrolling operational tables. */
+:is(.sa-theme, .aa-theme) .sa-table-scroll-hint {
+  display: none;
+  margin: 0;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--bc-color-border);
+  color: var(--bc-color-text-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+@container sa-workspace (max-width: 960px) {
+  :is(.sa-theme, .aa-theme) .sa-table-scroll-hint {
+    display: block;
+  }
+}
+
+/* Association Admin shares the presentation above but keeps its own brand: the association's
+   colours (tenant host) or the platform's (main host), never the Super Admin green. */
+.aa-theme,
+.aa-theme main,
+body.aa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar) {
+  --color-accent: inherit;
+  --sa-accent-ink: inherit;
+  --primary: inherit;
+  --primary-foreground: inherit;
+  --primary-hover: inherit;
+  --primary-pressed: inherit;
+  --bc-color-action-primary: inherit;
+  --bc-color-action-primary-hover: inherit;
+  --bc-color-action-primary-pressed: inherit;
+  --bc-color-action-primary-subtle: inherit;
+  --bc-color-text-on-action: inherit;
+  --bc-color-focus-ring: inherit;
+  --bc-color-bg-inverse: inherit;
+  --bc-color-bg-inverse-raised: inherit;
+  --bc-color-border-inverse: inherit;
+}

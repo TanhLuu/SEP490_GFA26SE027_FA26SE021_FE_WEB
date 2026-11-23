@@ -1,0 +1,40 @@
+.public-news-title {
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.public-article-prose {
+  overflow-wrap: anywhere;
+}
+
+.public-article-prose > div {
+  font-size: 1.075rem;
+  line-height: 1.85;
+}
+
+.public-article-prose p {
+  margin-block: 0.85em;
+}
+
+.public-article-prose p:empty {
+  display: none;
+}
+
+.public-article-prose h3 {
+  margin-block: 1.5em 0.6em;
+  font-size: 1.35rem;
+  line-height: 1.4;
+}
+
+.public-news-article .public-news-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 40rem;
+  margin: 1.25rem auto;
+  border-radius: 0.75rem;
+  object-fit: contain;
+}

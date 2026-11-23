@@ -1,0 +1,38 @@
+/* The shell owns the width and position; only the body below this bar scrolls. */
+:is(.sa-theme, .aa-theme) .page-action-bar {
+  background: color-mix(in srgb, var(--bc-color-action-primary) 4%, var(--bc-color-bg-surface));
+  border-color: color-mix(in srgb, var(--bc-color-action-primary) 20%, var(--bc-color-border));
+}
+
+/* Existing record headings may still carry their former card classes. */
+:is(.sa-theme, .aa-theme) .page-action-bar > header,
+:is(.sa-theme, .aa-theme) .page-action-bar .management-page-heading > :is(header, section) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:is(.sa-theme, .aa-theme) .page-action-bar .management-page-heading {
+  position: static;
+  width: 100%;
+}
+
+:is(.sa-theme, .aa-theme) .page-action-bar .management-page-heading header {
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+:is(.sa-theme, .aa-theme) .page-action-bar h1:not(.sr-only) {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+/* A menu already naming the page can leave only a screen-reader title. */
+.page-action-bar:has(> .management-page-heading > .page-header-empty:only-child) {
+  display: none;
+}
