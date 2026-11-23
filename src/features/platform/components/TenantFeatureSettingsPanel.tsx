@@ -1,9 +1,18 @@
-import { useCallback } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useAuth } from '@/core/auth';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, DataTable, ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  DataTable,
+  ErrorBlock,
+  LoadingBlock,
+  Panel,
+  StatusBadge,
+} from '@/shared/ui';
 import { StatusSwitch } from '@/shared/ui/ListToolbar';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
+import { SideSheet } from '@/shared/ui/SideSheet';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { platformApi } from '../api/platformApi';
@@ -57,14 +66,18 @@ function CurrentPackage({ tenantId }: { tenantId: string }) {
   );
 }
 
-/** SA manages one association; tenant accounts use the same table strictly as a read-only view. */
+/** SA manages one association; tenant accounts use the same table strictly as a read-only view.
+ * `detail` renders the body of a feature's "Xem chi tiết" sheet in the read-only view. */
 export function TenantFeatureSettingsPanel({
   tenantId,
   manage = false,
+  detail,
 }: {
   tenantId: string;
   manage?: boolean;
+  detail?: (feature: EffectiveFeature) => ReactNode;
 }) {
+  const [opened, setOpened] = useState<EffectiveFeature | null>(null);
   const { accessContext } = useAuth();
   const admin =
     accessContext.status === 'resolved' &&
@@ -234,12 +247,40 @@ export function TenantFeatureSettingsPanel({
                 />
               ),
             },
+            ...(detail
+              ? [
+                  {
+                    header: '',
+                    align: 'right' as const,
+                    cell: (row: EffectiveFeature) => (
+                      <Button
+                        variant="outline"
+                        aria-label={`Xem chi tiết ${row.name}`}
+                        onClick={() => setOpened(row)}
+                      >
+                        Xem chi tiết
+                      </Button>
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
         <p className="text-caption text-fg-muted">
           Đánh giá lúc {formatDateTime(settings.evaluatedAt)}
         </p>
       </div>
+      {detail ? (
+        <SideSheet
+          open={opened !== null}
+          onClose={() => setOpened(null)}
+          eyebrow="Tính năng được cấp"
+          title={opened?.name ?? ''}
+          subtitle={opened ? usage(opened) : undefined}
+        >
+          {opened ? detail(opened) : null}
+        </SideSheet>
+      ) : null}
     </Panel>
   );
 }

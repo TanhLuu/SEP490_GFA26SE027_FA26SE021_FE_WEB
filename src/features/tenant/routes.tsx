@@ -10,7 +10,8 @@ export const tenantWorkspaceRoutes: RouteObject[] = [
   { path: 'legal-documents', element: <LegalDocumentsPage /> },
   { path: 'branding', element: <Navigate to="/association/profile" replace /> },
   { path: 'settings', element: <TenantSettingsPage /> },
-  { path: 'usage', element: <Navigate to="/association/subscription" replace /> },
+  // Quotas and usage live in each granted feature's "Xem chi tiết" sheet.
+  { path: 'usage', element: <Navigate to="/association/settings" replace /> },
   { path: 'support', element: <TenantSupportPage /> },
   { path: 'support/:requestId', element: <Navigate to="/association/support?tab=sent" replace /> },
   { path: 'support/inbox/:requestId', element: <AssociationReceivedSupportPage /> },

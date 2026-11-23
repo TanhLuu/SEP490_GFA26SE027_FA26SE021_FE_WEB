@@ -6,6 +6,7 @@ import { useTenantId } from '../model/tenantScope';
 import { TenantFeatureSettingsPanel } from '@/features/platform';
 import { Alert, LoadingBlock, PageHeader } from '@/shared/ui';
 import { WithTenant } from '../components/WorkspaceStates';
+import { FeatureQuotaDetail } from '../components/FeatureQuotaDetail';
 import { tenantPaths } from '../tenantPaths';
 
 const KnowledgeDocumentsPanel = lazy(async () => ({
@@ -56,7 +57,13 @@ export function TenantSettingsPage() {
         </Suspense>
       ) : canRead ? (
         <WithTenant>
-          {(tenantId) => <TenantFeatureSettingsPanel key={tenantId} tenantId={tenantId} />}
+          {(tenantId) => (
+            <TenantFeatureSettingsPanel
+              key={tenantId}
+              tenantId={tenantId}
+              detail={(feature) => <FeatureQuotaDetail tenantId={tenantId} feature={feature} />}
+            />
+          )}
         </WithTenant>
       ) : (
         <Alert>Tài khoản chưa được cấp quyền xem tính năng của hiệp hội.</Alert>
