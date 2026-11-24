@@ -55,7 +55,7 @@ function mount() {
   render(
     <MemoryRouter initialEntries={['/association/memberships/m-1']}>
       <Routes>
-        <Route path="/association/memberships/:id" element={<MemberDetailPage association />} />
+        <Route path="/association/memberships/:id" element={<MemberDetailPage />} />
       </Routes>
     </MemoryRouter>,
   );

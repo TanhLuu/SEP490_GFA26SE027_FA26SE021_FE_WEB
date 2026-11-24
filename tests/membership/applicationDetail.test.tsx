@@ -36,7 +36,7 @@ function mount() {
       <Routes>
         <Route
           path="/association/membership-applications/:id"
-          element={<ApplicationDetailPage association />}
+          element={<ApplicationDetailPage />}
         />
       </Routes>
     </MemoryRouter>,

@@ -9,7 +9,7 @@ export { FilterChips, type FilterChipOption, type FilterChipsProps } from './Fil
 export { FormDialog, type FormDialogProps } from './FormDialog';
 export { DataTable, type Column } from './DataTable';
 export { TableRow } from './TableRow';
-export { DetailHeader, type DetailHeaderProps } from './DetailHeader';
+export { DetailHeader, DetailHeaderNotice, type DetailHeaderProps } from './DetailHeader';
 export { DetailList, Timeline, type DetailItem, type TimelineEntry } from './DetailList';
 export {
   CheckboxField,

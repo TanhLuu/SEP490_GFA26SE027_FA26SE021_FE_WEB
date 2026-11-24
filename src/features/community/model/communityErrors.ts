@@ -60,7 +60,7 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
   const paymentMessage = paymentLifecycleError(appError);
   if (paymentMessage) return paymentMessage;
   if (appError.code === 'EVENT_PAYMENT_ALREADY_COLLECTED')
-    return 'Sự kiện đã có khoản phí được thanh toán nên không thể hủy. Hiệp hội có thể đóng đăng ký để ngừng nhận người tham dự mới.';
+    return 'Khoản phí vừa được thanh toán trong lúc xử lý. Vui lòng tải lại và thử lại.';
   if (appError.code === 'EVENT_PAYMENT_CANCELLATION_PENDING')
     return 'Cổng thanh toán chưa xác nhận đóng giao dịch. Chỗ vẫn được giữ; vui lòng kiểm tra lại sau.';
   if (appError.code === 'EVENT_PAYMENT_HOLD_EXPIRED')

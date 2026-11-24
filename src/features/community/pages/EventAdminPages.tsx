@@ -175,7 +175,7 @@ export function EventListPage() {
   );
 }
 
-const COMMAND_COPY: Record<string, { description: string; danger?: boolean }> = {
+const COMMAND_COPY: Record<string, { description: string; danger?: boolean } | undefined> = {
   publish: {
     description:
       'Sự kiện sẽ hiển thị với doanh nghiệp theo đối tượng tham gia. Cấu hình sẽ bị khóa.',
@@ -184,11 +184,14 @@ const COMMAND_COPY: Record<string, { description: string; danger?: boolean }> = 
   close: { description: 'Không nhận thêm đăng ký mới.' },
   complete: { description: 'Đánh dấu sự kiện đã kết thúc.' },
   cancel: {
-    description:
-      'Chỉ hủy khi chưa thu tiền. Sự kiện đã có khoản phí được thanh toán thì không thể hủy. Bạn có thể đóng đăng ký để ngừng nhận người tham dự mới.',
+    description: 'Sự kiện và mọi đăng ký sẽ bị hủy; người đã đăng ký nhận thông báo.',
     danger: true,
   },
 };
+
+/** Fees go straight to the association's account and BizConnect does not refund them. */
+const PAID_EVENT_CANCEL_NOTE =
+  'Hóa đơn chưa thanh toán sẽ bị hủy. Khoản phí đã thanh toán đã chuyển vào tài khoản của hiệp hội và không được hoàn qua BizConnect; hiệp hội tự liên hệ doanh nghiệp để xử lý.';
 
 /** `/association/community/events/:eventId`. */
 export function EventDetailPage() {
@@ -220,7 +223,10 @@ export function EventDetailPage() {
                       : 'outline',
                 confirm: {
                   title: `${label}: “${data.title}”?`,
-                  description: COMMAND_COPY[command]?.description ?? '',
+                  description:
+                    command === 'cancel' && data.paymentRequired
+                      ? `${COMMAND_COPY.cancel?.description ?? ''} ${PAID_EVENT_CANCEL_NOTE}`
+                      : (COMMAND_COPY[command]?.description ?? ''),
                   confirmLabel: label,
                   danger: COMMAND_COPY[command]?.danger,
                 },
