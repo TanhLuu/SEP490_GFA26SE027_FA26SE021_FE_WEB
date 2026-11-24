@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { Icon } from './Icon';
 import { PageActionBar } from './PageActionBar';
@@ -17,6 +18,20 @@ export interface DetailHeaderProps {
   actions?: ReactNode;
 }
 
+/** Full-width row under the header; `undefined` outside a header's actions. */
+const NoticeSlot = createContext<HTMLElement | null | undefined>(undefined);
+
+/**
+ * Feedback raised by a header action (for example a refused lifecycle command). Inside a
+ * DetailHeader it spans the full header width under the title and buttons instead of squeezing in
+ * beside them; elsewhere it renders in place.
+ */
+export function DetailHeaderNotice({ children }: { children: ReactNode }) {
+  const slot = useContext(NoticeSlot);
+  if (slot === undefined) return children;
+  return slot ? createPortal(children, slot) : null;
+}
+
 /** Header of a record page: Back, title with status, a meta line and the record's actions. */
 export function DetailHeader({
   back,
@@ -26,6 +41,7 @@ export function DetailHeader({
   meta,
   actions,
 }: DetailHeaderProps) {
+  const [noticeSlot, setNoticeSlot] = useState<HTMLDivElement | null>(null);
   return (
     <PageActionBar>
       <header className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
@@ -54,9 +70,10 @@ export function DetailHeader({
           <div
             className={`flex flex-wrap items-start gap-2${wrapTitle ? ' w-full justify-end sm:w-auto' : ''}`}
           >
-            {actions}
+            <NoticeSlot value={noticeSlot}>{actions}</NoticeSlot>
           </div>
         ) : null}
+        <div ref={setNoticeSlot} className="w-full empty:hidden" />
       </header>
     </PageActionBar>
   );

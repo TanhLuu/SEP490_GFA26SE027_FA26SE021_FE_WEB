@@ -5,6 +5,7 @@ import {
   Alert,
   Button,
   ConfirmDialog,
+  DetailHeaderNotice,
   EmptyBlock,
   ErrorBlock,
   LoadingBlock,
@@ -148,15 +149,16 @@ export function LifecycleActions({
     setRunningKey(action.key);
     const outcome = await submit.run(action);
     setRunningKey(null);
-    setConfirming(null);
-    if (outcome.status === 'success') onDone(action.key, outcome.value);
-    else if (outcome.status === 'error')
+    // A refused confirmed command keeps its dialog open, so the reason shows where it was asked.
+    if (outcome.status === 'error')
       setError(describe?.(outcome.error) ?? communityErrorMessage(outcome.error, errorCopy));
+    else setConfirming(null);
+    if (outcome.status === 'success') onDone(action.key, outcome.value);
   }
 
   if (actions.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3">
+    <>
       <div className="flex flex-wrap gap-2">
         {actions.map((action) => (
           <Button
@@ -164,24 +166,38 @@ export function LifecycleActions({
             variant={action.variant ?? 'outline'}
             loading={runningKey === action.key && !confirming}
             disabled={submit.pending}
-            onClick={() => (action.confirm ? setConfirming(action) : void execute(action))}
+            onClick={() => {
+              if (!action.confirm) return void execute(action);
+              setError(null);
+              setConfirming(action);
+            }}
           >
             {action.label}
           </Button>
         ))}
       </div>
-      {error ? <Alert tone="danger">{error}</Alert> : null}
+      {error && !confirming ? (
+        <DetailHeaderNotice>
+          <Alert tone="danger">{error}</Alert>
+        </DetailHeaderNotice>
+      ) : null}
       <ConfirmDialog
         open={!!confirming}
         title={confirming?.confirm?.title ?? ''}
         description={confirming?.confirm?.description}
         confirmLabel={confirming?.confirm?.confirmLabel ?? 'Xác nhận'}
         confirmVariant={confirming?.confirm?.danger ? 'danger' : 'primary'}
+        size="md"
         busy={submit.pending}
-        onCancel={() => setConfirming(null)}
+        onCancel={() => {
+          setConfirming(null);
+          setError(null);
+        }}
         onConfirm={() => confirming && void execute(confirming)}
-      />
-    </div>
+      >
+        {error && confirming ? <Alert tone="danger">{error}</Alert> : null}
+      </ConfirmDialog>
+    </>
   );
 }
 

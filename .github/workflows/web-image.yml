@@ -2,7 +2,7 @@ name: Web Image
 # Publishes the Nginx image of the web app to GHCR; the BE server Compose runs it behind Traefik.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   image:
     name: Build and publish AMD64 image
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
