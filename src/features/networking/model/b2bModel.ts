@@ -1,79 +1,9 @@
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import type { StatusTone } from '@/shared/ui';
-import type {
-  ConnectionStatus,
-  ConnectionView,
-  MeetingStatus,
-  NeedStatus,
-  NeedType,
-  ConnectionSourceType,
-  IntroductionStatus,
-} from './contracts';
 
 export interface Label {
   label: string;
   tone: StatusTone;
-}
-
-const unknown = (value: string): Label => ({ label: value, tone: 'neutral' });
-
-export const NEED_TYPE_LABELS: Record<NeedType, string> = { BUY: 'Muốn mua', SELL: 'Muốn bán' };
-
-const NEED_STATUS: Record<NeedStatus, Label> = {
-  DRAFT: { label: 'Bản nháp', tone: 'neutral' },
-  ACTIVE: { label: 'Đang hiển thị', tone: 'success' },
-  PAUSED: { label: 'Tạm dừng', tone: 'warning' },
-  CLOSED: { label: 'Đã đóng', tone: 'neutral' },
-};
-export const needStatus = (value: string) => NEED_STATUS[value as NeedStatus] ?? unknown(value);
-
-const INTRODUCTION_STATUS: Record<IntroductionStatus, Label> = {
-  PROPOSED: { label: 'Đề xuất', tone: 'neutral' },
-  SENT: { label: 'Đã gửi', tone: 'info' },
-  ACCEPTED: { label: 'Đã nhận lời', tone: 'success' },
-  DECLINED: { label: 'Đã từ chối', tone: 'neutral' },
-  EXPIRED: { label: 'Hết hạn', tone: 'warning' },
-};
-export const introductionStatus = (value: string) =>
-  INTRODUCTION_STATUS[value as IntroductionStatus] ?? unknown(value);
-
-const CONNECTION_STATUS: Record<ConnectionStatus, Label> = {
-  CANCELLED: { label: 'Đã rút lời mời', tone: 'neutral' },
-  PENDING: { label: 'Chờ chấp nhận', tone: 'info' },
-  CONNECTED: { label: 'Đã kết nối', tone: 'success' },
-  DECLINED: { label: 'Đã từ chối', tone: 'neutral' },
-  BLOCKED: { label: 'Bạn đã chặn', tone: 'danger' },
-  UNAVAILABLE: { label: 'Không thể trao đổi', tone: 'warning' },
-  CLOSED: { label: 'Đã đóng', tone: 'neutral' },
-};
-export const connectionStatus = (value: string) =>
-  CONNECTION_STATUS[value as ConnectionStatus] ?? unknown(value);
-
-export const CONNECTION_SOURCE_LABELS: Record<ConnectionSourceType, string> = {
-  BUSINESS_NEED: 'Từ bài đăng B2B',
-  INTRODUCTION: 'Từ lời giới thiệu',
-  EVENT: 'Từ sự kiện',
-  DIRECT: 'Kết nối trực tiếp',
-};
-
-const MEETING_STATUS: Record<MeetingStatus, Label> = {
-  PROPOSED: { label: 'Đề xuất', tone: 'info' },
-  CONFIRMED: { label: 'Đã xác nhận', tone: 'success' },
-  COMPLETED: { label: 'Đã diễn ra', tone: 'neutral' },
-  CANCELLED: { label: 'Đã hủy', tone: 'danger' },
-  NO_SHOW: { label: 'Vắng mặt', tone: 'warning' },
-};
-export const meetingStatus = (value: string) =>
-  MEETING_STATUS[value as MeetingStatus] ?? unknown(value);
-
-/** The other company of a connection, seen from the signed-in Company. */
-export function counterpartOf(
-  connection: Pick<ConnectionView, 'companyAId' | 'companyBId'>,
-  own: string,
-) {
-  return connection.companyAId.toLowerCase() === own.toLowerCase()
-    ? connection.companyBId
-    : connection.companyAId;
 }
 
 const CODE_MESSAGES: Record<string, string> = {
@@ -201,12 +131,6 @@ const CODE_MESSAGES: Record<string, string> = {
   BUSINESS_CARD_QR_NOT_FOUND: 'QR không hợp lệ hoặc doanh nghiệp hiện không khả dụng.',
 };
 
-/** B2B ProblemDetails carry a stable `code`; fall back to status-based copy. */
-/** Message for a code stored by the Backend (e.g. the last failed recommendation refresh). */
-export function b2bCodeMessage(code: string): string {
-  return CODE_MESSAGES[code] ?? 'Chưa cập nhật được gợi ý. Hệ thống sẽ tự thử lại.';
-}
-
 export function b2bErrorMessage(
   error: unknown,
   copy: Partial<
@@ -234,13 +158,6 @@ export function b2bErrorMessage(
       return getErrorMessage(appError);
   }
 }
-
-/** Stable ProblemDetails `code` of a failed B2B call, when the Backend supplied one. */
-const errorCode = (error: unknown) => normalizeError(error).code;
-
-/** Version conflicts mean another participant changed the record: the caller reloads it. */
-export const isVersionConflict = (error: unknown) =>
-  errorCode(error)?.endsWith('_VERSION_CONFLICT') ?? false;
 
 /** "Bạn" when the reader made the change, "Đối tác" otherwise; a former decline reads as a cancellation. */
 export function meetingHistoryLabel(

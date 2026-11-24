@@ -1,6 +1,5 @@
 import type {
   CommunityPage,
-  MemberNotice,
   NoticeDto,
   NoticeRecipient,
   NoticeWriteRequest,
@@ -30,14 +29,4 @@ export const noticeApi = {
     ),
   remind: (tenantId: string, noticeId: string, version: number, signal?: AbortSignal) =>
     write<NoticeDto>(tenantId, `/notices/${id(noticeId)}/reminders`, 'POST', { version }, signal),
-};
-
-/** Member side: only notices this account received; opening one records the first reading. */
-export const myNoticeApi = {
-  list: (tenantId: string, query: PageQuery, signal?: AbortSignal) =>
-    read<CommunityPage<MemberNotice>>(tenantId, '/my-notices', signal, query),
-  get: (tenantId: string, noticeId: string, signal?: AbortSignal) =>
-    read<MemberNotice>(tenantId, `/my-notices/${id(noticeId)}`, signal),
-  markRead: (tenantId: string, noticeId: string, signal?: AbortSignal) =>
-    write<unknown>(tenantId, `/my-notices/${id(noticeId)}/read`, 'POST', undefined, signal),
 };

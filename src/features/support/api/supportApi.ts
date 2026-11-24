@@ -80,13 +80,6 @@ export const supportApi = {
       files,
     );
   },
-  // ---- BUSINESS_OWNER: the company's own support channel to the platform ----
-  companySupportRecipients(companyId: string, signal?: AbortSignal) {
-    return call<{ tenantId: string; displayName: string }[]>(
-      `/api/companies/${id(companyId)}/support-requests/recipients`,
-      { signal },
-    );
-  },
   associationSupportInbox(tenantId: string, query: PageQuery, signal?: AbortSignal) {
     return call<PagedResponse<SupportRequestListItem>>(
       `/api/tenants/${id(tenantId)}/support-inbox`,
@@ -97,30 +90,5 @@ export const supportApi = {
     return call<SupportRequest>(`/api/tenants/${id(tenantId)}/support-inbox/${id(requestId)}`, {
       signal,
     });
-  },
-  companySupportRequests(companyId: string, query: PageQuery, signal?: AbortSignal) {
-    return call<PagedResponse<SupportRequestListItem>>(
-      `/api/companies/${id(companyId)}/support-requests`,
-      { query: { ...query }, signal },
-    );
-  },
-  companySupportRequest(companyId: string, requestId: string, signal?: AbortSignal) {
-    return call<SupportRequest>(
-      `/api/companies/${id(companyId)}/support-requests/${id(requestId)}`,
-      { signal },
-    );
-  },
-  createCompanySupportRequest(
-    companyId: string,
-    body: CreateSupportInput,
-    signal?: AbortSignal,
-    files: readonly File[] = [],
-  ) {
-    return submitSupportRequest(
-      `/api/companies/${id(companyId)}/support-requests`,
-      body,
-      signal,
-      files,
-    );
   },
 };

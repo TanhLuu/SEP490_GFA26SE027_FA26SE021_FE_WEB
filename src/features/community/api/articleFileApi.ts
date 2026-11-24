@@ -42,13 +42,6 @@ export const articleFileApi = {
       authenticated: true,
       ...context,
     }),
-  /** Records the signed-in member's first read; anonymous readers are never recorded. */
-  markRead: (tenantId: string, articleId: string, context: RequestContext = {}) =>
-    apiRequest(`${tenant(tenantId)}/content/feed/${id(articleId)}/read`, {
-      method: 'POST',
-      authenticated: true,
-      ...context,
-    }),
   statistics: <T>(tenantId: string, articleId: string, signal?: AbortSignal) =>
     apiRequest<T>(`${article(tenantId, articleId)}/statistics`, { authenticated: true, signal }),
   revisions: <T>(tenantId: string, articleId: string, page: number, signal?: AbortSignal) =>

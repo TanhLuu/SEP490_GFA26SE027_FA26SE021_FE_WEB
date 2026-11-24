@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { useAuth, useAuthSession } from '@/core/auth';
 import type { AppError } from '@/core/errors';
 import { useTenantSite } from '@/core/tenantSite';
+import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, PasswordField, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
 import { authApi } from '../api/authApi';
@@ -25,11 +26,12 @@ import {
 type LoginField = 'email' | 'password';
 
 const NOTICE_MESSAGES: Record<LoginNotice, string> = {
-  registered: 'Đăng ký thành công. Vui lòng xác thực email trước khi đăng nhập.',
   email_verified: 'Email đã được xác thực. Bạn có thể đăng nhập.',
   password_reset: 'Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.',
   initial_password_changed:
     'Mật khẩu ban đầu đã được cập nhật. Vui lòng đăng nhập lại bằng mật khẩu mới.',
+  business_mobile_only:
+    'Tài khoản doanh nghiệp sử dụng ứng dụng BizConnect trên điện thoại. Tải ứng dụng rồi đăng nhập bằng tài khoản này.',
 };
 
 export function LoginPage() {
@@ -82,7 +84,7 @@ export function LoginPage() {
         ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
         : signedOutReason === 'security_changed'
           ? 'Thiết lập bảo mật đã thay đổi và mọi phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.'
-            : null;
+          : null;
 
   return (
     <AuthCard
@@ -94,10 +96,10 @@ export function LoginPage() {
       }
       footer={
         <>
-          Chưa có tài khoản doanh nghiệp?{' '}
-          <Link to={authPaths.register} className={TEXT_LINK_CLASS}>
-            Đăng ký
-          </Link>
+          Doanh nghiệp sử dụng ứng dụng di động.{' '}
+          <a href={MOBILE_APP_DOWNLOAD_URL} download className={TEXT_LINK_CLASS}>
+            Tải ứng dụng BizConnect
+          </a>
         </>
       }
     >
@@ -114,7 +116,20 @@ export function LoginPage() {
             Không tìm thấy hiệp hội tại địa chỉ này. Bạn vẫn có thể đăng nhập vào BizConnect.
           </Alert>
         ) : null}
-        {notice && !formError ? <Alert tone="info">{notice}</Alert> : null}
+        {notice && !formError ? (
+          <Alert
+            tone="info"
+            action={
+              navigationState.notice === 'business_mobile_only' ? (
+                <a href={MOBILE_APP_DOWNLOAD_URL} download className={TEXT_LINK_CLASS}>
+                  Tải ứng dụng
+                </a>
+              ) : undefined
+            }
+          >
+            {notice}
+          </Alert>
+        ) : null}
         {formError ? (
           <Alert
             tone="danger"

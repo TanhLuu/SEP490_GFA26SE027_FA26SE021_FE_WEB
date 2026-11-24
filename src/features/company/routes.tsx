@@ -1,25 +1,10 @@
-import { CompanyAccessPage, ScopeAccessPage } from './pages/CapabilityPages';
 import { Navigate, redirect, type RouteObject } from 'react-router';
-export const companyApplicantRoutes: RouteObject[] = [
-  {
-    path: '/business-registration',
-    lazy: async () => ({
-      Component: (await import('./pages/RegistrationPages')).RegistrationStartPage,
-    }),
-  },
-  {
-    path: '/business-registration/:id',
-    lazy: async () => ({
-      Component: (await import('./pages/RegistrationDetailPage')).RegistrationDetailPage,
-    }),
-  },
-  { path: '/company-access', element: <CompanyAccessPage /> },
-  { path: '/membership-access', element: <ScopeAccessPage type="TENANT" /> },
-];
 export const companyPublicRoutes: RouteObject[] = [
   {
     path: '/public/companies/:id',
-    lazy: async () => ({ Component: (await import('./pages/CompanyPage')).PublicCompanyPage }),
+    lazy: async () => ({
+      Component: (await import('./pages/PublicCompanyPage')).PublicCompanyPage,
+    }),
   },
 ];
 export const companyAdminRoutes: RouteObject[] = [
@@ -61,27 +46,5 @@ export const companyAdminRoutes: RouteObject[] = [
     path: 'company-registrations/:id',
     loader: ({ params }) =>
       redirect(`/admin/companies/registrations/${encodeURIComponent(params.id ?? '')}`),
-  },
-];
-export const companyOwnerRoutes: RouteObject[] = [
-  {
-    path: 'company',
-    lazy: async () => ({ Component: (await import('./pages/CompanyPage')).CompanyPage }),
-  },
-  {
-    path: 'company/industries',
-    element: <Navigate to="/business/company" replace />,
-  },
-  {
-    path: 'support',
-    lazy: async () => ({
-      Component: (await import('./pages/BusinessSupportPages')).BusinessSupportPage,
-    }),
-  },
-  {
-    path: 'support/:requestId',
-    lazy: async () => ({
-      Component: (await import('./pages/BusinessSupportPages')).BusinessSupportDetailPage,
-    }),
   },
 ];

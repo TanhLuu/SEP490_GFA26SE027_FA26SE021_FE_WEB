@@ -25,7 +25,3 @@ export function revenuePage(value: string | null) {
   const page = Number(value);
   return Number.isInteger(page) && page > 0 && page <= 100000 ? page : 1;
 }
-
-export function associationReportHref(fromDate: string, toDate: string, page = 1) {
-  return `/admin/finance/invoices?${new URLSearchParams({ tab: 'associations', fromDate, toDate, page: String(page) })}`;
-}

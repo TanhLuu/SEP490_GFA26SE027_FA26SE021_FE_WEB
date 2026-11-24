@@ -1,12 +1,4 @@
 import { Navigate, type RouteObject } from 'react-router';
-export const paymentOwnerRoutes: RouteObject[] = [
-  {
-    path: 'payments',
-    lazy: async () => ({
-      Component: (await import('./pages/TransactionHistoryPage')).TransactionHistoryPage,
-    }),
-  },
-];
 /** Where the payment provider sends the payer back; rendered inside the account's own shell. */
 export const paymentReturnRoutes: RouteObject[] = ['payment/return', 'payment/cancel'].map(
   (path) => ({

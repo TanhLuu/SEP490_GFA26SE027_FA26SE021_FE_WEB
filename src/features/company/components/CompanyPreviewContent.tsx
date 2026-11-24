@@ -1,7 +1,5 @@
 import { rows, text, type Row } from '@/shared/types/records';
-import { ResourceFeedback } from '@/shared/ui/RecordView';
 import type { DocumentPage, DownloadedFile } from '@/core/api';
-import { useResource } from '@/shared/hooks/useResource';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { CompanyLogoImage } from './CompanyLogoImage';
 
@@ -138,22 +136,5 @@ export function CompanyPreviewDocuments({
         <p className="text-body text-fg-muted">Chưa có tài liệu để xem.</p>
       )}
     </section>
-  );
-}
-export function CompanyPreviewDocumentResource({
-  load,
-  view,
-}: {
-  load: (signal: AbortSignal) => Promise<Row[]>;
-  view: DocumentViewer;
-}) {
-  const resource = useResource<Row[]>(load);
-  return (
-    <>
-      <ResourceFeedback {...resource} />
-      {resource.data ? (
-        <CompanyPreviewDocuments documents={rows(resource.data)} view={view} />
-      ) : null}
-    </>
   );
 }

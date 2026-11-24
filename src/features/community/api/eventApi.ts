@@ -1,7 +1,6 @@
 import { communityRead as read, communityWrite as write, segment as id } from './communityHttp';
 import type { CommunityPage, PageQuery } from '../model/contracts';
 import type {
-  AttendanceDto,
   CheckInReceipt,
   EventCommand,
   EventConfiguration,
@@ -50,36 +49,6 @@ export const eventApi = {
       signal,
       query,
     ),
-
-  // Participant surface (BUSINESS_OWNER with an IAM-confirmed Company).
-  available: (
-    tenantId: string,
-    query: PageQuery & { view?: 'upcoming' | 'registered' | 'past' },
-    signal?: AbortSignal,
-  ) => read<CommunityPage<EventSummary>>(tenantId, '/events/available', signal, query),
-  register: (tenantId: string, eventId: string, signal?: AbortSignal) =>
-    write<EventRegistrationDto>(
-      tenantId,
-      `/events/${id(eventId)}/registrations`,
-      'POST',
-      undefined,
-      signal,
-    ),
-  myRegistration: (tenantId: string, eventId: string, signal?: AbortSignal) =>
-    read<EventRegistrationDto>(tenantId, `/events/${id(eventId)}/registrations/me`, signal),
-  cancelMyRegistration: (
-    tenantId: string,
-    eventId: string,
-    version: number,
-    signal?: AbortSignal,
-  ) =>
-    write<EventRegistrationDto>(
-      tenantId,
-      `/events/${id(eventId)}/registrations/me/cancel`,
-      'POST',
-      { version },
-      signal,
-    ),
 };
 
 export const checkInApi = {
@@ -108,11 +77,4 @@ export const checkInApi = {
   /** Staff display: the current rotating venue QR (COMMUNITY_EVENT_CHECKIN); re-read every window. */
   venueCode: (tenantId: string, eventId: string, signal?: AbortSignal) =>
     read<VenueCodeDto>(tenantId, `/events/${id(eventId)}/check-in/venue-code`, signal),
-  /** Participant: own attendance record, or null when not checked in yet. */
-  myAttendance: (tenantId: string, eventId: string, signal?: AbortSignal) =>
-    read<AttendanceDto | null>(
-      tenantId,
-      `/events/${id(eventId)}/registrations/me/attendance`,
-      signal,
-    ),
 };

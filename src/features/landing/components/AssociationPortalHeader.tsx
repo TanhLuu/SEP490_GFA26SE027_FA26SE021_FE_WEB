@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useEffect, useRef, type MouseEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { tenantHomeHref, type TenantSite } from '@/core/tenantSite';
 import { BrandImage } from '@/shared/ui/BrandImage';
 import { initials } from '../model/portalIdentity';
@@ -12,6 +12,7 @@ const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 export function AssociationPortalHeader({ site }: { site: TenantSite }) {
   const headerRef = useRef<HTMLElement>(null);
   const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
   const onNews =
     pathname === publicNewsPaths.list || pathname.startsWith(`${publicNewsPaths.list}/`);
   const items = [
@@ -40,6 +41,23 @@ export function AssociationPortalHeader({ site }: { site: TenantSite }) {
     if (bounds.left < menu.left) nav.scrollLeft += bounds.left - menu.left;
     else if (bounds.right > menu.right) nav.scrollLeft += bounds.right - menu.right;
   }, [activeTarget]);
+
+  // On the portal home a menu item always scrolls to its section, also when the address already
+  // carries that section (a second click, or after scrolling away). Other pages navigate home.
+  const scrollToSection = (event: MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (pathname !== '/') return;
+    const section = document.getElementById(to.slice(2));
+    if (!section) return;
+    event.preventDefault();
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    if (hash !== to.slice(1))
+      void navigate(to, {
+        replace: true,
+        preventScrollReset: true,
+        state: { portalScrolled: true },
+      });
+  };
 
   return (
     <header
@@ -92,6 +110,7 @@ export function AssociationPortalHeader({ site }: { site: TenantSite }) {
               <Link
                 key={item.to}
                 to={item.to}
+                onClick={(event) => scrollToSection(event, item.to)}
                 aria-current={active ? (onNews ? 'page' : 'location') : undefined}
                 className={`shrink-0 rounded-lg px-3 py-2 text-body font-medium transition-colors hover:bg-subtle hover:text-fg ${FOCUS} ${active ? 'portal-nav-active' : 'text-fg-secondary'}`}
               >

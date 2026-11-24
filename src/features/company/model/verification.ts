@@ -1,7 +1,5 @@
 import type { StatusTone } from '@/shared/ui';
 import type { Row } from '@/shared/types/records';
-import { text } from '@/shared/types/records';
-import type { RegistrationDocumentType } from './documentTypes';
 import { companyFailureMessage } from './companyProfileValidation';
 
 export type VerificationKind = 'CHANGE_REQUEST' | 'REVERIFICATION';
@@ -128,22 +126,6 @@ export function verificationFailureMessage(code?: string): string {
 }
 
 export const isOpen = (status: string) => OPEN_STATUSES.includes(status as VerificationStatus);
-
-/** Upload choices for DocumentUpload, from the case's uploadable document types. */
-export function uploadTypes(view: Row): RegistrationDocumentType[] {
-  const items = Array.isArray(view.uploadableDocuments) ? (view.uploadableDocuments as Row[]) : [];
-  return items.map((item) => ({
-    documentTypeId: text(item, 'code'),
-    code: text(item, 'code'),
-    name: text(item, 'name'),
-    status: 'ACTIVE',
-    isRequired: false,
-    forBusiness: true,
-    forAssociation: false,
-    requiredForAssociation: false,
-    version: 0,
-  }));
-}
 
 export const formatDate = (value: unknown) =>
   value ? new Date(String(value)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—';

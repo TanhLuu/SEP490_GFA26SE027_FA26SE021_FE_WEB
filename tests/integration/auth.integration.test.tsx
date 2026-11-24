@@ -6,7 +6,8 @@ import { AuthSessionProvider, useAuth, useAuthSession, type AuthSession } from '
 import { registerAuthBridge } from '@/core/api';
 import { iamSessionApi } from '@/core/auth/iamSessionApi';
 import { TenantSiteProvider } from '@/core/tenantSite';
-import { GuestOnly, RequireAuth, RequireSystemRole } from '@/app/router/guards';
+import { GuestOnly, MobileAppOnly, RequireAuth, RequireSystemRole } from '@/app/router/guards';
+import { MOBILE_APP_ONLY_PATH } from '@/app/router/landing';
 import { authPaths } from '@/features/auth';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { HttpGateway, deferred, json } from './httpGateway';
@@ -36,7 +37,7 @@ function PrivatePage() {
 function MfaPage() {
   return <p>Challenge: {useAuth().pendingChallenge?.kind}</p>;
 }
-function mount(current: AuthSession, path = '/business/private') {
+function mount(current: AuthSession, path = '/account/private') {
   return render(
     <AuthSessionProvider session={current}>
       <TenantSiteProvider hostname="localhost" baseDomains={['localhost']}>
@@ -46,8 +47,9 @@ function mount(current: AuthSession, path = '/business/private') {
               <Route path={authPaths.login} element={<LoginPage />} />
             </Route>
             <Route path={authPaths.mfa} element={<MfaPage />} />
+            <Route path={MOBILE_APP_ONLY_PATH} element={<MobileAppOnly />} />
             <Route element={<RequireAuth />}>
-              <Route path="/business/private" element={<PrivatePage />} />
+              <Route path="/account/private" element={<PrivatePage />} />
               <Route element={<RequireSystemRole role="ASSOCIATION_ADMIN" />}>
                 <Route path="/association/support" element={<PrivatePage />} />
                 <Route path="/association/companies" element={<PrivatePage />} />
@@ -66,7 +68,7 @@ async function login() {
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
   return user;
 }
-function loginReplies(staff = false) {
+function loginReplies(staff = true) {
   gateway.reply('POST', '/iam/api/auth/login', tokenPair());
   accountReplies(gateway, staff);
 }
@@ -86,13 +88,29 @@ test('WEB-INT-AUTH-001 login sends credentials, discovers IAM authority and rest
     gateway.requests.slice(1).every((r) => r.headers.get('Authorization') === 'Bearer access-a'),
   ).toBe(true);
   expect(current.getSnapshot().accessContext).toMatchObject({
-    role: 'BUSINESS_OWNER',
-    scopeId: 'company-a',
+    role: 'CUSTOM',
+    scopeId: 'tenant-a',
   });
   expect(sessionStorage.getItem('bizconnect.iam.session')).not.toContain('access-a');
 });
 
-test('WEB-INT-AUTH-002 business login failure shows feedback without creating or refreshing a session', async () => {
+test('WEB-INT-AUTH-009 a business account is signed out and told to use the mobile app', async () => {
+  loginReplies(false);
+  gateway.reply('POST', '/iam/api/auth/logout', null, 204);
+  const current = session();
+  mount(current);
+  await login();
+  expect(await screen.findByText(/sử dụng ứng dụng BizConnect trên điện thoại/)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Tải ứng dụng' })).toHaveAttribute(
+    'href',
+    '/download/BizConnect.apk',
+  );
+  expect(screen.queryByText('Private area: Integration Owner')).toBeNull();
+  expect(current.getSnapshot().status).toBe('unauthenticated');
+  expect(sessionStorage.getItem('bizconnect.iam.session')).toBeNull();
+});
+
+test('WEB-INT-AUTH-002 login failure shows feedback without creating or refreshing a session', async () => {
   gateway.reply('POST', '/iam/api/auth/login', { code: 'INVALID_CREDENTIALS' }, 401);
   const current = session();
   mount(current);
@@ -111,13 +129,13 @@ test('WEB-INT-AUTH-003 restoring a tab rotates the stored refresh token and relo
   await screen.findByText('Private area: Integration Owner');
   view.unmount();
   gateway.reply('POST', '/iam/api/auth/refresh', tokenPair('b'));
-  accountReplies(gateway);
+  accountReplies(gateway, true);
   const restored = session();
   mount(restored);
   expect(await screen.findByText('Private area: Integration Owner')).toBeVisible();
-  expect(gateway.requests[5]?.body).toEqual({ refreshToken: 'refresh-a' });
+  expect(gateway.requests[4]?.body).toEqual({ refreshToken: 'refresh-a' });
   expect(
-    gateway.requests.slice(6).every((r) => r.headers.get('Authorization') === 'Bearer access-b'),
+    gateway.requests.slice(5).every((r) => r.headers.get('Authorization') === 'Bearer access-b'),
   ).toBe(true);
   expect(sessionStorage.getItem('bizconnect.iam.session')).toContain('refresh-b');
 });

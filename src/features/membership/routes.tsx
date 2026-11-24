@@ -1,59 +1,20 @@
 import type { RouteObject } from 'react-router';
 import { Navigate } from 'react-router';
 /** The old list pages are tabs of the members page now; saved links open the right tab. */
-const toTab = (path: string, tab?: string, area = 'association'): RouteObject => ({
+const toTab = (path: string, tab?: string): RouteObject => ({
   path,
-  element: <Navigate to={`/${area}/memberships${tab ? `?tab=${tab}` : ''}`} replace />,
+  element: <Navigate to={`/association/memberships${tab ? `?tab=${tab}` : ''}`} replace />,
 });
-function detail(path: string, association = false): RouteObject {
-  return {
-    path,
-    lazy: async () => {
-      const { MemberDetailPage } = await import('./pages/MemberDetailPage');
-      return { Component: () => <MemberDetailPage association={association} /> };
-    },
-  };
-}
-function application(path: string, association = false): RouteObject {
-  return {
-    path,
-    lazy: async () => {
-      const { ApplicationDetailPage } = await import('./pages/ApplicationDetailPage');
-      return { Component: () => <ApplicationDetailPage association={association} /> };
-    },
-  };
-}
-export const membershipOwnerRoutes: RouteObject[] = [
-  {
-    path: 'payments/membership/:id/history',
-    lazy: async () => ({
-      Component: (await import('./pages/MembershipPaymentHistoryPage'))
-        .MembershipPaymentHistoryPage,
-    }),
-  },
-  {
-    path: 'payments/membership/:id',
-    lazy: async () => ({
-      Component: (await import('./pages/ScopedPaymentPage')).ScopedPaymentPage,
-    }),
-  },
-  {
-    path: 'memberships',
-    lazy: async () => ({
-      Component: (await import('./pages/BusinessMembershipsPage')).BusinessMembershipsPage,
-    }),
-  },
-  detail('memberships/:id'),
-  toTab('membership-invitations', 'invitations', 'business'),
-  toTab('membership-applications', 'applications', 'business'),
-  {
-    path: 'membership-applications/new',
-    lazy: async () => ({
-      Component: (await import('./pages/MembershipLists')).ApplicationCreatePage,
-    }),
-  },
-  application('membership-applications/:id'),
-];
+const detail = (path: string): RouteObject => ({
+  path,
+  lazy: async () => ({ Component: (await import('./pages/MemberDetailPage')).MemberDetailPage }),
+});
+const application = (path: string): RouteObject => ({
+  path,
+  lazy: async () => ({
+    Component: (await import('./pages/ApplicationDetailPage')).ApplicationDetailPage,
+  }),
+});
 export const membershipAssociationRoutes: RouteObject[] = [
   {
     path: 'membership-packages',
@@ -67,8 +28,8 @@ export const membershipAssociationRoutes: RouteObject[] = [
       Component: (await import('./pages/AssociationMembersPage')).AssociationMembersPage,
     }),
   },
-  detail('memberships/:id', true),
-  application('membership-applications/:id', true),
+  detail('memberships/:id'),
+  application('membership-applications/:id'),
   toTab('membership-applications', 'applications'),
   toTab('membership-invitations', 'invitations'),
   {

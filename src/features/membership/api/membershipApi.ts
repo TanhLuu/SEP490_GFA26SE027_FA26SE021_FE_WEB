@@ -7,11 +7,10 @@ import {
   type RequestContext,
 } from '@/core/api';
 import type { Row } from '@/shared/types/records';
-import type { AllowanceField, MembershipAllowancesView } from '../model/allowanceContracts';
+import type { AllowanceField } from '../model/allowanceContracts';
 import type { PromotionView } from '../model/promotionContracts';
 
 const MEMBERSHIP = '/company-membership/api';
-const DIRECTORY = '/platform-tenant/api/associations';
 const id = encodeURIComponent;
 type Query = Record<string, string | number | null | undefined>;
 
@@ -86,19 +85,6 @@ export const membershipApi = {
       {},
       context,
     ),
-  allowances: (
-    associationView: boolean,
-    tenantId: string,
-    companyId: string,
-    signal?: AbortSignal,
-  ) =>
-    get<MembershipAllowancesView>(
-      associationView
-        ? `${association(tenantId)}/companies/${companyId}/membership-allowances`
-        : `${owner(companyId)}/tenants/${tenantId}/membership-allowances`,
-      undefined,
-      signal,
-    ),
   allowanceFields: (signal?: AbortSignal) =>
     get<AllowanceField[]>(`${MEMBERSHIP}/membership-allowance-fields`, undefined, signal),
 };
@@ -116,8 +102,6 @@ export const applicationApi = {
     body: Row,
     context?: RequestContext,
   ) => send(`${applicationPath(scope, applicationId)}/${action}`, 'POST', body, context),
-  create: (companyId: string, tenantId: string, context?: RequestContext) =>
-    send<Row>(`${owner(companyId)}/membership-applications`, 'POST', { tenantId }, context),
   viewApprovedDocument: (
     scope: MembershipScope,
     applicationId: string,
@@ -130,25 +114,6 @@ export const applicationApi = {
       signal,
       page,
     ),
-  downloadApprovedDocument: (
-    scope: MembershipScope,
-    applicationId: string,
-    documentId: string,
-    signal?: AbortSignal,
-    page?: DocumentPage,
-  ) =>
-    file(
-      `${applicationPath(scope, applicationId)}/approved-business-documents/${id(documentId)}/download`,
-      signal,
-      page,
-    ),
-  /** Membership options of one association for the applying company. */
-  options: (companyId: string, tenantId: string, signal?: AbortSignal) =>
-    get<Row>(`${owner(companyId)}/associations/${tenantId}/membership-options`, undefined, signal),
-  relationships: <T>(companyId: string, signal?: AbortSignal) =>
-    get<T>(`${owner(companyId)}/association-relationships`, undefined, signal),
-  /** Public directory of ACTIVE associations open to membership. */
-  directory: (query: Query, signal?: AbortSignal) => get<Row>(DIRECTORY, query, signal),
 };
 
 export const invitationApi = {
@@ -167,61 +132,6 @@ export const invitationApi = {
   /** Invitable ACTIVE companies; requires a search term. */
   companyLookup: <T>(tenantId: string, query: Query, signal?: AbortSignal) =>
     get<T>(`${association(tenantId)}/company-lookup`, query, signal),
-};
-
-const subscriptions = (companyId: string, membershipId: string) =>
-  `${owner(companyId)}/memberships/${membershipId}/package-subscriptions`;
-export type PurchaseMode = 'buy' | 'renew' | 'change';
-
-/** The member company buying, renewing or changing its membership plan. */
-export const purchaseApi = {
-  list: (companyId: string, membershipId: string, signal?: AbortSignal) =>
-    get<Row[]>(subscriptions(companyId, membershipId), undefined, signal),
-  open: (
-    companyId: string,
-    membershipId: string,
-    mode: PurchaseMode,
-    body: Row,
-    context?: RequestContext,
-  ) =>
-    send(
-      mode === 'change'
-        ? `${subscriptions(companyId, membershipId)}/change-plan`
-        : mode === 'renew'
-          ? `${subscriptions(companyId, membershipId)}/renew`
-          : subscriptions(companyId, membershipId),
-      'POST',
-      body,
-      context,
-    ),
-  renewalPreview: (companyId: string, membershipId: string, signal?: AbortSignal) =>
-    get<Row>(`${subscriptions(companyId, membershipId)}/renewal-preview`, undefined, signal),
-  /** Re-reads the billing outcome of a purchase whose invoice was paid or voided. */
-  reconcile: (
-    companyId: string,
-    membershipId: string,
-    subscriptionId: string,
-    context?: RequestContext,
-  ) =>
-    send(
-      `${subscriptions(companyId, membershipId)}/${subscriptionId}/reconcile`,
-      'POST',
-      undefined,
-      context,
-    ),
-  act: (
-    companyId: string,
-    membershipId: string,
-    subscriptionId: string,
-    action: 'cancel' | 'billing-invoice/retry',
-    context?: RequestContext,
-  ) =>
-    send(
-      `${subscriptions(companyId, membershipId)}/${subscriptionId}/${action}`,
-      'POST',
-      {},
-      context,
-    ),
 };
 
 /** Membership plans, promotions and renewal reminders of one association. */

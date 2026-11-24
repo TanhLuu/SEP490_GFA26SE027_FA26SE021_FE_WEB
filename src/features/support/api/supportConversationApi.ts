@@ -10,22 +10,19 @@ export interface SupportThread {
 
 /**
  * The conversation as seen by its participant: the receiving association's inbox, the requesting
- * association or company, or Super Admin.
+ * association, or Super Admin.
  */
 export function supportThread(input: {
   requestId: string;
   tenantId?: string;
-  companyId?: string;
   inboxTenantId?: string;
 }): SupportThread {
-  const { requestId, tenantId, companyId, inboxTenantId } = input;
+  const { requestId, tenantId, inboxTenantId } = input;
   const scope = inboxTenantId
     ? `tenants/${id(inboxTenantId)}`
     : tenantId
       ? `tenants/${id(tenantId)}`
-      : companyId
-        ? `companies/${id(companyId)}`
-        : 'admin';
+      : 'admin';
   const channel = inboxTenantId ? 'support-inbox' : 'support-requests';
   return { key: `/api/${scope}/${channel}/${id(requestId)}` };
 }

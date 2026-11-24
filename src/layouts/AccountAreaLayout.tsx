@@ -2,14 +2,13 @@ import { useAuth } from '@/core/auth';
 import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
 import { AssociationLayout } from '@/layouts/AssociationLayout';
 import { AssociationOnboardingLayout } from '@/layouts/AssociationOnboardingLayout';
-import { BusinessLayout } from '@/layouts/BusinessLayout';
-import { BusinessShell } from '@/layouts/BusinessShell';
 import { ApplicationShell } from '@/layouts/ApplicationShell';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 /**
  * Ensures account self-service pages (`/account/*`) retain the workspace shell
- * matching the signed-in account's workspace role (SUPER_ADMIN, ASSOCIATION_ADMIN, BUSINESS_OWNER).
+ * matching the signed-in account's workspace role (SUPER_ADMIN, ASSOCIATION_ADMIN). Business accounts never
+ * reach it: RequireAuth sends them to the mobile app notice.
  * Unresolved sessions use the dedicated Account application shell.
  */
 export function AccountAreaLayout() {
@@ -22,15 +21,10 @@ export function AccountAreaLayout() {
     if (accessContext.role === 'ASSOCIATION_ADMIN' || accessContext.role === 'CUSTOM') {
       return <AssociationLayout />;
     }
-    if (accessContext.role === 'BUSINESS_OWNER') {
-      return <BusinessLayout />;
-    }
   }
 
-  if (accessContext.status === 'onboarding') {
-    if (accessContext.role === 'ASSOCIATION_ADMIN') return <AssociationOnboardingLayout />;
-    return <BusinessShell />;
-  }
+  if (accessContext.status === 'onboarding' && accessContext.role === 'ASSOCIATION_ADMIN')
+    return <AssociationOnboardingLayout />;
   return <AccountShell />;
 }
 

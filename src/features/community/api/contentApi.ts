@@ -56,10 +56,4 @@ export const contentApi = {
       { version },
       signal,
     ),
-
-  /** Reader surface: Backend returns only PUBLISHED articles this account may read. */
-  feed: (tenantId: string, query: ContentQuery, signal?: AbortSignal) =>
-    read<CommunityPage<ArticleSummary>>(tenantId, '/content/feed', signal, query),
-  feedArticle: (tenantId: string, articleId: string, signal?: AbortSignal) =>
-    read<ArticleResponse>(tenantId, `/content/feed/${id(articleId)}`, signal),
 };

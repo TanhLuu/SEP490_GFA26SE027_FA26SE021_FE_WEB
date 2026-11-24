@@ -1,10 +1,8 @@
 import type {
   CommunityPage,
   PageQuery,
-  VoteReceipt,
   VotingDto,
   VotingEligibilityRequest,
-  VotingParticipationDto,
   VotingResults,
   VotingSummary,
   VotingParticipant,
@@ -81,25 +79,4 @@ export const votingApi = {
       signal,
       query,
     ),
-  available: (
-    tenantId: string,
-    query: PageQuery & { view?: 'pending' | 'voted' | 'closed' },
-    signal?: AbortSignal,
-  ) => read<CommunityPage<VotingSummary>>(tenantId, '/voting-sessions/available', signal, query),
-  participation: (tenantId: string, sessionId: string, signal?: AbortSignal) =>
-    read<VotingParticipationDto>(
-      tenantId,
-      `/voting-sessions/${id(sessionId)}/participation`,
-      signal,
-    ),
-  cast: (tenantId: string, sessionId: string, votingOptionId: string, signal?: AbortSignal) =>
-    write<VoteReceipt>(
-      tenantId,
-      `/voting-sessions/${id(sessionId)}/votes`,
-      'POST',
-      { votingOptionId },
-      signal,
-    ),
-  publishedResults: (tenantId: string, sessionId: string, signal?: AbortSignal) =>
-    read<VotingResults>(tenantId, `/voting-sessions/${id(sessionId)}/published-results`, signal),
 };

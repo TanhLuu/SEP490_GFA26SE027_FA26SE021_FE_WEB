@@ -5,7 +5,6 @@ import { hasErrors, validateDisplayName, validatePhone, type FieldErrors } from 
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, PageLoader, TextField } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { PersonalBusinessCard } from '@/features/networking';
 import { accountApi } from '../api/accountApi';
 import { SettingsCard } from '../components/SettingsCard';
 import { getAccountErrorMessage } from '../model/accountErrorMessages';
@@ -105,7 +104,7 @@ function ProfileForm({ account, onSaved, onCancel }: ProfileFormProps) {
 
 /** `/account`: personal information from IAM, editable display name and phone. */
 export function ProfilePage() {
-  const { account, accessContext } = useAuth();
+  const { account } = useAuth();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   if (!account) return <PageLoader />;
@@ -149,9 +148,6 @@ export function ProfilePage() {
           </dl>
         )}
       </SettingsCard>
-      {accessContext.status === 'resolved' && accessContext.role === 'BUSINESS_OWNER' ? (
-        <PersonalBusinessCard key={account.displayName} />
-      ) : null}
     </>
   );
 }

@@ -110,7 +110,7 @@ export function AssociationMembersPage() {
       {tab === 'members' ? <MembersTab key={tenantId} tenantId={tenantId} /> : null}
       {tab === 'applications' ? <ApplicationsTab key={tenantId} tenantId={tenantId} /> : null}
       {tab === 'invitations' ? (
-        <InvitationsPanel association inviting={inviting} onInvitingChange={setInviting} />
+        <InvitationsPanel inviting={inviting} onInvitingChange={setInviting} />
       ) : null}
     </ManagementWorkspace>
   );

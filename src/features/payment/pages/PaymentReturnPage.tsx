@@ -3,13 +3,14 @@ import { useCallback } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { platformApi, paymentLifecycleError, safePaymentReturnPath } from '@/features/platform';
 import { paymentIntentApi } from '../api/paymentApi';
-import { useAuth } from '@/core/auth';
+import { isBusinessAccess, useAuth } from '@/core/auth';
 import { Alert, Button, Icon, PageHeader, Panel, buttonClassName } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import { getErrorMessage } from '@/core/errors';
 import { PayOsFacts, type PayOsIntentFacts } from '../components/PayOsFacts';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { isGuid } from '@/shared/types/serverRecords';
+import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
 
 interface PaymentStatus {
   intent: PayOsIntentFacts & {
@@ -44,7 +45,9 @@ export function PaymentReturnPage() {
         to={`/association-registration/${registrationId}/payment?paymentIntentId=${encodeURIComponent(id)}`}
       />
     );
-  if (!account || accessContext.status !== 'resolved' || !accessContext.scopeId || !isGuid(id)) {
+  // Businesses pay in the mobile app and PayOS returns them here without a Web session.
+  if (!account || isBusinessAccess(accessContext)) return <MobilePayerNotice />;
+  if (accessContext.status !== 'resolved' || !accessContext.scopeId || !isGuid(id)) {
     return (
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <PageHeader title="Kết quả thanh toán" description="Thông tin giao dịch PayOS của bạn" />
@@ -70,6 +73,30 @@ export function PaymentReturnPage() {
     />
   );
 }
+/** PayOS return for a payer without a Web session: the mobile app shows the confirmed result. */
+function MobilePayerNotice() {
+  return (
+    <div className="mx-auto w-full max-w-2xl space-y-6">
+      <PageHeader title="Kết quả thanh toán" description="Thông tin giao dịch PayOS của bạn" />
+      <Panel title="Quay lại ứng dụng BizConnect">
+        <p className="text-fg-secondary">
+          Nếu bạn thanh toán trên ứng dụng BizConnect, hãy quay lại ứng dụng để xem kết quả. Ứng
+          dụng tự cập nhật khi PayOS xác nhận giao dịch. Quản trị hiệp hội đăng nhập để kiểm tra
+          giao dịch của hiệp hội.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <a className={buttonClassName('primary')} href={MOBILE_APP_DOWNLOAD_URL} download>
+            Tải ứng dụng BizConnect
+          </a>
+          <Link className={buttonClassName('outline')} to="/login">
+            Đăng nhập
+          </Link>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
 function Result({
   id,
   scopeType,
@@ -111,8 +138,6 @@ function Result({
     returnPath ??
     {
       PLATFORM_SUBSCRIPTION: '/association/subscription',
-      MEMBERSHIP_FEE: '/business/payments',
-      EVENT_FEE: '/business/community/events',
     }[resource.data?.invoice.sourceType ?? ''] ??
     '/app';
   const loading = resource.status === 'loading';
@@ -124,19 +149,6 @@ function Result({
     !paid &&
     (Number(resource.data?.intent.providerAmountPaid ?? 0) > 0 ||
       Number(resource.data?.invoice.paidAmount ?? 0) > 0);
-  if (
-    !loading &&
-    !failedCheck &&
-    voided &&
-    resource.data?.invoice.sourceType === 'MEMBERSHIP_FEE' &&
-    scopeType === 'COMPANY'
-  ) {
-    const membershipCheckout =
-      returnPath && /^\/business\/payments\/membership\/[^/?#]+$/.test(returnPath)
-        ? returnPath
-        : '/business/payments';
-    return <Navigate replace to={membershipCheckout} state={{ paymentCancelled: true }} />;
-  }
   if (
     !loading &&
     !failedCheck &&

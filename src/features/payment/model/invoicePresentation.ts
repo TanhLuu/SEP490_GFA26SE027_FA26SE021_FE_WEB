@@ -17,18 +17,6 @@ export function remainingAmount(invoice: Row) {
   return Math.max(0, Number(invoice.totalAmount ?? 0) - Number(invoice.paidAmount ?? 0));
 }
 
-export function transactionStatus(value: string) {
-  const labels = {
-    SUCCEEDED: { label: 'Thành công', tone: 'success' },
-    PENDING: { label: 'Chờ xác nhận', tone: 'warning' },
-    FAILED: { label: 'Thất bại', tone: 'danger' },
-    REVERSED: { label: 'Đã đảo giao dịch', tone: 'neutral' },
-  } as const;
-  return (
-    labels[value as keyof typeof labels] ?? { label: 'Không xác định', tone: 'neutral' as const }
-  );
-}
-
 export const INVOICE_STATUS_TABS = [
   { value: '', label: 'Tất cả' },
   { value: 'ISSUED', label: 'Chưa thanh toán' },

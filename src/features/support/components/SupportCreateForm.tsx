@@ -1,16 +1,7 @@
 import { supportApi } from '../api/supportApi';
-import { useCallback, useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  Alert,
-  Button,
-  ErrorBlock,
-  Panel,
-  SelectField,
-  TextAreaField,
-  TextField,
-} from '@/shared/ui';
+import { useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { Alert, Button, Panel, TextAreaField, TextField } from '@/shared/ui';
 import { SUPPORT_FILE_ACCEPT, supportFileError } from '../model/supportFiles';
 import { useResourceAction, ActionFeedbackAlert } from '@/features/platform';
 import type { SupportOwner } from './SupportWorkspace';
@@ -25,32 +16,15 @@ export function SupportCreateForm({
   onCreated: () => void;
 }) {
   const navigate = useNavigate();
-  const [query] = useSearchParams();
-  const [destination, setDestination] = useState(
-    query.get('associationId') ? 'association' : 'platform',
-  );
-  const [recipient, setRecipient] = useState(query.get('associationId') ?? '');
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const company = owner.kind === 'company';
-  const association = company && destination === 'association';
-  const loadRecipients = useCallback(
-    (signal: AbortSignal) =>
-      company ? supportApi.companySupportRecipients(owner.id, signal) : Promise.resolve([]),
-    [company, owner.id],
-  );
-  const recipients = useAsyncResource(loadRecipients);
   const action = useResourceAction(onCreated);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (association && !recipients.data?.some((item) => item.tenantId === recipient)) {
-      setError('Vui lòng chọn hiệp hội liên quan.');
-      return;
-    }
     if (!subject.trim() || !description.trim()) {
       setError('Vui lòng nhập tiêu đề và mô tả.');
       return;
@@ -68,13 +42,10 @@ export function SupportCreateForm({
     const body = {
       subject: subject.trim(),
       description: description.trim(),
-      recipientTenantId: association ? recipient : null,
+      recipientTenantId: null,
     };
     const result = await action.execute(
-      (signal) =>
-        company
-          ? supportApi.createCompanySupportRequest(owner.id, body, signal, files)
-          : supportApi.createSupportRequest(owner.id, body, signal, files),
+      (signal) => supportApi.createSupportRequest(owner.id, body, signal, files),
       { success: 'Đã gửi yêu cầu hỗ trợ.' },
     );
     if (result) void navigate(requestPath(result.supportRequestId));
@@ -84,61 +55,12 @@ export function SupportCreateForm({
     <Panel title="Gửi yêu cầu mới">
       <ActionFeedbackAlert feedback={action.feedback} />
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-        {company ? (
-          <SelectField
-            label="Nơi nhận hỗ trợ"
-            required
-            value={destination}
-            disabled={action.pending}
-            options={[
-              { value: 'platform', label: 'BizConnect' },
-              { value: 'association', label: 'Hiệp hội' },
-            ]}
-            onChange={(event) => {
-              setDestination(event.target.value);
-              setRecipient('');
-              setError('');
-            }}
-          />
-        ) : (
-          <Alert>
-            Nơi nhận: <strong>BizConnect — Quản trị nền tảng</strong>.
-          </Alert>
-        )}
+        <Alert>
+          Nơi nhận: <strong>BizConnect — Quản trị nền tảng</strong>.
+        </Alert>
         <p className="text-caption text-fg-secondary">
-          {association
-            ? 'Hiệp hội hỗ trợ gia nhập, hội viên, hội phí, quyền lợi và sự kiện.'
-            : 'BizConnect hỗ trợ tài khoản, hồ sơ và lỗi sử dụng hệ thống.'}
+          BizConnect hỗ trợ tài khoản, hồ sơ và lỗi sử dụng hệ thống.
         </p>
-        {association ? (
-          <>
-            <SelectField
-              label="Hiệp hội liên quan"
-              required
-              value={recipient}
-              disabled={action.pending}
-              placeholder="Chọn hiệp hội"
-              options={(recipients.data ?? []).map((item) => ({
-                value: item.tenantId,
-                label: item.displayName,
-              }))}
-              onChange={(event) => {
-                setRecipient(event.target.value);
-                setError('');
-              }}
-            />
-            {recipients.status === 'loading' ? <p>Đang tải hiệp hội…</p> : null}
-            {recipients.status === 'error' ? (
-              <ErrorBlock error={recipients.error} onRetry={recipients.reload} />
-            ) : null}
-            {recipients.status === 'success' && recipients.data.length === 0 ? (
-              <Alert>
-                Doanh nghiệp chưa có hồ sơ gia nhập hoặc lịch sử hội viên với hiệp hội để gửi yêu
-                cầu.
-              </Alert>
-            ) : null}
-          </>
-        ) : null}
         <TextField
           label="Tiêu đề"
           required
@@ -206,11 +128,7 @@ export function SupportCreateForm({
         </div>
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <div>
-          <Button
-            type="submit"
-            loading={action.pending}
-            disabled={association && !recipients.data?.some((item) => item.tenantId === recipient)}
-          >
+          <Button type="submit" loading={action.pending}>
             Gửi yêu cầu
           </Button>
         </div>

@@ -285,7 +285,6 @@ export function AdminCompanyDetailPage() {
             {detailTab === 'registration' && registrationId ? (
               <RegistrationDetailPage
                 key={registrationId}
-                admin
                 embedded
                 registrationId={registrationId}
                 onChanged={resource.reload}
@@ -301,7 +300,6 @@ export function AdminCompanyDetailPage() {
                   registrationId ? (
                     <RegistrationDetailPage
                       key={registrationId}
-                      admin
                       section
                       registrationId={registrationId}
                     />

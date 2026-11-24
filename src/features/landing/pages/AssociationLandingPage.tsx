@@ -37,7 +37,8 @@ const LIMITS = { featured: 12, events: 6, articles: 3 } as const;
  * in the association's colors. Everything shown comes from the association's data and settings.
  */
 export function AssociationLandingPage({ site }: { site: TenantSite }) {
-  const { hash } = useLocation();
+  const { hash, state } = useLocation();
+  const scrolledByMenu = (state as { portalScrolled?: boolean } | null)?.portalScrolled === true;
   const homeHref = tenantHomeHref(null);
   const [packageSelection, setPackageSelection] = useState<{
     tenantId: string;
@@ -82,9 +83,11 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
   useEffect(() => {
     // The public sections and their positions settle after the landing reads finish.
     if (membership.status === 'loading' || community.status === 'loading') return;
+    // The header menu already scrolled smoothly; jumping again would cut that animation short.
+    if (scrolledByMenu) return;
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
     else window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [hash, membership.status, community.status]);
+  }, [hash, scrolledByMenu, membership.status, community.status]);
 
   const selectedPackage =
     landing?.showPackages && packageSelection?.tenantId === site.tenantId

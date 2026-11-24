@@ -359,23 +359,6 @@ export interface EffectiveQuotas {
   quotas: EffectiveQuota[];
 }
 
-export interface QuotaSummary {
-  quotaId: string;
-  code: string;
-  name: string;
-  unit: string;
-}
-
-export interface TenantUsage {
-  quota: QuotaSummary;
-  usageValue: number;
-  effectiveLimit: number | null;
-  percentageUsed: number | null;
-  periodStart: string;
-  periodEnd: string;
-  capturedAt: string;
-}
-
 // ---- Support ----
 
 export interface SupportRequest {

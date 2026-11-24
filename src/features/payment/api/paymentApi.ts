@@ -19,8 +19,6 @@ const send = <T = unknown>(
 
 /** Invoices of one payer or payee scope (a company, an association or the platform). */
 export const invoiceApi = {
-  list: (scope: 'COMPANY' | 'TENANT', scopeId: string, query: BillingQuery, signal?: AbortSignal) =>
-    get<Row>(`${BILLING}/invoices`, { ...billingScope(scope, scopeId), ...query }, signal),
   /** The full query is chosen by the caller (TENANT selector or PLATFORM finance filters). */
   search: (query: BillingQuery, signal?: AbortSignal) =>
     get<Row>(`${BILLING}/invoices`, query, signal),
@@ -34,17 +32,6 @@ export const invoiceApi = {
     ),
   detail: (invoiceId: string, query: BillingQuery, signal?: AbortSignal) =>
     get<Row>(`${BILLING}/invoices/${id(invoiceId)}`, query, signal),
-  checkoutSummary: (
-    scope: 'COMPANY' | 'TENANT',
-    scopeId: string,
-    invoiceId: string,
-    signal?: AbortSignal,
-  ) =>
-    get<Row>(
-      `${BILLING}/invoices/${id(invoiceId)}/checkout-summary`,
-      billingScope(scope, scopeId),
-      signal,
-    ),
   paymentAttempts: <T>(invoiceId: string, query: BillingQuery, signal?: AbortSignal) =>
     get<T>(`${BILLING}/invoices/${id(invoiceId)}/payment-attempts`, query, signal),
   /** Receipt issued automatically for the verified payment; 404 RECEIPT_NOT_FOUND until it is issued. */

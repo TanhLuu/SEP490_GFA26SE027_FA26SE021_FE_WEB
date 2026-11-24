@@ -13,7 +13,6 @@ export function PublicLayout() {
   const isAuthExperiencePage =
     pathname === authPaths.login ||
     pathname === authPaths.mfa ||
-    pathname === authPaths.register ||
     pathname === authPaths.forgotPassword ||
     pathname === authPaths.verifyEmail ||
     pathname === authPaths.resetPassword;

@@ -1,10 +1,17 @@
+import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { createRedirectState, readRedirectTarget, useAuth } from '@/core/auth';
+import {
+  createRedirectState,
+  isBusinessAccess,
+  readRedirectTarget,
+  useAuth,
+  useAuthSession,
+} from '@/core/auth';
 import { staffCanOpen } from '@/features/tenant';
 import type { SystemRole } from '@/core/permissions';
 import { authPaths } from '@/features/auth';
 import { PageLoader } from '@/shared/ui';
-import { resolveLandingPath } from './landing';
+import { MOBILE_APP_ONLY_PATH, resolveLandingPath } from './landing';
 import { ForbiddenPage } from './statusPages';
 
 // Route guards shape navigation only (UX). IAM and each backend service enforce authorization.
@@ -19,7 +26,23 @@ export function RequireAuth() {
   if (auth.status !== 'authenticated') {
     return <Navigate to={authPaths.login} replace state={createRedirectState(location)} />;
   }
+  if (isBusinessAccess(auth.accessContext)) return <Navigate to={MOBILE_APP_ONLY_PATH} replace />;
   return <Outlet />;
+}
+
+/**
+ * `/mobile-app-only`: a business session ends here. It is signed out, then login explains that businesses
+ * use the mobile app and offers the download.
+ */
+export function MobileAppOnly() {
+  const auth = useAuth();
+  const session = useAuthSession();
+  useEffect(() => {
+    if (auth.status === 'authenticated') void session.logout();
+  }, [auth.status, session]);
+  if (auth.status === 'unauthenticated')
+    return <Navigate to={authPaths.login} replace state={{ notice: 'business_mobile_only' }} />;
+  return <PageLoader label="Đang chuyển sang ứng dụng di động…" />;
 }
 
 /** Login/registration pages: a signed-in user continues to the restored target or their surface. */

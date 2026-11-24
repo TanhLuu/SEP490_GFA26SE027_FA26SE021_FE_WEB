@@ -2,6 +2,7 @@ export {
   type AccessContextResolver,
   type ScopeCandidate,
   type ScopeCandidateSource,
+  isBusinessAccess,
 } from './accessContext';
 export { AuthSession } from './authSession';
 export { currentSessionId } from './tokenStore';
