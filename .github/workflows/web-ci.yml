@@ -3,7 +3,6 @@ name: Web CI
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -16,13 +15,13 @@ concurrency:
 jobs:
   quality:
     name: Lint, typecheck and production build
-    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
           cache: npm
       - name: Install locked dependencies
         run: npm ci

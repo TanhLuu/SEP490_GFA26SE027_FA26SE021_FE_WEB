@@ -16,7 +16,7 @@ concurrency:
 jobs:
   image:
     name: Build and publish AMD64 image
-    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
