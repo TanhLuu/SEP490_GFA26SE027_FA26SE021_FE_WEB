@@ -3,7 +3,6 @@ import { authPaths } from './authPaths';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { MfaChallengePage } from './pages/MfaChallengePage';
-import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/VerifyEmailPage';
 
@@ -11,7 +10,6 @@ import { VerifyEmailPage } from './pages/VerifyEmailPage';
 export const authGuestRoutes: RouteObject[] = [
   { path: authPaths.login, element: <LoginPage /> },
   { path: authPaths.mfa, element: <MfaChallengePage /> },
-  { path: authPaths.register, element: <RegisterPage /> },
   { path: authPaths.forgotPassword, element: <ForgotPasswordPage /> },
 ];
 

@@ -145,5 +145,4 @@ test('WEB-LEGAL-005 [N] legal notifications open the right workspace', () => {
   expect(notificationTarget('/admin', item)).toBe('/admin/tenants/tenant%2Fa?tab=legal');
   expect(notificationTarget('/association', item)).toBe('/association/legal-documents');
   expect(notificationTarget('/account', item)).toBe('/association-registration');
-  expect(notificationTarget('/business', item)).toBeNull();
 });

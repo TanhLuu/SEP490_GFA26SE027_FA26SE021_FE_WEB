@@ -21,7 +21,6 @@ import type {
   TenantLifecycleResult,
   TenantProfile,
   TenantSummary,
-  TenantUsage,
 } from '../model/contracts';
 import type { BillingInvoiceDetail, PaymentLaunch, PaymentIntent } from '../model/billingContracts';
 
@@ -299,16 +298,6 @@ export const platformApi = {
   },
   quotasForTenant(tenantId: string, signal?: AbortSignal) {
     return call<EffectiveQuotas>(`/api/tenants/${id(tenantId)}/quotas`, { signal });
-  },
-  usage(
-    tenantId: string,
-    query: { quotaId?: string; periodStart?: string; periodEnd?: string },
-    signal?: AbortSignal,
-  ) {
-    return call<TenantUsage[]>(`/api/tenants/${id(tenantId)}/usage`, {
-      query: { ...query },
-      signal,
-    });
   },
   subscription(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
     return call<Subscription>(`/api/tenants/${id(tenantId)}/subscriptions/${id(subscriptionId)}`, {

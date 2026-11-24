@@ -136,15 +136,6 @@ export interface VenueCodeDto {
   refreshAfterSeconds: number;
 }
 
-export interface AttendanceDto {
-  attendanceId: string;
-  eventId: string;
-  registrationId: string;
-  checkedInAt: string;
-  method: string;
-  checkedInByAccountId: string | null;
-}
-
 export interface RegistrationCheckInDto {
   registrationId: string;
   companyName?: string | null;

@@ -1,10 +1,5 @@
 import { apiRequest, b2bPath } from '@/core/api';
-import type {
-  B2BPage,
-  ProductCategory,
-  ProductCategoryInput,
-  ProductCategoryNode,
-} from '../model/contracts';
+import type { B2BPage, ProductCategory, ProductCategoryInput } from '../model/contracts';
 
 const admin = '/api/admin/product-categories';
 export const productCategoriesApi = {
@@ -28,11 +23,6 @@ export const productCategoriesApi = {
         active: query.active || undefined,
         parentId: query.parentId || undefined,
       },
-    }),
-  tree: (signal: AbortSignal) =>
-    apiRequest<ProductCategoryNode[]>(b2bPath('/api/product-categories'), {
-      authenticated: true,
-      signal,
     }),
   roots: async (signal: AbortSignal) => {
     const items: ProductCategory[] = [];

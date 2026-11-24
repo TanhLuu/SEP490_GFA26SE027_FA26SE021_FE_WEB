@@ -62,29 +62,14 @@ export function AccountLayout() {
         {accessContext.status === 'onboarding' ? (
           <Alert
             tone="info"
-            title={
-              accessContext.role === 'ASSOCIATION_ADMIN'
-                ? 'Tài khoản quản trị hiệp hội'
-                : 'Tài khoản doanh nghiệp'
-            }
+            title="Tài khoản quản trị hiệp hội"
             action={
-              <Link
-                to={
-                  accessContext.role === 'ASSOCIATION_ADMIN'
-                    ? onboardingPaths.registrations
-                    : '/business-registration'
-                }
-                className={buttonClassName('primary')}
-              >
-                {accessContext.role === 'ASSOCIATION_ADMIN'
-                  ? 'Chọn gói cho hiệp hội'
-                  : 'Hoàn thiện hồ sơ doanh nghiệp'}
+              <Link to={onboardingPaths.registrations} className={buttonClassName('primary')}>
+                Chọn gói cho hiệp hội
               </Link>
             }
           >
-            {accessContext.role === 'ASSOCIATION_ADMIN'
-              ? 'Đăng ký và thanh toán gói để hiệp hội bắt đầu hoạt động.'
-              : 'Nhập thông tin, tải giấy đăng ký kinh doanh và gửi hồ sơ để Super Admin xét duyệt. Doanh nghiệp hoạt động sau khi được duyệt.'}
+            Đăng ký và thanh toán gói để hiệp hội bắt đầu hoạt động.
           </Alert>
         ) : accessContext.status === 'unresolved' && association ? (
           <Alert tone="warning" title="Hiệp hội đã đóng">

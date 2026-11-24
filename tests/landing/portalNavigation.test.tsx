@@ -98,3 +98,23 @@ test('scrolling news pages preserves the news page selection', () => {
   expect(screen.getByRole('link', { name: 'Tin tức' })).toHaveAttribute('aria-current', 'page');
   expect(screen.getByRole('link', { name: 'Sự kiện' })).not.toHaveAttribute('aria-current');
 });
+
+test('a section is highlighted once it fills the upper part of the view, under a tall header', () => {
+  const { scroll } = mount();
+  // Events starts 160px below the 120px header: the reader sees it, the previous rule did not.
+  scroll(1040);
+  expect(screen.getByRole('link', { name: 'Sự kiện' })).toHaveAttribute('aria-current', 'location');
+  expect(screen.getByRole('link', { name: 'Gói hội viên' })).not.toHaveAttribute('aria-current');
+});
+
+test('a menu item scrolls to its section again when the address already shows it', () => {
+  const scrolled: string[] = [];
+  Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+    scrolled.push(this.id);
+  });
+  mount('/#events');
+  fireEvent.click(screen.getByRole('link', { name: 'Sự kiện' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Sự kiện' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Tin tức' }));
+  expect(scrolled).toEqual(['events', 'events', 'news']);
+});

@@ -36,80 +36,11 @@ export const companyApi = {
   /** Public logo endpoint; changing its stored reference also bypasses the previous image cache. */
   logoUrl: (companyId: string, reference: string) =>
     gatewayUrl(`${COMPANY}/companies/${id(companyId)}/logo?v=${id(reference)}`),
-  get: (companyId: string, signal?: AbortSignal) => get<Row>(company(companyId), undefined, signal),
-  update: (companyId: string, fields: Row, context?: RequestContext) =>
-    send(company(companyId), 'PUT', fields, context),
-  savePublicProfile: (companyId: string, values: Row, version: number, context?: RequestContext) =>
-    send(`${company(companyId)}/public-profile-settings`, 'PUT', { ...values, version }, context),
-  addIndustry: (companyId: string, industryId: string, version: number, context?: RequestContext) =>
-    send(`${company(companyId)}/industries/${industryId}`, 'PUT', { version }, context),
-  removeIndustry: (
-    companyId: string,
-    industryId: string,
-    version: number,
-    context?: RequestContext,
-  ) => send(`${company(companyId)}/industries/${industryId}`, 'DELETE', { version }, context),
   publicProfile: (companyId: string, signal?: AbortSignal) =>
     get<Row>(`${company(companyId)}/public-profile`, undefined, signal, false),
-  memberships: (companyId: string, query: Query, signal?: AbortSignal) =>
-    get<PageResult>(`${company(companyId)}/memberships`, query, signal),
-  applications: (companyId: string, query: Query, signal?: AbortSignal) =>
-    get<PageResult>(`${company(companyId)}/membership-applications`, query, signal),
-  invitations: (companyId: string, query: Query, signal?: AbortSignal) =>
-    get<PageResult>(`${company(companyId)}/membership-invitations`, query, signal),
   /** Owner pickers read the public catalog; Super Admin reads the administered one. */
   industries: (admin: boolean, query: Query, signal?: AbortSignal) =>
     get<Row | Row[]>(`/${admin ? 'admin/' : ''}industries`, query, signal),
-};
-
-const ownerCase = (companyId: string, caseId: string) =>
-  `${company(companyId)}/verification-cases/${caseId}`;
-export type OwnerCaseAction = 'submit' | 'cancel';
-
-/** Verified-field change requests and reverification, owner side. */
-export const ownerVerificationApi = {
-  cases: (companyId: string, signal?: AbortSignal) =>
-    get<Row[]>(`${company(companyId)}/verification-cases`, undefined, signal),
-  get: (companyId: string, caseId: string, signal?: AbortSignal) =>
-    get<Row>(ownerCase(companyId, caseId), undefined, signal),
-  documentTypes: <T>(companyId: string, signal?: AbortSignal) =>
-    get<T>(`${company(companyId)}/change-requests/document-types`, undefined, signal),
-  createChangeRequest: (companyId: string, values: Row, context?: RequestContext) =>
-    send<Row>(`${company(companyId)}/change-requests`, 'POST', values, context),
-  updateChangeRequest: (
-    companyId: string,
-    caseId: string,
-    values: Row,
-    version: number,
-    context?: RequestContext,
-  ) =>
-    send(`${company(companyId)}/change-requests/${caseId}`, 'PUT', { ...values, version }, context),
-  uploadDocument: (companyId: string, caseId: string, form: FormData, context?: RequestContext) =>
-    send<Row>(`${ownerCase(companyId, caseId)}/documents/upload`, 'POST', form, context),
-  deleteDocument: (
-    companyId: string,
-    caseId: string,
-    documentId: string,
-    version: number,
-    context?: RequestContext,
-  ) =>
-    send(`${ownerCase(companyId, caseId)}/documents/${documentId}`, 'DELETE', { version }, context),
-  viewDocument: (
-    companyId: string,
-    caseId: string,
-    documentId: string,
-    signal?: AbortSignal,
-    page?: DocumentPage,
-  ) => file(`${ownerCase(companyId, caseId)}/documents/${documentId}/view`, signal, page),
-  act: (
-    companyId: string,
-    caseId: string,
-    action: OwnerCaseAction,
-    version: number,
-    context?: RequestContext,
-  ) => send(`${ownerCase(companyId, caseId)}/${action}`, 'POST', { version }, context),
-  profileChanges: (companyId: string, signal?: AbortSignal) =>
-    get<Row[]>(`${company(companyId)}/profile-changes`, undefined, signal),
 };
 
 const ADMIN_CASES = '/admin/verification-cases';
@@ -155,10 +86,6 @@ const registration = (registrationId: string, admin = false) =>
 
 /** Business registrations: the applicant's own (owner) and Super Admin review (admin). */
 export const registrationApi = {
-  mine: (query: Query, signal?: AbortSignal) =>
-    get<Row>('/business-registrations/mine', query, signal),
-  create: (fields: Row, context?: RequestContext) =>
-    send<Row>('/business-registrations', 'POST', fields, context),
   queue: (query: Query, signal?: AbortSignal) =>
     get<Row>('/admin/business-registrations', query, signal),
   get: (registrationId: string, admin: boolean, signal?: AbortSignal) =>
@@ -175,8 +102,6 @@ export const registrationApi = {
     page?: DocumentPage,
   ) =>
     file(`${registration(registrationId, admin)}/documents/${id(documentId)}/view`, signal, page),
-  update: (registrationId: string, body: Row, context?: RequestContext) =>
-    send(registration(registrationId), 'PUT', body, context),
   /** submit / resubmit (owner) or approve / request-more-info (admin). */
   act: (
     registrationId: string,
@@ -185,15 +110,6 @@ export const registrationApi = {
     body: Row,
     context?: RequestContext,
   ) => send(`${registration(registrationId, admin)}/${action}`, 'POST', body, context),
-  uploadDocument: (registrationId: string, form: FormData, context?: RequestContext) =>
-    send<Row>(`${registration(registrationId)}/documents/upload`, 'POST', form, context),
-  deleteDocument: (
-    registrationId: string,
-    documentId: string,
-    version: number,
-    context?: RequestContext,
-  ) =>
-    send(`${registration(registrationId)}/documents/${documentId}`, 'DELETE', { version }, context),
 };
 
 const DOCUMENT_TYPES = '/admin/registration-document-types';

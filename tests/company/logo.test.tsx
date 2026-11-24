@@ -1,9 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { CompanyLogoImage } from '@/features/company/components/CompanyLogoImage';
 import { CompanyPreviewContent } from '@/features/company/components/CompanyPreviewContent';
-import { FreeProfileForm } from '@/features/company/components/VerificationOwner';
-import { BusinessRegistrationForm } from '@/features/company/components/BusinessRegistrationForm';
 
 const reference = `logo-company-a-file.bin#${'a'.repeat(64)}`;
 
@@ -57,23 +55,4 @@ test('absent logos have no broken image or storage request', () => {
   );
   expect(screen.queryByAltText('Logo')).toBeNull();
   expect(screen.getByText('Doanh nghiệp')).toBeTruthy();
-});
-
-test('saving a description does not resend or overwrite the uploaded logo', () => {
-  const save = vi.fn();
-  render(
-    <FreeProfileForm
-      company={{ description: 'Giới thiệu doanh nghiệp', logoObjectKey: reference, version: 7 }}
-      busy={false}
-      onSave={save}
-    />,
-  );
-  fireEvent.click(screen.getByRole('button'));
-  expect(save).toHaveBeenCalledWith({ description: 'Giới thiệu doanh nghiệp', version: 7 });
-});
-
-test('registration no longer exposes the internal logo storage field', () => {
-  render(<BusinessRegistrationForm initial={{ logoObjectKey: reference }} onSave={vi.fn()} />);
-  expect(screen.queryByLabelText(/Tham chiếu logo/)).toBeNull();
-  expect(screen.getByLabelText(/Tên hiển thị/)).toBeTruthy();
 });

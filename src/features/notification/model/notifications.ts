@@ -23,8 +23,8 @@ export interface InAppNotificationPage {
 export const NOTIFICATION_CREATED = 'NotificationCreated';
 
 /**
- * Where a notification leads inside the signed-in area. Only Business Owner pages exist for the
- * current topics (membership decisions/renewals and published events); other areas get no link.
+ * Where a notification leads inside the signed-in Super Admin or association area. Business
+ * notifications are read in the mobile app, so they get no Web link.
  */
 export function notificationTarget(
   areaRoot: string,
@@ -39,7 +39,6 @@ export function notificationTarget(
   if (objectType === 'SUPPORT_REQUEST') {
     if (areaRoot === '/admin') return `/admin/support-requests/${id}`;
     if (areaRoot === '/association') return `/association/support/${id}`;
-    if (areaRoot === '/business') return `/business/support/${id}`;
     return null;
   }
   if (areaRoot === '/association' && objectType === 'PLATFORM_SUBSCRIPTION')
@@ -49,8 +48,7 @@ export function notificationTarget(
   if (objectType === 'ASSOCIATION_VERIFICATION') {
     if (areaRoot === '/admin') return `/admin/tenants/${id}?tab=legal`;
     if (areaRoot === '/association') return '/association/legal-documents';
-    if (areaRoot !== '/business') return '/association-registration';
-    return null;
+    return '/association-registration';
   }
   // Receiving account review: the platform opens its queue, the association its receiving account.
   if (objectType === 'PAYOUT_ACCOUNT') {
@@ -62,38 +60,10 @@ export function notificationTarget(
     return '/association/insights/engagement?classification=NEEDS_ATTENTION';
   if (areaRoot === '/association' && objectType === 'MEMBERSHIP')
     return `/association/memberships/${id}`;
-  if (areaRoot !== '/business') return null;
-  switch (objectType) {
-    case 'B2B_CONNECTION':
-      return `/business/networking/connections/${id}`;
-    case 'B2B_MEETING':
-      return `/business/networking/meetings/${id}`;
-    case 'B2B_INTRODUCTION':
-      return '/business/networking/introductions';
-    case 'COMPANY':
-      return '/business/company';
-    case 'COMPANY_VERIFICATION':
-      return '/business/company?section=verification';
-    case 'MEMBERSHIP':
-      return `/business/memberships/${id}`;
-    case 'MEMBERSHIP_APPLICATION':
-      return `/business/membership-applications/${id}`;
-    case 'ARTICLE':
-      return `/business/community/news/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
-    case 'NOTICE':
-      return `/business/community/notices/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
-    case 'SURVEY':
-      return `/business/community/surveys/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
-    case 'VOTING_SESSION':
-      return `/business/community/voting/${id}${notification.tenantId ? `?tenantId=${encodeURIComponent(notification.tenantId)}` : ''}`;
-    case 'EVENT':
-      return `/business/community/events/${id}`;
-    default:
-      return null;
-  }
+  return null;
 }
 
-/** The role area root (`/business`, `/association`, `/admin`) of the current path. */
+/** The role area root (`/association`, `/admin`) of the current path. */
 export function areaRootOf(pathname: string): string {
   const first = pathname.split('/')[1];
   return first ? `/${first}` : '';

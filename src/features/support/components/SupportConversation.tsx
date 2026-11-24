@@ -39,7 +39,6 @@ interface MessagePage {
 export function SupportConversation({
   data,
   tenantId,
-  companyId,
   inboxTenantId,
   onChange,
   canWrite = true,
@@ -49,8 +48,6 @@ export function SupportConversation({
 }: {
   data: SupportRequest;
   tenantId?: string;
-  /** Business owner channel: the requester is this company instead of an association. */
-  companyId?: string;
   inboxTenantId?: string;
   onChange: (value: SupportRequest) => void;
   canWrite?: boolean;
@@ -62,12 +59,11 @@ export function SupportConversation({
   const thread = supportThread({
     requestId: data.supportRequestId,
     tenantId,
-    companyId,
     inboxTenantId,
   });
   const threadKey = thread.key;
   // Receivers answer and resolve in their own workspace; a resolved request is closed for good.
-  const requester = !inboxTenantId && Boolean(tenantId || companyId);
+  const requester = !inboxTenantId && Boolean(tenantId);
   const [page, setPage] = useState(1);
   const loader = useCallback(
     (signal: AbortSignal) =>

@@ -1,22 +1,5 @@
 import type { MfaChallenge, TokenPairDto } from '@/core/auth';
 
-/** IAM `RegisterRequest` (`POST /api/auth/register`). IAM rejects unknown JSON members. */
-export interface RegisterRequestDto {
-  email: string;
-  password: string;
-  displayName: string;
-  phone: string | null;
-}
-
-/** IAM `RegisteredAccount` (201). */
-export interface RegisteredAccountDto {
-  accountId: string;
-  email: string;
-  displayName: string;
-  status: string;
-  onboardingRole?: 'BUSINESS_OWNER';
-}
-
 /** IAM `LoginDevice`: descriptive browser metadata, never authorization evidence. */
 export interface LoginDeviceDto {
   identifier: string;

@@ -11,5 +11,3 @@ export const registrationDate = (value: unknown) =>
     : 'Không có';
 
 /** Card frame of each registration step. */
-export const REGISTRATION_CARD =
-  'rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-7';

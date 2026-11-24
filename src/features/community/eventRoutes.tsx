@@ -3,7 +3,6 @@ import { COMMUNITY_PERMISSIONS as P } from './model/permissions';
 import { gated } from './routes';
 
 const admin = () => import('./pages/EventAdminPages');
-const member = () => import('./pages/EventMemberPages');
 
 /** Children of `/association` rendered inside CommunityAuthorityScope (Community owns Event). */
 export const eventAssociationRoutes: RouteObject[] = [
@@ -20,16 +19,4 @@ export const eventAssociationRoutes: RouteObject[] = [
     P.eventRead,
     async () => (await admin()).EventAttendeesPage,
   ),
-];
-
-/** Children of `/business` rendered inside BusinessCommunityScope. */
-export const eventOwnerRoutes: RouteObject[] = [
-  {
-    path: 'community/events',
-    lazy: async () => ({ Component: (await member()).AvailableEventsPage }),
-  },
-  {
-    path: 'community/events/:eventId',
-    lazy: async () => ({ Component: (await member()).EventParticipationPage }),
-  },
 ];

@@ -1,4 +1,4 @@
-import { apiRequest, platformTenantPath } from '@/core/api';
+import { apiRequest } from '@/core/api';
 
 /**
  * Read-only lookups owned by Company & Membership and Platform & Tenant. They only turn IDs into
@@ -14,30 +14,11 @@ export interface MembershipPage<T> {
   total: number;
 }
 
-/** Platform & Tenant list envelope (`PagedResponse<T>`). */
-export interface PlatformPage<T> {
-  items: T[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  totalPages: number;
-}
-
 export interface PackageOption {
   packageId: string;
   code: string;
   name: string;
   status: string;
-}
-
-export type MembershipStatus = 'PENDING_FEE' | 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'CANCELLED';
-
-export interface CompanyMembership {
-  membershipId: string;
-  tenantId: string;
-  companyId: string;
-  packageId: string;
-  status: MembershipStatus;
 }
 
 export interface AssociationDirectoryItem {
@@ -55,18 +36,6 @@ export const lookupApi = {
       authenticated: true,
       signal,
       // Omit status: historical audiences can still reference packages no longer on sale.
-      query: { page, pageSize: 100 },
-    }),
-  /** The authenticated Company's own memberships (Company comes from IAM company-access). */
-  myMemberships: (companyId: string, page: number, signal?: AbortSignal) =>
-    apiRequest<MembershipPage<CompanyMembership>>(
-      `${MEMBERSHIP_API}/companies/${encodeURIComponent(companyId)}/memberships`,
-      { authenticated: true, signal, query: { page, pageSize: 100 } },
-    ),
-  associations: (page: number, signal?: AbortSignal) =>
-    apiRequest<PlatformPage<AssociationDirectoryItem>>(platformTenantPath('/api/associations'), {
-      authenticated: true,
-      signal,
       query: { page, pageSize: 100 },
     }),
 };

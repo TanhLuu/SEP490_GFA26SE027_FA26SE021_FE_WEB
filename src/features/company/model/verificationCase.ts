@@ -1,4 +1,4 @@
-import { row, text, type Row } from '@/shared/types/records';
+import { text, type Row } from '@/shared/types/records';
 
 import { type VerificationKind } from './verification';
 
@@ -16,6 +16,3 @@ export function decidedMessage(decision: Decision, kind: VerificationKind, compa
 }
 
 export const awaitsDecision = (item: Row) => text(item, 'status') === 'SUBMITTED';
-
-/** The verification case inside an owner's case view. */
-export const caseOf = (view: Row) => row(view.case);

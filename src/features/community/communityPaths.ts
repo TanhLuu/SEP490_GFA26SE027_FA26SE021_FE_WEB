@@ -23,18 +23,3 @@ export const communityAdminPaths = {
   editEvent: (id: string) => `/association/community/events/${e(id)}/edit`,
   attendees: (id: string) => `/association/community/events/${e(id)}/attendees`,
 } as const;
-
-/** Business Owner participation routes (`/business/community/*`). */
-export const communityMemberPaths = {
-  home: '/business/community',
-  news: '/business/community/news',
-  article: (id: string) => `/business/community/news/${e(id)}`,
-  notices: '/business/community/notices',
-  notice: (id: string) => `/business/community/notices/${e(id)}`,
-  surveys: '/business/community/surveys',
-  survey: (id: string) => `/business/community/surveys/${e(id)}`,
-  voting: '/business/community/voting',
-  votingSession: (id: string) => `/business/community/voting/${e(id)}`,
-  events: '/business/community/events',
-  event: (id: string) => `/business/community/events/${e(id)}`,
-} as const;

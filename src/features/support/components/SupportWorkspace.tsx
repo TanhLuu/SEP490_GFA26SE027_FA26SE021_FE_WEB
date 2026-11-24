@@ -23,23 +23,18 @@ import type { SupportRequestListItem } from '@/features/platform';
 import { supportStatus, platformErrorMessage } from '@/features/platform';
 import { SupportConversation } from './SupportConversation';
 
-/** Who asks the platform: an association (AA channel) or a company (business owner channel). */
-export type SupportOwner =
-  { kind: 'tenant'; id: string } | { kind: 'company'; id: string } | { kind: 'inbox'; id: string };
+/** Who handles the request: the asking association (AA channel) or the receiving association's inbox. */
+export type SupportOwner = { kind: 'tenant'; id: string } | { kind: 'inbox'; id: string };
 
 const api = {
   list: (owner: SupportOwner, page: number, signal: AbortSignal) =>
     owner.kind === 'inbox'
       ? supportApi.associationSupportInbox(owner.id, { page, pageSize: 10 }, signal)
-      : owner.kind === 'tenant'
-        ? supportApi.tenantSupportRequests(owner.id, { page, pageSize: 10 }, signal)
-        : supportApi.companySupportRequests(owner.id, { page, pageSize: 10 }, signal),
+      : supportApi.tenantSupportRequests(owner.id, { page, pageSize: 10 }, signal),
   get: (owner: SupportOwner, requestId: string, signal: AbortSignal) =>
     owner.kind === 'inbox'
       ? supportApi.associationSupportRequest(owner.id, requestId, signal)
-      : owner.kind === 'tenant'
-        ? supportApi.tenantSupportRequest(owner.id, requestId, signal)
-        : supportApi.companySupportRequest(owner.id, requestId, signal),
+      : supportApi.tenantSupportRequest(owner.id, requestId, signal),
 };
 
 export function SupportRequestList({
@@ -111,12 +106,6 @@ export function SupportRequestList({
                             {row.subject}
                           </Link>
                         )}
-                        {owner.kind === 'company' ? (
-                          <p className="text-caption text-fg-secondary">
-                            Nơi nhận:{' '}
-                            {row.recipientTenantId ? row.recipientName || 'Hiệp hội' : 'BizConnect'}
-                          </p>
-                        ) : null}
                       </div>
                     ),
                   },
@@ -295,7 +284,6 @@ export function SupportRequestDetail({
         key={requestId}
         data={data}
         tenantId={owner.kind === 'tenant' ? owner.id : undefined}
-        companyId={owner.kind === 'company' ? owner.id : undefined}
         inboxTenantId={owner.kind === 'inbox' ? owner.id : undefined}
         canWrite={canReply}
         replyFormId={replyFormId}

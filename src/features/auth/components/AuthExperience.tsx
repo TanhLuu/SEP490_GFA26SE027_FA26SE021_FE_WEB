@@ -60,7 +60,7 @@ function AuthBackLink({ className = '' }: { className?: string }) {
 
 export function AuthExperience({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const showBackLink = [authPaths.login, authPaths.register, authPaths.forgotPassword].some(
+  const showBackLink = [authPaths.login, authPaths.forgotPassword].some(
     (path) => pathname === path,
   );
   const reduceMotion = useReducedMotion();

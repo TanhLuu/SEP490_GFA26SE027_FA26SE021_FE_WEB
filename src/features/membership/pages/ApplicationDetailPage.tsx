@@ -1,11 +1,10 @@
-import { ReportSupportProblem } from '@/features/support';
 import { applicationStatus } from '../model/businessMembershipPresentation';
-import { EntityName, NamedRecordFacts as RecordFacts } from '@/features/directory';
+import { NamedRecordFacts as RecordFacts } from '@/features/directory';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { TenantColorScope } from '@/features/tenant';
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
@@ -13,7 +12,6 @@ import { Button, Alert, DetailHeader, FormDialog, StatusBadge } from '@/shared/u
 import { RecordForm } from '@/shared/ui/RecordForm';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { applicationApi } from '../api/membershipApi';
-import { canSubmitApplication } from '../model/membershipContracts';
 
 const companyStatus = (value: unknown) =>
   value === 'ACTIVE'
@@ -34,25 +32,23 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * A join request. The association reviews the company with its approved dossier on the left and the request's state
- * and decision on the right; the Business Owner follows the same request from its side. A draft or a request the
- * company has withdrawn shares no dossier with the association.
+ * and decision on the right. A draft or a request the company has withdrawn shares no dossier with the association.
  */
-export function ApplicationDetailPage({ association = false }: { association?: boolean }) {
+export function ApplicationDetailPage() {
   const { id = '' } = useParams();
   const { accessContext } = useAuth();
   const navigate = useNavigate();
   const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
-  const scope = { association, scopeId: scopeId ?? '' };
+  const scope = { association: true, scopeId: scopeId ?? '' };
   const resource = useResource<Row>(
     (signal) => applicationApi.get(scope, id, signal),
-    [association, scopeId, id],
+    [scopeId, id],
   );
   const [rejecting, setRejecting] = useState(false);
   const app = resource.data ? row(resource.data.application) : null;
   const company = row(resource.data?.company ?? {});
   const approved = row(resource.data?.approvedBusinessRegistration ?? {});
   const status = app ? text(app, 'status') : '';
-  const isOwner = app?.companyId === scopeId;
   const editable = status === 'DRAFT';
   const withdrawn = status === 'WITHDRAWN';
   const verified = approved.status === 'APPROVED' && company.status === 'ACTIVE';
@@ -65,30 +61,15 @@ export function ApplicationDetailPage({ association = false }: { association?: b
       tone={applicationStatus[status]?.tone ?? 'neutral'}
     />
   ) : null;
-  const decide = association && status === 'SUBMITTED' && app;
+  const decide = status === 'SUBMITTED' && app;
   return (
-    <TenantColorScope tenantId={association ? null : app ? text(app, 'tenantId') || null : null}>
+    <TenantColorScope tenantId={null}>
       <div className="flex w-full flex-col gap-5">
         <DetailHeader
-          back={{
-            to: association
-              ? '/association/memberships?tab=applications'
-              : '/business/memberships?tab=applications',
-            label: association ? 'Hồ sơ gia nhập' : 'Yêu cầu đã gửi',
-          }}
+          back={{ to: '/association/memberships?tab=applications', label: 'Hồ sơ gia nhập' }}
           title={companyName || 'Yêu cầu gia nhập hiệp hội'}
           status={statusBadge}
-          meta={
-            association ? (
-              'Yêu cầu gia nhập hiệp hội'
-            ) : app ? (
-              <>
-                Gửi tới <EntityName kind="tenant" id={text(app, 'tenantId')} />
-              </>
-            ) : (
-              'Theo dõi kết quả và bước tiếp theo của yêu cầu gia nhập.'
-            )
-          }
+          meta="Yêu cầu gia nhập hiệp hội"
           actions={
             decide ? (
               <>
@@ -121,8 +102,6 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                   Chấp nhận gia nhập
                 </Button>
               </>
-            ) : !association && app ? (
-              <ReportSupportProblem area="business" tenantId={text(app, 'tenantId')} />
             ) : undefined
           }
         />
@@ -130,7 +109,7 @@ export function ApplicationDetailPage({ association = false }: { association?: b
         {app && resource.data ? (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="flex min-w-0 flex-col gap-5">
-              {association && (withdrawn || editable) ? (
+              {withdrawn || editable ? (
                 <RecordPanel title="Doanh nghiệp">
                   <RecordFacts
                     value={company}
@@ -201,21 +180,13 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                                 <FilePreviewButton
                                   compact
                                   load={(signal, page) =>
-                                    association
-                                      ? applicationApi.viewApprovedDocument(
-                                          scope,
-                                          id,
-                                          text(document, 'documentId'),
-                                          signal,
-                                          page,
-                                        )
-                                      : applicationApi.downloadApprovedDocument(
-                                          scope,
-                                          id,
-                                          text(document, 'documentId'),
-                                          signal,
-                                          page,
-                                        )
+                                    applicationApi.viewApprovedDocument(
+                                      scope,
+                                      id,
+                                      text(document, 'documentId'),
+                                      signal,
+                                      page,
+                                    )
                                   }
                                   name={text(document, 'fileName')}
                                 />
@@ -238,11 +209,6 @@ export function ApplicationDetailPage({ association = false }: { association?: b
             </div>
             <RecordPanel title="Tình trạng yêu cầu">
               <div className="flex flex-col gap-4">
-                {association ? null : (
-                  <p className="text-sm font-medium text-fg">
-                    <EntityName kind="tenant" id={text(app, 'tenantId')} />
-                  </p>
-                )}
                 <dl className="grid grid-cols-2 gap-3">
                   <Fact label="Ngày gửi">
                     {app.submittedAt ? formatDate(text(app, 'submittedAt')) : 'Chưa gửi'}
@@ -261,9 +227,7 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                 ) : null}
                 {withdrawn ? (
                   <p className="text-sm text-fg-secondary">
-                    {association
-                      ? 'Doanh nghiệp đã rút yêu cầu. Hiệp hội không cần xử lý thêm.'
-                      : 'Bạn đã rút yêu cầu này. Có thể gửi yêu cầu mới bất cứ lúc nào.'}
+                    Doanh nghiệp đã rút yêu cầu. Hiệp hội không cần xử lý thêm.
                   </p>
                 ) : null}
                 {decide && !verified ? (
@@ -277,38 +241,8 @@ export function ApplicationDetailPage({ association = false }: { association?: b
                     Đối chiếu thông tin và giấy tờ bên trái rồi chấp nhận hoặc từ chối ở đầu trang.
                   </p>
                 ) : null}
-                {!association && editable ? (
-                  <p className="text-sm text-fg-secondary">
-                    Đây là bản nháp. Kiểm tra hồ sơ rồi bấm gửi để hiệp hội xét duyệt. Chưa phát
-                    sinh khoản thanh toán.
-                  </p>
-                ) : null}
-                {!association && status === 'SUBMITTED' ? (
-                  <p className="text-sm text-fg-secondary">
-                    Hiệp hội đang xem xét hồ sơ doanh nghiệp của bạn.
-                  </p>
-                ) : null}
                 {status === 'APPROVED' ? (
-                  <Alert tone="success">
-                    Hiệp hội đã chấp nhận yêu cầu.
-                    {!association ? (
-                      <Link className="ml-1 text-primary underline" to="/business/memberships">
-                        Mở Hiệp hội & gói
-                      </Link>
-                    ) : null}
-                  </Alert>
-                ) : null}
-                {!association && isOwner && editable ? (
-                  <Button
-                    disabled={!resource.writable || !canSubmitApplication(resource.data)}
-                    onClick={() =>
-                      void resource.mutate((context) =>
-                        applicationApi.act(scope, id, 'submit', { version: version(app) }, context),
-                      )
-                    }
-                  >
-                    Gửi yêu cầu gia nhập
-                  </Button>
+                  <Alert tone="success">Hiệp hội đã chấp nhận yêu cầu.</Alert>
                 ) : null}
               </div>
             </RecordPanel>

@@ -8,6 +8,11 @@ export const UNRESOLVED_ACCESS: AccessContext = Object.freeze({ status: 'unresol
 /** Resolves the signed-in account's application context. The single seam for IAM discovery. */
 export type AccessContextResolver = () => Promise<AccessContext>;
 
+/** A business account, before or after its company is approved. Businesses use the mobile app only. */
+export function isBusinessAccess(accessContext: AccessContext): boolean {
+  return accessContext.status !== 'unresolved' && accessContext.role === 'BUSINESS_OWNER';
+}
+
 /**
  * Maps one IAM effective-permissions answer to an access context. A SYSTEM role only counts when it is
  * the role assignable at the evaluated scope type, so the scope recorded is the one IAM evaluated.

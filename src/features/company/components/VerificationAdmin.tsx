@@ -20,8 +20,8 @@ import {
   type VerificationKind,
   type VerificationStatus,
 } from '../model/verification';
-import { ProfileChangeList } from './VerificationOwner';
-import { CaseTimeline, ProposalTable } from './VerificationOwnerCase';
+import { ProfileChangeList } from './ProfileChangeList';
+import { CaseTimeline, ProposalTable } from './VerificationProposal';
 import { DecisionForm, ReverificationForm } from './VerificationDecisionForms';
 import { CaseBadges, CaseSubject } from './VerificationCaseParts';
 import { awaitsDecision, decidedMessage, type Decision } from '../model/verificationCase';
@@ -299,7 +299,7 @@ export function CompanyVerificationTab({
         description="Doanh nghiệp tự sửa hoặc được duyệt"
         className="lg:h-full"
       >
-        <ProfileChangeList companyId={companyId} admin />
+        <ProfileChangeList companyId={companyId} />
       </ScrollPanel>
       <FormDialog
         open={requesting}

@@ -188,33 +188,6 @@ export interface SurveySummary {
   createdAt: string;
 }
 
-/** Participant view of an OPEN survey (`GET surveys/{id}/participation`). */
-export interface SurveyParticipationDto {
-  alreadySubmitted?: boolean;
-  surveyId: string;
-  title: string;
-  description: string | null;
-  anonymousResponse: boolean;
-  opensAt: string | null;
-  closesAt: string | null;
-  questions: SurveyQuestionDto[];
-  /** Display status: OPEN, SCHEDULED, CLOSED or CANCELLED. */
-  status?: string;
-}
-
-export interface SurveyAnswerInput {
-  questionId: string;
-  textValue?: string | null;
-  numberValue?: number | null;
-  optionIds?: string[];
-}
-
-export interface SurveySubmissionReceipt {
-  alreadySubmitted?: boolean;
-  responseId: string | null;
-  submittedAt: string | null;
-}
-
 export interface SurveyOptionResult {
   optionId: string;
   optionText: string;
@@ -338,26 +311,6 @@ export interface VotingSummary {
   closesAt: string;
 }
 
-export interface VotingParticipationDto {
-  description?: string | null;
-  decisionRule?: DecisionRule | null;
-  thresholdPercent?: number | null;
-  minimumTurnoutPercent?: number | null;
-  votingSessionId: string;
-  title: string;
-  status: VotingStatus;
-  eligible: boolean;
-  hasVoted: boolean;
-  opensAt: string;
-  closesAt: string;
-  options: VotingOptionDto[];
-}
-
-export interface VoteReceipt {
-  accepted: boolean;
-  votedAt: string;
-}
-
 export interface VotingOptionResult {
   votingOptionId: string;
   optionText: string;
@@ -429,17 +382,6 @@ export interface NoticeRecipient {
   companyId: string;
   companyName: string | null;
   accountId: string;
-  deliveredAt: string;
-  readAt: string | null;
-}
-
-/** A notice as its recipient sees it (`/my-notices`). */
-export interface MemberNotice {
-  noticeId: string;
-  tenantId: string;
-  title: string;
-  body: string;
-  priority: NoticePriority;
   deliveredAt: string;
   readAt: string | null;
 }

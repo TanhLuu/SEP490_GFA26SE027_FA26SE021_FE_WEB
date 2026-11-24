@@ -79,34 +79,3 @@ export function availableEventCommands(
   }
   return commands;
 }
-
-/** Whether the participant UI should offer "register" (Backend `EnsureRegistrationOpen`). */
-export function registrationWindowOpen(
-  event: Pick<
-    EventDto,
-    'status' | 'visibility' | 'startsAt' | 'registrationOpensAt' | 'registrationClosesAt'
-  >,
-  now: number,
-): boolean {
-  return (
-    event.status === 'OPEN' &&
-    now < Date.parse(event.startsAt) &&
-    (!event.registrationOpensAt || now >= Date.parse(event.registrationOpensAt)) &&
-    (!event.registrationClosesAt || now < Date.parse(event.registrationClosesAt))
-  );
-}
-
-/** Whether the participant may cancel (Backend `EnsureCanCancelRegistration` + registration state). */
-export function canCancelRegistration(
-  event: Pick<EventDto, 'status' | 'startsAt'> & Partial<Pick<EventDto, 'paymentRequired'>>,
-  registration: { status: RegistrationStatus },
-  now: number,
-): boolean {
-  if (!['CONFIRMED', 'PENDING_PAYMENT', 'WAITLISTED'].includes(registration.status)) return false;
-  if (
-    event.status === 'COMPLETED' ||
-    (event.paymentRequired && registration.status === 'CONFIRMED')
-  )
-    return false;
-  return event.status === 'CANCELLED' || now < Date.parse(event.startsAt);
-}

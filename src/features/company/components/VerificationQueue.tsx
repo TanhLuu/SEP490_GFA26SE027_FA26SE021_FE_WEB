@@ -18,7 +18,7 @@ import {
 } from '@/shared/ui/ListToolbar';
 
 import { adminCompanyApi } from '../api/companyApi';
-import { verificationCounts } from '../model/useVerificationCases';
+import { verificationCounts } from '../model/verificationCounts';
 
 import {
   formatDate,

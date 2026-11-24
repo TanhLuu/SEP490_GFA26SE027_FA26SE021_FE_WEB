@@ -48,7 +48,3 @@ export function isFailedIntent(status: string): boolean {
 }
 
 /** Canonical invoice states shared by AA and SA filters. */
-export const invoiceStatusOptions = (['ISSUED', 'PAID', 'VOID', 'DRAFT'] as const).map((value) => ({
-  value,
-  label: INVOICE[value].label,
-}));

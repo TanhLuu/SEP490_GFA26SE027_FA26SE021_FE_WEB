@@ -27,11 +27,12 @@ export function usePortalSection(
         .map((id) => document.getElementById(id))
         .filter((section): section is HTMLElement => !!section);
       let id = sections[0]?.id;
+      // The active section is the one crossing a line in the upper third of the area below the
+      // sticky header. The header height varies (one or two rows), so a fixed offset under it
+      // left the previous section highlighted while the reader already looked at the next one.
+      const line = bounds.bottom + Math.max(48, (window.innerHeight - bounds.bottom) * 0.3);
       for (const section of sections) {
-        // Sections use scroll-mt-24 (96px), so the activation line must sit below
-        // the fixed 64px header. Otherwise a hash navigation can land correctly
-        // while the previous section remains active in the header.
-        if (section.getBoundingClientRect().top <= bounds.bottom + 40) id = section.id;
+        if (section.getBoundingClientRect().top <= line) id = section.id;
       }
       // A short footer cannot reach the header when the document has reached its end.
       if (

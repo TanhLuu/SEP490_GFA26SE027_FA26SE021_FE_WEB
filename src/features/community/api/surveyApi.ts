@@ -1,12 +1,9 @@
 import type {
   CommunityPage,
   PageQuery,
-  SurveyAnswerInput,
   SurveyDto,
-  SurveyParticipationDto,
   SurveyResults,
   SurveyStatus,
-  SurveySubmissionReceipt,
   SurveySummary,
   SurveyTextAnswer,
   SurveyResponseDetail,
@@ -49,26 +46,5 @@ export const surveyApi = {
       `/surveys/${id(surveyId)}/questions/${id(questionId)}/text-answers`,
       signal,
       query,
-    ),
-
-  available: (
-    tenantId: string,
-    query: PageQuery & { view?: 'pending' | 'submitted' },
-    signal?: AbortSignal,
-  ) => read<CommunityPage<SurveySummary>>(tenantId, '/surveys/available', signal, query),
-  participation: (tenantId: string, surveyId: string, signal?: AbortSignal) =>
-    read<SurveyParticipationDto>(tenantId, `/surveys/${id(surveyId)}/participation`, signal),
-  submit: (
-    tenantId: string,
-    surveyId: string,
-    answers: SurveyAnswerInput[],
-    signal?: AbortSignal,
-  ) =>
-    write<SurveySubmissionReceipt>(
-      tenantId,
-      `/surveys/${id(surveyId)}/responses`,
-      'POST',
-      { answers },
-      signal,
     ),
 };

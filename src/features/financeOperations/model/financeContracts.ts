@@ -65,25 +65,3 @@ export interface FinanceInvoiceDetail {
   };
   canCancel: boolean;
 }
-const sourceNames: Record<string, string> = {
-  PLATFORM_SUBSCRIPTION: 'Gói nền tảng',
-  MEMBERSHIP_FEE: 'Phí hội viên',
-  EVENT_FEE: 'Phí sự kiện',
-};
-export const financeSourceName = (source: string) => sourceNames[source] ?? source;
-
-export function financeTransactionStatus(transaction: FinanceTransaction): {
-  label: string;
-  tone: import('@/shared/ui').StatusTone;
-} {
-  if (transaction.status === 'SUCCEEDED')
-    return transaction.verifiedAt
-      ? { label: 'Đã xác minh thành công', tone: 'success' }
-      : { label: 'Thành công (thiếu thời điểm xác minh)', tone: 'warning' };
-  const states: Record<string, { label: string; tone: 'warning' | 'danger' | 'neutral' }> = {
-    PENDING: { label: 'Đang chờ', tone: 'warning' },
-    FAILED: { label: 'Thất bại', tone: 'danger' },
-    REVERSED: { label: 'Đã đảo giao dịch', tone: 'neutral' },
-  };
-  return states[transaction.status] ?? { label: transaction.status, tone: 'neutral' };
-}

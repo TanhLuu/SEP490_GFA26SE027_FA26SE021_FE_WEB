@@ -7,8 +7,6 @@ import type {
   MfaChallengeResultDto,
   MfaEnrollmentResultDto,
   MfaSetupResultDto,
-  RegisteredAccountDto,
-  RegisterRequestDto,
 } from '../model/types';
 
 function isChallenge(body: unknown): body is MfaChallengeResultDto {
@@ -30,10 +28,6 @@ function isTokenPair(body: unknown): body is TokenPairDto {
 
 /** Anonymous IAM account-lifecycle and authentication endpoints (via the API Gateway). */
 export const authApi = {
-  register(body: RegisterRequestDto, signal?: AbortSignal): Promise<RegisteredAccountDto> {
-    return apiRequest(iamPath('/api/auth/register'), { method: 'POST', body, signal });
-  },
-
   /** Activates the account with the 6-digit code from the verification email. */
   verifyEmail(email: string, code: string, signal?: AbortSignal): Promise<void> {
     return apiRequest(iamPath('/api/auth/verify-email'), {

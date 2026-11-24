@@ -5,13 +5,7 @@ export { eventApi } from './api/eventApi';
 export { surveyApi } from './api/surveyApi';
 export { votingApi } from './api/votingApi';
 export { ArticleImage } from './components/ArticleContent';
-export {
-  BusinessAssociationProvider,
-  BusinessAssociationSelector,
-  BusinessCommunityScope,
-  CommunityAuthorityScope,
-  RequireCommunityPermission,
-} from './components/CommunityScopes';
+export { CommunityAuthorityScope, RequireCommunityPermission } from './components/CommunityScopes';
 export {
   LifecycleActions,
   PagedList,
@@ -19,15 +13,7 @@ export {
   When,
   type LifecycleAction,
 } from './components/CommunityUi';
-export { EventCard, NewsCard } from './components/ParticipationCards';
 export { PublicArticleReader } from './components/PublicArticleReader';
 export type { ArticleResponse, CommunityPage } from './model/contracts';
-export {
-  BusinessCommunityContext,
-  useBusinessAssociations,
-  useBusinessCommunity,
-  useCommunityAuthority,
-  type BusinessCommunity,
-} from './model/scopeContext';
-export { useCommunityClock } from './model/useCommunityClock';
+export { useCommunityAuthority } from './model/scopeContext';
 export { communityErrorMessage } from './model/communityErrors';
