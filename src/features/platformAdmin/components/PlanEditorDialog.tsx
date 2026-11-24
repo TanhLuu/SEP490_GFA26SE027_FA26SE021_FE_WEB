@@ -322,6 +322,7 @@ export function PlanEditorDialog({
             onChange={setAiModels}
             busy={busy}
             error={errors.aiModels}
+            autoFill={!plan}
           />
         ) : null}
         <ManagementFormSection title="Trạng thái kinh doanh">

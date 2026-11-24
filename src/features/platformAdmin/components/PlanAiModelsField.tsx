@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { aiError, type AiModel, type AiProvider } from '@/features/aiAdmin';
 import type { PlanAiModel } from '@/features/platform';
 import type { ResourceState } from '@/shared/hooks/useAsyncResource';
@@ -6,7 +6,35 @@ import { Button, ErrorBlock, LoadingBlock, SelectField } from '@/shared/ui';
 
 type Loaded<T> = ResourceState<T> & { reload: () => void };
 
-/** Ordered AI models of a plan: chat models, plus embedding models when B2B matching is sold. */
+const MAX_MODELS = 8;
+
+/**
+ * The provider's models a plan gets when the provider is chosen: every enabled chat model, and one
+ * embedding model unless the plan already has one (vectors of different embedding models cannot be
+ * compared, so B2B matching uses a single one).
+ */
+function providerModels(
+  provider: AiProvider,
+  available: readonly AiModel[],
+  current: readonly PlanAiModel[],
+  models: readonly AiModel[],
+): PlanAiModel[] {
+  const own = available.filter((m) => m.providerId === provider.id);
+  const hasEmbedding = current.some((entry) =>
+    models.some((m) => m.code === entry.modelCode && m.modelKind === 'EMBEDDING'),
+  );
+  const embedding = hasEmbedding ? [] : own.filter((m) => m.modelKind === 'EMBEDDING').slice(0, 1);
+  return [...own.filter((m) => m.modelKind === 'CHAT'), ...embedding]
+    .map((m) => ({ providerCode: provider.code, modelCode: m.code }))
+    .filter(
+      (entry) =>
+        !current.some(
+          (r) => r.providerCode === entry.providerCode && r.modelCode === entry.modelCode,
+        ),
+    );
+}
+
+/** Ordered AI models of a plan, added per provider: its chat models plus one embedding model. */
 export function PlanAiModelsField({
   providers,
   models,
@@ -15,6 +43,7 @@ export function PlanAiModelsField({
   onChange,
   busy,
   error,
+  autoFill = false,
 }: {
   providers: Loaded<AiProvider[]>;
   models: Loaded<AiModel[]>;
@@ -24,8 +53,33 @@ export function PlanAiModelsField({
   onChange: Dispatch<SetStateAction<PlanAiModel[]>>;
   busy: boolean;
   error?: string;
+  /** New plan: when only one provider is available, its models are filled in once. */
+  autoFill?: boolean;
 }) {
-  const [modelToAdd, setModelToAdd] = useState('');
+  const [providerToAdd, setProviderToAdd] = useState('');
+  const options = (providers.data ?? []).filter(
+    (p) => p.isEnabled && available.some((m) => m.providerId === p.id),
+  );
+  const filled = useRef(!autoFill);
+  const only = options.length === 1 ? options[0] : undefined;
+  useEffect(() => {
+    if (filled.current || !only) return;
+    filled.current = true;
+    onChange((prev) =>
+      prev.length ? prev : providerModels(only, available, prev, models.data ?? []),
+    );
+  }, [only, available, models.data, onChange]);
+
+  function addProvider(id: string) {
+    const provider = options.find((p) => p.id === id);
+    if (!provider) return;
+    onChange((prev) =>
+      [...prev, ...providerModels(provider, available, prev, models.data ?? [])].slice(
+        0,
+        MAX_MODELS,
+      ),
+    );
+  }
   function moveModel(index: number, delta: number) {
     onChange((before) => {
       const next = [...before];
@@ -43,8 +97,9 @@ export function PlanAiModelsField({
     <fieldset className="space-y-3">
       <legend className="text-body font-semibold">Model AI trong gói (theo thứ tự ưu tiên)</legend>
       <p className="text-caption text-fg-secondary">
-        Chọn ít nhất một model hội thoại. Gói có kết nối B2B cần thêm model embedding. Mỗi loại dùng
-        thứ tự ưu tiên riêng; chuyển model khi provider lỗi theo chính sách hệ thống.
+        Chọn nhà cung cấp AI: gói nhận model hội thoại và model embedding (dùng cho kết nối B2B) của
+        nhà cung cấp đó. Có thể chọn thêm nhà cung cấp dự phòng; mỗi loại dùng thứ tự ưu tiên riêng,
+        chuyển model khi provider lỗi theo chính sách hệ thống.
       </p>
       {providers.status === 'error' ? (
         <ErrorBlock
@@ -58,35 +113,27 @@ export function PlanAiModelsField({
       ) : null}
       {providers.status === 'loading' || models.status === 'loading' ? <LoadingBlock /> : null}
       <SelectField
-        label="Chọn model hội thoại hoặc embedding"
-        value={modelToAdd}
-        onChange={(e) => setModelToAdd(e.target.value)}
+        label="Chọn nhà cung cấp AI"
+        value={providerToAdd}
+        disabled={busy || value.length >= MAX_MODELS}
+        onChange={(e) => {
+          addProvider(e.target.value);
+          setProviderToAdd('');
+        }}
         options={[
-          { value: '', label: 'Chọn model' },
-          ...available.map((m) => ({
-            value: m.id,
-            label: `${providers.data?.find((p) => p.id === m.providerId)?.displayName} · ${m.displayName} · ${m.modelKind === 'EMBEDDING' ? 'Embedding' : 'Hội thoại'}`,
+          { value: '', label: 'Chọn nhà cung cấp' },
+          ...options.map((p) => ({
+            value: p.id,
+            label: `${p.displayName} · ${available
+              .filter((m) => m.providerId === p.id)
+              .map(
+                (m) =>
+                  `${m.displayName} (${m.modelKind === 'EMBEDDING' ? 'embedding' : 'hội thoại'})`,
+              )
+              .join(', ')}`,
           })),
         ]}
       />
-      <Button
-        variant="outline"
-        disabled={busy || !modelToAdd || value.length >= 8}
-        onClick={() => {
-          const model = available.find((m) => m.id === modelToAdd);
-          const provider = providers.data?.find((p) => p.id === model?.providerId);
-          if (
-            !model ||
-            !provider ||
-            value.some((r) => r.providerCode === provider.code && r.modelCode === model.code)
-          )
-            return;
-          onChange((prev) => [...prev, { providerCode: provider.code, modelCode: model.code }]);
-          setModelToAdd('');
-        }}
-      >
-        Thêm model vào gói
-      </Button>
       {value.map((entry, index) => (
         <div
           key={`${entry.providerCode}/${entry.modelCode}`}
