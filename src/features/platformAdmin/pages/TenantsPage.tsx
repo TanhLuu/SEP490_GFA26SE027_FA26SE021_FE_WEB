@@ -28,12 +28,17 @@ import type { TenantSummary } from '@/features/platform';
 import { platformPaths } from '../platformPaths';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
+// Tabs for the states an operator works with. Closed associations stay reachable under "Tất cả";
+// PROVISIONING is a transient step and CLOSING is no longer produced by the platform.
+const HIDDEN_FILTERS: readonly string[] = ['PROVISIONING', 'CLOSING', 'CLOSED'];
+const FILTER_STATUSES = TENANT_STATUSES.filter((value) => !HIDDEN_FILTERS.includes(value));
+
 export function TenantsPage() {
   useBodyClass('sa-tenant-workspace-open');
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState(() => {
     const requested = searchParams.get('status') ?? '';
-    return (TENANT_STATUSES as readonly string[]).includes(requested) ? requested : '';
+    return (FILTER_STATUSES as readonly string[]).includes(requested) ? requested : '';
   });
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -59,7 +64,7 @@ export function TenantsPage() {
 
   const statusOptions = [
     ['', 'Tất cả'],
-    ...TENANT_STATUSES.map((value) => [value, tenantStatus(value).label] as const),
+    ...FILTER_STATUSES.map((value) => [value, tenantStatus(value).label] as const),
   ] as const;
 
   return (
