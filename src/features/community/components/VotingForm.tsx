@@ -209,6 +209,11 @@ export function VotingForm({ tenantId, session }: { tenantId: string; session: V
               <SelectField
                 label="Hiển thị kết quả"
                 value={draft.resultVisibility}
+                hint={
+                  draft.resultVisibility === 'PUBLISHED_AFTER_CLOSE'
+                    ? 'Khi phiên đóng, hội viên có tên trong danh sách biểu quyết đã chốt lúc mở phiên sẽ xem được kết quả.'
+                    : undefined
+                }
                 options={RESULT_VISIBILITIES.map((value) => ({
                   value,
                   label: RESULT_VISIBILITY_LABELS[value],

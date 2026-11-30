@@ -2,7 +2,7 @@ import { VOTING_STATUSES, type VotingStatus } from '../model/contracts';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { FilterTabs, ListPanel, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 
@@ -196,6 +196,17 @@ export function VotingDetailPage() {
   const [opening, setOpening] = useState(false);
   const [tab, setTab] = useState<'results' | 'participants'>('results');
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage);
+  const { reload } = session;
+  const openUntil = session.data?.status === 'OPEN' ? session.data.closesAt : null;
+
+  useEffect(() => {
+    if (!openUntil || session.status === 'loading') return;
+    const deadline = Date.parse(openUntil);
+    const timer = window.setInterval(() => {
+      if (Date.now() >= deadline) reload();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [openUntil, reload, session.status]);
 
   if (session.status === 'error' && session.error.category === 'forbidden' && !session.data) {
     return <VotingUnavailable />;
@@ -205,15 +216,21 @@ export function VotingDetailPage() {
       <ResourceView resource={session} errorCopy={VOTING_ERRORS}>
         {(data) => {
           const actions: LifecycleAction[] = [];
+          const sharesResults = data.resultVisibility === 'PUBLISHED_AFTER_CLOSE';
+          const awaitingPublication =
+            sharesResults && data.status === 'CLOSED' && !data.publishedAt;
           if (canManage && (data.status === 'OPEN' || data.status === 'DRAFT')) {
             if (data.status === 'OPEN') {
+              const closeLabel = sharesResults ? 'Đóng phiên và công bố kết quả' : 'Đóng phiên';
               actions.push({
                 key: 'close',
-                label: 'Đóng phiên',
+                label: closeLabel,
                 confirm: {
                   title: `Đóng phiên “${data.title}”?`,
-                  description: 'Sau khi đóng, không ai có thể bỏ phiếu thêm.',
-                  confirmLabel: 'Đóng phiên',
+                  description: sharesResults
+                    ? 'Việc bỏ phiếu sẽ kết thúc. Hội viên trong danh sách đủ điều kiện sẽ xem được kết quả tổng hợp ngay khi phiên đóng.'
+                    : 'Sau khi đóng, không ai có thể bỏ phiếu thêm. Kết quả chỉ hiển thị trong trang quản trị.',
+                  confirmLabel: closeLabel,
                 },
                 run: (signal) => votingApi.close(tenantId, data.votingSessionId, signal),
               });
@@ -231,12 +248,7 @@ export function VotingDetailPage() {
               run: (signal) => votingApi.cancel(tenantId, data.votingSessionId, signal),
             });
           }
-          if (
-            canManage &&
-            data.status === 'CLOSED' &&
-            data.resultVisibility === 'PUBLISHED_AFTER_CLOSE' &&
-            !data.publishedAt
-          ) {
+          if (canManage && awaitingPublication) {
             actions.push({
               key: 'publish',
               label: 'Công bố kết quả',
@@ -363,15 +375,20 @@ export function VotingDetailPage() {
                             data.thresholdPercent !== null ? `${data.thresholdPercent}%` : null,
                         },
                         {
-                          label: 'Kết quả',
-                          value: RESULT_VISIBILITY_LABELS[data.resultVisibility],
+                          label: data.publishedAt ? 'Đã công bố lúc' : 'Hiển thị kết quả',
+                          value: data.publishedAt ? (
+                            <When value={data.publishedAt} />
+                          ) : awaitingPublication ? (
+                            'Chờ người quản lý công bố'
+                          ) : (
+                            RESULT_VISIBILITY_LABELS[data.resultVisibility]
+                          ),
                         },
                         {
                           label: 'Chốt danh sách',
                           value: <When value={data.eligibilitySnapshottedAt} />,
                         },
                         { label: 'Đóng thực tế', value: <When value={data.closedAt} /> },
-                        { label: 'Công bố', value: <When value={data.publishedAt} /> },
                       ]}
                     />
                   </Panel>

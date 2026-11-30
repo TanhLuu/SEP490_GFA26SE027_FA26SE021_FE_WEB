@@ -59,8 +59,8 @@ export const QUESTION_TYPE_LABELS: Record<SurveyQuestionType, string> = {
 };
 
 export const RESULT_VISIBILITY_LABELS: Record<ResultVisibility, string> = {
-  INTERNAL_ONLY: 'Chỉ nội bộ hiệp hội',
-  PUBLISHED_AFTER_CLOSE: 'Công bố cho người được biểu quyết sau khi đóng',
+  INTERNAL_ONLY: 'Chỉ hiển thị trong trang quản trị',
+  PUBLISHED_AFTER_CLOSE: 'Tự động công bố kết quả cho hội viên trong hiệp hội',
 };
 
 export const DECISION_RULE_LABELS: Record<DecisionRule, string> = {
