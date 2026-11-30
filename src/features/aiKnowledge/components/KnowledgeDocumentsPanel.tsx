@@ -20,6 +20,10 @@ const UPLOAD_ERRORS: Record<string, string> = {
   AI_DOCUMENT_TOO_MANY_PAGES: 'Tài liệu vượt quá số trang cho phép. Rút gọn nội dung rồi tải lại.',
   KNOWLEDGE_DOCUMENT_FILE_TOO_LARGE: 'File vượt quá dung lượng cho phép.',
   AI_DOCUMENT_UNSUPPORTED_TYPE: 'Loại file chưa được hỗ trợ.',
+  AI_DOCUMENT_INVALID_ENCODING:
+    'File TXT phải dùng mã hóa UTF-8. Hãy lưu lại file bằng UTF-8 rồi chọn Thay thế.',
+  AI_DOCUMENT_UNSUPPORTED_STRUCTURE:
+    'Chưa đọc được cấu trúc Word này. Hãy chuyển số thứ tự và chú thích thành văn bản thường, chấp nhận các thay đổi được theo dõi rồi tải lại.',
   KNOWLEDGE_DOCUMENT_TYPE_NOT_ALLOWED: 'Loại file chưa được hỗ trợ.',
   KNOWLEDGE_DOCUMENT_LIMIT_REACHED:
     'Đã đủ số tài liệu được lưu. Hãy dùng Thay thế hoặc Xóa vĩnh viễn một tài liệu không còn dùng.',
@@ -168,7 +172,8 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
                         </p>
                       ) : item.status === 'FAILED' ? (
                         <p className="text-caption text-fg-secondary">
-                          Chưa xử lý được. Kiểm tra định dạng và thay tệp.
+                          {UPLOAD_ERRORS[item.failureCode ?? ''] ??
+                            'Chưa xử lý được. Kiểm tra định dạng và thay tệp.'}
                         </p>
                       ) : item.failureCode ? (
                         <p className="text-caption text-fg-secondary">

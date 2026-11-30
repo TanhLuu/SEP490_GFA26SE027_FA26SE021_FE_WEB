@@ -114,7 +114,11 @@ export function KnowledgeBatchUpload({
               ? 'Đã dừng tải. Kiểm tra danh sách để biết tệp đang xử lý đã được lưu hay chưa.'
               : code === 'AI_DOCUMENT_TOO_MANY_PAGES'
                 ? 'Tệp vượt số trang cho phép. Những tệp trước đã được giữ lại; dùng Thay thế để sửa tài liệu lỗi.'
-                : 'Đã dừng ở tệp gặp lỗi. Những tệp trước đã được giữ lại. Kiểm tra danh sách trước khi tải lại để tránh tạo tài liệu trùng.',
+                : code === 'AI_DOCUMENT_INVALID_ENCODING'
+                  ? 'File TXT phải dùng mã hóa UTF-8. Những tệp trước đã được giữ lại; lưu lại file lỗi bằng UTF-8 rồi chọn Thay thế.'
+                  : code === 'AI_DOCUMENT_UNSUPPORTED_STRUCTURE'
+                    ? 'Chưa đọc được cấu trúc Word này. Những tệp trước đã được giữ lại; chuyển số thứ tự và chú thích thành văn bản thường, chấp nhận các thay đổi được theo dõi rồi chọn Thay thế.'
+                    : 'Đã dừng ở tệp gặp lỗi. Những tệp trước đã được giữ lại. Kiểm tra danh sách trước khi tải lại để tránh tạo tài liệu trùng.',
           );
           break;
         }

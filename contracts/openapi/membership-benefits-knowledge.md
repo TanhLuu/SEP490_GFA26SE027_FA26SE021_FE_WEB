@@ -112,6 +112,12 @@ tra lại trước khi lưu câu trả lời. Không có migration hoặc tự �
 DOCX mới giữ hàng bảng cùng nhau và nhắc lại nhãn cột trong từng hàng. Tài liệu đã index
 không bị viết lại ngầm; tải phiên bản mới để áp dụng cách trích xuất mới cho file cũ.
 
+Upload trả 422 `AI_DOCUMENT_INVALID_ENCODING` khi TXT không giải mã được bằng UTF-8;
+không tự đoán mã hóa. Lưu lại TXT bằng UTF-8 rồi thay phiên bản. Cấu trúc Word mà bộ đọc
+không thể giữ đúng ý nghĩa trả 422 `AI_DOCUMENT_UNSUPPORTED_STRUCTURE`, thay vì đoán số
+thứ tự hoặc bỏ chú thích. Hai mã đi qua Company-Membership và được lưu vào `failureCode`;
+Web hướng dẫn khắc phục ở upload, thay phiên bản và hàng tài liệu lỗi.
+
 
 ## Chọn tài liệu trong chat — 18/11/2026
 
