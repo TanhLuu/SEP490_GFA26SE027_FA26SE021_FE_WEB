@@ -1,9 +1,23 @@
-name: Web CI
-
+name: Web CI/CD
+# One workflow for the web app on the self-hosted runners:
+#   quality -> lint, typecheck, tests, production build
+#   image   -> Nginx image to GHCR, only when quality passed (a failing test never ships)
+#   deploy  -> asks the VPS to roll it out now (blue/green for web); skipped without the
+#              VPS settings, in which case the VPS cron picks the image up within 10 minutes.
+# Push to main runs everything; Run workflow does the same (tick no_cache for a full rebuild).
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      no_cache:
+        description: "Rebuild every Docker layer (ignore the shared cache)"
+        type: boolean
+        default: false
+      deploy:
+        description: "Roll the new image out on the VPS right away"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -14,15 +28,17 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, typecheck and production build
+    name: Lint, typecheck, tests and production build
     runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # The persistent runner keeps ~/.npm between jobs, so no GitHub cache storage is used.
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
       - name: Install locked dependencies
         run: npm ci
       - name: Lint
@@ -35,3 +51,91 @@ jobs:
         run: npm test -- --maxWorkers=2
       - name: Production build
         run: npm run build
+
+
+  image:
+    name: Build and publish AMD64 image
+    needs: quality
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bizconnect-web" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+        with:
+          name: bizconnect-ci-${{ runner.name }}
+          keep-state: true
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          flavor: latest=false
+          tags: |
+            type=ref,event=branch,prefix=branch-
+            type=sha,format=long
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build and publish
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Shared layer cache in GHCR for every runner; a missing cache only means a full rebuild.
+          no-cache: ${{ inputs.no_cache == true }}
+          cache-from: type=registry,ref=${{ steps.image.outputs.name }}:buildcache
+          cache-to: type=registry,ref=${{ steps.image.outputs.name }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+
+  deploy:
+    name: Roll out on the VPS
+    needs: image
+    if: github.event_name == 'push' || inputs.deploy
+    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
+    timeout-minutes: 30
+    steps:
+      - name: Run deploy on the VPS
+        env:
+          VPS_SSH_TARGET: ${{ vars.VPS_SSH_TARGET }}
+          VPS_SSH_PORT: ${{ vars.VPS_SSH_PORT }}
+          VPS_DEPLOY_SSH_KEY: ${{ secrets.VPS_DEPLOY_SSH_KEY }}
+          VPS_SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VPS_SSH_TARGET" ] || [ -z "$VPS_DEPLOY_SSH_KEY" ] || [ -z "$VPS_SSH_KNOWN_HOSTS" ]; then
+            echo "::warning::VPS_SSH_TARGET / VPS_DEPLOY_SSH_KEY / VPS_SSH_KNOWN_HOSTS not set in this repository; the VPS cron deploys within 10 minutes."
+            exit 0
+          fi
+          [[ $VPS_SSH_TARGET =~ ^[a-z_][a-z0-9_-]*@[A-Za-z0-9.-]+$ ]] || { echo "::error::VPS_SSH_TARGET must look like root@203.0.113.10"; exit 1; }
+          command -v ssh >/dev/null || { if [ "$(id -u)" -eq 0 ]; then s=""; else s=sudo; fi; $s apt-get update -qq; $s apt-get install -y -qq --no-install-recommends openssh-client >/dev/null; }
+          umask 077
+          dir=$(mktemp -d "$RUNNER_TEMP/deploy-ssh.XXXXXX")
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$VPS_DEPLOY_SSH_KEY" | tr -d '\r' > "$dir/key"
+          printf '%s\n' "$VPS_SSH_KNOWN_HOSTS" | tr -d '\r' > "$dir/known_hosts"
+          opts=(-i "$dir/key" -p "${VPS_SSH_PORT:-22}" -o IdentitiesOnly=yes -o BatchMode=yes
+                -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts"
+                -o ConnectTimeout=20 -o ServerAliveInterval=30)
+          # The key can only run the BE repository's deploy/vps/remote-deploy.sh on the server.
+          ssh "${opts[@]}" "$VPS_SSH_TARGET" update < /dev/null
+          ssh "${opts[@]}" "$VPS_SSH_TARGET" status < /dev/null | tee -a "$GITHUB_STEP_SUMMARY"
