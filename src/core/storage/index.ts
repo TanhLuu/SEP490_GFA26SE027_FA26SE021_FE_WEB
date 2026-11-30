@@ -1,4 +1,5 @@
 export {
+  authSessionStore,
   createMemoryStore,
   createWebStore,
   tabSessionStore,

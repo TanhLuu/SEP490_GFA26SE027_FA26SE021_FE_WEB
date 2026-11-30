@@ -38,6 +38,9 @@ export function createWebStore(resolveArea: () => Storage): KeyValueStore {
 /** Tab-scoped storage: cleared when the browser tab closes and never shared with other tabs. */
 export const tabSessionStore: KeyValueStore = createWebStore(() => window.sessionStorage);
 
+/** Same-origin sign-in shared across tabs. Only refresh-token metadata belongs here. */
+export const authSessionStore: KeyValueStore = createWebStore(() => window.localStorage);
+
 /** Volatile store used when persistence must be disabled (and in tests). */
 export function createMemoryStore(): KeyValueStore {
   const values = new Map<string, string>();

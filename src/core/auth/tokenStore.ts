@@ -1,7 +1,7 @@
-import type { KeyValueStore } from '@/core/storage';
+import { authSessionStore, type KeyValueStore } from '@/core/storage';
 import type { TokenPairDto } from './types';
 
-const PERSISTED_SESSION_KEY = 'bizconnect.iam.session';
+export const PERSISTED_SESSION_KEY = 'bizconnect.iam.session';
 /** Treat the access token as expired slightly early so requests do not race the JWT lifetime. */
 const ACCESS_TOKEN_SKEW_MS = 30_000;
 
@@ -24,11 +24,11 @@ function isPersistedSession(value: unknown): value is PersistedSession {
 /**
  * Token custody for the Web client.
  * - Access token: memory only.
- * - Refresh token: tab-scoped persisted store, so a reload in the same tab can restore the session
+ * - Refresh token: same-origin persisted store, so a new tab can restore the session
  *   (IAM returns refresh tokens in JSON; no HttpOnly-cookie flow exists yet).
  */
 export class TokenStore {
-  private accessToken: { value: string; expiresAt: number } | null = null;
+  private accessToken: { value: string; expiresAt: number; sessionId: string } | null = null;
 
   constructor(
     private readonly persisted: KeyValueStore,
@@ -40,17 +40,24 @@ export class TokenStore {
     this.accessToken = {
       value: pair.accessToken,
       expiresAt: Date.parse(pair.accessTokenExpiresAt),
+      sessionId: pair.sessionId,
     };
     const session: PersistedSession = {
       refreshToken: pair.refreshToken,
       refreshTokenExpiresAt: pair.refreshTokenExpiresAt,
       sessionId: pair.sessionId,
     };
-    this.persisted.set(PERSISTED_SESSION_KEY, JSON.stringify(session));
+    const serialized = JSON.stringify(session);
+    this.persisted.set(PERSISTED_SESSION_KEY, serialized);
+    if (this.persisted.get(PERSISTED_SESSION_KEY) !== serialized) {
+      this.clearAccessToken();
+      throw new Error('Session storage is unavailable.');
+    }
   }
 
   getAccessToken(): string | null {
     if (!this.accessToken) return null;
+    if (this.accessToken.sessionId !== this.getSessionId()) return null;
     if (this.accessToken.expiresAt - ACCESS_TOKEN_SKEW_MS <= this.now()) return null;
     return this.accessToken.value;
   }
@@ -61,10 +68,11 @@ export class TokenStore {
     try {
       const parsed: unknown = JSON.parse(raw);
       if (!isPersistedSession(parsed)) throw new Error('Malformed session');
-      if (Date.parse(parsed.refreshTokenExpiresAt) <= this.now()) throw new Error('Expired');
+      const expiry = Date.parse(parsed.refreshTokenExpiresAt);
+      if (!Number.isFinite(expiry) || expiry <= this.now()) return null;
       return parsed.refreshToken;
     } catch {
-      this.persisted.remove(PERSISTED_SESSION_KEY);
+      // Reads do not mutate shared storage outside the cross-tab lock.
       return null;
     }
   }
@@ -73,14 +81,22 @@ export class TokenStore {
     return this.getRefreshToken() !== null;
   }
 
+  getSessionId(): string | null {
+    return this.hasPersistedSession() ? currentSessionId(this.persisted) : null;
+  }
+
+  clearAccessToken(): void {
+    this.accessToken = null;
+  }
+
   clear(): void {
     this.accessToken = null;
     this.persisted.remove(PERSISTED_SESSION_KEY);
   }
 }
 
-/** The IAM session of this tab, or null when signed out: lets a page remember something for one sign-in only. */
-export function currentSessionId(persisted: KeyValueStore): string | null {
+/** The shared IAM session; UI dismissal flags can still be kept per tab. */
+export function currentSessionId(persisted: KeyValueStore = authSessionStore): string | null {
   try {
     const value: unknown = JSON.parse(persisted.get(PERSISTED_SESSION_KEY) ?? 'null');
     return isPersistedSession(value) ? value.sessionId : null;

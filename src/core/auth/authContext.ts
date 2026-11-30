@@ -1,14 +1,15 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { registerAuthBridge } from '@/core/api';
-import { tabSessionStore, type KeyValueStore } from '@/core/storage';
+import { authSessionStore, tabSessionStore, type KeyValueStore } from '@/core/storage';
 import {
   createIamAccessContextResolver,
   type AccessContextResolver,
   type ScopeCandidateSource,
 } from './accessContext';
 import { AuthSession } from './authSession';
+import { createAuthTabCoordinator, type AuthTabCoordinator } from './authTabCoordinator';
 import { iamSessionApi, type IamSessionApi } from './iamSessionApi';
-import { TokenStore } from './tokenStore';
+import { PERSISTED_SESSION_KEY, TokenStore } from './tokenStore';
 import type { AuthSnapshot } from './types';
 
 export const AuthSessionContext = createContext<AuthSession | null>(null);
@@ -25,6 +26,7 @@ const signedOutSnapshot = () => SIGNED_OUT_SNAPSHOT;
 
 export interface CreateAuthSessionOptions {
   storage?: KeyValueStore;
+  coordinator?: AuthTabCoordinator;
   api?: IamSessionApi;
   /** Overrides access-context resolution (tests inject authoritative contexts here). */
   resolveAccessContext?: AccessContextResolver;
@@ -38,11 +40,14 @@ export interface CreateAuthSessionOptions {
  */
 export function createAuthSession(options: CreateAuthSessionOptions = {}): AuthSession {
   const api = options.api ?? iamSessionApi;
+  // Old tab-local refresh tokens may already have been rotated by another tab. Do not migrate them.
+  if (!options.storage) tabSessionStore.remove(PERSISTED_SESSION_KEY);
   const session = new AuthSession(
-    new TokenStore(options.storage ?? tabSessionStore),
+    new TokenStore(options.storage ?? authSessionStore),
     api,
     options.resolveAccessContext ??
       createIamAccessContextResolver(api, options.scopeCandidateSources),
+    options.coordinator ?? createAuthTabCoordinator(),
   );
   registerAuthBridge(session);
   return session;

@@ -11,10 +11,17 @@ import { MOBILE_APP_ONLY_PATH } from '@/app/router/landing';
 import { authPaths } from '@/features/auth';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { HttpGateway, deferred, json } from './httpGateway';
-import { accountReplies, profile, session, tokenPair } from './sessionFixtures';
+import {
+  accountReplies,
+  installSessionLocks,
+  profile,
+  session,
+  tokenPair,
+} from './sessionFixtures';
 
 let gateway: HttpGateway;
 beforeEach(() => {
+  installSessionLocks();
   gateway = new HttpGateway();
 });
 afterEach(() => {
@@ -91,7 +98,7 @@ test('WEB-INT-AUTH-001 login sends credentials, discovers IAM authority and rest
     role: 'CUSTOM',
     scopeId: 'tenant-a',
   });
-  expect(sessionStorage.getItem('bizconnect.iam.session')).not.toContain('access-a');
+  expect(localStorage.getItem('bizconnect.iam.session')).not.toContain('access-a');
 });
 
 test('WEB-INT-AUTH-009 a business account is signed out and told to use the mobile app', async () => {
@@ -107,7 +114,7 @@ test('WEB-INT-AUTH-009 a business account is signed out and told to use the mobi
   );
   expect(screen.queryByText('Private area: Integration Owner')).toBeNull();
   expect(current.getSnapshot().status).toBe('unauthenticated');
-  expect(sessionStorage.getItem('bizconnect.iam.session')).toBeNull();
+  expect(localStorage.getItem('bizconnect.iam.session')).toBeNull();
 });
 
 test('WEB-INT-AUTH-002 login failure shows feedback without creating or refreshing a session', async () => {
@@ -118,7 +125,7 @@ test('WEB-INT-AUTH-002 login failure shows feedback without creating or refreshi
   expect(await screen.findByRole('alert')).toBeVisible();
   expect(screen.getByLabelText(/^Mật khẩu/)).toHaveValue('');
   expect(current.getSnapshot().status).toBe('unauthenticated');
-  expect(sessionStorage.getItem('bizconnect.iam.session')).toBeNull();
+  expect(localStorage.getItem('bizconnect.iam.session')).toBeNull();
 });
 
 test('WEB-INT-AUTH-003 restoring a tab rotates the stored refresh token and reloads live authority', async () => {
@@ -137,7 +144,7 @@ test('WEB-INT-AUTH-003 restoring a tab rotates the stored refresh token and relo
   expect(
     gateway.requests.slice(5).every((r) => r.headers.get('Authorization') === 'Bearer access-b'),
   ).toBe(true);
-  expect(sessionStorage.getItem('bizconnect.iam.session')).toContain('refresh-b');
+  expect(localStorage.getItem('bizconnect.iam.session')).toContain('refresh-b');
 });
 
 test('WEB-INT-AUTH-004 concurrent session challenges share one refresh and retry both reads with the rotated token', async () => {
@@ -175,7 +182,7 @@ test('WEB-INT-AUTH-005 rejected refresh clears persisted tokens and returns the 
     await expect(iamSessionApi.getMyProfile()).rejects.toMatchObject({ category: 'unauthorized' });
   });
   expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeVisible();
-  expect(sessionStorage.getItem('bizconnect.iam.session')).toBeNull();
+  expect(localStorage.getItem('bizconnect.iam.session')).toBeNull();
 });
 
 test('WEB-INT-AUTH-006 custom staff navigation follows IAM tenant permissions and denies company administration', async () => {
@@ -205,7 +212,7 @@ test('WEB-INT-AUTH-007 an MFA HTTP challenge navigates without storing a usable 
   await login();
   expect(await screen.findByText('Challenge: verify')).toBeVisible();
   expect(current.getSnapshot().status).toBe('unauthenticated');
-  expect(sessionStorage.getItem('bizconnect.iam.session')).toBeNull();
+  expect(localStorage.getItem('bizconnect.iam.session')).toBeNull();
 });
 
 test('WEB-INT-AUTH-008 logout clears local authority and the guarded route even when IAM is unreachable', async () => {
@@ -220,5 +227,27 @@ test('WEB-INT-AUTH-008 logout clears local authority and the guarded route even 
   await user.click(screen.getByRole('button', { name: 'Logout' }));
   expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeVisible();
   expect(current.getSnapshot().accessContext.status).toBe('unresolved');
-  expect(sessionStorage.getItem('bizconnect.iam.session')).toBeNull();
+  expect(localStorage.getItem('bizconnect.iam.session')).toBeNull();
+});
+
+test('a late HTTP session challenge cannot sign out a newer sign-in', async () => {
+  loginReplies();
+  const current = session();
+  mount(current);
+  await login();
+  await screen.findByText('Private area: Integration Owner');
+  const oldResponse = deferred<Response>();
+  gateway.expect('GET', '/iam/api/accounts/me', () => oldResponse.promise);
+  const oldRead = iamSessionApi.getMyProfile();
+  const rejected = expect(oldRead).rejects.toMatchObject({ category: 'unauthorized' });
+  accountReplies(gateway, true);
+  await act(async () => {
+    await current.establish({ ...tokenPair('new'), sessionId: 'session-new' });
+    oldResponse.resolve(json({ code: 'UNAUTHORIZED' }, 401));
+    await rejected;
+  });
+  expect(current.getSnapshot().status).toBe('authenticated');
+  expect(current.getAccessToken()).toBe('access-new');
+  expect(localStorage.getItem('bizconnect.iam.session')).toContain('refresh-new');
+  expect(gateway.requests.filter((r) => r.target === '/iam/api/auth/refresh')).toHaveLength(0);
 });

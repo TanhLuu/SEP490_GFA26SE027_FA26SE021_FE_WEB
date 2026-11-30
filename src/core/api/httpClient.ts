@@ -13,6 +13,8 @@ import {
  */
 export interface AuthBridge {
   getAccessToken(): string | null;
+  /** Identifies requests that outlive sign-out or an account switch. */
+  getSessionId?(): string | null;
   /** Single-flight refresh. Resolves the new access token, or null when the session is gone. */
   refreshAccessToken(): Promise<string | null>;
   onAuthenticationLost(): void;
@@ -283,13 +285,18 @@ async function execute<T>(
   }
 
   const bridge = authBridge;
-  let token = bridge?.getAccessToken() ?? (await bridge?.refreshAccessToken()) ?? null;
+  let token = bridge?.getAccessToken() ?? null;
+  const sessionId = bridge?.getSessionId?.();
+  const sameSession = () => !bridge?.getSessionId || bridge.getSessionId() === sessionId;
+  token ??= (await bridge?.refreshAccessToken()) ?? null;
+  if (!sameSession()) throw new AppError({ category: 'unauthorized', status: 401 });
   if (!bridge || !token) {
     bridge?.onAuthenticationLost();
     throw new AppError({ category: 'unauthorized', status: 401 });
   }
 
   const response = await send(url, options, token);
+  if (!sameSession()) throw new AppError({ category: 'unauthorized', status: 401 });
   if (response.ok) return read(response);
 
   const error = await errorFromResponse(response);
@@ -299,12 +306,14 @@ async function execute<T>(
 
   // Session challenge: rotate once (single-flight in the bridge) and retry exactly once. Never loop.
   token = await bridge.refreshAccessToken();
+  if (!sameSession()) throw error;
   if (!token) {
     bridge.onAuthenticationLost();
     throw error;
   }
   if (options.replayOnUnauthorized === false) throw error;
   const retried = await send(url, options, token);
+  if (!sameSession()) throw error;
   if (retried.ok) return read(retried);
 
   const retryError = await errorFromResponse(retried);

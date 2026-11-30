@@ -9,7 +9,9 @@ export interface AuthSessionProviderProps {
 
 export function AuthSessionProvider({ session, children }: AuthSessionProviderProps) {
   useEffect(() => {
+    const unsubscribe = session.synchronizeTabs();
     void session.bootstrap();
+    return unsubscribe;
   }, [session]);
 
   return <AuthSessionContext.Provider value={session}>{children}</AuthSessionContext.Provider>;

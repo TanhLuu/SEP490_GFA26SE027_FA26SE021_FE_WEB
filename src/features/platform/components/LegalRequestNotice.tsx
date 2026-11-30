@@ -10,7 +10,7 @@ import { legalApi } from '../api/legalApi';
 const LEGAL_PAGE = '/association/legal-documents';
 // The requested types are part of the key: a type the platform adds to the same request shows the dialog again.
 const seenKey = (verificationId: string, types: string[]) =>
-  `bizconnect.legal-request-popup.${currentSessionId(tabSessionStore) ?? 'anonymous'}.${verificationId}.${[...types].sort().join(',')}`;
+  `bizconnect.legal-request-popup.${currentSessionId() ?? 'anonymous'}.${verificationId}.${[...types].sort().join(',')}`;
 
 /**
  * Reminds the association that the platform asked for legal documents, with the deadline after which a request that
