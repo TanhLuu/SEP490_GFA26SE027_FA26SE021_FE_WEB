@@ -1,5 +1,5 @@
 name: Web CI/CD
-# One workflow for the web app on the self-hosted runners:
+# One workflow for the web app on GitHub-hosted Ubuntu runners:
 #   quality -> lint, typecheck, tests, production build
 #   image   -> Nginx image to GHCR, only when quality passed (a failing test never ships)
 #   deploy  -> asks the VPS to roll it out now (blue/green for web); skipped without the
@@ -29,13 +29,13 @@ concurrency:
 jobs:
   quality:
     name: Lint, typecheck, tests and production build
-    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # The persistent runner keeps ~/.npm between jobs, so no GitHub cache storage is used.
+      # Install the pinned Node version and restore from the lockfile on each VM.
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -57,7 +57,7 @@ jobs:
     name: Build and publish AMD64 image
     needs: quality
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -72,9 +72,6 @@ jobs:
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bizconnect-web" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
-        with:
-          name: bizconnect-ci-${{ runner.name }}
-          keep-state: true
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -111,7 +108,7 @@ jobs:
     name: Roll out on the VPS
     needs: image
     if: github.event_name == 'push' || inputs.deploy
-    runs-on: [self-hosted, Linux, X64, bizconnect-ci-local]
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Run deploy on the VPS
