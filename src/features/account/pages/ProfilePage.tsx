@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { useAuth, useAuthSession, type AuthAccount } from '@/core/auth';
+import { accessRoleLabel, useAuth, useAuthSession, type AuthAccount } from '@/core/auth';
+import { useTenantDisplayName } from '@/features/tenant';
 import { normalizeError, type AppError } from '@/core/errors';
 import { hasErrors, validateDisplayName, validatePhone, type FieldErrors } from '@/features/auth';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -104,7 +105,9 @@ function ProfileForm({ account, onSaved, onCancel }: ProfileFormProps) {
 
 /** `/account`: personal information from IAM, editable display name and phone. */
 export function ProfilePage() {
-  const { account } = useAuth();
+  const { account, accessContext } = useAuth();
+  const roleLabel = accessRoleLabel(accessContext);
+  const tenantName = useTenantDisplayName();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   if (!account) return <PageLoader />;
@@ -143,6 +146,12 @@ export function ProfilePage() {
             <DetailRow label="Họ và tên" value={account.displayName} />
             <DetailRow label="Email" value={account.email} />
             <DetailRow label="Số điện thoại cá nhân" value={account.phone} />
+            {roleLabel ? (
+              <DetailRow
+                label="Vai trò"
+                value={tenantName ? `${roleLabel} · ${tenantName}` : roleLabel}
+              />
+            ) : null}
             <DetailRow label="Xác thực email" value={formatDateTime(account.emailVerifiedAt)} />
             <DetailRow label="Ngày tạo" value={formatDateTime(account.createdAt)} />
           </dl>

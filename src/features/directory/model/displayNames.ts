@@ -9,6 +9,8 @@ export interface NameScope {
   accountName: string;
   scopeId: string | null;
   scopeType: string;
+  /** IAM role in the scope; association staff (CUSTOM) cannot read the member directory. */
+  role?: string;
 }
 export const entityLabels: Record<EntityKind, string> = {
   tenant: 'hiệp hội',
@@ -49,6 +51,10 @@ export function providedName(value: Row, key: string): string | undefined {
 export function createNameResolver(scope: NameScope) {
   const pending = new Map<string, Promise<string | null>>();
   const companyName = createCompanyNameLookup();
+  const staffCompanyName = createBatchNameLookup(async (ids) => {
+    const result = await directoryApi.associationCompanyNames(scope.scopeId ?? '', ids);
+    return new Map(result.map((item) => [item.companyId, item.displayName]));
+  });
   const tenantName = createBatchNameLookup(async (ids) => {
     const result = await directoryApi.tenantNames(ids);
     return new Map(result.map((item) => [item.tenantId, item.displayName]));
@@ -95,6 +101,7 @@ export function createNameResolver(scope: NameScope) {
     }
     if (!scope.scopeId) return null;
     if (kind === 'company') {
+      if (scope.scopeType === 'TENANT' && scope.role === 'CUSTOM') return staffCompanyName(id);
       if (scope.scopeType === 'COMPANY' && id === scope.scopeId) {
         const profile = await directoryApi.ownCompany(id);
         const company = row(profile.company ?? profile);

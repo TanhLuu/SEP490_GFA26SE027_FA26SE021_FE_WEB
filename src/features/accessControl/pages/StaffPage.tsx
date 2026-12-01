@@ -102,12 +102,17 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
     if (!canManage || !custom) return [];
     return a.status === 'ACTIVE'
       ? [
-          {
-            key: 'password',
-            label: 'Gửi lại mật khẩu tạm',
-            disabled: reissue.pending,
-            onSelect: () => sendPassword(a),
-          },
+          // IAM refuses a new temporary password once the owner has set their own; they use "Quên mật khẩu".
+          ...(a.awaitingFirstPassword
+            ? [
+                {
+                  key: 'password',
+                  label: 'Gửi lại mật khẩu tạm',
+                  disabled: reissue.pending,
+                  onSelect: () => sendPassword(a),
+                },
+              ]
+            : []),
           {
             key: 'revoke',
             label: 'Thu hồi quyền',
@@ -224,7 +229,14 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
                           {custom ? a.roleName || 'Vai trò nhân sự' : 'Quản trị hiệp hội'}
                         </td>
                         <td className={LIST_TD}>
-                          <StatusBadge label={state.label} tone={state.tone} />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge label={state.label} tone={state.tone} />
+                            {active && a.awaitingFirstPassword ? (
+                              <span title="Nhân sự chưa đăng nhập lần đầu để đổi mật khẩu tạm.">
+                                <StatusBadge label="Chưa kích hoạt" tone="warning" />
+                              </span>
+                            ) : null}
+                          </div>
                         </td>
                         <td className={`${LIST_TD} text-fg-secondary tabular-nums`}>
                           {active
@@ -237,7 +249,13 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
                         </td>
                         <td className={LIST_TD}>
                           <div className="flex items-center justify-end gap-1">
-                            {menu.length ? <ActionMenu items={menu} /> : null}
+                            {menu.length ? (
+                              <ActionMenu
+                                compact
+                                label={`Thao tác với ${a.accountName ?? 'nhân sự'}`}
+                                items={menu}
+                              />
+                            ) : null}
                             <button
                               type="button"
                               onClick={() => setViewing(a.accountId)}
@@ -285,8 +303,11 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
         onConfirm={async (reason) => {
           const target = revoking;
           if (!target) return false;
-          const outcome = await staff.mutate((context) =>
-            staffApi.revokeAssignment(target.assignmentId, target.version, reason, context),
+          // The page notice below names the person, so skip the generic "saved" notice.
+          const outcome = await staff.mutate(
+            (context) =>
+              staffApi.revokeAssignment(target.assignmentId, target.version, reason, context),
+            null,
           );
           if (outcome.status !== 'success') return false;
           setNotice({

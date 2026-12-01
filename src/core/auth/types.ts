@@ -90,6 +90,8 @@ export type AccessContext =
       scopeType: 'TENANT';
       scopeId: string;
       permissions: readonly string[];
+      /** The association's name for the staff role, shown to the account. */
+      roleName?: string;
     }
   | { status: 'onboarding'; role: 'ASSOCIATION_ADMIN' | 'BUSINESS_OWNER' }
   | { status: 'unresolved' };

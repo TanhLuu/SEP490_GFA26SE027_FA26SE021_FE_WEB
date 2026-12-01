@@ -13,7 +13,8 @@ const state = vi.hoisted(() => ({
   status: 'ACTIVE',
 }));
 
-vi.mock('@/core/auth', () => ({
+vi.mock('@/core/auth', async (importOriginal) => ({
+  accessRoleLabel: (await importOriginal<typeof import('@/core/auth')>()).accessRoleLabel,
   useAuth: () => ({
     account: { displayName: 'Quản trị Hiệp hội' },
     accessContext: { status: 'resolved', role: state.role, permissions: state.permissions },

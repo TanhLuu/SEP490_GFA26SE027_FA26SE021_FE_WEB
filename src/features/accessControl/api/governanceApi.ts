@@ -42,6 +42,8 @@ export interface Assignment {
   revokeReason: string | null;
   grantSourceType: string;
   version: number;
+  /** Staff list only: still on the emailed temporary password (never activated by the owner). */
+  awaitingFirstPassword?: boolean | null;
 }
 const iam = (path: string) => iamPath(`/api/${path}`);
 const readIam = <T>(
@@ -92,6 +94,9 @@ export const customDelegable = (p: Permission, scope: ScopeType) =>
     'iam.role_permissions.manage',
     'iam.role_assignments.read',
     'iam.role_assignments.manage',
+    'INSIGHTS_AUDIT_READ',
+    'INSIGHTS_EXPORT',
+    'TENANT_SUBSCRIPTION_MANAGE',
   ].includes(p.code);
 
 export interface StaffAccountResult {

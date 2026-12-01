@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button, EmptyBlock, Icon } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
-import { Pagination, ResourceStatus } from '@/shared/ui/ManagementControls';
+import { ConfirmOperation, Pagination, ResourceStatus } from '@/shared/ui/ManagementControls';
 import { LIST_TD, LIST_TH, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
 
 import { CreateRoleDialog } from './CreateRoleDialog';
-import { listRoles, type Role, type Scope } from '../api/governanceApi';
+import { listRoles, roleApi, type Role, type Scope } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
 import { RoleListEditor } from './RoleListEditor';
+import { RoleDetailDialog } from './RoleDetailDialog';
 import { RoleStatusBadge } from './RoleStatusBadge';
 
 export function RoleHelpTooltip({ system }: { system: boolean }) {
@@ -58,6 +59,10 @@ export function RolesTable({
   const resource = useManagedResource((signal) => listRoles(scope, page, size, signal));
   const [creating, setCreating] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
+  const [viewingRole, setViewingRole] = useState<Role | null>(null);
+  const [statusRole, setStatusRole] = useState<Role | null>(null);
+  // Association roles open as a popup; platform roles keep their own page (long, searchable lists).
+  const popup = scope.type === 'TENANT';
   const items = resource.data?.items ?? [];
 
   return (
@@ -74,6 +79,50 @@ export function RolesTable({
           scope={scope}
           onClose={() => setCreating(false)}
           onCreated={resource.reload}
+        />
+      ) : null}
+      {viewingRole ? (
+        <RoleDetailDialog
+          role={viewingRole}
+          canManage={canCreate}
+          onClose={() => setViewingRole(null)}
+          onEdit={(r) => {
+            setViewingRole(null);
+            setEditingRole(r);
+          }}
+          onToggleStatus={(r) => {
+            setViewingRole(null);
+            setStatusRole(r);
+          }}
+        />
+      ) : null}
+      {canCreate ? (
+        <ConfirmOperation
+          open={statusRole !== null}
+          onOpenChange={(open) => {
+            if (!open) setStatusRole(null);
+          }}
+          title={statusRole?.status === 'ACTIVE' ? 'Ngừng sử dụng vai trò' : 'Sử dụng lại vai trò'}
+          variant={statusRole?.status === 'ACTIVE' ? 'danger' : 'outline'}
+          description={
+            statusRole?.status === 'ACTIVE'
+              ? `Không gán được ${statusRole.name} cho nhân sự mới cho tới khi sử dụng lại.`
+              : statusRole?.name
+          }
+          busy={resource.busy}
+          disabled={!resource.writable}
+          onConfirm={async () => {
+            const target = statusRole;
+            if (!target) return false;
+            const active = target.status !== 'ACTIVE';
+            const outcome = await resource.mutate(
+              (context) => roleApi.setActive(target.roleId, active, target.version, context),
+              active
+                ? `Đã sử dụng lại vai trò ${target.name}.`
+                : `Đã ngừng sử dụng vai trò ${target.name}.`,
+            );
+            return outcome.status === 'success';
+          }}
         />
       ) : null}
       {editingRole ? (
@@ -140,7 +189,12 @@ export function RolesTable({
                 </thead>
                 <tbody>
                   {items.map((r) => (
-                    <TableRow key={r.roleId} href={`${base}/roles/${r.roleId}`}>
+                    <TableRow
+                      key={r.roleId}
+                      {...(popup
+                        ? { onOpen: () => setViewingRole(r) }
+                        : { href: `${base}/roles/${r.roleId}` })}
+                    >
                       <td className={LIST_TD}>
                         <div className="flex items-center gap-3">
                           <span
@@ -150,12 +204,22 @@ export function RolesTable({
                             <Icon name="shield" className="h-4 w-4" />
                           </span>
                           <div>
-                            <Link
-                              to={`${base}/roles/${r.roleId}`}
-                              className="font-semibold text-fg hover:text-primary transition-colors"
-                            >
-                              {r.name}
-                            </Link>
+                            {popup ? (
+                              <button
+                                type="button"
+                                onClick={() => setViewingRole(r)}
+                                className="text-left font-semibold text-fg hover:text-primary transition-colors"
+                              >
+                                {r.name}
+                              </button>
+                            ) : (
+                              <Link
+                                to={`${base}/roles/${r.roleId}`}
+                                className="font-semibold text-fg hover:text-primary transition-colors"
+                              >
+                                {r.name}
+                              </Link>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -174,14 +238,22 @@ export function RolesTable({
                               onClick={() => setEditingRole(r)}
                             />
                           ) : null}
-                          <Link
-                            to={`${base}/roles/${r.roleId}`}
-                            aria-label={`Xem chi tiết ${r.name}`}
-                            title="Xem chi tiết"
-                            className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
-                          >
-                            <Icon name="chevronRight" className="h-[18px] w-[18px]" />
-                          </Link>
+                          {popup ? (
+                            <RowIconButton
+                              icon="chevronRight"
+                              label={`Xem chi tiết ${r.name}`}
+                              onClick={() => setViewingRole(r)}
+                            />
+                          ) : (
+                            <Link
+                              to={`${base}/roles/${r.roleId}`}
+                              aria-label={`Xem chi tiết ${r.name}`}
+                              title="Xem chi tiết"
+                              className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
+                            >
+                              <Icon name="chevronRight" className="h-[18px] w-[18px]" />
+                            </Link>
+                          )}
                         </div>
                       </td>
                     </TableRow>

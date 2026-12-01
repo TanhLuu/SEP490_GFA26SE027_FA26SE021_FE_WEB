@@ -28,10 +28,14 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
   };
   usePaymentAutoRefresh(reloadPayment, { busy: invoice.loading || invoice.busy });
   const [action, setAction] = useState<'issue' | 'void' | null>(null);
+  // Staff may read invoices but never issue or void them.
+  const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   const i = invoice.data ? row(invoice.data.invoice) : undefined;
-  const canIssue = !payer && i?.sourceType !== 'PLATFORM_SUBSCRIPTION' && i?.status === 'DRAFT';
+  const canIssue =
+    !payer && admin && i?.sourceType !== 'PLATFORM_SUBSCRIPTION' && i?.status === 'DRAFT';
   const canVoid =
     !payer &&
+    admin &&
     i?.sourceType !== 'PLATFORM_SUBSCRIPTION' &&
     ['DRAFT', 'ISSUED'].includes(text(i ?? {}, 'status')) &&
     Number(i?.paidAmount) === 0;
@@ -89,7 +93,7 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
           scopeId={tenantId}
           onSynchronized={reloadPayment}
         >
-          {!payer && i.sourceType === 'EVENT_FEE' && i.status === 'ISSUED' ? (
+          {!payer && admin && i.sourceType === 'EVENT_FEE' && i.status === 'ISSUED' ? (
             <Alert>
               Hủy hóa đơn chưa thu tiền sẽ đóng thanh toán PayOS và cập nhật hủy đăng ký tham dự
               đang chờ.

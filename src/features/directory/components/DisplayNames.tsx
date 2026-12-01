@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
+import { useCallback, useContext, useMemo, type ReactNode } from 'react';
 import { useAuth } from '@/core/auth';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { RecordFacts } from '@/shared/ui/RecordView';
@@ -10,17 +10,18 @@ import {
   referenceKinds,
   type EntityKind,
 } from '../model/displayNames';
+import { Names } from '../model/nameResolverContext';
 
-const Names = createContext<ReturnType<typeof createNameResolver> | null>(null);
 export function DisplayNamesProvider({ children }: { children: ReactNode }) {
   const { account, accessContext } = useAuth();
   const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
   const scopeType = accessContext.status === 'resolved' ? accessContext.scopeType : '';
+  const role = accessContext.status === 'resolved' ? accessContext.role : undefined;
   const accountId = account?.id ?? '';
   const accountName = account?.displayName ?? '';
   const resolve = useMemo(
-    () => createNameResolver({ accountId, accountName, scopeId, scopeType }),
-    [accountId, accountName, scopeId, scopeType],
+    () => createNameResolver({ accountId, accountName, scopeId, scopeType, role }),
+    [accountId, accountName, scopeId, scopeType, role],
   );
   return <Names.Provider value={resolve}>{children}</Names.Provider>;
 }

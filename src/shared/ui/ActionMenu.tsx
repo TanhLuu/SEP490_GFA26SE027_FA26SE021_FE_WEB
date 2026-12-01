@@ -19,9 +19,12 @@ const TONES: Record<NonNullable<ActionMenuItem['tone']>, string> = {
 export function ActionMenu({
   label = 'Thao tác',
   items,
+  compact = false,
 }: {
   label?: string;
   items: readonly ActionMenuItem[];
+  /** Icon-only trigger for table rows, where the column header already names the actions. */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -62,13 +65,25 @@ export function ActionMenu({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 text-sm font-semibold text-fg transition-colors hover:bg-subtle"
+        aria-label={compact ? label : undefined}
+        title={compact ? label : undefined}
+        className={
+          compact
+            ? `inline-grid size-8 place-items-center rounded-lg text-fg-secondary transition-colors hover:bg-subtle hover:text-fg ${open ? 'bg-subtle text-fg' : ''}`
+            : 'inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 text-sm font-semibold text-fg transition-colors hover:bg-subtle'
+        }
       >
-        {label}
-        <Icon
-          name="chevron"
-          className={`h-4 w-4 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
-        />
+        {compact ? (
+          <Icon name="more" className="h-[18px] w-[18px]" />
+        ) : (
+          <>
+            {label}
+            <Icon
+              name="chevron"
+              className={`h-4 w-4 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+            />
+          </>
+        )}
       </button>
       {open ? (
         <div

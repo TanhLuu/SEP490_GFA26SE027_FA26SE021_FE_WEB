@@ -10,7 +10,8 @@ const messages: Record<string, string> = {
   ACCOUNT_HAS_ACTIVE_ROLE: 'Tài khoản đã có vai trò hoạt động. Không thể gán thêm vai trò.',
   ACTIVE_ROLE_ASSIGNMENT_EXISTS: 'Tài khoản đã có vai trò hoạt động.',
   ACCOUNT_NOT_ELIGIBLE: 'Tài khoản đang bị khóa hoặc ngừng hoạt động nên chưa nhận quyền được.',
-  PERMISSION_NOT_ASSIGNABLE: 'Quyền này không được phép ủy quyền cho CUSTOM role.',
+  PERMISSION_NOT_ASSIGNABLE:
+    'Vai trò này chứa quyền chỉ Quản trị hiệp hội được giữ. Hãy chỉnh lại vai trò rồi thử lại.',
   PERMISSION_SCOPE_MISMATCH: 'Quyền không phù hợp với phạm vi được chọn.',
   MFA_REQUIRED: 'Cần hoàn tất MFA và đăng nhập lại để thực hiện thao tác.',
   INVALID_ACCOUNT_STATE_TRANSITION: 'Trạng thái hiện tại không cho phép thao tác này.',

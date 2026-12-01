@@ -12,7 +12,7 @@ import {
   AssociationSuspensionStatus,
   useTenantLogoUrl,
 } from '@/features/tenant';
-import { useAuth } from '@/core/auth';
+import { accessRoleLabel, useAuth } from '@/core/auth';
 import { LegalRequestNotice } from '@/features/platform';
 import { PageTitleShownContext } from '@/shared/ui';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
@@ -143,10 +143,7 @@ export function AssociationLayout() {
     accessContext.status === 'resolved' && accessContext.role === 'CUSTOM'
       ? NAVIGATION.map((group) => ({
           ...group,
-          items: group.items.filter(
-            (item) =>
-              staffCanOpen(item.to.split('?')[0] ?? item.to, accessContext.permissions),
-          ),
+          items: group.items.filter((item) => staffCanOpen(item.to, accessContext.permissions)),
         })).filter((group) => group.items.length > 0)
       : NAVIGATION;
   return (
@@ -161,6 +158,8 @@ export function AssociationLayout() {
             // nor while suspended (that status already leads to the legal documents).
             legalRequest={
               !tenantId ||
+              accessContext.status !== 'resolved' ||
+              accessContext.role !== 'ASSOCIATION_ADMIN' ||
               suspended ||
               location.pathname.startsWith('/association/legal-documents') ? null : (
                 <LegalRequestNotice tenantId={tenantId} />
@@ -194,6 +193,7 @@ function AssociationShell({
   const selected = activeSelection(navigation, pathname, search);
   const titleShown = selected?.item.to.split('?')[0] === pathname;
   const name = useTenantDisplayName();
+  const roleLabel = accessRoleLabel(useAuth().accessContext);
   const logoUrl = useTenantLogoUrl();
   const homeHref = useTenantHomeHref();
   const status = suspended ? 'Hiệp hội tạm đình chỉ' : 'Hiệp hội đang hoạt động';
@@ -241,13 +241,17 @@ function AssociationShell({
           accountCaption={
             <span
               className="inline-flex max-w-full items-center gap-1.5 align-top"
-              title={`${name ?? 'Hiệp hội của bạn'} · ${status}`}
+              title={`${roleLabel ? `${roleLabel} · ` : ''}${name ?? 'Hiệp hội của bạn'} · ${status}`}
             >
               <span
                 aria-hidden="true"
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${suspended ? 'bg-amber-500' : 'bg-emerald-500'}`}
               />
-              <span className="truncate">{name ?? 'Hiệp hội của bạn'}</span>
+              <span className="truncate">
+                {roleLabel ? <span className="font-semibold">{roleLabel}</span> : null}
+                {roleLabel ? ' · ' : null}
+                {name ?? 'Hiệp hội của bạn'}
+              </span>
               <span className="sr-only"> · {status}</span>
             </span>
           }

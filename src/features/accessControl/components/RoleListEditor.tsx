@@ -27,7 +27,7 @@ export function RoleListEditor({
   if (!resource.data) {
     return (
       <FormDialog open title="Chỉnh sửa vai trò" onClose={onClose}>
-        <div className="space-y-4 px-6 py-5">
+        <div className="space-y-4">
           <ResourceStatus {...resource} showReload={false} errorMessage={governanceError} />
         </div>
       </FormDialog>
@@ -46,6 +46,7 @@ export function RoleListEditor({
       resource={resource}
       openOnMount
       showTrigger={false}
+      showStatusAction={false}
       onClose={onClose}
     />
   );

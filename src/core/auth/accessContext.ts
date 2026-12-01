@@ -8,6 +8,19 @@ export const UNRESOLVED_ACCESS: AccessContext = Object.freeze({ status: 'unresol
 /** Resolves the signed-in account's application context. The single seam for IAM discovery. */
 export type AccessContextResolver = () => Promise<AccessContext>;
 
+const SYSTEM_ROLE_LABELS = {
+  SUPER_ADMIN: 'Quản trị nền tảng',
+  ASSOCIATION_ADMIN: 'Quản trị hiệp hội',
+  BUSINESS_OWNER: 'Chủ doanh nghiệp',
+} as const;
+
+/** The signed-in account's role as people read it; staff see the name their association gave the role. */
+export function accessRoleLabel(accessContext: AccessContext): string | null {
+  if (accessContext.status !== 'resolved') return null;
+  if (accessContext.role === 'CUSTOM') return accessContext.roleName || 'Nhân sự hiệp hội';
+  return SYSTEM_ROLE_LABELS[accessContext.role] ?? null;
+}
+
 /** A business account, before or after its company is approved. Businesses use the mobile app only. */
 export function isBusinessAccess(accessContext: AccessContext): boolean {
   return accessContext.status !== 'unresolved' && accessContext.role === 'BUSINESS_OWNER';
@@ -36,6 +49,7 @@ export function accessContextFromEffectivePermissions(dto: EffectivePermissionsD
       scopeType: 'TENANT',
       scopeId: dto.scopeId,
       permissions: [...dto.permissions],
+      ...(dto.roles[0]?.name ? { roleName: dto.roles[0].name } : {}),
     };
   }
   return UNRESOLVED_ACCESS;

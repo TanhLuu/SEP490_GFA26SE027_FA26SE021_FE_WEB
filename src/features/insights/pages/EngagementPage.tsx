@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
+import { useAuth } from '@/core/auth';
 import { useCommunityAuthority, When } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -363,6 +364,9 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
   const [pageSize, setPageSize] = useState(20);
   const [selected, setSelected] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const { accessContext } = useAuth();
+  // Sharing data with the common model and the flag threshold are decided by the Association Admin.
+  const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
   const resource = useAsyncResource(
     useCallback(
@@ -475,15 +479,17 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
                 <Icon name="refresh" className="h-4 w-4" />
                 Đánh giá lại
               </Button>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                aria-label="Thiết lập phân loại"
-                title="Thiết lập phân loại"
-                className="inline-grid size-10 place-items-center rounded-lg border border-border text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-              >
-                <Icon name="layout" className="h-[18px] w-[18px]" />
-              </button>
+              {admin ? (
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  aria-label="Thiết lập phân loại"
+                  title="Thiết lập phân loại"
+                  className="inline-grid size-10 place-items-center rounded-lg border border-border text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
+                >
+                  <Icon name="layout" className="h-[18px] w-[18px]" />
+                </button>
+              ) : null}
             </div>
           </ListToolbar>
           {data.items.length === 0 ? (
@@ -572,7 +578,7 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
         onUpdated={resource.reload}
         onClose={() => setSelected(null)}
       />
-      {data ? (
+      {data && admin ? (
         <SettingsSheet
           open={settingsOpen}
           tenantId={tenantId}

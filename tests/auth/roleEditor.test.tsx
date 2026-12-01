@@ -127,7 +127,7 @@ test('Late IAM authority initializes the form with the existing name and descrip
   });
   expect(await screen.findByRole('textbox', { name: 'Tên vai trò' })).toHaveValue(role.name);
   expect(screen.getByRole('textbox', { name: 'Mô tả' })).toHaveValue(role.description);
-  expect(await screen.findByText('Đọc tin tức của hiệp hội.')).toBeVisible();
+  expect(await screen.findByTitle('Đọc tin tức của hiệp hội.')).toHaveTextContent('Xem tin tức');
 });
 
 test('Changing only permissions leaves role metadata untouched', async () => {
@@ -190,7 +190,7 @@ test('A failed permission write displays the error and keeps the populated form 
   const dialog = await editor();
   await userEvent.click(within(dialog).getByRole('checkbox', { name: /Xem sự kiện/ }));
   await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
-  expect(await within(dialog).findByText(/không được phép ủy quyền/)).toBeVisible();
+  expect(await within(dialog).findByText(/chỉ Quản trị hiệp hội được giữ/)).toBeVisible();
   expect(within(dialog).getByRole('textbox', { name: 'Tên vai trò' })).toHaveValue(role.name);
   expect(within(dialog).getByRole('textbox', { name: 'Mô tả' })).toHaveValue(role.description);
   expect(onClose).not.toHaveBeenCalled();

@@ -156,6 +156,8 @@ function AssociationOverview({
   const [now] = useState(() => Date.now());
   const members = canOpen('/association/memberships');
   const events = canOpen('/association/community/events');
+  const { accessContext } = useAuth();
+  const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
 
   const expiring7 = useSource(
     useCallback(
@@ -229,7 +231,8 @@ function AssociationOverview({
         ),
       [tenantId],
     ),
-    canOpen(tenantPaths.subscription),
+    // Paying the platform plan is the Association Admin's; staff only read the plan.
+    admin,
   );
 
   const eventRows = upcoming?.items ?? [];
@@ -438,8 +441,7 @@ export function AssociationHomePage() {
   const canOpen = (path: string) =>
     accessContext.status === 'resolved' &&
     (accessContext.role === 'ASSOCIATION_ADMIN' ||
-      (accessContext.role === 'CUSTOM' &&
-        staffCanOpen(path.split('?')[0] ?? path, accessContext.permissions)));
+      (accessContext.role === 'CUSTOM' && staffCanOpen(path, accessContext.permissions)));
 
   return (
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 pb-6">

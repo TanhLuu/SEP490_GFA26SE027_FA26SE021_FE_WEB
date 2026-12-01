@@ -17,7 +17,13 @@ export function AssociationFinancePage() {
   if (requestedTab === 'platform') {
     return <Navigate to="/association/subscription" replace />;
   }
-  const receiving = admin && requestedTab === 'receiving';
+  const receiving = requestedTab === 'receiving';
+  // Staff whose role holds the invoice read permission see the invoice list, read-only.
+  const invoiceReader =
+    admin ||
+    (accessContext.status === 'resolved' &&
+      accessContext.role === 'CUSTOM' &&
+      accessContext.permissions.includes('BILLING_INVOICE_READ'));
   return (
     <ManagementWorkspace
       category="Hóa đơn & Thanh toán"
@@ -34,12 +40,14 @@ export function AssociationFinancePage() {
       }
     >
       <Suspense fallback={<LoadingBlock rows={3} />}>
-        {admin ? (
-          receiving ? (
+        {receiving ? (
+          admin ? (
             <BillingCatalogPage embedded />
           ) : (
-            <InvoiceListPage embedded />
+            <Alert>Chỉ Quản trị hiệp hội được xem và thay đổi tài khoản nhận tiền.</Alert>
           )
+        ) : invoiceReader ? (
+          <InvoiceListPage embedded />
         ) : (
           <Alert>Tài khoản chưa được cấp quyền xem thông tin này.</Alert>
         )}

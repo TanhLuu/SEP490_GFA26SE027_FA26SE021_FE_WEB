@@ -5,6 +5,7 @@ import { Alert, Button, FormDialog } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import { DataForm, Panel, ResourceStatus, ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { ScopeAuthorityStatus } from './ScopeAuthorityStatus';
+import { GroupedPermissionList, PermissionPicker } from './PermissionPicker';
 
 import {
   customDelegable,
@@ -25,6 +26,7 @@ export function RoleEditor({
   resource,
   openOnMount = false,
   showTrigger = false,
+  showStatusAction = true,
   onClose,
 }: {
   role: Role;
@@ -33,6 +35,8 @@ export function RoleEditor({
   resource: ReturnType<typeof useManagedResource<{ role: Role; permissions: Permission[] }>>;
   openOnMount?: boolean;
   showTrigger?: boolean;
+  /** The list opens the editor alone; its status button belongs to the detail view. */
+  showStatusAction?: boolean;
   onClose?: () => void;
 }) {
   const [editOpen, setEditOpen] = useState(openOnMount);
@@ -68,7 +72,7 @@ export function RoleEditor({
           </Button>
         </div>
       ) : null}
-      {canManageRole ? (
+      {canManageRole && showStatusAction ? (
         <div className="flex justify-end">
           <ConfirmOperation
             title={r.status === 'ACTIVE' ? 'Ngừng sử dụng vai trò' : 'Sử dụng lại vai trò'}
@@ -101,12 +105,17 @@ export function RoleEditor({
           onClose?.();
         }}
       >
-        <div className="max-h-[calc(100dvh-13rem)] space-y-6 overflow-y-auto px-6 py-5">
-          <ResourceStatus
-            {...resource}
-            showReload={Boolean(resource.mutationError)}
-            errorMessage={governanceError}
-          />
+        <div className="space-y-5">
+          {resource.status === 'loading' ||
+          resource.error ||
+          resource.mutationError ||
+          resource.notice ? (
+            <ResourceStatus
+              {...resource}
+              showReload={Boolean(resource.mutationError)}
+              errorMessage={governanceError}
+            />
+          ) : null}
           {authority.status !== 'success' || !authority.verified ? (
             <ScopeAuthorityStatus authority={authority} />
           ) : canManageRole || canManagePermissions ? (
@@ -114,7 +123,6 @@ export function RoleEditor({
               fields={canManageRole ? roleFields : []}
               initial={{ name: r.name, description: r.description }}
               fieldLayout="single-column"
-              fieldsPanelTitle={canManageRole ? 'Sửa thông tin vai trò' : undefined}
               actionsAlign="end"
               busy={!resource.writable || (canManagePermissions && catalog.status !== 'success')}
               validate={() =>
@@ -154,46 +162,27 @@ export function RoleEditor({
               }}
             >
               {canManagePermissions ? (
-                <Panel title="Chọn quyền cho vai trò">
-                  <ResourceStatus {...catalog} showReload={false} />
-                  <p className="text-body text-fg-secondary">
-                    Nhân sự giữ vai trò này được làm những việc đã chọn (tối đa 100 quyền).
-                  </p>
+                <section className="space-y-3 pt-2" aria-label="Quyền của vai trò">
+                  <div>
+                    <h3 className="text-sm font-semibold text-fg">Quyền của vai trò</h3>
+                    <p className="mt-0.5 text-[13px] text-fg-secondary">
+                      Nhân sự giữ vai trò này được làm những việc đã chọn (tối đa 100 quyền).
+                    </p>
+                  </div>
+                  {catalog.status === 'loading' || catalog.error ? (
+                    <ResourceStatus {...catalog} showReload={false} />
+                  ) : null}
                   {invalid ? (
                     <Alert tone="warning">Kiểm tra lại các quyền đã chọn trước khi lưu.</Alert>
                   ) : null}
-                  <div className="sa-permission-picker grid gap-3 md:grid-cols-2">
-                    {catalog.data
-                      ?.filter((p) => customDelegable(p, 'TENANT'))
-                      .map((p) => (
-                        <label
-                          key={p.code}
-                          className="flex gap-3 rounded-md border border-border p-3 text-body"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selected.includes(p.code)}
-                            disabled={
-                              !resource.writable ||
-                              (!eligible.some((e) => e.code === p.code) &&
-                                !selected.includes(p.code))
-                            }
-                            onChange={(e) =>
-                              setSelected((v) =>
-                                e.target.checked ? [...v, p.code] : v.filter((c) => c !== p.code),
-                              )
-                            }
-                          />
-                          <span>
-                            {p.name}
-                            {p.description ? (
-                              <small className="block text-fg-muted">{p.description}</small>
-                            ) : null}
-                          </span>
-                        </label>
-                      ))}
-                  </div>
-                </Panel>
+                  <PermissionPicker
+                    permissions={catalog.data?.filter((p) => customDelegable(p, 'TENANT')) ?? []}
+                    selected={selected}
+                    onChange={setSelected}
+                    canToggle={(code) => eligible.some((e) => e.code === code)}
+                    disabled={!resource.writable}
+                  />
+                </section>
               ) : null}
             </DataForm>
           ) : (
@@ -209,16 +198,7 @@ export function PermissionTable({ permissions }: { permissions: Permission[] }) 
   return (
     <Panel title={`Quyền hiện có (${permissions.length})`}>
       {permissions.length ? (
-        <ul className="sa-permission-list grid gap-3 md:grid-cols-2">
-          {permissions.map((p) => (
-            <li key={p.code} className="rounded-md border border-border p-3">
-              <p className="font-medium text-fg">{p.name}</p>
-              {p.description ? (
-                <p className="text-caption text-fg-secondary">{p.description}</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <GroupedPermissionList permissions={permissions} />
       ) : (
         <p className="text-body text-fg-secondary">Vai trò này chưa được cấp quyền nào.</p>
       )}

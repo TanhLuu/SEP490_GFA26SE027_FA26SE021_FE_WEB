@@ -7,6 +7,7 @@ import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { useScopedAuthority } from '../model/useScopedAuthority';
 import { customDelegable, permissionsFor, roleApi, type Scope } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
+import { PermissionPicker } from './PermissionPicker';
 
 /** Creates a CUSTOM role of the tenant and, in the same step, its permission set. */
 export function CreateRoleDialog({
@@ -32,6 +33,7 @@ export function CreateRoleDialog({
     <FormDialog
       open={open}
       title="Tạo vai trò nhân sự"
+      size="xl"
       description="Vai trò gồm các quyền nhân sự được làm trong hiệp hội. Có thể sửa quyền sau khi tạo."
       busy={action.pending}
       onClose={onClose}
@@ -129,31 +131,8 @@ function RoleForm({
         ) : eligible.length === 0 && catalog.data ? (
           <p className="text-body text-fg-secondary">Không có quyền nào có thể ủy quyền.</p>
         ) : (
-          <div className="grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
-            {eligible.map((p) => (
-              <label
-                key={p.code}
-                className="flex gap-3 rounded-md border border-border p-3 text-body"
-              >
-                <input
-                  type="checkbox"
-                  checked={selected.includes(p.code)}
-                  onChange={(event) =>
-                    setSelected((current) =>
-                      event.target.checked
-                        ? [...current, p.code]
-                        : current.filter((c) => c !== p.code),
-                    )
-                  }
-                />
-                <span>
-                  {p.name}
-                  {p.description ? (
-                    <small className="block text-fg-muted">{p.description}</small>
-                  ) : null}
-                </span>
-              </label>
-            ))}
+          <div className="max-h-[55dvh] overflow-y-auto pr-1">
+            <PermissionPicker permissions={eligible} selected={selected} onChange={setSelected} />
           </div>
         )}
       </fieldset>

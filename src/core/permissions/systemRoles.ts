@@ -17,6 +17,8 @@ export const SYSTEM_ROLE_SCOPE: Readonly<Record<SystemRole, ScopeType>> = {
 export interface EffectiveRole {
   code: string;
   type: string;
+  /** Display name; an association names its own (CUSTOM) roles. */
+  name?: string | null;
 }
 
 /**

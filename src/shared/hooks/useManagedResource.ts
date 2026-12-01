@@ -29,10 +29,10 @@ export function useManagedResource<T>(
   );
   const writable =
     !blocked && resource.status === 'success' && !action.pending && mutationError?.status !== 409;
-  /** Runs one feature API write, then reloads the resource. */
+  /** Runs one feature API write, then reloads the resource. `message: null` when the caller shows its own notice. */
   async function mutate(
     operation: (context: RequestContext) => Promise<unknown>,
-    message = 'Đã lưu thay đổi.',
+    message: string | null = 'Đã lưu thay đổi.',
   ) {
     if (!writable) return { status: 'skipped' } as const;
     setMutationError(null);

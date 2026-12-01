@@ -2,6 +2,7 @@ export {
   type AccessContextResolver,
   type ScopeCandidate,
   type ScopeCandidateSource,
+  accessRoleLabel,
   isBusinessAccess,
 } from './accessContext';
 export { AuthSession } from './authSession';

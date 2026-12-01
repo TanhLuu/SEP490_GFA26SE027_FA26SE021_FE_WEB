@@ -1,19 +1,13 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { normalizeError } from '@/core/errors';
 import { getAccountStatusLabel, getAccountStatusTone } from '@/features/account';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import {
-  Alert,
-  Button,
-  DetailList,
-  FormDialog,
-  LoadingBlock,
-  StatusBadge,
-  Timeline,
-} from '@/shared/ui';
+import { Alert, Button, FormDialog, LoadingBlock, StatusBadge, Timeline } from '@/shared/ui';
+import { FilterTabs } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { staffApi, type Scope } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
+import { GroupedPermissionList } from './PermissionPicker';
 
 const ASSIGNMENT_STATUS: Record<string, string> = {
   ACTIVE: 'Đang giữ vai trò',
@@ -35,7 +29,18 @@ export function StaffDetailDialog({
   onReinstate?: (staff: ReinstateTarget) => void;
 }) {
   return (
-    <FormDialog open={Boolean(accountId)} title="Chi tiết nhân sự" onClose={onClose}>
+    <FormDialog
+      open={Boolean(accountId)}
+      title="Chi tiết nhân sự"
+      onClose={onClose}
+      footer={
+        <div className="flex justify-end">
+          <Button variant="ghost" onClick={onClose}>
+            Đóng
+          </Button>
+        </div>
+      }
+    >
       {accountId ? (
         <StaffDetail
           key={accountId}
@@ -44,11 +49,6 @@ export function StaffDetailDialog({
           onReinstate={onReinstate}
         />
       ) : null}
-      <div className="mt-6 flex justify-end">
-        <Button variant="ghost" onClick={onClose}>
-          Đóng
-        </Button>
-      </div>
     </FormDialog>
   );
 }
@@ -75,6 +75,7 @@ function StaffDetail({
     [accountId, type, id],
   );
   const detail = useAsyncResource(loader);
+  const [tab, setTab] = useState('info');
   if (detail.status === 'error')
     return <Alert tone="danger">{governanceError(normalizeError(detail.error))}</Alert>;
   if (!detail.data) return <LoadingBlock />;
@@ -82,8 +83,47 @@ function StaffDetail({
   const newestFirst = [...staff.assignments].reverse();
   const current = newestFirst.find((a) => a.status === 'ACTIVE') ?? newestFirst[0];
   const withoutRole = current?.status !== 'ACTIVE';
+  const facts: [label: string, value: string][] = [
+    ['Email', staff.email],
+    ['Số điện thoại', staff.phone || '—'],
+    [
+      'Mật khẩu',
+      staff.awaitingFirstPassword ? 'Đang dùng mật khẩu tạm, chưa đổi' : 'Đã đặt mật khẩu riêng',
+    ],
+    [
+      'Đăng nhập gần nhất',
+      staff.lastSignInAt ? (formatDateTime(staff.lastSignInAt) ?? '—') : 'Chưa đăng nhập',
+    ],
+    ['Ngày tạo tài khoản', formatDateTime(staff.createdAt) ?? '—'],
+    ['Người tạo', staff.createdByName || '—'],
+  ];
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-subtle text-base font-bold text-primary"
+        >
+          {staff.displayName.trim().split(/\s+/).at(-1)?.charAt(0).toUpperCase() ?? '?'}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-base font-semibold text-fg">{staff.displayName}</p>
+          <p className="truncate text-sm text-fg-secondary">
+            {current?.roleName ?? 'Chưa có vai trò'}
+          </p>
+        </div>
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <StatusBadge
+            label={getAccountStatusLabel(staff.accountStatus)}
+            tone={getAccountStatusTone(staff.accountStatus)}
+          />
+          {staff.awaitingFirstPassword && !withoutRole ? (
+            <StatusBadge label="Chưa kích hoạt" tone="warning" />
+          ) : null}
+        </div>
+      </div>
+
       {withoutRole ? (
         <Alert tone="warning">
           Người này đã bị thu hồi quyền nên không còn vào được khu vực hiệp hội.
@@ -101,56 +141,42 @@ function StaffDetail({
           ) : null}
         </Alert>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-h3 font-semibold text-fg">{staff.displayName}</p>
-          <p className="text-body text-fg-secondary">{current?.roleName ?? 'Chưa có vai trò'}</p>
-        </div>
-        <StatusBadge
-          label={getAccountStatusLabel(staff.accountStatus)}
-          tone={getAccountStatusTone(staff.accountStatus)}
+
+      <div className="-mx-3">
+        <FilterTabs
+          label="Thông tin nhân sự"
+          value={tab}
+          onChange={setTab}
+          options={[
+            ['info', 'Thông tin'],
+            ['permissions', `Quyền (${staff.permissions.length})`],
+            ['history', `Lịch sử vai trò (${newestFirst.length})`],
+          ]}
         />
       </div>
-      <DetailList
-        items={[
-          { label: 'Email', value: staff.email },
-          { label: 'Số điện thoại', value: staff.phone },
-          {
-            label: 'Mật khẩu',
-            value: staff.awaitingFirstPassword
-              ? 'Đang dùng mật khẩu tạm, chưa đổi'
-              : 'Đã đặt mật khẩu riêng',
-          },
-          {
-            label: 'Đăng nhập gần nhất',
-            value: staff.lastSignInAt ? formatDateTime(staff.lastSignInAt) : 'Chưa đăng nhập',
-          },
-          { label: 'Ngày tạo tài khoản', value: formatDateTime(staff.createdAt) },
-          { label: 'Người tạo', value: staff.createdByName },
-        ]}
-      />
-      <section className="flex flex-col gap-3">
-        <h3 className="text-body font-semibold text-fg">
-          Quyền của vai trò{staff.permissions.length ? ` (${staff.permissions.length})` : ''}
-        </h3>
-        {staff.permissions.length === 0 ? (
-          <p className="text-body text-fg-secondary">Vai trò này chưa được cấp quyền nào.</p>
+
+      {tab === 'info' ? (
+        <dl className="grid gap-x-6 gap-y-3 rounded-lg border border-border px-4 py-3 sm:grid-cols-2">
+          {facts.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-xs text-fg-muted">{label}</dt>
+              <dd className="truncate text-sm font-medium text-fg" title={value}>
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      {tab === 'permissions' ? (
+        staff.permissions.length === 0 ? (
+          <p className="text-sm text-fg-secondary">Vai trò này chưa được cấp quyền nào.</p>
         ) : (
-          <ul className="flex flex-wrap gap-2">
-            {staff.permissions.map((p) => (
-              <li
-                key={p.code}
-                title={p.description ?? undefined}
-                className="rounded-pill border border-border bg-subtle/40 px-3 py-1 text-caption text-fg"
-              >
-                {p.name}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="flex flex-col gap-3">
-        <h3 className="text-body font-semibold text-fg">Lịch sử vai trò</h3>
+          <GroupedPermissionList permissions={staff.permissions} />
+        )
+      ) : null}
+
+      {tab === 'history' ? (
         <Timeline
           label="Lịch sử vai trò"
           entries={newestFirst.map((a) => ({
@@ -166,7 +192,7 @@ function StaffDetail({
             description: a.revokeReason ? `Lý do: ${a.revokeReason}` : undefined,
           }))}
         />
-      </section>
+      ) : null}
     </div>
   );
 }

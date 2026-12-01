@@ -39,6 +39,12 @@ export const directoryApi = {
   associationBranding: (tenantId: string) =>
     read<Row>(platformTenantPath(`/api/associations/${id(tenantId)}/colors`)),
   /** Read-only batch, authorized by Company for the current Super Admin. */
+  /** Payer names on an association's invoices; open to the admin and to staff who may read those invoices. */
+  associationCompanyNames: (tenantId: string, companyIds: readonly string[]) => {
+    const query = new URLSearchParams();
+    companyIds.forEach((companyId) => query.append('companyIds', companyId));
+    return read<CompanyName[]>(`${association(tenantId)}/company-names?${query}`);
+  },
   companyNames: (companyIds: readonly string[]) => {
     const query = new URLSearchParams();
     companyIds.forEach((companyId) => query.append('companyIds', companyId));
