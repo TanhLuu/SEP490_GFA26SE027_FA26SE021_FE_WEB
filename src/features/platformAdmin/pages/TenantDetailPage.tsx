@@ -212,7 +212,7 @@ export function TenantDetailPage() {
 
   // One visible next step for the current status; risky or rare actions sit in the menu.
   const primary: { key: PendingAction; label: string } | null =
-    data.status === 'PROVISIONING'
+    data.status === 'PROVISIONING' && !!data.currentSubscription?.billingInvoiceId
       ? { key: 'provision', label: 'Hoàn tất khởi tạo' }
       : data.status === 'SUSPENDED'
         ? { key: 'restore', label: SUSPENSION.restore.label }
@@ -246,6 +246,10 @@ export function TenantDetailPage() {
   const suspension = pending === 'suspend' || pending === 'restore' ? SUSPENSION[pending] : null;
   const reasonValid = !!reason.trim() && reason.length <= 500 && !hasControlCharacters(reason);
   const subscription = data.currentSubscription;
+  const initialPaymentVerified = !!subscription?.billingInvoiceId;
+  const canProvisionStorage =
+    (data.status === 'PROVISIONING' && initialPaymentVerified) ||
+    ((data.status === 'ACTIVE' || data.status === 'SUSPENDED') && !!data.activatedAt);
   const displayName = data.profile?.displayName;
   const initial = (data.profile?.shortName || data.legalName).trim().slice(0, 2).toUpperCase();
 
@@ -303,7 +307,7 @@ export function TenantDetailPage() {
               <span aria-hidden="true">·</span>
               <span>
                 {subscription
-                  ? `Gói ${subscriptionStatus(subscription.status).label.toLowerCase()} đến ${formatDate(subscription.endsAt)}`
+                  ? `Gói ${subscriptionStatus(subscription.status, initialPaymentVerified, 'INITIAL').label.toLowerCase()} đến ${formatDate(subscription.endsAt)}`
                   : 'Chưa có kỳ đăng ký hiệu lực'}
               </span>
             </p>
@@ -327,10 +331,15 @@ export function TenantDetailPage() {
               hoàn tất kích hoạt.
             </Alert>
           ) : null}
-          {data.status === 'PROVISIONING' ? (
+          {data.status === 'PROVISIONING' && initialPaymentVerified ? (
             <Alert tone="info">
               Kỳ đầu đã được thanh toán. Hệ thống tự hoàn tất khởi tạo khi đủ điều kiện; bạn có thể
               kích hoạt thủ công với cùng điều kiện kiểm tra.
+            </Alert>
+          ) : null}
+          {data.status === 'PROVISIONING' && !initialPaymentVerified ? (
+            <Alert tone="warning">
+              Chưa có xác nhận thanh toán kỳ đầu. Hiệp hội chưa đủ điều kiện khởi tạo và kích hoạt.
             </Alert>
           ) : null}
         </>
@@ -442,7 +451,7 @@ export function TenantDetailPage() {
             </ScrollPanel>
             <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:overflow-y-auto lg:[scrollbar-width:thin]">
               <TenantSitePanel key={`${tenantId}:${data.status}`} tenantId={tenantId} />
-              <TenantStoragePanel tenantId={tenantId} />
+              <TenantStoragePanel tenantId={tenantId} canProvision={canProvisionStorage} />
             </div>
           </div>
         )}

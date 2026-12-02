@@ -190,7 +190,13 @@ export function TenantsPage() {
                   cell: (row) =>
                     row.currentSubscription ? (
                       <div className="flex flex-col items-start gap-1">
-                        <StatusBadge {...subscriptionStatus(row.currentSubscription.status)} />
+                        <StatusBadge
+                          {...subscriptionStatus(
+                            row.currentSubscription.status,
+                            !!row.currentSubscription.billingInvoiceId,
+                            'INITIAL',
+                          )}
+                        />
                         <span className="text-xs text-fg-secondary tabular-nums">
                           {formatDate(row.currentSubscription.startsAt)} –{' '}
                           {formatDate(row.currentSubscription.endsAt)}
