@@ -38,7 +38,13 @@ const DONE = new Set(['READY']);
 /**
  * Super Admin: the association's data storage in every service. Ready = its own schema exists and is migrated.
  */
-export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
+export function TenantStoragePanel({
+  tenantId,
+  canProvision,
+}: {
+  tenantId: string;
+  canProvision: boolean;
+}) {
   const loader = useCallback(
     (signal: AbortSignal) => platformApi.tenantStorage<TenantStorage>(tenantId, signal),
     [tenantId],
@@ -50,6 +56,7 @@ export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
   );
 
   async function retry() {
+    if (!canProvision) return;
     setNotice(null);
     const outcome = await ensure.run();
     if (outcome.status === 'success') {
@@ -78,10 +85,12 @@ export function TenantStoragePanel({ tenantId }: { tenantId: string }) {
       description={
         pending.length === 0
           ? 'Dữ liệu của hiệp hội đã sẵn sàng ở mọi dịch vụ.'
-          : `${pending.length} dịch vụ chưa sẵn sàng; một số chức năng của hiệp hội có thể lỗi.`
+          : canProvision
+            ? `${pending.length} dịch vụ chưa sẵn sàng; một số chức năng của hiệp hội có thể lỗi.`
+            : 'Chưa đủ điều kiện khởi tạo dữ liệu cho hiệp hội.'
       }
       actions={
-        pending.length ? (
+        pending.length && canProvision ? (
           <Button variant="outline" loading={ensure.pending} onClick={() => void retry()}>
             Thử khởi tạo lại
           </Button>
