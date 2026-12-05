@@ -1,9 +1,15 @@
 import { invoiceStatus } from '@/features/platform';
 import { rows, text, type Row } from '@/shared/types/records';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatDate } from '@/shared/utils/formatMoney';
 import { buildXlsx } from '@/shared/utils/xlsxWorkbook';
 import { invoiceApi, type BillingQuery } from '../api/paymentApi';
-import { remainingAmount, sourceLabel } from './invoicePresentation';
+import {
+  externalRefund,
+  externalRefundLabel,
+  remainingAmount,
+  sourceLabel,
+} from './invoicePresentation';
 
 /** Billing pages are read 100 invoices at a time; an export stops at this many rows. */
 export const INVOICE_EXPORT_LIMIT = 10_000;
@@ -79,6 +85,7 @@ export async function exportInvoices({
       'Phát hành',
       'Hạn thanh toán',
       'Ngày thanh toán',
+      'Hoàn phí ngoài hệ thống',
     ],
     rows: invoices.map((invoice) => [
       text(invoice, 'invoiceNumber'),
@@ -92,6 +99,15 @@ export async function exportInvoices({
       formatDateTime(text(invoice, 'issuedAt')) ?? 'Chưa phát hành',
       formatDateTime(text(invoice, 'dueAt')) ?? '',
       formatDateTime(text(invoice, 'paidAt')) ?? '',
+      refundText(invoice),
     ]),
   });
+}
+
+/** "Đã hoàn ngoài hệ thống ngày … (ghi chú)" when the association recorded an external refund. */
+function refundText(invoice: Row): string {
+  const refund = externalRefund(invoice);
+  if (!refund) return '';
+  const label = externalRefundLabel(refund, formatDate);
+  return refund.note ? `${label} (${refund.note})` : label;
 }

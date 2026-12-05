@@ -12,6 +12,29 @@ export function sourceLabel(value: string) {
     : (SOURCE_FILTERS.find((option) => option.value === value)?.label ?? 'Khoản thanh toán');
 }
 
+/** The association's statement that a collected event fee was paid back outside BizConnect. */
+export interface ExternalRefund {
+  refundedOn: string;
+  note: string | null;
+}
+
+export function externalRefund(invoice: Row): ExternalRefund | null {
+  const value = invoice.externalRefund;
+  if (!value || typeof value !== 'object') return null;
+  const refund = value as Record<string, unknown>;
+  return typeof refund.refundedOn === 'string'
+    ? { refundedOn: refund.refundedOn, note: typeof refund.note === 'string' ? refund.note : null }
+    : null;
+}
+
+/** "Đã hoàn ngày 03/12/2026" (dates as the rest of the invoice pages show them). */
+export function externalRefundLabel(
+  refund: ExternalRefund,
+  formatDate: (value: string) => string | null,
+) {
+  return `Đã hoàn ngoài hệ thống ngày ${formatDate(refund.refundedOn) ?? refund.refundedOn}`;
+}
+
 export function remainingAmount(invoice: Row) {
   if (text(invoice, 'status') !== 'ISSUED') return 0;
   return Math.max(0, Number(invoice.totalAmount ?? 0) - Number(invoice.paidAmount ?? 0));

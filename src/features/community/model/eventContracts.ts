@@ -119,6 +119,48 @@ export interface EventRegistrationDto {
   holdExpiresAt?: string | null;
   billingInvoiceId: string | null;
   version: number;
+  /** Fee-refund list of a cancelled paid event: what Billing collected and the refund the AA recorded. */
+  payment?: EventFeePayment | null;
+}
+
+/** The association's statement that it paid the fee back outside BizConnect (no money is moved). */
+export interface EventFeeRefundInfo {
+  eventFeeRefundId: string;
+  amount: number;
+  /** yyyy-MM-dd */
+  refundedOn: string;
+  note: string | null;
+  confirmedBy: string;
+  confirmedAt: string;
+}
+
+export interface EventFeeRefundRevokeRequest {
+  eventFeeRefundId: string;
+  reason: string;
+}
+
+export interface EventFeePayment {
+  registrationId: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  status: string;
+  paidAmount: number;
+  refund: EventFeeRefundInfo | null;
+}
+
+/** One refund statement of a registration; a withdrawn one keeps who withdrew it, when and why. */
+export interface EventFeeRefundHistoryEntry {
+  eventFeeRefundId: string;
+  amount: number;
+  /** yyyy-MM-dd */
+  refundedOn: string;
+  note: string | null;
+  status: 'CONFIRMED' | 'REVOKED';
+  confirmedBy: string;
+  confirmedAt: string;
+  revokedBy: string | null;
+  revokedAt: string | null;
+  revokeReason: string | null;
 }
 
 // ── Check-in / attendance ────────────────────────────────────────────────────────────────
