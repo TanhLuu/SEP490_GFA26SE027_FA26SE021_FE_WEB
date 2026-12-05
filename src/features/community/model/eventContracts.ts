@@ -64,6 +64,10 @@ export interface EventScheduleDto {
 }
 
 export interface EventDto {
+  /** Detail reads include counts; lifecycle command responses may omit them. */
+  registeredCount?: number | null;
+  pendingPaymentCount?: number | null;
+  waitlistedCount?: number | null;
   eventId: string;
   tenantId: string;
   title: string;

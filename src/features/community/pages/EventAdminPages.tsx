@@ -278,7 +278,7 @@ export function EventDetailPage() {
                     <LifecycleActions
                       actions={actions}
                       errorCopy={EVENT_ERRORS}
-                      onDone={(_, result) => event.setData(() => result as EventDto)}
+                      onDone={() => event.reload()}
                     />
                   </div>
                 }
@@ -311,7 +311,14 @@ export function EventDetailPage() {
                 }
                 aside={
                   <Panel title="Thông tin sự kiện">
-                    <EventFacts event={data} />
+                    <EventFacts
+                      event={data}
+                      attendeesTo={
+                        canSeeAttendees && data.status !== 'DRAFT'
+                          ? communityAdminPaths.attendees(data.eventId)
+                          : undefined
+                      }
+                    />
                   </Panel>
                 }
               />
@@ -324,8 +331,14 @@ export function EventDetailPage() {
 }
 
 /** Date, registration window, audience, capacity, fee and place as compact rows. */
-function EventFacts({ event }: { event: EventDto }) {
+function EventFacts({ event, attendeesTo }: { event: EventDto; attendeesTo?: string }) {
   const joinUrl = safeExternalUrl(event.onlineUrl);
+  const registered =
+    event.registeredCount == null
+      ? null
+      : event.capacity == null
+        ? `${event.registeredCount} người`
+        : `${event.registeredCount} / ${event.capacity} chỗ`;
   return (
     <DetailFacts
       items={[
@@ -349,6 +362,23 @@ function EventFacts({ event }: { event: EventDto }) {
         },
         { label: 'Đối tượng', value: EVENT_VISIBILITY_LABELS[event.visibility] },
         { label: 'Sức chứa', value: event.capacity ? `${event.capacity} chỗ` : 'Không giới hạn' },
+        {
+          label: 'Đã xác nhận',
+          value:
+            registered != null && attendeesTo ? (
+              <Link className="text-primary underline" to={attendeesTo}>
+                {registered}
+              </Link>
+            ) : (
+              registered
+            ),
+        },
+        ...(event.paymentRequired && (event.pendingPaymentCount ?? 0) > 0
+          ? [{ label: 'Giữ chỗ chờ thanh toán', value: event.pendingPaymentCount }]
+          : []),
+        ...((event.waitlistedCount ?? 0) > 0
+          ? [{ label: 'Danh sách chờ', value: event.waitlistedCount }]
+          : []),
         {
           label: 'Phí tham gia',
           value: event.paymentRequired
