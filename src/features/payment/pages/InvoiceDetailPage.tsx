@@ -12,6 +12,8 @@ import { row, rows, text, version, type Row } from '@/shared/types/records';
 import { Alert, Button, ConfirmDialog, DetailHeader, ErrorBlock, LoadingBlock } from '@/shared/ui';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { invoiceApi } from '../api/paymentApi';
+import { externalRefund, externalRefundLabel } from '../model/invoicePresentation';
+import { formatDate } from '@/shared/utils/formatMoney';
 import { billingScope } from '../api/paymentExperience';
 
 export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
@@ -31,6 +33,7 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
   // Staff may read invoices but never issue or void them.
   const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   const i = invoice.data ? row(invoice.data.invoice) : undefined;
+  const refund = i ? externalRefund(i) : null;
   const canIssue =
     !payer && admin && i?.sourceType !== 'PLATFORM_SUBSCRIPTION' && i?.status === 'DRAFT';
   const canVoid =
@@ -93,6 +96,12 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
           scopeId={tenantId}
           onSynchronized={reloadPayment}
         >
+          {refund ? (
+            <Alert tone="info" title={externalRefundLabel(refund, formatDate)}>
+              Hiệp hội ghi nhận đã hoàn khoản phí này cho doanh nghiệp bên ngoài BizConnect
+              {refund.note ? ` (${refund.note})` : ''}. BizConnect chỉ lưu lại, không chuyển tiền.
+            </Alert>
+          ) : null}
           {!payer && admin && i.sourceType === 'EVENT_FEE' && i.status === 'ISSUED' ? (
             <Alert>
               Hủy hóa đơn chưa thu tiền sẽ đóng thanh toán PayOS và cập nhật hủy đăng ký tham dự

@@ -39,3 +39,25 @@ test('AA invoice rows open details from the amount and use a compact accessible 
     '/association/billing/invoices/invoice-a',
   );
 });
+
+test('a collected event fee shows the external refund recorded by the association', () => {
+  render(
+    <MemoryRouter>
+      <InvoiceTable
+        invoices={[
+          {
+            invoiceId: 'invoice-b',
+            invoiceNumber: 'INV-B',
+            sourceType: 'EVENT_FEE',
+            totalAmount: 150000,
+            paidAmount: 150000,
+            status: 'PAID',
+            externalRefund: { amount: 150000, refundedOn: '2026-11-26', note: null },
+          },
+        ]}
+        detailHref={(id) => `/association/billing/invoices/${id}`}
+      />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText(/Đã hoàn ngoài hệ thống ngày/)).toBeVisible();
+});

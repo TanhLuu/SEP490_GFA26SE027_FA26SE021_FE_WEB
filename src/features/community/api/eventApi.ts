@@ -5,6 +5,9 @@ import type {
   EventCommand,
   EventConfiguration,
   EventDto,
+  EventFeePayment,
+  EventFeeRefundHistoryEntry,
+  EventFeeRefundRevokeRequest,
   EventRegistrationDto,
   EventSummary,
   RegistrationCheckInDto,
@@ -48,6 +51,56 @@ export const eventApi = {
       `/events/${id(eventId)}/registrations`,
       signal,
       query,
+    ),
+  /** Cancelled paid event: registrations whose fee was collected, with the refund recorded for each. */
+  feeRefunds: (tenantId: string, eventId: string, query: PageQuery, signal?: AbortSignal) =>
+    read<CommunityPage<EventRegistrationDto>>(
+      tenantId,
+      `/events/${id(eventId)}/fee-refunds`,
+      signal,
+      query,
+    ),
+  /** Every refund statement of one registration, newest first (withdrawn ones with their reason). */
+  refundHistory: (
+    tenantId: string,
+    eventId: string,
+    registrationId: string,
+    signal?: AbortSignal,
+  ) =>
+    read<EventFeeRefundHistoryEntry[]>(
+      tenantId,
+      `/events/${id(eventId)}/registrations/${id(registrationId)}/refund-history`,
+      signal,
+    ),
+  /** Association Admin: the fee of this cancelled event was paid back outside BizConnect. */
+  recordRefund: (
+    tenantId: string,
+    eventId: string,
+    registrationId: string,
+    body: { refundedOn: string; note: string | null },
+    signal?: AbortSignal,
+  ) =>
+    write<EventFeePayment>(
+      tenantId,
+      `/events/${id(eventId)}/registrations/${id(registrationId)}/refund`,
+      'POST',
+      body,
+      signal,
+    ),
+  /** Association Admin: withdraws a refund statement recorded by mistake (kept as history). */
+  revokeRefund: (
+    tenantId: string,
+    eventId: string,
+    registrationId: string,
+    body: EventFeeRefundRevokeRequest,
+    signal?: AbortSignal,
+  ) =>
+    write<EventFeePayment>(
+      tenantId,
+      `/events/${id(eventId)}/registrations/${id(registrationId)}/refund/revoke`,
+      'POST',
+      body,
+      signal,
     ),
 };
 

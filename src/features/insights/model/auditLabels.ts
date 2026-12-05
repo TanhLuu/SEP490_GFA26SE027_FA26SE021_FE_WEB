@@ -30,6 +30,7 @@ export const RESOURCE_LABELS: Record<string, string> = {
   EngagementModel: 'Mô hình phân loại hội viên',
   MembershipPackage: 'Gói hội viên',
   Article: 'Tin tức',
+  EventRegistration: 'Đăng ký sự kiện',
 };
 
 export const ACTION_LABELS: Record<string, string> = {
@@ -143,6 +144,8 @@ export const ACTION_LABELS: Record<string, string> = {
   Article_RESTORED: 'Khôi phục tin tức',
   Article_DELETED: 'Xóa vĩnh viễn tin tức',
   Article_DUPLICATED: 'Tạo bản sao tin tức',
+  EventFeeRefund_RECORDED: 'Ghi nhận đã hoàn phí sự kiện',
+  EventFeeRefund_REVOKED: 'Bỏ ghi nhận hoàn phí sự kiện',
   // Payments
   Invoice_DRAFT: 'Tạo hóa đơn nháp',
   Invoice_ISSUED: 'Phát hành hóa đơn',

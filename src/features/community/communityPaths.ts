@@ -22,4 +22,6 @@ export const communityAdminPaths = {
   event: (id: string) => `/association/community/events/${e(id)}`,
   editEvent: (id: string) => `/association/community/events/${e(id)}/edit`,
   attendees: (id: string) => `/association/community/events/${e(id)}/attendees`,
+  /** The fee-refund tab of the attendees page (cancelled paid event). */
+  feeRefunds: (id: string) => `/association/community/events/${e(id)}/attendees?tab=refunds`,
 } as const;

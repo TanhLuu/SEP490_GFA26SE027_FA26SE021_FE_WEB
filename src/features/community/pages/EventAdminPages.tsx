@@ -1,7 +1,7 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { FilterTabs, ListPanel, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
 import { useCallback, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { communityAdminPaths } from '../communityPaths';
 import {
   LifecycleActions,
@@ -34,6 +34,9 @@ import { safeExternalUrl } from '@/shared/utils/externalUrl';
 import { type EventDto, EVENT_STATUSES, type EventStatus } from '../model/eventContracts';
 import { availableEventCommands, EVENT_VISIBILITY_LABELS, eventStatus } from '../model/eventModel';
 import { RegistrationList, CheckInRegistrations } from '../components/EventRegistrations';
+import { EventFeeRefundPanel } from '../components/EventFeeRefundPanel';
+import { DetailTabs } from '@/shared/ui/DetailTabs';
+import { useAuth } from '@/core/auth';
 import { PAGE_SIZE, EVENT_ERRORS } from '../model/eventLabels';
 
 /** `/association/community/events`. */
@@ -191,7 +194,7 @@ const COMMAND_COPY: Record<string, { description: string; danger?: boolean } | u
 
 /** Fees go straight to the association's account and BizConnect does not refund them. */
 const PAID_EVENT_CANCEL_NOTE =
-  'Hóa đơn chưa thanh toán sẽ bị hủy. Khoản phí đã thanh toán đã chuyển vào tài khoản của hiệp hội và không được hoàn qua BizConnect; hiệp hội tự liên hệ doanh nghiệp để xử lý.';
+  'Hóa đơn chưa thanh toán sẽ bị hủy. Khoản phí đã thanh toán đã chuyển vào tài khoản của hiệp hội và không được hoàn qua BizConnect; hiệp hội tự hoàn cho doanh nghiệp rồi ghi nhận ở mục Theo dõi hoàn phí.';
 
 /** `/association/community/events/:eventId`. */
 export function EventDetailPage() {
@@ -280,6 +283,18 @@ export function EventDetailPage() {
                   </div>
                 }
               />
+              {data.status === 'CANCELLED' && data.paymentRequired && canSeeAttendees ? (
+                <Alert tone="info" title="Sự kiện có phí đã hủy">
+                  Hiệp hội tự hoàn phí cho doanh nghiệp đã thanh toán, sau đó ghi nhận ở mục{' '}
+                  <Link
+                    className="text-primary underline"
+                    to={communityAdminPaths.feeRefunds(data.eventId)}
+                  >
+                    Theo dõi hoàn phí
+                  </Link>
+                  .
+                </Alert>
+              ) : null}
               <DetailColumns
                 asideLabel="Thông tin sự kiện"
                 main={
@@ -419,9 +434,15 @@ export function EventEditorPage() {
   );
 }
 
-/** `/association/community/events/:eventId/attendees`: registrations and attendance. */
+type AttendeesTab = 'registrations' | 'refunds';
+
+/**
+ * `/association/community/events/:eventId/attendees`: registrations and attendance; a cancelled
+ * paid event adds the fee-refund tab (`?tab=refunds`).
+ */
 export function EventAttendeesPage() {
   const { eventId = '' } = useParams();
+  const [search, setSearch] = useSearchParams();
   const { tenantId, allows } = useCommunityAuthority();
   const loader = useCallback(
     (signal: AbortSignal) => eventApi.get(tenantId, eventId, signal),
@@ -431,37 +452,82 @@ export function EventAttendeesPage() {
   const canReadRegistrations = allows(COMMUNITY_PERMISSIONS.eventRead);
   const canReadAttendance = allows(COMMUNITY_PERMISSIONS.eventAttendanceRead);
   const canCheckIn = allows(COMMUNITY_PERMISSIONS.eventCheckIn);
+  const { accessContext } = useAuth();
+  // Recording a refund is a money matter: the Association Admin only, staff read the table.
+  const isAdmin =
+    accessContext.status === 'resolved' &&
+    accessContext.role === 'ASSOCIATION_ADMIN' &&
+    accessContext.scopeType === 'TENANT';
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <ResourceView resource={event} errorCopy={EVENT_ERRORS}>
-        {(data) => (
-          <>
-            <DetailHeader
-              back={{
-                to: communityAdminPaths.event(data.eventId),
-                label: `Quay lại ${data.title}`,
-              }}
-              title="Đăng ký & điểm danh"
-              wrapTitle
-              status={<StatusBadge {...eventStatus(data.status)} />}
-              meta={data.title}
-              actions={
-                canCheckIn ? (
-                  <VenueQrButton tenantId={tenantId} eventId={data.eventId} />
-                ) : undefined
-              }
+        {(data) => {
+          const hasRefunds =
+            data.status === 'CANCELLED' && data.paymentRequired && canReadRegistrations;
+          const tab: AttendeesTab =
+            hasRefunds && search.get('tab') === 'refunds' ? 'refunds' : 'registrations';
+          const registrations = canReadAttendance ? (
+            <CheckInRegistrations
+              tenantId={tenantId}
+              eventId={data.eventId}
+              canCheckIn={canCheckIn}
             />
-            {canReadAttendance ? (
-              <CheckInRegistrations
-                tenantId={tenantId}
-                eventId={data.eventId}
-                canCheckIn={canCheckIn}
+          ) : canReadRegistrations ? (
+            <RegistrationList tenantId={tenantId} eventId={data.eventId} />
+          ) : null;
+          return (
+            <>
+              <DetailHeader
+                back={{
+                  to: communityAdminPaths.event(data.eventId),
+                  label: `Quay lại ${data.title}`,
+                }}
+                title="Đăng ký & điểm danh"
+                wrapTitle
+                status={<StatusBadge {...eventStatus(data.status)} />}
+                meta={data.title}
+                actions={
+                  canCheckIn ? (
+                    <VenueQrButton tenantId={tenantId} eventId={data.eventId} />
+                  ) : undefined
+                }
               />
-            ) : canReadRegistrations ? (
-              <RegistrationList tenantId={tenantId} eventId={data.eventId} />
-            ) : null}
-          </>
-        )}
+              {hasRefunds ? (
+                <>
+                  <DetailTabs<AttendeesTab>
+                    label="Đăng ký và hoàn phí"
+                    idPrefix="attendees"
+                    active={tab}
+                    onSelect={(next) =>
+                      setSearch(next === 'refunds' ? { tab: 'refunds' } : {}, { replace: true })
+                    }
+                    tabs={[
+                      { id: 'registrations', label: 'Đăng ký & điểm danh' },
+                      { id: 'refunds', label: 'Hoàn phí' },
+                    ]}
+                  />
+                  <div
+                    id="attendees-tab-panel"
+                    role="tabpanel"
+                    aria-labelledby={`attendees-${tab}-tab`}
+                  >
+                    {tab === 'refunds' ? (
+                      <EventFeeRefundPanel
+                        tenantId={tenantId}
+                        eventId={data.eventId}
+                        canRecord={isAdmin}
+                      />
+                    ) : (
+                      registrations
+                    )}
+                  </div>
+                </>
+              ) : (
+                registrations
+              )}
+            </>
+          );
+        }}
       </ResourceView>
     </div>
   );

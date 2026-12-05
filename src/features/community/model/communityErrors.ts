@@ -52,6 +52,16 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     VOTING_TIME_INVALID: 'Thời điểm đóng phải sau thời điểm mở.',
     VOTING_TURNOUT_INVALID:
       'Tỷ lệ tham gia phải lớn hơn 0, không quá 100 và tối đa 2 chữ số thập phân.',
+    INVALID_EVENT_FEE_REFUND_DATE: 'Ngày hoàn phải từ ngày doanh nghiệp thanh toán đến hôm nay.',
+    INVALID_EVENT_FEE_REFUND_NOTE: 'Ghi chú tối đa 500 ký tự.',
+    EVENT_FEE_REFUND_REASON_REQUIRED: 'Nhập lý do bỏ ghi nhận (tối đa 500 ký tự).',
+    EVENT_FEE_REFUND_ALREADY_RECORDED: 'Khoản phí này đã được ghi nhận hoàn tiền.',
+    INVALID_EVENT_FEE_REFUND_ID: 'Chưa xác định được ghi nhận hoàn phí. Vui lòng tải lại trang.',
+    EVENT_FEE_REFUND_CHANGED:
+      'Ghi nhận hoàn phí đã thay đổi ở nơi khác. Vui lòng đóng cửa sổ và kiểm tra lại.',
+    EVENT_FEE_NOT_COLLECTED: 'Khoản phí này chưa được thu nên không cần hoàn.',
+    EVENT_NOT_CANCELLED_PAID_EVENT: 'Chỉ ghi nhận hoàn phí cho sự kiện có phí đã bị hủy.',
+    EVENT_FEE_REFUND_ADMIN_ONLY: 'Chỉ quản trị hiệp hội được ghi nhận hoàn phí.',
     VOTING_THRESHOLD_INVALID:
       'Ngưỡng biểu quyết phải lớn hơn 0, không quá 100 và tối đa 2 chữ số thập phân.',
   };

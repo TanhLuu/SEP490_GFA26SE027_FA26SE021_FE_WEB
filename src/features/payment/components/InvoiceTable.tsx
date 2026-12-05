@@ -4,8 +4,13 @@ import { invoiceStatus } from '@/features/platform';
 import { text, type Row } from '@/shared/types/records';
 import { DataTable, Icon, StatusBadge, type Column } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatMoney } from '@/shared/utils/formatMoney';
-import { remainingAmount, sourceLabel } from '../model/invoicePresentation';
+import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import {
+  externalRefund,
+  externalRefundLabel,
+  remainingAmount,
+  sourceLabel,
+} from '../model/invoicePresentation';
 
 /** Invoice list shared by the Association Admin and Super Admin pages: same columns, same data. */
 export function InvoiceTable({
@@ -78,16 +83,24 @@ export function InvoiceTable({
     { header: 'Hạn thanh toán', cell: (i) => formatDateTime(text(i, 'dueAt')) ?? '—' },
     {
       header: 'Trạng thái',
-      cell: (i) => (
-        <StatusBadge
-          {...(text(i, 'status') === 'ISSUED' &&
-          remainingAmount(i) > 0 &&
-          text(i, 'dueAt') &&
-          Date.parse(text(i, 'dueAt')) < now
-            ? { label: 'Quá hạn', tone: 'danger' as const }
-            : invoiceStatus(text(i, 'status')))}
-        />
-      ),
+      cell: (i) => {
+        const refund = externalRefund(i);
+        return (
+          <span className="flex flex-col items-start gap-1">
+            <StatusBadge
+              {...(text(i, 'status') === 'ISSUED' &&
+              remainingAmount(i) > 0 &&
+              text(i, 'dueAt') &&
+              Date.parse(text(i, 'dueAt')) < now
+                ? { label: 'Quá hạn', tone: 'danger' as const }
+                : invoiceStatus(text(i, 'status')))}
+            />
+            {refund ? (
+              <StatusBadge tone="info" label={externalRefundLabel(refund, formatDate)} />
+            ) : null}
+          </span>
+        );
+      },
     },
     {
       header: '',
