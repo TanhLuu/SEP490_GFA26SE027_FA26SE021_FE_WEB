@@ -1,29 +1,28 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { useTenantSite } from '@/core/tenantSite';
 import { PageLoader, StatusPanel, buttonClassName } from '@/shared/ui';
 import { tenantColorStyle } from '@/features/tenant';
 import { AssociationPortalHeader } from './AssociationPortalHeader';
+import { PageSeo } from '@/core/seo/PageSeo';
 import '@/styles/association-portal.css';
 
 /** Public routes resolve their tenant from the portal host, never from a tenant ID supplied in the URL. */
 export function AssociationNewsLayout() {
   const portal = useTenantSite();
   const location = useLocation();
-  const originalTitle = useRef(document.title);
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [location.pathname, location.search]);
-  useEffect(() => {
-    const previousTitle = originalTitle.current;
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
   if (portal.status === 'loading') return <PageLoader />;
   if (portal.status !== 'resolved')
     return (
       <div className="flex min-h-screen items-center justify-center bg-page px-4">
+        <PageSeo
+          title="Không tìm thấy trang tin hiệp hội | BizConnect"
+          description="Trang tin hiệp hội không có sẵn."
+          noIndex
+        />
         <StatusPanel
           icon="document"
           title="Không tìm thấy trang tin hiệp hội"

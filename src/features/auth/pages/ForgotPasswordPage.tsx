@@ -39,7 +39,7 @@ export function ForgotPasswordPage() {
   if (submittedEmail) {
     // Same message for every address: IAM deliberately does not reveal whether an account exists.
     return (
-      <AuthCard title="Kiểm tra email của bạn" footer={footer} className="auth-card-system">
+      <AuthCard title="Kiểm tra email của bạn" footer={footer}>
         <div className="flex flex-col gap-4">
           <Alert tone="success">
             Nếu <strong>{submittedEmail}</strong> thuộc một tài khoản đủ điều kiện, BizConnect sẽ
@@ -65,7 +65,6 @@ export function ForgotPasswordPage() {
       title="Quên mật khẩu"
       description="Nhập địa chỉ email đăng ký để nhận mã đặt lại mật khẩu."
       footer={footer}
-      className="auth-card-system"
     >
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
         {error ? <Alert tone="danger">{getAuthErrorMessage(error)}</Alert> : null}

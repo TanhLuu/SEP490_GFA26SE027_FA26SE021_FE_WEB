@@ -1,47 +1,33 @@
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Button, Icon, StatusBadge, Panel } from '@/shared/ui';
+import { Icon, StatusBadge, Panel } from '@/shared/ui';
 import { RecordFacts, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
+import { PageSeo } from '@/core/seo/PageSeo';
 
 import { companyApi } from '../api/companyApi';
 import { CompanyLogoImage } from './CompanyLogoImage';
 
-export function PublicCompanyContent({
-  companyId,
-  preview = false,
-  representativeExpected = false,
-}: {
-  companyId: string;
-  preview?: boolean;
-  representativeExpected?: boolean;
-}) {
+/** The information a company chose to make public; indexable only once it has loaded. */
+export function PublicCompanyContent({ companyId }: { companyId: string }) {
   const resource = useResource<Row>(
     (signal) => companyApi.publicProfile(companyId, signal),
     [companyId],
   );
   const company = row(resource.data?.company ?? {});
+  const name = text(company, 'displayName');
   return (
     <>
+      <PageSeo
+        title={name ? `${name} | BizConnect` : 'Hồ sơ doanh nghiệp | BizConnect'}
+        description={
+          text(company, 'description').trim().slice(0, 160) ||
+          `Thông tin công khai của ${name || 'doanh nghiệp'} trên BizConnect.`
+        }
+        path={`/public/companies/${encodeURIComponent(companyId)}`}
+        noIndex={!name}
+      />
       <ResourceFeedback {...resource} />
-      {preview ? (
-        <div className="flex justify-end">
-          <Button variant="outline" disabled={resource.loading} onClick={resource.reload}>
-            Tải lại bản xem trước
-          </Button>
-        </div>
-      ) : null}
-      {preview &&
-      representativeExpected &&
-      resource.data &&
-      !resource.loading &&
-      !resource.error &&
-      !text(company, 'representativeName') ? (
-        <Alert tone="warning">
-          Bạn đã bật công khai tên đại diện, nhưng hiện chưa lấy được tên tài khoản đại diện từ IAM.
-          Thử tải lại bản xem trước. Hệ thống không dùng tên tự nhập hoặc tên cũ để thay thế.
-        </Alert>
-      ) : null}
       {resource.data ? (
         <RecordPanel
           title={
@@ -52,7 +38,7 @@ export function PublicCompanyContent({
                 className="h-12 w-12 shrink-0 rounded-lg border border-border bg-white object-contain"
                 fallback={<Icon name="business" className="h-6 w-6 shrink-0 text-primary" />}
               />
-              <span>{text(company, 'displayName')}</span>
+              <span>{name}</span>
             </span>
           }
         >
@@ -109,18 +95,16 @@ export function PublicCompanyContent({
               .map((x) => text(x, 'name'))
               .join(', ') || 'Không có'}
           </p>
-          {!preview ? (
-            <a
-              className="mt-5 inline-block font-semibold text-primary underline"
-              href={MOBILE_APP_DOWNLOAD_URL}
-              download
-            >
-              Kết nối trên ứng dụng BizConnect
-            </a>
-          ) : null}
+          <a
+            className="mt-5 inline-block font-semibold text-primary underline"
+            href={MOBILE_APP_DOWNLOAD_URL}
+            download
+          >
+            Kết nối trên ứng dụng BizConnect
+          </a>
         </RecordPanel>
       ) : null}
-      {!preview && resource.data ? (
+      {resource.data ? (
         <Panel title="Sản phẩm/Dịch vụ">
           <p>
             Danh mục sản phẩm được chia sẻ với hội viên đang hoạt động trong cùng hiệp hội, trên ứng

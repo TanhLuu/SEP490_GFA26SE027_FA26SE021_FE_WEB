@@ -1,7 +1,9 @@
 import { Navigate, redirect, type RouteObject } from 'react-router';
+import { seoHandle } from '@/core/seo/routeSeo';
 export const companyPublicRoutes: RouteObject[] = [
   {
     path: '/public/companies/:id',
+    handle: seoHandle('page'),
     lazy: async () => ({
       Component: (await import('./pages/PublicCompanyPage')).PublicCompanyPage,
     }),

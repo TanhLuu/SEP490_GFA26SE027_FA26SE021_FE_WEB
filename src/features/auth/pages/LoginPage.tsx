@@ -92,14 +92,19 @@ export function LoginPage() {
       description={
         portal.status === 'resolved'
           ? `Cổng hội viên ${portal.site.shortName ?? portal.site.displayName} trên BizConnect.`
-          : 'Đăng nhập để tiếp tục kết nối và mở rộng cơ hội kinh doanh.'
+          : 'Dành cho quản trị nền tảng, quản trị hiệp hội và nhân sự được phân quyền.'
       }
       footer={
         <>
-          Doanh nghiệp sử dụng ứng dụng di động.{' '}
-          <a href={MOBILE_APP_DOWNLOAD_URL} download className={TEXT_LINK_CLASS}>
-            Tải ứng dụng BizConnect
-          </a>
+          <p>
+            Doanh nghiệp:{' '}
+            <a href={MOBILE_APP_DOWNLOAD_URL} download className={TEXT_LINK_CLASS}>
+              Tải ứng dụng BizConnect
+            </a>
+          </p>
+          <p>
+            Chưa có tài khoản? <Link to={authPaths.register}>Xem hướng dẫn đăng ký</Link>.
+          </p>
         </>
       }
     >
@@ -110,7 +115,7 @@ export function LoginPage() {
           className="mb-5 h-16 max-w-48 object-contain"
         />
       ) : null}
-      <form noValidate onSubmit={handleSubmit} className="auth-form flex flex-col gap-3">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
         {portal.status === 'unknown' ? (
           <Alert tone="warning">
             Không tìm thấy hiệp hội tại địa chỉ này. Bạn vẫn có thể đăng nhập vào BizConnect.
@@ -151,7 +156,6 @@ export function LoginPage() {
         ) : null}
 
         <TextField
-          className="auth-field"
           label="Email"
           type="email"
           name="email"
@@ -164,7 +168,6 @@ export function LoginPage() {
           error={fieldErrors.email}
         />
         <PasswordField
-          className="auth-field"
           label="Mật khẩu"
           name="password"
           autoComplete="current-password"

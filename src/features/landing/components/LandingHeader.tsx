@@ -7,7 +7,7 @@ import { authPaths } from '@/features/auth';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
 import { BizConnectLogo } from '@/shared/ui/BizConnectLogo';
-import { LANDING_NAV } from '../model/landingContent';
+import { LANDING_NAV } from '../model/marketingContent';
 import { usePortalSection } from '../model/usePortalSection';
 
 export function LandingHeader() {
@@ -39,7 +39,7 @@ export function LandingHeader() {
     <header className="fixed inset-x-0 top-0 z-50">
       <nav
         ref={navRef}
-        className="flex h-16 w-full items-center rounded-none border-b border-white/80 bg-white/80 px-3 shadow-lg shadow-slate-900/10 backdrop-blur-xl sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-12"
+        className="flex h-18 w-full items-center border-b border-border bg-white px-3 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-12"
         aria-label="Điều hướng chính"
       >
         <Link

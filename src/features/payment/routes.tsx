@@ -1,8 +1,13 @@
 import { Navigate, type RouteObject } from 'react-router';
+import { seoHandle } from '@/core/seo/routeSeo';
 /** Where the payment provider sends the payer back; rendered inside the account's own shell. */
 export const paymentReturnRoutes: RouteObject[] = ['payment/return', 'payment/cancel'].map(
   (path) => ({
     path,
+    handle: seoHandle({
+      title: 'Kết quả thanh toán',
+      description: 'Kết quả thanh toán trên BizConnect.',
+    }),
     lazy: async () => ({
       Component: (await import('./pages/PaymentReturnPage')).PaymentReturnPage,
     }),

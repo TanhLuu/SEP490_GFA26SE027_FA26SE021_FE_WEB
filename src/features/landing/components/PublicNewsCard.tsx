@@ -15,7 +15,7 @@ export function PublicNewsCard({
   return (
     <Link
       to={publicNewsPaths.detail(article.articleId)}
-      className="portal-news-card group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all hover:-translate-y-1 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="portal-news-card group flex h-full flex-col overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       {article.coverObjectKey ? (
         <ArticleImage
@@ -40,7 +40,7 @@ export function PublicNewsCard({
         <time dateTime={article.publishedAt} className="text-caption text-fg-muted">
           {publicNewsDate(article.publishedAt)}
         </time>
-        <h2 className="line-clamp-3 break-words font-serif text-xl font-semibold leading-snug text-fg transition-colors group-hover:text-primary">
+        <h2 className="line-clamp-3 break-words text-xl font-semibold leading-snug text-fg transition-colors group-hover:text-primary">
           {article.title}
         </h2>
         {article.summary ? (
