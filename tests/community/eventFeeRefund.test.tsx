@@ -134,15 +134,18 @@ test('WEB-EVENT-008 [N] the detail popup shows every recording and withdrawal wi
   ]);
 });
 
-test('WEB-EVENT-005 [N] the admin records a refund with its date and note', async () => {
+test('WEB-EVENT-005 [N] the admin records a refund with its date and bank reference', async () => {
   api.recordRefund.mockResolvedValue({});
   render(<EventFeeRefundPanel tenantId="tenant-1" eventId="event-1" canRecord />);
 
   const rowA = await rowOf('Người a');
   await userEvent.click(within(rowA).getByRole('button', { name: 'Ghi nhận đã hoàn' }));
   const dialog = screen.getByRole('dialog');
+  const confirm = within(dialog).getByRole('button', { name: 'Ghi nhận đã hoàn' });
+  // The bank reference is what the company checks against its statement.
+  expect(confirm).toBeDisabled();
   await userEvent.type(within(dialog).getByRole('textbox', { name: /Mã giao dịch/ }), 'ACB 999');
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Ghi nhận đã hoàn' }));
+  await userEvent.click(confirm);
 
   expect(api.recordRefund).toHaveBeenCalledWith(
     'tenant-1',

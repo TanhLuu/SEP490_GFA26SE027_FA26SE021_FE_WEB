@@ -323,6 +323,7 @@ function RecordRefundDialog({
       <form className="flex flex-col gap-4" onSubmit={(formEvent) => void handleSubmit(formEvent)}>
         <Alert tone="info">
           BizConnect chỉ ghi nhận, không chuyển tiền. Số tiền ghi nhận là toàn bộ khoản đã thu.
+          Doanh nghiệp được thông báo mỗi lần ghi nhận hoặc bỏ ghi nhận (kèm lý do).
         </Alert>
         <TextField
           label="Ngày hoàn"
@@ -333,8 +334,9 @@ function RecordRefundDialog({
           onChange={(changeEvent) => setRefundedOn(changeEvent.target.value)}
         />
         <TextAreaField
-          label="Mã giao dịch / ghi chú"
-          hint="Không bắt buộc, tối đa 500 ký tự."
+          label="Mã giao dịch"
+          required
+          hint="Mã giao dịch ngân hàng của lần chuyển trả; doanh nghiệp dùng mã này để đối chiếu sao kê. Tối đa 500 ký tự."
           maxLength={500}
           rows={3}
           value={note}
@@ -345,7 +347,7 @@ function RecordRefundDialog({
           <Button type="button" variant="ghost" disabled={submit.pending} onClick={onClose}>
             Hủy
           </Button>
-          <Button type="submit" loading={submit.pending} disabled={!refundedOn}>
+          <Button type="submit" loading={submit.pending} disabled={!refundedOn || !note.trim()}>
             Ghi nhận đã hoàn
           </Button>
         </div>
