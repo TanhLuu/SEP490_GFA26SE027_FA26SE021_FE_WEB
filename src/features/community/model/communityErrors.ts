@@ -56,6 +56,7 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     INVALID_EVENT_FEE_REFUND_NOTE: 'Ghi chú tối đa 500 ký tự.',
     EVENT_FEE_REFUND_REASON_REQUIRED: 'Nhập lý do bỏ ghi nhận (tối đa 500 ký tự).',
     EVENT_FEE_REFUND_ALREADY_RECORDED: 'Khoản phí này đã được ghi nhận hoàn tiền.',
+    EVENT_FEE_REFUND_REFERENCE_REQUIRED: 'Nhập mã giao dịch ngân hàng của lần chuyển trả.',
     INVALID_EVENT_FEE_REFUND_ID: 'Chưa xác định được ghi nhận hoàn phí. Vui lòng tải lại trang.',
     EVENT_FEE_REFUND_CHANGED:
       'Ghi nhận hoàn phí đã thay đổi ở nơi khác. Vui lòng đóng cửa sổ và kiểm tra lại.',
