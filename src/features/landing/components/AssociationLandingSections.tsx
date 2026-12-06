@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import type { TenantSite } from '@/core/tenantSite';
 import { Button, Icon } from '@/shared/ui';
-import { BrandImage } from '@/shared/ui/BrandImage';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { PublicCommunityLanding, PublicMembershipLanding } from '../api/portalApi';
-import { BRAND_SURFACE, initials } from '../model/portalIdentity';
+import { initials } from '../model/portalIdentity';
 import { PublicPackageBenefits } from './PublicPackageDetails';
 import { PublicPackagePrice } from './PublicPackagePrice';
+import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
 
 function parseEventDate(dateStr: string): { day: string; month: string } {
   const d = new Date(dateStr);
@@ -33,17 +33,14 @@ export function Section({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={`scroll-mt-40 ${tinted ? 'border-y border-border bg-surface' : ''}`}
+      className={`portal-section ${tinted ? 'portal-section-tinted' : ''}`}
     >
       <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
         <div className="mb-8 max-w-2xl sm:mb-10">
           <p className="portal-section-kicker text-caption font-semibold uppercase tracking-[0.2em]">
             {kicker}
           </p>
-          <h2
-            id={`${id}-title`}
-            className="mt-3 font-serif text-[2rem] font-medium leading-tight text-fg sm:text-[2.5rem]"
-          >
+          <h2 id={`${id}-title`} className="portal-section-title mt-3 text-fg">
             {title}
           </h2>
           {subtitle ? <p className="mt-3 text-body-lg text-fg-secondary">{subtitle}</p> : null}
@@ -81,11 +78,8 @@ export function LandingPackageList({
   return (
     <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {packages.map((p) => (
-        <li
-          key={p.packageId}
-          className="portal-package-card group flex flex-col gap-4 rounded-2xl border border-border bg-[#f8fafd] p-6 transition-all duration-200 hover:-translate-y-1 hover:bg-surface hover:shadow-card"
-        >
-          <h3 className="font-serif text-[1.5rem] leading-snug text-fg">{p.name}</h3>
+        <li key={p.packageId} className="portal-package-card group flex flex-col gap-4 p-6">
+          <h3 className="text-[1.5rem] leading-snug text-fg">{p.name}</h3>
           <PublicPackagePrice pkg={p} />
           {p.description ? (
             <p className="line-clamp-3 text-body text-fg-secondary">{p.description}</p>
@@ -119,7 +113,7 @@ export function LandingEventList({ events }: { events: PublicCommunityLanding['e
         return (
           <li
             key={ev.eventId}
-            className="flex items-start gap-4 rounded-2xl border border-border bg-surface p-4 transition-shadow duration-200 hover:shadow-card sm:gap-5 sm:p-5"
+            className="portal-event-card flex items-start gap-4 p-5 sm:gap-5 sm:p-6"
           >
             <div
               aria-hidden="true"
@@ -128,7 +122,7 @@ export function LandingEventList({ events }: { events: PublicCommunityLanding['e
               <span className="text-caption font-medium uppercase tracking-widest">
                 {date.month}
               </span>
-              <span className="font-serif text-[1.75rem] leading-none">{date.day}</span>
+              <span className="text-[1.75rem] leading-none">{date.day}</span>
             </div>
             <div className="min-w-0 space-y-1.5">
               <h3 className="text-title text-fg">{ev.title}</h3>
@@ -154,7 +148,7 @@ export function LandingEventList({ events }: { events: PublicCommunityLanding['e
   );
 }
 
-/** How a business becomes a member, then a link back to the main BizConnect site. */
+/** The existing mobile membership steps, with the APK served from the platform's main host. */
 export function LandingJoinSteps({ homeHref }: { homeHref: string }) {
   return (
     <>
@@ -177,10 +171,7 @@ export function LandingJoinSteps({ homeHref }: { homeHref: string }) {
             desc: 'Khi hiệp hội chấp nhận, chọn gói hội viên và thanh toán. Tư cách hội viên được kích hoạt khi hệ thống xác nhận thanh toán thành công.',
           },
         ].map((item, index) => (
-          <li
-            key={item.title}
-            className="portal-join-step flex flex-col gap-3 rounded-2xl bg-surface p-5 sm:p-6"
-          >
+          <li key={item.title} className="portal-join-step flex flex-col gap-3 p-5 sm:p-6">
             <span
               aria-hidden="true"
               className="portal-step-number inline-flex h-10 w-10 items-center justify-center rounded-xl text-body-lg font-semibold"
@@ -192,22 +183,17 @@ export function LandingJoinSteps({ homeHref }: { homeHref: string }) {
           </li>
         ))}
       </ol>
-      <div
-        className={`relative mt-10 flex flex-wrap items-center justify-between gap-6 overflow-hidden rounded-[1.75rem] px-8 py-9 text-white ${BRAND_SURFACE}`}
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full border border-white/15"
-        />
-        <p className="relative max-w-xl font-serif text-[1.6rem] leading-snug">
-          Khám phá các chức năng dành cho doanh nghiệp trên BizConnect.
-        </p>
+      <div className="portal-join-actions">
+        <div>
+          <h3>Đăng ký trên ứng dụng BizConnect</h3>
+          <p>Doanh nghiệp thực hiện các bước đăng ký và gia nhập trên ứng dụng Android.</p>
+        </div>
         <a
-          href={homeHref}
-          className="relative inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 text-body-lg font-semibold text-primary transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          href={homeHref.replace(/\/$/, '') + MOBILE_APP_DOWNLOAD_URL}
+          download
+          className="portal-primary-action"
         >
-          Về trang chính BizConnect
-          <Icon name="arrowRight" className="h-4 w-4" />
+          Tải ứng dụng Android <Icon name="arrowRight" className="h-4 w-4" />
         </a>
       </div>
     </>
@@ -222,10 +208,7 @@ export function LandingFeaturedMembers({
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {members.map((m) => (
-        <li
-          key={m.companyId}
-          className="flex items-center gap-3 rounded-2xl border border-border bg-[#f8fafd] p-4"
-        >
+        <li key={m.companyId} className="portal-member-card flex items-center gap-3 p-4">
           <span
             aria-hidden="true"
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-body font-bold text-primary"
@@ -246,54 +229,32 @@ export function LandingFooter({
   site: TenantSite;
   contact: readonly (readonly [string, string])[];
 }) {
-  const monogram = initials(site.shortName || site.displayName) || 'HH';
   return (
-    <footer id="contact" className={`scroll-mt-40 text-white/80 ${BRAND_SURFACE}`}>
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_2fr]">
-        <div className="min-w-0 space-y-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/30">
-              <BrandImage
-                src={site.logoUrl}
-                alt={`Logo ${site.displayName}`}
-                className="h-full w-full object-contain"
-                fallback={
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex h-full w-full items-center justify-center font-serif text-white"
-                  >
-                    {monogram}
-                  </span>
-                }
-              />
-            </span>
-            <p className="portal-association-name min-w-0 text-body-lg font-semibold text-white">
-              {site.displayName}
-            </p>
+    <footer id="contact" className="portal-footer">
+      <div className="portal-container">
+        <div className="portal-footer-main">
+          <div>
+            <p className="portal-section-kicker">Liên hệ hiệp hội</p>
+            <p className="portal-footer-name portal-association-name">{site.displayName}</p>
+            <p className="portal-footer-description">Thông tin liên hệ do hiệp hội cung cấp.</p>
           </div>
-        </div>
-        <div>
-          <p className="text-caption font-semibold uppercase tracking-[0.2em] text-white/60">
-            Liên hệ
-          </p>
-          {contact.length > 0 ? (
-            <dl className="mt-4 grid gap-5 sm:grid-cols-3">
+          {contact.length ? (
+            <dl>
               {contact.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-caption text-white/60">{label}</dt>
-                  <dd className="mt-1 break-words text-body text-white">{value}</dd>
+                  <dt>{label}</dt>
+                  <dd>{label === 'Email' ? <a href={`mailto:${value}`}>{value}</a> : value}</dd>
                 </div>
               ))}
             </dl>
           ) : (
-            <p className="mt-4 text-body text-white/70">
-              Hiệp hội chưa cập nhật thông tin liên hệ.
-            </p>
+            <p>Hiệp hội chưa cập nhật thông tin liên hệ.</p>
           )}
         </div>
-      </div>
-      <div className="mx-auto w-full max-w-6xl border-t border-white/10 px-4 py-6 text-caption text-white/60 sm:px-6">
-        Vận hành trên BizConnect.
+        <div className="portal-footer-bottom">
+          <span>Vận hành trên BizConnect.</span>
+          <a href="#about">Về đầu trang ↑</a>
+        </div>
       </div>
     </footer>
   );

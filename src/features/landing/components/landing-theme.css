@@ -1,194 +1,520 @@
 .landing-page {
-  --landing-font-body: var(--font-sans);
-  --landing-font-heading: var(--landing-font-body);
-  --landing-hero-base: rgb(246 253 248);
-  --landing-hero-accent-light: rgb(34 197 94);
-  --landing-hero-accent-main: rgb(22 163 74);
-  --landing-hero-accent-dark: rgb(21 128 61);
-  --landing-hero-grid: rgb(21 128 61 / 7%);
-  background: rgb(255 255 255);
-  color: rgb(23 33 43);
-  font-family: var(--landing-font-body);
+  --marketing-ink: var(--bc-color-text-primary);
+  --marketing-muted: var(--bc-color-text-secondary);
+  --marketing-green: var(--color-green-800);
+  --marketing-border: var(--bc-color-border);
+  color: var(--marketing-ink);
+  background: var(--bc-color-bg-surface);
+  font-family: var(--font-sans);
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
-
-.landing-page main :is(h1, h2, h3) {
-  font-family: var(--landing-font-heading);
+.landing-page * {
+  box-sizing: border-box;
+}
+.landing-page main {
+  outline: none;
+}
+.landing-page :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.landing-page :is(h1, h2, h3) {
   font-weight: 600;
-  letter-spacing: -0.025em;
   text-wrap: balance;
-}
-
-.landing-page main :is(h1, h2) {
-  line-height: 1.2;
-}
-
-.landing-page main h1 {
-  line-height: 1.15;
   letter-spacing: -0.035em;
 }
-
-.landing-page main p {
-  text-wrap: pretty;
+.landing-page h1 {
+  font-size: clamp(2.7rem, 3.7vw, 3.5rem);
+  line-height: 1.1;
 }
-
-.landing-page :is(header, footer, button, a, input, select, textarea),
-.landing-page main p.uppercase,
-.landing-page .landing-eyebrow {
-  font-family: var(--landing-font-heading);
+.landing-page h1 span {
+  color: var(--marketing-green);
 }
-
-.landing-page main h3 {
+.landing-page h2 {
+  font-size: clamp(2rem, 3.1vw, 3.25rem);
+  line-height: 1.18;
+}
+.landing-page h3 {
+  font-size: 1.3rem;
   line-height: 1.4;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
-
-.landing-page header nav ul a {
-  font-weight: 500;
+.landing-page p {
+  color: var(--marketing-muted);
 }
-
-.landing-page header nav ul a[aria-current='location'] {
-  color: var(--color-green-700);
-  font-weight: 600;
-  box-shadow: inset 0 -3px var(--color-green-700);
+.landing-page a {
+  text-underline-offset: 0.25em;
 }
-
-.landing-page #landing-mobile-menu a[aria-current='location'] {
-  color: var(--color-green-800);
-  background: var(--color-green-50);
-  font-weight: 600;
+.landing-page a:focus-visible,
+.landing-page summary:focus-visible {
+  outline: 2px solid var(--marketing-green);
+  outline-offset: 5px;
 }
-
-.landing-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  border: 1px solid rgb(21 128 61 / 16%);
-  border-radius: 9999px;
-  background: rgb(240 253 244 / 84%);
-  padding: 0.5rem 0.875rem;
-  color: rgb(22 101 52);
-  font-size: 0.6875rem;
+.marketing-container {
+  width: min(100% - 3rem, 75rem);
+  margin-inline: auto;
+}
+.marketing-section {
+  padding-block: 5.75rem;
+  scroll-margin-top: 5.5rem;
+}
+.marketing-soft {
+  background: var(--bc-color-bg-page);
+}
+.landing-page .marketing-eyebrow {
+  margin-bottom: 1.5rem;
+  color: var(--marketing-green);
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
-
-.landing-hero {
-  background: var(--landing-hero-base);
+.marketing-small-label {
+  color: var(--marketing-green);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.09em;
 }
-
-.landing-hero-glow {
-  background:
-    radial-gradient(ellipse 50% 65% at 28% 12%, rgb(134 239 172 / 30%), transparent 100%),
-    radial-gradient(ellipse 50% 65% at 69% 20%, rgb(187 247 208 / 38%), transparent 100%),
-    radial-gradient(ellipse 40% 50% at 48% 55%, rgb(74 222 128 / 12%), transparent 100%);
+.marketing-hero {
+  padding-top: 9.5rem;
+  padding-bottom: 5.25rem;
+  border-bottom: 1px solid var(--marketing-border);
 }
-
-.landing-hero-grid {
-  background-image:
-    linear-gradient(var(--landing-hero-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--landing-hero-grid) 1px, transparent 1px);
-  background-size: 4rem 4rem;
-  mask-image: radial-gradient(ellipse at center, black 20%, transparent 78%);
+.marketing-hero-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 3.5rem;
 }
-
-.landing-hero-badge {
-  border: 1px solid rgb(134 239 172 / 50%);
-  background: rgb(255 255 255 / 60%);
-  color: var(--landing-hero-accent-dark);
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 25%);
+.landing-page .marketing-lead {
+  max-width: 36rem;
+  margin-top: 1.8rem;
+  font-size: 1.08rem;
+  line-height: 1.85;
 }
-
-.landing-hero-badge svg {
-  color: var(--landing-hero-accent-main);
+.marketing-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
 }
-
-.landing-hero-accent {
-  color: var(--landing-hero-accent-main);
-  background: linear-gradient(
-    100deg,
-    var(--landing-hero-accent-dark),
-    var(--landing-hero-accent-main),
-    var(--landing-hero-accent-light)
-  );
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+.marketing-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.1rem;
+  padding: 0.75rem 1.15rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 160ms ease;
 }
-
-.landing-green-gradient {
-  color: #fff !important;
-  border-color: transparent !important;
-  background-color: #15803d !important;
-  background-image: linear-gradient(105deg, #14532d 0%, #16a34a 52%, #86efac 100%) !important;
-  background-size: 200% 100% !important;
-  background-position: left center !important;
-  box-shadow: 0 6px 16px rgb(21 128 61 / 18%) !important;
-  transition:
-    background-position 300ms ease,
-    box-shadow 200ms ease,
-    transform 200ms ease;
+.marketing-button.primary {
+  background: var(--marketing-green);
+  color: var(--bc-white);
 }
-
-.landing-green-gradient:hover:not(:disabled) {
-  background-position: right center !important;
-  box-shadow: 0 12px 26px rgb(21 128 61 / 30%) !important;
+.marketing-button.primary:hover {
+  background: var(--color-green-900);
 }
-
-.landing-green-gradient:disabled {
-  opacity: 0.65;
+.marketing-button.secondary {
+  border-color: var(--marketing-border);
+  background: var(--bc-white);
+  color: var(--marketing-ink);
 }
-
-@keyframes landing-glow-drift {
-  0%,
-  100% {
-    transform: translate(-1%, -1%) scale(1.02);
+.marketing-button.secondary:hover {
+  background: var(--color-green-50);
+}
+.landing-page .marketing-caption {
+  margin-top: 1.1rem;
+  font-size: 0.76rem;
+  color: var(--bc-color-text-muted);
+}
+.marketing-workflow {
+  background: var(--bc-white);
+  border: 1px solid var(--marketing-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 55px -38px var(--bc-navy-500);
+  transform: rotate(-1deg);
+}
+.marketing-workflow-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  border-bottom: 1px solid var(--marketing-border);
+  font-size: 0.71rem;
+  font-weight: 600;
+}
+.marketing-workflow-heading > span:last-child {
+  margin-left: auto;
+  color: var(--bc-color-text-muted);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+}
+.marketing-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--bc-green-600);
+}
+.marketing-workflow-body {
+  padding: 1.75rem 1.6rem;
+}
+.marketing-workflow h2 {
+  font-size: 1.6rem;
+  line-height: 1.35;
+  margin-top: 0.6rem;
+}
+.marketing-process {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0 0;
+}
+.marketing-process li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--marketing-border);
+}
+.marketing-process li > span {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.4rem;
+  background: var(--color-green-50);
+  color: var(--marketing-green);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.marketing-process strong {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.marketing-process p {
+  font-size: 0.74rem;
+  margin-top: 0.1rem;
+}
+.marketing-process svg {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--marketing-green);
+}
+.marketing-workflow-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  background: var(--color-green-50);
+  border-radius: 0 0 0.75rem 0.75rem;
+  color: var(--marketing-green);
+  font-size: 0.65rem;
+}
+.marketing-workflow-footer svg {
+  flex-shrink: 0;
+}
+.marketing-section-heading {
+  max-width: 42rem;
+  margin-bottom: 2.5rem;
+}
+.marketing-section-heading > p:not(.marketing-eyebrow) {
+  margin-top: 1.3rem;
+  max-width: 34rem;
+}
+.marketing-audiences {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-block: 1px solid var(--marketing-border);
+}
+.marketing-audiences article {
+  padding: 2.5rem 3rem 2.5rem 0;
+  scroll-margin-top: 6rem;
+}
+.marketing-audiences article + article {
+  padding-left: 3rem;
+  padding-right: 0;
+  border-left: 1px solid var(--marketing-border);
+}
+.marketing-audiences h3 {
+  max-width: 25rem;
+  font-size: 1.7rem;
+  margin-top: 1.1rem;
+}
+.marketing-audiences p {
+  margin-top: 1rem;
+  max-width: 30rem;
+  font-size: 0.95rem;
+}
+.marketing-audiences ul {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1.6rem 0;
+  padding-left: 1.15rem;
+  font-size: 0.9rem;
+}
+.marketing-audiences li::marker {
+  color: var(--marketing-green);
+}
+.marketing-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--marketing-green);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.marketing-feature-layout,
+.marketing-faq-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 5rem;
+}
+.marketing-feature-list article {
+  display: flex;
+  gap: 1.5rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--marketing-border);
+}
+.marketing-feature-list article:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.marketing-feature-list article > span {
+  color: var(--bc-color-text-muted);
+  font-size: 0.72rem;
+  padding-top: 0.2rem;
+}
+.marketing-feature-list p {
+  margin-top: 0.55rem;
+  font-size: 0.94rem;
+}
+.marketing-onboarding {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.marketing-onboarding li {
+  padding-top: 1.4rem;
+  border-top: 2px solid var(--marketing-green);
+}
+.marketing-onboarding li > span {
+  color: var(--marketing-green);
+  font-size: 0.8rem;
+}
+.marketing-onboarding h3 {
+  margin-block: 1.2rem 0.7rem;
+}
+.marketing-onboarding p {
+  font-size: 0.94rem;
+}
+.marketing-ai {
+  background: var(--color-green-950);
+  color: var(--bc-white);
+}
+.marketing-ai :is(.marketing-eyebrow, .marketing-caption) {
+  color: var(--color-green-200);
+}
+.marketing-ai p {
+  color: var(--color-green-100);
+}
+.marketing-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5rem;
+  margin-top: 3rem;
+}
+.marketing-ai-grid article {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-green-800);
+}
+.marketing-ai-grid p {
+  margin-top: 0.85rem;
+  font-size: 0.95rem;
+}
+.marketing-faq details {
+  border-bottom: 1px solid var(--marketing-border);
+  padding-block: 1.35rem;
+}
+.marketing-faq details:first-child {
+  padding-top: 0;
+}
+.marketing-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1.02rem;
+  list-style: none;
+}
+.marketing-faq summary::-webkit-details-marker {
+  display: none;
+}
+.marketing-faq summary > span {
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: var(--marketing-green);
+}
+.marketing-faq details[open] summary > span {
+  transform: rotate(45deg);
+}
+.marketing-faq p {
+  padding-top: 1rem;
+  font-size: 0.93rem;
+}
+.marketing-final .marketing-container {
+  text-align: center;
+}
+.marketing-final p:not(.marketing-eyebrow) {
+  margin-top: 1.5rem;
+}
+.marketing-final .marketing-actions {
+  justify-content: center;
+}
+.marketing-footer {
+  border-top: 1px solid var(--marketing-border);
+  padding-block: 2rem;
+}
+.marketing-footer .marketing-container {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.marketing-footer p,
+.marketing-footer a {
+  font-size: 0.8rem;
+  color: var(--marketing-muted);
+}
+.marketing-footer strong {
+  color: var(--marketing-green);
+  margin-right: 0.75rem;
+}
+.marketing-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+}
+.landing-page header nav ul a[aria-current='location'] {
+  color: var(--marketing-green);
+  box-shadow: inset 0 -2px var(--marketing-green);
+}
+.landing-page #landing-mobile-menu a[aria-current='location'] {
+  color: var(--marketing-green);
+  background: var(--color-green-50);
+}
+.marketing-static-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  width: 100%;
+  height: 4.5rem;
+  background: var(--bc-white);
+  border-bottom: 1px solid var(--marketing-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 3rem;
+}
+.marketing-static-header > a {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--marketing-green);
+}
+.marketing-static-header nav {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.9rem;
+}
+@media (max-width: 1023px) {
+  .marketing-hero-grid {
+    gap: 2rem;
+    grid-template-columns: 1fr 1fr;
   }
-  50% {
-    transform: translate(2%, 2%) scale(1.08);
+  .marketing-feature-layout,
+  .marketing-faq-layout {
+    gap: 2.5rem;
+  }
+  .marketing-workflow-body {
+    padding: 1.5rem 1.1rem;
+  }
+  .marketing-workflow-heading {
+    font-size: 0.63rem;
   }
 }
-
-@keyframes landing-gradient-shift {
-  0%,
-  100% {
-    background-position: 0% center;
+@media (max-width: 767px) {
+  .marketing-section {
+    padding-block: 3.5rem;
   }
-  50% {
-    background-position: 100% center;
+  .marketing-hero {
+    padding-top: 7rem;
+  }
+  .marketing-hero-grid,
+  .marketing-feature-layout,
+  .marketing-faq-layout {
+    grid-template-columns: 1fr;
+  }
+  .marketing-hero-grid {
+    gap: 2.75rem;
+  }
+  .marketing-workflow {
+    transform: none;
+  }
+  .marketing-workflow-body {
+    padding: 1.5rem;
+  }
+  .marketing-workflow-heading {
+    font-size: 0.7rem;
+  }
+  .marketing-audiences {
+    grid-template-columns: 1fr;
+  }
+  .marketing-audiences article {
+    padding: 2rem 0;
+  }
+  .marketing-audiences article + article {
+    padding: 2rem 0;
+    border-left: none;
+    border-top: 1px solid var(--marketing-border);
+  }
+  .marketing-onboarding,
+  .marketing-ai-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .marketing-section-heading {
+    margin-bottom: 1.5rem;
+  }
+  .marketing-faq-layout {
+    gap: 0.5rem;
+  }
+  .marketing-ai-grid {
+    margin-top: 2rem;
+  }
+  .marketing-static-header nav {
+    gap: 0.75rem;
+    font-size: 0.75rem;
   }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .landing-hero-glow {
-    animation: landing-glow-drift 24s ease-in-out infinite;
-  }
-
-  .landing-hero-accent {
-    background-size: 200% 100%;
-    animation: landing-gradient-shift 12s ease-in-out infinite;
-  }
-
-  .landing-motion-card {
-    transition:
-      translate 300ms ease,
-      box-shadow 300ms ease,
-      border-color 300ms ease;
-  }
-
-  .landing-green-gradient svg {
-    transition: translate 250ms ease;
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .landing-motion-card:hover {
-    translate: 0 -7px;
-    border-color: rgb(134 239 172);
-    box-shadow: 0 18px 35px -16px rgb(21 128 61 / 30%);
-  }
-
-  .landing-green-gradient:hover svg {
-    translate: 4px 0;
+@media (prefers-reduced-motion: reduce) {
+  .landing-page *,
+  .landing-page *::before,
+  .landing-page *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
   }
 }

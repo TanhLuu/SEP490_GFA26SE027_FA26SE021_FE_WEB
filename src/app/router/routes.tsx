@@ -37,6 +37,8 @@ import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { AppEntry, GuestOnly, MobileAppOnly, RequireAuth, RequireSystemRole } from './guards';
 import { MOBILE_APP_ONLY_PATH, surfacePaths } from './landing';
 import { NotFoundPage, RouteErrorPage } from './statusPages';
+import { RouteMetadata } from './RouteMetadata';
+import { seoHandle } from '@/core/seo/routeSeo';
 
 /**
  * One role application area: `<root>/*` behind RequireSystemRole. Each area's features contribute
@@ -129,11 +131,19 @@ const associationRoutes: RouteObject[] = [
  */
 export const appRoutes: RouteObject[] = [
   {
+    element: <RouteMetadata />,
     errorElement: <RouteErrorPage />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <HomePage />, handle: seoHandle('page') },
       { path: APP_ENTRY_PATH, element: <AppEntry /> },
-      { path: MOBILE_APP_ONLY_PATH, element: <MobileAppOnly /> },
+      {
+        path: MOBILE_APP_ONLY_PATH,
+        element: <MobileAppOnly />,
+        handle: seoHandle({
+          title: 'Dùng ứng dụng BizConnect',
+          description: 'Doanh nghiệp sử dụng BizConnect trên ứng dụng Android.',
+        }),
+      },
       { element: <PaymentReturnLayout />, children: paymentReturnRoutes },
       {
         element: <PublicLayout />,
@@ -155,7 +165,14 @@ export const appRoutes: RouteObject[] = [
           applicationArea('ASSOCIATION_ADMIN', <AssociationLayout />, associationRoutes),
         ],
       },
-      { path: '*', element: <NotFoundPage standalone /> },
+      {
+        path: '*',
+        element: <NotFoundPage standalone />,
+        handle: seoHandle({
+          title: 'Không tìm thấy trang',
+          description: 'Trang bạn tìm không tồn tại trên BizConnect.',
+        }),
+      },
     ],
   },
 ];

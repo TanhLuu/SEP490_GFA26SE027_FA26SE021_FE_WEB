@@ -68,6 +68,25 @@ Troubleshooting `POST /iam/api/auth/login` in the browser:
 
 ---
 
+## Public homepage and SEO
+
+`npm run build` also renders the public marketing content into `dist/marketing.html` without
+calling APIs or loading an account session. The content and FAQ are shared with the React page.
+`dist/index.html` remains the application/association SPA shell.
+
+In the existing Nginx image, `deploy/40-bizconnect-config.sh` uses
+`BIZCONNECT_TENANT_BASE_DOMAINS` to select the apex hosts that serve the marketing document at `/`.
+The first configured base domain supplies its HTTPS canonical and social-preview origin.
+Association subdomains retain their own page and client metadata, never the platform canonical.
+Without configured apex domains, the server keeps serving the SPA shell.
+
+Nginx serves real `robots.txt` and `sitemap.xml` responses; the sitemap currently lists the
+public homepage on the requested host. It does not enumerate dynamic news articles.
+Private routes receive `X-Robots-Tag: noindex, nofollow`; client navigation also updates metadata.
+The Vite development server (`scripts/devCrawlerPolicy.ts`) disallows crawling and marks every
+response `noindex` deliberately.
+The PNG preview is 1200 × 630; its editable source is `public/brand/bizconnect-social.svg`.
+
 ## AI and Contributor Start Here
 
 > **Before modifying any Web source code, read:**

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PageSeo } from '@/core/seo/PageSeo';
 import { PublicNewsCard } from '../components/PublicNewsCard';
 import { publicNewsPaths } from '@/core/tenantSite';
 import { Link, useLocation } from 'react-router';
 import { tenantHomeHref, type TenantSite } from '@/core/tenantSite';
 import { AssociationPortalHeader } from '../components/AssociationPortalHeader';
-import { BRAND_SURFACE } from '../model/portalIdentity';
+import { AssociationHero } from '../components/AssociationHero';
 import {
   LandingEventList,
   LandingFeaturedMembers,
@@ -19,7 +20,6 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, Icon } from '@/shared/ui';
 import { communityErrorMessage } from '@/features/community';
 
-import { LegalVerifiedBadge } from '../components/LegalVerifiedBadge';
 import '@/styles/association-portal.css';
 import { PublicPackageDialog } from '../components/PublicPackageDetails';
 
@@ -94,8 +94,6 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
       ? membership.data?.packages.find((pkg) => pkg.packageId === packageSelection.packageId)
       : undefined;
 
-  const name = site.shortName ? `${site.displayName} (${site.shortName})` : site.displayName;
-
   const contact = [
     site.addressText ? ['Địa chỉ', site.addressText] : null,
     site.contactPhone ? ['Điện thoại', site.contactPhone] : null,
@@ -109,9 +107,23 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
 
   return (
     <div
-      className="association-portal min-h-screen scroll-smooth bg-[#f4f6fa] text-fg antialiased"
+      className="association-portal min-h-screen text-fg antialiased"
       style={tenantColorStyle(site)}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3"
+      >
+        Bỏ qua đến nội dung chính
+      </a>
+      <PageSeo
+        title={`${site.displayName} | BizConnect`}
+        description={
+          site.description?.trim() ||
+          `Thông tin hiệp hội ${site.displayName}: gói hội viên, tin tức, sự kiện và hướng dẫn tham gia.`
+        }
+        image={site.logoUrl || undefined}
+      />
       {selectedPackage ? (
         <PublicPackageDialog
           pkg={selectedPackage}
@@ -122,59 +134,8 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
 
       <AssociationPortalHeader site={site} />
 
-      <main id="main-content">
-        <section
-          id="about"
-          className={`relative flex min-h-[calc(100dvh-var(--portal-header-height,8rem))] items-center overflow-hidden text-white ${BRAND_SURFACE}`}
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-48 -top-56 h-[40rem] w-[40rem] rounded-full border border-white/15"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-32 h-[26rem] w-[26rem] rounded-full border border-white/10"
-          />
-          <div
-            className={`relative mx-auto grid w-full max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:gap-10 lg:py-20 ${memberCount ? 'lg:grid-cols-[minmax(0,1fr)_18rem]' : ''}`}
-          >
-            <div className="min-w-0">
-              <p className="flex items-center gap-3 text-caption font-semibold uppercase tracking-[0.24em] text-white/75">
-                <span aria-hidden="true" className="h-px w-8 bg-white/60" />
-                Hiệp hội doanh nghiệp
-              </p>
-              <h1 className="portal-association-name mt-5 font-serif text-[2.25rem] font-medium leading-[1.12] sm:text-[3.25rem] lg:text-[3.75rem]">
-                {name}
-              </h1>
-              <div className="mt-5 max-w-3xl">
-                {site.description ? (
-                  <p className="whitespace-pre-line text-body-lg leading-8 text-white/80">
-                    {site.description}
-                  </p>
-                ) : (
-                  <p className="text-white/80">Hiệp hội chưa cập nhật phần giới thiệu.</p>
-                )}
-              </div>
-              <div className="mt-4">
-                <LegalVerifiedBadge tenantId={site.tenantId} />
-              </div>
-              {landing?.tagline ? (
-                <p className="mt-5 max-w-2xl text-body-lg text-white/80 sm:text-[1.125rem] sm:leading-8">
-                  {landing.tagline}
-                </p>
-              ) : null}
-            </div>
-            {memberCount ? (
-              <aside
-                aria-label="Quy mô hội viên"
-                className="max-w-md rounded-2xl border border-white/15 bg-white/[0.07] p-6"
-              >
-                <Icon name="members" className="h-7 w-7 text-white/70" />
-                <p className="mt-4 font-serif text-[1.75rem] leading-snug">{memberCount}</p>
-              </aside>
-            ) : null}
-          </div>
-        </section>
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
+        <AssociationHero site={site} memberCount={memberCount} />
 
         {landing?.showPackages ? (
           <Section
@@ -186,6 +147,10 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
           >
             {membership.status === 'error' ? (
               <Notice tone="danger">Chưa tải được danh sách gói. Vui lòng thử lại sau.</Notice>
+            ) : membership.status === 'loading' && !membership.data ? (
+              <p role="status" className="text-fg-secondary">
+                Đang tải gói hội viên…
+              </p>
             ) : membership.data && membership.data.packages.length === 0 ? (
               <Notice>Hiệp hội chưa mở bán gói hội viên.</Notice>
             ) : (
@@ -203,6 +168,10 @@ export function AssociationLandingPage({ site }: { site: TenantSite }) {
           <Section id="events" kicker="Sự kiện" title="Sự kiện sắp tới">
             {community.status === 'error' ? (
               <Notice tone="danger">{communityErrorMessage(community.error)}</Notice>
+            ) : community.status === 'loading' && !community.data ? (
+              <p role="status" className="text-fg-secondary">
+                Đang tải sự kiện…
+              </p>
             ) : community.data && community.data.events.length === 0 ? (
               <Notice>Chưa có sự kiện công khai sắp diễn ra.</Notice>
             ) : (

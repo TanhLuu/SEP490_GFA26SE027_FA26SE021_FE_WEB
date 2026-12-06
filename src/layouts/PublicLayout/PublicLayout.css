@@ -1,0 +1,16 @@
+.public-layout {
+  --bc-color-action-primary: var(--color-green-800);
+  --bc-color-action-primary-hover: var(--color-green-900);
+  --bc-color-action-primary-subtle: var(--color-green-50);
+  --bc-color-focus-ring: var(--color-green-700);
+  --primary: var(--bc-color-action-primary);
+  --primary-hover: var(--bc-color-action-primary-hover);
+  --primary-pressed: var(--color-green-950);
+  background: var(--bc-color-bg-page);
+  color: var(--bc-color-text-primary);
+  font-family: var(--font-sans);
+}
+.public-layout a:focus-visible {
+  outline: 2px solid var(--bc-color-focus-ring);
+  outline-offset: 4px;
+}

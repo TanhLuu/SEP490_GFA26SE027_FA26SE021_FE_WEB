@@ -45,6 +45,8 @@ export function AssociationPortalHeader({ site }: { site: TenantSite }) {
   // On the portal home a menu item always scrolls to its section, also when the address already
   // carries that section (a second click, or after scrolling away). Other pages navigate home.
   const scrollToSection = (event: MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
     if (pathname !== '/') return;
     const section = document.getElementById(to.slice(2));
     if (!section) return;
@@ -62,7 +64,7 @@ export function AssociationPortalHeader({ site }: { site: TenantSite }) {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 border-b border-border bg-surface shadow-sm"
+      className="portal-header sticky top-0 z-40 border-b border-border bg-surface"
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-6 sm:px-6">
         <Link
@@ -78,7 +80,7 @@ export function AssociationPortalHeader({ site }: { site: TenantSite }) {
               fallback={
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary font-serif text-base text-fg-on-action"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-base text-fg-on-action"
                 >
                   {initials(site.shortName || site.displayName) || 'HH'}
                 </span>

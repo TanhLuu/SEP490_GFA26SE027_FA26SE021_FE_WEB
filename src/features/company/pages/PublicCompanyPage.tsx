@@ -1,7 +1,7 @@
 import { useParams } from 'react-router';
 import { PublicCompanyContent } from '../components/PublicCompanyContent';
 
-/** `/public/companies/:id`: the information a company chose to make public, for any visitor. */
+/** `/public/companies/:id`: a company's public profile, for any visitor. */
 export function PublicCompanyPage() {
   const { id = '' } = useParams();
   return (

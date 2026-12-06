@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
+import { devCrawlerPolicy } from './scripts/devCrawlerPolicy.ts';
 
 /** Local API Gateway (API-CONVENTIONS: local Gateway on port 5000; the Gateway serves HTTPS). */
 const DEFAULT_DEV_GATEWAY = 'https://127.0.0.1:5000';
@@ -22,7 +23,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), devCrawlerPolicy()],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router';
 import type { TenantSite } from '@/core/tenantSite';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -8,6 +8,7 @@ import { portalApi } from '../api/portalApi';
 import { PublicNewsCard } from '../components/PublicNewsCard';
 import { publicNewsPaths } from '@/core/tenantSite';
 import { publicNewsDate } from '../model/publicNews';
+import { PageSeo } from '@/core/seo/PageSeo';
 
 const PAGE_SIZE = 9;
 const ERRORS = {
@@ -25,11 +26,14 @@ export function AssociationNewsListPage() {
     [site.tenantId, page],
   );
   const news = useAsyncResource(load);
-  useEffect(() => {
-    document.title = `Tin tức | ${site.displayName}`;
-  }, [site.displayName]);
   return (
     <>
+      <PageSeo
+        title={`Tin tức | ${site.displayName}`}
+        description={`Tin tức và hoạt động mới nhất của ${site.displayName}.`}
+        path={publicNewsPaths.list}
+        image={site.logoUrl || undefined}
+      />
       <nav aria-label="Đường dẫn" className="mb-7 text-caption text-fg-muted">
         <Link to="/" className="hover:text-primary">
           Trang chủ
@@ -43,9 +47,7 @@ export function AssociationNewsListPage() {
         <p className="portal-section-kicker mb-3 text-caption font-semibold uppercase tracking-widest">
           Bản tin hiệp hội
         </p>
-        <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-          Tin tức & hoạt động
-        </h1>
+        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Tin tức & hoạt động</h1>
         <p className="mt-4 max-w-2xl text-body-lg leading-relaxed text-fg-secondary">
           Cập nhật thông tin, hoạt động và những câu chuyện mới nhất từ {site.displayName}.
         </p>
@@ -123,13 +125,17 @@ function NewsArticle({ site, articleId }: { site: TenantSite; articleId: string 
     [site.tenantId],
   );
   const latest = useAsyncResource(loadLatest);
-  useEffect(() => {
-    document.title = `${article.data?.title ?? 'Bài viết'} | ${site.displayName}`;
-  }, [article.data?.title, site.displayName]);
   const others =
     latest.data?.items.filter((item) => item.articleId !== articleId).slice(0, 3) ?? [];
   return (
     <>
+      <PageSeo
+        title={`${article.data?.title ?? 'Bài viết'} | ${site.displayName}`}
+        description={article.data?.summary?.trim() || `Bài viết công khai của ${site.displayName}.`}
+        path={publicNewsPaths.detail(articleId)}
+        image={site.logoUrl || undefined}
+        noIndex={!article.data}
+      />
       <nav
         aria-label="Đường dẫn"
         className="mb-7 flex flex-wrap items-center gap-2 text-caption text-fg-muted"
@@ -159,19 +165,17 @@ function NewsArticle({ site, articleId }: { site: TenantSite; articleId: string 
           </div>
         </div>
         <aside
-          className="portal-news-sidebar rounded-2xl border border-border bg-surface p-5 lg:sticky lg:top-28"
+          className="portal-news-sidebar min-w-0 rounded-2xl border border-border bg-surface p-5"
           aria-label="Tin mới nhất"
         >
-          <h2 className="border-b border-border pb-4 font-serif text-xl font-semibold">
-            Tin mới nhất
-          </h2>
+          <h2 className="border-b border-border pb-4 text-xl font-semibold">Tin mới nhất</h2>
           {others.length ? (
             <ul className="divide-y divide-border">
               {others.map((item) => (
                 <li key={item.articleId} className="py-4">
                   <Link
                     to={publicNewsPaths.detail(item.articleId)}
-                    className="block break-words text-body font-semibold leading-relaxed hover:text-primary"
+                    className="line-clamp-3 break-words text-body font-semibold leading-relaxed hover:text-primary"
                   >
                     {item.title}
                   </Link>

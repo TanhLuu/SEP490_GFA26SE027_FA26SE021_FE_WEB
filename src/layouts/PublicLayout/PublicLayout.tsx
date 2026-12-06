@@ -1,92 +1,58 @@
 import { Link, Outlet, useLocation } from 'react-router';
 import { AuthExperience, authPaths } from '@/features/auth';
-import { BrandMark, buttonClassName, Icon } from '@/shared/ui';
+import { BizConnectLogo } from '@/shared/ui/BizConnectLogo';
+import { buttonClassName, Icon } from '@/shared/ui';
+import './PublicLayout.css';
 
-/**
- * Khung layout công khai cho các trang xác thực (Login, Register, MFA, Password Reset).
- * Phong cách Prestigious Multi-Industry Business Association:
- * Soft off-white background, elegant deep slate blue typography, smooth divider lines.
- * Giữ header/footer trong viewport; nội dung dài tự cuộn và luôn truy cập được ở zoom 100%.
- */
+/** Public account pages share one identity; business profiles retain the simpler content layout. */
 export function PublicLayout() {
   const { pathname } = useLocation();
-  const isAuthExperiencePage =
-    pathname === authPaths.login ||
-    pathname === authPaths.mfa ||
-    pathname === authPaths.forgotPassword ||
-    pathname === authPaths.verifyEmail ||
-    pathname === authPaths.resetPassword;
-
+  const accountPage = Object.values(authPaths).some((path) => pathname === path);
   return (
     <div
-      className={`flex h-dvh max-h-dvh flex-col overflow-hidden antialiased ${
-        isAuthExperiencePage
-          ? 'bg-ivory-bg text-ivory-ink'
-          : 'bg-[#F8F9FA] text-[#0F1D30] selection:bg-[#0F1D30] selection:text-[#FFFFFF]'
-      }`}
+      data-theme="light"
+      className="public-layout flex h-dvh max-h-dvh flex-col overflow-hidden antialiased"
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-none focus:border focus:border-[#0F1D30] focus:bg-[#0F1D30] focus:px-4 focus:py-2 focus:text-[#FFFFFF]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3"
       >
         Bỏ qua đến nội dung chính
       </a>
-
-      {/* Slim Header: 52px with smooth divider line */}
-      {!isAuthExperiencePage ? (
+      {!accountPage ? (
         <header className="shrink-0 border-b border-border bg-surface">
-          <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-6">
-              <Link
-                to="/"
-                className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
-                aria-label="BizConnect — Trang chủ"
-              >
-                <BrandMark />
-              </Link>
-            </div>
-
-            <div className="flex items-center gap-4">
-              {/* Nút trở về Landing Page */}
-              <Link to="/" className={buttonClassName('outline')}>
-                <Icon name="arrowLeft" className="h-3.5 w-3.5" />
-                <span>Trở về trang chủ</span>
-              </Link>
-            </div>
+          <div className="mx-auto flex min-h-18 w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <Link to="/" aria-label="BizConnect — Trang chủ">
+              <BizConnectLogo />
+            </Link>
+            <Link to="/" className={buttonClassName('outline')}>
+              <Icon name="arrowLeft" className="h-4 w-4" /> Về trang chủ
+            </Link>
           </div>
         </header>
       ) : null}
-
-      {/* Scrollable main area: min-h-full centers short pages without the negative-overflow bug of my-auto */}
       <main
         id="main-content"
         tabIndex={-1}
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain focus:outline-none ${
-          pathname === authPaths.verifyEmail ? 'verify-email-main' : ''
-        } ${isAuthExperiencePage ? 'p-0' : 'p-3 sm:p-4 lg:p-5'}`}
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain focus:outline-none ${accountPage ? '' : 'p-4 sm:p-6'}`}
       >
-        {isAuthExperiencePage ? (
+        {accountPage ? (
           <AuthExperience>
             <Outlet />
           </AuthExperience>
         ) : (
-          <div className="mx-auto flex min-h-full w-full max-w-6xl items-center justify-center py-4">
+          <div className="mx-auto w-full max-w-6xl py-4">
             <Outlet />
           </div>
         )}
       </main>
-
-      {/* Compact Single-line Footer */}
-      {!isAuthExperiencePage ? (
-        <footer className="shrink-0 border-t border-border bg-surface text-fg-muted">
-          <div className="mx-auto flex h-10 w-full max-w-7xl items-center justify-between px-4 text-xs font-light sm:px-6 lg:px-8">
-            <span>
-              © {new Date().getFullYear()} BizConnect. Hệ thống định danh & điều hành liên minh
-              thương mại.
-            </span>
-            <span className="hidden sm:inline font-mono text-[10px] text-[#8E9FAA]">
-              256-BIT ENCRYPTION // SOC-2 READY
-            </span>
+      {!accountPage ? (
+        <footer className="shrink-0 border-t border-border bg-surface">
+          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-xs text-fg-muted sm:px-6">
+            <span>BizConnect · Quản lý hiệp hội và kết nối doanh nghiệp.</span>
+            <Link to="/register" className="text-primary">
+              Hướng dẫn đăng ký
+            </Link>
           </div>
         </footer>
       ) : null}

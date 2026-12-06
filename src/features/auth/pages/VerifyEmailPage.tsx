@@ -41,7 +41,7 @@ export function VerifyEmailPage() {
 
   if (verified) {
     return (
-      <AuthCard title="Email đã được xác thực" className="auth-card-system">
+      <AuthCard title="Email đã được xác thực">
         <div className="flex flex-col gap-4">
           <Alert tone="success">
             Email đã được xác thực. Bạn có thể đăng nhập để hoàn thiện hồ sơ doanh nghiệp.
@@ -60,7 +60,6 @@ export function VerifyEmailPage() {
 
   return (
     <AuthCard
-      className="auth-card-system"
       title="Xác thực email"
       description="Nhập mã 6 số BizConnect đã gửi tới email đăng ký của bạn."
       footer={
