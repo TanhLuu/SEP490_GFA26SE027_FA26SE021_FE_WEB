@@ -65,7 +65,7 @@ export function CompanyDirectory() {
               value={status}
               options={[
                 ['', 'Tất cả'],
-                ...['ACTIVE', 'SUSPENDED', 'DEACTIVATED'].map(
+                ...['ACTIVE', 'SUSPENDED'].map(
                   (value) => [value, statuses[value] ?? value] as const,
                 ),
               ]}

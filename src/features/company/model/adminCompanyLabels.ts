@@ -3,7 +3,6 @@ import { type StatusTone } from '@/shared/ui';
 export const statuses: Record<string, string> = {
   ACTIVE: 'Đang hoạt động',
   SUSPENDED: 'Tạm ngưng',
-  DEACTIVATED: 'Đã vô hiệu hóa',
   PENDING_FEE: 'Chờ thanh toán',
   EXPIRED: 'Hết hạn',
   LEFT: 'Đã rời hiệp hội',
@@ -12,7 +11,6 @@ export const statuses: Record<string, string> = {
 export const statusTones: Record<string, StatusTone> = {
   ACTIVE: 'success',
   SUSPENDED: 'warning',
-  DEACTIVATED: 'danger',
   PENDING_FEE: 'info',
   EXPIRED: 'neutral',
   LEFT: 'neutral',
