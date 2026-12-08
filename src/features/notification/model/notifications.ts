@@ -17,10 +17,12 @@ export interface InAppNotificationPage {
   pageSize: number;
   total: number;
   unreadCount: number;
+  asOf?: string;
 }
 
 /** Hub push: metadata only; clients re-read the inbox over HTTP. */
 export const NOTIFICATION_CREATED = 'NotificationCreated';
+export const NOTIFICATION_INBOX_CHANGED = 'NotificationInboxChanged';
 
 /**
  * Where a notification leads inside the signed-in Super Admin or association area. Business

@@ -11,7 +11,7 @@ export function LandingPage() {
       <PageSeo
         title={MARKETING_TITLE}
         description={MARKETING_DESCRIPTION}
-        image="/brand/bizconnect-social.png"
+        image="/brand/bizconnect-social.png?v=bc1"
       />
       <a
         href="#main-content"

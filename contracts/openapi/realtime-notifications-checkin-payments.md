@@ -1,5 +1,11 @@
 # Realtime, thông báo, điểm danh QR tại sự kiện, phí sự kiện và cổng thanh toán
 
+## Callback dành cho Mobile (08/12/2026)
+
+- Mobile tạo payment intent với `returnToMobile: true`; Billing giữ origin đã được cấu hình/cho phép, đổi đường dẫn callback thành `/payment/mobile/return` và `/payment/mobile/cancel`, kèm `paymentIntentId`. Web checkout mặc định không đổi. Các liên kết PayOS đã tạo giữ callback cũ.
+- Hai route Mobile là trang công khai `noindex`, không cần phiên Web, không gọi API và không tự công bố thanh toán thành công. Android App Links sẽ đưa về app khi OS đã xác minh domain; trang Web cung cấp nút mở đúng package làm dự phòng. Không truyền trạng thái thanh toán hoặc URL điều hướng tùy ý vào intent.
+- Nginx phục vụ `/.well-known/assetlinks.json` đúng JSON, không fallback HTML/redirect/auth. Package `vn.bizconnect.bizconnect_mobile`; fingerprint SHA-256 lấy từ chứng thư ký APK phát hành `mobile-92`. Khi đổi khóa ký phải cập nhật danh sách fingerprint. Cần triển khai Web + Billing và cài APK mới để kiểm tra trên thiết bị thật.
+
 Đối chiếu trực tiếp controller, hub và service Backend ngày 2026-10-13. Không dùng FCM: thông báo đến qua SignalR khi ứng dụng đang mở, HTTP polling là đường dự phòng.
 
 ## Realtime hub (SignalR qua Gateway, chỉ WebSocket)
@@ -19,6 +25,9 @@
 - GET: query `unreadOnly?,page=1,pageSize=20` → `{items,page,pageSize,total,unreadCount}`; item `{notificationId,topicCode,tenantId,title,body,objectType,objectId,createdAt,readAt}`.
 - GET `/unread-count` → `{unreadCount}`.
 - POST `/{notificationId}/read` → 204 (idempotent). POST `/read-all` → `{updated}`.
+- GET trả thêm `asOf` (UTC, mốc server). DELETE `?before=<asOf>` → `{deleted}`: xóa cứng hộp thư của tài khoản đăng nhập qua mọi trang, gồm đã đọc/chưa đọc, tại hoặc trước mốc này. Lặp lại cùng mốc không xóa thông báo mới hơn. Thiếu mốc hoặc mốc tương lai: 400 `INVALID_NOTIFICATION_DELETE_BEFORE`.
+- Xóa bản ghi người nhận và dữ liệu gửi liên quan; giữ nội dung dùng chung khi người khác còn nhận. Khi hết người nhận, xóa nội dung gốc và chỉ giữ khóa sự kiện kỹ thuật, không có nội dung/tài khoản, để chống tạo lại khi producer gửi trùng. Không xóa email nghiệp vụ hoặc dữ liệu nguồn.
+- Sau xóa, SignalR gửi `NotificationInboxChanged {}` tới đúng nhóm tài khoản; client đọc lại danh sách và badge. Push đã được chuyển tới Android trước đó không thể thu hồi bằng API hộp thư này.
 - Điều hướng theo `objectType`: `MEMBERSHIP` → chi tiết hội viên, `MEMBERSHIP_APPLICATION` → hồ sơ gia nhập, `EVENT` → sự kiện. Chủ đề hiện có: quyết định gia nhập, kích hoạt/sắp hết hạn (7 và 1 ngày)/hết hạn gói hội viên, sự kiện mới được công bố.
 
 ## Điểm danh: hội viên quét QR của sự kiện

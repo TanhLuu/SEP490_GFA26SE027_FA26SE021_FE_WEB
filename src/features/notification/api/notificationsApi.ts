@@ -32,4 +32,10 @@ export const notificationsApi = {
       method: 'POST',
       authenticated: true,
     }),
+  deleteAll: (before: string) =>
+    apiRequest<{ deleted: number }>(notificationPath(ME), {
+      method: 'DELETE',
+      authenticated: true,
+      query: { before },
+    }),
 };
