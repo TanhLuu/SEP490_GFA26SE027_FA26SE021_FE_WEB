@@ -5,9 +5,11 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { HUBS, useHubEvent } from '@/core/realtime';
 import { notificationsApi } from '../api/notificationsApi';
 import { inboxChanged, onInboxChanged } from '../model/inboxChanges';
+import { DeleteAllNotificationsButton } from './DeleteAllNotificationsButton';
 import {
   areaRootOf,
   NOTIFICATION_CREATED,
+  NOTIFICATION_INBOX_CHANGED,
   notificationTarget,
   type InAppNotification,
   type InAppNotificationPage,
@@ -63,6 +65,15 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
     {},
     'notification-bell-popover',
   );
+  useHubEvent(
+    HUBS.notifications,
+    NOTIFICATION_INBOX_CHANGED,
+    () => {
+      if (open) reload();
+    },
+    {},
+    'notification-bell-changes',
+  );
 
   // Synchronize on inbox change (from page or other actions)
   useEffect(() => {
@@ -75,12 +86,14 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
   useEffect(() => {
     if (!open) return;
     function handleClickOutside(event: MouseEvent) {
+      if (event.target instanceof Element && event.target.closest('[aria-modal="true"]')) return;
+      if (busy) return;
       if (bellRef.current && !bellRef.current.contains(event.target as Node)) {
         setOpen(false);
       }
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !busy) {
         setOpen(false);
       }
     }
@@ -90,7 +103,7 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open]);
+  }, [open, busy]);
 
   // Mark single notification read
   const markRead = async (item: InAppNotification) => {
@@ -202,6 +215,16 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
                   Đọc tất cả
                 </button>
               )}
+              <DeleteAllNotificationsButton
+                before={inboxData?.asOf}
+                disabled={busy || !inboxData || (inboxData.total === 0 && !unreadOnly)}
+                onBusyChange={setBusy}
+                onDeleted={() => {
+                  pendingLoad.current?.abort();
+                  setInboxData(null);
+                  reload();
+                }}
+              />
               <button
                 type="button"
                 onClick={() => setOpen(false)}

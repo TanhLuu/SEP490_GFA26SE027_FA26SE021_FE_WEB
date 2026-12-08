@@ -21,14 +21,14 @@ try {
     `<meta property="og:title" content="${escape(title)}" />`,
     `<meta property="og:description" content="${escape(description)}" />`,
     `<meta property="og:url" content="${origin}/" />`,
-    `<meta property="og:image" content="${origin}/brand/bizconnect-social.png" />`,
+    `<meta property="og:image" content="${origin}/brand/bizconnect-social.png?v=bc1" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
     '<meta property="og:image:alt" content="BizConnect — Quản lý hiệp hội và kết nối doanh nghiệp" />',
     '<meta name="twitter:card" content="summary_large_image" />',
     `<meta name="twitter:title" content="${escape(title)}" />`,
     `<meta name="twitter:description" content="${escape(description)}" />`,
-    `<meta name="twitter:image" content="${origin}/brand/bizconnect-social.png" />`,
+    `<meta name="twitter:image" content="${origin}/brand/bizconnect-social.png?v=bc1" />`,
     `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'BizConnect', url: origin + '/', description, inLanguage: 'vi' }).replaceAll('<', '\\u003c')}</script>`,
   ];
   // Route CSS is normally loaded by JS; the HTML fallback needs its stylesheet immediately.

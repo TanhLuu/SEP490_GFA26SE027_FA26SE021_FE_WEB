@@ -38,6 +38,7 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { ActivationCheck } from '../components/ActivationCheck';
 import { onboardingPaths } from '../onboardingPaths';
+import { waitForInitialInvoice } from '../model/waitForInitialInvoice';
 
 /** Bounded polling after returning from the provider: every 5 s, at most 12 times (1 minute). */
 const POLL_INTERVAL_MS = 5000;
@@ -58,7 +59,7 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
   const callbackIntent = search.get('paymentIntentId');
   const loader = useCallback(
     async (signal: AbortSignal) => {
-      const detail = await platformApi.initialInvoice(registrationId, signal);
+      const detail = await waitForInitialInvoice(registrationId, signal);
       const intentId = callbackIntent ?? paymentAttempts.current(key)?.paymentIntentId;
       const lastIntent =
         intentId && detail.invoice.status !== 'PAID'
@@ -193,7 +194,7 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
           error={invoice.error}
           message={platformErrorMessage(invoice.error, {
             unavailable:
-              'Hóa đơn kỳ đầu chưa sẵn sàng hoặc dịch vụ thanh toán tạm thời không khả dụng. Hóa đơn được tạo tự động sau khi quản trị hiệp hội chọn gói; vui lòng thử lại sau ít phút.',
+              'Chưa tải được hóa đơn kỳ đầu sau khi tự kiểm tra lại. Dịch vụ thanh toán có thể đang chậm hoặc tạm thời không khả dụng. Bấm Thử lại để tiếp tục kiểm tra.',
             conflict: 'Chưa có gói đăng ký kỳ đầu để tạo hóa đơn.',
           })}
           onRetry={invoice.reload}
@@ -204,7 +205,7 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
   if (!invoice.data) {
     return (
       <Panel title="Hóa đơn kỳ đầu" flush>
-        <LoadingBlock label="Đang tải hóa đơn…" />
+        <LoadingBlock label="Đang chuẩn bị hóa đơn…" />
       </Panel>
     );
   }
@@ -393,7 +394,7 @@ export function RegistrationPaymentPage() {
           Thanh toán kỳ đầu chỉ mở sau khi Super Admin tạo hiệp hội và bạn chọn gói.
         </Alert>
       ) : (
-        <InitialPayment registration={data} />
+        <InitialPayment key={data.associationRegistrationId} registration={data} />
       )}
     </div>
   );

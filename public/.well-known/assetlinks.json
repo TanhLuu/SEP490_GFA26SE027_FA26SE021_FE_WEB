@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "vn.bizconnect.bizconnect_mobile",
+      "sha256_cert_fingerprints": [
+        "88:9B:98:9E:63:3A:F5:A3:85:0B:F0:8B:51:C6:F8:0B:55:6D:0A:9D:D2:C7:D1:93:EE:F2:80:AB:69:62:67:01"
+      ]
+    }
+  }
+]

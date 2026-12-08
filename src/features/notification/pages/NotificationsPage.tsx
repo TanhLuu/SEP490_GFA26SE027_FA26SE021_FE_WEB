@@ -1,5 +1,5 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { HUBS, useHubEvent } from '@/core/realtime';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -16,9 +16,11 @@ import {
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { notificationsApi } from '../api/notificationsApi';
 import { inboxChanged } from '../model/inboxChanges';
+import { DeleteAllNotificationsButton } from '../components/DeleteAllNotificationsButton';
 import {
   areaRootOf,
   NOTIFICATION_CREATED,
+  NOTIFICATION_INBOX_CHANGED,
   notificationTarget,
   type InAppNotification,
 } from '../model/notifications';
@@ -33,14 +35,20 @@ export function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionFailed, setActionFailed] = useState(false);
+  const loadRevision = useRef(0);
   const loader = useCallback(
-    (signal: AbortSignal) =>
-      notificationsApi.list({ page, pageSize: PAGE_SIZE, unreadOnly }, signal),
+    async (signal: AbortSignal) => {
+      const revision = loadRevision.current;
+      const data = await notificationsApi.list({ page, pageSize: PAGE_SIZE, unreadOnly }, signal);
+      if (revision !== loadRevision.current) throw new DOMException('Stale inbox', 'AbortError');
+      return data;
+    },
     [page, unreadOnly],
   );
   const inbox = useAsyncResource(loader);
   const { reload } = inbox;
   useHubEvent(HUBS.notifications, NOTIFICATION_CREATED, reload, {}, 'inbox-page');
+  useHubEvent(HUBS.notifications, NOTIFICATION_INBOX_CHANGED, reload, {}, 'inbox-page-changes');
 
   const markRead = useCallback(
     async (item: InAppNotification) => {
@@ -100,6 +108,24 @@ export function NotificationsPage() {
                 >
                   Đánh dấu tất cả đã đọc
                 </Button>
+                <DeleteAllNotificationsButton
+                  before={data?.asOf}
+                  disabled={busy || !data || (data.total === 0 && !unreadOnly)}
+                  onBusyChange={setBusy}
+                  onDeleted={() => {
+                    ++loadRevision.current;
+                    inbox.setData((current) => ({
+                      ...current,
+                      page: 1,
+                      pageSize: PAGE_SIZE,
+                      items: [],
+                      total: 0,
+                      unreadCount: 0,
+                    }));
+                    setPage(1);
+                    reload();
+                  }}
+                />
               </div>
             }
           />

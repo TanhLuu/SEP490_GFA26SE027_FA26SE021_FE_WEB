@@ -13,6 +13,18 @@ export const paymentReturnRoutes: RouteObject[] = ['payment/return', 'payment/ca
     }),
   }),
 );
+paymentReturnRoutes.push(
+  ...['payment/mobile/return', 'payment/mobile/cancel'].map((path) => ({
+    path,
+    handle: seoHandle({
+      title: 'Quay lại BizConnect',
+      description: 'Quay lại ứng dụng để kiểm tra kết quả thanh toán.',
+    }),
+    lazy: async () => ({
+      Component: (await import('./pages/MobilePaymentReturnPage')).MobilePaymentReturnPage,
+    }),
+  })),
+);
 export const paymentAssociationRoutes: RouteObject[] = [
   {
     path: 'billing/reconciliation',

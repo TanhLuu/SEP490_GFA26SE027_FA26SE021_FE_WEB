@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { HUBS, useHubEvent } from '@/core/realtime';
 import { notificationsApi } from '../api/notificationsApi';
 import { onInboxChanged } from './inboxChanges';
-import { NOTIFICATION_CREATED } from './notifications';
+import { NOTIFICATION_CREATED, NOTIFICATION_INBOX_CHANGED } from './notifications';
 
 /** Fallback refresh while the realtime hub is unavailable. */
 const POLL_MS = 60_000;
@@ -16,13 +16,18 @@ const POLL_MS = 60_000;
 export function useUnreadNotifications(): number | null {
   const { pathname } = useLocation();
   const [count, setCount] = useState<number | null>(null);
+  const revision = useRef(0);
   const refresh = useCallback(() => {
+    const current = ++revision.current;
     notificationsApi
       .unreadCount()
-      .then((result) => setCount(result.unreadCount))
+      .then((result) => {
+        if (current === revision.current) setCount(result.unreadCount);
+      })
       .catch(() => undefined);
   }, []);
   const connected = useHubEvent(HUBS.notifications, NOTIFICATION_CREATED, refresh, {}, 'inbox');
+  useHubEvent(HUBS.notifications, NOTIFICATION_INBOX_CHANGED, refresh, {}, 'inbox-changes');
 
   useEffect(() => onInboxChanged(refresh), [refresh]);
   // First read, and a re-read on every page change.
