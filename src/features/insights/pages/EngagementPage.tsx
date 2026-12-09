@@ -25,6 +25,7 @@ import {
   ENGAGEMENT_CLASSIFICATIONS,
   type EngagementClassification,
   type EngagementDashboardRow,
+  type EngagementFlag,
   type EngagementModel,
   type EngagementSort,
 } from '../model/contracts';
@@ -34,6 +35,7 @@ import {
   CLASSIFICATION_LABELS,
   SORT_LABELS,
   classificationLabel,
+  membershipTermLabel,
   percent,
 } from '../model/engagementFlags';
 import { insightsErrorMessage } from '../model/insightsModel';
@@ -41,22 +43,22 @@ import { MemberSupportActions } from '../components/MemberSupportActions';
 import { EngagementSettingsPanel } from '../components/EngagementSettingsPanel';
 
 type Filter = EngagementClassification | 'ALL';
-const DISCLAIMER =
-  'Phân loại giúp hiệp hội ưu tiên chăm sóc, không phải kết luận về ý định của doanh nghiệp. Lý do hiển thị là các yếu tố tác động mạnh nhất trong mô hình, kèm đúng số liệu của hội viên.';
+const RISK_LABEL = 'Ước tính khả năng không gia hạn';
+const PURPOSE = 'Dùng kết quả phân loại để ưu tiên chăm sóc hội viên.';
 
 /** Non-renewal probability as a bar, with the flag threshold marked. */
 function RiskBar({
-  probability,
+  flag,
   threshold,
   size = 'sm',
 }: {
-  probability: number | null | undefined;
+  flag: EngagementFlag | null | undefined;
   threshold: number | null;
   size?: 'sm' | 'lg';
 }) {
-  if (probability === null || probability === undefined)
-    return <span className="text-fg-muted">—</span>;
-  const over = threshold !== null && probability >= threshold;
+  if (!flag || flag.probability == null) return <span className="text-fg-muted">—</span>;
+  const { probability } = flag;
+  const needsAttention = flag.classification === 'NEEDS_ATTENTION';
   return (
     <div className={`flex items-center gap-2.5 ${size === 'lg' ? 'w-full' : 'w-36'}`}>
       <div
@@ -64,7 +66,7 @@ function RiskBar({
         aria-hidden="true"
       >
         <div
-          className={`h-full rounded-full ${over ? 'bg-danger' : 'bg-success'}`}
+          className={`h-full rounded-full ${needsAttention ? 'bg-danger' : 'bg-success'}`}
           style={{ width: `${Math.round(probability * 100)}%` }}
         />
         {threshold !== null ? (
@@ -75,7 +77,7 @@ function RiskBar({
         ) : null}
       </div>
       <span
-        className={`shrink-0 font-semibold tabular-nums ${over ? 'text-danger' : 'text-fg'} ${size === 'lg' ? 'text-lg' : 'text-[13px]'}`}
+        className={`shrink-0 font-semibold tabular-nums ${needsAttention ? 'text-danger' : 'text-fg'} ${size === 'lg' ? 'text-lg' : 'text-[13px]'}`}
       >
         {percent(probability)}
       </span>
@@ -99,16 +101,19 @@ function MemberSheet({
   tenantId,
   item,
   threshold,
+  previousResult,
   onUpdated,
   onClose,
 }: {
   tenantId: string;
   item: EngagementDashboardRow | null;
   threshold: number | null;
+  previousResult: boolean;
   onUpdated: () => void;
   onClose: () => void;
 }) {
   const flag = item?.flag;
+  const hasScore = flag?.probability != null;
   return (
     <SideSheet
       open={item !== null}
@@ -153,22 +158,27 @@ function MemberSheet({
             <div className="rounded-xl border border-border p-3.5">
               <p className="text-xs text-fg-secondary">Kỳ hội viên</p>
               <p className="mt-1.5 text-[15px] font-semibold text-fg">
-                {flag?.daysToTermEnd === null || flag?.daysToTermEnd === undefined
-                  ? '—'
-                  : flag.alreadyRenewed
-                    ? 'Đã gia hạn'
-                    : `Còn ${flag.daysToTermEnd} ngày`}
+                {membershipTermLabel(flag)}
               </p>
             </div>
           </div>
 
           {flag ? (
-            <SheetSection title="Khả năng không gia hạn">
-              <RiskBar probability={flag.probability} threshold={threshold} size="lg" />
-              {threshold !== null && flag.probability !== null ? (
+            <SheetSection title={RISK_LABEL}>
+              {previousResult ? (
                 <p className="text-xs text-fg-secondary">
-                  Vạch đen là ngưỡng gắn cờ {percent(threshold)}; vượt ngưỡng thì hội viên được xếp
-                  “Cần quan tâm”.
+                  Đang hiển thị kết quả từ lần đánh giá trước.
+                </p>
+              ) : null}
+              <RiskBar flag={flag} threshold={threshold} size="lg" />
+              {threshold !== null && hasScore ? (
+                <p className="text-xs text-fg-secondary">
+                  Vạch đen là ngưỡng gắn cờ {percent(threshold)}. Tỷ lệ hiển thị đã được làm tròn.
+                </p>
+              ) : null}
+              {flag.reasons.length > 0 && hasScore ? (
+                <p className="text-xs text-fg-secondary">
+                  Yếu tố tham khảo từ hồi quy logistic (LR)
                 </p>
               ) : null}
               {flag.reasons.length ? (
@@ -256,7 +266,7 @@ function MemberSheet({
             <MemberSupportActions tenantId={tenantId} item={item} onUpdated={onUpdated} />
           </SheetSection>
 
-          <p className="text-xs text-fg-muted">{DISCLAIMER}</p>
+          <p className="text-xs text-fg-muted">{PURPOSE}</p>
         </div>
       ) : null}
     </SideSheet>
@@ -282,6 +292,7 @@ function SettingsSheet({
     ? [
         ['Thuật toán', ALGORITHM_LABELS[model.algorithm]],
         ['Phiên bản', model.modelVersion],
+        ['Nguồn huấn luyện', model.synthetic ? 'Dữ liệu mô phỏng' : 'Dữ liệu lịch sử'],
         [
           'Huấn luyện',
           <>
@@ -316,7 +327,7 @@ function SettingsSheet({
                   [
                     ['AUC', metrics.auc?.toFixed(2) ?? '—'],
                     ['F1', metrics.f1?.toFixed(2) ?? '—'],
-                    ['Độ chính xác', percent(metrics.precision)],
+                    ['Cảnh báo đúng', percent(metrics.precision)],
                     ['Độ phủ', percent(metrics.recall)],
                   ] as const
                 ).map(([label, value]) => (
@@ -329,8 +340,8 @@ function SettingsSheet({
               <p className="text-xs text-fg-muted">Chỉ số đo trên tập kiểm tra của mô hình.</p>
               {model.synthetic ? (
                 <Alert tone="warning">
-                  Mô hình đang huấn luyện trên dữ liệu mô phỏng. Kết quả chỉ để minh họa cách phân
-                  loại, cần huấn luyện lại khi có lịch sử gia hạn thực tế.
+                  Mô hình được huấn luyện trên dữ liệu mô phỏng. Các chỉ số kiểm tra phản ánh tập dữ
+                  liệu mô phỏng.
                 </Alert>
               ) : null}
             </>
@@ -345,7 +356,7 @@ function SettingsSheet({
             onSaved={onSaved}
           />
         </SheetSection>
-        <p className="text-xs text-fg-muted">{DISCLAIMER}</p>
+        <p className="text-xs text-fg-muted">{PURPOSE}</p>
       </div>
     </SideSheet>
   );
@@ -367,7 +378,10 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
   const { accessContext } = useAuth();
   // Sharing data with the common model and the flag threshold are decided by the Association Admin.
   const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
-  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [notice, setNotice] = useState<{
+    tone: 'success' | 'warning' | 'danger';
+    text: string;
+  } | null>(null);
   const resource = useAsyncResource(
     useCallback(
       (signal: AbortSignal) =>
@@ -387,10 +401,10 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
     if (outcome.status === 'success') {
       const result = outcome.value;
       setNotice({
-        tone: 'success',
-        text: `Đã đánh giá ${result.members} hội viên: ${result.needsAttention} cần quan tâm${
-          result.skipped ? `, ${result.skipped} chưa đọc được số liệu` : ''
-        }.`,
+        tone: result.skipped ? 'warning' : 'success',
+        text: `Đã đánh giá ${result.members - result.skipped}/${result.members} hội viên. ${result.needsAttention} cần quan tâm, ${result.insufficientData} chưa đủ dữ liệu.${
+          result.skipped ? ` ${result.skipped} chưa cập nhật được.` : ''
+        }`,
       });
       resource.reload();
     } else if (outcome.status === 'error') {
@@ -405,8 +419,15 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
 
   const data = resource.data;
   const summary = data?.summary ?? null;
-  const threshold = data?.model ? (data.model.appliedThreshold ?? data.model.threshold) : null;
+  const threshold = data?.model?.appliedThreshold ?? data?.model?.threshold ?? null;
   const current = data?.items.find((item) => item.companyId === selected) ?? null;
+  const isPreviousResult = (flag: EngagementFlag | null | undefined) =>
+    Boolean(
+      flag &&
+      summary?.lastEvaluatedAt &&
+      Date.parse(flag.evaluatedAt) < Date.parse(summary.lastEvaluatedAt),
+    );
+  const currentIsPrevious = isPreviousResult(current?.flag);
   const count = (value: Filter) =>
     !summary
       ? ''
@@ -523,24 +544,25 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
                   cell: (item) => <StatusBadge {...classificationLabel(item.flag)} />,
                 },
                 {
-                  header: 'Khả năng không gia hạn',
+                  header: RISK_LABEL,
                   hideOnMobile: true,
                   cell: (item) => (
-                    <RiskBar probability={item.flag?.probability} threshold={threshold} />
+                    <RiskBar
+                      flag={item.flag}
+                      threshold={isPreviousResult(item.flag) ? null : threshold}
+                    />
                   ),
                 },
                 {
                   header: 'Kỳ hội viên',
                   hideOnMobile: true,
                   cell: (item) =>
-                    item.flag?.daysToTermEnd === null || item.flag?.daysToTermEnd === undefined ? (
-                      <span className="text-fg-muted">—</span>
-                    ) : item.flag.alreadyRenewed ? (
-                      <span className="text-fg-secondary">Đã gia hạn</span>
-                    ) : (
+                    item.flag?.alreadyRenewed || item.flag?.daysToTermEnd != null ? (
                       <span className="whitespace-nowrap text-fg-secondary tabular-nums">
-                        Còn {item.flag.daysToTermEnd} ngày
+                        {membershipTermLabel(item.flag)}
                       </span>
+                    ) : (
+                      <span className="text-fg-muted">—</span>
                     ),
                 },
                 {
@@ -574,7 +596,8 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
       <MemberSheet
         tenantId={tenantId}
         item={current}
-        threshold={threshold}
+        threshold={currentIsPrevious ? null : threshold}
+        previousResult={currentIsPrevious}
         onUpdated={resource.reload}
         onClose={() => setSelected(null)}
       />
