@@ -153,6 +153,7 @@ export function KnowledgeBatchUpload({
         <input
           ref={fileInputRef}
           type="file"
+          aria-label="File tài liệu"
           multiple
           accept={limits.allowedFileTypes.join(',')}
           disabled={busy || stopped}

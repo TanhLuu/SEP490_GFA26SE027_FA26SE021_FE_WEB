@@ -1,5 +1,11 @@
 # Hợp đồng sử dụng AI theo lượt
 
+## Ngôn ngữ trợ lý tài liệu
+
+- AA tải mới/thay thế TXT, DOC hoặc DOCX ở mọi ngôn ngữ mà bộ trích xuất đọc được. Preview kiểm tra khả năng đọc tệp và các giới hạn trước khi lưu phiên bản mới.
+- Khi một tệp gặp lỗi, batch dừng và giữ các tệp đã tải thành công.
+- Trợ lý sử dụng câu hỏi và phần giải thích tiếng Việt, giữ tên riêng và thuật ngữ tiếng Anh. Tên, nội dung và trích đoạn nguồn giữ ngôn ngữ gốc.
+
 ## Gói và chu kỳ
 
 - `AI_QUESTIONS_PER_MEMBER_MONTH` do Company thực thi: lượt hỏi tối đa mỗi hội viên/tháng.
