@@ -20,6 +20,12 @@ export const classificationLabel = (flag: EngagementFlag | null | undefined) =>
     ? CLASSIFICATION_LABELS[flag.classification]
     : { label: 'Chưa phân loại', tone: 'neutral' as StatusTone };
 
+export function membershipTermLabel(flag: EngagementFlag | null | undefined): string {
+  if (flag?.alreadyRenewed) return 'Đã gia hạn';
+  const days = flag?.daysToTermEnd;
+  return days === null || days === undefined ? '—' : `Còn ${days} ngày`;
+}
+
 export const SORT_LABELS: Record<EngagementSort, string> = {
   name: 'Tên doanh nghiệp',
   attention: 'Cần quan tâm trước',
