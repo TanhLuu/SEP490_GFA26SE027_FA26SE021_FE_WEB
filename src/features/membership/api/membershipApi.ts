@@ -8,7 +8,7 @@ import {
 } from '@/core/api';
 import type { Row } from '@/shared/types/records';
 import type { AllowanceField } from '../model/allowanceContracts';
-import type { PromotionView } from '../model/promotionContracts';
+import type { PromotionPage, PromotionView } from '../model/promotionContracts';
 
 const MEMBERSHIP = '/company-membership/api';
 const id = encodeURIComponent;
@@ -150,7 +150,7 @@ export const packageApi = {
       context,
     ),
   promotions: (tenantId: string, query: Query, signal?: AbortSignal) =>
-    get<PromotionView[]>(`${association(tenantId)}/membership-promotions`, query, signal),
+    get<PromotionPage>(`${association(tenantId)}/membership-promotions`, query, signal),
   savePromotion: (
     tenantId: string,
     promotionId: string | undefined,

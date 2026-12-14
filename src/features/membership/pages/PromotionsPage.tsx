@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { packageApi } from '../api/membershipApi';
 import { useAuth } from '@/core/auth';
 import { normalizeError } from '@/core/errors';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useResource } from '@/shared/hooks/useResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import {
@@ -12,15 +13,25 @@ import {
   EmptyBlock,
   Icon,
   LoadingBlock,
+  Pagination,
   StatusBadge,
   type Column,
 } from '@/shared/ui';
-import { FilterSelect, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
+import {
+  ClearFiltersButton,
+  FilterSelect,
+  FilterTabs,
+  ListPanel,
+  ListToolbar,
+  SearchInput,
+} from '@/shared/ui/ListToolbar';
 
 import {
   describeDiscount,
   describePeriod,
   PROMOTION_STATE,
+  type PromotionPage,
+  type PromotionStatusFilter,
   type PromotionView,
 } from '../model/promotionContracts';
 import { PromotionDialog } from '../components/PromotionDialog';
@@ -36,6 +47,12 @@ export function PromotionsPanel() {
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
   const [packageId, setPackageId] = useState('');
+  // Ended promotions pile up over time, so the list opens on the running and scheduled ones.
+  const [status, setStatus] = useState<PromotionStatusFilter>('CURRENT');
+  const [search, setSearch] = useState('');
+  const term = useDebounce(search.trim());
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [editing, setEditing] = useState<PromotionView | null>();
   const [confirm, setConfirm] = useState<{ view: PromotionView; action: 'end' | 'delete' }>();
   const [notice, setNotice] = useState<string>();
@@ -51,12 +68,38 @@ export function PromotionsPanel() {
       : null,
     [tenantId],
   );
-  const list = useResource<PromotionView[]>(
+  const list = useResource<PromotionPage>(
     tenantId
-      ? (signal) => packageApi.promotions(tenantId, { packageId: packageId || null }, signal)
+      ? (signal) =>
+          packageApi.promotions(
+            tenantId,
+            {
+              packageId: packageId || null,
+              status: status || null,
+              search: term || null,
+              page,
+              pageSize,
+            },
+            signal,
+          )
       : null,
-    [tenantId, packageId],
+    [tenantId, packageId, status, term, page, pageSize],
   );
+  const rows = list.data?.items ?? [];
+  const total = list.data?.total ?? 0;
+  const filtered = Boolean(packageId || search.trim()) || status !== 'CURRENT';
+  // Filters start again from the first page.
+  const filter =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      setPage(1);
+    };
+  // Ending or deleting the only row of a later page steps back a page instead of showing an empty one.
+  const reloadAfterRemoval = () => {
+    if (rows.length === 1 && page > 1) setPage(page - 1);
+    else list.reload();
+  };
   const action = useSubmitAction((signal, view: PromotionView, kind: 'end' | 'delete') =>
     kind === 'end'
       ? packageApi.endPromotion(tenantId ?? '', view.promotion.promotionId, { signal })
@@ -147,16 +190,40 @@ export function PromotionsPanel() {
         <Alert>Hiệp hội chưa có gói hội viên đang bán để tạo khuyến mãi.</Alert>
       ) : null}
       <ListPanel label="Khuyến mãi gói hội viên">
+        <FilterTabs
+          label="Trạng thái khuyến mãi"
+          value={status}
+          options={[
+            ['CURRENT', 'Đang và sắp diễn ra'],
+            ['ENDED', 'Đã kết thúc'],
+            ['', 'Tất cả'],
+          ]}
+          onChange={filter((value: string) => setStatus(value as PromotionStatusFilter))}
+        />
         <ListToolbar>
+          <SearchInput
+            label="Tìm khuyến mãi"
+            placeholder="Tên khuyến mãi"
+            maxLength={200}
+            value={search}
+            onChange={filter(setSearch)}
+          />
           <FilterSelect
             label="Gói"
             value={packageId}
             options={[['', 'Tất cả gói'], ...options.map((p) => [p.packageId, p.name] as const)]}
-            onChange={setPackageId}
+            onChange={filter(setPackageId)}
           />
-          <p className="text-[13px] text-fg-secondary">
-            Mỗi gói chạy một khuyến mãi tại một thời điểm; hóa đơn đã tạo giữ nguyên mức giảm.
-          </p>
+          {filtered ? (
+            <ClearFiltersButton
+              onClick={() => {
+                setStatus('CURRENT');
+                setSearch('');
+                setPackageId('');
+                setPage(1);
+              }}
+            />
+          ) : null}
           {tenantId ? (
             <div className="ml-auto">
               <Button
@@ -174,16 +241,37 @@ export function PromotionsPanel() {
           list.error ? null : (
             <LoadingBlock />
           )
-        ) : list.data.length === 0 ? (
-          <EmptyBlock icon="sparkles" title="Chưa có khuyến mãi nào" />
-        ) : (
-          <DataTable
-            caption="Khuyến mãi gói hội viên"
-            columns={columns}
-            rows={list.data}
-            rowKey={(v) => v.promotion.promotionId}
+        ) : rows.length === 0 ? (
+          <EmptyBlock
+            icon="sparkles"
+            title={
+              filtered ? 'Không có khuyến mãi phù hợp' : 'Chưa có khuyến mãi đang hoặc sắp diễn ra'
+            }
           />
+        ) : (
+          <>
+            <DataTable
+              caption="Khuyến mãi gói hội viên"
+              columns={columns}
+              rows={rows}
+              rowKey={(v) => v.promotion.promotionId}
+            />
+            <div className="border-t border-border">
+              <Pagination
+                page={page}
+                totalPages={Math.ceil(total / pageSize)}
+                totalCount={total}
+                disabled={list.loading}
+                onPageChange={setPage}
+                pageSize={pageSize}
+                onPageSizeChange={filter(setPageSize)}
+              />
+            </div>
+          </>
         )}
+        <p className="px-4 py-3 text-[13px] text-fg-secondary">
+          Mỗi gói chạy một khuyến mãi tại một thời điểm; hóa đơn đã tạo giữ nguyên mức giảm.
+        </p>
       </ListPanel>
       {tenantId ? (
         <PromotionDialog
@@ -223,7 +311,9 @@ export function PromotionsPanel() {
           ? `Đã xóa khuyến mãi ${confirm.view.promotion.name}.`
           : `Đã kết thúc khuyến mãi ${confirm.view.promotion.name}.`,
       );
-      list.reload();
+      // Under "Đang và sắp diễn ra" an ended promotion leaves the list, like a deleted one.
+      if (confirm.action === 'delete' || status === 'CURRENT') reloadAfterRemoval();
+      else list.reload();
     } else if (outcome.status === 'error') {
       setNotice(undefined);
       setFailure(errorText(normalizeError(outcome.error)));

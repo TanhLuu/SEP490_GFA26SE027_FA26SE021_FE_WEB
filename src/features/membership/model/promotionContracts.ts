@@ -26,6 +26,15 @@ export interface PromotionView {
   /** Purchases holding the promotion (unpaid or paid). */
   redemptions: number;
 }
+/** One page of promotions; `total` counts every promotion matching the filters. */
+export interface PromotionPage {
+  items: PromotionView[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+/** CURRENT: running, used up or scheduled; ENDED: past its end or ended early. */
+export type PromotionStatusFilter = 'CURRENT' | 'ENDED' | '';
 /** Running promotion attached to a package listing; a discount is null when it does not apply to that purchase kind. */
 export interface PackagePromotionOffer {
   promotionId: string;
