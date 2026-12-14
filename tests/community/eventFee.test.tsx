@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
+import { notificationTarget } from '@/features/notification/model/notifications';
 import { EventForm } from '@/features/community/components/EventForm';
 
 function mount(feeAmount: number | null = null) {
@@ -45,4 +46,34 @@ test('WEB-EVENT-003 [B] fee of exactly 1000 is saved with the event', async () =
     expect.objectContaining({ paymentRequired: true, feeAmount: 1000 }),
     expect.any(AbortSignal),
   );
+});
+
+test('Editing a closed event preserves the original instants including fractions of a second', async () => {
+  const submit = vi.fn().mockResolvedValue({});
+  const times = {
+    startsAt: '2027-01-01T03:00:42.123Z',
+    endsAt: '2027-01-01T05:00:01Z',
+    registrationOpensAt: '2026-12-01T01:00:31Z',
+    registrationClosesAt: '2027-01-01T02:00:45Z',
+  };
+  render(
+    <EventForm
+      initial={{ title: 'Hội nghị', ...times }}
+      lockTimes
+      lockRegistrationTimes
+      submitLabel="Lưu sự kiện"
+      errorCopy={{}}
+      onSubmit={submit}
+      onSuccess={vi.fn()}
+      onCancel={vi.fn()}
+    />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu sự kiện' }));
+  expect(submit.mock.calls[0]?.[0]).toMatchObject(times);
+});
+
+test('A voting notification opens the association session only in the association area', () => {
+  const notice = { objectType: 'VOTING_SESSION', objectId: 'vote-1' };
+  expect(notificationTarget('/association', notice)).toBe('/association/community/voting/vote-1');
+  expect(notificationTarget('/admin', notice)).toBeNull();
 });

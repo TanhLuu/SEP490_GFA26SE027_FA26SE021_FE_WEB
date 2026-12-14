@@ -63,7 +63,7 @@ export function PromotionDialog({
   );
 }
 
-export function PromotionForm({
+function PromotionForm({
   editing,
   packages,
   pending,

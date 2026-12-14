@@ -9,13 +9,13 @@ export const EVENT_STATUSES = [
   'PUBLISHED',
   'OPEN',
   'CLOSED',
+  'CANCELLING',
   'CANCELLED',
   'COMPLETED',
 ] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
-export const EVENT_VISIBILITIES = ['MEMBERS_ONLY', 'PUBLIC'] as const;
-export type EventVisibility = (typeof EVENT_VISIBILITIES)[number];
+export type EventVisibility = 'MEMBERS_ONLY' | 'PUBLIC';
 
 /** `Event.Transition` operations, exposed as `POST events/{id}/{command}` with `{ version }`. */
 export type EventCommand = 'publish' | 'open' | 'close' | 'cancel' | 'complete';
@@ -28,7 +28,7 @@ export const REGISTRATION_STATUSES = [
 ] as const;
 export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number];
 
-export interface EventScheduleInput {
+interface EventScheduleInput {
   title: string;
   startsAt: string;
   endsAt: string;
@@ -68,6 +68,8 @@ export interface EventDto {
   registeredCount?: number | null;
   pendingPaymentCount?: number | null;
   waitlistedCount?: number | null;
+  /** Check-ins recorded; once anyone has checked in after the start the event can no longer be cancelled. */
+  attendedCount?: number | null;
   eventId: string;
   tenantId: string;
   title: string;
@@ -89,6 +91,8 @@ export interface EventDto {
   updatedAt: string;
   version: number;
   schedule: EventScheduleDto[];
+  /** Why the event was cancelled after publishing. */
+  cancellationReason?: string | null;
 }
 
 export interface EventSummary {
@@ -128,7 +132,7 @@ export interface EventRegistrationDto {
 }
 
 /** The association's statement that it paid the fee back outside BizConnect (no money is moved). */
-export interface EventFeeRefundInfo {
+interface EventFeeRefundInfo {
   eventFeeRefundId: string;
   amount: number;
   /** yyyy-MM-dd */

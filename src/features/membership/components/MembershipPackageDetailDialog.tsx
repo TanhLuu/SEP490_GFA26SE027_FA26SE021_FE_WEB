@@ -104,10 +104,24 @@ export function MembershipPackageDetailDialog({
                       ? 'Theo hạn mức gói hiệp hội'
                       : 'Không giới hạn'
                     : `${value} ${field.unit}`;
+              // The association's platform plan caps every package: show what a member really gets.
+              const effective = pkg.effectiveAiQuestionsPerMonth;
+              const capped =
+                field.fieldName === 'aiQuestionsPerMonth' &&
+                typeof effective === 'number' &&
+                effective !== value;
               return (
                 <div key={field.fieldName} className="rounded-lg border border-border p-3">
                   <p className="text-caption text-fg-muted">{field.name}</p>
-                  <p className="mt-1 text-body font-medium text-fg">{limit}</p>
+                  <p className="mt-1 text-body font-medium text-fg">
+                    {capped ? `${effective} ${field.unit}` : limit}
+                  </p>
+                  {capped ? (
+                    <p className="mt-1 text-caption text-fg-muted">
+                      {value == null ? 'Gói không đặt riêng' : `Gói đặt ${value} ${field.unit}`};
+                      hội viên nhận theo hạn mức gói nền tảng của hiệp hội.
+                    </p>
+                  ) : null}
                 </div>
               );
             })}

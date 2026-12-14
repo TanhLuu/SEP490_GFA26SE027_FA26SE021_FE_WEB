@@ -1,12 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { AdminHomePage } from './pages/AdminHomePage';
-import {
-  AiProviderDetailPage,
-  AiProvidersPage,
-  AiEngagementModelsPage,
-  AiStatisticsPage,
-  AiPolicyPage,
-} from '@/features/aiAdmin';
+import { AiProvidersPage, AiEngagementModelsPage, AiStatisticsPage } from '@/features/aiAdmin';
 import { Navigate } from 'react-router';
 import { PlansPage } from './pages/PlansPage';
 import { SupportDetailPage, SupportQueuePage } from './pages/SupportPages';
@@ -24,9 +18,9 @@ export const platformAdminRoutes: RouteObject[] = [
   { index: true, element: <AdminHomePage /> },
   { path: 'ai', element: <Navigate to="/admin/ai/providers" replace /> },
   { path: 'ai/providers', element: <AiProvidersPage /> },
-  { path: 'ai/providers/:providerCode', element: <AiProviderDetailPage /> },
+  { path: 'ai/providers/:providerCode', element: <Navigate to="/admin/ai/providers" replace /> },
   { path: 'ai/models', element: <Navigate to="/admin/ai/providers" replace /> },
-  { path: 'ai/policy', element: <AiPolicyPage /> },
+  { path: 'ai/policy', element: <Navigate to="/admin/ai/providers" replace /> },
   { path: 'ai/statistics', element: <AiStatisticsPage /> },
   { path: 'ai/engagement-models', element: <AiEngagementModelsPage /> },
   { path: 'ai/tenants', element: <Navigate to="/admin/ai/statistics" replace /> },

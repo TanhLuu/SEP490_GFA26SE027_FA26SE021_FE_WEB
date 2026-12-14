@@ -199,7 +199,7 @@ export function SupportRequestList({
   );
 }
 
-export function SupportRequestDetail({
+function SupportRequestDetail({
   owner,
   requestId,
   canReply,

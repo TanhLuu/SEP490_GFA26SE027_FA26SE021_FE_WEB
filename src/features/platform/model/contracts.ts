@@ -3,7 +3,7 @@
 // Platform keeps optimistic concurrency server-side: mutations carry no version and a concurrent
 // change answers 409 (reload, then let the user decide).
 
-export type AssociationRegistrationStatus = 'PENDING_CREATION' | 'ESTABLISHED';
+type AssociationRegistrationStatus = 'PENDING_CREATION' | 'ESTABLISHED';
 export type BillingPeriod = 'MONTHLY' | 'YEARLY';
 export type CatalogStatus = 'ACTIVE' | 'INACTIVE';
 export type TenantStatus =
@@ -41,14 +41,14 @@ export interface PlatformPlanListItem {
   versions: PlanVersionSummary[];
 }
 
-export interface PlanVersionFeature {
+interface PlanVersionFeature {
   featureId: string;
   code: string;
   name: string;
   status: CatalogStatus;
 }
 
-export interface PlanVersionQuota {
+interface PlanVersionQuota {
   quotaId: string;
   code: string;
   name: string;
@@ -56,15 +56,9 @@ export interface PlanVersionQuota {
   limitValue: number;
 }
 
-export interface PlanAiModel {
-  providerCode: string;
-  modelCode: string;
-}
-
 export interface PlanVersionDetail extends PlanVersionSummary {
   planId: string;
   createdAt: string;
-  aiModels?: PlanAiModel[] | null;
   features: PlanVersionFeature[];
   quotas: PlanVersionQuota[];
 }
@@ -79,7 +73,7 @@ export interface PlatformPlanDetail {
   versions: PlanVersionDetail[];
 }
 
-export interface CatalogCapability {
+interface CatalogCapability {
   required?: boolean;
   groupTitle?: string | null;
   inputLabel?: string | null;
@@ -90,7 +84,6 @@ export interface CatalogCapability {
   consumer: string;
   featureCode?: string | null;
   isCore?: boolean;
-  requiresAiModels?: boolean;
 }
 export interface ImplementedCatalog {
   features: CatalogCapability[];
@@ -107,13 +100,12 @@ export interface AdminPlan {
   createdAt: string;
   configuration: PlanVersionDetail | null;
 }
-export interface PlanConfigurationRequest {
+interface PlanConfigurationRequest {
   priceAmount: number;
   billingPeriod: BillingPeriod;
   effectiveFrom: string | null;
   effectiveTo: string | null;
   features: { code: string; quotas: { code: string; limitValue: number }[] }[];
-  aiModels?: PlanAiModel[] | null;
   expectedPlanVersionId: string | null;
 }
 export interface PlanRequest {
@@ -126,7 +118,7 @@ export interface PlanRequest {
 
 // ---- Association registration ----
 
-export interface RequestedPlanVersion {
+interface RequestedPlanVersion {
   planVersionId: string;
   planId: string;
   planCode: string;
@@ -138,7 +130,7 @@ export interface RequestedPlanVersion {
   effectiveTo: string | null;
 }
 
-export interface RegistrationHistory {
+interface RegistrationHistory {
   associationRegistrationHistoryId: string;
   fromStatus: string | null;
   toStatus: string;
@@ -146,10 +138,12 @@ export interface RegistrationHistory {
   changedAt: string;
 }
 
-export interface AssociationActivation {
+interface AssociationActivation {
   tenantId: string;
   tenantStatus: TenantStatus;
   initialSubscriptionStatus: TenantSubscriptionStatus | null;
+  /** The association's tax ID as the Super Admin entered it (read-only). */
+  taxId?: string | null;
 }
 
 export interface AssociationRegistration {
@@ -189,7 +183,7 @@ export interface AssociationRegistrationListItem {
 
 // ---- Tenants and subscriptions ----
 
-export interface TenantSubscriptionSummary {
+interface TenantSubscriptionSummary {
   subscriptionId: string;
   planVersionId: string;
   status: TenantSubscriptionStatus;
@@ -213,6 +207,8 @@ export interface TenantProfile {
   subdomain: string | null;
   /** Verified legal name; changes only through an approved change request. */
   legalName?: string | null;
+  /** Tax ID; changes only through an approved change request. Empty for older associations. */
+  taxId?: string | null;
 }
 
 export interface TenantBranding {
@@ -225,7 +221,7 @@ export interface TenantBranding {
   faviconUrl: string | null;
 }
 
-export interface TenantStatusHistory {
+interface TenantStatusHistory {
   historyId: string;
   fromStatus: TenantStatus | null;
   toStatus: TenantStatus;
@@ -253,6 +249,8 @@ export interface TenantDetail extends TenantSummary {
   branding: TenantBranding | null;
   sourceAssociationRegistrationId: string | null;
   statusHistory: TenantStatusHistory[];
+  /** Empty for associations created before the tax ID was collected. */
+  taxId?: string | null;
 }
 
 export interface TenantLifecycleResult {
@@ -311,7 +309,7 @@ export interface SubscriptionRenewalPreview {
   benefitsChanged: boolean;
 }
 
-export interface QuotaChangeWarning {
+interface QuotaChangeWarning {
   quotaId: string;
   usageValue: number;
   targetLimit: number;
@@ -343,7 +341,7 @@ export interface EffectiveEntitlements {
   features: EffectiveFeature[];
 }
 
-export interface EffectiveQuota {
+interface EffectiveQuota {
   quotaId: string;
   code: string;
   name: string;

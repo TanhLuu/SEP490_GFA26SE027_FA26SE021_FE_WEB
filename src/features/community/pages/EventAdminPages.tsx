@@ -1,6 +1,6 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { FilterTabs, ListPanel, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { communityAdminPaths } from '../communityPaths';
 import {
@@ -33,6 +33,7 @@ import { DetailColumns, DetailFacts } from '../components/DetailFacts';
 import { safeExternalUrl } from '@/shared/utils/externalUrl';
 import { type EventDto, EVENT_STATUSES, type EventStatus } from '../model/eventContracts';
 import { availableEventCommands, EVENT_VISIBILITY_LABELS, eventStatus } from '../model/eventModel';
+import { draftExpired, EXPIRED_DRAFT } from '../model/labels';
 import { RegistrationList, CheckInRegistrations } from '../components/EventRegistrations';
 import { EventFeeRefundPanel } from '../components/EventFeeRefundPanel';
 import { DetailTabs } from '@/shared/ui/DetailTabs';
@@ -43,6 +44,7 @@ import { PAGE_SIZE, EVENT_ERRORS } from '../model/eventLabels';
 export function EventListPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const navigate = useNavigate();
+  const [now] = useState(() => Date.now());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [status, setStatus] = useState<EventStatus | ''>('');
@@ -126,7 +128,13 @@ export function EventListPage() {
                     },
                     {
                       header: 'Trạng thái',
-                      cell: (item) => <StatusBadge {...eventStatus(item.status)} />,
+                      cell: (item) => (
+                        <StatusBadge
+                          {...(draftExpired(item.status, item.startsAt, now)
+                            ? EXPIRED_DRAFT
+                            : eventStatus(item.status))}
+                        />
+                      ),
                     },
                     {
                       header: 'Bắt đầu',
@@ -205,6 +213,12 @@ export function EventDetailPage() {
     [tenantId, eventId],
   );
   const event = useAsyncResource(loader);
+  const { data: detail, reload, status } = event;
+  useEffect(() => {
+    if (status !== 'success' || detail?.status !== 'CANCELLING') return;
+    const timer = window.setTimeout(() => reload(), 5000);
+    return () => window.clearTimeout(timer);
+  }, [detail, reload, status]);
   const [now] = useState(() => Date.now());
   const canManage = allows(COMMUNITY_PERMISSIONS.eventManage);
   const canSeeAttendees =
@@ -233,8 +247,19 @@ export function EventDetailPage() {
                   confirmLabel: label,
                   danger: COMMAND_COPY[command]?.danger,
                 },
-                run: (signal) =>
-                  eventApi.transition(tenantId, data.eventId, command, data.version, signal),
+                reason:
+                  command === 'cancel'
+                    ? { label: 'Lý do hủy', required: data.status !== 'DRAFT' }
+                    : undefined,
+                run: (signal, reason) =>
+                  eventApi.transition(
+                    tenantId,
+                    data.eventId,
+                    command,
+                    data.version,
+                    signal,
+                    reason,
+                  ),
               }))
             : [];
           return (
@@ -243,7 +268,13 @@ export function EventDetailPage() {
                 back={{ to: communityAdminPaths.events, label: 'Quay lại danh sách sự kiện' }}
                 title={data.title}
                 wrapTitle
-                status={<StatusBadge {...eventStatus(data.status)} />}
+                status={
+                  <StatusBadge
+                    {...(draftExpired(data.status, data.startsAt, now)
+                      ? EXPIRED_DRAFT
+                      : eventStatus(data.status))}
+                  />
+                }
                 meta={
                   <span className="flex flex-wrap items-center gap-x-2">
                     <span>
@@ -267,7 +298,7 @@ export function EventDetailPage() {
                         Đăng ký & điểm danh
                       </Link>
                     ) : null}
-                    {canManage && data.status === 'DRAFT' ? (
+                    {canManage && ['DRAFT', 'PUBLISHED', 'OPEN', 'CLOSED'].includes(data.status) ? (
                       <Link
                         className={buttonClassName('outline')}
                         to={communityAdminPaths.editEvent(data.eventId)}
@@ -283,6 +314,12 @@ export function EventDetailPage() {
                   </div>
                 }
               />
+              {data.status === 'CANCELLING' && (
+                <Alert tone="warning" title="Đang hủy sự kiện">
+                  Hệ thống đang đối chiếu hóa đơn và sẽ tự thử lại nếu cần. Danh sách hoàn phí sẽ có
+                  sau khi hủy xong.
+                </Alert>
+              )}
               {data.status === 'CANCELLED' && data.paymentRequired && canSeeAttendees ? (
                 <Alert tone="info" title="Sự kiện có phí đã hủy">
                   Hiệp hội tự hoàn phí cho doanh nghiệp đã thanh toán, sau đó ghi nhận ở mục{' '}
@@ -342,6 +379,9 @@ function EventFacts({ event, attendeesTo }: { event: EventDto; attendeesTo?: str
   return (
     <DetailFacts
       items={[
+        ...(event.cancellationReason
+          ? [{ label: 'Lý do hủy', value: event.cancellationReason }]
+          : []),
         { label: 'Bắt đầu', value: <When value={event.startsAt} /> },
         { label: 'Kết thúc', value: <When value={event.endsAt} /> },
         {
@@ -413,7 +453,7 @@ function EventFacts({ event, attendeesTo }: { event: EventDto; attendeesTo?: str
   );
 }
 
-/** `/association/community/events/new` and `/:eventId/edit` (DRAFT only). */
+/** `/association/community/events/new` and `/:eventId/edit`: drafts, and published events until they end. */
 export function EventEditorPage() {
   const { eventId } = useParams();
   const { tenantId } = useCommunityAuthority();
@@ -424,18 +464,24 @@ export function EventEditorPage() {
     [tenantId, eventId],
   );
   const event = useAsyncResource(loader);
+  // Whether the event has started is judged once, when the editor opens.
+  const [openedAt] = useState(() => Date.now());
   return (
     <EditorPage
       title={eventId ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện'}
-      description="Sự kiện được lưu ở trạng thái nháp. Công bố là bước riêng trên trang chi tiết."
+      description={
+        event.data && event.data.status !== 'DRAFT'
+          ? 'Sự kiện đã công bố: phí và đối tượng giữ nguyên; thời gian chỉ đổi được trước khi bắt đầu. Đổi thời gian hoặc địa điểm sẽ báo cho người đã đăng ký.'
+          : 'Sự kiện được lưu ở trạng thái nháp. Công bố là bước riêng trên trang chi tiết.'
+      }
       backTo={eventId ? communityAdminPaths.event(eventId) : communityAdminPaths.events}
       backLabel={eventId ? 'sự kiện' : 'danh sách sự kiện'}
     >
       <ResourceView resource={event} errorCopy={EVENT_ERRORS}>
         {(data) =>
-          data && data.status !== 'DRAFT' ? (
-            <Alert tone="warning" title="Sự kiện đã công bố">
-              Cấu hình sự kiện đã công bố không thể chỉnh sửa.{' '}
+          data && !['DRAFT', 'PUBLISHED', 'OPEN', 'CLOSED'].includes(data.status) ? (
+            <Alert tone="warning" title="Sự kiện đã kết thúc hoặc đã hủy">
+              Sự kiện đã kết thúc hoặc đã hủy nên không chỉnh sửa được.{' '}
               <Link className="text-primary underline" to={communityAdminPaths.event(data.eventId)}>
                 Xem sự kiện
               </Link>
@@ -443,7 +489,10 @@ export function EventEditorPage() {
           ) : (
             <EventForm<EventDto>
               initial={data ?? {}}
-              submitLabel="Lưu bản nháp"
+              lockTerms={!!data && data.status !== 'DRAFT'}
+              lockTimes={!!data && data.status !== 'DRAFT' && openedAt >= Date.parse(data.startsAt)}
+              lockRegistrationTimes={data?.status === 'CLOSED'}
+              submitLabel={data && data.status !== 'DRAFT' ? 'Lưu thay đổi' : 'Lưu bản nháp'}
               errorCopy={EVENT_ERRORS}
               onSubmit={(configuration, signal) =>
                 data

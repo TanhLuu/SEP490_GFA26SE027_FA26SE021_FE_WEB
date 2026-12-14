@@ -40,20 +40,22 @@ export const votingApi = {
       eligibility,
       signal,
     ),
-  close: (tenantId: string, sessionId: string, signal?: AbortSignal) =>
+  /** A reason is required when closing before the closing time; voters are told. */
+  close: (tenantId: string, sessionId: string, signal?: AbortSignal, reason?: string) =>
     write<VotingDto>(
       tenantId,
       `/voting-sessions/${id(sessionId)}/close`,
       'POST',
-      undefined,
+      reason ? { reason } : undefined,
       signal,
     ),
-  cancel: (tenantId: string, sessionId: string, signal?: AbortSignal) =>
+  /** A reason is required once the session is open; voters are told. */
+  cancel: (tenantId: string, sessionId: string, signal?: AbortSignal, reason?: string) =>
     write<VotingDto>(
       tenantId,
       `/voting-sessions/${id(sessionId)}/cancel`,
       'POST',
-      undefined,
+      reason ? { reason } : undefined,
       signal,
     ),
   publishResults: (tenantId: string, sessionId: string, signal?: AbortSignal) =>

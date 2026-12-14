@@ -1,31 +1,42 @@
-import { Link } from 'react-router';
 import { TableRow } from '@/shared/ui/TableRow';
-import { Button, DetailList, EmptyBlock, Icon, Panel, StatusBadge } from '@/shared/ui';
+import { Button, EmptyBlock, Icon, Panel, StatusBadge } from '@/shared/ui';
 import { LIST_TD, LIST_TH, RowIconButton } from '@/shared/ui/ListToolbar';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
-import type { AiModel, AiProvider } from '../model/contracts';
+import type { AiModel, AiProvider, AiRuntimeStatus } from '../model/contracts';
 import { ConnectionCheck } from './ConnectionCheck';
 
-/** Every AI provider with its model count; edit and delete stay with the workspace. */
-export function AiProvidersTable({
+/**
+ * Every AI provider with its models on one page: SA adds, edits and checks providers and models here
+ * without opening a separate detail page. Edit, delete and dialogs stay with the workspace.
+ */
+export function AiProviderCatalog({
   providers,
   models,
   writable,
+  onAdd,
   onEdit,
   onDelete,
-  onAdd,
+  onAddModel,
+  onEditModel,
+  onDeleteModel,
+  runtime,
 }: {
   providers: readonly AiProvider[];
   models: readonly AiModel[];
   writable: boolean;
+  /** The shared pair in use: its models are marked and cannot be deleted from here. */
+  runtime?: AiRuntimeStatus | null;
+  onAdd: () => void;
   onEdit: (provider: AiProvider) => void;
   onDelete: (provider: AiProvider) => void;
-  onAdd: () => void;
+  onAddModel: (provider: AiProvider) => void;
+  onEditModel: (provider: AiProvider, model: AiModel) => void;
+  onDeleteModel: (provider: AiProvider, model: AiModel) => void;
 }) {
   return (
     <Panel
-      title="Danh sách nhà cung cấp"
+      title="Nhà cung cấp và mô hình"
+      description="Máy chủ AI tự host (Ollama, vLLM…) và các mô hình đã tải trên đó."
       flush
       actions={
         <Button disabled={!writable} onClick={onAdd}>
@@ -37,248 +48,169 @@ export function AiProvidersTable({
       {providers.length === 0 ? (
         <EmptyBlock
           title="Chưa có nhà cung cấp AI"
-          description="Thêm nhà cung cấp trước khi tạo mô hình."
+          description="Thêm nhà cung cấp trước khi thêm mô hình."
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left">
-            <caption className="sr-only">Nhà cung cấp AI</caption>
-            <thead>
-              <tr>
-                <th scope="col" className={LIST_TH}>
-                  Nhà cung cấp
-                </th>
-                <th scope="col" className={LIST_TH}>
-                  Địa chỉ API
-                </th>
-                <th scope="col" className={LIST_TH}>
-                  Trạng thái
-                </th>
-                <th scope="col" className={`${LIST_TH} text-right`}>
-                  Mô hình
-                </th>
-                <th scope="col" className={LIST_TH}>
-                  <span className="sr-only">Thao tác</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {providers.map((provider) => (
-                <ProviderRow
-                  key={provider.id}
-                  provider={provider}
-                  modelCount={models.filter((model) => model.providerId === provider.id).length}
-                  writable={writable}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                />
-              ))}
-            </tbody>
-          </table>
+        <div className="divide-y divide-border">
+          {providers.map((provider) => (
+            <ProviderSection
+              key={provider.id}
+              provider={provider}
+              models={models.filter((model) => model.providerId === provider.id)}
+              writable={writable}
+              onEdit={() => onEdit(provider)}
+              onDelete={() => onDelete(provider)}
+              onAddModel={() => onAddModel(provider)}
+              onEditModel={(model) => onEditModel(provider, model)}
+              onDeleteModel={(model) => onDeleteModel(provider, model)}
+              serving={(model) =>
+                [runtime?.chat, runtime?.embedding].some(
+                  (ref) => ref?.providerCode === provider.code && ref.modelCode === model.code,
+                )
+              }
+            />
+          ))}
         </div>
       )}
     </Panel>
   );
 }
 
-/** One provider's connection facts and its models; `provider` undefined means it was not found. */
-export function AiProviderDetail({
+function ProviderSection({
   provider,
   models,
   writable,
+  onEdit,
+  onDelete,
   onAddModel,
   onEditModel,
   onDeleteModel,
+  serving,
 }: {
-  provider: AiProvider | undefined;
+  provider: AiProvider;
   models: readonly AiModel[];
   writable: boolean;
+  serving: (model: AiModel) => boolean;
+  onEdit: () => void;
+  onDelete: () => void;
   onAddModel: () => void;
   onEditModel: (model: AiModel) => void;
   onDeleteModel: (model: AiModel) => void;
 }) {
-  // The provider's own actions and status are in the page header.
   return (
-    <>
-      {provider ? (
-        <Panel title="Thông tin kết nối">
-          <DetailList
-            items={[
-              { label: 'Tên nhà cung cấp', value: provider.displayName },
-              { label: 'Mã hệ thống', value: <span className="font-mono">{provider.code}</span> },
-              {
-                label: 'Địa chỉ API',
-                value: <span className="font-mono">{provider.baseUrl}</span>,
-                wide: true,
-              },
-              { label: 'Ngày tạo', value: formatDateTime(provider.createdAt) },
-              { label: 'Cập nhật lần cuối', value: formatDateTime(provider.updatedAt) },
-            ]}
-          />
-        </Panel>
-      ) : (
-        <EmptyBlock
-          title="Không tìm thấy nhà cung cấp"
-          description="Nhà cung cấp không tồn tại hoặc đã được xóa. Hãy quay lại danh sách."
-        />
-      )}
-      {provider ? (
-        <Panel
-          title={`Mô hình (${models.length})`}
-          description={`Các mô hình đã cấu hình tại ${provider.displayName}.`}
-          flush
-          actions={
-            <Button disabled={!writable} onClick={onAddModel}>
-              <Icon name="plus" className="h-4 w-4" />
-              Thêm mô hình
-            </Button>
-          }
-        >
-          {models.length === 0 ? (
-            <EmptyBlock
-              title="Nhà cung cấp chưa có mô hình"
-              description="Thêm mô hình đã có tại provider này."
+    <section aria-label={`Nhà cung cấp ${provider.displayName}`} className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-subtle px-5 py-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-body font-semibold text-fg">{provider.displayName}</h3>
+            <StatusBadge
+              label={provider.isEnabled ? 'Đang bật' : 'Đang tắt'}
+              tone={provider.isEnabled ? 'success' : 'neutral'}
             />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-left">
-                <caption className="sr-only">Mô hình của {provider.displayName}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className={LIST_TH}>
-                      Mô hình
-                    </th>
-                    <th scope="col" className={LIST_TH}>
-                      Loại
-                    </th>
-                    <th scope="col" className={LIST_TH}>
-                      Giới hạn token
-                    </th>
-                    <th scope="col" className={LIST_TH}>
-                      Trạng thái
-                    </th>
-                    <th scope="col" className={`${LIST_TH} text-right`}>
-                      Thao tác
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {models.map((model) => (
-                    <ModelRow
-                      key={model.id}
-                      model={model}
-                      providerCode={provider.code}
-                      writable={writable}
-                      onEdit={onEditModel}
-                      onDelete={onDeleteModel}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
-      ) : null}
-    </>
-  );
-}
-
-function ProviderRow({
-  provider,
-  modelCount,
-  writable,
-  onEdit,
-  onDelete,
-}: {
-  provider: AiProvider;
-  modelCount: number;
-  writable: boolean;
-  onEdit: (provider: AiProvider) => void;
-  onDelete: (provider: AiProvider) => void;
-}) {
-  const detail = `/admin/ai/providers/${encodeURIComponent(provider.code)}`;
-  return (
-    <TableRow href={detail}>
-      <td className={LIST_TD}>
-        <Link
-          to={detail}
-          className="text-left font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {provider.displayName}
-        </Link>
-        <div className="text-caption text-fg-muted">{provider.code}</div>
-      </td>
-      <td className={`${LIST_TD} font-mono text-xs whitespace-nowrap text-fg-secondary`}>
-        {provider.baseUrl}
-      </td>
-      <td className={LIST_TD}>
-        <StatusBadge
-          label={provider.isEnabled ? 'Đang bật' : 'Đang tắt'}
-          tone={provider.isEnabled ? 'success' : 'neutral'}
-        />
-      </td>
-      <td className={`${LIST_TD} text-right tabular-nums`}>{modelCount}</td>
-      <td className={`${LIST_TD} py-1.5`}>
-        <div className="flex items-center justify-end gap-1">
-          <ConnectionCheck kind="providers" code={provider.code} />
+          </div>
+          <p className="mt-0.5 text-caption text-fg-muted">
+            <span className="font-mono">{provider.baseUrl}</span> · {provider.maxConcurrency} yêu
+            cầu chạy cùng lúc
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          <ConnectionCheck kind="providers" code={provider.code} compact />
+          <Button
+            variant="outline"
+            className="min-h-8 px-3 py-1 text-caption"
+            disabled={!writable}
+            onClick={onAddModel}
+          >
+            <Icon name="plus" className="h-4 w-4" />
+            Thêm mô hình
+          </Button>
           <RowIconButton
             icon="edit"
             label={`Sửa nhà cung cấp ${provider.displayName}`}
             disabled={!writable}
-            onClick={() => onEdit(provider)}
+            onClick={onEdit}
           />
           <RowIconButton
             icon="trash"
             tone="danger"
             label={`Xóa nhà cung cấp ${provider.displayName}`}
             disabled={!writable}
-            onClick={() => onDelete(provider)}
+            onClick={onDelete}
           />
         </div>
-      </td>
-    </TableRow>
+      </div>
+      {models.length === 0 ? (
+        <p className="px-5 py-4 text-caption text-fg-muted">
+          Chưa có mô hình nào. Bấm “Thêm mô hình” để thêm model đã tải trên máy chủ này.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] border-collapse text-left">
+            <caption className="sr-only">Mô hình của {provider.displayName}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className={LIST_TH}>
+                  Mô hình
+                </th>
+                <th scope="col" className={LIST_TH}>
+                  Chức năng
+                </th>
+                <th scope="col" className={LIST_TH}>
+                  Trạng thái
+                </th>
+                <th scope="col" className={`${LIST_TH} text-right`}>
+                  Thao tác
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {models.map((model) => (
+                <ModelRow
+                  key={model.id}
+                  model={model}
+                  serving={serving(model)}
+                  writable={writable}
+                  onEdit={() => onEditModel(model)}
+                  onDelete={() => onDeleteModel(model)}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 
 function ModelRow({
   model,
-  providerCode,
+  serving,
   writable,
   onEdit,
   onDelete,
 }: {
   model: AiModel;
-  providerCode: string;
+  serving: boolean;
   writable: boolean;
-  onEdit: (model: AiModel) => void;
-  onDelete: (model: AiModel) => void;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
   return (
-    <TableRow onOpen={writable ? () => onEdit(model) : undefined}>
+    <TableRow onOpen={writable ? onEdit : undefined}>
       <td className={LIST_TD}>
-        <div className="font-semibold">{model.displayName}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">{model.displayName}</span>
+          {serving ? <StatusBadge label="Đang dùng chung" tone="info" /> : null}
+        </div>
         <div className="text-caption text-fg-muted">
-          {model.code} · {model.providerModelName}
+          {model.providerModelName}
+          {model.modelKind === 'CHAT'
+            ? ` · ngữ cảnh ${model.contextWindow == null ? 'mặc định' : formatMoney(model.contextWindow)} · đầu ra ${model.maxOutputTokens == null ? 'mặc định' : formatMoney(model.maxOutputTokens)} token`
+            : ''}
         </div>
       </td>
-      <td className={`${LIST_TD} whitespace-nowrap`}>{model.modelKind}</td>
-      <td className={`${LIST_TD} text-xs text-fg-secondary`}>
-        {model.modelKind === 'EMBEDDING' ? (
-          <div>Không áp dụng</div>
-        ) : (
-          <>
-            <div>
-              Ngữ cảnh:{' '}
-              {model.contextWindow == null ? 'Mặc định' : formatMoney(model.contextWindow)}
-            </div>
-            <div>
-              Đầu ra:{' '}
-              {model.maxOutputTokens == null
-                ? 'Theo mô hình và gói'
-                : formatMoney(model.maxOutputTokens)}
-            </div>
-          </>
-        )}
+      <td className={`${LIST_TD} whitespace-nowrap`}>
+        {model.modelKind === 'EMBEDDING' ? 'Tìm kiếm (Embedding)' : 'Trả lời (Chat)'}
       </td>
       <td className={LIST_TD}>
         <StatusBadge
@@ -288,19 +220,22 @@ function ModelRow({
       </td>
       <td className={`${LIST_TD} py-1.5`}>
         <div className="flex items-center justify-end gap-1">
-          <ConnectionCheck kind="models" code={model.code} providerCode={providerCode} compact />
           <RowIconButton
             icon="edit"
             label={`Sửa mô hình ${model.displayName}`}
             disabled={!writable}
-            onClick={() => onEdit(model)}
+            onClick={onEdit}
           />
           <RowIconButton
             icon="trash"
             tone="danger"
-            label={`Xóa mô hình ${model.displayName}`}
-            disabled={!writable}
-            onClick={() => onDelete(model)}
+            label={
+              serving
+                ? `${model.displayName} đang được dùng chung; chọn mô hình khác trước khi xóa`
+                : `Xóa mô hình ${model.displayName}`
+            }
+            disabled={!writable || serving}
+            onClick={onDelete}
           />
         </div>
       </td>

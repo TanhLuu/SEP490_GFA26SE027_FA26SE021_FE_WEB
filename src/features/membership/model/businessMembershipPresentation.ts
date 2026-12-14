@@ -8,9 +8,9 @@ export const membershipStatus: Record<string, string> = {
 };
 
 export const applicationStatus: Record<string, { label: string; tone: StatusTone }> = {
-  DRAFT: { label: 'Bản nháp, chưa gửi', tone: 'neutral' },
   SUBMITTED: { label: 'Chờ hiệp hội duyệt', tone: 'warning' },
   APPROVED: { label: 'Đã được chấp nhận', tone: 'success' },
   REJECTED: { label: 'Bị từ chối', tone: 'danger' },
   WITHDRAWN: { label: 'Đã rút', tone: 'neutral' },
+  EXPIRED: { label: 'Hết hạn xét duyệt', tone: 'neutral' },
 };

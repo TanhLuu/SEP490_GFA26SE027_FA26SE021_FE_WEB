@@ -2,9 +2,9 @@ import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 
 import { RegistrationQueuePage } from './RegistrationQueuePage';
 
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
-import { PageHeader } from '@/shared/ui';
+import { PageHeader, TEXT_LINK_CLASS } from '@/shared/ui';
 
 import { VerificationQueue } from '../components/VerificationQueue';
 import { CompanyDirectory } from '../components/AdminCompanyDirectory';
@@ -25,7 +25,19 @@ export function AdminCompaniesPage() {
               ? 'Hồ sơ đăng ký chờ duyệt'
               : verification
                 ? 'Hồ sơ xác minh'
-                : 'Doanh nghiệp đã duyệt'
+                : 'Danh sách doanh nghiệp'
+          }
+          description={
+            registrations || verification ? undefined : (
+              // Only approved companies are listed; registrations still under review have their own tab.
+              <>
+                Chỉ gồm doanh nghiệp đã được duyệt. Doanh nghiệp đang chờ duyệt xem ở{' '}
+                <Link className={TEXT_LINK_CLASS} to="/admin/companies?tab=registrations">
+                  Hồ sơ đăng ký chờ duyệt
+                </Link>
+                .
+              </>
+            )
           }
         />
       }

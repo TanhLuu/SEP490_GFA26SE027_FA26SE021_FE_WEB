@@ -30,16 +30,6 @@ export function PlanVersionBenefits({ version }: { version: PlanVersionDetail })
           <p className="text-body text-fg-secondary">Gói chưa khai báo hạn mức.</p>
         )}
       </div>
-      {version.aiModels?.length ? (
-        <div>
-          <h3 className="text-body font-semibold text-fg">Model AI theo thứ tự ưu tiên</h3>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-body text-fg-secondary">
-            {version.aiModels.map((model) => (
-              <li key={`${model.providerCode}/${model.modelCode}`}>{model.modelCode}</li>
-            ))}
-          </ol>
-        </div>
-      ) : null}
     </div>
   );
 }

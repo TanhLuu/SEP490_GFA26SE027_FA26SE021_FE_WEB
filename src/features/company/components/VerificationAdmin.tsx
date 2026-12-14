@@ -22,7 +22,8 @@ import {
 } from '../model/verification';
 import { ProfileChangeList } from './ProfileChangeList';
 import { CaseTimeline, ProposalTable } from './VerificationProposal';
-import { DecisionForm, ReverificationForm } from './VerificationDecisionForms';
+import { TaxRegistryCheck } from './TaxRegistryCheck';
+import { DecisionForm, ReverificationDialog } from './VerificationDecisionForms';
 import { CaseBadges, CaseSubject } from './VerificationCaseParts';
 import { awaitsDecision, decidedMessage, type Decision } from '../model/verificationCase';
 
@@ -106,11 +107,22 @@ export function VerificationCaseReview({
             }
           />
           {kind === 'CHANGE_REQUEST' ? (
-            <ProposalTable
-              proposals={verifiedFields.filter((f) => text(item, f.proposed))}
-              item={item}
-              current={current}
-            />
+            <>
+              <ProposalTable
+                proposals={verifiedFields.filter((f) => text(item, f.proposed))}
+                item={item}
+                current={current}
+              />
+              {text(item, 'proposedTaxId') || text(item, 'proposedLegalName') ? (
+                // The identity the company would have after approval is what the authority must hold.
+                <TaxRegistryCheck
+                  key={text(item, 'proposedTaxId') || text(current, 'taxId')}
+                  taxId={text(item, 'proposedTaxId') || text(current, 'taxId')}
+                  legalName={text(item, 'proposedLegalName') || text(current, 'legalName')}
+                  address={text(item, 'proposedAddress') || text(current, 'address')}
+                />
+              ) : null}
+            </>
           ) : (
             <div>
               <p className="mb-2 font-semibold">Giấy tờ được yêu cầu</p>
@@ -136,6 +148,7 @@ export function VerificationCaseReview({
                       <span className="block truncate font-medium">{text(doc, 'fileName')}</span>
                       <span className="text-caption text-fg-secondary">
                         {text(doc, 'documentTypeName')} · {formatDate(doc.uploadedAt)}
+                        {doc.removedAt ? ' · Đã gỡ khỏi hồ sơ hiện tại' : ''}
                       </span>
                     </span>
                     <FilePreviewButton
@@ -191,6 +204,7 @@ export function VerificationCaseReview({
             <DecisionForm
               decision={decision}
               kind={kind}
+              enforced={text(item, 'severity') === 'SUSPEND'}
               busy={busy}
               error={failure}
               onCancel={() => {
@@ -301,20 +315,12 @@ export function CompanyVerificationTab({
       >
         <ProfileChangeList companyId={companyId} />
       </ScrollPanel>
-      <FormDialog
+      <ReverificationDialog
+        companyId={companyId}
         open={requesting}
-        title="Yêu cầu xác minh lại"
-        size="xl"
         onClose={() => setRequesting(false)}
-      >
-        <ReverificationForm
-          companyId={companyId}
-          onDone={() => {
-            setRequesting(false);
-            resource.reload();
-          }}
-        />
-      </FormDialog>
+        onDone={resource.reload}
+      />
       {selected ? (
         <FormDialog open title="Xem xét hồ sơ xác minh" size="xl" onClose={() => setSelected(null)}>
           <VerificationCaseReview

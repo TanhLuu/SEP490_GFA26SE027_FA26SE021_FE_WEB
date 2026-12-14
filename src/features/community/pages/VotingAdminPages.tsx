@@ -31,7 +31,13 @@ import { EditorPage } from '../components/EditorLayout';
 
 import { type VotingDto } from '../model/contracts';
 
-import { DECISION_RULE_LABELS, RESULT_VISIBILITY_LABELS, votingStatus } from '../model/labels';
+import {
+  DECISION_RULE_LABELS,
+  draftExpired,
+  EXPIRED_DRAFT,
+  RESULT_VISIBILITY_LABELS,
+  votingStatus,
+} from '../model/labels';
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
 import { useCommunityAuthority } from '../model/scopeContext';
 
@@ -61,6 +67,7 @@ function VotingUnavailable() {
 export function VotingListPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const navigate = useNavigate();
+  const [now] = useState(() => Date.now());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [status, setStatus] = useState<VotingStatus | ''>('');
@@ -148,7 +155,13 @@ export function VotingListPage() {
                       },
                       {
                         header: 'Trạng thái',
-                        cell: (item) => <StatusBadge {...votingStatus(item.status)} />,
+                        cell: (item) => (
+                          <StatusBadge
+                            {...(draftExpired(item.status, item.closesAt, now)
+                              ? EXPIRED_DRAFT
+                              : votingStatus(item.status))}
+                          />
+                        ),
                       },
                       {
                         header: 'Mở',
@@ -194,6 +207,7 @@ export function VotingDetailPage() {
   );
   const session = useAsyncResource(loader);
   const [opening, setOpening] = useState(false);
+  const [now] = useState(() => Date.now());
   const [tab, setTab] = useState<'results' | 'participants'>('results');
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage);
   const { reload } = session;
@@ -220,7 +234,8 @@ export function VotingDetailPage() {
           const awaitingPublication =
             sharesResults && data.status === 'CLOSED' && !data.publishedAt;
           if (canManage && (data.status === 'OPEN' || data.status === 'DRAFT')) {
-            if (data.status === 'OPEN') {
+            // Before the start (no voter list yet) nobody can vote: the session can only be cancelled.
+            if (data.status === 'OPEN' && data.eligibilitySnapshottedAt) {
               const closeLabel = sharesResults ? 'Đóng phiên và công bố kết quả' : 'Đóng phiên';
               actions.push({
                 key: 'close',
@@ -232,7 +247,10 @@ export function VotingDetailPage() {
                     : 'Sau khi đóng, không ai có thể bỏ phiếu thêm. Kết quả chỉ hiển thị trong trang quản trị.',
                   confirmLabel: closeLabel,
                 },
-                run: (signal) => votingApi.close(tenantId, data.votingSessionId, signal),
+                // An open session past its closing time is closed by the system within minutes, so a manual close is early.
+                reason: { label: 'Lý do đóng sớm', required: true },
+                run: (signal, reason) =>
+                  votingApi.close(tenantId, data.votingSessionId, signal, reason),
               });
             }
             actions.push({
@@ -241,11 +259,16 @@ export function VotingDetailPage() {
               variant: 'danger',
               confirm: {
                 title: `Hủy phiên “${data.title}”?`,
-                description: 'Phiên bị hủy không thể mở lại. Không thể hoàn tác.',
+                description:
+                  data.status === 'OPEN'
+                    ? 'Phiên bị hủy không thể mở lại. Phiếu đã bỏ vẫn được lưu nhưng kết quả không được công bố; hội viên đủ điều kiện sẽ nhận thông báo kèm lý do.'
+                    : 'Phiên bị hủy không thể mở lại. Không thể hoàn tác.',
                 confirmLabel: 'Hủy phiên',
                 danger: true,
               },
-              run: (signal) => votingApi.cancel(tenantId, data.votingSessionId, signal),
+              reason: data.status === 'OPEN' ? { label: 'Lý do hủy', required: true } : undefined,
+              run: (signal, reason) =>
+                votingApi.cancel(tenantId, data.votingSessionId, signal, reason),
             });
           }
           if (canManage && awaitingPublication) {
@@ -269,7 +292,13 @@ export function VotingDetailPage() {
                 back={{ to: communityAdminPaths.voting, label: 'Quay lại danh sách biểu quyết' }}
                 title={data.title}
                 wrapTitle
-                status={<StatusBadge {...votingStatus(data.status)} />}
+                status={
+                  <StatusBadge
+                    {...(draftExpired(data.status, data.closesAt, now)
+                      ? EXPIRED_DRAFT
+                      : votingStatus(data.status))}
+                  />
+                }
                 meta={data.description ?? undefined}
                 actions={
                   <div className="flex flex-wrap items-center gap-2">
@@ -281,7 +310,12 @@ export function VotingDetailPage() {
                         >
                           Chỉnh sửa
                         </Link>
-                        <Button disabled={data.options.length < 2} onClick={() => setOpening(true)}>
+                        <Button
+                          disabled={
+                            data.options.length < 2 || draftExpired(data.status, data.closesAt, now)
+                          }
+                          onClick={() => setOpening(true)}
+                        >
                           Mở phiên
                         </Button>
                       </>
@@ -294,6 +328,12 @@ export function VotingDetailPage() {
                   </div>
                 }
               />
+              {draftExpired(data.status, data.closesAt, now) ? (
+                <Alert tone="warning">
+                  Đã quá thời gian – cần sửa lại thời gian. Chỉnh sửa thời điểm mở/đóng rồi mới mở
+                  được phiên.
+                </Alert>
+              ) : null}
               <DetailColumns
                 asideLabel="Cấu hình phiên biểu quyết"
                 navigation={
@@ -386,9 +426,22 @@ export function VotingDetailPage() {
                         },
                         {
                           label: 'Chốt danh sách',
-                          value: <When value={data.eligibilitySnapshottedAt} />,
+                          value:
+                            data.eligibilitySnapshottedAt || data.status !== 'OPEN' ? (
+                              <When value={data.eligibilitySnapshottedAt} />
+                            ) : (
+                              <>
+                                Sẽ chốt lúc <When value={data.opensAt} />
+                              </>
+                            ),
                         },
                         { label: 'Đóng thực tế', value: <When value={data.closedAt} /> },
+                        ...(data.closeReason
+                          ? [{ label: 'Lý do đóng sớm', value: data.closeReason }]
+                          : []),
+                        ...(data.cancellationReason
+                          ? [{ label: 'Lý do hủy', value: data.cancellationReason }]
+                          : []),
                       ]}
                     />
                   </Panel>

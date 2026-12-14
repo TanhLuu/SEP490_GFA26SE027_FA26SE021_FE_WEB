@@ -7,7 +7,13 @@ import type { ServerPage } from '@/shared/types/serverRecords';
 import { Alert, Button, FormDialog, StatusBadge, TextField } from '@/shared/ui';
 
 import { invitationApi } from '../api/membershipApi';
-import { errorText, RELATION, type CompanySuggestion } from '../model/invitationForm';
+import {
+  errorText,
+  localDay,
+  MAX_INVITATION_DAYS,
+  RELATION,
+  type CompanySuggestion,
+} from '../model/invitationForm';
 
 export function InviteCompanyDialog({
   open,
@@ -67,26 +73,26 @@ export function InviteForm({
   // One id per opened form: a retried submit after a network error cannot create a second invitation.
   const [requestId] = useState(() => crypto.randomUUID());
   const [company, setCompany] = useState<CompanySuggestion | null>(null);
-  const [expiresOn, setExpiresOn] = useState('');
+  // Response deadline: at most the 30th day from today (the default), or an earlier day the AA chooses.
+  const [tomorrow] = useState(() => localDay(1));
+  const [latest] = useState(() => localDay(MAX_INVITATION_DAYS));
+  const [expiresOn, setExpiresOn] = useState(latest);
   const [error, setError] = useState<string>();
-  // Earliest response deadline, as a local yyyy-mm-dd for the date input.
-  const [tomorrow] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  });
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!company) return setError('Chọn doanh nghiệp cần mời.');
-    if (expiresOn && expiresOn < tomorrow) return setError('Hạn phản hồi phải từ ngày mai trở đi.');
+    if (!expiresOn || expiresOn < tomorrow || expiresOn > latest)
+      return setError(
+        `Hạn phản hồi phải từ ngày mai đến tối đa ${MAX_INVITATION_DAYS} ngày kể từ hôm nay.`,
+      );
     setError(
       await onSubmit(
         {
           clientRequestId: requestId,
           companyId: company.companyId,
           // End of the chosen day in the administrator's time zone.
-          expiresAt: expiresOn ? new Date(`${expiresOn}T23:59:59+07:00`).toISOString() : null,
+          expiresAt: new Date(`${expiresOn}T23:59:59+07:00`).toISOString(),
         },
         company.displayName,
       ),
@@ -120,8 +126,10 @@ export function InviteForm({
         <TextField
           label="Hạn phản hồi"
           type="date"
+          required
           min={tomorrow}
-          hint="Để trống nếu không giới hạn."
+          max={latest}
+          hint={`Mặc định ${MAX_INVITATION_DAYS} ngày, có thể chọn ngày sớm hơn.`}
           value={expiresOn}
           onChange={(e) => setExpiresOn(e.target.value)}
         />
@@ -139,7 +147,7 @@ export function InviteForm({
 }
 
 /** Suggestions appear while typing (name, legal name or owner email); members and open invitations cannot be picked. */
-export function CompanyCombobox({
+function CompanyCombobox({
   tenantId,
   onSelect,
 }: {

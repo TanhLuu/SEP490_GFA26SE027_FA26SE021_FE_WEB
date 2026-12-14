@@ -11,7 +11,7 @@ import type { EventConfiguration, EventVisibility } from '../model/eventContract
 import { EVENT_VISIBILITY_LABELS } from '../model/eventModel';
 
 /** Initial values for a new event or an existing draft. */
-export interface EventFormInitial {
+interface EventFormInitial {
   title?: string;
   description?: string | null;
   visibility?: EventVisibility;
@@ -34,6 +34,7 @@ export interface EventFormInitial {
 }
 
 interface ScheduleDraft {
+  original?: { startsAt?: string | null; endsAt?: string | null };
   key: string;
   title: string;
   description: string;
@@ -78,6 +79,7 @@ function draftFrom(initial: EventFormInitial): EventDraft {
     onlineUrl: initial.onlineUrl ?? '',
     schedule: (initial.schedule ?? []).map((item) => ({
       key: scheduleKey(),
+      original: item,
       title: item.title,
       description: item.description ?? '',
       startsAt: toLocalInput(item.startsAt),
@@ -89,19 +91,24 @@ function draftFrom(initial: EventFormInitial): EventDraft {
 type Errors = Record<string, string>;
 
 /** Obvious input errors only; the Backend remains the authority for every business rule. */
-function validateEventDraft(draft: EventDraft): Errors {
+// A datetime-local field displays minutes. Preserve seconds and fractions on untouched fields.
+function instant(value: string, original?: string | null) {
+  return original && value === toLocalInput(original) ? original : fromLocalInput(value);
+}
+
+function validateEventDraft(draft: EventDraft, initial: EventFormInitial): Errors {
   const errors: Errors = {};
   if (!draft.title.trim()) errors.title = 'Nhập tên sự kiện.';
   else if (draft.title.trim().length > 250) errors.title = 'Tên sự kiện tối đa 250 ký tự.';
   if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
   if (draft.addressText.trim().length > 500) errors.addressText = 'Địa chỉ tối đa 500 ký tự.';
-  const startsAt = fromLocalInput(draft.startsAt);
-  const endsAt = fromLocalInput(draft.endsAt);
+  const startsAt = instant(draft.startsAt, initial.startsAt);
+  const endsAt = instant(draft.endsAt, initial.endsAt);
   if (!startsAt) errors.startsAt = 'Chọn thời điểm bắt đầu.';
   if (!endsAt) errors.endsAt = 'Chọn thời điểm kết thúc.';
   else if (startsAt && !isBefore(startsAt, endsAt)) errors.endsAt = 'Kết thúc phải sau bắt đầu.';
-  const opens = fromLocalInput(draft.registrationOpensAt);
-  const closes = fromLocalInput(draft.registrationClosesAt);
+  const opens = instant(draft.registrationOpensAt, initial.registrationOpensAt);
+  const closes = instant(draft.registrationClosesAt, initial.registrationClosesAt);
   if (opens && closes && !isBefore(opens, closes))
     errors.registrationClosesAt = 'Hạn đóng đăng ký phải sau thời điểm mở đăng ký.';
   else if (closes && startsAt && Date.parse(closes) > Date.parse(startsAt))
@@ -126,8 +133,8 @@ function validateEventDraft(draft: EventDraft): Errors {
   draft.schedule.forEach((item, index) => {
     if (item.description.trim().length > 2000)
       errors[`schedule${index}`] = 'Mô tả hoạt động tối đa 2.000 ký tự.';
-    const itemStart = fromLocalInput(item.startsAt);
-    const itemEnd = fromLocalInput(item.endsAt);
+    const itemStart = instant(item.startsAt, item.original?.startsAt);
+    const itemEnd = instant(item.endsAt, item.original?.endsAt);
     if (!item.title.trim()) errors[`schedule${index}`] = 'Nhập tiêu đề hoạt động.';
     else if (!itemStart || !itemEnd)
       errors[`schedule${index}`] = 'Chọn thời gian bắt đầu và kết thúc.';
@@ -142,7 +149,7 @@ function validateEventDraft(draft: EventDraft): Errors {
   return errors;
 }
 
-function configurationFrom(draft: EventDraft): EventConfiguration {
+function configurationFrom(draft: EventDraft, initial: EventFormInitial): EventConfiguration {
   const optional = (value: string) => value.trim() || null;
   return {
     title: draft.title.trim(),
@@ -151,18 +158,18 @@ function configurationFrom(draft: EventDraft): EventConfiguration {
     paymentRequired: draft.paymentRequired,
     feeAmount: draft.paymentRequired ? Number(draft.feeAmount) : null,
     capacity: draft.capacity.trim() ? Number(draft.capacity) : null,
-    startsAt: fromLocalInput(draft.startsAt) ?? '',
-    endsAt: fromLocalInput(draft.endsAt) ?? '',
-    registrationOpensAt: fromLocalInput(draft.registrationOpensAt),
-    registrationClosesAt: fromLocalInput(draft.registrationClosesAt),
+    startsAt: instant(draft.startsAt, initial.startsAt) ?? '',
+    endsAt: instant(draft.endsAt, initial.endsAt) ?? '',
+    registrationOpensAt: instant(draft.registrationOpensAt, initial.registrationOpensAt),
+    registrationClosesAt: instant(draft.registrationClosesAt, initial.registrationClosesAt),
     venueName: optional(draft.venueName),
     addressText: optional(draft.addressText),
     onlineUrl: optional(draft.onlineUrl),
     schedule: draft.schedule.map((item, index) => ({
       title: item.title.trim(),
       description: optional(item.description),
-      startsAt: fromLocalInput(item.startsAt) ?? '',
-      endsAt: fromLocalInput(item.endsAt) ?? '',
+      startsAt: instant(item.startsAt, item.original?.startsAt) ?? '',
+      endsAt: instant(item.endsAt, item.original?.endsAt) ?? '',
       sortOrder: index,
     })),
   };
@@ -175,6 +182,12 @@ export interface EventFormProps<T> {
   onSubmit: (configuration: EventConfiguration, signal: AbortSignal) => Promise<T>;
   onSuccess: (result: T) => void;
   onCancel: () => void;
+  /** Published: fee and audience stay as announced. */
+  lockTerms?: boolean;
+  /** Started: the times can no longer change. */
+  lockTimes?: boolean;
+  /** Registration closed: its opening and closing times stay as they were. */
+  lockRegistrationTimes?: boolean;
 }
 
 export function EventForm<T>({
@@ -184,6 +197,9 @@ export function EventForm<T>({
   onSubmit,
   onSuccess,
   onCancel,
+  lockTerms = false,
+  lockTimes = false,
+  lockRegistrationTimes = false,
 }: EventFormProps<T>) {
   const formId = useId();
   const [draft, setDraft] = useState<EventDraft>(() => draftFrom(initial));
@@ -202,14 +218,14 @@ export function EventForm<T>({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const found = validateEventDraft(draft);
+    const found = validateEventDraft(draft, initial);
     setErrors(found);
     setFailure(null);
     if (Object.keys(found).length > 0) {
       setFailure('Vui lòng sửa các trường được đánh dấu.');
       return;
     }
-    const outcome = await save.run(configurationFrom(draft));
+    const outcome = await save.run(configurationFrom(draft, initial));
     if (outcome.status === 'success') onSuccess(outcome.value);
     else if (outcome.status === 'error') {
       const message = communityErrorMessage(outcome.error, errorCopy);
@@ -382,6 +398,7 @@ export function EventForm<T>({
                   label="Bắt đầu"
                   type="datetime-local"
                   required
+                  disabled={lockTimes}
                   value={draft.startsAt}
                   error={errors.startsAt}
                   onChange={(event) => set('startsAt', event.target.value)}
@@ -390,6 +407,7 @@ export function EventForm<T>({
                   label="Kết thúc"
                   type="datetime-local"
                   required
+                  disabled={lockTimes}
                   value={draft.endsAt}
                   error={errors.endsAt}
                   onChange={(event) => set('endsAt', event.target.value)}
@@ -397,6 +415,7 @@ export function EventForm<T>({
                 <TextField
                   label="Mở đăng ký (tùy chọn)"
                   type="datetime-local"
+                  disabled={lockTimes || lockRegistrationTimes}
                   value={draft.registrationOpensAt}
                   error={errors.registrationOpensAt}
                   onChange={(event) => set('registrationOpensAt', event.target.value)}
@@ -404,6 +423,7 @@ export function EventForm<T>({
                 <TextField
                   label="Đóng đăng ký (tùy chọn)"
                   type="datetime-local"
+                  disabled={lockTimes || lockRegistrationTimes}
                   value={draft.registrationClosesAt}
                   error={errors.registrationClosesAt}
                   onChange={(event) => set('registrationClosesAt', event.target.value)}
@@ -415,6 +435,7 @@ export function EventForm<T>({
               <div className="flex flex-col gap-4">
                 <SelectField
                   label="Đối tượng tham gia"
+                  disabled={lockTerms}
                   value={draft.visibility}
                   options={visibilityOptions}
                   hint={
@@ -435,6 +456,7 @@ export function EventForm<T>({
               </div>
               <CheckboxField
                 label="Sự kiện có thu phí"
+                disabled={lockTerms}
                 checked={draft.paymentRequired}
                 description="Đăng ký sẽ ở trạng thái “Chờ thanh toán” cho đến khi hệ thống thanh toán xác nhận. Phí tham dự được lưu cùng sự kiện."
                 onChange={(checked) => set('paymentRequired', checked)}
@@ -443,6 +465,7 @@ export function EventForm<T>({
                 <TextField
                   label="Phí tham dự (VND)"
                   required
+                  disabled={lockTerms}
                   inputMode="numeric"
                   value={draft.feeAmount}
                   error={errors.feeAmount}

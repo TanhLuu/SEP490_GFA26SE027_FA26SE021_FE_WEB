@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { AdminCompanyDetailPage } from '@/features/company/pages/AdminCompanyDetailPage';
 
+const catalog = vi.hoisted(() => ({ activeDocumentTypes: vi.fn() }));
 const mocks = vi.hoisted(() => ({
   company: vi.fn(),
   owners: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock('@/features/company/api/companyApi', async (original) => {
   return {
     ...actual,
     adminCompanyApi: { ...actual.adminCompanyApi, ...mocks },
+    catalogApi: { ...actual.catalogApi, ...catalog },
   };
 });
 vi.mock('@/features/directory', () => ({
@@ -43,6 +45,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  catalog.activeDocumentTypes.mockResolvedValue([]);
   mocks.owners.mockResolvedValue([]);
   mocks.cases.mockResolvedValue({ items: [] });
   mocks.profileChanges.mockResolvedValue([]);
@@ -66,4 +69,47 @@ test('WEB-COMPANY-010 [B] company page renders while loading and without members
   await userEvent.click(screen.getByRole('tab', { name: 'Hồ sơ & xác minh' }));
   expect(await screen.findByRole('button', { name: 'Yêu cầu xác minh lại' })).toBeTruthy();
   expect(screen.queryByRole('tab', { name: 'Hồ sơ đăng ký' })).toBeNull();
+});
+
+test('WEB-COMPANY-011 [N] the company reverification request has the same layout as the association one', async () => {
+  mocks.company.mockResolvedValue({ profile: { company, industries: [] } });
+  renderPage();
+  await userEvent.click(await screen.findByRole('tab', { name: 'Hồ sơ & xác minh' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Yêu cầu xác minh lại' }));
+
+  const dialog = await screen.findByRole('dialog', { name: 'Yêu cầu doanh nghiệp xác minh lại' });
+  expect(
+    within(dialog).getByText(
+      'Doanh nghiệp nhận thông báo và nộp lại các loại giấy tờ được chọn trước hạn.',
+    ),
+  ).toBeTruthy();
+  expect(within(dialog).getByText('Giấy tờ cần nộp lại')).toBeTruthy();
+  expect(within(dialog).getByRole('combobox', { name: 'Mức độ' })).toBeTruthy();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu' }));
+  expect(await within(dialog).findByText('Chọn từ 1 đến 10 loại giấy tờ.')).toBeTruthy();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+  expect(screen.queryByRole('dialog', { name: 'Yêu cầu doanh nghiệp xác minh lại' })).toBeNull();
+});
+
+test('WEB-COMPANY-012 [N] a mandatory document locks the request at the enforced level', async () => {
+  catalog.activeDocumentTypes.mockResolvedValue([
+    { code: 'LICENSE', name: 'Giấy phép kinh doanh', status: 'ACTIVE', isRequired: true },
+    { code: 'OTHER', name: 'Giấy tờ khác', status: 'ACTIVE', isRequired: false },
+  ]);
+  mocks.company.mockResolvedValue({ profile: { company, industries: [] } });
+  renderPage();
+  await userEvent.click(await screen.findByRole('tab', { name: 'Hồ sơ & xác minh' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Yêu cầu xác minh lại' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Yêu cầu doanh nghiệp xác minh lại' });
+  const level = within(dialog).getByRole('combobox', { name: 'Mức độ' });
+
+  await userEvent.click(await within(dialog).findByRole('checkbox', { name: 'Giấy tờ khác' }));
+  expect(level).toBeEnabled();
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Giấy phép kinh doanh' }));
+  expect(level).toBeDisabled();
+  expect(level).toHaveValue('SUSPEND');
+  expect(within(dialog).getByRole('spinbutton', { name: 'Hạn nộp (ngày)' })).toHaveAttribute(
+    'max',
+    '14',
+  );
 });

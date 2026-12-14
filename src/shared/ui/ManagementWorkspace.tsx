@@ -163,43 +163,6 @@ function WorkspaceContent({
   );
 }
 
-export function ManagementSection({
-  title,
-  description,
-  children,
-  actions,
-}: {
-  title: string;
-  description?: string;
-  children: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <section className="management-section">
-      <div className="management-section-heading">
-        <div>
-          <h2>{title}</h2>
-          {description ? <p>{description}</p> : null}
-        </div>
-        {actions}
-      </div>
-      <div className="management-content">{children}</div>
-    </section>
-  );
-}
-
-export function ManagementGuide({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="management-guide">
-      <div className="flex items-center gap-2">
-        <Icon name="help" className="h-4 w-4 text-primary" />
-        <h2>{title}</h2>
-      </div>
-      <div className="mt-2 text-body leading-relaxed text-fg-secondary">{children}</div>
-    </section>
-  );
-}
-
 export function ManagementFormSection({
   title,
   description,

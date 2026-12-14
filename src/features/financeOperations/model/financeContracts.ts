@@ -22,7 +22,7 @@ export interface FinanceInvoice {
   discountAmount: number;
   discountDescription: string | null;
 }
-export interface FinancePage<T> {
+interface FinancePage<T> {
   items: T[];
   pageNumber: number;
   pageSize: number;
@@ -39,7 +39,7 @@ export interface FinanceInvoicePage extends FinancePage<FinanceInvoice> {
     associationReceivedAmount: number;
   };
 }
-export interface FinanceTransaction {
+interface FinanceTransaction {
   paymentTransactionId: string;
   paymentIntentId: string | null;
   providerTransactionId: string | null;

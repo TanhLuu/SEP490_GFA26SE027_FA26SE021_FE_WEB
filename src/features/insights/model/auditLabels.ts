@@ -26,7 +26,8 @@ export const RESOURCE_LABELS: Record<string, string> = {
   PlatformQuota: 'Hạn mức gói nền tảng',
   AiProvider: 'Nhà cung cấp AI',
   AiModel: 'Mô hình AI',
-  AiUsagePolicy: 'Chính sách sử dụng AI',
+  AiUsagePolicy: 'Chính sách sử dụng AI', // Historical audit entries.
+  AiRuntime: 'Mô hình AI đang phục vụ',
   EngagementModel: 'Mô hình phân loại hội viên',
   MembershipPackage: 'Gói hội viên',
   Article: 'Tin tức',
@@ -105,6 +106,7 @@ export const ACTION_LABELS: Record<string, string> = {
   AiModel_UPDATED: 'Lưu mô hình AI',
   AiModel_DELETED: 'Xóa mô hình AI',
   AiUsagePolicy_UPDATED: 'Sửa chính sách sử dụng AI',
+  AiRuntime_UPDATED: 'Đổi mô hình AI đang phục vụ',
   EngagementModel_TRAINED: 'Huấn luyện mô hình phân loại hội viên',
   EngagementModel_ACTIVATED: 'Kích hoạt mô hình phân loại hội viên',
   EngagementModel_THRESHOLD_CHANGED: 'Đổi ngưỡng mô hình phân loại hội viên',

@@ -34,6 +34,18 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     EVENT_LOCATION_REQUIRED:
       'Bổ sung địa điểm, địa chỉ hoặc liên kết trực tuyến trước khi công bố.',
     EVENT_CAPACITY_INVALID: 'Sức chứa phải là số nguyên dương.',
+    EVENT_PUBLISHED_TERMS_LOCKED:
+      'Sự kiện đã công bố nên không đổi được phí hoặc đối tượng tham gia.',
+    EVENT_STARTED_TIMES_LOCKED: 'Sự kiện đã bắt đầu nên không đổi được thời gian.',
+    EVENT_REGISTRATION_NOT_YET_OPEN:
+      'Chưa đến giờ mở đăng ký đã hẹn. Muốn mở sớm, hãy sửa giờ mở đăng ký của sự kiện.',
+    EVENT_REGISTRATION_TIMES_LOCKED:
+      'Đăng ký đã đóng nên không đổi được giờ mở/đóng đăng ký. Các thông tin khác vẫn sửa được.',
+    SURVEY_NOT_STARTED:
+      'Khảo sát chưa đến giờ mở nên không thể đóng — hãy hủy khảo sát nếu không dùng nữa.',
+    EVENT_CAPACITY_BELOW_TAKEN: 'Sức chứa không được thấp hơn số chỗ đã có người giữ.',
+    EVENT_ALREADY_HELD:
+      'Sự kiện đã có người điểm danh nên không thể hủy. Hãy kết thúc sự kiện khi đến giờ kết thúc.',
     EVENT_URL_INVALID: 'Nhập liên kết HTTP(S) hợp lệ, không chứa tài khoản hay mật khẩu.',
     EVENT_SCHEDULE_INVALID: 'Kiểm tra thời gian, nội dung và thứ tự lịch trình.',
     COMMUNITY_TEXT_INVALID: 'Nội dung trống, quá dài hoặc chứa ký tự không hợp lệ.',
@@ -44,11 +56,14 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     NOTICE_NOTHING_TO_REMIND: 'Mọi người nhận đã đọc thông báo, không cần nhắc lại.',
     NOTICE_REMINDER_LIMIT: 'Đã nhắc lại tối đa 3 lần cho thông báo này.',
     NOTICE_REMINDER_TOO_SOON: 'Mỗi lần nhắc lại cách nhau ít nhất 24 giờ.',
+    SURVEY_CLOSES_AT_REQUIRED: 'Nhập thời điểm đóng khảo sát.',
+    COMMUNITY_TIME_EXPIRED: 'Đã quá thời gian – cần sửa lại thời gian trước khi mở.',
     SURVEY_OPTIONS_DUPLICATE: 'Các phương án trong một câu hỏi phải khác nhau.',
     VOTING_OPTIONS_DUPLICATE: 'Các phương án biểu quyết phải khác nhau.',
     VOTING_VISIBILITY_INVALID: 'Chọn cách hiển thị kết quả hợp lệ.',
     VOTING_DECISION_INVALID: 'Chọn quy tắc xác định kết quả hợp lệ.',
     VOTING_OPTION_INVALID: 'Phương án biểu quyết không hợp lệ.',
+    VOTING_ELIGIBILITY_NOT_READY: 'Chưa chốt danh sách cử tri. Bạn chỉ có thể hủy phiên lúc này.',
     VOTING_TIME_INVALID: 'Thời điểm đóng phải sau thời điểm mở.',
     VOTING_TURNOUT_INVALID:
       'Tỷ lệ tham gia phải lớn hơn 0, không quá 100 và tối đa 2 chữ số thập phân.',

@@ -86,9 +86,8 @@ Data-only migration PreserveExistingGroupedPackageAccess adds SURVEYS, B2B_NETWO
 ADVANCED_ANALYTICS and REPORT_EXPORT mappings to historical versions before the new gates deploy.
 No table/column changes; existing prices, terms, quotas and AI/Voting mappings are unchanged.
 Legacy MEMBER_REFERRAL is not selectable; referrals now belong to B2B_NETWORKING.
-Catalog features expose `requiresAiModels`. Selected features with a positive required AI allowance
-require CHAT models; B2B requires CHAT and EMBEDDING even without AI_ACCESS. Explicit zero AI
-allowances do not require a model solely to keep deterministic reporting/scoring available.
+AI models are selected once in the shared AI configuration, not in packages. Package forms only select business
+features and monthly allowances.
 Catalog declarations are embedded from five service-owned manifests at Platform build time,
 not loaded from IAM permissions or live service discovery. Rebuild Platform after declarations change.
 Private GET /api/internal/package-capabilities/tenants/{tenantId}/{code} is for RS256 machine callers

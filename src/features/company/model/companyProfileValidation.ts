@@ -1,4 +1,5 @@
 import type { Field } from '@/shared/ui/RecordForm';
+import { issuableTaxId } from '@/shared/validation/taxId';
 
 export function companyFieldError(field: Field, value: string): string | undefined {
   value = value.trim();
@@ -14,8 +15,8 @@ export function companyFieldError(field: Field, value: string): string | undefin
     { legalName: 2, displayName: 2, address: 5, description: 10 } as Record<string, number>
   )[field.key];
   if (min && value.length < min) return `Nhập ít nhất ${min} ký tự.`;
-  if (field.key === 'taxId' && !/^[0-9]{10}$/.test(value))
-    return 'Mã số thuế phải gồm đúng 10 chữ số.';
+  if (field.key === 'taxId' && !issuableTaxId(value))
+    return 'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.';
   if (field.key === 'phone' && !/^0[0-9]{9}$/.test(value))
     return 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.';
   if (field.key === 'email' && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value))
@@ -59,6 +60,8 @@ export function companyFailureMessage(code?: string): string | undefined {
   if (code === 'REGISTRATION_ALREADY_EXISTS')
     return 'Bạn đã có hồ sơ doanh nghiệp. Mở hồ sơ hiện có để theo dõi hoặc bổ sung.';
   if (code === 'COMPANY_TAX_ID_IN_USE') return 'Mã số thuế đã được đăng ký trên hệ thống.';
+  if (code === 'COMPANY_TAX_ID_INVALID')
+    return 'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.';
   const labels: Record<string, string> = {
     TAX_ID: 'Mã số thuế',
     LEGAL_NAME: 'Tên pháp lý',

@@ -48,6 +48,14 @@ const LIFECYCLE: Record<SurveyStatus | VotingStatus, StatusLabel> = {
   CANCELLED: { label: 'Đã hủy', tone: 'danger' },
 };
 export const surveyStatus = (value: string) => LIFECYCLE[value as SurveyStatus] ?? unknown(value);
+
+/** A draft whose time has passed: it cannot be opened or published until its times are fixed. */
+export const EXPIRED_DRAFT: StatusLabel = {
+  label: 'Đã quá thời gian – cần sửa lại thời gian',
+  tone: 'warning',
+};
+export const draftExpired = (status: string, deadline: string | null | undefined, now: number) =>
+  status === 'DRAFT' && !!deadline && now >= Date.parse(deadline);
 export const votingStatus = (value: string) => LIFECYCLE[value as VotingStatus] ?? unknown(value);
 
 export const QUESTION_TYPE_LABELS: Record<SurveyQuestionType, string> = {

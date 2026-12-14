@@ -1,5 +1,4 @@
 import { FilterSelect, FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
-import type { BillingOverview } from '../components/AssociationBillingSummary';
 
 import { usePaymentAutoRefresh } from '../model/usePaymentAutoRefresh';
 import { PayoutAccountCard } from '../components/PayoutAccountCard';
@@ -30,6 +29,15 @@ import {
 import { invoiceApi } from '../api/paymentApi';
 import { billingScope } from '../api/paymentExperience';
 import { INVOICE_STATUS_TABS, SOURCE_FILTERS } from '../model/invoicePresentation';
+
+interface BillingOverview {
+  invoiceCount: number;
+  paidCount: number;
+  overdueCount: number;
+  collectedAmount: number;
+  evaluatedAt: string;
+  months: { year: number; month: number; amount: number }[];
+}
 
 export function BillingCatalogPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { accessContext } = useAuth();

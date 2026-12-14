@@ -322,8 +322,10 @@ export function SurveyForm({ tenantId, survey }: { tenantId: string; survey: Sur
                   onChange={(event) => set('opensAt', event.target.value)}
                 />
                 <TextField
-                  label="Đóng lúc (tùy chọn)"
+                  label="Đóng lúc"
                   type="datetime-local"
+                  required
+                  hint="Hội viên thấy thời điểm này là hạn trả lời."
                   value={draft.closesAt}
                   error={errors.closesAt}
                   onChange={(event) => set('closesAt', event.target.value)}

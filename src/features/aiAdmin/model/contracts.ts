@@ -1,5 +1,4 @@
 import { getErrorMessage, type AppError } from '@/core/errors';
-import type { FormField } from '@/shared/ui/ManagementControls';
 
 export interface AiProvider {
   id: string;
@@ -7,6 +6,8 @@ export interface AiProvider {
   displayName: string;
   baseUrl: string;
   isEnabled: boolean;
+  /** Requests the model server runs at once (its OLLAMA_NUM_PARALLEL); shared by providers on the same address. */
+  maxConcurrency: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -24,49 +25,6 @@ export interface AiModel {
   updatedAt: string;
 }
 
-export interface AiModelUsage {
-  providerCode: string;
-  modelCode: string;
-  displayName: string;
-  requests: number;
-  succeeded: number;
-  failed: number;
-}
-export interface AiStatistics {
-  models: AiModelUsage[];
-}
-/** Super Admin choices. Generation budgets are server-owned and reported in `serverLimits`. */
-export interface AiUsageConfiguration {
-  answerStyle: 'CONCISE' | 'STANDARD' | 'DETAILED';
-  questionMaxChars: number;
-  matchingRequestsPerCompanyMinute: number;
-  modelMaxConcurrency: number;
-  cacheEnabled: boolean;
-  cacheSeconds: number;
-  maxFailovers: number;
-}
-/** Read-only limits configured on the AI server. */
-export interface AiServerLimits {
-  chatOutputTokens: number;
-  summaryOutputTokens: number;
-  matchingOutputTokens: number;
-  engagementOutputTokens: number;
-  planningOutputTokens: number;
-  clarificationOutputTokens: number;
-  documentReadMaxCalls?: number;
-  documentReadMaxChunks?: number;
-  documentReadOutputTokens?: number;
-  documentReadMaxCitations?: number;
-  documentWorkflowTimeoutSeconds?: number;
-  contextMaxChars: number;
-  historyMaxChars: number;
-}
-export interface AiUsagePolicy {
-  configuration: AiUsageConfiguration;
-  serverLimits?: AiServerLimits | null;
-  source?: string;
-  limitRule?: string;
-}
 /** One association on the statistics table: this month's member questions, analyses and AI request outcomes. */
 export interface AiTenantUsageRow {
   tenantId: string;
@@ -78,8 +36,6 @@ export interface AiTenantUsageRow {
   analysesUsed: number;
   /** Null while the association's plan has no AI analysis limit configured. */
   analysesLimit: number | null;
-  succeeded: number;
-  failed: number;
 }
 export interface AiTenantUsagePage {
   items: AiTenantUsageRow[];
@@ -103,14 +59,19 @@ export function aiError(error: AppError) {
   const messages: Record<string, string> = {
     AI_USAGE_LIMIT_NOT_CONFIGURED:
       'Gói dịch vụ chưa có đủ hạn mức AI. Hãy cập nhật gói và đồng bộ quyền AI.',
-    AI_USAGE_POLICY_NOT_CONFIGURED:
-      'Chưa có chính sách AI hợp lệ trong hệ thống. Cần thiết lập chính sách trước khi sử dụng.',
-    AI_USAGE_POLICY_OUTPUT_EXCEEDS_MODEL: 'Giới hạn đầu ra vượt khả năng của mô hình đang bật.',
-    AI_USAGE_POLICY_INPUT_EXCEEDS_MODEL:
-      'Độ dài câu hỏi và đầu ra vượt cửa sổ ngữ cảnh của mô hình.',
+    AI_CONFIGURATION_INVALID:
+      'Cấu hình máy chủ AI chưa hợp lệ. Vui lòng kiểm tra kết nối và mô hình.',
+    AI_MODEL_NOT_CONFIGURED:
+      'Chưa xác định được model dùng chung. Vui lòng chọn model Chat và Embedding.',
+    AI_RUNTIME_RESOURCE_IN_USE:
+      'Cấu hình này đang được dùng chung. Hãy chọn model/provider thay thế trước khi tắt hoặc xóa.',
+    AI_RUNTIME_MODEL_INVALID: 'Chọn model đang bật và đúng loại Chat/Embedding.',
+    AI_RUNTIME_CONNECTION_FAILED:
+      'Không thể xác nhận kết nối với model đã chọn. Kiểm tra kết nối trước khi sử dụng.',
+    AI_EMBEDDING_REINDEX_CONFIRMATION_REQUIRED:
+      'Đổi embedding cần xác nhận lập lại chỉ mục dữ liệu.',
     AI_ADMIN_NOT_CONFIGURED: 'Kết nối quản trị AI chưa được cấu hình tại Backend.',
     AI_ADMIN_UNAVAILABLE: 'Không thể kết nối dịch vụ AI. Vui lòng thử lại.',
-    AI_ADMIN_DEFAULTS_INVALID: 'Chọn nhà cung cấp và mô hình hội thoại đang bật.',
     AI_ADMIN_HISTORICAL_IDENTITY_CONFLICT:
       'Cấu hình đã có lịch sử sử dụng. Hãy tạo mô hình mới nếu cần đổi mô hình thực thi.',
     AI_ADMIN_PROVIDER_CONFIGURATION_INVALID: 'Địa chỉ API chưa hợp lệ.',
@@ -118,8 +79,8 @@ export function aiError(error: AppError) {
       'Nhà cung cấp còn mô hình. Hãy xóa các mô hình chưa sử dụng trước.',
     AI_ADMIN_RESOURCE_IN_USE:
       'Không thể xóa vì đã có lịch sử sử dụng hoặc dữ liệu đang tham chiếu. Bạn có thể tắt cấu hình.',
-    AI_ADMIN_PACKAGE_REFERENCE:
-      'Nhà cung cấp hoặc mô hình đang được dùng trong gói dịch vụ nên không thể xóa.',
+    AI_ADMIN_CONTEXT_WINDOW_EXCEEDS_SERVER:
+      'Cửa sổ ngữ cảnh vượt mức máy chủ model nạp (OLLAMA_CONTEXT_LENGTH). Hãy nhập giá trị nhỏ hơn hoặc để trống.',
     AI_ADMIN_MODEL_KIND_ALREADY_CONFIGURED:
       'Mô hình này đã có cấu hình cho chức năng đã chọn. Hãy sửa cấu hình đó hoặc chọn chức năng khác.',
     AI_ADMIN_MODEL_KIND_UNSUPPORTED:
@@ -132,115 +93,39 @@ export function aiError(error: AppError) {
   };
   return (error.code ? messages[error.code] : undefined) ?? getErrorMessage(error);
 }
-const enabledField: FormField = {
-  key: 'isEnabled',
-  label: 'Trạng thái sử dụng',
-  required: true,
-  options: { true: 'Bật', false: 'Tắt' },
-};
-const outputField: FormField = {
-  key: 'maxOutputTokens',
-  label: 'Token đầu ra tối đa mỗi yêu cầu',
-  kind: 'number',
-  min: 1,
-  maxValue: 2147483647,
-  hint: 'Giới hạn kỹ thuật của mô hình, không phải hạn mức sử dụng. Để trống: không đặt giới hạn tại cấu hình này; vẫn áp dụng chính sách đầu ra và khả năng mô hình.',
-};
-export function providerFields(): FormField[] {
-  return [
-    { key: 'displayName', label: 'Tên nhà cung cấp', required: true, max: 128 },
-    {
-      key: 'baseUrl',
-      label: 'Địa chỉ API',
-      required: true,
-      max: 512,
-      hint: 'Địa chỉ máy chủ AI tự host, ví dụ Ollama: http://localhost:11434/v1.',
-      validate: (value) => {
-        try {
-          const url = new URL(value);
-          if (
-            !['http:', 'https:'].includes(url.protocol) ||
-            url.username ||
-            url.password ||
-            url.search ||
-            url.hash ||
-            /\s/.test(value)
-          )
-            return 'Địa chỉ API chưa hợp lệ.';
-          return undefined;
-        } catch {
-          return 'Địa chỉ API chưa hợp lệ.';
-        }
-      },
-    },
-    enabledField,
-  ];
+interface AiRuntimeModel {
+  providerCode: string;
+  modelCode: string;
+  displayName: string;
 }
-/** Request body for PUT providers/{code}. */
-export function providerBody(values: Record<string, string | number | null>) {
-  return bodyWithEnabled(values);
+export interface AiRuntimeStatus {
+  configured: boolean;
+  configurationSource: 'DEPLOYMENT' | 'ADMIN_CONFIGURATION';
+  version: string;
+  defaultProviderBaseUrl?: string;
+  code: string;
+  chat: AiRuntimeModel | null;
+  embedding: AiRuntimeModel | null;
 }
-export function modelFields(
-  providers: AiProvider[],
-  editing: boolean,
-  available: string[] = [],
-  kind: AiModel['modelKind'] = 'CHAT',
-): FormField[] {
-  return [
-    ...(editing
-      ? []
-      : [
-          {
-            key: 'providerCode',
-            label: 'Nhà cung cấp',
-            required: true,
-            options: Object.fromEntries(providers.map((p) => [p.code, p.displayName])),
-          },
-        ]),
-    { key: 'displayName', label: 'Tên mô hình', required: true, max: 128 },
-    {
-      key: 'providerModelName',
-      label: 'Tên mô hình tại nhà cung cấp',
-      required: true,
-      max: 128,
-      ...(available.length
-        ? { options: Object.fromEntries(available.map((name) => [name, name])) }
-        : {}),
-      hint: available.length
-        ? 'Danh sách lấy trực tiếp từ nhà cung cấp.'
-        : 'Nhập đúng tên mô hình khi nhà cung cấp chưa trả danh sách.',
-    },
-    {
-      key: 'modelKind',
-      label: 'Chức năng mô hình',
-      required: true,
-      hint: 'Chọn chức năng mô hình thực sự hỗ trợ. Cùng một tên mô hình có thể có một cấu hình Chat và một cấu hình Embedding.',
-      options: { CHAT: 'Hội thoại (Chat)', EMBEDDING: 'Mã hóa ngữ nghĩa (Embedding)' },
-    },
-    // Token limits only shape chat prompts and answers; embedding requests ignore them.
-    ...(kind === 'EMBEDDING'
-      ? []
-      : [
-          {
-            key: 'contextWindow',
-            label: 'Cửa sổ ngữ cảnh (token)',
-            kind: 'number' as const,
-            min: 1,
-            maxValue: 2147483647,
-            hint: 'Giới hạn kỹ thuật của mô hình, không phải hạn mức sử dụng; dùng để giữ câu hỏi, lịch sử và tài liệu vừa ngữ cảnh.',
-          },
-          outputField,
-        ]),
-    enabledField,
-  ];
+
+export interface AiProviderRequest {
+  displayName: string;
+  baseUrl: string;
+  isEnabled: boolean;
+  maxConcurrency: number;
 }
-/** Request body for PUT models/{code}; embedding models carry no token limits. */
-export function modelBody(values: Record<string, string | number | null>) {
-  return values.modelKind === 'EMBEDDING'
-    ? { ...values, contextWindow: null, maxOutputTokens: null }
-    : values;
+export interface AiModelRequest {
+  providerCode: string;
+  displayName: string;
+  providerModelName: string;
+  modelKind: 'CHAT' | 'EMBEDDING';
+  contextWindow: number | null;
+  maxOutputTokens: number | null;
+  isEnabled: boolean;
 }
-export const bodyWithEnabled = (v: Record<string, string | number | null>) => ({
-  ...v,
-  isEnabled: v.isEnabled === 'true',
-});
+export interface AiRuntimeSelectionRequest {
+  chat: { providerCode: string; modelCode: string };
+  embedding: { providerCode: string; modelCode: string };
+  expectedVersion: string;
+  embeddingReindexConfirmed: boolean;
+}

@@ -5,7 +5,7 @@ export type PromotionDiscountType = 'PERCENT' | 'AMOUNT';
 export type PromotionState = 'SCHEDULED' | 'RUNNING' | 'FULL' | 'ENDED';
 
 /** Company `MembershipPackagePromotion`: a time-boxed price reduction on one package. */
-export interface Promotion {
+interface Promotion {
   promotionId: string;
   tenantId: string;
   packageId: string;

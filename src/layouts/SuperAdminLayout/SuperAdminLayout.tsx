@@ -23,7 +23,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'business',
     category: 'Vận hành',
     items: [
-      { to: '/admin/companies', label: 'Doanh nghiệp đã duyệt' },
+      { to: '/admin/companies', label: 'Danh sách doanh nghiệp' },
       {
         to: '/admin/companies?tab=registrations',
         label: 'Hồ sơ đăng ký chờ duyệt',
@@ -88,8 +88,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'ai',
     category: 'Quản trị & thiết lập',
     items: [
-      { to: '/admin/ai/providers', label: 'Nhà cung cấp & mô hình' },
-      { to: '/admin/ai/policy', label: 'Chính sách AI' },
+      { to: '/admin/ai/providers', label: 'Cấu hình AI' },
       { to: '/admin/ai/statistics', label: 'Thống kê sử dụng' },
       { to: '/admin/ai/engagement-models', label: 'Phân loại hội viên' },
     ],

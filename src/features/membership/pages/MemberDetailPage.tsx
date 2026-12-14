@@ -14,6 +14,9 @@ import { useWorkflowResource as useResource } from '../model/useWorkflowResource
 import { rows, text, version, type Row } from '@/shared/types/records';
 import { Alert, Button, ConfirmDialog, DetailHeader } from '@/shared/ui';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
+import { formatDate } from '@/shared/utils/formatMoney';
+import { membershipStatus } from '../model/businessMembershipPresentation';
+import { terminationImpact } from '../model/membershipEndings';
 
 const actions = {
   suspend: 'Tạm ngưng hội viên',
@@ -47,6 +50,15 @@ export function MemberDetailPage() {
   );
   const items = child.data ? rows(child.data) : [];
   const [action, setAction] = useState<Action | null>(null);
+  // Before terminating, the AA sees exactly which paid time the company loses.
+  const terms = useResource<Row[]>(
+    action === 'cancel'
+      ? (signal) => membershipApi.membershipSection(scope, id, 'package-history', signal)
+      : null,
+    [scopeId, id, action],
+  );
+  const [openedAt] = useState(() => Date.now());
+  const impact = terms.data ? terminationImpact(rows(terms.data), openedAt) : [];
   const [reason, setReason] = useState('');
   const [cancelPending, setCancelPending] = useState(false);
   const [pendingCancellation, setPendingCancellation] = useState<Row | null>(null);
@@ -137,15 +149,20 @@ export function MemberDetailPage() {
               }
             >
               <RecordFacts
-                value={m}
+                value={{
+                  ...m,
+                  status: membershipStatus[text(m, 'status')] ?? text(m, 'status'),
+                  createdAt: formatDate(text(m, 'createdAt')),
+                  startsAt: formatDate(text(m, 'startsAt')),
+                  endsAt: formatDate(text(m, 'endsAt')),
+                }}
                 fields={{
                   status: 'Trạng thái',
-                  tenantId: 'Hiệp hội',
-                  companyId: 'Doanh nghiệp',
                   packageId: 'Gói hội viên',
-                  startsAt: 'Bắt đầu',
-                  endsAt: 'Kết thúc',
+                  membershipId: 'Mã hội viên',
                   createdAt: 'Ngày gia nhập',
+                  startsAt: 'Bắt đầu kỳ',
+                  endsAt: 'Hết hạn kỳ',
                 }}
               />
               {m.status === 'PENDING_FEE' ? (
@@ -246,14 +263,26 @@ export function MemberDetailPage() {
           onCancel={() => setAction(null)}
           description={
             clearsPending
-              ? 'Doanh nghiệp còn khoản mua gói chưa thanh toán. Hệ thống sẽ hủy hóa đơn đó trước (chỉ khi chưa nhận tiền, doanh nghiệp được thông báo) rồi chấm dứt tư cách hội viên.'
+              ? 'Doanh nghiệp còn khoản mua gói chưa thanh toán. Hệ thống sẽ hủy hóa đơn đó trước (chỉ khi chưa nhận tiền, doanh nghiệp được thông báo) rồi chấm dứt tư cách hội viên. Quyền lợi của gói đang dùng và kỳ đã trả trước sẽ kết thúc, không tự hoàn phí.'
               : action === 'restore'
                 ? 'Chỉ khôi phục quyền sử dụng khi còn kỳ gói đã thanh toán. Nếu hết hạn, doanh nghiệp cần mua gói tiếp.'
                 : action === 'suspend'
                   ? 'Doanh nghiệp sẽ tạm mất quyền hội viên. Có thể khôi phục sau.'
-                  : 'Quyền hội viên sẽ kết thúc ngay. Muốn tham gia lại, doanh nghiệp cần xin gia nhập và mua gói mới.'
+                  : 'Doanh nghiệp sẽ mất quyền lợi của gói đang dùng và cả kỳ đã trả trước. Hệ thống không tự hoàn phí. Muốn tham gia lại, doanh nghiệp cần xin gia nhập và mua gói mới.'
           }
         >
+          {action === 'cancel' && impact.length > 0 ? (
+            <Alert tone="warning" title="Doanh nghiệp sẽ mất các kỳ đã thanh toán">
+              <ul className="list-disc space-y-1 pl-5">
+                {impact.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <p className="mt-2">
+                Hệ thống không tự hoàn phí; nếu cần hoàn, hiệp hội tự thỏa thuận với doanh nghiệp.
+              </p>
+            </Alert>
+          ) : null}
           {needsReason ? (
             <label className="space-y-2">
               {action === 'suspend'

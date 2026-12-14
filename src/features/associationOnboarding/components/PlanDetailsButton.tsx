@@ -64,23 +64,6 @@ function PlanVersionDetails({ version }: { version: PlanVersionDetail }) {
           <p className="mt-1 text-body text-fg-secondary">Gói chưa khai báo hạn mức.</p>
         )}
       </section>
-      {version.aiModels?.length ? (
-        <section>
-          <h3 className="text-caption font-semibold uppercase text-fg-muted">
-            Model AI theo thứ tự ưu tiên
-          </h3>
-          <ol className="mt-2 flex flex-wrap gap-2">
-            {version.aiModels.map((model, index) => (
-              <li
-                key={`${model.providerCode}/${model.modelCode}`}
-                className="rounded-full border border-border bg-subtle px-3 py-1 text-caption text-fg"
-              >
-                {index + 1}. {model.modelCode}
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
     </div>
   );
 }

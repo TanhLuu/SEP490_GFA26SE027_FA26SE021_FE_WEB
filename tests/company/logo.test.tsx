@@ -1,22 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { CompanyLogoImage } from '@/features/company/components/CompanyLogoImage';
-import { CompanyPreviewContent } from '@/features/company/components/CompanyPreviewContent';
 
 const reference = `logo-company-a-file.bin#${'a'.repeat(64)}`;
 
 test('stored logos use the configured Gateway rather than a storage reference as an image URL', () => {
-  render(
-    <CompanyPreviewContent
-      company={{ companyId: 'company-a', displayName: 'An Bình', logoObjectKey: reference }}
-    />,
-  );
-  const image = screen.getByAltText('');
+  render(<CompanyLogoImage companyId="company-a" reference={reference} alt="Logo An Bình" />);
+  const image = screen.getByAltText('Logo An Bình');
   expect(image.getAttribute('src')).toContain(
     '/company-membership/api/companies/company-a/logo?v=',
   );
   expect(image.getAttribute('src')).not.toBe(reference);
-  expect(screen.getByText('An Bình')).toBeTruthy();
 });
 
 test('an unreadable logo falls back and a replacement retries with a fresh image URL', () => {

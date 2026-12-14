@@ -1,7 +1,7 @@
 import type { FormField } from '@/shared/ui/ManagementControls';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import { hasControlCharacters } from '@/shared/validation/controlCharacters';
-export interface EmailConfiguration {
+interface EmailConfiguration {
   emailConfigurationId: string;
   notificationProviderId: string;
   providerCode: string;
@@ -32,7 +32,7 @@ export interface ValidationResult {
   status: string;
   errors: string[];
 }
-export interface TemplateVersion {
+interface TemplateVersion {
   templateVersionId: string;
   versionNo: number;
   channel: string;

@@ -1,5 +1,5 @@
 import { ReloadButton } from '@/shared/ui/ReloadButton';
-import { Fragment, isValidElement, useId, useState, type ReactNode } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import { Alert, Button, ConfirmDialog, TextField } from '@/shared/ui';
 import { PageSizeSelect, PageStepButton } from './ListToolbar';
 import { getErrorMessage, type AppError } from '@/core/errors';
@@ -31,39 +31,6 @@ export function Panel({
       </div>
       {children}
     </section>
-  );
-}
-export function StatusBadge({ value }: { value: string }) {
-  return (
-    <span className="inline-flex rounded-pill bg-subtle px-2 py-1 text-caption font-medium">
-      {value}
-    </span>
-  );
-}
-export function Facts({ values }: { values: Record<string, unknown> }) {
-  return (
-    <dl className="grid gap-3 sm:grid-cols-2">
-      {Object.entries(values).map(([label, value]) => (
-        <div key={label}>
-          <dt className="text-caption text-fg-muted" data-fact-label={label}>
-            {label}
-          </dt>
-          <dd className="break-words text-body">
-            {isValidElement(value)
-              ? value
-              : value == null
-                ? '—'
-                : typeof value === 'boolean'
-                  ? value
-                    ? 'Có'
-                    : 'Không'
-                  : Array.isArray(value)
-                    ? value.join(', ') || '—'
-                    : String(value)}
-          </dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 export function ResourceStatus({

@@ -135,7 +135,11 @@ export function OpenRequestCard({
           </Button>
           <Button
             variant="outline"
-            disabled={busy || view.attachments.length >= 5 || !documentType}
+            disabled={
+              busy ||
+              view.attachments.filter((file) => !file.removedAt).length >= 5 ||
+              !documentType
+            }
             onClick={() => fileInput.current?.click()}
           >
             Đính kèm tệp

@@ -1,6 +1,6 @@
 import type { IconName } from '@/shared/ui';
 
-export type AiTab = 'providers' | 'policy' | 'statistics' | 'engagement';
+export type AiTab = 'providers' | 'statistics' | 'engagement';
 
 /** Tabs of the AI administration workspace: route, tab label and page heading. */
 export const AI_TABS: Record<
@@ -10,17 +10,10 @@ export const AI_TABS: Record<
   providers: {
     to: '/admin/ai/providers',
     icon: 'ai',
-    label: 'Nhà cung cấp và mô hình',
-    title: 'Nhà cung cấp và mô hình AI',
-    description: 'Quản lý nhà cung cấp và mô hình AI của hệ thống.',
-  },
-  policy: {
-    to: '/admin/ai/policy',
-    icon: 'shield',
-    label: 'Chính sách AI',
-    title: 'Chính sách AI',
+    label: 'Cấu hình AI',
+    title: 'Cấu hình AI',
     description:
-      'Cách trả lời, độ dài câu trả lời, trí nhớ hội thoại, dùng lại câu trả lời và chuyển mô hình khi lỗi.',
+      'Quản lý provider/model và chọn cặp mô hình dùng chung; gói chỉ quản lý quyền và số lượt.',
   },
   statistics: {
     to: '/admin/ai/statistics',

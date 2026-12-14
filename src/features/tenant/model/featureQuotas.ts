@@ -3,15 +3,10 @@
  * features as separate catalogs, so this grouping is a Web display rule; a quota missing here is not
  * shown under any feature.
  */
-export const FEATURE_QUOTA_CODES: Readonly<Record<string, readonly string[]>> = {
+const FEATURE_QUOTA_CODES: Readonly<Record<string, readonly string[]>> = {
   MEMBERSHIP_ACTIVATION: ['ACTIVE_MEMBERS'],
   EVENT_CREATION: ['EVENTS_PER_MONTH'],
-  AI_ACCESS: [
-    'AI_QUESTIONS_PER_MEMBER_MONTH',
-    'AI_CONCURRENT_REQUESTS',
-    'AI_RESERVED_SLOTS',
-    'AI_PRIORITY_WEIGHT',
-  ],
+  AI_ACCESS: ['AI_QUESTIONS_PER_MEMBER_MONTH'],
   ADVANCED_ANALYTICS: ['AI_ANALYSES_PER_MONTH'],
 };
 

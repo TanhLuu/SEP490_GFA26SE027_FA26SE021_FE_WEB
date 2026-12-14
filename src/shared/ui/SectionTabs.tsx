@@ -1,31 +1,3 @@
-import { Link } from 'react-router';
-
-const selected = 'border-primary bg-primary-subtle text-primary';
-const idle = 'border-transparent text-fg-secondary hover:bg-subtle hover:text-fg';
-
-export function SectionTabs({
-  label,
-  items,
-}: {
-  label: string;
-  items: readonly { to: string; label: string; active: boolean }[];
-}) {
-  return (
-    <nav aria-label={label} className="flex flex-wrap gap-1 border-b border-border pb-2">
-      {items.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          aria-current={item.active ? 'page' : undefined}
-          className={`rounded-lg border px-4 py-2 text-body font-medium ${item.active ? selected : idle}`}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 /** Status filters, not separate tab panels; each selection re-queries the complete server list. */
 export function StatusTabs<T extends string>({
   label,

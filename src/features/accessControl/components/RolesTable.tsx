@@ -12,6 +12,7 @@ import { governanceError } from '../model/governanceErrors';
 import { RoleListEditor } from './RoleListEditor';
 import { RoleDetailDialog } from './RoleDetailDialog';
 import { RoleStatusBadge } from './RoleStatusBadge';
+import { statusDescription, stopBlocked } from '../model/roleStatus';
 
 export function RoleHelpTooltip({ system }: { system: boolean }) {
   return (
@@ -104,13 +105,9 @@ export function RolesTable({
           }}
           title={statusRole?.status === 'ACTIVE' ? 'Ngừng sử dụng vai trò' : 'Sử dụng lại vai trò'}
           variant={statusRole?.status === 'ACTIVE' ? 'danger' : 'outline'}
-          description={
-            statusRole?.status === 'ACTIVE'
-              ? `Không gán được ${statusRole.name} cho nhân sự mới cho tới khi sử dụng lại.`
-              : statusRole?.name
-          }
+          description={statusDescription(statusRole)}
           busy={resource.busy}
-          disabled={!resource.writable}
+          disabled={!resource.writable || stopBlocked(statusRole)}
           onConfirm={async () => {
             const target = statusRole;
             if (!target) return false;
@@ -180,6 +177,9 @@ export function RolesTable({
                       Mô tả
                     </th>
                     <th scope="col" className={LIST_TH}>
+                      Nhân sự
+                    </th>
+                    <th scope="col" className={LIST_TH}>
                       Trạng thái
                     </th>
                     <th scope="col" className={LIST_TH}>
@@ -225,6 +225,9 @@ export function RolesTable({
                       </td>
                       <td className={`${LIST_TD} max-w-md text-fg-secondary`}>
                         <p className="line-clamp-2 text-[13px]">{r.description ?? '—'}</p>
+                      </td>
+                      <td className={`${LIST_TD} tabular-nums text-fg-secondary`}>
+                        {r.activeHolders ?? '—'}
                       </td>
                       <td className={LIST_TD}>
                         <RoleStatusBadge status={r.status} />

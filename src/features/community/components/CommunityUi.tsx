@@ -10,6 +10,7 @@ import {
   ErrorBlock,
   LoadingBlock,
   Pagination,
+  TextAreaField,
   type ButtonVariant,
   type IconName,
 } from '@/shared/ui';
@@ -121,8 +122,12 @@ export interface LifecycleAction {
   variant?: ButtonVariant;
   /** Lifecycle changes are confirmed; trivial actions (navigation) are not. */
   confirm?: { title: string; description: ReactNode; confirmLabel: string; danger?: boolean };
-  run: (signal: AbortSignal) => Promise<unknown>;
+  /** Asks why in the confirm dialog; members affected are told the reason. */
+  reason?: { label: string; required: boolean };
+  run: (signal: AbortSignal, reason?: string) => Promise<unknown>;
 }
+
+const REASON_MAX = 500;
 
 /**
  * Buttons for the commands the current status allows (the caller computes them from Backend state).
@@ -142,7 +147,11 @@ export function LifecycleActions({
   const [confirming, setConfirming] = useState<LifecycleAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [runningKey, setRunningKey] = useState<string | null>(null);
-  const submit = useSubmitAction((signal, action: LifecycleAction) => action.run(signal));
+  const [reason, setReason] = useState('');
+  const submit = useSubmitAction((signal, action: LifecycleAction) =>
+    action.run(signal, action.reason ? reason.trim() || undefined : undefined),
+  );
+  const reasonMissing = !!confirming?.reason?.required && reason.trim() === '';
 
   async function execute(action: LifecycleAction) {
     setError(null);
@@ -169,6 +178,7 @@ export function LifecycleActions({
             onClick={() => {
               if (!action.confirm) return void execute(action);
               setError(null);
+              setReason('');
               setConfirming(action);
             }}
           >
@@ -189,12 +199,24 @@ export function LifecycleActions({
         confirmVariant={confirming?.confirm?.danger ? 'danger' : 'primary'}
         size="md"
         busy={submit.pending}
+        confirmDisabled={reasonMissing}
         onCancel={() => {
           setConfirming(null);
           setError(null);
         }}
-        onConfirm={() => confirming && void execute(confirming)}
+        onConfirm={() => confirming && !reasonMissing && void execute(confirming)}
       >
+        {confirming?.reason ? (
+          <TextAreaField
+            label={confirming.reason.label}
+            required={confirming.reason.required}
+            rows={3}
+            maxLength={REASON_MAX}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            hint="Người liên quan sẽ nhận được lý do này trong thông báo."
+          />
+        ) : null}
         {error && confirming ? <Alert tone="danger">{error}</Alert> : null}
       </ConfirmDialog>
     </>

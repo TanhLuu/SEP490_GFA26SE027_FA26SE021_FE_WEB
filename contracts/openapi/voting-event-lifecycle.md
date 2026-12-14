@@ -22,10 +22,9 @@
 - Đăng ký có phí giữ chỗ tối đa 15 phút, không vượt thời điểm đóng đăng ký/bắt đầu sự kiện. DTO bổ sung `holdExpiresAt`.
 - Hết hạn giữ chỗ hoặc hủy: Community giữ khóa sự kiện; Billing kiểm tra khoản thu và trạng thái PayOS, đóng liên kết thanh toán, sau đó mới hủy hóa đơn chưa thu tiền và trả chỗ. Lỗi mạng/kết quả chưa rõ không được coi là chưa thanh toán.
 - Tạo checkout và hủy dùng chung khóa hóa đơn. PayOS nhận `expiredAt` cho hóa đơn sự kiện. Chuyển hướng trình duyệt không chứng minh đã thanh toán.
-- Đã nhận bất kỳ khoản tiền nào, kể cả chuyển một phần: chặn tự hủy đăng ký và hủy sự kiện, xử lý ngoại lệ qua luồng hỗ trợ hiện có. Không có chức năng hoàn tiền mới.
 - Hủy sự kiện kiểm tra cả lịch sử hóa đơn của các đăng ký, không chỉ đăng ký đang hoạt động. Khi hủy thành công, hủy các đăng ký còn hiệu lực và gửi thông báo. Hóa đơn sự kiện không được hủy riêng qua API quản trị hóa đơn.
 - Có thể đăng ký lại sau hủy khi còn thời gian. Dùng registration ID mới; giữ bản ghi và chứng từ cũ. Chỉ mục unique chỉ áp dụng các đăng ký khác CANCELLED.
-- Worker tự đóng đăng ký ở hạn chót/thời điểm bắt đầu; CLOSED khác COMPLETED. Chỉ hoàn tất sau giờ kết thúc và sau khi xử lý hết đăng ký còn chờ thanh toán.
+- Worker tự đóng đăng ký ở hạn chót/thời điểm bắt đầu, và từ 13/12/2026 tự hoàn tất sự kiện (CLOSED → COMPLETED) ngay khi đến giờ kết thúc, không có thời gian chờ; CLOSED khác COMPLETED. Chỉ hoàn tất sau giờ kết thúc và sau khi xử lý hết đăng ký còn chờ thanh toán (khoản đang xử lý thì chờ lượt chạy sau). AA vẫn có thể bấm hoàn tất thủ công sau giờ kết thúc.
 - AA xem tên người đăng ký, doanh nghiệp, trạng thái đăng ký và điểm danh. API danh sách đăng ký/điểm danh bổ sung `companyName`, `accountName`; thiếu tên hiển thị thông báo phù hợp, không dùng ID làm tên.
 - Hội viên dùng camera Mobile quét QR của sự kiện; Web hiển thị hướng dẫn và kết quả. Không phát QR cá nhân cho người tham dự. Giữ điểm danh thủ công/ngoại tuyến cho nhân sự có quyền. Người tham dự phải có đăng ký CONFIRMED; kiểm tra thời gian, đúng sự kiện và chống trùng.
 - Phạm vi chỉ còn `MEMBERS_ONLY`, `PUBLIC`. Trạng thái đăng ký chỉ còn `PENDING_PAYMENT`, `CONFIRMED`, `WAITLISTED`, `CANCELLED`. `REJECTED` của thao tác đồng bộ điểm danh ngoại tuyến vẫn là một kết quả hợp lệ riêng, không phải trạng thái đăng ký.
@@ -60,3 +59,16 @@
 - BillingEventFee:ImmediateInvoiceTimeoutSeconds defaults to 3 seconds (bounded 1..10). A timeout or temporary failure retains the committed registration/outbox for background retry; it does not imply a failed registration.
 - Web and Mobile consume the returned registration directly. While PENDING_PAYMENT has no billingInvoiceId they refresh every 2 seconds; after invoice availability or for WAITLISTED, the existing 15-second status refresh remains.
 - No endpoint, response field, table, column or migration is added.
+
+### Hủy sự kiện có phí và chốt cử tri
+
+- Khi hủy sự kiện có phí đã công bố, Community lưu `CANCELLING` trước khi gọi Billing. API có thể trả về `CANCELLING` hoặc `CANCELLED`. Trong lúc đối chiếu, hệ thống dừng nhận đăng ký, đôn danh sách chờ và tạo hóa đơn mới. Ứng dụng ẩn thao tác thanh toán sự kiện.
+- Nếu đối chiếu chưa xong, tiến trình nền tự thử lại. Billing giữ khoản đã thu để hiệp hội hoàn bên ngoài và ghi nhận thủ công. Sau khi Billing xác nhận, Community chuyển sang `CANCELLED`, hủy các đăng ký còn hiệu lực và ghi thông báo trong cùng giao dịch.
+- Chỉ đóng phiên biểu quyết sau khi chốt danh sách cử tri. Nếu chưa chốt, đóng thủ công trả HTTP 409 `VOTING_ELIGIBILITY_NOT_READY`. Đến hạn mà vẫn chưa chốt thì hệ thống hủy phiên, không công bố kết quả và gửi `VOTING_UPDATED` đến người tạo và quản trị hiệp hội, mỗi tài khoản một lần.
+
+### Sự kiện phía doanh nghiệp (14/12/2026)
+
+- GET `events/available`: `upcoming` bỏ cả sự kiện `CANCELLING`; `registered` chỉ còn sự kiện chưa kết thúc mà doanh nghiệp đang đăng ký (gồm sự kiện `CANCELLING` để theo dõi), xếp gần nhất lên đầu; `past` xếp mới nhất lên đầu. `EventSummary` thêm `pendingPaymentCount`, `registrationOpensAt`, `registrationClosesAt` và `checkedInAt` (giờ điểm danh của chính người đọc). Ứng dụng tự tính tình trạng sự kiện (sắp mở đăng ký, đang nhận, hết chỗ, đã đóng, đang diễn ra, đã kết thúc, đang hủy, đã hủy) và trạng thái của doanh nghiệp.
+- GET `events/{eventId}` với doanh nghiệp: `onlineUrl` chỉ trả khi đăng ký đã `CONFIRMED`; ngược lại `onlineUrl = null`, `onlineUrlHidden = true`. Ban tổ chức luôn thấy đường dẫn.
+- Điểm danh thủ công lần đầu gửi `EVENT_REGISTRATION_UPDATED` cho tài khoản của đăng ký; điểm danh lặp lại không gửi thêm.
+- Không thêm bảng, cột hay migration.

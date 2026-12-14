@@ -37,14 +37,6 @@ export interface ProductCategoryInput {
   isActive: boolean;
   expectedVersion?: number;
 }
-export interface ProductCategoryNode {
-  productCategoryId: string;
-  code: string;
-  name: string;
-  sortOrder: number | null;
-  children: ProductCategoryNode[];
-}
-
 export interface MeasurementUnit {
   measurementUnitId: string;
   code: string;

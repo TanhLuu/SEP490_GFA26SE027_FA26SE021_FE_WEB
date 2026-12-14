@@ -19,7 +19,7 @@ export interface MembershipScope {
   association: boolean;
   scopeId: string;
 }
-export const association = (tenantId: string) => `${MEMBERSHIP}/association/tenants/${tenantId}`;
+const association = (tenantId: string) => `${MEMBERSHIP}/association/tenants/${tenantId}`;
 const owner = (companyId: string) => `${MEMBERSHIP}/companies/${companyId}`;
 const scoped = (scope: MembershipScope) =>
   scope.association ? association(scope.scopeId) : owner(scope.scopeId);
@@ -94,7 +94,7 @@ export const applicationApi = {
     get<T>(`${scoped(scope)}/membership-applications`, query, signal),
   get: (scope: MembershipScope, applicationId: string, signal?: AbortSignal) =>
     get<Row>(applicationPath(scope, applicationId), undefined, signal),
-  /** submit (applicant) or approve / reject (association). */
+  /** approve / reject (association); a request is sent when it is created. */
   act: (
     scope: MembershipScope,
     applicationId: string,

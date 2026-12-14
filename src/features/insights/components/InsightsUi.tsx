@@ -464,7 +464,7 @@ export function ExportShelf({
   );
 }
 
-export function ExportRequests({
+function ExportRequests({
   scope,
   queue,
   controls,

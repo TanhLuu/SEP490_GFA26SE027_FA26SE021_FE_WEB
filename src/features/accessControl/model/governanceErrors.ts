@@ -16,14 +16,20 @@ const messages: Record<string, string> = {
   MFA_REQUIRED: 'Cần hoàn tất MFA và đăng nhập lại để thực hiện thao tác.',
   INVALID_ACCOUNT_STATE_TRANSITION: 'Trạng thái hiện tại không cho phép thao tác này.',
   ROLE_CODE_ALREADY_EXISTS: 'Vai trò vừa được tạo trùng lúc; thử lại.',
+  ROLE_NAME_ALREADY_EXISTS: 'Hiệp hội đã có vai trò cùng tên. Đặt tên khác.',
+  ROLE_IN_USE:
+    'Vai trò còn nhân sự đang giữ. Đổi vai trò cho họ ở trang Nhân sự trước khi ngừng sử dụng.',
+  STAFF_ROLE_EMPTY: 'Vai trò chưa có quyền. Hãy thêm quyền hoặc chọn vai trò khác.',
+  STAFF_ROLE_UNCHANGED: 'Nhân sự đang giữ vai trò này. Chọn vai trò khác.',
+  STAFF_EMAIL_UNCHANGED: 'Email mới trùng email hiện tại.',
   EMAIL_ALREADY_REGISTERED: 'Email này đã có tài khoản BizConnect. Dùng email khác cho nhân sự.',
   STAFF_ALREADY_ACTIVATED:
-    'Nhân sự đã tự đặt mật khẩu nên không cấp lại mật khẩu tạm. Họ có thể dùng “Quên mật khẩu”.',
+    'Nhân sự đã tự đặt mật khẩu nên không cấp lại mật khẩu tạm hay đổi email được. Họ có thể dùng “Quên mật khẩu”.',
   STAFF_ROLE_INVALID: 'Vai trò nhân sự không tồn tại hoặc không còn hoạt động.',
   STAFF_ACCOUNT_NOT_FOUND: 'Không tìm thấy nhân sự trong hiệp hội.',
   ROLE_ALREADY_ASSIGNED:
     'Tài khoản đang giữ một vai trò khác trên BizConnect nên không cấp thêm được.',
-  CONCURRENCY_CONFLICT: 'Dữ liệu đã thay đổi. Không gửi lại thao tác cũ.',
+  CONCURRENCY_CONFLICT: 'Dữ liệu đã thay đổi. Hãy tải lại trang trước khi tiếp tục.',
 };
 export const governanceError = (error: AppError) =>
   messages[error.code ?? ''] ?? getErrorMessage(error);

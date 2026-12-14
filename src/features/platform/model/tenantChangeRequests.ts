@@ -12,6 +12,7 @@ export interface TenantChangeRequest {
   status: TenantChangeStatus;
   reason: string;
   proposedLegalName: string | null;
+  proposedTaxId: string | null;
   proposedDisplayName: string | null;
   proposedShortName: string | null;
   proposedContactEmail: string | null;
@@ -33,6 +34,7 @@ interface TenantCurrentValues {
   contactPhone: string | null;
   addressText: string | null;
   status: string;
+  taxId: string | null;
 }
 
 export interface TenantChangeAttachment {
@@ -42,6 +44,8 @@ export interface TenantChangeAttachment {
   size: number;
   createdAt: string;
   submitted: boolean;
+  /** A reviewed file the association later removed: kept for the platform's history, no longer part of the request. */
+  removedAt?: string | null;
   /** Association document type (Super Admin catalog) the file proves; null on older files. */
   documentTypeCode?: string | null;
   documentTypeName?: string | null;
@@ -75,6 +79,7 @@ export interface TenantProfileChange {
 export interface TenantChangeInput {
   reason: string;
   legalName?: string | null;
+  taxId?: string | null;
   displayName?: string | null;
   shortName?: string | null;
   contactEmail?: string | null;
@@ -85,6 +90,7 @@ export interface TenantChangeInput {
 /** Verified values in display order; `current` is the key in TenantCurrentValues. */
 export const tenantVerifiedFields = [
   { key: 'legalName', proposed: 'proposedLegalName', label: 'Tên pháp lý', max: 255 },
+  { key: 'taxId', proposed: 'proposedTaxId', label: 'Mã số thuế', max: 14 },
   { key: 'displayName', proposed: 'proposedDisplayName', label: 'Tên hiển thị', max: 255 },
   { key: 'shortName', proposed: 'proposedShortName', label: 'Tên viết tắt', max: 100 },
   { key: 'contactEmail', proposed: 'proposedContactEmail', label: 'Email liên hệ', max: 320 },
@@ -96,6 +102,7 @@ export type TenantVerifiedField = (typeof tenantVerifiedFields)[number];
 
 export const tenantHistoryFieldLabels: Record<string, string> = {
   LEGAL_NAME: 'Tên pháp lý',
+  TAX_ID: 'Mã số thuế',
   DISPLAY_NAME: 'Tên hiển thị',
   SHORT_NAME: 'Tên viết tắt',
   CONTACT_EMAIL: 'Email liên hệ',
@@ -131,10 +138,13 @@ export const TENANT_CHANGE_ERRORS: Record<string, string> = {
   CHANGE_REQUEST_ALREADY_OPEN:
     'Hiệp hội đang có một yêu cầu thay đổi chưa xử lý xong. Hãy hoàn thiện hoặc hủy yêu cầu đó trước.',
   LEGAL_CHANGE_DOCUMENT_REQUIRED:
-    'Đổi tên pháp lý cần đính kèm quyết định hoặc giấy tờ chứng minh trước khi gửi.',
+    'Đổi tên pháp lý hoặc mã số thuế cần đính kèm quyết định hoặc giấy tờ chứng minh trước khi gửi.',
+  TENANT_TAX_ID_INVALID:
+    'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với đơn vị phụ thuộc, và phải đúng chữ số kiểm tra.',
+  TENANT_TAX_ID_IN_USE: 'Mã số thuế đã thuộc một hiệp hội khác trên hệ thống.',
   ATTACHMENT_INVALID: 'Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.',
-  ATTACHMENT_LIMIT_REACHED: 'Mỗi yêu cầu tối đa 5 tệp đính kèm.',
-  ATTACHMENT_ALREADY_SUBMITTED: 'Tệp đã gửi cho nền tảng thì không xóa được.',
+  ATTACHMENT_LIMIT_REACHED:
+    'Mỗi yêu cầu tối đa 5 tệp đính kèm. Xóa bớt tệp cũ (nền tảng vẫn xem được trong lịch sử) trước khi đính kèm thêm.',
   CHANGE_REQUEST_EMPTY: 'Hãy đề nghị ít nhất một thông tin khác với giá trị hiện tại.',
   CHANGE_REQUEST_REASON_REQUIRED: 'Vui lòng nhập lý do thay đổi.',
   CHANGE_REQUEST_NOT_EDITABLE: 'Yêu cầu đã gửi hoặc đã xử lý nên không sửa được nữa.',

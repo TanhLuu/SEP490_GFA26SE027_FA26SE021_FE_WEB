@@ -2,10 +2,7 @@ import { toLocalInput, fromLocalInput } from '@/shared/utils/dateTimeInput';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ManagementFormSection } from '@/shared/ui/ManagementWorkspace';
 import { isSupportedPaymentAmount } from '@/features/platform';
-import { useCallback, useMemo, useState } from 'react';
-import { aiApi } from '@/features/aiAdmin';
-import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { PlanAiModelsField } from './PlanAiModelsField';
+import { useCallback, useState } from 'react';
 import { PlanFeatureFields } from './PlanFeatureFields';
 
 import { Alert, ConfirmDialog, SelectField, TextAreaField, TextField } from '@/shared/ui';
@@ -15,28 +12,7 @@ import type {
   CatalogStatus,
   ImplementedCatalog,
   PlanRequest,
-  PlanVersionDetail,
 } from '@/features/platform';
-
-/** Whether the chosen features and limits are exactly those of the configuration being replaced. */
-function sameEntitlements(
-  features: { code: string; quotas: { code: string; limitValue: number }[] }[],
-  baseline: PlanVersionDetail,
-) {
-  const codes = (items: { code: string }[]) =>
-    items
-      .map((item) => item.code)
-      .sort()
-      .join(',');
-  const quotas = features.flatMap((f) => f.quotas);
-  return (
-    codes(features) === codes(baseline.features) &&
-    quotas.every((q) =>
-      baseline.quotas.some((b) => b.code === q.code && b.limitValue === q.limitValue),
-    ) &&
-    quotas.length === baseline.quotas.length
-  );
-}
 
 function localDate(iso: string | null | undefined) {
   if (!iso) return '';
@@ -80,29 +56,6 @@ export function PlanEditorDialog({
       ]),
     ),
   }));
-  const providers = useAsyncResource(aiApi.providers);
-  const models = useAsyncResource(aiApi.models);
-  const [aiModels, setAiModels] = useState(baseline?.aiModels ?? []);
-  const needsModels = catalog.features.some((feature) => {
-    const limits = catalog.quotas.filter(
-      (quota) => quota.featureCode === feature.code && quota.required,
-    );
-    return (
-      feature.requiresAiModels &&
-      form.features[feature.code] &&
-      (!limits.length || limits.some((quota) => Number(form.limits[quota.code]) > 0))
-    );
-  });
-  const available = useMemo(
-    () =>
-      (models.data ?? []).filter(
-        (m) =>
-          m.isEnabled &&
-          (m.modelKind === 'CHAT' || m.modelKind === 'EMBEDDING') &&
-          providers.data?.some((p) => p.id === m.providerId && p.isEnabled),
-      ),
-    [models.data, providers.data],
-  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const unknown =
     baseline?.features.filter((f) => !catalog.features.some((c) => c.code === f.code)) ?? [];
@@ -143,60 +96,6 @@ export function PlanEditorDialog({
             return { code: q.code, limitValue: limit };
           }),
       }));
-    const sameTerms = Boolean(
-      baseline &&
-      price === baseline.priceAmount &&
-      !form.from &&
-      to === baseline.effectiveTo &&
-      sameEntitlements(features, baseline),
-    );
-    const unchangedLegacy = Boolean(
-      plan && sameTerms && baseline?.aiModels == null && aiModels.length === 0,
-    );
-    if (
-      needsModels &&
-      !unchangedLegacy &&
-      !aiModels.some((entry) =>
-        available.some(
-          (m) =>
-            m.code === entry.modelCode &&
-            m.modelKind === 'CHAT' &&
-            providers.data?.some((p) => p.id === m.providerId && p.code === entry.providerCode),
-        ),
-      )
-    )
-      next.aiModels = 'Chọn ít nhất một model CHAT cho gói có AI.';
-    if (
-      form.features.B2B_NETWORKING &&
-      !unchangedLegacy &&
-      !aiModels.some((entry) =>
-        available.some(
-          (model) =>
-            model.code === entry.modelCode &&
-            model.modelKind === 'EMBEDDING' &&
-            providers.data?.some(
-              (provider) =>
-                provider.id === model.providerId && provider.code === entry.providerCode,
-            ),
-        ),
-      )
-    )
-      next.aiModels = 'Gói có kết nối B2B cần model CHAT và EMBEDDING.';
-    const unchangedPackage =
-      sameTerms && JSON.stringify(aiModels) === JSON.stringify(baseline?.aiModels ?? []);
-    if (
-      needsModels &&
-      !unchangedPackage &&
-      aiModels.some(
-        (entry) =>
-          !available.some(
-            (m) =>
-              m.code === entry.modelCode &&
-              providers.data?.some((p) => p.code === entry.providerCode && p.id === m.providerId),
-          ),
-      )
-    )
-      next.aiModels = 'Model/provider không còn hợp lệ. Tải lại và chọn model đang bật.';
     setErrors(next);
     if (Object.keys(next).length) return;
     await onSave({
@@ -209,11 +108,10 @@ export function PlanEditorDialog({
         effectiveFrom: from,
         effectiveTo: to,
         features,
-        aiModels: unchangedLegacy ? null : needsModels ? aiModels : [],
         expectedPlanVersionId: baseline?.planVersionId ?? null,
       },
     });
-  }, [form, baseline, aiModels, plan, catalog, available, providers.data, onSave, needsModels]);
+  }, [form, baseline, catalog, onSave]);
 
   return (
     <ConfirmDialog
@@ -313,18 +211,6 @@ export function PlanEditorDialog({
             setForm((prev) => ({ ...prev, limits: { ...prev.limits, [code]: value } }))
           }
         />
-        {needsModels ? (
-          <PlanAiModelsField
-            providers={providers}
-            models={models}
-            available={available}
-            value={aiModels}
-            onChange={setAiModels}
-            busy={busy}
-            error={errors.aiModels}
-            autoFill={!plan}
-          />
-        ) : null}
         <ManagementFormSection title="Trạng thái kinh doanh">
           <SelectField
             label="Trạng thái gói"

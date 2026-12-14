@@ -18,7 +18,7 @@ export interface VotingDraft {
   options: { key: string; optionText: string }[];
 }
 
-export let optionSequence = 0;
+let optionSequence = 0;
 
 export const optionKey = () => `o${(optionSequence += 1)}`;
 

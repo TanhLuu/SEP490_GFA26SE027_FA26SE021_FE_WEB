@@ -26,7 +26,13 @@ import {
 } from '../components/CommunityUi';
 import { EditorPage } from '../components/EditorLayout';
 import { SURVEY_STATUSES, type SurveyDto, type SurveyStatus } from '../model/contracts';
-import { AUDIENCE_LABELS, QUESTION_TYPE_LABELS, surveyStatus } from '../model/labels';
+import {
+  AUDIENCE_LABELS,
+  draftExpired,
+  EXPIRED_DRAFT,
+  QUESTION_TYPE_LABELS,
+  surveyStatus,
+} from '../model/labels';
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
 import { useCommunityAuthority } from '../model/scopeContext';
 import { referenceLabel, useTenantCatalog } from '../model/useTenantCatalog';
@@ -42,6 +48,7 @@ const PAGE_SIZE = 20;
 export function SurveyListPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const navigate = useNavigate();
+  const [now] = useState(() => Date.now());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [status, setStatus] = useState<SurveyStatus | ''>('');
@@ -127,7 +134,13 @@ export function SurveyListPage() {
                     },
                     {
                       header: 'Trạng thái',
-                      cell: (item) => <StatusBadge {...surveyStatus(item.status)} />,
+                      cell: (item) => (
+                        <StatusBadge
+                          {...(draftExpired(item.status, item.closesAt, now)
+                            ? EXPIRED_DRAFT
+                            : surveyStatus(item.status))}
+                        />
+                      ),
                     },
                     {
                       header: 'Mở',
@@ -174,15 +187,21 @@ export function SurveyDetailPage() {
   const catalog = useTenantCatalog(tenantId);
   const canManage = allows(COMMUNITY_PERMISSIONS.surveyManage);
   const [chosen, setChosen] = useState<SurveyTab | null>(null);
+  const [now] = useState(() => Date.now());
 
   return (
     <div className="flex w-full flex-col gap-6">
       <ResourceView resource={survey} errorCopy={SURVEY_ERRORS}>
         {(data) => {
           const actions: LifecycleAction[] = [];
-          const command = (key: 'open' | 'close' | 'cancel') => (signal: AbortSignal) =>
-            surveyApi.transition(tenantId, data.surveyId, key, signal);
-          if (canManage && data.status === 'DRAFT') {
+          const command =
+            (key: 'open' | 'close' | 'cancel') => (signal: AbortSignal, reason?: string) =>
+              surveyApi.transition(tenantId, data.surveyId, key, signal, reason);
+          // A draft without a closing time, or past it, is fixed in the editor before it can open.
+          const timeToFix =
+            data.status === 'DRAFT' &&
+            (!data.closesAt || draftExpired(data.status, data.closesAt, now));
+          if (canManage && data.status === 'DRAFT' && !timeToFix) {
             actions.push({
               key: 'open',
               label: 'Mở khảo sát',
@@ -196,7 +215,8 @@ export function SurveyDetailPage() {
               run: command('open'),
             });
           }
-          if (canManage && (data.status === 'OPEN' || data.status === 'SCHEDULED')) {
+          // A survey that has not reached its opening time is cancelled, not closed.
+          if (canManage && data.status === 'OPEN') {
             actions.push({
               key: 'close',
               label: 'Đóng khảo sát',
@@ -219,10 +239,13 @@ export function SurveyDetailPage() {
               confirm: {
                 title: `Hủy khảo sát “${data.title}”?`,
                 description:
-                  'Khảo sát bị hủy sẽ không còn hiển thị với hội viên. Không thể hoàn tác.',
+                  data.status === 'DRAFT'
+                    ? 'Khảo sát bị hủy sẽ không còn hiển thị với hội viên. Không thể hoàn tác.'
+                    : 'Khảo sát bị hủy sẽ không nhận thêm câu trả lời. Hội viên thuộc đối tượng sẽ nhận thông báo kèm lý do. Không thể hoàn tác.',
                 confirmLabel: 'Hủy khảo sát',
                 danger: true,
               },
+              reason: data.status === 'DRAFT' ? undefined : { label: 'Lý do hủy', required: true },
               run: command('cancel'),
             });
           }
@@ -241,7 +264,13 @@ export function SurveyDetailPage() {
                 back={{ to: communityAdminPaths.surveys, label: 'Quay lại danh sách khảo sát' }}
                 title={data.title}
                 wrapTitle
-                status={<StatusBadge {...surveyStatus(data.status)} />}
+                status={
+                  <StatusBadge
+                    {...(draftExpired(data.status, data.closesAt, now)
+                      ? EXPIRED_DRAFT
+                      : surveyStatus(data.status))}
+                  />
+                }
                 meta={data.description ?? undefined}
                 actions={
                   <div className="flex flex-wrap items-center gap-2">
@@ -261,6 +290,13 @@ export function SurveyDetailPage() {
                   </div>
                 }
               />
+              {timeToFix ? (
+                <Alert tone="warning">
+                  {data.closesAt
+                    ? 'Đã quá thời gian – cần sửa lại thời gian. Chỉnh sửa thời điểm mở/đóng rồi mới mở được khảo sát.'
+                    : 'Khảo sát chưa có thời điểm đóng. Chỉnh sửa để bổ sung rồi mới mở được.'}
+                </Alert>
+              ) : null}
               <DetailColumns
                 asideLabel="Thiết lập khảo sát"
                 navigation={
@@ -301,6 +337,9 @@ export function SurveyDetailPage() {
                         },
                         { label: 'Mở lúc', value: <When value={data.opensAt} /> },
                         { label: 'Đóng lúc', value: <When value={data.closesAt} /> },
+                        ...(data.cancellationReason
+                          ? [{ label: 'Lý do hủy', value: data.cancellationReason }]
+                          : []),
                         {
                           label: 'Đối tượng',
                           value:

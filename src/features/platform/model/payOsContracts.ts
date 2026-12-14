@@ -1,4 +1,4 @@
-export interface PayOsDetails {
+interface PayOsDetails {
   paymentLinkId?: string | null;
   description?: string | null;
   createdAt?: string | null;
@@ -14,9 +14,4 @@ export interface PayOsIntentFacts {
   expiresAt?: string | null;
   providerSyncedAt?: string | null;
   providerDetails?: PayOsDetails | null;
-}
-export interface PayOsInvoiceFacts {
-  invoiceNumber?: string | null;
-  issuedAt?: string | null;
-  dueAt?: string | null;
 }

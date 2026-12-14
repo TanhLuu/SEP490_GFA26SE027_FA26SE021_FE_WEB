@@ -6,6 +6,7 @@ import { useManagedResource } from '@/shared/hooks/useManagedResource';
 import { DataForm, Panel, ResourceStatus, ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { ScopeAuthorityStatus } from './ScopeAuthorityStatus';
 import { GroupedPermissionList, PermissionPicker } from './PermissionPicker';
+import { statusDescription, stopBlocked } from '../model/roleStatus';
 
 import {
   customDelegable,
@@ -77,13 +78,9 @@ export function RoleEditor({
           <ConfirmOperation
             title={r.status === 'ACTIVE' ? 'Ngừng sử dụng vai trò' : 'Sử dụng lại vai trò'}
             variant={r.status === 'ACTIVE' ? 'danger' : 'outline'}
-            description={
-              r.status === 'ACTIVE'
-                ? `Không gán được ${r.name} cho nhân sự mới cho tới khi sử dụng lại.`
-                : r.name
-            }
+            description={statusDescription(r)}
             busy={resource.busy}
-            disabled={!resource.writable}
+            disabled={!resource.writable || stopBlocked(r)}
             onConfirm={async () =>
               (
                 await resource.mutate((context) =>

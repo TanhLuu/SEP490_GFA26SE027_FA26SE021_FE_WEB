@@ -35,6 +35,7 @@ import {
   useResourceAction,
 } from '@/features/platform';
 import { AdminLegalPanel } from '../components/AdminLegalPanel';
+import { TaxRegistryCheck } from '@/features/company';
 import { TenantChangeRequestsTab } from '../components/TenantChangeReview';
 import { TenantSitePanel } from '../components/TenantSitePanel';
 import { TenantStoragePanel } from '../components/TenantStoragePanel';
@@ -419,11 +420,20 @@ export function TenantDetailPage() {
                   title="Hồ sơ"
                   items={[
                     ['Tên pháp lý', data.legalName],
+                    ['Mã số thuế', data.taxId || 'Chưa cập nhật'],
                     ['Tên hiển thị', data.profile?.displayName],
                     ['Tên viết tắt', data.profile?.shortName],
                     ['Mã hiệp hội', data.tenantCode],
                   ]}
                 />
+                {data.taxId ? (
+                  <TaxRegistryCheck
+                    key={data.taxId}
+                    taxId={data.taxId}
+                    legalName={data.legalName}
+                    address={data.profile?.addressText ?? ''}
+                  />
+                ) : null}
                 <InfoGroup
                   title="Liên hệ"
                   items={[

@@ -1,7 +1,6 @@
 export { tenantPaths } from './tenantPaths';
 export { useTenantId } from './model/tenantScope';
 export { useTenantDisplayName, useTenantHomeHref } from './model/tenantHome';
-export { AssociationAvailabilityNotice } from './components/AssociationAvailabilityNotice';
 export { AssociationSuspensionStatus } from './components/AssociationSuspensionStatus';
 export { AssociationWorkspace } from './components/AssociationWorkspace';
 export { PortalColorScope } from './components/PortalColorScope';

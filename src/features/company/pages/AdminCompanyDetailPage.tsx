@@ -15,6 +15,7 @@ import { FillPageArea, ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { adminCompanyApi, registrationApi } from '../api/companyApi';
 import { CompanyVerificationTab } from '../components/VerificationAdmin';
+import { TaxRegistryCheck } from '../components/TaxRegistryCheck';
 
 import {
   CompanyOwnerContacts,
@@ -180,6 +181,12 @@ export function AdminCompanyDetailPage() {
                       ['Mã số thuế', text(company, 'taxId')],
                       ['Ngày thành lập', foundedOn(company.foundedDate)],
                     ]}
+                  />
+                  <TaxRegistryCheck
+                    key={text(company, 'taxId')}
+                    taxId={text(company, 'taxId')}
+                    legalName={legalName}
+                    address={text(company, 'address')}
                   />
                   <InfoGroup
                     title="Liên hệ"

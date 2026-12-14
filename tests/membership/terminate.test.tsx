@@ -28,7 +28,6 @@ vi.mock('@/features/membership/api/membershipApi', () => ({
 }));
 vi.mock('@/features/tenant', () => ({
   TenantColorScope: ({ children }: { children: ReactNode }) => children,
-  AssociationAvailabilityNotice: () => null,
 }));
 vi.mock('@/features/directory', () => ({
   EntityName: ({ name }: { name?: string }) => <span>{name ?? 'Doanh nghiệp'}</span>,

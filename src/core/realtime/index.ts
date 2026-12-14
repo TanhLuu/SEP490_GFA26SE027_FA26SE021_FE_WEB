@@ -1,2 +1,2 @@
-export { HUBS, stopAllHubs, type HubPath } from './hubClient';
-export { useHubEvent, type HubSubscription } from './useHubEvent';
+export { HUBS, stopAllHubs } from './hubClient';
+export { useHubEvent } from './useHubEvent';

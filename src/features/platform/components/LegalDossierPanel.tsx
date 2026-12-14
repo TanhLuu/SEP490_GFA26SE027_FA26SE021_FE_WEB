@@ -1,7 +1,17 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { DocumentPage, DownloadedFile } from '@/core/api';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
-import { Alert, Button, DataTable, Icon, Panel, StatusBadge, Timeline } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  DataTable,
+  Icon,
+  Panel,
+  StatusBadge,
+  TextField,
+  Timeline,
+} from '@/shared/ui';
+import { issuableTaxId, TAX_ID_RULE } from '@/shared/validation/taxId';
 import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
 import { SideSheet } from '@/shared/ui/SideSheet';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
@@ -24,6 +34,10 @@ import { ActionFeedbackAlert } from './ActionFeedbackAlert';
 
 const ACCEPTED = ['application/pdf', 'image/png', 'image/jpeg'];
 const MAX_BYTES = 5 * 1024 * 1024;
+/** Files one document type takes in the dossier (both sides of an ID card, a multi-page licence). */
+const MAX_FILES_PER_TYPE = 5;
+/** Files the whole dossier holds at a time. */
+const MAX_DOCUMENTS = 20;
 
 const size = (bytes: number) =>
   bytes >= 1048576
@@ -47,7 +61,7 @@ function nextStep(view: AssociationLegalView): string {
 }
 
 /** Legal standing, the latest request and the next step, one labelled row each. */
-export function LegalStanding({ view }: { view: AssociationLegalView }) {
+function LegalStanding({ view }: { view: AssociationLegalView }) {
   const current = view.current;
   const v = current?.verification;
   const onboarding = view.tenantStatus === 'PENDING';
@@ -149,6 +163,7 @@ export function SubmittedDocumentsTable({
                 </p>
                 <p className="text-xs text-fg-muted">
                   {submittedSource[row.source]} · {formatDateTime(row.uploadedAt)}
+                  {row.removedAt ? ' · Đã gỡ khỏi hồ sơ hiện tại' : ''}
                 </p>
               </div>
               {load ? <FilePreviewButton compact load={load} name={row.fileName} /> : null}
@@ -170,6 +185,7 @@ export function SubmittedDocumentsTable({
               <p className="font-medium">{row.documentTypeName ?? 'Tệp chứng minh'}</p>
               <p className="truncate text-caption text-fg-secondary">
                 {row.fileName} · {size(row.size)}
+                {row.removedAt ? ' · Đã gỡ khỏi hồ sơ hiện tại' : ''}
               </p>
             </div>
           ),
@@ -358,6 +374,7 @@ function LegalRoundSheet({
                       <p className="truncate text-sm font-medium text-fg">{doc.documentTypeName}</p>
                       <p className="truncate text-xs text-fg-secondary" title={doc.fileName}>
                         {doc.fileName} · {size(doc.size)}
+                        {doc.removedAt ? ' · Đã gỡ khỏi hồ sơ hiện tại' : ''}
                       </p>
                     </div>
                     <FilePreviewButton
@@ -419,19 +436,30 @@ export function LegalDossierPanel({
   // A new (or renewed) initial dossier starts with the first upload when nothing is open and nothing is approved.
   const startable = !view.verifiedAt && (!status || !isEditable(status)) && status !== 'SUBMITTED';
   const editable = canWrite && ((status !== undefined && isEditable(status)) || startable);
-  const openDocuments: LegalDocument[] =
-    current && status && isEditable(status)
-      ? current.documents
-      : status === 'SUBMITTED'
-        ? (current?.documents ?? [])
-        : [];
+  // Files removed after review stay in the round history only.
+  const openDocuments: LegalDocument[] = (
+    current && status && (isEditable(status) || status === 'SUBMITTED') ? current.documents : []
+  ).filter((doc) => !doc.removedAt);
   const missing = view.checklist.filter((item) => item.required && !item.uploaded);
+  // The association declares its own tax ID with its first dossier; afterwards it changes only
+  // through a change request.
+  const declaresTaxId = current?.verification.kind === 'INITIAL';
+  const [taxId, setTaxId] = useState(view.taxId ?? '');
+  const taxValue = taxId.trim();
+  const taxError = !declaresTaxId
+    ? undefined
+    : !taxValue
+      ? 'Nhập mã số thuế của hiệp hội.'
+      : taxValue !== (view.taxId ?? '') && !issuableTaxId(taxValue)
+        ? TAX_ID_RULE
+        : undefined;
   const canSubmit =
     canWrite &&
     status !== undefined &&
     isEditable(status) &&
     missing.length === 0 &&
-    openDocuments.length > 0;
+    openDocuments.length > 0 &&
+    !taxError;
 
   const showChecklist = editable || openDocuments.length > 0;
   const rounds = [...(current ? [current] : []), ...view.previous]
@@ -453,18 +481,41 @@ export function LegalDossierPanel({
     input.current?.click();
   }
 
+  const newFiles = (code: string) =>
+    openDocuments.filter((doc) => doc.documentTypeCode === code).length;
+  const roomFor = (code: string) =>
+    Math.max(
+      0,
+      Math.min(MAX_FILES_PER_TYPE - newFiles(code), MAX_DOCUMENTS - openDocuments.length),
+    );
+
   async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const picked = Array.from(event.target.files ?? []);
     event.target.value = '';
-    if (!file || !target) return;
-    if (!ACCEPTED.includes(file.type) || file.size > MAX_BYTES) {
+    if (picked.length === 0 || !target) return;
+    // Both limits apply: 5 files of this type and 20 files in the whole dossier. Only the files kept are checked.
+    const room = roomFor(target.code);
+    const files = picked.slice(0, room);
+    if (files.some((file) => !ACCEPTED.includes(file.type) || file.size > MAX_BYTES)) {
       setFileError('Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.');
       return;
     }
-    const version = current && status && isEditable(status) ? current.verification.version : null;
-    await action.execute(() => legalApi.upload(scope, version, target.code, file), {
-      success: `Đã tải lên ${target.name}.`,
-    });
+    if (picked.length > room) {
+      setFileError(
+        `Hồ sơ nhận tối đa ${MAX_DOCUMENTS} tệp, mỗi loại tối đa ${MAX_FILES_PER_TYPE} tệp; chỉ tải ${files.length} tệp đầu tiên.`,
+      );
+    }
+    let version = current && status && isEditable(status) ? current.verification.version : null;
+    await action.execute(
+      async () => {
+        // Each upload advances the dossier version; send the files one after another.
+        for (const file of files) {
+          const next = await legalApi.upload(scope, version, target.code, file);
+          version = next.current?.verification.version ?? version;
+        }
+      },
+      { success: `Đã tải ${files.length} tệp cho ${target.name}.` },
+    );
   }
 
   return (
@@ -476,7 +527,7 @@ export function LegalDossierPanel({
           title={status === 'SUBMITTED' ? 'Giấy tờ đã gửi duyệt' : 'Giấy tờ cần nộp'}
           description={
             editable
-              ? 'PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp. Mỗi loại có thể tải nhiều tệp.'
+              ? `PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp. Mỗi loại tối đa ${MAX_FILES_PER_TYPE} tệp, cả hồ sơ tối đa 20 tệp; có thể chọn nhiều tệp cùng lúc. Tệp đã gửi vẫn xóa hoặc thay được, nền tảng vẫn xem lại được trong lịch sử.`
               : undefined
           }
         >
@@ -485,6 +536,7 @@ export function LegalDossierPanel({
             type="file"
             className="hidden"
             aria-label="Chọn tệp giấy tờ"
+            multiple
             accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
             onChange={(event) => void upload(event)}
           />
@@ -510,12 +562,18 @@ export function LegalDossierPanel({
                       </p>
                       <StatusBadge
                         tone={item.uploaded ? 'success' : 'neutral'}
-                        label={item.uploaded ? 'Đã tải' : 'Chưa tải'}
+                        label={
+                          newFiles(item.code) > 0
+                            ? `Đã tải ${newFiles(item.code)}/${MAX_FILES_PER_TYPE} tệp`
+                            : item.uploaded
+                              ? 'Đã tải'
+                              : 'Chưa tải'
+                        }
                       />
                       {editable ? (
                         <Button
                           variant="outline"
-                          disabled={action.pending}
+                          disabled={action.pending || roomFor(item.code) === 0}
                           onClick={() => choose(item)}
                         >
                           Tải tệp
@@ -540,7 +598,7 @@ export function LegalDossierPanel({
                           }
                           name={doc.fileName}
                         />
-                        {editable && !doc.submitted && current ? (
+                        {editable && current ? (
                           <Button
                             variant="ghost"
                             disabled={action.pending}
@@ -552,7 +610,11 @@ export function LegalDossierPanel({
                                     doc.documentId,
                                     current.verification.version,
                                   ),
-                                { success: 'Đã xóa tệp.' },
+                                {
+                                  success: doc.submitted
+                                    ? 'Đã gỡ tệp khỏi hồ sơ; nền tảng vẫn xem được trong lịch sử.'
+                                    : 'Đã xóa tệp.',
+                                },
                               )
                             }
                           >
@@ -566,6 +628,23 @@ export function LegalDossierPanel({
               })}
             </ul>
           )}
+          {editable && current && status && isEditable(status) && declaresTaxId ? (
+            <TextField
+              className="mt-3 max-w-sm"
+              label="Mã số thuế của hiệp hội"
+              required
+              maxLength={14}
+              inputMode="numeric"
+              value={taxId}
+              onChange={(event) => setTaxId(event.target.value)}
+              error={taxValue ? taxError : undefined}
+              hint="10 chữ số, hoặc 13 chữ số dạng 0123456789-001. Nền tảng đối chiếu với dữ liệu của cơ quan thuế."
+            />
+          ) : view.taxId ? (
+            <p className="mt-3 text-caption text-fg-secondary">
+              Mã số thuế: <span className="font-medium text-fg">{view.taxId}</span>
+            </p>
+          ) : null}
           {editable && current && status && isEditable(status) ? (
             <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
               {missing.length > 0 ? (
@@ -577,9 +656,17 @@ export function LegalDossierPanel({
                 loading={action.pending}
                 disabled={!canSubmit}
                 onClick={() =>
-                  void action.execute(() => legalApi.submit(scope, current.verification.version), {
-                    success: 'Đã gửi hồ sơ pháp lý cho nền tảng duyệt.',
-                  })
+                  void action.execute(
+                    () =>
+                      legalApi.submit(
+                        scope,
+                        current.verification.version,
+                        declaresTaxId ? taxValue : null,
+                      ),
+                    {
+                      success: 'Đã gửi hồ sơ pháp lý cho nền tảng duyệt.',
+                    },
+                  )
                 }
               >
                 Gửi hồ sơ

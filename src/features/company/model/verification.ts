@@ -7,7 +7,7 @@ export type VerificationKind = 'CHANGE_REQUEST' | 'REVERIFICATION';
 export type VerificationStatus =
   'AWAITING_OWNER' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
-export const OPEN_STATUSES: VerificationStatus[] = ['AWAITING_OWNER', 'SUBMITTED'];
+const OPEN_STATUSES: VerificationStatus[] = ['AWAITING_OWNER', 'SUBMITTED'];
 
 export const kindLabels: Record<VerificationKind, string> = {
   CHANGE_REQUEST: 'Yêu cầu thay đổi thông tin',
@@ -31,8 +31,8 @@ export const statusTones: Record<VerificationStatus, StatusTone> = {
 };
 
 export const severityLabels: Record<string, string> = {
-  NOTICE: 'Nhắc nhở (doanh nghiệp vẫn hoạt động)',
-  SUSPEND: 'Đình chỉ trong thời gian xác minh',
+  NOTICE: 'Chỉ nhắc doanh nghiệp',
+  SUSPEND: 'Tạm đình chỉ doanh nghiệp nếu quá hạn',
 };
 
 /** Values that change only through a platform-approved change request, with their proposal key. */
@@ -102,14 +102,14 @@ const verificationErrors: Record<string, string> = {
     'Thay đổi tên pháp lý, mã số thuế hoặc ngày thành lập cần kèm giấy tờ chứng minh.',
   REQUESTED_DOCUMENTS_MISSING: 'Chưa nộp đủ các loại giấy tờ được yêu cầu.',
   VERIFICATION_SUPPLEMENT_REQUIRED: 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
-  DOCUMENT_ALREADY_SUBMITTED: 'Giấy tờ đã nộp để xét duyệt được giữ lại làm bằng chứng.',
-  DOCUMENT_TYPE_ALREADY_UPLOADED:
-    'Loại giấy tờ này đã có 1 file trong lần nộp hiện tại. Xóa file mới trước khi tải lại.',
+  DOCUMENT_TYPE_FILE_LIMIT_REACHED:
+    'Loại giấy tờ này đã đủ 5 tệp trong hồ sơ. Xóa bớt một tệp trước khi tải thêm.',
   DOCUMENT_TYPE_NOT_REQUESTED: 'Chỉ nộp các loại giấy tờ được yêu cầu.',
-  DOCUMENT_LIMIT_REACHED: 'Mỗi hồ sơ được tải tối đa 20 tệp.',
+  DOCUMENT_LIMIT_REACHED:
+    'Mỗi lần nộp được tải tối đa 20 tệp; tệp đã nộp trước đó vẫn được giữ trong lịch sử.',
   VERIFICATION_REASON_REQUIRED: 'Cần nhập lý do (ít nhất 5 ký tự).',
   VERIFICATION_DOCUMENT_TYPES_INVALID: 'Chọn từ 1 đến 10 loại giấy tờ khác nhau.',
-  VERIFICATION_DUE_DAYS_INVALID: 'Hạn nộp phải từ 1 đến 90 ngày.',
+  VERIFICATION_DUE_DAYS_INVALID: 'Hạn nộp từ 1 đến 14 ngày.',
   VERIFICATION_SEVERITY_REQUIRED: 'Chọn mức độ của yêu cầu.',
   INVALID_COMPANY_STATE: 'Trạng thái doanh nghiệp không cho phép thao tác này.',
   INVALID_COMPANY_TRANSITION: 'Trạng thái doanh nghiệp vừa thay đổi. Tải lại trang rồi thử lại.',

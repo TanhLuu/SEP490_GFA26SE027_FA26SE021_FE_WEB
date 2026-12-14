@@ -64,7 +64,7 @@ export function CompanyDirectory() {
               label="Trạng thái"
               value={status}
               options={[
-                ['', 'Tất cả'],
+                ['', 'Tất cả đã duyệt'],
                 ...['ACTIVE', 'SUSPENDED'].map(
                   (value) => [value, statuses[value] ?? value] as const,
                 ),

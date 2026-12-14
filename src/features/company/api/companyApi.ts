@@ -13,10 +13,6 @@ import type { RegistrationDocumentType } from '../model/documentTypes';
 
 const COMPANY = '/company-membership/api';
 type Query = Record<string, string | number | null | undefined>;
-export interface PageResult<T = Row> {
-  items: T[];
-  total: number;
-}
 
 const get = <T>(path: string, query?: Query, signal?: AbortSignal, authenticated = true) =>
   apiRequest<T>(`${COMPANY}${path}`, { authenticated, query, signal });
@@ -50,6 +46,9 @@ export const adminCompanyApi = {
   companies: (query: Query, signal?: AbortSignal) => get<Row>('/admin/companies', query, signal),
   company: (companyId: string, signal?: AbortSignal) =>
     get<Row>(`/admin/companies/${companyId}`, undefined, signal),
+  /** The tax authority's public record for a tax ID (advisory, cached by the service). */
+  taxRegistry: (taxId: string, signal?: AbortSignal) =>
+    get<Row>(`/admin/companies/tax-registry/${id(taxId)}`, undefined, signal),
   /** suspend / restore with the platform's reason. */
   act: (
     companyId: string,

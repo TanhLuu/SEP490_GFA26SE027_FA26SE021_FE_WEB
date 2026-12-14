@@ -21,12 +21,6 @@ export interface PackageOption {
   status: string;
 }
 
-export interface AssociationDirectoryItem {
-  tenantId: string;
-  displayName: string;
-  shortName: string | null;
-}
-
 const tenantPath = (tenantId: string) =>
   `${MEMBERSHIP_API}/association/tenants/${encodeURIComponent(tenantId)}`;
 

@@ -17,6 +17,7 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatDate } from '@/shared/utils/formatMoney';
+import { TaxRegistryCheck } from '@/features/company';
 import {
   legalApi,
   isOpenLegal,
@@ -70,6 +71,7 @@ function CaseDocuments({ tenantId, view }: { tenantId: string; view: LegalVerifi
             <p className="truncate text-caption text-fg-secondary">
               {doc.fileName} · {formatDateTime(doc.uploadedAt)}
               {doc.submitted ? '' : ' · chưa gửi'}
+              {doc.removedAt ? ' · Đã gỡ khỏi hồ sơ hiện tại' : ''}
             </p>
           </div>
           <FilePreviewButton
@@ -128,6 +130,10 @@ export function AdminLegalPanel({
   if (!legal.data) return <LoadingBlock label="Đang tải hồ sơ pháp lý…" />;
   const view = legal.data;
   const current = view.current;
+  // A document every association must hold is always enforced.
+  const mandatory = view.checklist.some((item) => item.required && types.includes(item.code));
+  const enforcedRejection =
+    current?.verification.kind === 'REVERIFICATION' && current.verification.severity === 'SUSPEND';
   const status = current?.verification.status;
   const open = status ? isOpenLegal(status) : false;
   const canSuspend =
@@ -163,15 +169,15 @@ export function AdminLegalPanel({
   async function reverify() {
     const days = Number(dueDays);
     if (types.length < 1 || types.length > 10) return setInvalid('Chọn từ 1 đến 10 loại giấy tờ.');
-    if (!Number.isInteger(days) || days < 1 || days > 90)
-      return setInvalid('Hạn nộp từ 1 đến 90 ngày.');
+    if (!Number.isInteger(days) || days < 1 || days > 14)
+      return setInvalid('Hạn nộp từ 1 đến 14 ngày.');
     if (requestReason.trim().length < 5) return setInvalid('Nhập lý do ít nhất 5 ký tự.');
     const done = await action.execute(
       () =>
         legalApi.reverify(tenantId, {
           documentTypes: types,
           dueDays: days,
-          severity,
+          severity: mandatory ? 'SUSPEND' : severity,
           reason: requestReason.trim(),
         }),
       { success: 'Đã gửi yêu cầu xác minh lại cho hiệp hội.' },
@@ -353,6 +359,18 @@ export function AdminLegalPanel({
             }
           >
             <div className="flex flex-col gap-5">
+              {shown.verification.kind === 'INITIAL' ? (
+                view.taxId ? (
+                  // The association declared its own tax ID with this dossier; compare it before approving.
+                  <TaxRegistryCheck
+                    key={view.taxId}
+                    taxId={view.taxId}
+                    legalName={view.tenantName}
+                  />
+                ) : (
+                  <p className="text-sm text-fg-secondary">Hiệp hội chưa khai mã số thuế.</p>
+                )
+              ) : null}
               {shown.verification.kind === 'REVERIFICATION' ? (
                 <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
                   <div className="border-0! py-0! sm:col-span-2">
@@ -444,6 +462,12 @@ export function AdminLegalPanel({
         onConfirm={() => void decide()}
       >
         {invalid ? <Alert tone="danger">{invalid}</Alert> : null}
+        {decision === 'reject' && enforcedRejection ? (
+          <Alert tone="warning">
+            Hiệp hội bị tạm đình chỉ ngay và nhận một yêu cầu mới để nộp lại các giấy tờ này (hạn 14
+            ngày). Khi hồ sơ mới được chấp nhận, hiệp hội tự hoạt động lại.
+          </Alert>
+        ) : null}
         <TextAreaField
           label={
             decision && DECISIONS[decision].reasonRequired ? 'Lý do' : 'Ghi chú (không bắt buộc)'
@@ -487,19 +511,31 @@ export function AdminLegalPanel({
             label="Hạn nộp (ngày)"
             type="number"
             min={1}
-            max={90}
+            max={14}
             value={dueDays}
             onChange={(event) => setDueDays(event.target.value)}
           />
           <SelectField
-            label="Khi quá hạn"
-            value={severity}
+            label="Mức độ"
+            value={mandatory ? 'SUSPEND' : severity}
+            disabled={mandatory}
+            hint={
+              mandatory
+                ? 'Có giấy tờ bắt buộc nên yêu cầu luôn ở mức tạm đình chỉ nếu quá hạn.'
+                : undefined
+            }
             options={[
               { value: 'NOTICE', label: 'Chỉ nhắc hiệp hội' },
-              { value: 'SUSPEND', label: 'Cho phép tạm đình chỉ hiệp hội' },
+              { value: 'SUSPEND', label: 'Tạm đình chỉ hiệp hội nếu quá hạn' },
             ]}
             onChange={(event) => setSeverity(event.target.value as LegalSeverity)}
           />
+          {mandatory || severity === 'SUSPEND' ? (
+            <Alert tone="warning">
+              Hiệp hội bị tạm đình chỉ nếu quá hạn mà chưa nộp, hoặc nếu hồ sơ bị từ chối. Khi hồ sơ
+              được chấp nhận, hoạt động được khôi phục tự động.
+            </Alert>
+          ) : null}
           <TextAreaField
             label="Lý do"
             rows={3}

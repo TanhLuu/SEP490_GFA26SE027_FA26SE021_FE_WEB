@@ -1,5 +1,4 @@
 import { createContext, useContext } from 'react';
-import type { AssociationDirectoryItem } from '../api/lookupApi';
 
 /** Association side: the IAM-resolved tenant plus the live effective permissions IAM reported. */
 export interface CommunityAuthority {
@@ -15,8 +14,4 @@ export function useCommunityAuthority(): CommunityAuthority {
   const value = useContext(CommunityAuthorityContext);
   if (!value) throw new Error('useCommunityAuthority must be used inside CommunityAuthorityScope.');
   return value;
-}
-
-export function associationName(item: Pick<AssociationDirectoryItem, 'displayName' | 'shortName'>) {
-  return item.shortName ? `${item.displayName} (${item.shortName})` : item.displayName;
 }

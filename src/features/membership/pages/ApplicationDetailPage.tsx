@@ -12,6 +12,7 @@ import { Button, Alert, DetailHeader, FormDialog, StatusBadge } from '@/shared/u
 import { RecordForm } from '@/shared/ui/RecordForm';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { applicationApi } from '../api/membershipApi';
+import { priorMembershipNote } from '../model/membershipEndings';
 
 const companyStatus = (value: unknown) =>
   value === 'ACTIVE'
@@ -49,11 +50,14 @@ export function ApplicationDetailPage() {
   const company = row(resource.data?.company ?? {});
   const approved = row(resource.data?.approvedBusinessRegistration ?? {});
   const status = app ? text(app, 'status') : '';
-  const editable = status === 'DRAFT';
   const withdrawn = status === 'WITHDRAWN';
+  const expired = status === 'EXPIRED';
   const verified = approved.status === 'APPROVED' && company.status === 'ACTIVE';
   const companyName = text(company, 'displayName') || text(company, 'legalName');
-  // No dossier while loading, for a draft or after withdrawal: the field is then absent.
+  const prior = resource.data?.priorMembership
+    ? priorMembershipNote(row(resource.data.priorMembership))
+    : null;
+  // No dossier while loading or after withdrawal: the field is then absent.
   const documents = Array.isArray(approved.documents) ? rows(approved.documents) : [];
   const statusBadge = app ? (
     <StatusBadge
@@ -109,16 +113,15 @@ export function ApplicationDetailPage() {
         {app && resource.data ? (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="flex min-w-0 flex-col gap-5">
-              {withdrawn || editable ? (
+              {withdrawn ? (
                 <RecordPanel title="Doanh nghiệp">
                   <RecordFacts
                     value={company}
                     fields={{ legalName: 'Tên pháp lý', displayName: 'Tên hiển thị' }}
                   />
                   <p className="mt-4 text-body text-fg-secondary">
-                    {withdrawn
-                      ? 'Doanh nghiệp đã rút yêu cầu nên hồ sơ, giấy tờ và thông tin liên hệ không còn được chia sẻ với hiệp hội.'
-                      : 'Doanh nghiệp chưa gửi yêu cầu nên hồ sơ chưa được chia sẻ với hiệp hội.'}
+                    Doanh nghiệp đã rút yêu cầu nên hồ sơ, giấy tờ và thông tin liên hệ không còn
+                    được chia sẻ với hiệp hội.
                   </p>
                 </RecordPanel>
               ) : (
@@ -209,9 +212,17 @@ export function ApplicationDetailPage() {
             </div>
             <RecordPanel title="Tình trạng yêu cầu">
               <div className="flex flex-col gap-4">
+                {prior ? (
+                  <Alert tone={prior.tone} title="Đã từng là hội viên">
+                    {prior.text}
+                  </Alert>
+                ) : null}
                 <dl className="grid grid-cols-2 gap-3">
                   <Fact label="Ngày gửi">
-                    {app.submittedAt ? formatDate(text(app, 'submittedAt')) : 'Chưa gửi'}
+                    {app.submittedAt ? formatDate(text(app, 'submittedAt')) : '—'}
+                  </Fact>
+                  <Fact label="Hạn xét duyệt">
+                    {app.expiresAt ? formatDate(text(app, 'expiresAt')) : '—'}
                   </Fact>
                   <Fact label={withdrawn ? 'Ngày rút' : 'Ngày xử lý'}>
                     {app.reviewedAt ? formatDate(text(app, 'reviewedAt')) : 'Chưa xử lý'}
@@ -228,6 +239,18 @@ export function ApplicationDetailPage() {
                 {withdrawn ? (
                   <p className="text-sm text-fg-secondary">
                     Doanh nghiệp đã rút yêu cầu. Hiệp hội không cần xử lý thêm.
+                  </p>
+                ) : null}
+                {expired ? (
+                  <Alert tone="info">
+                    Hiệp hội chưa xét duyệt trong 30 ngày nên yêu cầu đã hết hạn. Doanh nghiệp có
+                    thể gửi yêu cầu mới.
+                  </Alert>
+                ) : null}
+                {decide ? (
+                  <p className="text-sm text-fg-secondary">
+                    Cần xét duyệt trước hết ngày {formatDate(text(app, 'expiresAt')) ?? '—'}; quá
+                    hạn thì yêu cầu tự hết hạn.
                   </p>
                 ) : null}
                 {decide && !verified ? (

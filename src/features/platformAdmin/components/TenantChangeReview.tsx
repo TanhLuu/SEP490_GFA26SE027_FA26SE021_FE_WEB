@@ -26,6 +26,7 @@ import {
   TenantProposalTable,
 } from '@/features/platform';
 import { platformPaths } from '../platformPaths';
+import { TaxRegistryCheck } from '@/features/company';
 
 type Decision = 'approve' | 'reject' | 'request-more-info';
 
@@ -137,6 +138,15 @@ function RequestDetail({ view }: { view: TenantChangeRequestView }) {
         </Alert>
       ) : null}
       <TenantProposalTable view={view} />
+      {view.request.proposedTaxId || view.request.proposedLegalName ? (
+        // The identity the association would have after approval is what the authority must hold.
+        <TaxRegistryCheck
+          key={view.request.proposedTaxId ?? view.current.taxId ?? ''}
+          taxId={view.request.proposedTaxId ?? view.current.taxId ?? ''}
+          legalName={view.request.proposedLegalName ?? view.current.legalName}
+          address={view.request.proposedAddressText ?? view.current.addressText ?? ''}
+        />
+      ) : null}
       <section aria-label="Lý do của hiệp hội" className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold! text-fg">Lý do của hiệp hội</h3>
         <p className="text-sm whitespace-pre-line text-fg-secondary">{request.reason}</p>

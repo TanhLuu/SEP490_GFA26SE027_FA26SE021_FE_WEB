@@ -1,7 +1,7 @@
 import { tabSessionStore, type KeyValueStore } from '@/core/storage';
 import { PaymentAttemptStore } from './paymentAttemptStore';
 
-export interface PaymentAttempt {
+interface PaymentAttempt {
   clientRequestId: string;
   paymentIntentId: string | null;
   startedAt: string;

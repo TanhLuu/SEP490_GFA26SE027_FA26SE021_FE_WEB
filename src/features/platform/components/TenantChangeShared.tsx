@@ -58,12 +58,14 @@ export function TenantAttachmentList({
   onRemove?: (attachment: TenantChangeAttachment) => void;
   busy?: boolean;
 }) {
-  if (view.attachments.length === 0) {
+  // The association sees the files currently in its request; the platform also sees removed ones as history.
+  const files = view.attachments.filter((file) => tenantId === null || !file.removedAt);
+  if (files.length === 0) {
     return <p className="text-body text-fg-secondary">Chưa có tệp đính kèm.</p>;
   }
   return (
     <ul className="divide-y divide-border rounded-md border border-border">
-      {view.attachments.map((file) => (
+      {files.map((file) => (
         <li key={file.attachmentId} className="flex flex-wrap items-center gap-3 px-3 py-2">
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{file.fileName}</p>
@@ -71,6 +73,7 @@ export function TenantAttachmentList({
               {file.documentTypeName ? `${file.documentTypeName} · ` : ''}
               {size(file.size)} · {formatDateTime(file.createdAt)}
               {file.submitted ? ' · Đã gửi cho nền tảng' : ''}
+              {file.removedAt ? ' · Đã gỡ khỏi yêu cầu' : ''}
             </p>
           </div>
           <FilePreviewButton
@@ -85,7 +88,7 @@ export function TenantAttachmentList({
             }
             name={file.fileName}
           />
-          {onRemove && !file.submitted ? (
+          {onRemove && !file.removedAt ? (
             <Button variant="ghost" disabled={busy} onClick={() => onRemove(file)}>
               Xóa
             </Button>

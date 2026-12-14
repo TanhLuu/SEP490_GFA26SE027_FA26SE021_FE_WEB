@@ -65,7 +65,8 @@ export function validateSurveyDraft(draft: SurveyDraft): SurveyErrors {
   if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
   const opensAt = fromLocalInput(draft.opensAt);
   const closesAt = fromLocalInput(draft.closesAt);
-  if (opensAt && closesAt && !isBefore(opensAt, closesAt))
+  if (!closesAt) errors.closesAt = 'Nhập thời điểm đóng khảo sát.';
+  else if (opensAt && !isBefore(opensAt, closesAt))
     errors.closesAt = 'Thời điểm đóng phải sau thời điểm mở.';
   draft.questions.forEach((question, index) => {
     if (!question.questionText.trim()) errors[`q${index}`] = 'Nhập nội dung câu hỏi.';

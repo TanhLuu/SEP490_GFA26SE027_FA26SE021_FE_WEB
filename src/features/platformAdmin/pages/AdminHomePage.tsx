@@ -73,7 +73,7 @@ const loaders = {
   email: (signal: AbortSignal) =>
     notificationAdminApi.emailConfiguration<ConfigurationState>(signal),
   schedule: (signal: AbortSignal) => engagementApi.schedule(signal),
-  providers: (signal: AbortSignal) => aiApi.providers(signal),
+  runtime: (signal: AbortSignal) => aiApi.runtime(signal),
 };
 
 const within = (value: string | null | undefined, days: number) =>
@@ -109,7 +109,7 @@ function useAdminOverview() {
     supportInProgress: useOverviewSource(s.supportInProgress),
     email: useOverviewSource(s.email),
     schedule: useOverviewSource(s.schedule),
-    providers: useOverviewSource(s.providers),
+    runtime: useOverviewSource(s.runtime),
   };
 }
 
@@ -245,13 +245,11 @@ export function AdminHomePage() {
   ];
 
   const health: { name: string; state: string; ok: boolean }[] = [];
-  if (d.providers)
+  if (d.runtime)
     health.push({
-      name: 'Nhà cung cấp AI',
-      state: d.providers.some((p) => p.isEnabled)
-        ? `${d.providers.filter((p) => p.isEnabled).length} đang bật`
-        : 'Chưa bật nhà cung cấp nào',
-      ok: d.providers.some((p) => p.isEnabled),
+      name: 'Cấu hình AI',
+      state: d.runtime.configured ? 'Đã cấu hình' : 'Cần bên vận hành kiểm tra',
+      ok: d.runtime.configured,
     });
   if (d.email)
     health.push({

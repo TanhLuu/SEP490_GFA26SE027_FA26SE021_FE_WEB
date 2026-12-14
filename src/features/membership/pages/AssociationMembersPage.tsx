@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import type { AppError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
@@ -21,7 +21,6 @@ import { FilterTabs, ListPanel, ListToolbar, SearchInput } from '@/shared/ui/Lis
 import { formatDate } from '@/shared/utils/formatMoney';
 import { applicationApi, membershipApi } from '../api/membershipApi';
 import { InvitationsPanel } from './InvitationsPage';
-import { MemberRecordPreview } from '../components/MemberRecordPreview';
 
 type Tab = 'members' | 'applications' | 'invitations';
 const TABS: readonly { key: Tab; label: string }[] = [
@@ -53,6 +52,8 @@ interface ApplicationRow {
   invitationId: string | null;
   status: string;
   submittedAt: string | null;
+  /** Review deadline: the end of the 30th day after sending. */
+  expiresAt: string | null;
   reviewedAt: string | null;
 }
 
@@ -68,7 +69,7 @@ const APPLICATION_STATUS: Record<string, { label: string; tone: StatusTone }> = 
   APPROVED: { label: 'Đã duyệt', tone: 'success' },
   REJECTED: { label: 'Từ chối', tone: 'danger' },
   WITHDRAWN: { label: 'Đã rút', tone: 'neutral' },
-  DRAFT: { label: 'Bản nháp', tone: 'neutral' },
+  EXPIRED: { label: 'Hết hạn', tone: 'neutral' },
 };
 const badge = (map: Record<string, { label: string; tone: StatusTone }>, status: string) => {
   const s = map[status] ?? { label: status, tone: 'neutral' as StatusTone };
@@ -84,7 +85,7 @@ const failure = (error: AppError | undefined) =>
 
 /**
  * `/association/memberships`: one place for the membership lifecycle of the association: invitations, join
- * applications awaiting review and members. Each stage keeps its own table; selected member records open in a modal; full management links remain available.
+ * applications awaiting review and members. Each stage keeps its own table; a member opens its management page.
  */
 export function AssociationMembersPage() {
   const { accessContext } = useAuth();
@@ -116,8 +117,11 @@ export function AssociationMembersPage() {
   );
 }
 
+const memberPath = (m: MemberRow) =>
+  `/association/memberships/${encodeURIComponent(m.membershipId)}`;
+
 function MembersTab({ tenantId }: { tenantId: string }) {
-  const [selected, setSelected] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -139,14 +143,9 @@ function MembersTab({ tenantId }: { tenantId: string }) {
     {
       header: 'Doanh nghiệp',
       cell: (m) => (
-        <button
-          type="button"
-          className="text-left font-semibold text-fg hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          aria-expanded={selected === m.membershipId}
-          onClick={() => setSelected(m.membershipId)}
-        >
+        <Link to={memberPath(m)} className="font-semibold text-fg hover:text-primary">
           {m.companyName ?? 'Doanh nghiệp'}
-        </button>
+        </Link>
       ),
     },
     {
@@ -183,15 +182,14 @@ function MembersTab({ tenantId }: { tenantId: string }) {
       header: 'Thao tác',
       align: 'right',
       cell: (m) => (
-        <button
-          type="button"
-          onClick={() => setSelected(m.membershipId)}
-          aria-label={`Xem hồ sơ ${m.companyName ?? 'hội viên'}`}
-          title="Xem hồ sơ"
+        <Link
+          to={memberPath(m)}
+          aria-label={`Quản lý hội viên ${m.companyName ?? ''}`.trim()}
+          title="Quản lý hội viên"
           className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
         >
           <Icon name="chevronRight" className="h-[18px] w-[18px]" />
-        </button>
+        </Link>
       ),
     },
   ];
@@ -204,7 +202,6 @@ function MembersTab({ tenantId }: { tenantId: string }) {
           options={filters(MEMBER_STATUS, Object.keys(MEMBER_STATUS))}
           value={status}
           onChange={(value) => {
-            setSelected(null);
             setStatus(value);
             setPage(1);
           }}
@@ -230,11 +227,10 @@ function MembersTab({ tenantId }: { tenantId: string }) {
           <>
             <DataTable
               caption="Hội viên"
-              selectedRowKey={selected}
               columns={columns}
               rows={items}
               rowKey={(m) => m.membershipId}
-              onRowClick={(m) => setSelected(m.membershipId)}
+              onRowClick={(m) => void navigate(memberPath(m))}
             />
             <div className="border-t border-border">
               <Pagination
@@ -242,10 +238,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
                 totalPages={Math.ceil(list.data.total / pageSize)}
                 totalCount={list.data.total}
                 disabled={list.loading}
-                onPageChange={(value) => {
-                  setSelected(null);
-                  setPage(value);
-                }}
+                onPageChange={(value) => setPage(value)}
                 pageSize={pageSize}
                 onPageSizeChange={(size) => {
                   setPageSize(size);
@@ -256,15 +249,6 @@ function MembersTab({ tenantId }: { tenantId: string }) {
           </>
         )}
       </ListPanel>
-      {selected ? (
-        <MemberRecordPreview
-          key={`${tenantId}:${selected}`}
-          tenantId={tenantId}
-          id={selected}
-          kind="member"
-          onClose={() => setSelected(null)}
-        />
-      ) : null}
     </>
   );
 }
@@ -305,6 +289,15 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
       hideOnMobile: true,
       cell: (a) => <span className="tabular-nums">{formatDate(a.submittedAt) ?? '—'}</span>,
     },
+    {
+      header: 'Hạn xét duyệt',
+      hideOnMobile: true,
+      cell: (a) => (
+        <span className="tabular-nums">
+          {a.status === 'SUBMITTED' ? (formatDate(a.expiresAt) ?? '—') : '—'}
+        </span>
+      ),
+    },
     { header: 'Trạng thái', cell: (a) => badge(APPLICATION_STATUS, a.status) },
     {
       header: 'Thao tác',
@@ -332,7 +325,13 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
       <ListPanel label="Hồ sơ gia nhập">
         <FilterTabs
           label="Trạng thái hồ sơ"
-          options={filters(APPLICATION_STATUS, ['SUBMITTED', 'APPROVED', 'REJECTED', 'WITHDRAWN'])}
+          options={filters(APPLICATION_STATUS, [
+            'SUBMITTED',
+            'APPROVED',
+            'REJECTED',
+            'WITHDRAWN',
+            'EXPIRED',
+          ])}
           value={status}
           onChange={(value) => {
             setStatus(value);

@@ -116,7 +116,7 @@ export function ManagementResults({ tenantId, session }: { tenantId: string; ses
   );
 }
 
-/** Eligibility criteria are resolved and snapshotted by the Backend at the moment of opening. */
+/** The Backend takes the voter list at the start time: right away if the session has started, otherwise when it starts. */
 export function OpenSessionDialog({
   open,
   tenantId,
@@ -137,10 +137,10 @@ export function OpenSessionDialog({
     <ConfirmDialog
       open={open}
       title={`Mở phiên “${session.title}”`}
-      confirmLabel="Mở phiên và chốt danh sách"
+      confirmLabel="Mở phiên"
       confirmVariant="primary"
       busy={action.pending}
-      description="Mọi doanh nghiệp đang hoạt động, có hội viên còn hiệu lực được chốt vào danh sách. Mỗi doanh nghiệp một phiếu kín. Danh sách không thay đổi sau khi mở phiên."
+      description="Danh sách bỏ phiếu được chốt vào thời điểm bắt đầu: mọi doanh nghiệp có hội viên còn hiệu lực lúc đó (nếu đã quá giờ bắt đầu thì chốt ngay). Mỗi doanh nghiệp một phiếu kín. Sau khi mở, cấu hình phiên không sửa được."
       onCancel={() => {
         setFailure(null);
         onClose(null);

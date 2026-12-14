@@ -16,6 +16,7 @@ import {
   TextAreaField,
   TextField,
 } from '@/shared/ui';
+import { issuableTaxId, TAX_ID_RULE } from '@/shared/validation/taxId';
 import { ACCEPTED, MAX_BYTES, typeOptions } from '../model/tenantChangeFiles';
 
 export type FieldKey = TenantVerifiedField['key'];
@@ -41,6 +42,8 @@ function validateDraft(values: DraftValues, current: Record<FieldKey, string | n
   }
   const email = values.contactEmail.trim();
   if (email && !EMAIL.test(email)) errors.contactEmail = 'Email không hợp lệ.';
+  const taxId = values.taxId.trim();
+  if (taxId && taxId !== (current.taxId ?? '') && !issuableTaxId(taxId)) errors.taxId = TAX_ID_RULE;
   const phone = values.contactPhone.trim();
   if (phone && !/^0[0-9]{9}$/.test(phone))
     errors.contactPhone = 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.';
@@ -90,13 +93,14 @@ export function ChangeRequestDialog({
   const [fileError, setFileError] = useState<string | null>(null);
   const creating = editing === null;
   const legalChange =
-    Boolean(values.legalName.trim()) && values.legalName.trim() !== current.legalName;
+    (Boolean(values.legalName.trim()) && values.legalName.trim() !== current.legalName) ||
+    (Boolean(values.taxId.trim()) && values.taxId.trim() !== (current.taxId ?? ''));
 
   async function save(send: boolean) {
     const next = validateDraft(values, current);
     if (creating && send && legalChange && files.length === 0)
       next.form =
-        'Đổi tên pháp lý cần đính kèm quyết định hoặc giấy tờ chứng minh trước khi gửi duyệt.';
+        'Đổi tên pháp lý hoặc mã số thuế cần đính kèm quyết định hoặc giấy tờ chứng minh trước khi gửi duyệt.';
     if (files.some((item) => !item.documentType))
       next.form = 'Chọn loại giấy tờ cho từng tệp đính kèm.';
     setErrors(next);

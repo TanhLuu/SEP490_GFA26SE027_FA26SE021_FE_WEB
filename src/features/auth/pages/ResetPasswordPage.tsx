@@ -138,7 +138,7 @@ export function ResetPasswordPage() {
             name="newPassword"
             autoComplete="new-password"
             required
-            maxLength={128}
+            maxLength={16}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             error={fieldErrors.password}
@@ -149,7 +149,7 @@ export function ResetPasswordPage() {
             name="confirmPassword"
             autoComplete="new-password"
             required
-            maxLength={128}
+            maxLength={16}
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
             error={fieldErrors.confirmPassword}

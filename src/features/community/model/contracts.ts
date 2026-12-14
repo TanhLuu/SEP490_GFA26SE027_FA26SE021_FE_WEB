@@ -25,7 +25,7 @@ export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
 export const ARTICLE_VISIBILITIES = ['PUBLIC', 'MEMBERS_ONLY'] as const;
 export type ArticleVisibility = (typeof ARTICLE_VISIBILITIES)[number];
 
-export type MediaType = 'IMAGE' | 'FILE' | 'VIDEO_LINK';
+type MediaType = 'IMAGE' | 'FILE' | 'VIDEO_LINK';
 
 export interface MediaMetadata {
   mediaType: MediaType;
@@ -50,7 +50,7 @@ export interface ArticleUpdateRequest {
   content: ArticleWriteRequest;
 }
 
-export interface MediaResponse {
+interface MediaResponse {
   articleMediaId: string;
   mediaType: MediaType;
   fileName: string | null;
@@ -114,20 +114,19 @@ export const SURVEY_QUESTION_TYPES = [
 export type SurveyQuestionType = (typeof SURVEY_QUESTION_TYPES)[number];
 
 /** Survey audiences (`SurveyAudience.Create`): ALL_MEMBERS carries no ID and must be alone. */
-export const SURVEY_AUDIENCE_TYPES = ['ALL_MEMBERS', 'MEMBERSHIP_PACKAGE'] as const;
-export type SurveyAudienceType = (typeof SURVEY_AUDIENCE_TYPES)[number];
+export type SurveyAudienceType = 'ALL_MEMBERS' | 'MEMBERSHIP_PACKAGE';
 
-export interface SurveyAudienceInput {
+interface SurveyAudienceInput {
   audienceType: SurveyAudienceType;
   audienceId?: string | null;
 }
 
-export interface SurveyOptionInput {
+interface SurveyOptionInput {
   optionText: string;
   sortOrder: number;
 }
 
-export interface SurveyQuestionInput {
+interface SurveyQuestionInput {
   questionText: string;
   questionType: SurveyQuestionType;
   isRequired: boolean;
@@ -145,13 +144,13 @@ export interface SurveyWriteRequest {
   questions: SurveyQuestionInput[];
 }
 
-export interface SurveyOptionDto {
+interface SurveyOptionDto {
   optionId: string;
   optionText: string;
   sortOrder: number;
 }
 
-export interface SurveyQuestionDto {
+interface SurveyQuestionDto {
   questionId: string;
   questionText: string;
   questionType: SurveyQuestionType;
@@ -173,6 +172,8 @@ export interface SurveyDto {
   createdAt: string;
   audiences: SurveyAudienceInput[];
   questions: SurveyQuestionDto[];
+  /** Why an open survey was cancelled. */
+  cancellationReason?: string | null;
 }
 
 export interface SurveySummary {
@@ -188,7 +189,7 @@ export interface SurveySummary {
   createdAt: string;
 }
 
-export interface SurveyOptionResult {
+interface SurveyOptionResult {
   optionId: string;
   optionText: string;
   count: number;
@@ -250,7 +251,7 @@ export const DECISION_RULES = [
 ] as const;
 export type DecisionRule = (typeof DECISION_RULES)[number];
 
-export interface VotingOptionInput {
+interface VotingOptionInput {
   optionText: string;
   sortOrder: number;
 }
@@ -276,7 +277,7 @@ export interface VotingParticipant {
   hasVoted: boolean;
 }
 
-export interface VotingOptionDto {
+interface VotingOptionDto {
   votingOptionId: string;
   optionText: string;
   sortOrder: number;
@@ -300,6 +301,10 @@ export interface VotingDto {
   createdByAccountId: string;
   createdAt: string;
   options: VotingOptionDto[];
+  /** Why an open session was cancelled. */
+  cancellationReason?: string | null;
+  /** Why the session was closed before its closing time. */
+  closeReason?: string | null;
 }
 
 export interface VotingSummary {
@@ -311,14 +316,14 @@ export interface VotingSummary {
   closesAt: string;
 }
 
-export interface VotingOptionResult {
+interface VotingOptionResult {
   votingOptionId: string;
   optionText: string;
   count: number;
   percentage: number;
 }
 
-export interface VotingDecision {
+interface VotingDecision {
   rule: DecisionRule;
   qualifyingOptionIds: string[];
   isTie: boolean;

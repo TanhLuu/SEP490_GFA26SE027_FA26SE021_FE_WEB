@@ -204,14 +204,6 @@ export function PlansPage() {
                   ) : (
                     <p className="text-body text-fg-muted">Gói chưa có cấu hình quyền lợi.</p>
                   )}
-                  {viewing.configuration?.aiModels?.length ? (
-                    <p className="text-body text-fg-secondary">
-                      Mô hình AI:{' '}
-                      {viewing.configuration.aiModels
-                        .map((model) => `${model.providerCode} / ${model.modelCode}`)
-                        .join(', ')}
-                    </p>
-                  ) : null}
                 </section>
               </div>
             </FormDialog>

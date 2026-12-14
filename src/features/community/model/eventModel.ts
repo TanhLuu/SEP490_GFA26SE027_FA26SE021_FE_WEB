@@ -12,6 +12,7 @@ const EVENT_STATUS: Record<EventStatus, StatusLabel> = {
   PUBLISHED: { label: 'Đã công bố', tone: 'info' },
   OPEN: { label: 'Đang nhận đăng ký', tone: 'success' },
   CLOSED: { label: 'Đã đóng đăng ký', tone: 'warning' },
+  CANCELLING: { label: 'Đang hủy', tone: 'warning' },
   CANCELLED: { label: 'Đã hủy', tone: 'danger' },
   COMPLETED: { label: 'Đã kết thúc', tone: 'neutral' },
 };
@@ -49,16 +50,22 @@ export interface EventCommandSpec {
  */
 export function availableEventCommands(
   event: Pick<EventDto, 'status' | 'visibility' | 'endsAt'> &
-    Partial<Pick<EventDto, 'startsAt' | 'registrationClosesAt'>>,
+    Partial<
+      Pick<EventDto, 'startsAt' | 'registrationOpensAt' | 'registrationClosesAt' | 'attendedCount'>
+    >,
   now: number,
 ): EventCommandSpec[] {
   const commands: EventCommandSpec[] = [];
   switch (event.status) {
     case 'DRAFT':
-      commands.push({ command: 'publish', label: 'Công bố' });
+      // A draft whose start has passed needs new times first.
+      if (!event.startsAt || now < Date.parse(event.startsAt))
+        commands.push({ command: 'publish', label: 'Công bố' });
       break;
     case 'PUBLISHED':
+      // A scheduled registration opens by itself; to open earlier, the organizer moves its opening time.
       if (
+        (!event.registrationOpensAt || now >= Date.parse(event.registrationOpensAt)) &&
         (!event.startsAt || now < Date.parse(event.startsAt)) &&
         (!event.registrationClosesAt || now < Date.parse(event.registrationClosesAt))
       )
@@ -74,7 +81,10 @@ export function availableEventCommands(
     default:
       break;
   }
-  if (['DRAFT', 'PUBLISHED', 'OPEN', 'CLOSED'].includes(event.status)) {
+  // An event someone has checked in to has taken place: it is completed, not cancelled.
+  const held =
+    !!event.startsAt && now >= Date.parse(event.startsAt) && (event.attendedCount ?? 0) > 0;
+  if (['DRAFT', 'PUBLISHED', 'OPEN', 'CLOSED'].includes(event.status) && !held) {
     commands.push({ command: 'cancel', label: 'Hủy sự kiện' });
   }
   return commands;

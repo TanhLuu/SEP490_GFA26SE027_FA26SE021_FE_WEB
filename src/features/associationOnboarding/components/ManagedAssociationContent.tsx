@@ -50,6 +50,7 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
           {/* The legal name is already the page title; the rest fits in two short rows. */}
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
+              ['Mã số thuế', association.activation?.taxId],
               ['Tên viết tắt', association.shortName],
               ['Quản trị viên', association.representativeName],
               ['Email quản trị viên', association.representativeEmail],

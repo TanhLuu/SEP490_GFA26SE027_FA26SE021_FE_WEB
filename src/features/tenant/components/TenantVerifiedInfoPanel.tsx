@@ -151,6 +151,7 @@ export function TenantVerifiedInfoPanel({
   const current: Record<FieldKey, string | null> = live
     ? {
         legalName: live.legalName,
+        taxId: live.taxId ?? null,
         displayName: live.displayName,
         shortName: live.shortName,
         contactEmail: live.contactEmail,
@@ -159,6 +160,7 @@ export function TenantVerifiedInfoPanel({
       }
     : {
         legalName: profile.legalName ?? null,
+        taxId: profile.taxId ?? null,
         displayName: profile.displayName,
         shortName: profile.shortName,
         contactEmail: profile.contactEmail,

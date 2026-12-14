@@ -29,7 +29,7 @@ interface Invitation {
     tenantId: string;
     companyId: string;
     status: string;
-    expiresAt: string | null;
+    expiresAt: string;
     createdAt: string;
     respondedAt: string | null;
   };
@@ -114,7 +114,7 @@ export function InvitationsPanel({
     },
     {
       header: 'Hạn phản hồi',
-      cell: (r) => formatDate(r.invitation.expiresAt) ?? 'Không giới hạn',
+      cell: (r) => formatDate(r.invitation.expiresAt) ?? '—',
       hideOnMobile: true,
     },
     {

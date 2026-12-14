@@ -53,8 +53,13 @@ export const legalApi = {
       version,
     });
   },
-  submit(scope: LegalScope, version: number) {
-    return call<AssociationLegalView>(`${base(scope)}/submit`, 'POST', { version });
+  /** `taxId` is the association's own tax ID, declared with its first dossier. */
+  submit(scope: LegalScope, version: number, taxId?: string | null) {
+    return call<AssociationLegalView>(
+      `${base(scope)}/submit`,
+      'POST',
+      taxId ? { version, taxId } : { version },
+    );
   },
   viewDocument(scope: LegalScope, documentId: string, signal?: AbortSignal, page?: DocumentPage) {
     return apiDownload(platformTenantPath(`${base(scope)}/documents/${id(documentId)}/view`), {

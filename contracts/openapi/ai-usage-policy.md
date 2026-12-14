@@ -1,7 +1,7 @@
-# Chính sách sử dụng AI
+# AI theo lượt và cấu hình máy chủ
 
-Hợp đồng hiện hành: [AI theo lượt và chính sách SA](../api/ai-usage-policy.md).
+Hợp đồng hiện hành: [quyền sử dụng và giới hạn](../api/ai-usage-policy.md).
 
-Chat hội viên dùng `AI_ACCESS`; AI giải thích cho AA dùng `ADVANCED_ANALYTICS`; matching dùng `B2B_NETWORKING`, không có hạn mức tổng lượt tháng nhưng có tần suất và concurrency. Chu kỳ nghiệp vụ theo Việt Nam UTC+7; API dùng thời điểm UTC.
+Chat hội viên dùng `AI_ACCESS`; AI giải thích cho AA dùng `ADVANCED_ANALYTICS`; matching dùng `B2B_NETWORKING`, không có hạn mức tổng lượt tháng nhưng có tần suất. Chu kỳ nghiệp vụ theo Việt Nam UTC+7; API dùng thời điểm UTC.
 
-SA gọi GET/PUT `/platform-tenant/api/admin/platform/ai/usage-policy`. Các trường cấu hình, quy tắc phiên bản, cache và mã lỗi được duy trì ở hợp đồng trên để tránh bản sao cũ mô tả quota token đã bỏ.
+Không có API hoặc màn hình chính sách sử dụng AI. SA quản lý provider/model và chọn cặp Chat/Embedding dùng chung trên trang Cấu hình AI; các giá trị như độ dài câu hỏi, cache và tần suất B2B là cấu hình máy chủ.

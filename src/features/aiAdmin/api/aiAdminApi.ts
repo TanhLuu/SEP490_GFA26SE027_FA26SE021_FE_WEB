@@ -1,12 +1,14 @@
-import { apiRequest, insightsPath, platformTenantPath, type RequestContext } from '@/core/api';
+import { apiRequest, insightsPath, platformTenantPath } from '@/core/api';
+import type { RequestContext } from '@/core/api/httpClient';
 import type {
   AiConnectionResult,
   AiModel,
   AiProvider,
-  AiStatistics,
+  AiModelRequest,
+  AiProviderRequest,
+  AiRuntimeSelectionRequest,
   AiTenantUsagePage,
-  AiUsageConfiguration,
-  AiUsagePolicy,
+  AiRuntimeStatus,
 } from '../model/contracts';
 import type {
   EngagementModel,
@@ -19,22 +21,50 @@ import type {
 const AI_ADMIN = platformTenantPath('/api/admin/platform/ai');
 
 export const aiApi = {
-  usagePolicy: (signal: AbortSignal) =>
-    apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, { authenticated: true, signal }),
-  updateUsagePolicy: (body: { configuration: AiUsageConfiguration }) =>
-    apiRequest<AiUsagePolicy>(`${AI_ADMIN}/usage-policy`, {
+  runtime: (signal: AbortSignal) =>
+    apiRequest<AiRuntimeStatus>(`${AI_ADMIN}/runtime`, { authenticated: true, signal }),
+  providers: (signal: AbortSignal) =>
+    apiRequest<AiProvider[]>(`${AI_ADMIN}/providers`, { authenticated: true, signal }),
+  models: (signal: AbortSignal) =>
+    apiRequest<AiModel[]>(`${AI_ADMIN}/models`, { authenticated: true, signal }),
+  saveProvider: (code: string, body: AiProviderRequest, context: RequestContext) =>
+    apiRequest<AiProvider>(`${AI_ADMIN}/providers/${encodeURIComponent(code)}`, {
+      ...context,
       authenticated: true,
-      replayOnUnauthorized: false,
       method: 'PUT',
       body,
     }),
-  availableModels: (provider: string, signal: AbortSignal) =>
-    apiRequest<{ success: boolean; code: string; models: string[] | null }>(
-      `${AI_ADMIN}/providers/${encodeURIComponent(provider)}/available-models`,
+  saveModel: (code: string, body: AiModelRequest, context: RequestContext) =>
+    apiRequest<AiModel>(`${AI_ADMIN}/models/${encodeURIComponent(code)}`, {
+      ...context,
+      authenticated: true,
+      method: 'PUT',
+      body,
+    }),
+  remove: (
+    kind: 'providers' | 'models',
+    code: string,
+    providerCode: string,
+    context: RequestContext,
+  ) =>
+    apiRequest<{ deleted: boolean }>(`${AI_ADMIN}/${kind}/${encodeURIComponent(code)}`, {
+      ...context,
+      authenticated: true,
+      method: 'DELETE',
+      query: kind === 'models' ? { providerCode } : undefined,
+    }),
+  availableModels: (code: string, signal: AbortSignal) =>
+    apiRequest<{ success: boolean; models: string[] | null }>(
+      `${AI_ADMIN}/providers/${encodeURIComponent(code)}/available-models`,
       { authenticated: true, signal },
     ),
-  statistics: (signal: AbortSignal) =>
-    apiRequest<AiStatistics>(`${AI_ADMIN}/statistics`, { authenticated: true, signal }),
+  updateRuntime: (body: AiRuntimeSelectionRequest, context: RequestContext) =>
+    apiRequest<AiRuntimeStatus>(`${AI_ADMIN}/runtime`, {
+      ...context,
+      authenticated: true,
+      method: 'PUT',
+      body,
+    }),
   testConnection: (
     kind: 'providers' | 'models',
     code: string,
@@ -48,42 +78,11 @@ export const aiApi = {
       body: providerCode ? { providerCode } : {},
       signal,
     }),
-  providers: (signal: AbortSignal) =>
-    apiRequest<AiProvider[]>(`${AI_ADMIN}/providers`, { authenticated: true, signal }),
-  models: (signal: AbortSignal) =>
-    apiRequest<AiModel[]>(`${AI_ADMIN}/models`, { authenticated: true, signal }),
   tenantUsage: (query: { page: number; pageSize: number; search?: string }, signal: AbortSignal) =>
     apiRequest<AiTenantUsagePage>(`${AI_ADMIN}/tenant-usage`, {
       authenticated: true,
       query: { page: query.page, pageSize: query.pageSize, search: query.search || undefined },
       signal,
-    }),
-  saveProvider: (code: string, body: Record<string, unknown>, context: RequestContext = {}) =>
-    apiRequest(`${AI_ADMIN}/providers/${encodeURIComponent(code)}`, {
-      authenticated: true,
-      method: 'PUT',
-      body,
-      ...context,
-    }),
-  saveModel: (code: string, body: Record<string, unknown>, context: RequestContext = {}) =>
-    apiRequest(`${AI_ADMIN}/models/${encodeURIComponent(code)}`, {
-      authenticated: true,
-      method: 'PUT',
-      body,
-      ...context,
-    }),
-  /** A model is identified within its provider. */
-  remove: (
-    kind: 'providers' | 'models',
-    code: string,
-    providerCode: string,
-    context: RequestContext = {},
-  ) =>
-    apiRequest(`${AI_ADMIN}/${kind}/${encodeURIComponent(code)}`, {
-      authenticated: true,
-      method: 'DELETE',
-      query: kind === 'models' ? { providerCode } : undefined,
-      ...context,
     }),
 };
 

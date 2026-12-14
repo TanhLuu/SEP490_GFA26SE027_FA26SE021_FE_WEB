@@ -36,6 +36,8 @@ export function notificationTarget(
   const { objectType, objectId } = notification;
   if (!objectId) return null;
   const id = encodeURIComponent(objectId);
+  if (objectType === 'VOTING_SESSION' && areaRoot === '/association')
+    return `/association/community/voting/${id}`;
   if (objectType === 'ASSOCIATION_SUPPORT_REQUEST')
     return areaRoot === '/association' ? `/association/support/inbox/${id}` : null;
   if (objectType === 'SUPPORT_REQUEST') {

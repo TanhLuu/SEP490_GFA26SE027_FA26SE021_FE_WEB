@@ -22,8 +22,21 @@ export const surveyApi = {
     write<SurveyDto>(tenantId, '/surveys', 'POST', body, signal),
   update: (tenantId: string, surveyId: string, body: SurveyWriteRequest, signal?: AbortSignal) =>
     write<SurveyDto>(tenantId, `/surveys/${id(surveyId)}`, 'PUT', body, signal),
-  transition: (tenantId: string, surveyId: string, command: SurveyCommand, signal?: AbortSignal) =>
-    write<SurveyDto>(tenantId, `/surveys/${id(surveyId)}/${command}`, 'POST', undefined, signal),
+  /** Cancelling an open survey takes a reason, which its audience is told. */
+  transition: (
+    tenantId: string,
+    surveyId: string,
+    command: SurveyCommand,
+    signal?: AbortSignal,
+    reason?: string,
+  ) =>
+    write<SurveyDto>(
+      tenantId,
+      `/surveys/${id(surveyId)}/${command}`,
+      'POST',
+      reason ? { reason } : undefined,
+      signal,
+    ),
   results: (tenantId: string, surveyId: string, signal?: AbortSignal) =>
     read<SurveyResults>(tenantId, `/surveys/${id(surveyId)}/results`, signal),
   responses: (tenantId: string, surveyId: string, query: PageQuery, signal?: AbortSignal) =>

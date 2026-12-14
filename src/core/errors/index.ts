@@ -1,4 +1,4 @@
-export { AppError, isAbortError, isAppError, type ErrorCategory } from './AppError';
+export { AppError, isAbortError, isAppError } from './AppError';
 export { errorFromResponse, normalizeError } from './normalizeError';
 export { getErrorMessage } from './errorMessages';
 export { isSessionChallenge } from './sessionChallenge';

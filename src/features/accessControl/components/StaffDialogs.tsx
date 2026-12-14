@@ -5,7 +5,13 @@ import { normalizeError } from '@/core/errors';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, FormDialog, SelectField, TextField } from '@/shared/ui';
 
-import { staffApi, type Role, type Scope, type StaffAccountResult } from '../api/governanceApi';
+import {
+  staffApi,
+  type Assignment,
+  type Role,
+  type Scope,
+  type StaffAccountResult,
+} from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
 import { type ReinstateTarget } from './StaffDetailDialog';
 
@@ -62,16 +68,18 @@ export function ReinstateDialog({
   );
 }
 
-export function ReinstateForm({
+function ReinstateForm({
   initialRoleId,
   roles,
   pending,
+  submitLabel = 'Cấp lại quyền',
   onCancel,
   onSubmit,
 }: {
   initialRoleId: string;
   roles: Role[];
   pending: boolean;
+  submitLabel?: string;
   onCancel: () => void;
   onSubmit: (roleId: string) => Promise<string | undefined>;
 }) {
@@ -80,7 +88,7 @@ export function ReinstateForm({
   return (
     <form
       className="flex flex-col gap-4"
-      aria-label="Cấp lại quyền"
+      aria-label={submitLabel}
       onSubmit={(event) => {
         event.preventDefault();
         if (!roleId) return setError('Chọn vai trò.');
@@ -101,7 +109,7 @@ export function ReinstateForm({
           Hủy
         </Button>
         <Button type="submit" loading={pending} disabled={pending || roles.length === 0}>
-          Cấp lại quyền
+          {submitLabel}
         </Button>
       </div>
     </form>
@@ -216,5 +224,156 @@ export function AddStaffDialog({
         </div>
       </form>
     </FormDialog>
+  );
+}
+
+/** Moves an active Staff member to another role in one step; the old role ends as the new one starts. */
+export function ChangeRoleDialog({
+  target,
+  scope,
+  roles,
+  onClose,
+  onDone,
+}: {
+  target: Assignment | undefined;
+  scope: Scope;
+  roles: Role[];
+  onClose: () => void;
+  onDone: (name: string, role: string) => void;
+}) {
+  const action = useSubmitAction((signal, roleId: string) =>
+    staffApi.changeRole(
+      target?.accountId ?? '',
+      target?.assignmentId ?? '',
+      roleId,
+      target?.version ?? 0,
+      scope,
+      { signal },
+    ),
+  );
+  const others = roles.filter((role) => role.roleId !== target?.roleId);
+  const name = target?.accountName ?? 'nhân sự';
+  return (
+    <FormDialog
+      open={Boolean(target)}
+      title="Đổi vai trò"
+      description={
+        target
+          ? `${name} đang giữ vai trò ${target.roleName ?? ''}. Vai trò cũ kết thúc ngay khi vai trò mới có hiệu lực.`
+          : undefined
+      }
+      busy={action.pending}
+      onClose={onClose}
+    >
+      {target ? (
+        <ReinstateForm
+          key={target.assignmentId}
+          initialRoleId=""
+          roles={others}
+          pending={action.pending}
+          submitLabel="Đổi vai trò"
+          onCancel={onClose}
+          onSubmit={async (roleId) => {
+            const outcome = await action.run(roleId);
+            if (outcome.status === 'success') {
+              onDone(name, others.find((role) => role.roleId === roleId)?.name ?? '');
+              onClose();
+              return undefined;
+            }
+            return outcome.status === 'error'
+              ? governanceError(normalizeError(outcome.error))
+              : undefined;
+          }}
+        />
+      ) : null}
+    </FormDialog>
+  );
+}
+
+/** Corrects a mistyped e-mail while the temporary password is still in use. */
+export function EditEmailDialog({
+  target,
+  scope,
+  onClose,
+  onDone,
+}: {
+  target: Assignment | undefined;
+  scope: Scope;
+  onClose: () => void;
+  onDone: (name: string, result: StaffAccountResult) => void;
+}) {
+  const action = useSubmitAction((signal, email: string) =>
+    staffApi.updateEmail(target?.accountId ?? '', email, scope, { signal }),
+  );
+  const name = target?.accountName ?? 'nhân sự';
+  return (
+    <FormDialog
+      open={Boolean(target)}
+      title="Sửa email"
+      description="Chỉ được sửa email khi nhân sự chưa hoàn tất việc đổi mật khẩu lần đầu. Mật khẩu tạm cũ hết hiệu lực; mật khẩu tạm mới được gửi tới email mới."
+      busy={action.pending}
+      onClose={onClose}
+    >
+      {target ? (
+        <EmailForm
+          key={target.accountId}
+          pending={action.pending}
+          onCancel={onClose}
+          onSubmit={async (email) => {
+            const outcome = await action.run(email);
+            if (outcome.status === 'success') {
+              onDone(name, outcome.value);
+              onClose();
+              return undefined;
+            }
+            return outcome.status === 'error'
+              ? governanceError(normalizeError(outcome.error))
+              : undefined;
+          }}
+        />
+      ) : null}
+    </FormDialog>
+  );
+}
+
+function EmailForm({
+  pending,
+  onCancel,
+  onSubmit,
+}: {
+  pending: boolean;
+  onCancel: () => void;
+  onSubmit: (email: string) => Promise<string | undefined>;
+}) {
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState<string>();
+  return (
+    <form
+      className="flex flex-col gap-4"
+      aria-label="Sửa email"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!email.trim()) return setError('Nhập email mới.');
+        void onSubmit(email.trim()).then(setError);
+      }}
+    >
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <TextField
+        label="Email mới"
+        type="email"
+        required
+        maxLength={320}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button variant="ghost" disabled={pending} onClick={onCancel}>
+          Hủy
+        </Button>
+        <Button type="submit" loading={pending} disabled={pending}>
+          Lưu và gửi mật khẩu tạm
+        </Button>
+      </div>
+    </form>
   );
 }

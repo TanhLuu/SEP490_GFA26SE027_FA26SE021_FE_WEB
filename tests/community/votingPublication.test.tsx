@@ -65,11 +65,19 @@ test.each([
     await userEvent.click(await screen.findByRole('button', { name: label }));
     const dialog = within(screen.getByRole('dialog'));
     expect(close).not.toHaveBeenCalled();
+    // Closing before the closing time asks why; voters are told.
+    expect(dialog.getByRole('button', { name: label })).toBeDisabled();
+    await userEvent.type(dialog.getByLabelText(/Lý do đóng sớm/), 'Đã đủ số phiếu');
     await userEvent.click(dialog.getByRole('button', { name: label }));
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument(),
     );
-    expect(close).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledWith(
+      open.tenantId,
+      open.votingSessionId,
+      expect.any(AbortSignal),
+      'Đã đủ số phiếu',
+    );
     expect(publish).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Công bố kết quả' })).not.toBeInTheDocument();
     expect(

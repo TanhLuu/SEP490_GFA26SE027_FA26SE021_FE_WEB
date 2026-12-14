@@ -37,7 +37,7 @@ export interface AreaNavGroup {
 /**
  * `admin` gives SA and AA the shared sidebar; `brand` and `light` retain the other presentations.
  */
-export type ShellTone = 'light' | 'brand' | 'admin';
+type ShellTone = 'light' | 'brand' | 'admin';
 
 export interface ApplicationShellProps {
   /** Visible name of the application area, also used as the landmark label. */

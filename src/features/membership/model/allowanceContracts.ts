@@ -1,4 +1,4 @@
-export interface PackageAllowances {
+interface PackageAllowances {
   aiQuestionsPerMonth: number | null;
   connectionRequestsPerMonth: number | null;
   meetingRequestsPerMonth: number | null;

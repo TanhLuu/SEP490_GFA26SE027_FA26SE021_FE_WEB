@@ -35,7 +35,7 @@ export function RoleDetailDialog({
     <FormDialog
       open
       title={current.name}
-      description={`Vai trò của hiệp hội · ${resource.data ? `${permissions.length} quyền` : 'đang tải quyền'}`}
+      description={`Vai trò của hiệp hội · ${resource.data ? `${permissions.length} quyền · ${current.activeHolders ?? 0} nhân sự đang giữ` : 'đang tải quyền'}`}
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center gap-2">

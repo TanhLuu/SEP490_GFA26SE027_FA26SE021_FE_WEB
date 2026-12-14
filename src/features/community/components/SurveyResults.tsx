@@ -147,7 +147,7 @@ function QuestionResult({ question }: { question: SurveyQuestionResult }) {
 }
 
 /** Free-text answers of one question, a few per page. */
-export function SurveyTextAnswers({
+function SurveyTextAnswers({
   tenantId,
   surveyId,
   questionId,

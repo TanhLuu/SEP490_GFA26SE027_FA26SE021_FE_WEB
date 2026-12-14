@@ -22,7 +22,7 @@ export class InvoiceExportTooLarge extends Error {
 }
 
 /** Status as the list shows it: an issued, unpaid invoice past its due date reads "Quá hạn". */
-export function invoiceStatusLabel(invoice: Row, now: number) {
+function invoiceStatusLabel(invoice: Row, now: number) {
   const due = text(invoice, 'dueAt');
   return text(invoice, 'status') === 'ISSUED' &&
     remainingAmount(invoice) > 0 &&

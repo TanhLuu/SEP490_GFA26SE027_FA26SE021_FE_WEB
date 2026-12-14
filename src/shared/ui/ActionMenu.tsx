@@ -1,4 +1,13 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
 export interface ActionMenuItem {
@@ -14,6 +23,7 @@ const TONES: Record<NonNullable<ActionMenuItem['tone']>, string> = {
   warning: 'text-warning hover:bg-warning/10',
   danger: 'text-danger hover:bg-danger/10',
 };
+const GAP = 6;
 
 /** A button that opens a short list of less frequent (often risky) actions. */
 export function ActionMenu({
@@ -27,39 +37,76 @@ export function ActionMenu({
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<CSSProperties>();
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const menuId = useId();
+
+  // The menu floats above the page (not inside a scrolling table), opening upwards when there is no room below.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const button = trigger.current?.getBoundingClientRect();
+      if (!button) return;
+      const height = menu.current?.offsetHeight ?? 0;
+      const below = window.innerHeight - button.bottom;
+      const right = window.innerWidth - button.right;
+      setPlace(
+        below < height + GAP * 2 && button.top > below
+          ? { bottom: window.innerHeight - button.top + GAP, right }
+          : { top: button.bottom + GAP, right },
+      );
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+      setPlace(undefined);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const close = (event: MouseEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!root.current?.contains(target) && !menu.current?.contains(target)) setOpen(false);
     };
     document.addEventListener('mousedown', close);
-    root.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus();
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
+
+  useEffect(() => {
+    // Focus once placed; preventScroll keeps a scrolling table where it is.
+    if (place)
+      menu.current
+        ?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+        ?.focus({ preventScroll: true });
+  }, [place]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
       setOpen(false);
-      root.current?.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.focus();
+      trigger.current?.focus();
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     const options = Array.from(
-      root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [],
+      menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [],
     );
     const index = options.indexOf(document.activeElement as HTMLButtonElement);
     const next = (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
-    options[next]?.focus();
+    options[next]?.focus({ preventScroll: true });
   }
 
   if (items.length === 0) return null;
   return (
     <div ref={root} className="relative" onKeyDown={onKeyDown}>
       <button
+        ref={trigger}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -85,30 +132,35 @@ export function ActionMenu({
           </>
         )}
       </button>
-      {open ? (
-        <div
-          id={menuId}
-          role="menu"
-          aria-label={label}
-          className="absolute top-full right-0 z-30 mt-1.5 flex min-w-56 flex-col gap-0.5 rounded-[12px] border border-border bg-surface p-1 shadow-lg"
-        >
-          {items.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="menuitem"
-              disabled={item.disabled}
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-              className={`flex min-h-9 items-center rounded-lg px-3 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${TONES[item.tone ?? 'default']}`}
+      {open
+        ? createPortal(
+            <div
+              ref={menu}
+              id={menuId}
+              role="menu"
+              aria-label={label}
+              style={{ ...place, visibility: place ? undefined : 'hidden' }}
+              className="fixed z-40 flex min-w-56 flex-col gap-0.5 rounded-[12px] border border-border bg-surface p-1 shadow-lg"
             >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+              {items.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled}
+                  onClick={() => {
+                    setOpen(false);
+                    item.onSelect();
+                  }}
+                  className={`flex min-h-9 items-center rounded-lg px-3 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${TONES[item.tone ?? 'default']}`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

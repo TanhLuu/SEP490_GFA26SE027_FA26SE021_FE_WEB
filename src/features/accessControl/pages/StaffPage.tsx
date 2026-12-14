@@ -24,7 +24,12 @@ import { useScopedAuthority } from '../model/useScopedAuthority';
 import { listRoles, staffApi, type Scope } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
 import { StaffDetailDialog, type ReinstateTarget } from '../components/StaffDetailDialog';
-import { ReinstateDialog, AddStaffDialog } from '../components/StaffDialogs';
+import {
+  ReinstateDialog,
+  AddStaffDialog,
+  ChangeRoleDialog,
+  EditEmailDialog,
+} from '../components/StaffDialogs';
 
 const STATUS: Record<string, { label: string; tone: StatusTone }> = {
   ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
@@ -67,6 +72,8 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
   const [viewing, setViewing] = useState<string>();
   const [reinstating, setReinstating] = useState<ReinstateTarget>();
   const [revoking, setRevoking] = useState<Assignment | null>(null);
+  const [changing, setChanging] = useState<Assignment>();
+  const [editingEmail, setEditingEmail] = useState<Assignment>();
   const [notice, setNotice] = useState<{ tone: 'success' | 'warning'; text: string }>();
   const roles = useManagedResource((signal) => listRoles(scope, 1, 100, signal));
   // One row per person (their newest role here), current Staff first; revoked Staff stay listed.
@@ -102,7 +109,8 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
     if (!canManage || !custom) return [];
     return a.status === 'ACTIVE'
       ? [
-          // IAM refuses a new temporary password once the owner has set their own; they use "Quên mật khẩu".
+          { key: 'role', label: 'Đổi vai trò', onSelect: () => setChanging(a) },
+          // IAM refuses a new temporary password or e-mail once the owner has set their own password.
           ...(a.awaitingFirstPassword
             ? [
                 {
@@ -111,6 +119,7 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
                   disabled: reissue.pending,
                   onSelect: () => sendPassword(a),
                 },
+                { key: 'email', label: 'Sửa email', onSelect: () => setEditingEmail(a) },
               ]
             : []),
           {
@@ -232,7 +241,7 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <StatusBadge label={state.label} tone={state.tone} />
                             {active && a.awaitingFirstPassword ? (
-                              <span title="Nhân sự chưa đăng nhập lần đầu để đổi mật khẩu tạm.">
+                              <span title="Nhân sự chưa đổi mật khẩu tạm.">
                                 <StatusBadge label="Chưa kích hoạt" tone="warning" />
                               </span>
                             ) : null}
@@ -338,6 +347,39 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
           onClose={() => setReinstating(undefined)}
           onDone={(name) => {
             setNotice({ tone: 'success', text: `Đã cấp lại quyền cho ${name}.` });
+            staff.reload();
+          }}
+        />
+      ) : null}
+      {canManage ? (
+        <ChangeRoleDialog
+          target={changing}
+          scope={scope}
+          roles={customRoles.filter((role) => role.status === 'ACTIVE')}
+          onClose={() => setChanging(undefined)}
+          onDone={(name, role) => {
+            setNotice({ tone: 'success', text: `Đã đổi vai trò của ${name} sang ${role}.` });
+            staff.reload();
+          }}
+        />
+      ) : null}
+      {canManage ? (
+        <EditEmailDialog
+          target={editingEmail}
+          scope={scope}
+          onClose={() => setEditingEmail(undefined)}
+          onDone={(name, result) => {
+            setNotice(
+              result.emailSent
+                ? {
+                    tone: 'success',
+                    text: `Đã sửa email của ${name} và gửi mật khẩu tạm mới tới email này.`,
+                  }
+                : {
+                    tone: 'warning',
+                    text: `Đã sửa email của ${name} nhưng chưa gửi được email. Dùng “Gửi lại mật khẩu tạm”.`,
+                  },
+            );
             staff.reload();
           }}
         />

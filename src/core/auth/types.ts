@@ -58,7 +58,7 @@ export interface MfaChallenge {
   availableMethods: string[];
 }
 
-export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
+type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 /**
  * Why the user is currently signed out; drives informational notices on the login page.

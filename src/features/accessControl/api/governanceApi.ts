@@ -15,6 +15,8 @@ export interface Role {
   ownerScopeId: string | null;
   status: string;
   version: number;
+  /** Accounts currently holding the role (role list and role detail). */
+  activeHolders?: number | null;
 }
 export interface Permission {
   code: string;
@@ -159,6 +161,29 @@ export const staffApi = {
       `staff-accounts/${accountId}/reinstate`,
       'POST',
       { roleId, ...targetScope(scope) },
+      context,
+    ),
+  /** Moves the Staff member to another role in one step; `version` is that of the current assignment. */
+  changeRole: (
+    accountId: string,
+    assignmentId: string,
+    roleId: string,
+    version: number,
+    scope: Scope,
+    context?: RequestContext,
+  ) =>
+    writeIam<Assignment>(
+      `staff-accounts/${accountId}/role`,
+      'PUT',
+      { assignmentId, roleId, version, ...targetScope(scope) },
+      context,
+    ),
+  /** Corrects the e-mail while the temporary password is still in use; a new temporary password goes to the new address. */
+  updateEmail: (accountId: string, email: string, scope: Scope, context?: RequestContext) =>
+    writeIam<StaffAccountResult>(
+      `staff-accounts/${accountId}/email`,
+      'PUT',
+      { email, ...targetScope(scope) },
       context,
     ),
   revokeAssignment: (

@@ -1,3 +1,4 @@
+import { TAX_ID_RULE } from '@/shared/validation/taxId';
 /**
  * Association legal dossier. The association uploads the document types the Super Admin shows to
  * associations and submits; the platform approves, rejects or asks for more. A plan can be bought
@@ -8,7 +9,7 @@ export type LegalVerificationStatus =
   'DRAFT' | 'SUBMITTED' | 'NEED_MORE_INFO' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 export type LegalSeverity = 'NOTICE' | 'SUSPEND';
 
-export interface LegalVerification {
+interface LegalVerification {
   verificationId: string;
   tenantId: string;
   kind: LegalVerificationKind;
@@ -37,9 +38,11 @@ export interface LegalDocument {
   size: number;
   uploadedAt: string;
   submitted: boolean;
+  /** A reviewed file the association later removed: kept for the platform's history, not in the current dossier. */
+  removedAt?: string | null;
 }
 
-export interface LegalHistoryEntry {
+interface LegalHistoryEntry {
   fromStatus: LegalVerificationStatus | null;
   toStatus: LegalVerificationStatus;
   reason: string | null;
@@ -72,6 +75,8 @@ export interface SubmittedDocument {
   contentType: string;
   size: number;
   uploadedAt: string;
+  /** Removed by the association after review: kept as history, no longer in the current dossier or request. */
+  removedAt?: string | null;
 }
 
 export interface AssociationLegalView {
@@ -84,6 +89,8 @@ export interface AssociationLegalView {
   checklist: LegalChecklistItem[];
   previous: LegalVerificationView[];
   submittedDocuments: SubmittedDocument[];
+  /** Declared by the association with its first dossier; changes later only through a change request. */
+  taxId?: string | null;
 }
 
 export interface LegalQueueItem {
@@ -142,6 +149,11 @@ export const isOpenLegal = (status: LegalVerificationStatus) =>
 
 /** Service error codes, in Vietnamese. */
 export const LEGAL_ERRORS: Record<string, string> = {
+  TENANT_TAX_ID_REQUIRED: 'Nhập mã số thuế của hiệp hội trước khi gửi hồ sơ.',
+  TENANT_TAX_ID_INVALID: TAX_ID_RULE,
+  TENANT_TAX_ID_IN_USE: 'Mã số thuế đã thuộc một hiệp hội khác trên hệ thống.',
+  TENANT_TAX_ID_LOCKED:
+    'Mã số thuế đã khai khi tham gia nền tảng. Muốn đổi, hãy gửi đề nghị thay đổi thông tin hiệp hội.',
   LEGAL_VERIFICATION_REQUIRED:
     'Hồ sơ pháp lý của hiệp hội cần được nền tảng duyệt trước khi chọn gói và thanh toán.',
   LEGAL_VERIFICATION_NOT_OPEN:
@@ -150,13 +162,17 @@ export const LEGAL_ERRORS: Record<string, string> = {
   LEGAL_VERIFICATION_ALREADY_OPEN: 'Hiệp hội đang có một hồ sơ pháp lý chưa xử lý xong.',
   INVALID_LEGAL_VERIFICATION_TRANSITION: 'Trạng thái hồ sơ đã thay đổi. Dữ liệu đã được tải lại.',
   LEGAL_DOCUMENTS_REQUIRED: 'Hãy tải đủ các loại giấy tờ bắt buộc trước khi gửi.',
+  LEGAL_SUPPLEMENT_REQUIRED:
+    'Hồ sơ chưa thay đổi kể từ khi nền tảng trả lại. Hãy thay hoặc bổ sung giấy tờ theo lý do được nêu rồi gửi lại.',
   LEGAL_DOCUMENT_INVALID: 'Chỉ nhận PDF, PNG hoặc JPEG đúng định dạng, tối đa 5 MB mỗi tệp.',
-  LEGAL_DOCUMENT_LIMIT_REACHED: 'Mỗi hồ sơ tối đa 20 tệp.',
-  LEGAL_DOCUMENT_ALREADY_SUBMITTED: 'Tệp đã gửi cho nền tảng thì không xóa được.',
+  DOCUMENT_TYPE_FILE_LIMIT_REACHED:
+    'Loại giấy tờ này đã đủ 5 tệp trong hồ sơ. Xóa bớt một tệp trước khi tải thêm.',
+  LEGAL_DOCUMENT_LIMIT_REACHED:
+    'Hồ sơ tối đa 20 tệp. Xóa bớt tệp cũ (nền tảng vẫn xem được trong lịch sử) trước khi tải thêm.',
   DOCUMENT_TYPE_NOT_ACTIVE: 'Loại giấy tờ này không còn dùng cho hiệp hội. Tải lại trang.',
   DOCUMENT_TYPE_NOT_REQUESTED: 'Lần xác minh lại này không yêu cầu loại giấy tờ đó.',
   LEGAL_DOCUMENT_TYPES_INVALID: 'Chọn từ 1 đến 10 loại giấy tờ khác nhau.',
-  LEGAL_DUE_DAYS_INVALID: 'Hạn nộp phải từ 1 đến 90 ngày.',
+  LEGAL_DUE_DAYS_INVALID: 'Hạn nộp từ 1 đến 14 ngày.',
   LEGAL_REASON_REQUIRED: 'Nhập lý do ít nhất 5 ký tự.',
   LEGAL_VERIFICATION_NOT_OVERDUE:
     'Chỉ tạm đình chỉ khi yêu cầu có mức "Tạm đình chỉ khi quá hạn" và đã quá hạn.',

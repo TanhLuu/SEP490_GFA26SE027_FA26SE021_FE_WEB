@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { PageTitleShownContext } from './pageTitleContext';
 import { PageActionBar } from './PageActionBar';
 
-export interface Breadcrumb {
+interface Breadcrumb {
   label: string;
   to?: string;
 }

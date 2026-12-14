@@ -4,8 +4,8 @@
  * codes are mapped back onto fields in authErrorMessages.ts.
  */
 
-const PASSWORD_MIN_LENGTH = 10;
-const PASSWORD_MAX_LENGTH = 128;
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 16;
 const EMAIL_MAX_LENGTH = 320;
 const DISPLAY_NAME_MAX_LENGTH = 150;
 const PHONE_MAX_LENGTH = 10;

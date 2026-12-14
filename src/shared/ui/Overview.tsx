@@ -4,7 +4,7 @@ import { buttonClassName } from './buttonStyles';
 
 /** Building blocks of the Super Admin and association overview pages. Colours come from theme tokens. */
 
-export type OverviewTone = 'urgent' | 'normal' | 'calm';
+type OverviewTone = 'urgent' | 'normal' | 'calm';
 
 export interface OverviewTodo {
   key: string;

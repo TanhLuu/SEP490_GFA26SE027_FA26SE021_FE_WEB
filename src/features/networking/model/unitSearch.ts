@@ -5,7 +5,7 @@ import type { MeasurementUnit } from './contracts';
  * Lower case without Vietnamese diacritics ("tan" finds "tấn", "dong" finds "đồng"). NFKD also
  * turns superscripts into digits, so "m2" finds "m²" and "m3" finds "m³".
  */
-export const foldUnitText = (value: string) =>
+const foldUnitText = (value: string) =>
   value
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')

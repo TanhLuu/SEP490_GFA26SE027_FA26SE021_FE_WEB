@@ -59,7 +59,7 @@ const navigation = [
     label: 'Quản trị AI',
     icon: 'ai' as const,
     category: 'Quản trị & thiết lập',
-    items: [{ to: '/admin/ai/providers', label: 'Quản trị AI', activePaths: ['/admin/ai/policy'] }],
+    items: [{ to: '/admin/ai/providers', label: 'Quản trị AI', activePaths: ['/admin/ai/models'] }],
   },
 ];
 beforeEach(() => {
@@ -131,7 +131,7 @@ test('mobile drawer opens, closes on Escape and releases the page', () => {
   expect(screen.getByRole('button', { name: 'Mở menu' })).toHaveAttribute('aria-expanded', 'false');
 });
 test('alias route selects its existing menu item', () => {
-  mount('/admin/ai/policy');
+  mount('/admin/ai/models');
   expect(screen.getByRole('link', { name: 'Quản trị AI' })).toHaveAttribute('aria-current', 'page');
 });
 test('association sidebar retains its default brand presentation and navigation', () => {

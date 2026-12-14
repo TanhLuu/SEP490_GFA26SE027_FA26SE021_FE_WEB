@@ -21,7 +21,7 @@ export interface PublicPackage {
   promotion?: PackagePromotionOffer | null;
 }
 
-export interface PublicMember {
+interface PublicMember {
   companyId: string;
   displayName: string;
 }
@@ -33,7 +33,7 @@ export interface PublicMembershipLanding {
   featuredMembers: PublicMember[];
 }
 
-export interface PublicEvent {
+interface PublicEvent {
   eventId: string;
   title: string;
   description: string | null;

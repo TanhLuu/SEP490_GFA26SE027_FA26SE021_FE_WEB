@@ -94,14 +94,14 @@ test('Create role only offers business permissions from a legacy catalogue', asy
     expect(within(dialog).queryByRole('checkbox', { name: code })).not.toBeInTheDocument();
   await userEvent.type(within(dialog).getByRole('textbox', { name: /Tên vai trò/ }), 'Biên tập');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Tạo vai trò' }));
+  // The role and its permissions are created by one request.
   await waitFor(() =>
-    expect(roleApi.setPermissions).toHaveBeenCalledWith(
-      role.roleId,
-      [content.code],
-      1,
+    expect(roleApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Biên tập', permissionCodes: [content.code] }),
       expect.anything(),
     ),
   );
+  expect(roleApi.setPermissions).not.toHaveBeenCalled();
 });
 
 test('Edit role hides already assigned reserved grants and never resubmits them', async () => {

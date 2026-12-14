@@ -21,13 +21,13 @@ export function CreateRoleDialog({
   onClose: () => void;
   onCreated: () => void;
 }) {
+  // One request: a failed permission grant never leaves an empty role behind.
   const action = useSubmitAction(
-    async (signal, body: { role: Record<string, unknown>; codes: string[] }) => {
-      const role = await roleApi.create(body.role, { signal });
-      if (body.codes.length > 0)
-        await roleApi.setPermissions(role.roleId, body.codes, role.version, { signal });
-      return role;
-    },
+    (signal, body: { role: Record<string, unknown>; codes: string[] }) =>
+      roleApi.create(
+        { ...body.role, ...(body.codes.length > 0 ? { permissionCodes: body.codes } : {}) },
+        { signal },
+      ),
   );
   return (
     <FormDialog

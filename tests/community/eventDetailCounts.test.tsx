@@ -138,5 +138,6 @@ test('lifecycle success reloads detail counts rather than replacing them with a 
     'close',
     1,
     expect.any(AbortSignal),
+    undefined,
   );
 });

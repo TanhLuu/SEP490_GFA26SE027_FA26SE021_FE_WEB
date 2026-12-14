@@ -81,7 +81,7 @@ export function ChangePasswordCard() {
           name="newPassword"
           autoComplete="new-password"
           required
-          maxLength={128}
+          maxLength={16}
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
           error={fieldErrors.newPassword}

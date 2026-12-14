@@ -11,17 +11,13 @@ export {
   platformErrorMessage,
   type PlatformErrorContext,
 } from './model/platformErrors';
-export { useResourceAction, type ActionFeedback } from './model/useResourceAction';
-export { isSafePayUrl, paymentAttempts, type PaymentAttempt } from './model/paymentAttempts';
+export { useResourceAction } from './model/useResourceAction';
+export { isSafePayUrl, paymentAttempts } from './model/paymentAttempts';
 export { ActionFeedbackAlert } from './components/ActionFeedbackAlert';
 export { legalApi } from './api/legalApi';
 export { LegalRequestNotice } from './components/LegalRequestNotice';
 export { tenantChangeApi } from './api/tenantChangeApi';
-export {
-  LegalDossierPanel,
-  LegalStanding,
-  SubmittedDocumentsTable,
-} from './components/LegalDossierPanel';
+export { LegalDossierPanel, SubmittedDocumentsTable } from './components/LegalDossierPanel';
 export {
   TenantAttachmentList,
   TenantProfileHistory,
@@ -39,9 +35,8 @@ export {
   type LegalVerificationStatus,
   type LegalVerificationView,
 } from './model/legalVerification';
-export type { PayOsIntentFacts, PayOsInvoiceFacts } from './model/payOsContracts';
+export type { PayOsIntentFacts } from './model/payOsContracts';
 export {
-  PaymentAttemptStore,
   isSupportedPaymentAmount,
   paymentAttemptFinished,
   safePaymentReturnPath,

@@ -83,7 +83,7 @@ Hai GET download mới, cùng prefix Gateway `/company-membership`:
 Backend yêu cầu Company ACTIVE và BusinessRegistration APPROVED khi tạo/gửi/chấp nhận gia nhập.
 MembershipOptions trả `{packages,authoritativeFeeStatus,tenantValidationStatus}`. ApplicationCreateInput chỉ có `{tenantId}`.
 MembershipApplicationView trả `{application,company,approvedBusinessRegistration}`; không còn requestedPackage, requirements, documents hoặc informationRequests.
-Chỉ DRAFT được POST `/api/membership-applications/{id}/submit`; không còn membership resubmit hoặc NEED_MORE_INFO. Migration đưa các yêu cầu NEED_MORE_INFO cũ về DRAFT để gửi lại bằng hồ sơ SA đã duyệt.
+Từ 13/12/2026 yêu cầu gia nhập không còn bản nháp: POST `/api/companies/{companyId}/membership-applications` tạo yêu cầu SUBMITTED ngay, kèm `expiresAt` = hết ngày thứ 30 (giờ Việt Nam); đã bỏ POST `/api/membership-applications/{id}/submit`. Quá hạn mà hiệp hội chưa xét thì yêu cầu đọc là EXPIRED, duyệt/từ chối/rút trả 409 `APPLICATION_EXPIRED`, doanh nghiệp được gửi yêu cầu mới. Không có membership resubmit hoặc NEED_MORE_INFO.
 Đã gỡ GET requirements/documents/information-requests và download tài liệu gia nhập cũ. Business giữ tải hồ sơ của mình; AA dùng xem trực tiếp `/view`, không có thao tác tải xuống.
 Đã gỡ AA POST `/api/association/tenants/{tenantId}/memberships/{id}/billing-invoice/retry`. BO thử lại hóa đơn theo package-subscription như trên.
 Vòng đời hội viên dùng thao tác rời, tạm ngưng, khôi phục hoặc chấm dứt trực tiếp; xem membership-lifecycle.md.
@@ -110,7 +110,7 @@ Quy ước và API hạn mức 23/10/2026: xem [hợp đồng hạn mức](membe
 
 ## Lời mời hội viên không đề xuất gói (24/10/2026)
 
-- AA tạo lời mời với `{clientRequestId?,companyId,expiresAt?}`; không nhận `proposedPackageId`. Trường cũ được BE từ chối như thuộc tính không hỗ trợ.
+- AA tạo lời mời với `{clientRequestId?,companyId,expiresAt?}`; không nhận `proposedPackageId`. Hạn phản hồi tối đa cuối ngày thứ 30 (giờ Việt Nam), bỏ trống thì nhận đúng mốc này; vượt trả `INVITATION_EXPIRY_TOO_LONG` (400). Mọi lời mời đều có hạn. Trường cũ được BE từ chối như thuộc tính không hỗ trợ.
 - GET giữ `{invitation,effectiveStatus,companyName}`; không trả ID/tên gói đề xuất. Không truy vấn gói khi tạo/hiển thị lời mời. Web bỏ ô/cột/nhãn này; Mobile Business bỏ phần hiển thị tương ứng.
 - Nhận lời mời chỉ tạo hồ sơ gia nhập SUBMITTED. Sau khi AA duyệt, doanh nghiệp tự chọn gói đang bán và thanh toán; không tự mua gói, không kế thừa một gói từ lời mời.
 - Migration public Company `20261024181000_RemoveInvitationPackage` và association `20261024181010_RemoveInvitationPackage` bỏ `MembershipInvitation.proposed_package_id`, FK và index liên quan. Áp cho public/các schema hiệp hội hiện có; schema tạo mới cũng dùng hợp đồng mới. Lịch sử/trạng thái/ID/hạn phản hồi lời mời giữ nguyên. Down phục hồi cột nullable, không phục hồi gói từng được đề xuất.

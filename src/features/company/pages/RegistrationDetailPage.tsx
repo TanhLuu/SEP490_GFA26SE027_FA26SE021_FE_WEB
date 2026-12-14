@@ -6,6 +6,7 @@ import { registrationStatusLabels, registrationDate } from '../model/registratio
 import { useState } from 'react';
 
 import { RegistrationReviewActions } from '../components/RegistrationReviewActions';
+import { TaxRegistryCheck } from '../components/TaxRegistryCheck';
 import { Link, useParams } from 'react-router';
 
 import { normalizeError } from '@/core/errors';
@@ -48,6 +49,7 @@ export function RegistrationDetailPage({
     (signal) => registrationApi.documents(id, admin, signal),
     [id, admin],
   );
+  const documents = (evidence.data ?? []).filter((document) => !document.removedAt);
   const [success, setSuccess] = useState('');
   const reg = resource.data ? row(resource.data.registration) : null;
   const company = resource.data ? row(resource.data.company) : null;
@@ -96,7 +98,6 @@ export function RegistrationDetailPage({
     return true;
   }
   if (section) {
-    const documents = evidence.data ?? [];
     return (
       <>
         <button
@@ -176,7 +177,12 @@ export function RegistrationDetailPage({
                 <h3 className="text-[12.5px] font-semibold! text-fg-secondary">
                   Các bước xét duyệt
                 </h3>
-                <RegistrationTimeline registration={reg} history={history.data ?? []} />
+                <RegistrationTimeline
+                  registration={reg}
+                  history={history.data ?? []}
+                  registrationId={id}
+                  documents={evidence.data}
+                />
               </section>
             ) : null}
           </div>
@@ -208,8 +214,8 @@ export function RegistrationDetailPage({
       {reg && company && embedded ? (
         <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)]">
           <ScrollPanel
-            title="Giấy tờ đã nộp"
-            description={`${evidence.data?.length ?? 0} giấy tờ`}
+            title="Giấy tờ hiện tại"
+            description={`${documents.length} giấy tờ`}
             className="lg:h-full"
           >
             <div className="flex flex-col gap-5">
@@ -221,9 +227,9 @@ export function RegistrationDetailPage({
                   }
                 />
               ) : null}
-              {evidence.data?.length ? (
+              {documents.length ? (
                 <ul className="flex flex-col divide-y divide-border rounded-[12px] border border-border">
-                  {evidence.data.map((document) => (
+                  {documents.map((document) => (
                     <li
                       key={text(document, 'documentId')}
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
@@ -258,7 +264,12 @@ export function RegistrationDetailPage({
               <section aria-label="Lịch sử hồ sơ" className="flex flex-col gap-2">
                 <h3 className="text-[12.5px] font-semibold! text-fg-secondary">Lịch sử hồ sơ</h3>
                 <ResourceFeedback {...history} />
-                <RegistrationTimeline registration={reg} history={history.data ?? []} />
+                <RegistrationTimeline
+                  registration={reg}
+                  history={history.data ?? []}
+                  registrationId={id}
+                  documents={evidence.data}
+                />
               </section>
             </div>
           </ScrollPanel>
@@ -290,6 +301,12 @@ export function RegistrationDetailPage({
                   {reason}
                 </Alert>
               ) : null}
+              <TaxRegistryCheck
+                key={text(company, 'taxId')}
+                taxId={text(company, 'taxId')}
+                legalName={text(company, 'legalName')}
+                address={text(company, 'address')}
+              />
               {status !== 'APPROVED' ? (
                 <RegistrationReviewActions
                   status={status}
@@ -344,7 +361,7 @@ export function RegistrationDetailPage({
                 />
               ) : null}
               <div className="mt-4 space-y-3">
-                {evidence.data?.map((document) => (
+                {documents.map((document) => (
                   <div
                     key={text(document, 'documentId')}
                     className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-page p-4"
@@ -373,7 +390,12 @@ export function RegistrationDetailPage({
             </RecordPanel>
             <RecordPanel title="Lịch sử">
               <ResourceFeedback {...history} />
-              <RegistrationTimeline registration={reg} history={history.data ?? []} />
+              <RegistrationTimeline
+                registration={reg}
+                history={history.data ?? []}
+                registrationId={id}
+                documents={evidence.data}
+              />
             </RecordPanel>
           </div>
           <div className="management-content">

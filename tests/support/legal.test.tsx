@@ -98,6 +98,77 @@ test('WEB-LEGAL-002 [A] submit stays disabled while a required type is missing',
   expect(screen.getByText(/Còn thiếu: Quyết định thành lập/)).toBeInTheDocument();
 });
 
+test('WEB-LEGAL-006 [B] the first dossier is sent with the association tax ID', async () => {
+  const user = userEvent.setup();
+  mocks.submit.mockResolvedValue(view());
+  mount(
+    view({
+      checklist: [
+        {
+          code: 'ESTABLISHMENT',
+          name: 'Quyết định thành lập',
+          description: null,
+          required: true,
+          uploaded: true,
+        },
+      ],
+      current: {
+        verification: {
+          verificationId: 'v-a',
+          tenantId: 'tenant-a',
+          kind: 'INITIAL',
+          status: 'DRAFT',
+          requestedDocumentTypes: [],
+          reason: null,
+          dueAt: null,
+          severity: null,
+          suspendedByCase: false,
+          decisionReason: null,
+          submittedAt: null,
+          decidedAt: null,
+          createdAt: '2026-10-31T03:00:00Z',
+          updatedAt: '2026-10-31T03:00:00Z',
+          version: 2,
+        },
+        documents: [
+          {
+            documentId: 'd-a',
+            verificationId: 'v-a',
+            documentTypeCode: 'ESTABLISHMENT',
+            documentTypeName: 'Quyết định thành lập',
+            required: true,
+            fileName: 'quyet-dinh.pdf',
+            contentType: 'application/pdf',
+            size: 1024,
+            uploadedAt: '2026-10-31T03:00:00Z',
+            submitted: false,
+          },
+        ],
+        history: [],
+        overdue: false,
+      },
+    }),
+  );
+  const send = screen.getByRole('button', { name: 'Gửi hồ sơ' });
+  expect(send).toBeDisabled();
+
+  const taxId = screen.getByLabelText(/Mã số thuế của hiệp hội/);
+  await user.type(taxId, '0101248142');
+  expect(screen.getByText(/phải đúng chữ số kiểm tra/)).toBeInTheDocument();
+  expect(send).toBeDisabled();
+
+  await user.clear(taxId);
+  await user.type(taxId, '0101248141');
+  await user.click(send);
+  await waitFor(() =>
+    expect(mocks.submit).toHaveBeenCalledWith(
+      { kind: 'onboarding', registrationId: 'reg-a' },
+      2,
+      '0101248141',
+    ),
+  );
+});
+
 test('WEB-LEGAL-003 [A] an uploaded file of the wrong format is refused before upload', async () => {
   mount(view());
   const user = userEvent.setup({ applyAccept: false });
@@ -110,6 +181,26 @@ test('WEB-LEGAL-003 [A] an uploaded file of the wrong format is refused before u
   );
   await waitFor(() => expect(screen.getByText(/Chỉ nhận PDF, PNG hoặc JPEG/)).toBeInTheDocument());
   expect(mocks.upload).not.toHaveBeenCalled();
+});
+
+test('WEB-LEGAL-007 [N] several files picked for one type are sent one after another', async () => {
+  mocks.upload
+    .mockResolvedValueOnce(view({ current: { verification: { version: 2 } } } as never))
+    .mockResolvedValueOnce(view());
+  mount(view());
+  const user = userEvent.setup();
+  const [first] = screen.getAllByRole('button', { name: 'Tải tệp' });
+  if (!first) throw new Error('Upload button missing');
+  await user.click(first);
+  await user.upload(screen.getByLabelText('Chọn tệp giấy tờ'), [
+    new File(['%PDF-'], 'cccd-truoc.pdf', { type: 'application/pdf' }),
+    new File(['%PDF-'], 'cccd-sau.pdf', { type: 'application/pdf' }),
+  ]);
+  await waitFor(() => expect(mocks.upload).toHaveBeenCalledTimes(2));
+  expect(mocks.upload.mock.calls.map((call) => [call[1], call[2]])).toEqual([
+    [null, 'ESTABLISHMENT'],
+    [2, 'ESTABLISHMENT'],
+  ]);
 });
 
 test('WEB-LEGAL-004 [N] a verified association reads its documents without editing', () => {

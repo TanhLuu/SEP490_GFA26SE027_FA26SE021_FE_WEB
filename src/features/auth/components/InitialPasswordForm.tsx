@@ -82,7 +82,7 @@ export function InitialPasswordForm({
         autoComplete="new-password"
         autoFocus
         required
-        maxLength={128}
+        maxLength={16}
         disabled={pending || terminal}
         value={password}
         onChange={(event) => setPassword(event.target.value)}
@@ -94,7 +94,7 @@ export function InitialPasswordForm({
         name="confirmPassword"
         autoComplete="new-password"
         required
-        maxLength={128}
+        maxLength={16}
         disabled={pending || terminal}
         value={confirmation}
         onChange={(event) => setConfirmation(event.target.value)}

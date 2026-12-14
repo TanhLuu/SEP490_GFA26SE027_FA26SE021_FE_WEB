@@ -40,13 +40,3 @@ export const tabSessionStore: KeyValueStore = createWebStore(() => window.sessio
 
 /** Same-origin sign-in shared across tabs. Only refresh-token metadata belongs here. */
 export const authSessionStore: KeyValueStore = createWebStore(() => window.localStorage);
-
-/** Volatile store used when persistence must be disabled (and in tests). */
-export function createMemoryStore(): KeyValueStore {
-  const values = new Map<string, string>();
-  return {
-    get: (key) => values.get(key) ?? null,
-    set: (key, value) => void values.set(key, value),
-    remove: (key) => void values.delete(key),
-  };
-}

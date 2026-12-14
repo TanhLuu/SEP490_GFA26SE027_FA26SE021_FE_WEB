@@ -1,10 +1,4 @@
 import { getErrorMessage, normalizeError } from '@/core/errors';
-import type { StatusTone } from '@/shared/ui';
-
-export interface Label {
-  label: string;
-  tone: StatusTone;
-}
 
 const CODE_MESSAGES: Record<string, string> = {
   MESSAGE_ATTACHMENT_TYPE_NOT_ALLOWED: 'Chỉ gửi ảnh PNG/JPEG/WebP, Word (.doc/.docx) hoặc PDF.',

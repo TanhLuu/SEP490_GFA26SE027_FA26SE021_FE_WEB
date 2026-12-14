@@ -81,6 +81,9 @@ function StaffDetail({
   if (!detail.data) return <LoadingBlock />;
   const staff = detail.data;
   const newestFirst = [...staff.assignments].reverse();
+  // A role change ends the old assignment at the instant the next one starts.
+  const replaced = (a: (typeof newestFirst)[number]) =>
+    a.revokedAt !== null && staff.assignments.some((n) => n.effectiveFrom === a.revokedAt);
   const current = newestFirst.find((a) => a.status === 'ACTIVE') ?? newestFirst[0];
   const withoutRole = current?.status !== 'ACTIVE';
   const facts: [label: string, value: string][] = [
@@ -181,15 +184,21 @@ function StaffDetail({
           label="Lịch sử vai trò"
           entries={newestFirst.map((a) => ({
             id: a.assignmentId,
-            title: `${a.roleName ?? 'Vai trò'} · ${ASSIGNMENT_STATUS[a.status] ?? a.status}`,
+            title: `${a.roleName ?? 'Vai trò'} · ${replaced(a) ? 'Đã đổi vai trò' : (ASSIGNMENT_STATUS[a.status] ?? a.status)}`,
             meta: [
               `Từ ${formatDateTime(a.effectiveFrom) ?? ''}`,
-              a.revokedAt ? `thu hồi ${formatDateTime(a.revokedAt) ?? ''}` : null,
+              a.revokedAt
+                ? `${replaced(a) ? 'đến' : 'thu hồi'} ${formatDateTime(a.revokedAt) ?? ''}`
+                : null,
               a.revokedByAccountName ? `bởi ${a.revokedByAccountName}` : null,
             ]
               .filter(Boolean)
               .join(' · '),
-            description: a.revokeReason ? `Lý do: ${a.revokeReason}` : undefined,
+            description: a.revokeReason
+              ? replaced(a)
+                ? a.revokeReason
+                : `Lý do: ${a.revokeReason}`
+              : undefined,
           }))}
         />
       ) : null}

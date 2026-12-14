@@ -3,23 +3,14 @@
  * Values and synchronization status come from Backend; no client aggregation.
  */
 
-export const REPORT_CODES = ['MEMBERSHIP', 'TRADE_PROMOTION', 'PAYMENT'] as const;
-export type ReportCode = (typeof REPORT_CODES)[number];
+export type ReportCode = 'MEMBERSHIP' | 'TRADE_PROMOTION' | 'PAYMENT';
 
 /** Reports are exported as Excel workbooks only. */
-export type ExportFormat = 'XLSX';
+type ExportFormat = 'XLSX';
 
-export const AUDIT_CATEGORIES = [
-  'SECURITY',
-  'BUSINESS',
-  'ADMIN',
-  'PAYMENT',
-  'PRIVILEGED_ACCESS',
-] as const;
-export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
+export type AuditCategory = 'SECURITY' | 'BUSINESS' | 'ADMIN' | 'PAYMENT' | 'PRIVILEGED_ACCESS';
 
-export const AUDIT_RESULTS = ['SUCCESS', 'FAILURE', 'DENIED'] as const;
-export type AuditResult = (typeof AUDIT_RESULTS)[number];
+export type AuditResult = 'SUCCESS' | 'FAILURE' | 'DENIED';
 
 export interface PeriodFilter {
   start: string;
@@ -132,7 +123,7 @@ export interface EngagementFlag {
   evaluatedAt: string;
 }
 
-export interface EngagementSummary {
+interface EngagementSummary {
   members: number;
   needsAttention: number;
   normal: number;
@@ -177,11 +168,11 @@ export interface EngagementEvaluationResult {
   modelVersion: string | null;
 }
 
-export interface MemberAssessment {
+interface MemberAssessment {
   observations: string[];
   suggestedActions: string[];
 }
-export interface MemberAssessmentFacts {
+interface MemberAssessmentFacts {
   tenantId: string;
   companyId: string;
   membershipId: string;
@@ -204,7 +195,7 @@ export interface EngagementDashboardPage extends PageResult<EngagementDashboardR
   model?: EngagementModel | null;
 }
 
-export interface EngagementNarrativeResult {
+interface EngagementNarrativeResult {
   analysisId: string;
   engagementLevel: string;
   rationaleText: string;

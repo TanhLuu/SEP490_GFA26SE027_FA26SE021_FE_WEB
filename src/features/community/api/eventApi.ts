@@ -39,7 +39,15 @@ export const eventApi = {
     command: EventCommand,
     version: number,
     signal?: AbortSignal,
-  ) => write<EventDto>(tenantId, `/events/${id(eventId)}/${command}`, 'POST', { version }, signal),
+    reason?: string,
+  ) =>
+    write<EventDto>(
+      tenantId,
+      `/events/${id(eventId)}/${command}`,
+      'POST',
+      reason ? { version, reason } : { version },
+      signal,
+    ),
   registrations: (
     tenantId: string,
     eventId: string,
