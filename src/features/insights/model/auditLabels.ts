@@ -139,6 +139,7 @@ export const ACTION_LABELS: Record<string, string> = {
   Meeting_CONFIRMED: 'Xác nhận lịch hẹn',
   Meeting_CANCELLED: 'Hủy lịch hẹn',
   EventCreated: 'Tạo sự kiện',
+  Attendance_REVOKED: 'Hủy điểm danh thủ công',
   AttendanceRecorded: 'Ghi nhận tham dự sự kiện',
   VOTING_OPENED: 'Mở biểu quyết',
   Article_PUBLISHED: 'Xuất bản tin tức',

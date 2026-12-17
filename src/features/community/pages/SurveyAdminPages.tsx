@@ -12,27 +12,22 @@ import {
   PageHeader,
   Pagination,
   Panel,
-  StatusBadge,
 } from '@/shared/ui';
 import { DetailTabs } from '@/shared/ui/DetailTabs';
 import { surveyApi } from '../api/surveyApi';
 import { communityAdminPaths } from '../communityPaths';
 import {
+  CommunityStatus,
   LifecycleActions,
   PagedList,
   ResourceView,
   When,
   type LifecycleAction,
 } from '../components/CommunityUi';
+import { useCommunityTime } from '../hooks/useCommunityTime';
 import { EditorPage } from '../components/EditorLayout';
 import { SURVEY_STATUSES, type SurveyDto, type SurveyStatus } from '../model/contracts';
-import {
-  AUDIENCE_LABELS,
-  draftExpired,
-  EXPIRED_DRAFT,
-  QUESTION_TYPE_LABELS,
-  surveyStatus,
-} from '../model/labels';
+import { AUDIENCE_LABELS, draftExpired, QUESTION_TYPE_LABELS, surveyStatus } from '../model/labels';
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
 import { useCommunityAuthority } from '../model/scopeContext';
 import { referenceLabel, useTenantCatalog } from '../model/useTenantCatalog';
@@ -48,7 +43,7 @@ const PAGE_SIZE = 20;
 export function SurveyListPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const navigate = useNavigate();
-  const [now] = useState(() => Date.now());
+  const now = useCommunityTime();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [status, setStatus] = useState<SurveyStatus | ''>('');
@@ -135,10 +130,9 @@ export function SurveyListPage() {
                     {
                       header: 'Trạng thái',
                       cell: (item) => (
-                        <StatusBadge
-                          {...(draftExpired(item.status, item.closesAt, now)
-                            ? EXPIRED_DRAFT
-                            : surveyStatus(item.status))}
+                        <CommunityStatus
+                          status={surveyStatus(item.status)}
+                          expired={draftExpired(item.status, item.closesAt, now)}
                         />
                       ),
                     },
@@ -187,7 +181,7 @@ export function SurveyDetailPage() {
   const catalog = useTenantCatalog(tenantId);
   const canManage = allows(COMMUNITY_PERMISSIONS.surveyManage);
   const [chosen, setChosen] = useState<SurveyTab | null>(null);
-  const [now] = useState(() => Date.now());
+  const now = useCommunityTime();
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -265,10 +259,9 @@ export function SurveyDetailPage() {
                 title={data.title}
                 wrapTitle
                 status={
-                  <StatusBadge
-                    {...(draftExpired(data.status, data.closesAt, now)
-                      ? EXPIRED_DRAFT
-                      : surveyStatus(data.status))}
+                  <CommunityStatus
+                    status={surveyStatus(data.status)}
+                    expired={draftExpired(data.status, data.closesAt, now)}
                   />
                 }
                 meta={data.description ?? undefined}
@@ -293,7 +286,7 @@ export function SurveyDetailPage() {
               {timeToFix ? (
                 <Alert tone="warning">
                   {data.closesAt
-                    ? 'Đã quá thời gian – cần sửa lại thời gian. Chỉnh sửa thời điểm mở/đóng rồi mới mở được khảo sát.'
+                    ? 'Đã quá giờ đóng khảo sát. Vui lòng cập nhật thời gian trước khi mở khảo sát.'
                     : 'Khảo sát chưa có thời điểm đóng. Chỉnh sửa để bổ sung rồi mới mở được.'}
                 </Alert>
               ) : null}

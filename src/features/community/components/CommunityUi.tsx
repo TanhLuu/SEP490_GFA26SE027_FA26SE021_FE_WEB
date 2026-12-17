@@ -10,6 +10,7 @@ import {
   ErrorBlock,
   LoadingBlock,
   Pagination,
+  StatusBadge,
   TextAreaField,
   type ButtonVariant,
   type IconName,
@@ -17,6 +18,18 @@ import {
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { communityErrorMessage, type CommunityErrorCopy } from '../model/communityErrors';
 import type { CommunityPage } from '../model/contracts';
+
+import type { StatusLabel } from '../model/labels';
+
+export function CommunityStatus({ status, expired }: { status: StatusLabel; expired: boolean }) {
+  if (!expired) return <StatusBadge {...status} />;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <StatusBadge {...status} />
+      <StatusBadge tone="warning" label="Đã quá thời gian" />
+    </span>
+  );
+}
 
 interface LoadState<T> {
   status: 'loading' | 'success' | 'error';

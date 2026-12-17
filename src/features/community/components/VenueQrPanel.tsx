@@ -8,7 +8,7 @@ import { checkInApi } from '../api/eventApi';
 type VenueState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'shown'; image: string; refreshAfter: number }
+  | { status: 'shown'; image: string }
   | { status: 'error'; error: AppError };
 
 /**
@@ -26,6 +26,7 @@ export function VenueQrButton({ tenantId, eventId }: { tenantId: string; eventId
     const controller = new AbortController();
     let timer: number | undefined;
     const load = async () => {
+      setState({ status: 'loading' });
       try {
         const venue = await checkInApi.venueCode(tenantId, eventId, controller.signal);
         const image = await QRCode.toDataURL(venue.code, {
@@ -34,8 +35,12 @@ export function VenueQrButton({ tenantId, eventId }: { tenantId: string; eventId
           errorCorrectionLevel: 'M',
         });
         if (controller.signal.aborted) return;
-        setState({ status: 'shown', image, refreshAfter: venue.refreshAfterSeconds });
-        timer = window.setTimeout(() => void load(), Math.max(1, venue.refreshAfterSeconds) * 1000);
+        const remaining = Date.parse(venue.expiresAt) - Date.now();
+        if (remaining > 0) setState({ status: 'shown', image });
+        timer = window.setTimeout(
+          () => void load(),
+          remaining > 0 ? Math.min(remaining, venue.refreshAfterSeconds * 1000) : 1000,
+        );
       } catch (error) {
         if (controller.signal.aborted || isAbortError(error)) return;
         setState({ status: 'error', error: normalizeError(error) });
@@ -68,7 +73,7 @@ export function VenueQrButton({ tenantId, eventId }: { tenantId: string; eventId
         <FormDialog
           open
           title="Mã QR điểm danh tại sự kiện"
-          description="Chiếu mã này tại địa điểm. Hội viên đã đăng ký mở ứng dụng BizConnect và quét mã để tự điểm danh. Mã tự đổi sau mỗi 30 giây."
+          description="Chiếu mã này tại địa điểm. Hội viên đã đăng ký mở ứng dụng BizConnect và quét mã để tự điểm danh. Mã đổi mỗi 30 giây. Mã cũ hết hiệu lực ngay khi đổi mã."
           onClose={hide}
           footer={
             <div className="flex w-full justify-end gap-2">

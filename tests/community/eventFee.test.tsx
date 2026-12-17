@@ -77,3 +77,30 @@ test('A voting notification opens the association session only in the associatio
   expect(notificationTarget('/association', notice)).toBe('/association/community/voting/vote-1');
   expect(notificationTarget('/admin', notice)).toBeNull();
 });
+
+test('online drafts persist the selected format without a link', async () => {
+  const submit = mount(150000);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('radio', { name: 'Trực tuyến' }));
+  expect(screen.queryByLabelText(/Tên địa điểm/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Lưu sự kiện' }));
+  expect(submit.mock.calls[0]?.[0]).toMatchObject({
+    eventFormat: 'ONLINE',
+    venueName: null,
+    addressText: null,
+    onlineUrl: null,
+  });
+});
+
+test('switching formats confirms before dropping entered data and refuses HTTP links', async () => {
+  const submit = mount(150000);
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText(/Tên địa điểm/), 'Hall');
+  await user.click(screen.getByRole('radio', { name: 'Trực tuyến' }));
+  await user.click(screen.getByRole('button', { name: 'Đổi hình thức' }));
+  expect(submit).not.toHaveBeenCalled();
+  await user.type(screen.getByLabelText(/Liên kết trực tuyến/), 'http://example.com');
+  await user.click(screen.getByRole('button', { name: 'Lưu sự kiện' }));
+  expect(submit).not.toHaveBeenCalled();
+  expect(screen.getByText(/phải là địa chỉ HTTPS/)).toBeInTheDocument();
+});

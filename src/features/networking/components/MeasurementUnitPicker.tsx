@@ -1,3 +1,4 @@
+import { loadAllPages } from '@/shared/loadAllPages';
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Alert, Button, FormDialog, TextField } from '@/shared/ui';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -51,10 +52,9 @@ function UnitChoices({
   onChange,
   onClose,
 }: Props & { onClose: () => void }) {
-  // The active catalog fits one read (Backend max 100). It is loaded once and filtered locally,
-  // so typing never reloads the list or resizes the dialog.
   const load = useCallback(
-    (signal: AbortSignal) => measurementUnitsApi.list({ page: 1, pageSize: 100 }, signal),
+    (signal: AbortSignal) =>
+      loadAllPages((page) => measurementUnitsApi.list({ page, pageSize: 100 }, signal)),
     [],
   );
   const result = useAsyncResource(load);
@@ -63,7 +63,7 @@ function UnitChoices({
   const list = useRef<HTMLUListElement>(null);
   const catalog = useMemo(
     () =>
-      (result.data?.items ?? []).filter(
+      (result.data ?? []).filter(
         (unit) => unit.measurementUnitId !== excludeId && !(baseOnly && unit.baseUnitId),
       ),
     [result.data, excludeId, baseOnly],

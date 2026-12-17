@@ -6,12 +6,21 @@ import { communityErrorMessage, type CommunityErrorCopy } from '../model/communi
 import { fromLocalInput, isBefore, toLocalInput } from '@/shared/utils/dateTimeInput';
 import { safeExternalUrl } from '@/shared/utils/externalUrl';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Button, CheckboxField, Panel, SelectField, TextAreaField, TextField } from '@/shared/ui';
-import type { EventConfiguration, EventVisibility } from '../model/eventContracts';
+import {
+  Button,
+  CheckboxField,
+  ConfirmDialog,
+  Panel,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from '@/shared/ui';
+import type { EventConfiguration, EventFormat, EventVisibility } from '../model/eventContracts';
 import { EVENT_VISIBILITY_LABELS } from '../model/eventModel';
 
 /** Initial values for a new event or an existing draft. */
 interface EventFormInitial {
+  eventFormat?: EventFormat;
   title?: string;
   description?: string | null;
   visibility?: EventVisibility;
@@ -43,6 +52,7 @@ interface ScheduleDraft {
 }
 
 interface EventDraft {
+  eventFormat: EventFormat;
   title: string;
   description: string;
   visibility: EventVisibility;
@@ -64,6 +74,7 @@ const scheduleKey = () => `s${(scheduleSequence += 1)}`;
 
 function draftFrom(initial: EventFormInitial): EventDraft {
   return {
+    eventFormat: initial.eventFormat ?? (initial.onlineUrl ? 'ONLINE' : 'OFFLINE'),
     title: initial.title ?? '',
     description: initial.description ?? '',
     visibility: initial.visibility ?? 'MEMBERS_ONLY',
@@ -128,8 +139,8 @@ function validateEventDraft(draft: EventDraft, initial: EventFormInitial): Error
       errors.capacity = 'Sức chứa phải là số nguyên dương (để trống nếu không giới hạn).';
   }
   if (draft.venueName.length > 200) errors.venueName = 'Tên địa điểm tối đa 200 ký tự.';
-  if (draft.onlineUrl.trim() && !safeExternalUrl(draft.onlineUrl))
-    errors.onlineUrl = 'Liên kết trực tuyến phải là địa chỉ http(s) hợp lệ.';
+  if (draft.onlineUrl.trim() && !safeExternalUrl(draft.onlineUrl)?.startsWith('https://'))
+    errors.onlineUrl = 'Liên kết trực tuyến phải là địa chỉ HTTPS hợp lệ.';
   draft.schedule.forEach((item, index) => {
     if (item.description.trim().length > 2000)
       errors[`schedule${index}`] = 'Mô tả hoạt động tối đa 2.000 ký tự.';
@@ -162,9 +173,10 @@ function configurationFrom(draft: EventDraft, initial: EventFormInitial): EventC
     endsAt: instant(draft.endsAt, initial.endsAt) ?? '',
     registrationOpensAt: instant(draft.registrationOpensAt, initial.registrationOpensAt),
     registrationClosesAt: instant(draft.registrationClosesAt, initial.registrationClosesAt),
-    venueName: optional(draft.venueName),
-    addressText: optional(draft.addressText),
-    onlineUrl: optional(draft.onlineUrl),
+    eventFormat: draft.eventFormat,
+    venueName: draft.eventFormat === 'OFFLINE' ? optional(draft.venueName) : null,
+    addressText: draft.eventFormat === 'OFFLINE' ? optional(draft.addressText) : null,
+    onlineUrl: draft.eventFormat === 'ONLINE' ? optional(draft.onlineUrl) : null,
     schedule: draft.schedule.map((item, index) => ({
       title: item.title.trim(),
       description: optional(item.description),
@@ -203,6 +215,7 @@ export function EventForm<T>({
 }: EventFormProps<T>) {
   const formId = useId();
   const [draft, setDraft] = useState<EventDraft>(() => draftFrom(initial));
+  const [nextFormat, setNextFormat] = useState<EventFormat | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const save = useSubmitAction((signal, configuration: EventConfiguration) =>
@@ -216,9 +229,32 @@ export function EventForm<T>({
       draft.schedule.map((item) => (item.key === key ? { ...item, ...patch } : item)),
     );
 
+  function switchFormat(eventFormat: EventFormat) {
+    setDraft((current) => ({
+      ...current,
+      eventFormat,
+      venueName: '',
+      addressText: '',
+      onlineUrl: '',
+    }));
+    setNextFormat(null);
+    setErrors({});
+    setFailure(null);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // ConfirmDialog submits its own form in a React portal.
+    if (event.target !== event.currentTarget) return;
     const found = validateEventDraft(draft, initial);
+    if (lockTerms) {
+      if (draft.eventFormat === 'ONLINE' && !draft.onlineUrl.trim())
+        found.onlineUrl = 'Nhập liên kết tham gia.';
+      if (draft.eventFormat === 'OFFLINE') {
+        if (!draft.venueName.trim()) found.venueName = 'Nhập tên địa điểm.';
+        if (!draft.addressText.trim()) found.addressText = 'Nhập địa chỉ.';
+      }
+    }
     setErrors(found);
     setFailure(null);
     if (Object.keys(found).length > 0) {
@@ -279,32 +315,84 @@ export function EventForm<T>({
                 onChange={(event) => set('description', event.target.value)}
               />
             </Panel>
-            <Panel title="Địa điểm">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField
-                  label="Tên địa điểm"
-                  maxLength={200}
-                  value={draft.venueName}
-                  error={errors.venueName}
-                  onChange={(event) => set('venueName', event.target.value)}
-                />
+            <Panel title="Hình thức tổ chức">
+              <fieldset className="flex flex-wrap gap-5" disabled={lockTerms || save.pending}>
+                <legend className="sr-only">Hình thức tổ chức</legend>
+                {(['OFFLINE', 'ONLINE'] as const).map((format) => (
+                  <label key={format} className="inline-flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="eventFormat"
+                      value={format}
+                      checked={draft.eventFormat === format}
+                      onChange={() => {
+                        if (
+                          draft.venueName.trim() ||
+                          draft.addressText.trim() ||
+                          draft.onlineUrl.trim()
+                        )
+                          setNextFormat(format);
+                        else switchFormat(format);
+                      }}
+                    />
+                    {format === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}
+                  </label>
+                ))}
+              </fieldset>
+              {draft.eventFormat === 'OFFLINE' ? (
+                <>
+                  <TextField
+                    label="Tên địa điểm"
+                    required={lockTerms}
+                    disabled={lockTimes}
+                    maxLength={200}
+                    value={draft.venueName}
+                    error={errors.venueName}
+                    onChange={(event) => set('venueName', event.target.value)}
+                  />
+                  <TextAreaField
+                    label="Địa chỉ"
+                    required={lockTerms}
+                    disabled={lockTimes}
+                    maxLength={500}
+                    rows={2}
+                    value={draft.addressText}
+                    error={errors.addressText}
+                    onChange={(event) => set('addressText', event.target.value)}
+                  />
+                </>
+              ) : (
                 <TextField
                   label="Liên kết trực tuyến"
+                  required={lockTerms}
                   type="url"
                   maxLength={1000}
                   placeholder="https://"
                   value={draft.onlineUrl}
                   error={errors.onlineUrl}
                   onChange={(event) => set('onlineUrl', event.target.value)}
+                  hint="Chỉ người đăng ký đã được xác nhận mới xem được liên kết. Kiểm tra sức chứa của phòng họp trước khi mở đăng ký."
                 />
-              </div>
-              <TextAreaField
-                label="Địa chỉ"
-                maxLength={500}
-                error={errors.addressText}
-                rows={2}
-                value={draft.addressText}
-                onChange={(event) => set('addressText', event.target.value)}
+              )}
+              {!lockTerms && (
+                <p className="text-sm text-fg-secondary">
+                  {draft.eventFormat === 'ONLINE'
+                    ? 'Cần liên kết HTTPS trước khi công bố.'
+                    : 'Cần tên địa điểm và địa chỉ trước khi công bố.'}{' '}
+                  Sau khi công bố, bạn không thể đổi hình thức tổ chức.
+                </p>
+              )}
+              <ConfirmDialog
+                open={nextFormat !== null}
+                title="Đổi hình thức tổ chức?"
+                description={
+                  nextFormat === 'ONLINE'
+                    ? 'Tên địa điểm và địa chỉ đã nhập sẽ bị xóa.'
+                    : 'Liên kết trực tuyến đã nhập sẽ bị xóa.'
+                }
+                confirmLabel="Đổi hình thức"
+                onCancel={() => setNextFormat(null)}
+                onConfirm={() => nextFormat && switchFormat(nextFormat)}
               />
             </Panel>
 

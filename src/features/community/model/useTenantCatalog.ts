@@ -1,7 +1,8 @@
+import { loadAllPages } from '@/shared/loadAllPages';
 import { useCallback } from 'react';
 import { normalizeError, type AppError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { loadAllPages, lookupApi, type PackageOption } from '../api/lookupApi';
+import { lookupApi, type PackageOption } from '../api/lookupApi';
 
 export interface TenantCatalog {
   packages: PackageOption[];

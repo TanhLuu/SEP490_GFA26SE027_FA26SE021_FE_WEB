@@ -1,3 +1,4 @@
+import { loadAllPages } from '@/shared/loadAllPages';
 import {
   apiDownload,
   documentPageQuery,
@@ -118,14 +119,14 @@ const INDUSTRIES = '/admin/industries';
 export const catalogApi = {
   documentTypes: <T>(query: Query, signal?: AbortSignal) => get<T>(DOCUMENT_TYPES, query, signal),
   /** In-use types for businesses (registration and reverification); the endpoint returns a page. */
-  activeDocumentTypes: async (signal?: AbortSignal) =>
-    (
-      await get<{ items: RegistrationDocumentType[] }>(
+  activeDocumentTypes: (signal?: AbortSignal) =>
+    loadAllPages((page) =>
+      get<{ items: RegistrationDocumentType[]; total: number }>(
         DOCUMENT_TYPES,
-        { status: 'ACTIVE', audience: 'BUSINESS', page: 1, pageSize: 100 },
+        { status: 'ACTIVE', audience: 'BUSINESS', page, pageSize: 100 },
         signal,
-      )
-    ).items,
+      ),
+    ),
   saveDocumentType: (
     documentTypeId: string | undefined,
     values: unknown,

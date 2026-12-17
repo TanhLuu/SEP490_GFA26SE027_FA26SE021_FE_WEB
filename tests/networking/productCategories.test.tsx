@@ -39,6 +39,36 @@ beforeEach(() => {
   api.roots.mockResolvedValue([root]);
 });
 describe('Danh mục sản phẩm', () => {
+  it('allows enabling a child in an empty group but locks it under a manually disabled group', async () => {
+    api.list.mockResolvedValue({
+      items: [
+        { ...root, isAvailable: false },
+        { ...leaf, isActive: false, isAvailable: false },
+        {
+          ...leaf,
+          productCategoryId: 'locked',
+          name: 'Trà',
+          parentActive: false,
+          isAvailable: false,
+        },
+      ],
+      page: 1,
+      pageSize: 20,
+      totalCount: 3,
+    });
+    render(
+      <MemoryRouter>
+        <ProductCategoriesPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Chưa có danh mục con đang bật');
+    const group = screen.getByRole('switch', { name: 'Đang dùng: Nông sản' });
+    expect(group).toHaveAttribute('aria-checked', 'false');
+    expect(group).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Đang dùng: Cà phê' })).toBeEnabled();
+    expect(screen.getByRole('switch', { name: 'Đang dùng: Trà' })).toBeDisabled();
+  });
+
   it('coalesces rapid search typing into one request after 350ms', async () => {
     render(
       <MemoryRouter>
@@ -81,6 +111,35 @@ describe('Danh mục sản phẩm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xóa danh mục' }));
     await waitFor(() => expect(api.remove).toHaveBeenCalledWith(leaf, expect.any(AbortSignal)));
   });
+  it('suggests the highest group order plus ten even outside the current page', async () => {
+    api.roots.mockResolvedValue([
+      { ...root, productCategoryId: 'other', sortOrder: 37, isActive: false },
+      root,
+    ]);
+    api.save.mockResolvedValue(root);
+    render(
+      <MemoryRouter>
+        <ProductCategoriesPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('columnheader', { name: 'Thứ tự hiển thị' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm danh mục' }));
+    const order = screen.getByLabelText(/Thứ tự hiển thị/);
+    expect(order).toHaveValue(47);
+    expect(order).toHaveAccessibleDescription(/Nếu trùng thứ tự/);
+    fireEvent.change(screen.getByLabelText(/Mã danh mục/), { target: { value: 'TEA' } });
+    fireEvent.change(screen.getByLabelText(/Tên danh mục/), { target: { value: 'Trà' } });
+    fireEvent.change(order, { target: { value: '37' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu danh mục' }));
+    await waitFor(() =>
+      expect(api.save).toHaveBeenCalledWith(
+        undefined,
+        expect.objectContaining({ sortOrder: 37 }),
+        expect.anything(),
+      ),
+    );
+  });
+
   it('shows order for a new group, then hides it and sends null when a parent is selected', async () => {
     api.save.mockResolvedValue(leaf);
     render(
@@ -92,6 +151,11 @@ describe('Danh mục sản phẩm', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Thêm danh mục' }));
     expect(screen.getByLabelText(/Thứ tự hiển thị/)).toBeRequired();
+    const toggle = screen.getByRole('checkbox', { name: 'Đang bật' });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(screen.getByRole('checkbox', { name: 'Đang bật' })).not.toBeChecked();
+    fireEvent.click(toggle);
     fireEvent.change(screen.getByLabelText(/Mã danh mục/), { target: { value: 'TEA' } });
     fireEvent.change(screen.getByLabelText(/Tên danh mục/), { target: { value: 'Trà' } });
     fireEvent.change(screen.getByLabelText('Nhóm cha'), { target: { value: 'root' } });
@@ -105,7 +169,7 @@ describe('Danh mục sản phẩm', () => {
       ),
     );
   });
-  it('requires a new order when an existing leaf becomes a group', async () => {
+  it('suggests an editable order when an existing leaf becomes a group', async () => {
     api.save.mockResolvedValue({ ...leaf, parentId: null, sortOrder: 7 });
     render(
       <MemoryRouter>
@@ -118,6 +182,8 @@ describe('Danh mục sản phẩm', () => {
     expect(screen.queryByLabelText(/Thứ tự hiển thị/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Nhóm cha'), { target: { value: '' } });
     const order = screen.getByLabelText(/Thứ tự hiển thị/);
+    expect(order).toHaveValue(10);
+    fireEvent.change(order, { target: { value: '' } });
     expect(order).toHaveValue(null);
     const form = screen.getByRole('button', { name: 'Lưu danh mục' }).closest('form');
     if (!form) throw new Error('Không tìm thấy form danh mục');

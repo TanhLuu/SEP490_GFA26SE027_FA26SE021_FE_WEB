@@ -324,7 +324,7 @@ function AssociationOverview({
       at: new Date(e.startsAt),
       withTime: true,
       title: e.title,
-      detail: `${e.registeredCount ?? 0}${e.capacity ? `/${e.capacity}` : ''} đã đăng ký${e.venueName ? ` · ${e.venueName}` : ''}`,
+      detail: `${e.registeredCount ?? 0}${e.capacity ? `/${e.capacity}` : ''} đã đăng ký${e.eventFormat === 'ONLINE' ? ' · Trực tuyến' : e.venueName ? ` · Trực tiếp · ${e.venueName}` : ' · Trực tiếp'}`,
       to: `/association/community/events/${encodeURIComponent(e.eventId)}`,
     })),
     ...(surveys?.items ?? [])
@@ -394,7 +394,11 @@ function AssociationOverview({
                   >
                     <span className="text-caption font-semibold text-primary">
                       {clock(e.startsAt)} – {clock(e.endsAt)}
-                      {e.venueName ? ` · ${e.venueName}` : ''}
+                      {e.eventFormat === 'ONLINE'
+                        ? ' · Trực tuyến'
+                        : e.venueName
+                          ? ` · Trực tiếp · ${e.venueName}`
+                          : ' · Trực tiếp'}
                     </span>
                     <span className="text-body font-semibold text-fg">{e.title}</span>
                     <span className="text-caption text-fg-secondary">

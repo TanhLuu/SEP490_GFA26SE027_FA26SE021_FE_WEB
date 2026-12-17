@@ -1,3 +1,4 @@
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -124,21 +125,19 @@ function MembersTab({ tenantId }: { tenantId: string }) {
   const navigate = useNavigate();
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
+  const term = useDebounce(search.trim());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const list = useResource<Page<MemberRow>>(
     (signal) =>
       membershipApi.memberships<Page<MemberRow>>(
         { association: true, scopeId: tenantId },
-        { status: status || null, page, pageSize },
+        { status: status || null, search: term || null, page, pageSize },
         signal,
       ),
-    [tenantId, status, page, pageSize],
+    [tenantId, status, term, page, pageSize],
   );
-  const term = search.trim().toLocaleLowerCase('vi-VN');
-  const items = (list.data?.items ?? []).filter(
-    (m) => !term || (m.companyName ?? '').toLocaleLowerCase('vi-VN').includes(term),
-  );
+  const items = list.data?.items ?? [];
   const columns: Column<MemberRow>[] = [
     {
       header: 'Doanh nghiệp',
@@ -208,10 +207,13 @@ function MembersTab({ tenantId }: { tenantId: string }) {
         />
         <ListToolbar>
           <SearchInput
-            label="Tìm hội viên trong trang này"
+            label="Tìm hội viên"
             placeholder="Tên doanh nghiệp"
             value={search}
-            onChange={setSearch}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
           />
         </ListToolbar>
         {!list.data ? (
@@ -224,30 +226,30 @@ function MembersTab({ tenantId }: { tenantId: string }) {
             title={status || term ? 'Không có hội viên phù hợp' : 'Chưa có hội viên nào'}
           />
         ) : (
-          <>
-            <DataTable
-              caption="Hội viên"
-              columns={columns}
-              rows={items}
-              rowKey={(m) => m.membershipId}
-              onRowClick={(m) => void navigate(memberPath(m))}
-            />
-            <div className="border-t border-border">
-              <Pagination
-                page={page}
-                totalPages={Math.ceil(list.data.total / pageSize)}
-                totalCount={list.data.total}
-                disabled={list.loading}
-                onPageChange={(value) => setPage(value)}
-                pageSize={pageSize}
-                onPageSizeChange={(size) => {
-                  setPageSize(size);
-                  setPage(1);
-                }}
-              />
-            </div>
-          </>
+          <DataTable
+            caption="Hội viên"
+            columns={columns}
+            rows={items}
+            rowKey={(m) => m.membershipId}
+            onRowClick={(m) => void navigate(memberPath(m))}
+          />
         )}
+        {list.data ? (
+          <div className="border-t border-border">
+            <Pagination
+              page={page}
+              totalPages={Math.ceil(list.data.total / pageSize)}
+              totalCount={list.data.total}
+              disabled={list.loading || term !== search.trim()}
+              onPageChange={(value) => setPage(value)}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
+          </div>
+        ) : null}
       </ListPanel>
     </>
   );

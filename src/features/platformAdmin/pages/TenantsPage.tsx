@@ -1,5 +1,6 @@
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -41,26 +42,22 @@ export function TenantsPage() {
     return (FILTER_STATUSES as readonly string[]).includes(requested) ? requested : '';
   });
   const [search, setSearch] = useState('');
+  const term = useDebounce(search.trim());
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const loader = useCallback(
     (signal: AbortSignal) =>
-      platformApi.adminTenants({ page, pageSize, status: status || undefined }, signal),
-    [page, pageSize, status],
+      platformApi.adminTenants(
+        { page, pageSize, status: status || undefined, search: term || undefined },
+        signal,
+      ),
+    [page, pageSize, status, term],
   );
   const tenants = useAsyncResource(loader);
 
-  const filteredItems = useMemo(() => {
-    if (!tenants.data?.items) return [];
-    if (!search.trim()) return tenants.data.items;
-    const q = search.trim().toLowerCase();
-    return tenants.data.items.filter(
-      (item) =>
-        item.legalName.toLowerCase().includes(q) || item.tenantCode.toLowerCase().includes(q),
-    );
-  }, [tenants.data, search]);
+  const items = tenants.data?.items ?? [];
 
   const statusOptions = [
     ['', 'Tất cả'],
@@ -108,10 +105,13 @@ export function TenantsPage() {
         />
         <ListToolbar>
           <SearchInput
-            label="Tìm hiệp hội trong trang này"
+            label="Tìm hiệp hội"
             placeholder="Tên hoặc mã hiệp hội"
             value={search}
-            onChange={setSearch}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
           />
           {/* The page action sits with the list it adds to. */}
           <div className="ml-auto">
@@ -130,7 +130,7 @@ export function TenantsPage() {
           />
         ) : !tenants.data ? (
           <LoadingBlock />
-        ) : filteredItems.length === 0 ? (
+        ) : items.length === 0 ? (
           <EmptyBlock
             icon="association"
             title={status || search ? 'Không tìm thấy hiệp hội phù hợp' : 'Chưa có hiệp hội nào'}
@@ -149,104 +149,102 @@ export function TenantsPage() {
             }
           />
         ) : (
-          <>
-            <DataTable<TenantSummary>
-              caption="Danh sách hiệp hội"
-              rows={filteredItems}
-              rowKey={(row) => row.tenantId}
-              rowHref={(row) => platformPaths.tenant(row.tenantId)}
-              columns={[
-                {
-                  header: 'Hiệp hội',
-                  cell: (row) => (
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-[13px] font-bold text-primary"
-                      >
-                        {row.legalName.charAt(0).toUpperCase()}
-                      </span>
-                      <div className="min-w-0">
-                        <Link
-                          to={platformPaths.tenant(row.tenantId)}
-                          className="line-clamp-1 font-semibold text-fg hover:text-primary"
-                        >
-                          {row.legalName}
-                        </Link>
-                        <span className="font-mono text-xs text-fg-secondary">
-                          {row.tenantCode}
-                        </span>
-                      </div>
-                    </div>
-                  ),
-                },
-                {
-                  header: 'Trạng thái',
-                  cell: (row) => <StatusBadge {...tenantStatus(row.status)} />,
-                },
-                {
-                  header: 'Kỳ đăng ký hiện tại',
-                  hideOnMobile: true,
-                  cell: (row) =>
-                    row.currentSubscription ? (
-                      <div className="flex flex-col items-start gap-1">
-                        <StatusBadge
-                          {...subscriptionStatus(
-                            row.currentSubscription.status,
-                            !!row.currentSubscription.billingInvoiceId,
-                            'INITIAL',
-                          )}
-                        />
-                        <span className="text-xs text-fg-secondary tabular-nums">
-                          {formatDate(row.currentSubscription.startsAt)} –{' '}
-                          {formatDate(row.currentSubscription.endsAt)}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-sm text-fg-muted">Chưa có kỳ hiệu lực</span>
-                    ),
-                },
-                {
-                  header: 'Ngày tạo',
-                  hideOnMobile: true,
-                  cell: (row) => (
-                    <span className="text-sm text-fg-secondary tabular-nums">
-                      {formatDate(row.createdAt)}
-                    </span>
-                  ),
-                },
-                {
-                  header: 'Thao tác',
-                  align: 'right',
-                  cell: (row) => (
-                    <Link
-                      to={platformPaths.tenant(row.tenantId)}
-                      aria-label={`Xem chi tiết ${row.legalName}`}
-                      title="Xem chi tiết"
-                      className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
+          <DataTable<TenantSummary>
+            caption="Danh sách hiệp hội"
+            rows={items}
+            rowKey={(row) => row.tenantId}
+            rowHref={(row) => platformPaths.tenant(row.tenantId)}
+            columns={[
+              {
+                header: 'Hiệp hội',
+                cell: (row) => (
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-[13px] font-bold text-primary"
                     >
-                      <Icon name="chevronRight" className="h-[18px] w-[18px]" />
-                    </Link>
+                      {row.legalName.charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <Link
+                        to={platformPaths.tenant(row.tenantId)}
+                        className="line-clamp-1 font-semibold text-fg hover:text-primary"
+                      >
+                        {row.legalName}
+                      </Link>
+                      <span className="font-mono text-xs text-fg-secondary">{row.tenantCode}</span>
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                header: 'Trạng thái',
+                cell: (row) => <StatusBadge {...tenantStatus(row.status)} />,
+              },
+              {
+                header: 'Kỳ đăng ký hiện tại',
+                hideOnMobile: true,
+                cell: (row) =>
+                  row.currentSubscription ? (
+                    <div className="flex flex-col items-start gap-1">
+                      <StatusBadge
+                        {...subscriptionStatus(
+                          row.currentSubscription.status,
+                          !!row.currentSubscription.billingInvoiceId,
+                          'INITIAL',
+                        )}
+                      />
+                      <span className="text-xs text-fg-secondary tabular-nums">
+                        {formatDate(row.currentSubscription.startsAt)} –{' '}
+                        {formatDate(row.currentSubscription.endsAt)}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-sm text-fg-muted">Chưa có kỳ hiệu lực</span>
                   ),
-                },
-              ]}
-            />
-            <div className="border-t border-border">
-              <Pagination
-                page={tenants.data.page}
-                totalPages={tenants.data.totalPages}
-                totalCount={tenants.data.totalCount}
-                disabled={tenants.status === 'loading'}
-                onPageChange={setPage}
-                pageSize={pageSize}
-                onPageSizeChange={(size) => {
-                  setPageSize(size);
-                  setPage(1);
-                }}
-              />
-            </div>
-          </>
+              },
+              {
+                header: 'Ngày tạo',
+                hideOnMobile: true,
+                cell: (row) => (
+                  <span className="text-sm text-fg-secondary tabular-nums">
+                    {formatDate(row.createdAt)}
+                  </span>
+                ),
+              },
+              {
+                header: 'Thao tác',
+                align: 'right',
+                cell: (row) => (
+                  <Link
+                    to={platformPaths.tenant(row.tenantId)}
+                    aria-label={`Xem chi tiết ${row.legalName}`}
+                    title="Xem chi tiết"
+                    className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
+                  >
+                    <Icon name="chevronRight" className="h-[18px] w-[18px]" />
+                  </Link>
+                ),
+              },
+            ]}
+          />
         )}
+        {tenants.data ? (
+          <div className="border-t border-border">
+            <Pagination
+              page={tenants.data.page}
+              totalPages={tenants.data.totalPages}
+              totalCount={tenants.data.totalCount}
+              disabled={tenants.status === 'loading' || term !== search.trim()}
+              onPageChange={setPage}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
+          </div>
+        ) : null}
       </ListPanel>
     </ManagementWorkspace>
   );

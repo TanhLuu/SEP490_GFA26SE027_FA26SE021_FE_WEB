@@ -33,17 +33,3 @@ export const lookupApi = {
       query: { page, pageSize: 100 },
     }),
 };
-
-/** Loads every page of a bounded catalog (packages are small per tenant; capped defensively). */
-export async function loadAllPages<T>(
-  load: (page: number) => Promise<MembershipPage<T>>,
-  maxPages = 10,
-): Promise<T[]> {
-  const items: T[] = [];
-  for (let page = 1; page <= maxPages; page += 1) {
-    const result = await load(page);
-    items.push(...result.items);
-    if (items.length >= result.total || result.items.length === 0) break;
-  }
-  return items;
-}

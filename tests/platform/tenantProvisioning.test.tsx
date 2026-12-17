@@ -139,3 +139,44 @@ test.each(['ACTIVE', 'SUSPENDED'] as const)(
     expect(await screen.findByRole('button', { name: 'Thử khởi tạo lại' })).toBeEnabled();
   },
 );
+
+test('searches across pages and returns to page one on search and clear', async () => {
+  const user = userEvent.setup();
+  const list = vi
+    .spyOn(platformApi, 'adminTenants')
+    .mockImplementation(async ({ page, search }) => ({
+      items:
+        search === 'missing'
+          ? []
+          : [
+              {
+                ...tenant('ACTIVE'),
+                legalName: search ? 'Hiệp hội Hòa Bình' : 'Association ' + page,
+              },
+            ],
+      page,
+      pageSize: 20,
+      totalCount: search === 'missing' ? 0 : search ? 1 : 60,
+      totalPages: search ? 1 : 3,
+    }));
+  render(
+    <MemoryRouter>
+      <TenantsPage />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByRole('button', { name: 'Trang sau' }));
+  await screen.findByText('Association 2');
+  const input = screen.getByPlaceholderText('Tên hoặc mã hiệp hội');
+  await user.type(input, 'hoa binh');
+  expect(await screen.findByText('Hiệp hội Hòa Bình', {}, { timeout: 3000 })).toBeVisible();
+  expect(list.mock.lastCall?.[0]).toMatchObject({ page: 1, search: 'hoa binh' });
+  await user.clear(input);
+  expect(await screen.findByText('Association 1', {}, { timeout: 3000 })).toBeVisible();
+  expect(screen.getByText('Trang 1/3')).toBeVisible();
+  await user.type(input, 'missing');
+  expect(
+    await screen.findByText('Không tìm thấy hiệp hội phù hợp', {}, { timeout: 3000 }),
+  ).toBeVisible();
+  expect(screen.getByRole('navigation', { name: 'Phân trang' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
+});

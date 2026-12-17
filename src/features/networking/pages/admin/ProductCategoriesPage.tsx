@@ -197,9 +197,9 @@ export function ProductCategoriesPage() {
                     <caption className="sr-only">Danh mục sản phẩm</caption>
                     {/* Fixed widths: switching a group on or off never moves the columns. */}
                     <colgroup>
-                      <col className="w-[36%]" />
-                      <col className="w-[24%]" />
-                      <col className="w-[8%]" />
+                      <col className="w-[32%]" />
+                      <col className="w-[22%]" />
+                      <col className="w-[14%]" />
                       <col className="w-[20%]" />
                       <col className="w-[12%]" />
                     </colgroup>
@@ -212,7 +212,7 @@ export function ProductCategoriesPage() {
                           Mã
                         </th>
                         <th scope="col" className={`${LIST_TH} text-right`}>
-                          Thứ tự
+                          Thứ tự hiển thị
                         </th>
                         <th scope="col" className={LIST_TH}>
                           Đang dùng
@@ -225,6 +225,9 @@ export function ProductCategoriesPage() {
                     <tbody>
                       {data.items.map((item) => {
                         const groupOff = Boolean(item.parentId) && !item.parentActive;
+                        const available = item.isAvailable ?? (item.isActive && !groupOff);
+                        const emptyGroup =
+                          !item.parentId && item.isActive && item.isAvailable === false;
                         return (
                           <TableRow
                             key={item.productCategoryId}
@@ -242,9 +245,7 @@ export function ProductCategoriesPage() {
                                   {item.parentName} ›
                                 </span>
                               ) : null}
-                              <span className={item.isActive ? '' : 'text-fg-muted'}>
-                                {item.name}
-                              </span>
+                              <span className={available ? '' : 'text-fg-muted'}>{item.name}</span>
                             </td>
                             <td className={`${LIST_TD} font-mono text-xs text-fg-secondary`}>
                               {item.code}
@@ -256,12 +257,16 @@ export function ProductCategoriesPage() {
                               <div className="flex items-center gap-2">
                                 {/* A group that is off turns its categories off; switch the group on first. */}
                                 <StatusSwitch
-                                  checked={item.isActive && !groupOff}
+                                  checked={available}
                                   label={`Đang dùng: ${item.name}`}
-                                  disabled={toggle.pending || groupOff}
+                                  disabled={toggle.pending || groupOff || emptyGroup}
                                   onChange={() => void toggleCategory(item)}
                                 />
-                                {groupOff ? (
+                                {emptyGroup ? (
+                                  <span className="text-xs text-fg-secondary">
+                                    Chưa có danh mục con đang bật
+                                  </span>
+                                ) : groupOff ? (
                                   <span className="text-xs whitespace-nowrap text-fg-secondary">
                                     Nhóm đang tắt
                                   </span>
@@ -312,6 +317,8 @@ export function ProductCategoriesPage() {
   );
 }
 
+const MAX_SORT_ORDER = 2_147_483_647;
+
 function CategoryEditor({
   item,
   roots,
@@ -333,17 +340,32 @@ function CategoryEditor({
     code: item?.code ?? '',
     name: item?.name ?? '',
     parentId: item?.parentId ?? '',
-    sortOrder: item ? item.sortOrder : 0,
     isActive: item?.isActive ?? true,
   });
   const [error, setError] = useState('');
+  // Undefined follows the suggested order as groups load. Null means the user cleared the field.
+  const [orderInput, setOrderInput] = useState<number | null | undefined>(
+    item?.sortOrder ?? undefined,
+  );
+  const sortOrder =
+    orderInput === undefined
+      ? rootsLoading || rootsError
+        ? null
+        : Math.min(
+            MAX_SORT_ORDER,
+            roots.reduce((max, root) => Math.max(max, root.sortOrder ?? 0), 0) + 10,
+          )
+      : orderInput;
+  const parentOff = roots.some(
+    (root) => root.productCategoryId === draft.parentId && !root.isActive,
+  );
   const save = useSubmitAction((signal) =>
     productCategoriesApi.save(
       item?.productCategoryId,
       {
         ...draft,
         parentId: draft.parentId || null,
-        sortOrder: draft.parentId ? null : draft.sortOrder,
+        sortOrder: draft.parentId ? null : sortOrder,
         expectedVersion: item?.version,
       },
       signal,
@@ -352,12 +374,13 @@ function CategoryEditor({
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    if (rootsLoading || rootsError) return;
     if (
       !draft.parentId &&
-      (draft.sortOrder === null ||
-        !Number.isInteger(draft.sortOrder) ||
-        draft.sortOrder < 0 ||
-        draft.sortOrder > 2147483647)
+      (sortOrder === null ||
+        !Number.isInteger(sortOrder) ||
+        sortOrder < 0 ||
+        sortOrder > MAX_SORT_ORDER)
     ) {
       setError('Nhập thứ tự hiển thị của nhóm là số nguyên từ 0 đến 2.147.483.647.');
       return;
@@ -416,7 +439,11 @@ function CategoryEditor({
             setDraft({
               ...draft,
               parentId: e.target.value,
-              sortOrder: e.target.value ? null : draft.sortOrder,
+              isActive: roots.some(
+                (root) => root.productCategoryId === e.target.value && !root.isActive,
+              )
+                ? item?.parentId === e.target.value && item.isActive
+                : draft.isActive,
             })
           }
         />
@@ -426,22 +453,22 @@ function CategoryEditor({
         {!draft.parentId ? (
           <TextField
             label="Thứ tự hiển thị"
+            hint="Số nhỏ hơn được hiển thị trước. Nếu trùng thứ tự, các nhóm được sắp xếp theo tên."
             type="number"
             required
             min={0}
-            max={2147483647}
+            max={MAX_SORT_ORDER}
             step={1}
-            value={draft.sortOrder ?? ''}
+            value={sortOrder ?? ''}
             onChange={(e) =>
-              setDraft({
-                ...draft,
-                sortOrder: Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber,
-              })
+              setOrderInput(Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber)
             }
           />
         ) : null}
         <CheckboxField
           label="Đang bật"
+          description={parentOff ? 'Hãy bật nhóm cha trước.' : undefined}
+          disabled={parentOff}
           checked={draft.isActive}
           onChange={(checked) => setDraft({ ...draft, isActive: checked })}
         />

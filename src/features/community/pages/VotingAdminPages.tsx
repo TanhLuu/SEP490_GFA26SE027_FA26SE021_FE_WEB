@@ -15,18 +15,19 @@ import {
   Icon,
   PageHeader,
   Panel,
-  StatusBadge,
   StatusPanel,
 } from '@/shared/ui';
 import { votingApi } from '../api/votingApi';
 import { communityAdminPaths } from '../communityPaths';
 import {
+  CommunityStatus,
   LifecycleActions,
   PagedList,
   ResourceView,
   When,
   type LifecycleAction,
 } from '../components/CommunityUi';
+import { useCommunityTime } from '../hooks/useCommunityTime';
 import { EditorPage } from '../components/EditorLayout';
 
 import { type VotingDto } from '../model/contracts';
@@ -34,7 +35,6 @@ import { type VotingDto } from '../model/contracts';
 import {
   DECISION_RULE_LABELS,
   draftExpired,
-  EXPIRED_DRAFT,
   RESULT_VISIBILITY_LABELS,
   votingStatus,
 } from '../model/labels';
@@ -67,7 +67,7 @@ function VotingUnavailable() {
 export function VotingListPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const navigate = useNavigate();
-  const [now] = useState(() => Date.now());
+  const now = useCommunityTime();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [status, setStatus] = useState<VotingStatus | ''>('');
@@ -156,10 +156,9 @@ export function VotingListPage() {
                       {
                         header: 'Trạng thái',
                         cell: (item) => (
-                          <StatusBadge
-                            {...(draftExpired(item.status, item.closesAt, now)
-                              ? EXPIRED_DRAFT
-                              : votingStatus(item.status))}
+                          <CommunityStatus
+                            status={votingStatus(item.status)}
+                            expired={draftExpired(item.status, item.closesAt, now)}
                           />
                         ),
                       },
@@ -207,7 +206,7 @@ export function VotingDetailPage() {
   );
   const session = useAsyncResource(loader);
   const [opening, setOpening] = useState(false);
-  const [now] = useState(() => Date.now());
+  const now = useCommunityTime();
   const [tab, setTab] = useState<'results' | 'participants'>('results');
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage);
   const { reload } = session;
@@ -293,10 +292,9 @@ export function VotingDetailPage() {
                 title={data.title}
                 wrapTitle
                 status={
-                  <StatusBadge
-                    {...(draftExpired(data.status, data.closesAt, now)
-                      ? EXPIRED_DRAFT
-                      : votingStatus(data.status))}
+                  <CommunityStatus
+                    status={votingStatus(data.status)}
+                    expired={draftExpired(data.status, data.closesAt, now)}
                   />
                 }
                 meta={data.description ?? undefined}
@@ -330,8 +328,7 @@ export function VotingDetailPage() {
               />
               {draftExpired(data.status, data.closesAt, now) ? (
                 <Alert tone="warning">
-                  Đã quá thời gian – cần sửa lại thời gian. Chỉnh sửa thời điểm mở/đóng rồi mới mở
-                  được phiên.
+                  Đã quá giờ đóng phiên. Vui lòng cập nhật thời gian trước khi mở biểu quyết.
                 </Alert>
               ) : null}
               <DetailColumns

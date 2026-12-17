@@ -1,3 +1,4 @@
+import { loadAllPages } from '@/shared/loadAllPages';
 import { TableRow } from '@/shared/ui/TableRow';
 import { InvoicePaymentAttempts, TenantPayoutPanel } from '@/features/payment';
 import { SupportSubscriptionDetail } from '@/features/support';
@@ -171,8 +172,10 @@ export function TenantBillingTab({
   const [openTerm, setOpenTerm] = useState<Subscription | null>(null);
   const termsLoader = useCallback(
     (signal: AbortSignal) =>
-      platformApi.adminTenantSubscriptions(tenantId, { page, pageSize: 10 }, signal),
-    [tenantId, page],
+      loadAllPages((number) =>
+        platformApi.adminTenantSubscriptions(tenantId, { page: number, pageSize: 100 }, signal),
+      ),
+    [tenantId],
   );
   const terms = useAsyncResource(termsLoader);
   const invoicesLoader = useCallback(
@@ -191,12 +194,15 @@ export function TenantBillingTab({
     plans.data?.find((plan) => plan.planId === term.planVersion.planId)?.name ?? 'Gói';
   const invoiceOf = (term: Subscription) =>
     invoices.data?.items.find((invoice) => invoice.invoiceId === term.billingInvoiceId);
-  const items = [...(terms.data?.items ?? [])].sort(
+  const items = [...(terms.data ?? [])].sort(
     (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
   );
   const active = items.find((term) => term.status === 'ACTIVE');
   const cancelledCount = items.filter((term) => term.status === 'CANCELLED').length;
-  const shownTerms = showCancelled ? items : items.filter((term) => term.status !== 'CANCELLED');
+  const visible = showCancelled ? items : items.filter((term) => term.status !== 'CANCELLED');
+  const totalPages = Math.ceil(visible.length / 10);
+  const currentPage = Math.min(page, Math.max(1, totalPages));
+  const shownTerms = visible.slice((currentPage - 1) * 10, currentPage * 10);
 
   return (
     <div className="grid gap-4 lg:h-full lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
@@ -245,7 +251,7 @@ export function TenantBillingTab({
         title="Lịch sử đăng ký & thanh toán"
         description={
           terms.data
-            ? `${terms.data.totalCount.toLocaleString('vi-VN')} kỳ đăng ký, mới nhất ở trên`
+            ? `${visible.length.toLocaleString('vi-VN')} kỳ đăng ký, mới nhất ở trên`
             : undefined
         }
         actions={
@@ -253,7 +259,10 @@ export function TenantBillingTab({
             <button
               type="button"
               aria-pressed={showCancelled}
-              onClick={() => setShowCancelled((value) => !value)}
+              onClick={() => {
+                setPage(1);
+                setShowCancelled((value) => !value);
+              }}
               className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-border px-3 text-[13px] font-medium text-fg-secondary hover:bg-subtle"
             >
               <span
@@ -375,12 +384,12 @@ export function TenantBillingTab({
                 })}
               </tbody>
             </table>
-            {terms.data.totalPages > 1 ? (
+            {totalPages > 1 ? (
               <div className="border-t border-border">
                 <Pagination
-                  page={terms.data.page}
-                  totalPages={terms.data.totalPages}
-                  totalCount={terms.data.totalCount}
+                  page={currentPage}
+                  totalPages={totalPages}
+                  totalCount={visible.length}
                   onPageChange={setPage}
                 />
               </div>

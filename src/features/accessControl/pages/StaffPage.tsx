@@ -1,3 +1,4 @@
+import { loadAllPages } from '@/shared/loadAllPages';
 import { TableRow } from '@/shared/ui/TableRow';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -75,14 +76,16 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
   const [changing, setChanging] = useState<Assignment>();
   const [editingEmail, setEditingEmail] = useState<Assignment>();
   const [notice, setNotice] = useState<{ tone: 'success' | 'warning'; text: string }>();
-  const roles = useManagedResource((signal) => listRoles(scope, 1, 100, signal));
+  const roles = useManagedResource((signal) =>
+    loadAllPages((page) => listRoles(scope, page, 100, signal)),
+  );
   // One row per person (their newest role here), current Staff first; revoked Staff stay listed.
   const staff = useManagedResource(
     (signal) =>
       staffApi.list(scope, { ...(status ? { status } : {}), page, pageSize: size }, signal),
     `${status}:${page}:${size}`,
   );
-  const customRoles = (roles.data?.items ?? []).filter((role) => role.roleType === 'CUSTOM');
+  const customRoles = (roles.data ?? []).filter((role) => role.roleType === 'CUSTOM');
   const reissue = useSubmitAction((signal, accountId: string) =>
     staffApi.reissueTemporaryPassword(accountId, scope, { signal }),
   );

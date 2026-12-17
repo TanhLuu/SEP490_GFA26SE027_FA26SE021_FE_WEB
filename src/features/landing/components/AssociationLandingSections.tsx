@@ -132,8 +132,9 @@ export function LandingEventList({ events }: { events: PublicCommunityLanding['e
               <p className="text-caption text-fg-secondary">
                 {ev.online
                   ? 'Trực tuyến'
-                  : [ev.venueName, ev.addressText].filter(Boolean).join(', ') ||
-                    'Địa điểm sẽ thông báo'}
+                  : ['Trực tiếp', [ev.venueName, ev.addressText].filter(Boolean).join(', ')]
+                      .filter(Boolean)
+                      .join(' · ')}
                 {ev.paymentRequired ? ' · Có thu phí' : ' · Miễn phí'}
                 {ev.registrationOpen ? ' · Đang mở đăng ký' : ''}
               </p>

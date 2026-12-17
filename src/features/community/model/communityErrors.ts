@@ -31,8 +31,13 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     INVALID_EVENT_FEE: 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
     EVENT_TIME_INVALID:
       'Thời gian sự kiện không hợp lệ. Khi công bố, thời điểm bắt đầu phải ở tương lai.',
-    EVENT_LOCATION_REQUIRED:
-      'Bổ sung địa điểm, địa chỉ hoặc liên kết trực tuyến trước khi công bố.',
+    EVENT_LOCATION_REQUIRED: 'Nhập đủ tên địa điểm và địa chỉ cho sự kiện trực tiếp.',
+    EVENT_LINK_REQUIRED: 'Nhập liên kết HTTPS trước khi công bố sự kiện trực tuyến.',
+    EVENT_FORMAT_INVALID: 'Chọn hình thức trực tiếp hoặc trực tuyến.',
+    EVENT_FORMAT_MISMATCH: 'Thông tin địa điểm hoặc liên kết không phù hợp với hình thức đã chọn.',
+    EVENT_FORMAT_LOCKED: 'Không thể đổi hình thức sau khi công bố.',
+    EVENT_ENDED: 'Sự kiện đã kết thúc nên không thể chỉnh sửa.',
+    EVENT_LOCATION_LOCKED: 'Sự kiện đã bắt đầu nên không thể đổi địa điểm.',
     EVENT_CAPACITY_INVALID: 'Sức chứa phải là số nguyên dương.',
     EVENT_PUBLISHED_TERMS_LOCKED:
       'Sự kiện đã công bố nên không đổi được phí hoặc đối tượng tham gia.',
@@ -46,7 +51,7 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     EVENT_CAPACITY_BELOW_TAKEN: 'Sức chứa không được thấp hơn số chỗ đã có người giữ.',
     EVENT_ALREADY_HELD:
       'Sự kiện đã có người điểm danh nên không thể hủy. Hãy kết thúc sự kiện khi đến giờ kết thúc.',
-    EVENT_URL_INVALID: 'Nhập liên kết HTTP(S) hợp lệ, không chứa tài khoản hay mật khẩu.',
+    EVENT_URL_INVALID: 'Nhập liên kết HTTPS hợp lệ, không chứa tài khoản hay mật khẩu.',
     EVENT_SCHEDULE_INVALID: 'Kiểm tra thời gian, nội dung và thứ tự lịch trình.',
     COMMUNITY_TEXT_INVALID: 'Nội dung trống, quá dài hoặc chứa ký tự không hợp lệ.',
     NOTICE_AUDIENCE_INVALID:

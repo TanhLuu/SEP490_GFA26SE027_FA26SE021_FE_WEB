@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 
+import { RevokeCheckIn } from './RevokeCheckIn';
 import { LifecycleActions, PagedList, ResourceView, When } from './CommunityUi';
 
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -107,10 +108,12 @@ export function CheckInRegistrations({
   tenantId,
   eventId,
   canCheckIn,
+  isAdmin,
 }: {
   tenantId: string;
   eventId: string;
   canCheckIn: boolean;
+  isAdmin: boolean;
 }) {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<RegistrationStatus | ''>('');
@@ -204,23 +207,43 @@ export function CheckInRegistrations({
                   },
                   {
                     header: 'Điểm danh',
-                    cell: (row) =>
-                      row.checkedIn ? (
-                        <span>
-                          Đã điểm danh <When value={row.checkedInAt} />
-                          {row.method
-                            ? ` · ${CHECK_IN_METHOD_LABELS[row.method] ?? row.method}`
-                            : ''}
-                        </span>
-                      ) : (
-                        <span className="text-fg-secondary">Chưa điểm danh</span>
-                      ),
+                    cell: (row) => (
+                      <>
+                        {row.checkedIn ? (
+                          <span>
+                            Đã điểm danh <When value={row.checkedInAt} />
+                            {row.method
+                              ? ` · ${CHECK_IN_METHOD_LABELS[row.method] ?? row.method}`
+                              : ''}
+                          </span>
+                        ) : (
+                          <span className="text-fg-secondary">Chưa điểm danh</span>
+                        )}
+                        {isAdmin && row.revocations?.length ? (
+                          <details className="mt-1 text-sm text-fg-secondary">
+                            <summary className="cursor-pointer">
+                              Lịch sử hủy ({row.revocations.length})
+                            </summary>
+                            {row.revocations.map((item) => (
+                              <p
+                                className="mt-1 max-w-xs whitespace-normal break-words"
+                                key={item.revokedAt}
+                              >
+                                Điểm danh <When value={item.checkedInAt} /> · Hủy{' '}
+                                <When value={item.revokedAt} /> · {item.reason}
+                              </p>
+                            ))}
+                          </details>
+                        ) : null}
+                      </>
+                    ),
                   },
                   {
                     header: 'Thao tác',
                     align: 'right',
                     cell: (row) =>
-                      canCheckIn && !row.checkedIn && row.registrationStatus === 'CONFIRMED' ? (
+                      !canCheckIn ||
+                      row.registrationStatus !== 'CONFIRMED' ? null : !row.checkedIn ? (
                         <LifecycleActions
                           actions={[
                             {
@@ -242,6 +265,16 @@ export function CheckInRegistrations({
                           }}
                           onDone={registrations.reload}
                         />
+                      ) : isAdmin && row.method === 'MANUAL' && row.attendanceId ? (
+                        <RevokeCheckIn
+                          key={row.attendanceId}
+                          tenantId={tenantId}
+                          eventId={eventId}
+                          registrationId={row.registrationId}
+                          attendanceId={row.attendanceId}
+                          participant={row.companyName ?? row.accountName ?? 'người tham dự này'}
+                          onDone={registrations.reload}
+                        />
                       ) : null,
                   },
                 ]}
@@ -253,8 +286,3 @@ export function CheckInRegistrations({
     </Panel>
   );
 }
-
-/**
- * Staff check-in from the attendee's event QR (a one-time secret the attendee shows). A handheld
- * scanner types the code into the field. Event QR codes are unrelated to business digital cards.
- */

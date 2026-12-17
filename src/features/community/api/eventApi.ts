@@ -135,6 +135,21 @@ export const checkInApi = {
       undefined,
       signal,
     ),
+  revokeManual: (
+    tenantId: string,
+    eventId: string,
+    registrationId: string,
+    attendanceId: string,
+    reason: string,
+    signal: AbortSignal,
+  ) =>
+    write<unknown>(
+      tenantId,
+      `/events/${id(eventId)}/registrations/${id(registrationId)}/check-in/manual/${id(attendanceId)}/revoke`,
+      'POST',
+      { reason },
+      signal,
+    ),
   /** Staff display: the current rotating venue QR (COMMUNITY_EVENT_CHECKIN); re-read every window. */
   venueCode: (tenantId: string, eventId: string, signal?: AbortSignal) =>
     read<VenueCodeDto>(tenantId, `/events/${id(eventId)}/check-in/venue-code`, signal),

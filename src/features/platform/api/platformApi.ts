@@ -188,7 +188,7 @@ export const platformApi = {
   },
 
   // ---- SUPER_ADMIN: tenants ----
-  adminTenants(query: PageQuery & { status?: string }, signal?: AbortSignal) {
+  adminTenants(query: PageQuery & { status?: string; search?: string }, signal?: AbortSignal) {
     return call<PagedResponse<TenantSummary>>('/api/admin/tenants', {
       query: { ...query },
       signal,

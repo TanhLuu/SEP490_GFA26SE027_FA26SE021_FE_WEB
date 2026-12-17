@@ -9,8 +9,8 @@ const CODE_MESSAGES: Record<string, string> = {
   MESSAGE_ATTACHMENT_STORAGE_UNAVAILABLE: 'Chưa thể truy cập tệp. Vui lòng thử lại sau.',
   ATTACHMENT_NOT_FOUND: 'Tệp không còn tồn tại hoặc bạn không có quyền xem.',
 
-  CONNECTION_RETRY_COOLDOWN:
-    'Chưa thể gửi lại lời mời trong thời gian chờ chống làm phiền. Vui lòng thử lại sau.',
+  ACTIVE_COMPANIES_REQUIRED: 'Cả hai doanh nghiệp phải đang hoạt động để kết nối.',
+  CONNECTION_RETRY_COOLDOWN: 'Chưa thể kết nối trong thời gian chờ 15 phút. Vui lòng thử lại sau.',
   CONNECTION_BLOCKER_REQUIRED: 'Chỉ doanh nghiệp đã chặn mới được bỏ chặn.',
   CONNECTION_REQUESTER_REQUIRED: 'Chỉ bên gửi mới được rút lời mời đang chờ.',
   MEETING_RESPONSE_WINDOW_ENDED: 'Lịch hẹn đã tới giờ bắt đầu và không còn nhận phản hồi.',
@@ -25,7 +25,7 @@ const CODE_MESSAGES: Record<string, string> = {
   CONNECTION_RECIPIENT_REQUIRED: 'Chỉ doanh nghiệp nhận lời mời mới có thể chấp nhận hoặc từ chối.',
   CONNECTION_NOT_CONNECTED: 'Hai doanh nghiệp cần ở trạng thái đã kết nối.',
   CONNECTION_UNAVAILABLE: 'Hiện không thể tiếp tục trao đổi với doanh nghiệp này.',
-  CONNECTION_REOPEN_POLICY_REQUIRED: 'Chưa thể gửi lại lời mời lúc này.',
+  CONNECTION_REOPEN_POLICY_REQUIRED: 'Chưa thể kết nối lúc này.',
   MESSAGING_RELATIONSHIP_NOT_ACTIVE: 'Hiện không thể gửi tin nhắn cho doanh nghiệp này.',
   MEETING_COUNTERPART_REPRESENTATIVE_REQUIRED:
     'Đối tác chưa có người đại diện để nhận lịch hẹn. Hãy thử lại sau.',

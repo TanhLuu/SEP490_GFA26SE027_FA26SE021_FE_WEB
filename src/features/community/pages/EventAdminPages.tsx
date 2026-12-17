@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { communityAdminPaths } from '../communityPaths';
 import {
+  CommunityStatus,
   LifecycleActions,
   PagedList,
   ResourceView,
   When,
   type LifecycleAction,
 } from '../components/CommunityUi';
+import { useCommunityTime } from '../hooks/useCommunityTime';
 import { EditorPage } from '../components/EditorLayout';
 
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
@@ -33,7 +35,7 @@ import { DetailColumns, DetailFacts } from '../components/DetailFacts';
 import { safeExternalUrl } from '@/shared/utils/externalUrl';
 import { type EventDto, EVENT_STATUSES, type EventStatus } from '../model/eventContracts';
 import { availableEventCommands, EVENT_VISIBILITY_LABELS, eventStatus } from '../model/eventModel';
-import { draftExpired, EXPIRED_DRAFT } from '../model/labels';
+import { draftExpired } from '../model/labels';
 import { RegistrationList, CheckInRegistrations } from '../components/EventRegistrations';
 import { EventFeeRefundPanel } from '../components/EventFeeRefundPanel';
 import { DetailTabs } from '@/shared/ui/DetailTabs';
@@ -44,7 +46,7 @@ import { PAGE_SIZE, EVENT_ERRORS } from '../model/eventLabels';
 export function EventListPage() {
   const { tenantId, allows } = useCommunityAuthority();
   const navigate = useNavigate();
-  const [now] = useState(() => Date.now());
+  const now = useCommunityTime();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [status, setStatus] = useState<EventStatus | ''>('');
@@ -121,7 +123,11 @@ export function EventListPage() {
                             {item.title}
                           </Link>
                           <p className="line-clamp-1 text-xs text-fg-secondary">
-                            {item.venueName || item.addressText || 'Chưa có địa điểm'}
+                            {item.eventFormat === 'ONLINE'
+                              ? 'Trực tuyến'
+                              : ['Trực tiếp', item.venueName || item.addressText]
+                                  .filter(Boolean)
+                                  .join(' · ')}
                           </p>
                         </div>
                       ),
@@ -129,10 +135,9 @@ export function EventListPage() {
                     {
                       header: 'Trạng thái',
                       cell: (item) => (
-                        <StatusBadge
-                          {...(draftExpired(item.status, item.startsAt, now)
-                            ? EXPIRED_DRAFT
-                            : eventStatus(item.status))}
+                        <CommunityStatus
+                          status={eventStatus(item.status)}
+                          expired={draftExpired(item.status, item.startsAt, now)}
                         />
                       ),
                     },
@@ -155,7 +160,7 @@ export function EventListPage() {
                         ),
                     },
                     {
-                      header: 'Hình thức',
+                      header: 'Đối tượng & phí',
                       hideOnMobile: true,
                       cell: (item) => (
                         <span className="text-fg-secondary">
@@ -219,7 +224,7 @@ export function EventDetailPage() {
     const timer = window.setTimeout(() => reload(), 5000);
     return () => window.clearTimeout(timer);
   }, [detail, reload, status]);
-  const [now] = useState(() => Date.now());
+  const now = useCommunityTime();
   const canManage = allows(COMMUNITY_PERMISSIONS.eventManage);
   const canSeeAttendees =
     allows(COMMUNITY_PERMISSIONS.eventRead) || allows(COMMUNITY_PERMISSIONS.eventAttendanceRead);
@@ -269,10 +274,9 @@ export function EventDetailPage() {
                 title={data.title}
                 wrapTitle
                 status={
-                  <StatusBadge
-                    {...(draftExpired(data.status, data.startsAt, now)
-                      ? EXPIRED_DRAFT
-                      : eventStatus(data.status))}
+                  <CommunityStatus
+                    status={eventStatus(data.status)}
+                    expired={draftExpired(data.status, data.startsAt, now)}
                   />
                 }
                 meta={
@@ -280,6 +284,7 @@ export function EventDetailPage() {
                     <span>
                       Bắt đầu: <When value={data.startsAt} />
                     </span>
+                    <span> · {data.eventFormat === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp'}</span>
                     {data.venueName || data.addressText ? (
                       <>
                         <span aria-hidden="true">·</span>
@@ -298,7 +303,10 @@ export function EventDetailPage() {
                         Đăng ký & điểm danh
                       </Link>
                     ) : null}
-                    {canManage && ['DRAFT', 'PUBLISHED', 'OPEN', 'CLOSED'].includes(data.status) ? (
+                    {canManage &&
+                    (data.status === 'DRAFT' ||
+                      (['PUBLISHED', 'OPEN', 'CLOSED'].includes(data.status) &&
+                        now < Date.parse(data.endsAt))) ? (
                       <Link
                         className={buttonClassName('outline')}
                         to={communityAdminPaths.editEvent(data.eventId)}
@@ -314,6 +322,11 @@ export function EventDetailPage() {
                   </div>
                 }
               />
+              {draftExpired(data.status, data.startsAt, now) && (
+                <Alert tone="warning">
+                  Đã quá giờ bắt đầu. Vui lòng cập nhật thời gian trước khi công bố sự kiện.
+                </Alert>
+              )}
               {data.status === 'CANCELLING' && (
                 <Alert tone="warning" title="Đang hủy sự kiện">
                   Hệ thống đang đối chiếu hóa đơn và sẽ tự thử lại nếu cần. Danh sách hoàn phí sẽ có
@@ -427,12 +440,20 @@ function EventFacts({ event, attendeesTo }: { event: EventDto; attendeesTo?: str
               : new Intl.NumberFormat('vi-VN').format(event.feeAmount) + ' đ'
             : 'Miễn phí',
         },
-        { label: 'Địa điểm', value: event.venueName },
-        { label: 'Địa chỉ', value: event.addressText },
+        {
+          label: 'Hình thức tổ chức',
+          value: event.eventFormat === 'ONLINE' ? 'Trực tuyến' : 'Trực tiếp',
+        },
+        ...(event.eventFormat === 'ONLINE'
+          ? []
+          : [
+              { label: 'Địa điểm', value: event.venueName },
+              { label: 'Địa chỉ', value: event.addressText },
+            ]),
         ...(event.onlineUrl
           ? [
               {
-                label: 'Trực tuyến',
+                label: 'Liên kết họp',
                 value: joinUrl ? (
                   <a
                     href={joinUrl}
@@ -464,14 +485,13 @@ export function EventEditorPage() {
     [tenantId, eventId],
   );
   const event = useAsyncResource(loader);
-  // Whether the event has started is judged once, when the editor opens.
-  const [openedAt] = useState(() => Date.now());
+  const now = useCommunityTime();
   return (
     <EditorPage
       title={eventId ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện'}
       description={
         event.data && event.data.status !== 'DRAFT'
-          ? 'Sự kiện đã công bố: phí và đối tượng giữ nguyên; thời gian chỉ đổi được trước khi bắt đầu. Đổi thời gian hoặc địa điểm sẽ báo cho người đã đăng ký.'
+          ? 'Hình thức, phí và đối tượng đã được cố định khi công bố. Người đăng ký sẽ nhận thông báo nếu thời gian, địa điểm hoặc liên kết thay đổi.'
           : 'Sự kiện được lưu ở trạng thái nháp. Công bố là bước riêng trên trang chi tiết.'
       }
       backTo={eventId ? communityAdminPaths.event(eventId) : communityAdminPaths.events}
@@ -479,7 +499,10 @@ export function EventEditorPage() {
     >
       <ResourceView resource={event} errorCopy={EVENT_ERRORS}>
         {(data) =>
-          data && !['DRAFT', 'PUBLISHED', 'OPEN', 'CLOSED'].includes(data.status) ? (
+          data &&
+          data.status !== 'DRAFT' &&
+          (!['PUBLISHED', 'OPEN', 'CLOSED'].includes(data.status) ||
+            now >= Date.parse(data.endsAt)) ? (
             <Alert tone="warning" title="Sự kiện đã kết thúc hoặc đã hủy">
               Sự kiện đã kết thúc hoặc đã hủy nên không chỉnh sửa được.{' '}
               <Link className="text-primary underline" to={communityAdminPaths.event(data.eventId)}>
@@ -490,7 +513,7 @@ export function EventEditorPage() {
             <EventForm<EventDto>
               initial={data ?? {}}
               lockTerms={!!data && data.status !== 'DRAFT'}
-              lockTimes={!!data && data.status !== 'DRAFT' && openedAt >= Date.parse(data.startsAt)}
+              lockTimes={!!data && data.status !== 'DRAFT' && now >= Date.parse(data.startsAt)}
               lockRegistrationTimes={data?.status === 'CLOSED'}
               submitLabel={data && data.status !== 'DRAFT' ? 'Lưu thay đổi' : 'Lưu bản nháp'}
               errorCopy={EVENT_ERRORS}
@@ -530,6 +553,7 @@ export function EventAttendeesPage() {
   const event = useAsyncResource(loader);
   const canReadRegistrations = allows(COMMUNITY_PERMISSIONS.eventRead);
   const canReadAttendance = allows(COMMUNITY_PERMISSIONS.eventAttendanceRead);
+  const now = useCommunityTime(event.data?.startsAt, event.data?.endsAt);
   const canCheckIn = allows(COMMUNITY_PERMISSIONS.eventCheckIn);
   const { accessContext } = useAuth();
   // Recording a refund is a money matter: the Association Admin only, staff read the table.
@@ -541,6 +565,9 @@ export function EventAttendeesPage() {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <ResourceView resource={event} errorCopy={EVENT_ERRORS}>
         {(data) => {
+          const eligible = canCheckIn && ['PUBLISHED', 'OPEN', 'CLOSED'].includes(data.status);
+          const beforeStart = now < Date.parse(data.startsAt);
+          const inWindow = eligible && !beforeStart && now < Date.parse(data.endsAt);
           const hasRefunds =
             data.status === 'CANCELLED' && data.paymentRequired && canReadRegistrations;
           const tab: AttendeesTab =
@@ -549,7 +576,8 @@ export function EventAttendeesPage() {
             <CheckInRegistrations
               tenantId={tenantId}
               eventId={data.eventId}
-              canCheckIn={canCheckIn}
+              canCheckIn={inWindow}
+              isAdmin={isAdmin}
             />
           ) : canReadRegistrations ? (
             <RegistrationList tenantId={tenantId} eventId={data.eventId} />
@@ -566,8 +594,12 @@ export function EventAttendeesPage() {
                 status={<StatusBadge {...eventStatus(data.status)} />}
                 meta={data.title}
                 actions={
-                  canCheckIn ? (
-                    <VenueQrButton tenantId={tenantId} eventId={data.eventId} />
+                  inWindow ? (
+                    <VenueQrButton key={data.eventId} tenantId={tenantId} eventId={data.eventId} />
+                  ) : eligible && beforeStart ? (
+                    <span>
+                      Điểm danh mở lúc <When value={data.startsAt} />
+                    </span>
                   ) : undefined
                 }
               />

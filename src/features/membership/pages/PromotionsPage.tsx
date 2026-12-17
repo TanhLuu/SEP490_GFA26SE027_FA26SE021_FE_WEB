@@ -1,3 +1,4 @@
+import { loadAllPages } from '@/shared/loadAllPages';
 import { useState } from 'react';
 import { packageApi } from '../api/membershipApi';
 import { useAuth } from '@/core/auth';
@@ -57,13 +58,15 @@ export function PromotionsPanel() {
   const [confirm, setConfirm] = useState<{ view: PromotionView; action: 'end' | 'delete' }>();
   const [notice, setNotice] = useState<string>();
   const [failure, setFailure] = useState<string>();
-  const packages = useResource<Page<PackageOption>>(
+  const packages = useResource<PackageOption[]>(
     tenantId
       ? (signal) =>
-          packageApi.list<Page<PackageOption>>(
-            tenantId,
-            { status: 'ACTIVE', page: 1, pageSize: 100 },
-            signal,
+          loadAllPages((page) =>
+            packageApi.list<Page<PackageOption>>(
+              tenantId,
+              { status: 'ACTIVE', page, pageSize: 100 },
+              signal,
+            ),
           )
       : null,
     [tenantId],
@@ -105,7 +108,7 @@ export function PromotionsPanel() {
       ? packageApi.endPromotion(tenantId ?? '', view.promotion.promotionId, { signal })
       : packageApi.deletePromotion(tenantId ?? '', view.promotion.promotionId, { signal }),
   );
-  const options = packages.data?.items ?? [];
+  const options = packages.data ?? [];
   const packageName = (id: string) =>
     options.find((p) => p.packageId === id)?.name ?? 'Gói đã ngừng bán';
 

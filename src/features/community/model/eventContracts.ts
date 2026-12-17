@@ -36,8 +36,11 @@ interface EventScheduleInput {
   description?: string | null;
 }
 
+export type EventFormat = 'OFFLINE' | 'ONLINE';
+
 /** `EventConfiguration`: create body and `configuration` of an update. */
 export interface EventConfiguration {
+  eventFormat: EventFormat;
   title: string;
   startsAt: string;
   endsAt: string;
@@ -64,6 +67,7 @@ export interface EventScheduleDto {
 }
 
 export interface EventDto {
+  eventFormat?: EventFormat;
   /** Detail reads include counts; lifecycle command responses may omit them. */
   registeredCount?: number | null;
   pendingPaymentCount?: number | null;
@@ -96,6 +100,7 @@ export interface EventDto {
 }
 
 export interface EventSummary {
+  eventFormat?: EventFormat;
   capacity?: number | null;
   registeredCount?: number;
   /** Registrations waiting for a seat (association views). */
@@ -194,6 +199,8 @@ export interface RegistrationCheckInDto {
   companyId: string;
   registrationStatus: RegistrationStatus;
   checkedIn: boolean;
+  attendanceId?: string | null;
+  revocations?: { checkedInAt: string; revokedAt: string; reason: string }[] | null;
   checkedInAt: string | null;
   method: string | null;
 }

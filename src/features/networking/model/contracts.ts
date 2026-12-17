@@ -28,6 +28,7 @@ export interface ProductCategory {
   version: number;
   parentName: string | null;
   parentActive: boolean;
+  isAvailable: boolean;
 }
 export interface ProductCategoryInput {
   code: string;
