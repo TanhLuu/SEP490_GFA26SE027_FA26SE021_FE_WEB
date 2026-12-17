@@ -6,6 +6,7 @@ import type {
   EngagementDashboardPage,
   EngagementClassification,
   EngagementEvaluationResult,
+  EngagementRefreshResult,
   EngagementSettings,
   EngagementSort,
   ExportInput,
@@ -109,6 +110,13 @@ export const insightsApi = {
   evaluateEngagement: (tenantId: string, signal?: AbortSignal) =>
     post<EngagementEvaluationResult>(
       `/api/insights/tenants/${e(tenantId)}/engagement/evaluations`,
+      {},
+      signal,
+    ),
+  /** Reclassify one member from current activity (no AI text); other members are left as they are. */
+  refreshMemberEngagement: (tenantId: string, companyId: string, signal?: AbortSignal) =>
+    post<EngagementRefreshResult>(
+      `/api/insights/tenants/${e(tenantId)}/engagement/${e(companyId)}/refresh`,
       {},
       signal,
     ),

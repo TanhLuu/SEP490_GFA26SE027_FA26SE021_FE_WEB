@@ -168,6 +168,12 @@ export interface EngagementEvaluationResult {
   modelVersion: string | null;
 }
 
+/** "Làm mới dữ liệu" in a member's detail: `refreshed` is false when that member was updated under 30 seconds ago. */
+export interface EngagementRefreshResult {
+  refreshed: boolean;
+  evaluatedAt: string | null;
+}
+
 interface MemberAssessment {
   observations: string[];
   suggestedActions: string[];
