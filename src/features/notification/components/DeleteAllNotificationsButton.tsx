@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, ConfirmDialog } from '@/shared/ui';
+import { Button, ConfirmDialog, Icon } from '@/shared/ui';
 import { notificationsApi } from '../api/notificationsApi';
 import { inboxChanged } from '../model/inboxChanges';
 
@@ -8,11 +8,14 @@ export function DeleteAllNotificationsButton({
   disabled,
   onDeleted,
   onBusyChange,
+  compact = false,
 }: {
   before?: string;
   disabled?: boolean;
   onDeleted: () => void;
   onBusyChange: (busy: boolean) => void;
+  /** An icon button (the bell's popover header); the inbox page keeps the labelled button. */
+  compact?: boolean;
 }) {
   const [cutoff, setCutoff] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,18 +37,28 @@ export function DeleteAllNotificationsButton({
       onBusyChange(false);
     }
   }
+  const open = () => {
+    setFailed(false);
+    setCutoff(before ?? null);
+  };
   return (
     <>
-      <Button
-        variant="outline"
-        disabled={disabled || busy || !before}
-        onClick={() => {
-          setFailed(false);
-          setCutoff(before ?? null);
-        }}
-      >
-        Xóa tất cả
-      </Button>
+      {compact ? (
+        <button
+          type="button"
+          disabled={disabled || busy || !before}
+          onClick={open}
+          aria-label="Xóa tất cả"
+          title="Xóa tất cả"
+          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-subtle hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Icon name="trash" className="h-4 w-4" />
+        </button>
+      ) : (
+        <Button variant="outline" disabled={disabled || busy || !before} onClick={open}>
+          Xóa tất cả
+        </Button>
+      )}
       <ConfirmDialog
         open={cutoff !== null}
         title="Xóa tất cả thông báo?"

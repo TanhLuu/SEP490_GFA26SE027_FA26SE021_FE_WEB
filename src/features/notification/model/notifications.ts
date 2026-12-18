@@ -54,6 +54,12 @@ export function notificationTarget(
     if (areaRoot === '/association') return '/association/legal-documents';
     return '/association-registration';
   }
+  // Verified-information change (objectId = tenant): the platform opens its change tab, the association its profile.
+  if (objectType === 'TENANT_CHANGE_REQUEST') {
+    if (areaRoot === '/admin') return `/admin/tenants/${id}?tab=changes`;
+    if (areaRoot === '/association') return '/association/profile';
+    return null;
+  }
   // Receiving account review: the platform opens its queue, the association its receiving account.
   if (objectType === 'PAYOUT_ACCOUNT') {
     if (areaRoot === '/admin') return '/admin/association-payout-requests';

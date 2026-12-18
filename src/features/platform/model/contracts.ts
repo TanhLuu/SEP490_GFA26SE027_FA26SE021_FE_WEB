@@ -388,4 +388,7 @@ export interface SupportRequestListItem {
   status: SupportRequestStatus;
   createdAt: string;
   resolvedAt: string | null;
+  /** Author of the newest reply (system lines left out); null before any reply, absent from the AA inbox. */
+  lastAuthorRole?: 'AA' | 'SA' | 'BUSINESS' | null;
+  lastMessageAt?: string | null;
 }

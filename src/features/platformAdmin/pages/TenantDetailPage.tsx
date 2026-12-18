@@ -6,7 +6,7 @@ import { InfoGroup, type InfoItem } from '@/shared/ui/InfoGroup';
 
 import { useCallback, useState } from 'react';
 import { TenantStaffPanel } from '@/features/accessControl';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
@@ -101,6 +101,17 @@ const SUSPENSION = {
   },
 } as const;
 
+/** The tab a link asks for with `?tab=`; overview and history open by default. */
+function linkedTab(requested: string | null): TenantDetailTab | null {
+  return requested === 'billing' ||
+    requested === 'changes' ||
+    requested === 'legal' ||
+    requested === 'features' ||
+    requested === 'staff'
+    ? requested
+    : null;
+}
+
 /** `/admin/tenants/:tenantId`: tenant lifecycle, provisioning, history and purchased terms. */
 export function TenantDetailPage() {
   useBodyClass('sa-tenant-workspace-open');
@@ -119,16 +130,15 @@ export function TenantDetailPage() {
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [reason, setReason] = useState('');
   const [supportQuery] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<TenantDetailTab>(() => {
-    const requested = supportQuery.get('tab');
-    return requested === 'billing' ||
-      requested === 'changes' ||
-      requested === 'legal' ||
-      requested === 'features' ||
-      requested === 'staff'
-      ? requested
-      : 'overview';
-  });
+  const { key: navigationKey } = useLocation();
+  const requestedTab = linkedTab(supportQuery.get('tab'));
+  const [activeTab, setActiveTab] = useState<TenantDetailTab>(requestedTab ?? 'overview');
+  // A link followed while this page is open (a notification, the overview) still opens its tab.
+  const [seenNavigation, setSeenNavigation] = useState(navigationKey);
+  if (seenNavigation !== navigationKey) {
+    setSeenNavigation(navigationKey);
+    if (requestedTab) setActiveTab(requestedTab);
+  }
 
   const data = tenant.data;
 

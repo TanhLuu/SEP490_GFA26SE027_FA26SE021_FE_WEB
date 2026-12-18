@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router';
+import { associationNavCounts } from '@/features/associationHome';
 import { MutationAvailabilityProvider } from '@/core/permissions/MutationAvailability';
 import {
   useAssociationAvailability,
@@ -19,6 +20,7 @@ import { useBodyClass } from '@/shared/hooks/useBodyClass';
 import { activeSelection } from '../shellNavigation';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 import { ApplicationTreeNavigation } from '../ApplicationTreeNavigation';
+import { useNavCounts, withNavCounts } from '../navCounts';
 import type { ReactNode } from 'react';
 import { BrandImage } from '@/shared/ui/BrandImage';
 
@@ -123,6 +125,15 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
 ];
 
+/** Sidebar count loaders for the menu paths shown (newline-separated); none until the tenant is known. */
+function visibleNavCounts(tenantId: string | null | undefined, admin: boolean, paths: string) {
+  if (!tenantId) return {};
+  const shown = new Set(paths.split('\n'));
+  return Object.fromEntries(
+    Object.entries(associationNavCounts(tenantId, admin)).filter(([to]) => shown.has(to)),
+  );
+}
+
 /**
  * ASSOCIATION_ADMIN application area (`/association/*`). Every section operates the tenant IAM
  * resolved for the session; services still check live permission and tenant state per request.
@@ -146,12 +157,21 @@ export function AssociationLayout() {
           items: group.items.filter((item) => staffCanOpen(item.to, accessContext.permissions)),
         })).filter((group) => group.items.length > 0)
       : NAVIGATION;
+  // Counts only for the items this person can open (staff never load the admin's own queues).
+  const resolved = accessContext.status === 'resolved';
+  const admin = resolved && accessContext.role === 'ASSOCIATION_ADMIN';
+  const visiblePaths = navigation.flatMap((group) => group.items.map((item) => item.to)).join('\n');
+  const countTenant = resolved ? tenantId : null;
+  const counts = useNavCounts(
+    visibleNavCounts(countTenant, admin, visiblePaths),
+    `${countTenant ?? ''}|${admin}|${visiblePaths}`,
+  );
   return (
     <AssociationWorkspace>
       <MutationAvailabilityProvider blocked={suspended && !supportOrAccount}>
         <TenantColorScope tenantId={tenantId}>
           <AssociationShell
-            navigation={navigation}
+            navigation={withNavCounts(navigation, counts)}
             suspended={suspended}
             suspensionReason={availability.data?.reason}
             // The legal request sits in the top bar next to the public-page link; not on the page where it is answered,

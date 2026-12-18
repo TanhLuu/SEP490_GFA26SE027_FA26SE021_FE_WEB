@@ -14,7 +14,7 @@
 }
 
 /* Reload keeps its original action and state, with a compact, labelled icon. */
-:is(:is(.sa-theme, .aa-theme), body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme), body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   :is(button.sa-reload-button, button[data-sa-reload]) {
   display: inline-flex;
   flex: 0 0 2.75rem;
@@ -49,36 +49,36 @@
 
 /* The reference uses a clear sans-serif face, a connection mark and soft blue light.
    Keep this treatment within SA, including its portaled dialogs. */
-:is(:is(.sa-theme, .aa-theme), body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)) {
+:is(:is(.sa-theme, .aa-theme), body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)) {
   font-family: var(--font-sans);
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
-:is(:is(.sa-theme, .aa-theme), body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme), body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .font-serif {
   font-family: var(--font-sans);
 }
 
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   :is(h1, h2, h3) {
   font-family: var(--font-sans);
   font-style: normal;
   text-wrap: balance;
 }
 
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   :is(input, select, textarea, button) {
   font-family: var(--font-sans);
   letter-spacing: normal;
 }
 
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   :is(input, select, textarea):focus-visible {
   outline: 2px solid var(--bc-color-focus-ring);
   outline-offset: 2px;
 }
 
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   :is(button, a).bg-primary:not(.bc-system-button) {
   border-radius: var(--radius-pill);
   background-image: linear-gradient(
@@ -88,7 +88,7 @@
   );
 }
 
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   :is(button, a).bg-primary:not(.bc-system-button):hover:not(:disabled) {
   background-image: none;
 }
@@ -372,7 +372,7 @@ body:is(.sa-theme-active, .aa-theme-active) .sa-create-tenant-form .management-f
   font-weight: 600;
 }
 :is(.sa-theme, .aa-theme) .management-section-heading p,
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .management-form-section-heading
   p {
   font-size: var(--text-caption);
@@ -382,7 +382,7 @@ body:is(.sa-theme-active, .aa-theme-active) .sa-create-tenant-form .management-f
 
 :is(
   :is(.sa-theme, .aa-theme) main,
-  body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+  body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
 ) {
   & .management-form-section {
     border: 1px solid var(--bc-color-border);
@@ -427,7 +427,7 @@ body:is(.sa-theme-active, .aa-theme-active) .sa-create-tenant-form .management-f
   }
 }
 
-body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar).management-dialog {
+body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover).management-dialog {
   padding: 0;
   overflow: hidden;
   & > form {
@@ -494,7 +494,7 @@ body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-body {
   }
   :is(
       :is(.sa-theme, .aa-theme) main,
-      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
     )
     .management-form-fields {
     grid-template-columns: minmax(0, 1fr);
@@ -534,7 +534,7 @@ body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-body {
    mobile controls keep a larger touch target below. */
 :is(
   :is(.sa-theme, .aa-theme) main,
-  body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+  body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
 ) {
   --radius-md: 0.625rem;
   --radius-lg: 0.75rem;
@@ -790,7 +790,7 @@ body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-body {
 
   :is(
     :is(.sa-theme, .aa-theme) main,
-    body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+    body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
   ) {
     & :is(button, select, .min-h-10, .min-h-11) {
       min-height: 2.75rem;

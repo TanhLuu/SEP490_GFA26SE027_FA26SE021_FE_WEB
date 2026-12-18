@@ -1,8 +1,8 @@
-import { NamedRecordFacts as RecordFacts, EntityName } from '@/features/directory';
 import { TenantColorScope } from '@/features/tenant';
 
 import { MemberCompanyProfile } from '../components/MemberCompanyProfile';
 import { AssociationMemberRecords } from '../components/MemberDetailSections';
+import { MemberSummary } from '../components/MemberSummary';
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -13,9 +13,8 @@ import { membershipApi } from '../api/membershipApi';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { rows, text, version, type Row } from '@/shared/types/records';
 import { Alert, Button, ConfirmDialog, DetailHeader } from '@/shared/ui';
-import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
-import { formatDate } from '@/shared/utils/formatMoney';
-import { membershipStatus } from '../model/businessMembershipPresentation';
+import { ResourceFeedback } from '@/shared/ui/RecordView';
+import { DetailTabs, type DetailTabItem } from '@/shared/ui/DetailTabs';
 import { terminationImpact } from '../model/membershipEndings';
 
 const actions = {
@@ -24,6 +23,23 @@ const actions = {
   cancel: 'Chấm dứt tư cách hội viên',
 };
 type Action = keyof typeof actions;
+type Section = 'profile' | 'package-history' | 'history';
+const SECTIONS: readonly DetailTabItem<Section>[] = [
+  { id: 'profile', label: 'Thông tin công ty' },
+  { id: 'package-history', label: 'Lịch sử gói' },
+  { id: 'history', label: 'Lịch sử hội viên' },
+];
+function sectionOf(value: string | null): Section {
+  return SECTIONS.find((item) => item.id === value)?.id ?? 'profile';
+}
+/** What the association can do from the member's current status. */
+function memberActions(status: string): Action[] {
+  return [
+    ...(status === 'ACTIVE' ? (['suspend'] as const) : []),
+    ...(status === 'SUSPENDED' ? (['restore'] as const) : []),
+    ...(status !== 'CANCELLED' ? (['cancel'] as const) : []),
+  ];
+}
 /** `/association/memberships/:id`: a member of the association, as the association sees it. */
 export function MemberDetailPage() {
   const { id = '' } = useParams();
@@ -34,13 +50,20 @@ export function MemberDetailPage() {
     (signal) => membershipApi.membership(scope, id, signal),
     [scopeId, id],
   );
-  const [searchParams] = useSearchParams();
-  const [section, setSection] = useState(() => {
-    const requested = searchParams.get('section');
-    return requested && ['profile', 'package-history', 'history'].includes(requested)
-      ? requested
-      : 'profile';
-  });
+  // The open tab lives in the address, so reloading or coming back opens the same section.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const section = sectionOf(searchParams.get('section'));
+  function selectSection(next: Section) {
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        if (next === 'profile') params.delete('section');
+        else params.set('section', next);
+        return params;
+      },
+      { replace: true },
+    );
+  }
   const childSection = section === 'profile' ? null : section;
   const child = useResource<Row[]>(
     childSection
@@ -139,96 +162,49 @@ export function MemberDetailPage() {
         <ResourceFeedback {...member} />
         {m ? (
           <>
-            <RecordPanel
-              title={
-                <EntityName
-                  kind="company"
-                  id={text(m, 'companyId')}
-                  name={text(m, 'companyName')}
-                />
-              }
-            >
-              <RecordFacts
-                value={{
-                  ...m,
-                  status: membershipStatus[text(m, 'status')] ?? text(m, 'status'),
-                  createdAt: formatDate(text(m, 'createdAt')),
-                  startsAt: formatDate(text(m, 'startsAt')),
-                  endsAt: formatDate(text(m, 'endsAt')),
-                }}
-                fields={{
-                  status: 'Trạng thái',
-                  packageId: 'Gói hội viên',
-                  membershipId: 'Mã hội viên',
-                  createdAt: 'Ngày gia nhập',
-                  startsAt: 'Bắt đầu kỳ',
-                  endsAt: 'Hết hạn kỳ',
-                }}
-              />
-              {m.status === 'PENDING_FEE' ? (
-                <Alert>
-                  Hồ sơ đã được duyệt. Doanh nghiệp cần chọn gói và thanh toán để sử dụng quyền hội
-                  viên.
-                </Alert>
-              ) : null}
-              {m.status === 'SUSPENDED' ? (
-                <Alert>
-                  Tư cách hội viên đang tạm ngưng. Liên hệ hiệp hội để được xem xét khôi phục.
-                </Alert>
-              ) : null}
-              <div className="mt-4 flex flex-wrap gap-3">
-                {[
-                  ...(m.status === 'ACTIVE' ? ['suspend' as const] : []),
-                  ...(m.status === 'SUSPENDED' ? ['restore' as const] : []),
-                  ...(m.status !== 'CANCELLED' ? ['cancel' as const] : []),
-                ].map((a) => (
-                  <Button
-                    key={a}
-                    variant={a === 'cancel' ? 'danger' : 'outline'}
-                    disabled={!member.writable}
-                    onClick={() => {
-                      setReason('');
-                      setCancelPending(false);
-                      setAction(a);
-                    }}
-                  >
-                    {actions[a]}
-                  </Button>
-                ))}
-              </div>
-            </RecordPanel>
-            <nav className="flex flex-wrap gap-3">
-              {(
-                [
-                  ['profile', 'Thông tin công ty'],
-                  ['package-history', 'Lịch sử gói'],
-                  ['history', 'Lịch sử hội viên'],
-                ] as const
-              ).map(([s, label]) => (
+            <MemberSummary
+              member={m}
+              actions={memberActions(text(m, 'status')).map((a) => (
                 <Button
-                  key={s}
-                  variant={s === section ? 'primary' : 'outline'}
-                  onClick={() => setSection(s)}
+                  key={a}
+                  variant={a === 'cancel' ? 'danger-outline' : 'outline'}
+                  disabled={!member.writable}
+                  onClick={() => {
+                    setReason('');
+                    setCancelPending(false);
+                    setAction(a);
+                  }}
                 >
-                  {label}
+                  {actions[a]}
                 </Button>
               ))}
-            </nav>
-            {section === 'profile' ? (
-              <MemberCompanyProfile scope={scope} membershipId={id} />
-            ) : (
-              <AssociationMemberRecords
-                section={section}
-                items={items}
-                loading={child.loading}
-                writable={member.writable}
-                feedback={<ResourceFeedback {...child} />}
-                onCancelPending={(purchase) => {
-                  setPendingFailure(undefined);
-                  setPendingCancellation(purchase);
-                }}
+            />
+            <section className="space-y-4" aria-label="Hồ sơ hội viên">
+              <DetailTabs<Section>
+                label="Hồ sơ hội viên"
+                idPrefix="member"
+                tabs={SECTIONS}
+                active={section}
+                onSelect={selectSection}
               />
-            )}
+              <div role="tabpanel" id="member-tab-panel" aria-labelledby={`member-${section}-tab`}>
+                {section === 'profile' ? (
+                  <MemberCompanyProfile scope={scope} membershipId={id} />
+                ) : (
+                  <AssociationMemberRecords
+                    section={section}
+                    items={items}
+                    loading={child.loading}
+                    writable={member.writable}
+                    feedback={<ResourceFeedback {...child} />}
+                    onCancelPending={(purchase) => {
+                      setPendingFailure(undefined);
+                      setPendingCancellation(purchase);
+                    }}
+                  />
+                )}
+              </div>
+            </section>
           </>
         ) : null}
         <ConfirmDialog

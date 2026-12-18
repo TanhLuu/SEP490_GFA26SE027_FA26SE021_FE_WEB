@@ -4,3 +4,4 @@ export { ReportSupportProblem } from './components/ReportSupportProblem';
 export { SupportConversation } from './components/SupportConversation';
 export { SupportSubscriptionDetail } from './components/SupportSubscriptionDetail';
 export { SupportRequestList, type SupportOwner } from './components/SupportWorkspace';
+export { sentSupportState, type SentSupportState } from './model/support';

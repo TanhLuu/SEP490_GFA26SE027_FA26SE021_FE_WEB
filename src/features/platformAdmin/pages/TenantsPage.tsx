@@ -24,7 +24,6 @@ import {
   platformErrorMessage,
 } from '@/features/platform';
 import { CreateTenantModal } from '../components/CreateTenantModal';
-import { TenantChangeQueue } from '../components/TenantChangeReview';
 import type { TenantSummary } from '@/features/platform';
 import { platformPaths } from '../platformPaths';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
@@ -82,7 +81,6 @@ export function TenantsPage() {
           description="Trạng thái hoạt động và kỳ đăng ký của từng hiệp hội."
         />
       }
-      summary={<TenantChangeQueue />}
       dialogs={
         <CreateTenantModal
           open={isCreateOpen}

@@ -15,7 +15,7 @@ import {
   type InAppNotificationPage,
 } from '../model/notifications';
 
-export function NotificationBell({ count }: { to?: string; count?: number | null }) {
+export function NotificationBell({ to, count }: { to?: string; count?: number | null }) {
   const { pathname } = useLocation();
   const root = areaRootOf(pathname);
   const [open, setOpen] = useState(false);
@@ -187,35 +187,27 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
         <div
           role="dialog"
           aria-label="Hộp thông báo"
-          style={{ backgroundColor: '#ffffff', opacity: 1 }}
-          className="absolute right-0 top-full mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-2xl z-50 overflow-hidden"
+          className="notification-popover absolute top-full right-0 z-50 mt-2 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-xl border border-border bg-surface shadow-2xl sm:w-[22rem]"
         >
-          {/* Header */}
-          <div
-            style={{ backgroundColor: '#ffffff' }}
-            className="flex items-center justify-between border-b border-slate-100 px-4 py-3 bg-white"
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-slate-900">Thông báo</span>
-              {unread > 0 && (
-                <span className="rounded-full bg-blue-50 border border-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-600">
-                  {unread} mới
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {unread > 0 && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void markAllRead()}
-                  className="text-[11px] font-medium text-blue-600 hover:text-blue-700 hover:underline cursor-pointer disabled:opacity-50"
-                >
-                  Đọc tất cả
-                </button>
-              )}
+          {/* One header row: title, unread count, then icon actions. Esc or a click outside closes. */}
+          <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+            <span className="text-sm font-semibold text-fg">Thông báo</span>
+            {unread > 0 ? (
+              <span className="text-xs text-fg-secondary">· {unread} chưa đọc</span>
+            ) : null}
+            <div className="ml-auto flex items-center gap-0.5">
+              <button
+                type="button"
+                disabled={busy || unread === 0}
+                onClick={() => void markAllRead()}
+                aria-label="Đánh dấu tất cả đã đọc"
+                title="Đánh dấu tất cả đã đọc"
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-subtle hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Icon name="check" className="h-4 w-4" />
+              </button>
               <DeleteAllNotificationsButton
+                compact
                 before={inboxData?.asOf}
                 disabled={busy || !inboxData || (inboxData.total === 0 && !unreadOnly)}
                 onBusyChange={setBusy}
@@ -225,140 +217,121 @@ export function NotificationBell({ count }: { to?: string; count?: number | null
                   reload();
                 }}
               />
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
-                aria-label="Đóng"
-              >
-                <Icon name="close" className="h-3.5 w-3.5" />
-              </button>
             </div>
           </div>
 
-          {/* Filter Tabs */}
           <div
-            style={{ backgroundColor: '#f8fafc' }}
-            className="flex items-center gap-1 border-b border-slate-100 px-3 py-2 bg-slate-50"
+            className="flex items-center gap-1 px-3 pt-2"
+            role="group"
+            aria-label="Lọc thông báo"
           >
-            <button
-              type="button"
-              onClick={() => {
-                setUnreadOnly(false);
-                reload(false);
-              }}
-              className={[
-                'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
-                !unreadOnly
-                  ? 'bg-white text-slate-900 font-semibold shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800',
-              ].join(' ')}
-            >
-              Tất cả
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setUnreadOnly(true);
-                reload(true);
-              }}
-              className={[
-                'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
-                unreadOnly
-                  ? 'bg-white text-slate-900 font-semibold shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800',
-              ].join(' ')}
-            >
-              Chưa đọc
-            </button>
+            {(
+              [
+                [false, 'Tất cả'],
+                [true, 'Chưa đọc'],
+              ] as const
+            ).map(([value, text]) => (
+              <button
+                key={text}
+                type="button"
+                aria-pressed={unreadOnly === value}
+                onClick={() => {
+                  setUnreadOnly(value);
+                  reload(value);
+                }}
+                className={[
+                  'cursor-pointer rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
+                  unreadOnly === value
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-fg-secondary hover:text-fg',
+                ].join(' ')}
+              >
+                {text}
+              </button>
+            ))}
           </div>
 
-          {/* Notifications List */}
-          <div
-            style={{ backgroundColor: '#ffffff' }}
-            className="max-h-80 overflow-y-auto divide-y divide-slate-100 bg-white no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-          >
+          <ul className="max-h-[22rem] overflow-y-auto py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {loading && !inboxData ? (
-              <div className="flex flex-col items-center justify-center py-10 text-slate-400 gap-2">
-                <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-                <span className="text-xs">Đang tải thông báo...</span>
-              </div>
+              <li className="flex items-center justify-center gap-2 py-8 text-xs text-fg-muted">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-primary" />
+                Đang tải thông báo...
+              </li>
             ) : !inboxData || inboxData.items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-50 text-slate-400 mb-2">
-                  <Icon name="bell" className="h-5 w-5" />
-                </div>
-                <p className="text-xs font-semibold text-slate-700">
-                  {unreadOnly ? 'Không có thông báo chưa đọc' : 'Chưa có thông báo nào'}
-                </p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Các thông báo mới về hoạt động sẽ xuất hiện tại đây
-                </p>
-              </div>
+              <li className="py-8 text-center text-xs text-fg-secondary">
+                {unreadOnly ? 'Không có thông báo chưa đọc' : 'Chưa có thông báo nào'}
+              </li>
             ) : (
               inboxData.items.map((item) => {
                 const isUnread = !item.readAt;
                 const target = notificationTarget(root, item);
-                return (
-                  <div
-                    key={item.notificationId}
-                    style={{ backgroundColor: isUnread ? '#f8faff' : '#ffffff' }}
-                    className={[
-                      'group flex items-start gap-3 p-3 transition-colors',
-                      isUnread ? 'hover:bg-blue-50/50' : 'hover:bg-slate-50',
-                    ].join(' ')}
-                  >
+                const content = (
+                  <>
                     <span
-                      className={[
-                        'mt-1.5 h-2 w-2 shrink-0 rounded-full transition-colors',
-                        isUnread ? 'bg-blue-600' : 'bg-transparent',
-                      ].join(' ')}
                       aria-hidden="true"
+                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${isUnread ? 'bg-primary' : 'bg-transparent'}`}
                     />
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={[
-                          'text-xs leading-snug',
-                          isUnread ? 'font-semibold text-slate-900' : 'font-medium text-slate-700',
-                        ].join(' ')}
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`block truncate text-[13px] leading-5 ${isUnread ? 'font-semibold text-fg' : 'text-fg-secondary'}`}
                       >
                         {item.title}
-                      </p>
-                      <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2 mt-0.5">
+                      </span>
+                      <span className="line-clamp-2 text-xs leading-[18px] text-fg-secondary">
                         {item.body}
-                      </p>
-                      <div className="flex items-center justify-between mt-1.5 text-[10px] text-slate-400">
-                        <time dateTime={item.createdAt}>{formatDateTime(item.createdAt)}</time>
-                        <div className="flex items-center gap-2">
-                          {target && (
-                            <Link
-                              to={target}
-                              onClick={() => {
-                                void markRead(item);
-                                setOpen(false);
-                              }}
-                              className="font-medium text-blue-600 hover:text-blue-700 hover:underline"
-                            >
-                              Xem chi tiết
-                            </Link>
-                          )}
-                          {isUnread && (
-                            <button
-                              type="button"
-                              onClick={() => void markRead(item)}
-                              className="font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
-                            >
-                              Đã đọc
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                      </span>
+                      <time
+                        dateTime={item.createdAt}
+                        className="mt-0.5 block text-[11px] text-fg-muted"
+                      >
+                        {formatDateTime(item.createdAt)}
+                      </time>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={item.notificationId} className="group relative flex items-start">
+                    {/* The whole row opens the notification and marks it read. */}
+                    {target ? (
+                      <Link
+                        to={target}
+                        onClick={() => {
+                          void markRead(item);
+                          setOpen(false);
+                        }}
+                        className="flex min-w-0 flex-1 gap-2.5 px-4 py-2.5 pr-10 hover:bg-subtle"
+                      >
+                        {content}
+                      </Link>
+                    ) : (
+                      <div className="flex min-w-0 flex-1 gap-2.5 px-4 py-2.5 pr-10">{content}</div>
+                    )}
+                    {isUnread ? (
+                      <button
+                        type="button"
+                        onClick={() => void markRead(item)}
+                        aria-label={`Đánh dấu đã đọc: ${item.title}`}
+                        title="Đánh dấu đã đọc"
+                        className="absolute top-2.5 right-3 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-surface hover:text-primary [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
+                      >
+                        <Icon name="check" className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                  </li>
                 );
               })
             )}
-          </div>
+          </ul>
+
+          {to ? (
+            <Link
+              to={to}
+              onClick={() => setOpen(false)}
+              className="block border-t border-border px-4 py-2.5 text-center text-xs font-semibold text-primary hover:bg-subtle"
+            >
+              Xem tất cả thông báo
+            </Link>
+          ) : null}
         </div>
       )}
     </div>

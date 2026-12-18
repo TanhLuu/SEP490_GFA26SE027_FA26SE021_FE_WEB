@@ -88,3 +88,28 @@ test('WEB-MEMBER-004 [A] AA terminating a member with an unpaid purchase cancels
     cancelPendingPurchase: true,
   });
 });
+
+test('WEB-MEMBER-005 [N] the member page opens the section named in the address and tabs switch in place', async () => {
+  mocks.membership.mockResolvedValue({ ...pendingFee, status: 'ACTIVE', packageName: 'Gói Vàng' });
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/association/memberships/m-1?section=history']}>
+      <Routes>
+        <Route path="/association/memberships/:id" element={<MemberDetailPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const tabs = await screen.findByRole('tablist', { name: 'Hồ sơ hội viên' });
+  expect(within(tabs).getByRole('tab', { name: 'Lịch sử hội viên' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(screen.getByText('Gói Vàng')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Tạm ngưng hội viên' })).toBeInTheDocument();
+  await user.click(within(tabs).getByRole('tab', { name: 'Lịch sử gói' }));
+  expect(within(tabs).getByRole('tab', { name: 'Lịch sử gói' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(await screen.findByRole('heading', { name: 'Lịch sử gói' })).toBeInTheDocument();
+});

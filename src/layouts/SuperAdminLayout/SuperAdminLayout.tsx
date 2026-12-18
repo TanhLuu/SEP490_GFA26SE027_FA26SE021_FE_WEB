@@ -1,4 +1,6 @@
-import { platformPaths } from '@/features/platformAdmin';
+import { useMemo } from 'react';
+import { platformNavCounts, platformPaths } from '@/features/platformAdmin';
+import { useNavCounts, withNavCounts } from '../navCounts';
 import { SuperAdminShell, type AreaNavGroup } from './SuperAdminShell';
 
 /** Presentation groups only. Route and backend authorization are unchanged. */
@@ -15,6 +17,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     items: [
       { to: platformPaths.tenants, label: 'Danh sách hiệp hội' },
       { to: platformPaths.legalVerifications, label: 'Hồ sơ pháp lý' },
+      { to: platformPaths.changeRequests, label: 'Thay đổi thông tin' },
       { to: platformPaths.payoutRequests, label: 'Duyệt tài khoản nhận tiền' },
     ],
   },
@@ -102,5 +105,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
 ];
 
 export function SuperAdminLayout() {
-  return <SuperAdminShell areaLabel="Quản trị nền tảng" navigation={NAVIGATION} />;
+  const counts = useNavCounts(platformNavCounts, 'platform');
+  const navigation = useMemo(() => withNavCounts(NAVIGATION, counts), [counts]);
+  return <SuperAdminShell areaLabel="Quản trị nền tảng" navigation={navigation} />;
 }

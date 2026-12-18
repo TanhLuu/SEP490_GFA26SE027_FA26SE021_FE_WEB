@@ -12,6 +12,24 @@ const NAV_ICON = 'h-[18px] w-[18px] shrink-0 stroke-[1.7] text-(--bc-color-sideb
 // The trailing dot and the tree node mark the current page on the green rail.
 const ACTIVE_DOT = 'size-1.5 shrink-0 rounded-full bg-green-300';
 
+/** Waiting work behind a menu entry: a count, or a dot when only "needs attention" is known. */
+function NavBadge({ count, attention }: { count?: number; attention?: boolean }) {
+  if (count && count > 0)
+    return (
+      <span className="ml-auto inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-danger px-1.5 text-[11px] leading-none font-semibold text-white tabular-nums">
+        <span aria-hidden="true">{count > 99 ? '99+' : count}</span>
+        <span className="sr-only">, {count} đang chờ</span>
+      </span>
+    );
+  if (attention)
+    return (
+      <span className="ml-auto size-2 shrink-0 rounded-full bg-danger">
+        <span className="sr-only">, cần xử lý</span>
+      </span>
+    );
+  return null;
+}
+
 /** The navigation received from the shell is the only source of links. */
 export function ApplicationTreeNavigation({
   areaLabel,
@@ -61,6 +79,16 @@ export function ApplicationTreeNavigation({
           const active = group.items.some((item) => item.to === activeTo);
           const isOpen = !compact && (openGroups[group.label] ?? active);
           const childrenId = `${id}-group-${index}`;
+          // A closed group (or the icon rail) carries the sum of its items, so waiting work is never hidden.
+          const total = group.items.reduce((sum, item) => sum + (item.count ?? 0), 0);
+          const attention = group.items.some((item) => item.attention);
+          const iconMark =
+            compact && (total > 0 || attention) ? (
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-danger ring-2 ring-(--bc-color-sidebar-brand)"
+              />
+            ) : null;
           const section = group.section && group.section !== navigation[index - 1]?.section;
           return (
             <div className="mb-2" key={group.label}>
@@ -79,8 +107,18 @@ export function ApplicationTreeNavigation({
                   title={compact ? group.label : undefined}
                   onClick={navigate}
                 >
-                  <Icon name={group.icon ?? 'layout'} className={NAV_ICON} />
+                  <span className="relative shrink-0">
+                    <Icon name={group.icon ?? 'layout'} className={NAV_ICON} />
+                    {iconMark}
+                  </span>
                   <span className={compact ? 'sr-only' : 'min-w-0 flex-1'}>{group.label}</span>
+                  {compact ? (
+                    total > 0 ? (
+                      <span className="sr-only">, {total} đang chờ</span>
+                    ) : null
+                  ) : (
+                    <NavBadge count={first.count} attention={first.attention} />
+                  )}
                   {active && !compact ? <span aria-hidden="true" className={ACTIVE_DOT} /> : null}
                 </Link>
               ) : (
@@ -101,8 +139,18 @@ export function ApplicationTreeNavigation({
                       });
                     }}
                   >
-                    <Icon name={group.icon ?? 'layout'} className={NAV_ICON} />
+                    <span className="relative shrink-0">
+                      <Icon name={group.icon ?? 'layout'} className={NAV_ICON} />
+                      {iconMark}
+                    </span>
                     <span className={compact ? 'sr-only' : 'min-w-0 flex-1'}>{group.label}</span>
+                    {compact ? (
+                      total > 0 ? (
+                        <span className="sr-only">, {total} đang chờ</span>
+                      ) : null
+                    ) : !isOpen ? (
+                      <NavBadge count={total} attention={attention} />
+                    ) : null}
                     <Icon
                       name="chevron"
                       className={`${compact ? 'hidden' : ''} ml-auto h-4 w-4 shrink-0 stroke-2 text-(--bc-color-sidebar-foreground) transition-transform duration-150 motion-reduce:transition-none ${isOpen ? 'rotate-180' : ''}`}
@@ -127,7 +175,8 @@ export function ApplicationTreeNavigation({
                               className="absolute top-1/2 -left-[23px] size-2 -translate-y-1/2 rounded-full bg-green-300 ring-3 ring-(--bc-color-sidebar-brand)"
                             />
                           ) : null}
-                          {item.label}
+                          <span className="min-w-0 flex-1">{item.label}</span>
+                          <NavBadge count={item.count} attention={item.attention} />
                         </Link>
                       </li>
                     ))}

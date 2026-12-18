@@ -93,10 +93,19 @@ export function LegalVerificationQueuePage() {
                 header: 'Gửi lúc / hạn',
                 hideOnMobile: true,
                 cell: (row) => (
-                  <span className={row.overdue ? 'font-semibold text-danger' : undefined}>
-                    {row.submittedAt ? formatDateTime(row.submittedAt) : '—'}
-                    {row.dueAt ? ` · hạn ${formatDateTime(row.dueAt)}` : ''}
-                  </span>
+                  <>
+                    <span className={row.overdue ? 'font-semibold text-danger' : undefined}>
+                      {row.submittedAt ? formatDateTime(row.submittedAt) : '—'}
+                      {row.dueAt ? ` · hạn ${formatDateTime(row.dueAt)}` : ''}
+                    </span>
+                    {/* An overdue request stays open on purpose: the association is suspended until it sends the
+                        documents and the platform approves them. */}
+                    {row.overdue && row.tenantStatus === 'SUSPENDED' ? (
+                      <span className="mt-0.5 block text-caption text-fg-secondary">
+                        Quá hạn · hiệp hội đang tạm đình chỉ đến khi được duyệt
+                      </span>
+                    ) : null}
+                  </>
                 ),
               },
               {

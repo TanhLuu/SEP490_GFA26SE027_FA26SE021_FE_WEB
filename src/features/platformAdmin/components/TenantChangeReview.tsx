@@ -1,5 +1,4 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
@@ -7,7 +6,6 @@ import {
   ErrorBlock,
   FormDialog,
   LoadingBlock,
-  Panel,
   StatusBadge,
   TextAreaField,
 } from '@/shared/ui';
@@ -25,7 +23,6 @@ import {
   TenantProfileHistory,
   TenantProposalTable,
 } from '@/features/platform';
-import { platformPaths } from '../platformPaths';
 import { TaxRegistryCheck } from '@/features/company';
 
 type Decision = 'approve' | 'reject' | 'request-more-info';
@@ -361,41 +358,5 @@ export function TenantChangeRequestsTab({
         />
       ) : null}
     </div>
-  );
-}
-
-/** Platform-wide queue of submitted change requests, shown above the association list. */
-export function TenantChangeQueue() {
-  const loader = useCallback(
-    (signal: AbortSignal) => tenantChangeApi.queue(null, 'SUBMITTED', signal),
-    [],
-  );
-  const queue = useAsyncResource(loader);
-  const items = queue.data ?? [];
-  if (items.length === 0) return null;
-  return (
-    <Panel title={`Yêu cầu thay đổi thông tin chờ duyệt (${items.length})`}>
-      <ul className="divide-y divide-border">
-        {items.map((view) => (
-          <li key={view.request.requestId} className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{view.tenantName ?? view.current.displayName}</p>
-              <p className="text-caption text-fg-secondary">
-                {proposedFields(view.request)
-                  .map((field) => field.label)
-                  .join(', ')}{' '}
-                · Gửi lúc {formatDateTime(view.request.submittedAt ?? view.request.updatedAt)}
-              </p>
-            </div>
-            <Link
-              to={`${platformPaths.tenant(view.request.tenantId)}?tab=changes`}
-              className="text-body font-semibold text-primary hover:underline"
-            >
-              Xem xét
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Panel>
   );
 }

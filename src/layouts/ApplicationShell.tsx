@@ -23,6 +23,10 @@ export interface AreaNavItem {
   activePaths?: readonly string[];
   /** Match the path exactly (area home, or a parent page whose children have their own items). */
   end?: boolean;
+  /** Work waiting for the signed-in person behind this item (shown when above zero). */
+  count?: number;
+  /** Needs attention without a count (shown as a dot). */
+  attention?: boolean;
 }
 
 /** A coherent section of an area (for example "Hội viên"). */
@@ -206,10 +210,10 @@ export function ApplicationShell({
       href={publicLink.href}
       target="_blank"
       rel="noreferrer"
-      className={`hidden h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-body font-semibold text-fg transition-colors hover:border-border-strong hover:bg-subtle sm:inline-flex ${FOCUS}`}
+      className={`hidden h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-caption font-semibold text-fg transition-colors hover:border-border-strong hover:bg-subtle sm:inline-flex ${FOCUS}`}
     >
       {publicLink.label}
-      <Icon name="arrowRight" className="h-4 w-4 -rotate-45 text-fg-muted" />
+      <Icon name="arrowRight" className="h-3.5 w-3.5 -rotate-45 text-fg-muted" />
     </a>
   ) : null;
 
@@ -391,7 +395,7 @@ export function ApplicationShell({
               ) : null}
             </div>
             {showHeaderActions ? (
-              <div className="ml-auto flex items-center gap-3">
+              <div className="application-topbar-actions ml-auto flex items-center gap-2">
                 {publicAnchor}
                 {headerActions}
                 <NotificationBell to={inboxPath} count={unread} />

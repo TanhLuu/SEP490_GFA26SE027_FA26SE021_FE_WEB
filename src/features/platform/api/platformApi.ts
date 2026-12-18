@@ -296,6 +296,7 @@ export const platformApi = {
       { method: 'PUT', body: { enabled }, signal },
     );
   },
+  /** This month's use against the plan: active members, AI analyses and member AI questions. */
   quotasForTenant(tenantId: string, signal?: AbortSignal) {
     return call<EffectiveQuotas>(`/api/tenants/${id(tenantId)}/quotas`, { signal });
   },

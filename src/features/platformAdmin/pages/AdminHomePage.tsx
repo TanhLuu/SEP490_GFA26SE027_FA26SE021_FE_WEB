@@ -1,4 +1,5 @@
-import { PageActionBar } from '@/shared/ui';
+import { ChartCard, PageActionBar, StackedColumnChart, StatTile } from '@/shared/ui';
+import { Link } from 'react-router';
 import { aiApi, engagementApi } from '@/features/aiAdmin';
 import { adminCompanyApi, registrationApi } from '@/features/company';
 import { notificationAdminApi, type ConfigurationState } from '@/features/notificationAdmin';
@@ -11,9 +12,10 @@ import {
   type OverviewDated,
   type OverviewTodo,
 } from '@/shared/ui/Overview';
-import { formatMoney } from '@/shared/utils/formatMoney';
+import { formatCompactMoney, formatMoney } from '@/shared/utils/formatMoney';
 import { overviewToday } from '@/shared/utils/overviewToday';
 import { DAY, activityTime, addDays, isoDay, useOverviewSource } from '../model/overviewSources';
+import { loadRevenueTrend, percentChange } from '../model/overviewCharts';
 import { platformPaths } from '../platformPaths';
 
 type Page = { items?: unknown[]; total?: number; totalCount?: number };
@@ -74,6 +76,7 @@ const loaders = {
     notificationAdminApi.emailConfiguration<ConfigurationState>(signal),
   schedule: (signal: AbortSignal) => engagementApi.schedule(signal),
   runtime: (signal: AbortSignal) => aiApi.runtime(signal),
+  revenue: loadRevenueTrend,
 };
 
 const within = (value: string | null | undefined, days: number) =>
@@ -110,6 +113,7 @@ function useAdminOverview() {
     email: useOverviewSource(s.email),
     schedule: useOverviewSource(s.schedule),
     runtime: useOverviewSource(s.runtime),
+    revenue: useOverviewSource(s.revenue),
   };
 }
 
@@ -127,6 +131,18 @@ export function AdminHomePage() {
         ? undefined
         : legalDueSoon.length + companiesDueSoon.length;
   const supportCount = sum(count(d.supportOpen), count(d.supportInProgress));
+  // Each association with a submitted change, once, with the name the queue reports.
+  const changeTenants = new Map(
+    (d.changes ?? []).map((view) => [
+      view.request.tenantId,
+      view.tenantName ?? view.current.displayName,
+    ]),
+  );
+  const changeNames = [...changeTenants.values()];
+  const changeWaiting =
+    changeNames.slice(0, 2).join(', ') +
+    (changeNames.length > 2 ? ` và ${changeNames.length - 2} hiệp hội khác` : '');
+  const onlyChangeTenant = changeTenants.size === 1 ? [...changeTenants.keys()][0] : undefined;
 
   const todos: OverviewTodo[] = [
     {
@@ -179,8 +195,13 @@ export function AdminHomePage() {
       key: 'changes',
       count: length(d.changes),
       title: 'Yêu cầu thay đổi thông tin hiệp hội',
-      meta: 'Thông tin đã xác minh chỉ đổi sau khi bạn duyệt',
-      to: platformPaths.tenants,
+      meta: changeWaiting
+        ? `Đang chờ: ${changeWaiting}`
+        : 'Thông tin đã xác minh chỉ đổi sau khi bạn duyệt',
+      // One association waiting: open its change tab; several: the change-request queue.
+      to: onlyChangeTenant
+        ? `${platformPaths.tenant(onlyChangeTenant)}?tab=changes`
+        : platformPaths.changeRequests,
       action: 'Duyệt',
       tone: 'normal',
     },
@@ -268,6 +289,16 @@ export function AdminHomePage() {
       ok: d.schedule.enabled,
     });
 
+  const revenue = d.revenue;
+  const monthTotal = (index: number) =>
+    revenue ? (revenue.membership[index] ?? 0) + (revenue.events[index] ?? 0) : 0;
+  const thisMonth = revenue ? monthTotal(revenue.labels.length - 1) : null;
+  const lastMonth = revenue ? monthTotal(revenue.labels.length - 2) : null;
+  const loadingValue = (value: number | null | undefined, show: (v: number) => string) =>
+    value === undefined ? '—' : value === null ? '…' : show(value);
+  const money = (value: number) => `${formatCompactMoney(value) ?? '0'} ₫`;
+  const healthIssues = health.filter((h) => !h.ok);
+
   return (
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 pb-6">
       <PageActionBar>
@@ -285,51 +316,121 @@ export function AdminHomePage() {
                   .
                 </>
               ) : (
-                'Việc cần xử lý và những mốc sắp tới của nền tảng.'
+                'Số liệu chính, việc cần xử lý và những mốc sắp tới của nền tảng.'
               )}
             </p>
           </div>
         </header>
       </PageActionBar>
 
-      <div className="flex flex-wrap items-start gap-5">
-        <div className="min-w-0 flex-[2_1_560px]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <StatTile
+          label="Hiệp hội đang hoạt động"
+          icon="association"
+          value={loadingValue(
+            d.activeTenants === undefined
+              ? undefined
+              : d.activeTenants === null
+                ? null
+                : d.activeTenants.totalCount,
+            (v) => v.toLocaleString('vi-VN'),
+          )}
+          hint="Xem danh sách"
+          to={platformPaths.tenants}
+        />
+        <StatTile
+          label="Hiệp hội thu tháng này"
+          icon="payments"
+          value={loadingValue(revenue === undefined ? undefined : thisMonth, money)}
+          delta={
+            thisMonth !== null && lastMonth !== null ? percentChange(thisMonth, lastMonth) : null
+          }
+          hint={
+            thisMonth !== null && lastMonth !== null && lastMonth <= 0
+              ? 'Hội phí và phí sự kiện'
+              : undefined
+          }
+          to="/admin/finance/invoices?tab=associations"
+        />
+        <StatTile
+          label="Việc đang chờ bạn"
+          icon="bell"
+          value={waiting.toLocaleString('vi-VN')}
+          hint={
+            typeof dueSoonCount === 'number' && dueSoonCount > 0
+              ? `${dueSoonCount} việc đến hạn trong 3 ngày`
+              : 'Không có việc sắp đến hạn'
+          }
+        />
+      </div>
+
+      <ChartCard
+        title="Doanh thu của các hiệp hội"
+        subtitle="Tiền hội phí và phí sự kiện đã thu, 6 tháng gần nhất"
+        action={
+          <Link
+            to="/admin/finance/invoices?tab=associations"
+            className="text-caption font-semibold text-primary"
+          >
+            Chi tiết
+          </Link>
+        }
+      >
+        {revenue ? (
+          <StackedColumnChart
+            caption="Doanh thu của các hiệp hội theo tháng"
+            categories={revenue.labels}
+            series={[
+              { key: 'membership', label: 'Hội phí', values: revenue.membership },
+              { key: 'events', label: 'Phí sự kiện', values: revenue.events },
+            ]}
+            format={(value) => `${formatMoney(value) ?? '0'} ₫`}
+            formatAxis={(value) => formatCompactMoney(value) ?? '0'}
+          />
+        ) : (
+          <p className="text-body text-fg-secondary">
+            {revenue === null ? 'Đang tải doanh thu…' : 'Chưa đọc được số liệu doanh thu.'}
+          </p>
+        )}
+      </ChartCard>
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
           <OverviewTodoList
             title="Cần xử lý"
-            description="Sắp theo mức gấp; bấm để mở thẳng hàng chờ."
+            description="Chỉ hiện việc đang chờ, sắp theo mức gấp; bấm để mở thẳng hàng chờ."
             items={todos}
             empty="Không có việc nào đang chờ bạn."
           />
         </div>
-        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-5">
-          <OverviewTimeline
-            title="Hôm nay & 7 ngày tới"
-            items={dated}
-            empty="Không có hạn nào trong 7 ngày tới."
-          />
-          {health.length > 0 ? (
-            <section
-              aria-label="Tình trạng hệ thống"
-              className="rounded-xl border border-border bg-surface px-5 py-4 shadow-card"
-            >
-              <h2 className="text-title text-fg">Tình trạng hệ thống</h2>
-              <ul className="mt-3 flex flex-col gap-2.5">
-                {health.map((h) => (
-                  <li key={h.name} className="flex items-center justify-between gap-3 text-body">
-                    <span className="text-fg-secondary">{h.name}</span>
-                    <span
-                      className={`inline-flex items-center gap-1.5 text-caption font-semibold ${h.ok ? 'text-success' : 'text-warning'}`}
-                    >
-                      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />
-                      {h.state}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </div>
+        <OverviewTimeline
+          title="Hôm nay & 7 ngày tới"
+          items={dated}
+          empty="Không có hạn nào trong 7 ngày tới."
+        />
       </div>
+
+      {health.length > 0 ? (
+        <section
+          aria-label="Tình trạng hệ thống"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border bg-surface px-5 py-3 text-caption"
+        >
+          <span className="font-semibold text-fg">
+            {healthIssues.length
+              ? `Hệ thống: ${healthIssues.length} mục cần kiểm tra`
+              : 'Hệ thống hoạt động bình thường'}
+          </span>
+          {health.map((h) => (
+            <span key={h.name} className="inline-flex items-center gap-1.5 text-fg-secondary">
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ${h.ok ? 'bg-success' : 'bg-warning'}`}
+              />
+              {h.name}: <span className="font-semibold text-fg">{h.state}</span>
+            </span>
+          ))}
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 :is(.sa-theme, .aa-theme),
 :is(.sa-theme, .aa-theme) main,
 :is(.sa-theme, .aa-theme) .page-action-bar,
-body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar) {
+body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover) {
   color-scheme: light;
   --background: #f4f6f8;
   --foreground: var(--bc-navy-900);
@@ -67,7 +67,7 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
 }
 :is(
   :is(.sa-theme, .aa-theme) :is(main, .page-action-bar),
-  body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+  body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
 ) {
   & h2 {
     font-size: 16px;
@@ -330,20 +330,29 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
-/* Unread count on the bell, in the theme accent; the number stays readable. */
+/* Unread count on the bell, in red on both consoles (the AA accent is inherited and may be unset). */
 :is(.sa-theme, .aa-theme) header button[aria-label^='Thông báo'] > span.absolute {
   top: 0;
   right: 0;
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  background: var(--color-accent);
+  background: var(--bc-color-danger);
   color: #fff;
   font-size: 10px;
   box-shadow: 0 0 0 2px #fff;
 }
 :is(.sa-theme, .aa-theme) header button[aria-label^='Thông báo'] {
   color: var(--bc-color-text-secondary);
+}
+/* Top bar actions (status, legal request) match the bell's height instead of a full form button. */
+:is(.sa-theme, .aa-theme) :is(.application-topbar-actions, .sa-mobile-header) > .bc-system-button {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 13px;
+  box-shadow: none;
 }
 :is(.sa-theme, .aa-theme) .sa-topbar-account-popover {
   position: fixed;
@@ -461,14 +470,14 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
 }
 
 /* Existing validation, busy flags, submit callbacks and modal focus traps are untouched. */
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .management-data-fields,
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .management-form-fields {
   /* Retain the shared DataForm one/two-column responsive layout used by tenants. */
   gap: 16px;
 }
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .management-form-actions {
   position: sticky;
   bottom: 0;
@@ -482,12 +491,12 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
   border-top: 1px solid var(--bc-color-border);
   background: #fff;
 }
-body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar) {
+body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover) {
   border-radius: var(--radius-lg);
   border-color: var(--bc-color-border);
   box-shadow: var(--shadow-card);
 }
-body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar) > div:first-child {
+body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover) > div:first-child {
   background: #fff;
 }
 body:is(.sa-theme-active, .aa-theme-active) .management-form-dialog-body {
@@ -730,7 +739,7 @@ body:is(.sa-theme-active, .aa-theme-active).sa-tenant-workspace-open
   }
   :is(
       :is(.sa-theme, .aa-theme) main,
-      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
     )
     :is(button, select, .min-h-10, .min-h-11) {
     min-height: 44px;
@@ -873,7 +882,7 @@ body:is(.sa-theme-active, .aa-theme-active).sa-tenant-workspace-open
   overflow-wrap: anywhere;
 }
 :is(.sa-theme, .aa-theme) main button,
-body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar) button {
+body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover) button {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -960,12 +969,12 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
   background: transparent;
   box-shadow: none;
 }
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .management-data-fields
   div:has(> input.flex-1) {
   transition-property: border-color, background-color;
 }
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .management-data-fields
   div:has(> input.flex-1):focus-within {
   border-color: var(--color-accent);
@@ -973,14 +982,14 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
   outline-offset: -2px;
   box-shadow: none;
 }
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .management-data-fields
   div:has(> input.flex-1):has(> button:focus-visible) {
   border-color: var(--bc-color-border-strong);
   outline: none;
   box-shadow: none;
 }
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .management-data-fields
   div:has(> input.flex-1)
   > button:focus-visible {
@@ -988,7 +997,7 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
   outline-offset: -2px;
   box-shadow: none;
 }
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   input:not(.flex-1):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 0;
@@ -1210,7 +1219,7 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
 }
 
 /* Action rows stay in document flow. A short viewport must not put buttons over fields. */
-:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar))
+:is(:is(.sa-theme, .aa-theme) main, body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover))
   .management-form-actions {
   position: static;
   z-index: auto;
@@ -1329,7 +1338,7 @@ body:is(.sa-theme-active, .aa-theme-active) .management-dialog-footer {
 @media (max-width: 639px) {
   :is(
       :is(.sa-theme, .aa-theme) main,
-      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
     )
     .management-form-actions {
     flex-direction: column;
@@ -1337,7 +1346,7 @@ body:is(.sa-theme-active, .aa-theme-active) .management-dialog-footer {
   }
   :is(
       :is(.sa-theme, .aa-theme) main,
-      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
     )
     .management-form-actions
     > button {
@@ -1353,7 +1362,7 @@ body:is(.sa-theme-active, .aa-theme-active) .management-dialog-footer {
   }
   :is(
       :is(.sa-theme, .aa-theme) main,
-      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar)
+      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
     )
     .bc-system-button,
   :is(.sa-theme, .aa-theme) main table :is(a, button).inline-flex {
@@ -1381,7 +1390,7 @@ body:is(.sa-theme-active, .aa-theme-active) .management-dialog-footer {
    colours (tenant host) or the platform's (main host), never the Super Admin green. */
 .aa-theme,
 .aa-theme main,
-body.aa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar) {
+body.aa-theme-active [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover) {
   --color-accent: inherit;
   --sa-accent-ink: inherit;
   --primary: inherit;

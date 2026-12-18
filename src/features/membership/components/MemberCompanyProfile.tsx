@@ -27,12 +27,24 @@ export function MemberCompanyProfile({
       {resource.data ? (
         <>
           <RecordPanel title="Thông tin công ty">
-            <CompanyLogoImage
-              companyId={text(company, 'companyId')}
-              reference={text(company, 'logoObjectKey')}
-              alt={`Logo ${text(company, 'displayName')}`}
-              className="mb-4 h-16 w-16 rounded-sm bg-white object-contain"
-            />
+            <div className="mb-4 flex items-center gap-3">
+              <CompanyLogoImage
+                companyId={text(company, 'companyId')}
+                reference={text(company, 'logoObjectKey')}
+                alt={`Logo ${text(company, 'displayName')}`}
+                className="h-14 w-14 shrink-0 rounded-md border border-border bg-white object-contain"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-body font-semibold text-fg">
+                  {text(company, 'displayName')}
+                </p>
+                <p className="text-caption text-fg-secondary">
+                  {rows(company.industries ?? [])
+                    .map((x) => text(x, 'name'))
+                    .join(', ') || 'Chưa cập nhật ngành nghề'}
+                </p>
+              </div>
+            </div>
             <RecordFacts
               value={{
                 ...company,
@@ -51,70 +63,67 @@ export function MemberCompanyProfile({
                 description: 'Giới thiệu',
               }}
             />
-            <div className="mt-4">
-              <p className="text-caption text-fg-muted">Ngành nghề</p>
-              <p>
-                {rows(company.industries ?? [])
-                  .map((x) => text(x, 'name'))
-                  .join(', ') || 'Chưa cập nhật'}
-              </p>
-            </div>
           </RecordPanel>
-          <RecordPanel title="Người đại diện">
-            {rows(resource.data.accounts ?? []).map((account, index) => (
-              <div key={index} className="py-2">
-                <RecordFacts
-                  value={account}
-                  fields={{
-                    displayName: 'Tên người đại diện',
-                    email: 'Email',
-                    phone: 'Số điện thoại',
-                  }}
-                />
-                {!account.phone ? (
-                  <p className="mt-2 text-fg-muted">Chưa cập nhật số điện thoại.</p>
-                ) : null}
-              </div>
-            ))}
-            {!rows(resource.data.accounts ?? []).length ? (
-              <p>Chưa có tài khoản Business đang hoạt động.</p>
-            ) : null}
-          </RecordPanel>
-          <RecordPanel title="Hồ sơ doanh nghiệp">
-            {registration.status === 'APPROVED' ? (
-              <>
-                <p className="mb-3 font-semibold text-fg">Đã được Super Admin duyệt</p>
-                <RecordFacts
-                  value={{
-                    reviewedAt: registration.reviewedAt
-                      ? new Date(String(registration.reviewedAt)).toLocaleString('vi-VN', {
-                          timeZone: 'Asia/Ho_Chi_Minh',
-                        })
-                      : '',
-                  }}
-                  fields={{ reviewedAt: 'Ngày duyệt' }}
-                />
-                <ul className="mt-4 space-y-3">
-                  {rows(registration.documents ?? []).map((item) => (
-                    <li
-                      key={text(item, 'documentId')}
-                      className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"
-                    >
-                      <span>{text(item, 'fileName')}</span>
-                      <Button variant="outline" onClick={() => setDocument(item)}>
-                        Xem hồ sơ
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-                {!rows(registration.documents ?? []).length ? (
-                  <p className="mt-3">Chưa có giấy tờ để xem.</p>
-                ) : null}
-              </>
-            ) : (
-              <p>Chưa có hồ sơ doanh nghiệp được duyệt.</p>
-            )}
-          </RecordPanel>
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <RecordPanel title="Người đại diện">
+              {rows(resource.data.accounts ?? []).map((account, index) => (
+                <div
+                  key={index}
+                  className="border-t border-border py-3 first:border-t-0 first:pt-0"
+                >
+                  <RecordFacts
+                    value={account}
+                    fields={{
+                      displayName: 'Tên người đại diện',
+                      email: 'Email',
+                      phone: 'Số điện thoại',
+                    }}
+                  />
+                  {!account.phone ? (
+                    <p className="mt-2 text-fg-muted">Chưa cập nhật số điện thoại.</p>
+                  ) : null}
+                </div>
+              ))}
+              {!rows(resource.data.accounts ?? []).length ? (
+                <p>Chưa có tài khoản Business đang hoạt động.</p>
+              ) : null}
+            </RecordPanel>
+            <RecordPanel title="Hồ sơ doanh nghiệp">
+              {registration.status === 'APPROVED' ? (
+                <>
+                  <p className="mb-3 font-semibold text-fg">Đã được Super Admin duyệt</p>
+                  <RecordFacts
+                    value={{
+                      reviewedAt: registration.reviewedAt
+                        ? new Date(String(registration.reviewedAt)).toLocaleString('vi-VN', {
+                            timeZone: 'Asia/Ho_Chi_Minh',
+                          })
+                        : '',
+                    }}
+                    fields={{ reviewedAt: 'Ngày duyệt' }}
+                  />
+                  <ul className="mt-4 space-y-3">
+                    {rows(registration.documents ?? []).map((item) => (
+                      <li
+                        key={text(item, 'documentId')}
+                        className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"
+                      >
+                        <span>{text(item, 'fileName')}</span>
+                        <Button variant="outline" onClick={() => setDocument(item)}>
+                          Xem hồ sơ
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  {!rows(registration.documents ?? []).length ? (
+                    <p className="mt-3">Chưa có giấy tờ để xem.</p>
+                  ) : null}
+                </>
+              ) : (
+                <p>Chưa có hồ sơ doanh nghiệp được duyệt.</p>
+              )}
+            </RecordPanel>
+          </div>
         </>
       ) : null}
       {document ? (

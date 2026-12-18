@@ -11,11 +11,16 @@ import {
   platformApi,
   subscriptionStatus,
 } from '@/features/platform';
+import { invoiceApi } from '@/features/payment';
 import { supportApi } from '@/features/support';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
   buttonClassName,
+  ChartCard,
+  StackedColumnChart,
+  StatTile,
+  type StatDelta,
   DetailList,
   ErrorBlock,
   Icon,
@@ -29,7 +34,7 @@ import {
   type OverviewDated,
   type OverviewTodo,
 } from '@/shared/ui/Overview';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatCompactMoney, formatDate, formatMoney } from '@/shared/utils/formatMoney';
 import { overviewToday } from '@/shared/utils/overviewToday';
 import { staffCanOpen, tenantPaths, useTenantHomeHref, useTenantId } from '@/features/tenant';
 
@@ -141,6 +146,23 @@ function useSource<T>(loader: (signal: AbortSignal) => Promise<T>, allowed = tru
   if (resource.data !== null && resource.data !== undefined) return resource.data;
   return resource.status === 'error' ? undefined : null;
 }
+interface BillingOverview {
+  months: { year: number; month: number; amount: number }[];
+}
+
+/** Change of this month against the last one; null without a base to compare. */
+function monthChange(current: number, previous: number): StatDelta | null {
+  if (previous <= 0) return null;
+  const rounded = Math.round(((current - previous) / previous) * 100);
+  return {
+    value: `${rounded > 0 ? '+' : ''}${rounded}% so với tháng trước`,
+    direction: rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat',
+    good: rounded >= 0,
+  };
+}
+const shown = (value: number | null | undefined, show: (v: number) => string) =>
+  value === undefined ? '—' : value === null ? '…' : show(value);
+
 const totalOf = (page: { total?: number; totalCount?: number } | null | undefined) =>
   page === undefined ? undefined : page === null ? null : (page.total ?? page.totalCount ?? 0);
 
@@ -234,6 +256,34 @@ function AssociationOverview({
     // Paying the platform plan is the Association Admin's; staff only read the plan.
     admin,
   );
+
+  const activeMembers = useSource(
+    useCallback(
+      (signal: AbortSignal) =>
+        membershipApi.memberships<{ total: number }>(
+          { association: true, scopeId: tenantId },
+          { status: 'ACTIVE', page: 1, pageSize: 1 },
+          signal,
+        ),
+      [tenantId],
+    ),
+    members,
+  );
+  const billing = useSource(
+    useCallback(
+      (signal: AbortSignal) =>
+        invoiceApi.overview<BillingOverview>(
+          { iamScopeType: 'TENANT', iamScopeId: tenantId, tenantId },
+          signal,
+        ),
+      [tenantId],
+    ),
+    canOpen('/association/billing'),
+  );
+  const months = billing?.months ?? [];
+  const collected = months.map((m) => Number(m.amount) || 0);
+  const thisMonth = billing ? (collected.at(-1) ?? 0) : billing;
+  const lastMonth = collected.at(-2) ?? 0;
 
   const eventRows = upcoming?.items ?? [];
   const todayKey = new Date().toDateString();
@@ -366,8 +416,72 @@ function AssociationOverview({
         ) : null}
         .
       </p>
-      <div className="flex flex-wrap items-start gap-5">
-        <div className="min-w-0 flex-[2_1_560px]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {members ? (
+          <StatTile
+            label="Hội viên đang hoạt động"
+            icon="members"
+            value={shown(totalOf(activeMembers), (v) => v.toLocaleString('vi-VN'))}
+            hint={
+              typeof totalOf(expiring7) === 'number' && (totalOf(expiring7) ?? 0) > 0
+                ? `${totalOf(expiring7)} hết hạn trong 7 ngày`
+                : 'Không ai sắp hết hạn'
+            }
+            to="/association/memberships"
+          />
+        ) : null}
+        {billing !== undefined ? (
+          <StatTile
+            label="Đã thu tháng này"
+            icon="payments"
+            value={shown(thisMonth, (v) => `${formatCompactMoney(v) ?? '0'} ₫`)}
+            delta={billing ? monthChange(thisMonth ?? 0, lastMonth) : null}
+            hint={billing && lastMonth <= 0 ? 'Hội phí và phí sự kiện' : undefined}
+            to="/association/billing"
+          />
+        ) : null}
+        {events ? (
+          <StatTile
+            label="Sự kiện sắp tới"
+            icon="events"
+            value={shown(
+              upcoming === undefined ? undefined : upcoming === null ? null : eventRows.length,
+              (v) => v.toLocaleString('vi-VN'),
+            )}
+            hint={
+              todayEvents.length
+                ? `${todayEvents.length} sự kiện hôm nay`
+                : 'Không có sự kiện hôm nay'
+            }
+            to="/association/community/events"
+          />
+        ) : null}
+      </div>
+      {billing !== undefined ? (
+        <ChartCard
+          title="Tiền hiệp hội đã thu"
+          subtitle="Hội phí và phí sự kiện đã thanh toán, 6 tháng gần nhất"
+          action={
+            <Link to="/association/billing" className="text-caption font-semibold text-primary">
+              Xem hóa đơn
+            </Link>
+          }
+        >
+          {billing ? (
+            <StackedColumnChart
+              caption="Tiền hiệp hội đã thu theo tháng"
+              categories={months.map((m) => `T${m.month}/${String(m.year).slice(2)}`)}
+              series={[{ key: 'collected', label: 'Đã thu', values: collected }]}
+              format={(value) => `${formatMoney(value) ?? '0'} ₫`}
+              formatAxis={(value) => formatCompactMoney(value) ?? '0'}
+            />
+          ) : (
+            <LoadingBlock rows={3} />
+          )}
+        </ChartCard>
+      ) : null}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
           <OverviewTodoList
             title="Việc cần làm"
             description="Chỉ hiện những việc bạn có quyền xử lý."
@@ -375,7 +489,7 @@ function AssociationOverview({
             empty="Không có việc nào đang chờ bạn."
           />
         </div>
-        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           {events ? (
             <section
               aria-label="Sự kiện hôm nay"

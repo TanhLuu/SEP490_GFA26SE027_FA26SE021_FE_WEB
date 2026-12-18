@@ -22,6 +22,7 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { SupportRequestListItem } from '@/features/platform';
 import { supportStatus, platformErrorMessage } from '@/features/platform';
 import { SupportConversation } from './SupportConversation';
+import { sentSupportState } from '../model/support';
 
 /** Who handles the request: the asking association (AA channel) or the receiving association's inbox. */
 export type SupportOwner = { kind: 'tenant'; id: string } | { kind: 'inbox'; id: string };
@@ -62,6 +63,11 @@ export function SupportRequestList({
   const loader = useCallback((signal: AbortSignal) => api.list(owner, page, signal), [owner, page]);
   const requests = useAsyncResource(loader);
   const navigate = useNavigate();
+  // Closing a request refreshes the list: a reply sent in the dialog changes whose turn it is.
+  function closeRequest() {
+    setSelectedRequest(null);
+    requests.reload();
+  }
 
   return (
     <>
@@ -124,6 +130,14 @@ export function SupportRequestList({
                     hideOnMobile: true,
                     cell: (row) => formatDateTime(row.createdAt),
                   },
+                  ...(owner.kind === 'tenant'
+                    ? [
+                        {
+                          header: 'Phản hồi gần nhất',
+                          cell: (row: SupportRequestListItem) => <LatestReply row={row} />,
+                        },
+                      ]
+                    : []),
                   {
                     header: 'Trạng thái',
                     cell: (row) => <StatusBadge {...supportStatus(row.status)} />,
@@ -164,14 +178,10 @@ export function SupportRequestList({
           title={selectedRequest.subject}
           description="Chi tiết và trao đổi của yêu cầu hỗ trợ đã gửi."
           busy={replyBusy}
-          onClose={() => setSelectedRequest(null)}
+          onClose={closeRequest}
           footer={
             <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                disabled={replyBusy}
-                onClick={() => setSelectedRequest(null)}
-              >
+              <Button variant="outline" disabled={replyBusy} onClick={closeRequest}>
                 Đóng
               </Button>
               {selectedRequest.status !== 'RESOLVED' && replyOpen ? (
@@ -196,6 +206,36 @@ export function SupportRequestList({
         </FormDialog>
       ) : null}
     </>
+  );
+}
+
+/** Whose turn it is on a sent request: the receiver answered (a red dot, the sender's turn) or not yet. */
+function LatestReply({ row }: { row: SupportRequestListItem }) {
+  const state = sentSupportState(row);
+  const at = row.lastMessageAt ? formatDateTime(row.lastMessageAt) : null;
+  const receiver = row.recipientTenantId ? row.recipientName || 'Hiệp hội' : 'Nền tảng';
+  if (state === 'unknown') return <span className="text-fg-muted">—</span>;
+  if (state === 'answered')
+    return (
+      <span className="flex flex-col">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-pill bg-danger" />
+          {receiver} đã phản hồi
+        </span>
+        <span className="text-caption text-fg-secondary">{at ? `${at} · ` : ''}đến lượt bạn</span>
+      </span>
+    );
+  return (
+    <span className="flex flex-col text-fg-secondary">
+      <span>
+        {state === 'resolved'
+          ? 'Đã kết thúc'
+          : row.lastAuthorRole
+            ? 'Bạn đã trả lời'
+            : `Chờ ${receiver === 'Nền tảng' ? 'nền tảng' : receiver} phản hồi`}
+      </span>
+      {at ? <span className="text-caption">{at}</span> : null}
+    </span>
   );
 }
 
