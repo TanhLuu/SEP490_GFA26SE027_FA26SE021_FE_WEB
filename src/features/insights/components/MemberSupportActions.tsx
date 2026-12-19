@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '@/core/auth';
 import { Alert, Button } from '@/shared/ui';
-import { AiMarkdown } from '@/shared/ui/AiMarkdown';
 import type { EngagementDashboardRow } from '../model/contracts';
 import { useEngagementNarrative } from '../model/useEngagementNarrative';
 
+/** Asks the AI to describe the member's figures. The result is shown by the page as `observations`. */
 export function MemberSupportActions({
   tenantId,
   item,
@@ -17,7 +17,7 @@ export function MemberSupportActions({
   const { account } = useAuth();
   return account ? (
     <AssessmentAction
-      key={`${account.id}:${tenantId}:${item.companyId}:${item.membershipId}:${item.analysisVersion ?? 'member-support-v2'}`}
+      key={`${account.id}:${tenantId}:${item.companyId}:${item.membershipId}:${item.analysisVersion ?? 'member-support-v3'}`}
       accountId={account.id}
       tenantId={tenantId}
       item={item}
@@ -40,7 +40,7 @@ function AssessmentAction({
     accountId,
     tenantId,
     item.companyId,
-    `member-support-v2:${item.membershipId}:${item.analysisVersion ?? 'new'}`,
+    `member-support-v3:${item.membershipId}:${item.analysisVersion ?? 'new'}`,
   );
   const announced = useRef<string | null>(null);
   useEffect(() => {
@@ -54,14 +54,8 @@ function AssessmentAction({
       onUpdated();
     }
   }, [analysis.result, item.recommendation?.analysisId, onUpdated]);
-  const result = analysis.result ?? item.recommendation;
   return (
     <div className="min-w-56 space-y-2 text-fg-secondary">
-      {result?.source === 'AI' ? (
-        <AiMarkdown>{result.rationaleText}</AiMarkdown>
-      ) : (
-        <p className="text-caption text-fg-muted">Chưa có gợi ý hỗ trợ.</p>
-      )}
       <Button
         variant="ghost"
         loading={analysis.pending && !analysis.checking}
@@ -77,7 +71,7 @@ function AssessmentAction({
         </p>
       ) : null}
       {analysis.error ? <Alert tone="danger">{analysis.error}</Alert> : null}
-      <p className="text-caption text-fg-muted">Tạo bản phân tích AI mới dùng hạn mức của gói.</p>
+      <p className="text-caption text-fg-muted">Tạo bản nhận xét AI mới dùng hạn mức của gói.</p>
     </div>
   );
 }
