@@ -2,7 +2,7 @@
 
 ## Phân loại hội viên hiện hành (18/11/2026)
 
-Trang AA hiện có phân loại LR/RF, thống kê/bộ lọc và khối nhận xét/gợi ý LLM riêng. GET engagement có thêm `summary`, `model` và `flag` trên mỗi dòng;
+Trang AA hiện có phân loại LR, thống kê/bộ lọc và khối nhận xét/gợi ý LLM riêng. GET engagement có thêm `summary`, `model` và `flag` trên mỗi dòng;
 POST `/engagement/evaluations` chạy “Đánh giá lại”, không dùng lượt LLM. Việc huấn luyện và điều kiện dùng mô hình do SA quản lý:
 [Hợp đồng hiện hành](../openapi/engagement-training.md). Không dùng điểm tổng 0–100 hoặc công thức 4 × 25.
 

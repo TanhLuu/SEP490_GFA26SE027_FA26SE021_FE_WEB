@@ -2,7 +2,7 @@ import { getErrorMessage, normalizeError } from '@/core/errors';
 
 /** Member non-renewal classifiers trained and switched by Super Admin (ai-service via Platform). */
 export type ModelSource = 'SYNTHETIC' | 'OBSERVED';
-export type Algorithm = 'logistic_regression' | 'random_forest';
+type Scores = Record<string, number>;
 
 export interface ThresholdPoint {
   threshold: number;
@@ -18,14 +18,19 @@ export interface EngagementModel {
   source: ModelSource;
   synthetic: boolean;
   isActive: boolean;
-  selectedAlgorithm: Algorithm;
   threshold: number;
   trainedThreshold: number;
   thresholdSource: 'TRAINED' | 'MANUAL';
   thresholdCurve: ThresholdPoint[];
-  /** `{ logistic_regression | random_forest: { validation | test: { auc, f1, precision, recall, brier } } }`. */
-  metrics: Record<string, Record<string, Record<string, number>>>;
-  /** Snake-case keys as trained: companies, seed, rf_trees, … */
+  metrics: {
+    test?: Scores;
+    validation?: Scores;
+    cross_validation?: Scores;
+    data?: Record<string, Scores>;
+    quality?: Record<string, Scores>;
+    baseline?: Record<string, Scores>;
+  };
+  /** Snake-case keys as trained: companies, seed, lr_c, … */
   parameters: Record<string, number>;
   trainingRows: number;
   positiveRows: number;
@@ -33,14 +38,43 @@ export interface EngagementModel {
   trainedAt: string;
 }
 
+export function activationIssue(model: EngagementModel, active?: EngagementModel): string | null {
+  const metrics = model.metrics;
+  const cv = metrics?.cross_validation;
+  if (!cv) return 'Bản cũ chưa có kiểm định chéo. Hãy huấn luyện lại để kích hoạt.';
+  const data = model.metrics.data;
+  for (const part of [data?.validation, data?.test]) {
+    const rows = part?.rows ?? 0;
+    const positives = part?.non_renewals ?? 0;
+    if (rows < 30 || (part?.companies ?? 0) < 20 || Math.min(positives, rows - positives) < 10)
+      return 'Chưa đủ dữ liệu để kích hoạt. Mỗi tập kiểm định và kiểm thử cần ít nhất 30 mẫu từ 20 doanh nghiệp, với ít nhất 10 mẫu gia hạn và 10 mẫu không gia hạn.';
+  }
+  if (model.metrics.quality?.validation?.stress_passed !== 1)
+    return 'Mô hình chưa qua kiểm tra khi thiếu dữ liệu hoặc khi hội viên tăng số lần tham gia. Hãy huấn luyện lại trước khi kích hoạt.';
+  const auc = metrics?.validation?.auc ?? 0;
+  if (
+    (cv.folds ?? 0) < 3 ||
+    (cv.auc ?? 0) <= 0.5 ||
+    auc <= 0.5 ||
+    model.metrics.quality?.validation?.targets_met !== 1
+  )
+    return 'Chưa đạt tiêu chí kiểm định để kích hoạt.';
+  if (!active) return null;
+  if (active.synthetic !== model.synthetic)
+    return model.synthetic
+      ? 'Không thể thay mô hình dùng dữ liệu thực bằng mô hình mô phỏng.'
+      : null;
+  const previous = active.metrics?.validation?.auc;
+  return previous !== undefined && auc < previous - 0.05
+    ? 'AUC kiểm định thấp hơn mô hình đang dùng quá 0,05.'
+    : null;
+}
+
 export interface TrainingParameters {
   companies: number;
   observationsPerCompany: number;
   seed: number;
   lrC: number;
-  rfTrees: number;
-  rfMaxDepth: number;
-  rfMinSamplesLeaf: number;
   targetPrecision: number;
   minimumRecall: number;
   maximumFlaggedShare: number;
@@ -90,16 +124,6 @@ export const PARAMETER_FIELDS: readonly {
     max: 100,
     step: 0.01,
   },
-  { key: 'rfTrees', label: 'RF: số cây', hint: '10–500', min: 10, max: 500, step: 1 },
-  { key: 'rfMaxDepth', label: 'RF: độ sâu tối đa', hint: '2–12', min: 2, max: 12, step: 1 },
-  {
-    key: 'rfMinSamplesLeaf',
-    label: 'RF: số mẫu tối thiểu ở lá',
-    hint: '1–50',
-    min: 1,
-    max: 50,
-    step: 1,
-  },
   {
     key: 'targetPrecision',
     label: 'Tỷ lệ cảnh báo đúng tối thiểu',
@@ -131,17 +155,9 @@ export const DEFAULT_PARAMETERS: TrainingParameters = {
   observationsPerCompany: 5,
   seed: 20261108,
   lrC: 1,
-  rfTrees: 150,
-  rfMaxDepth: 6,
-  rfMinSamplesLeaf: 5,
   targetPrecision: 0.6,
   minimumRecall: 0.5,
   maximumFlaggedShare: 0.4,
-};
-
-export const ALGORITHM_LABELS: Record<Algorithm, string> = {
-  logistic_regression: 'Hồi quy logistic (LR)',
-  random_forest: 'Rừng ngẫu nhiên (RF)',
 };
 
 export const SOURCE_LABELS: Record<ModelSource, string> = {
@@ -150,7 +166,7 @@ export const SOURCE_LABELS: Record<ModelSource, string> = {
 };
 
 export function modelSourceLabel(model: EngagementModel): string {
-  if (model.source === 'OBSERVED' && model.metrics.quality?.validation?.protocol !== 2)
+  if (model.source === 'OBSERVED' && (model.metrics.quality?.validation?.protocol ?? 0) < 2)
     return 'Dữ liệu hiệp hội (bản cũ)';
   return SOURCE_LABELS[model.source];
 }
@@ -188,8 +204,7 @@ export function pointAt(
 export const percent = (value: number | undefined) =>
   value === undefined ? '—' : `${Math.round(value * 100)}%`;
 
-export const testMetrics = (model: EngagementModel) =>
-  model.metrics[model.selectedAlgorithm]?.test ?? {};
+export const testMetrics = (model: EngagementModel) => model.metrics?.test ?? {};
 
 /** Anonymised, labelled outcomes of the associations that agreed to share (Insights). */
 export interface TrainingData {
@@ -238,7 +253,7 @@ const MESSAGES: Record<string, string> = {
   AI_TRAINING_DATA_UNVERIFIED:
     'Nguồn học chưa xác minh kết quả từ kỳ hội viên đã thanh toán. Không gửi dữ liệu cũ để huấn luyện.',
   AI_ENGAGEMENT_INVALID_INPUT:
-    'Không huấn luyện được: dữ liệu chưa đủ (cần ít nhất 100 dòng, 30 doanh nghiệp, mỗi kết quả có ít nhất 10 dòng).',
+    'Kiểm tra dữ liệu huấn luyện (ít nhất 100 dòng, 30 doanh nghiệp, mỗi kết quả có ít nhất 10 dòng) và điều kiện kích hoạt mô hình.',
   AI_ENGAGEMENT_MODEL_NOT_FOUND: 'Mô hình không còn tồn tại. Hãy tải lại danh sách.',
   AI_ADMIN_UNAVAILABLE:
     'Không kết nối được dịch vụ AI hoặc huấn luyện quá thời gian. Vui lòng thử lại.',

@@ -109,7 +109,7 @@ export const ENGAGEMENT_CLASSIFICATIONS = [
   'INSUFFICIENT_DATA',
 ] as const;
 export type EngagementClassification = (typeof ENGAGEMENT_CLASSIFICATIONS)[number];
-export type EngagementSort = 'name' | 'attention' | 'term_end';
+export type EngagementSort = 'name' | 'attention' | 'term_end' | 'priority';
 
 export interface EngagementFlag {
   classification: EngagementClassification;
@@ -117,7 +117,14 @@ export interface EngagementFlag {
   probability: number | null;
   reasons: { code: string; effect: 'RAISES' | 'LOWERS' | 'NONE'; text: string }[];
   /** Thirty-day counts now and in the thirty days before (null current = not applicable). */
-  activities: { code: string; current: number | null; previous: number | null }[];
+  activities: {
+    code: string;
+    current: number | null;
+    previous: number | null;
+    older?: number | null;
+    opportunities?: number | null;
+  }[];
+  carePriority?: number;
   daysToTermEnd: number | null;
   alreadyRenewed: boolean;
   evaluatedAt: string;
@@ -138,7 +145,6 @@ interface EngagementSummary {
 
 export interface EngagementModel {
   modelVersion: string;
-  algorithm: 'logistic_regression' | 'random_forest';
   threshold: number;
   synthetic: boolean;
   trainedAt: string;
@@ -166,6 +172,12 @@ export interface EngagementEvaluationResult {
   skipped: number;
   newlyFlagged: number;
   modelVersion: string | null;
+}
+
+/** "Làm mới dữ liệu" in a member's detail: `refreshed` is false when that member was updated under 30 seconds ago. */
+export interface EngagementRefreshResult {
+  refreshed: boolean;
+  evaluatedAt: string | null;
 }
 
 interface MemberAssessment {

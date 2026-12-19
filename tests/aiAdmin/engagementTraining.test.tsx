@@ -41,10 +41,10 @@ test('historical models remain selectable and open their metrics in a separate d
     source: 'OBSERVED',
     synthetic: false,
     isActive: false,
-    selectedAlgorithm: 'random_forest',
     threshold: 0.2,
     trainedAt: '2026-11-18T03:00:00Z',
     metrics: {},
+    parameters: { unscorable_rows: 3 },
     trainingRows: 618,
     positiveRows: 251,
   } as EngagementModel;
@@ -54,12 +54,14 @@ test('historical models remain selectable and open their metrics in a separate d
     </MemoryRouter>,
   );
   expect(screen.getByText('Dữ liệu hiệp hội (bản cũ)')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Kích hoạt' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Kích hoạt' })).toBeDisabled();
   await user.click(screen.getByRole('button', { name: 'legacy' }));
   expect(screen.getByRole('dialog', { name: 'Chi tiết mô hình' })).toBeVisible();
+  expect(screen.getByText(/Đã loại 3 dòng/)).toBeVisible();
+  expect(screen.getByText(/chưa có kiểm định chéo/)).toBeVisible();
   expect(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Kích hoạt' }),
-  ).toBeEnabled();
+  ).toBeDisabled();
 });
 
 const historyModel = (overrides: Partial<EngagementModel> = {}): EngagementModel => ({
@@ -68,7 +70,6 @@ const historyModel = (overrides: Partial<EngagementModel> = {}): EngagementModel
   source: 'SYNTHETIC',
   synthetic: true,
   isActive: false,
-  selectedAlgorithm: 'random_forest',
   threshold: 0.65,
   trainedThreshold: 0.65,
   thresholdSource: 'TRAINED',
@@ -152,7 +153,6 @@ test('advanced settings edited in their dialog are kept and any source can activ
   });
   const train = vi.spyOn(engagementApi, 'train').mockResolvedValue({
     modelVersion: 'preview',
-    selectedAlgorithm: 'random_forest',
     metrics: {},
     isActive: true,
   } as EngagementModel);
@@ -163,14 +163,14 @@ test('advanced settings edited in their dialog are kept and any source can activ
     </MemoryRouter>,
   );
   await user.selectOptions(screen.getByRole('combobox', { name: 'Nguồn dữ liệu' }), 'SYNTHETIC');
-  expect(screen.queryByLabelText('RF: số cây')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('LR: hệ số C')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Tham số nâng cao' }));
   const advanced = screen.getByRole('dialog', { name: 'Tham số thuật toán' });
-  await user.clear(within(advanced).getByLabelText('RF: số cây'));
-  await user.type(within(advanced).getByLabelText('RF: số cây'), '275');
+  await user.clear(within(advanced).getByLabelText('LR: hệ số C'));
+  await user.type(within(advanced).getByLabelText('LR: hệ số C'), '25');
   await user.click(within(advanced).getByRole('button', { name: 'Xong' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(screen.getByText(/RF 275 cây/)).toBeVisible();
+  expect(screen.getByText(/LR C 25/)).toBeVisible();
   await user.click(
     screen.getByRole('checkbox', { name: 'Dùng mô hình này ngay sau khi huấn luyện' }),
   );
@@ -179,7 +179,7 @@ test('advanced settings edited in their dialog are kept and any source can activ
     expect.objectContaining({
       source: 'SYNTHETIC',
       activate: true,
-      parameters: expect.objectContaining({ rfTrees: 275, targetPrecision: 0.6 }),
+      parameters: expect.objectContaining({ lrC: 25, targetPrecision: 0.6 }),
     }),
     expect.any(AbortSignal),
   );

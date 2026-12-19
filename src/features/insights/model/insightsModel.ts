@@ -104,6 +104,7 @@ const CODE_MESSAGES: Record<string, string> = {
   ENGAGEMENT_SETTINGS_CONFLICT: 'Cài đặt vừa được thay đổi ở nơi khác. Tải lại trang rồi lưu tiếp.',
   ENGAGEMENT_EVALUATION_TOO_SOON:
     'Vừa đánh giá xong. Mỗi lần đánh giá lại cách nhau ít nhất 10 phút.',
+  ENGAGEMENT_NOT_EVALUATED: 'Hiệp hội chưa có lần đánh giá nào. Chọn “Đánh giá lại” trước.',
   AI_CLASSIFIER_UNAVAILABLE:
     'Chưa gọi được mô hình phân loại. Kết quả phân loại trước vẫn được giữ nguyên.',
   AI_ENGAGEMENT_MODEL_UNAVAILABLE:

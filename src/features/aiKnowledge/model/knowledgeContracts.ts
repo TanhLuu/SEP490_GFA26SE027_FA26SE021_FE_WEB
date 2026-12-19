@@ -1,9 +1,3 @@
-export interface AiPolicy {
-  disclaimer: string;
-  noEvidenceMessage: string;
-  inherited: boolean;
-  version: number | null;
-}
 export interface KnowledgeDocument {
   documentId: string;
   tenantId: string;

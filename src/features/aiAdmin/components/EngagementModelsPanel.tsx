@@ -17,7 +17,6 @@ import { ResourceStatus } from '@/shared/ui/ManagementControls';
 
 import { engagementApi } from '../api/aiAdminApi';
 import {
-  ALGORITHM_LABELS,
   engagementError,
   modelSourceLabel,
   percent,
@@ -243,7 +242,7 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
 
   return (
     <Panel
-      title={ALGORITHM_LABELS[model.selectedAlgorithm]}
+      title="Hồi quy logistic (LR)"
       description={
         <span className="text-caption">
           {modelSourceLabel(model)} · huấn luyện {when(model.trainedAt)} ·{' '}
@@ -283,7 +282,7 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
             {model.metrics.baseline?.test?.average_precision?.toFixed(2) ?? '—'} · AP mô hình{' '}
             {metrics.average_precision?.toFixed(2) ?? '—'} · Mẫu học / kiểm định / kiểm tra:{' '}
             {model.metrics.data?.train?.rows ?? '—'} / {model.metrics.data?.validation?.rows ?? '—'}{' '}
-            / {model.metrics.data?.test?.rows ?? '—'}. Lý do hiển thị cho hiệp hội luôn lấy từ LR.
+            / {model.metrics.data?.test?.rows ?? '—'}.
           </p>
         </section>
         <section className="min-w-0 space-y-3 lg:border-l lg:border-border lg:pl-6">

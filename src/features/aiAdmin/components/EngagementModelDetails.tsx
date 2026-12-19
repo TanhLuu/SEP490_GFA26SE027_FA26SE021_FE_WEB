@@ -1,7 +1,6 @@
 import { Alert, Button, FormDialog, StatusBadge } from '@/shared/ui';
 
 import {
-  ALGORITHM_LABELS,
   modelSourceLabel,
   modelStatus,
   percent,
@@ -12,6 +11,7 @@ import { when } from '../model/engagementLabels';
 /** Read-only model details; activation and deletion stay with the history controller. */
 export function EngagementModelDetails({
   model,
+  issue,
   busy,
   error,
   onClose,
@@ -19,6 +19,7 @@ export function EngagementModelDetails({
   onActivate,
 }: {
   model: EngagementModel;
+  issue: string | null;
   busy: boolean;
   error: string | null;
   onClose: () => void;
@@ -26,6 +27,8 @@ export function EngagementModelDetails({
   onActivate: () => void;
 }) {
   const status = modelStatus(model);
+  const metrics = model.metrics.test;
+  const cv = model.metrics?.cross_validation;
   return (
     <FormDialog
       open
@@ -44,7 +47,7 @@ export function EngagementModelDetails({
               Đóng
             </Button>
             {!model.isActive ? (
-              <Button loading={busy} onClick={onActivate}>
+              <Button loading={busy} disabled={Boolean(issue)} onClick={onActivate}>
                 Kích hoạt
               </Button>
             ) : null}
@@ -57,10 +60,23 @@ export function EngagementModelDetails({
           <p className="min-w-0 break-all text-body font-semibold text-fg">{model.modelVersion}</p>
           <StatusBadge {...status} />
         </div>
+        {cv && (
+          <p className="text-sm text-fg-secondary">
+            Kiểm định chéo theo doanh nghiệp · {cv.folds} lượt · AUC trung bình{' '}
+            {cv.auc?.toFixed(3) ?? '—'} · Độ lệch chuẩn {cv.auc_std?.toFixed(3) ?? '—'}
+          </p>
+        )}
+        {(model.parameters?.unscorable_rows ?? 0) > 0 && (
+          <p className="text-sm text-fg-secondary">
+            Đã loại {model.parameters.unscorable_rows?.toLocaleString('vi-VN')} dòng thiếu dữ liệu
+            hoạt động trước khi chia tập.
+          </p>
+        )}
+        {issue && !model.isActive && <p className="text-sm text-danger">{issue}</p>}
         <dl className="grid gap-4 sm:grid-cols-2">
           {[
             ['Nguồn dữ liệu', modelSourceLabel(model)],
-            ['Thuật toán được chọn', ALGORITHM_LABELS[model.selectedAlgorithm]],
+            ['Thuật toán', 'Hồi quy logistic (LR)'],
             [
               'Dữ liệu học',
               `${model.trainingRows.toLocaleString('vi-VN')} dòng · ${model.positiveRows.toLocaleString('vi-VN')} không gia hạn`,
@@ -77,7 +93,7 @@ export function EngagementModelDetails({
           <h3 className="text-body font-semibold text-fg">So sánh kết quả kiểm tra</h3>
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full min-w-[30rem] text-left text-caption">
-              <caption className="sr-only">Chất lượng LR và RF trên tập kiểm tra</caption>
+              <caption className="sr-only">Chất lượng hồi quy logistic trên tập kiểm tra</caption>
               <thead className="bg-subtle text-fg-secondary">
                 <tr>
                   {['Thuật toán', 'AUC', 'F1', 'Cảnh báo đúng', 'Phát hiện'].map((label) => (
@@ -88,26 +104,15 @@ export function EngagementModelDetails({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {(['logistic_regression', 'random_forest'] as const).map((algorithm) => {
-                  const metrics = model.metrics[algorithm]?.test;
-                  return (
-                    <tr
-                      key={algorithm}
-                      className={algorithm === model.selectedAlgorithm ? 'bg-primary/5' : ''}
-                    >
-                      <th scope="row" className="px-3 py-3 font-medium text-fg">
-                        {ALGORITHM_LABELS[algorithm]}
-                        {algorithm === model.selectedAlgorithm ? (
-                          <span className="mt-1 block text-caption text-primary">Được chọn</span>
-                        ) : null}
-                      </th>
-                      <td className="px-3 py-3 tabular-nums">{metrics?.auc?.toFixed(2) ?? '—'}</td>
-                      <td className="px-3 py-3 tabular-nums">{metrics?.f1?.toFixed(2) ?? '—'}</td>
-                      <td className="px-3 py-3 tabular-nums">{percent(metrics?.precision)}</td>
-                      <td className="px-3 py-3 tabular-nums">{percent(metrics?.recall)}</td>
-                    </tr>
-                  );
-                })}
+                <tr>
+                  <th scope="row" className="px-3 py-3 font-medium text-fg">
+                    Hồi quy logistic (LR)
+                  </th>
+                  <td className="px-3 py-3 tabular-nums">{metrics?.auc?.toFixed(2) ?? '—'}</td>
+                  <td className="px-3 py-3 tabular-nums">{metrics?.f1?.toFixed(2) ?? '—'}</td>
+                  <td className="px-3 py-3 tabular-nums">{percent(metrics?.precision)}</td>
+                  <td className="px-3 py-3 tabular-nums">{percent(metrics?.recall)}</td>
+                </tr>
               </tbody>
             </table>
           </div>

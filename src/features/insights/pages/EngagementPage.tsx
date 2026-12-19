@@ -31,10 +31,10 @@ import {
 } from '../model/contracts';
 import {
   ACTIVITY_LABELS,
-  ALGORITHM_LABELS,
   CLASSIFICATION_LABELS,
   SORT_LABELS,
   classificationLabel,
+  careLabel,
   membershipTermLabel,
   percent,
 } from '../model/engagementFlags';
@@ -43,8 +43,59 @@ import { MemberSupportActions } from '../components/MemberSupportActions';
 import { EngagementSettingsPanel } from '../components/EngagementSettingsPanel';
 
 type Filter = EngagementClassification | 'ALL';
+type Notice = { tone: 'success' | 'warning' | 'danger'; text: string };
 const RISK_LABEL = 'Ước tính khả năng không gia hạn';
 const PURPOSE = 'Dùng kết quả phân loại để ưu tiên chăm sóc hội viên.';
+/** The server answers "not refreshed" when this member was updated under 30 seconds ago. */
+const ALREADY_FRESH =
+  'Số liệu vừa được làm mới cách đây chưa tới 30 giây. Trang đang hiển thị số liệu mới nhất.';
+
+/** Reclassifies this one member from its current activity (no AI text, no quota); the rest of the list is untouched. */
+function MemberRefresh({
+  tenantId,
+  companyId,
+  onUpdated,
+}: {
+  tenantId: string;
+  companyId: string;
+  onUpdated: () => void;
+}) {
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const refresh = useSubmitAction((signal) =>
+    insightsApi.refreshMemberEngagement(tenantId, companyId, signal),
+  );
+
+  async function run() {
+    setNotice(null);
+    const outcome = await refresh.run();
+    if (outcome.status === 'success') {
+      setNotice({
+        tone: 'success',
+        text: outcome.value.refreshed
+          ? 'Đã làm mới số liệu và phân loại của hội viên này.'
+          : ALREADY_FRESH,
+      });
+      onUpdated();
+    } else if (outcome.status === 'error') {
+      setNotice({ tone: 'danger', text: insightsErrorMessage(outcome.error) });
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-3">
+        <p className="text-xs text-fg-secondary">
+          Cập nhật hoạt động mới nhất của hội viên này. Không dùng AI.
+        </p>
+        <Button variant="outline" loading={refresh.pending} onClick={() => void run()}>
+          <Icon name="refresh" className="h-4 w-4" />
+          Làm mới dữ liệu
+        </Button>
+      </div>
+      {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+    </div>
+  );
+}
 
 /** Non-renewal probability as a bar, with the flag threshold marked. */
 function RiskBar({
@@ -148,6 +199,12 @@ function MemberSheet({
     >
       {item ? (
         <div className="flex flex-col gap-6">
+          <MemberRefresh
+            key={item.companyId}
+            tenantId={tenantId}
+            companyId={item.companyId}
+            onUpdated={onUpdated}
+          />
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-border p-3.5">
               <p className="text-xs text-fg-secondary">Phân loại</p>
@@ -171,15 +228,23 @@ function MemberSheet({
                 </p>
               ) : null}
               <RiskBar flag={flag} threshold={threshold} size="lg" />
+              {careLabel(flag) && (
+                <p className="mt-2 text-sm text-fg-secondary">
+                  {careLabel(flag)} ·{' '}
+                  {flag.carePriority === 3
+                    ? 'Liên hệ ngay để tìm hiểu nhu cầu gia hạn.'
+                    : flag.carePriority === 2
+                      ? 'Trao đổi với hội viên trước khi hết kỳ.'
+                      : 'Theo dõi hoạt động và tìm hiểu nhu cầu hỗ trợ.'}
+                </p>
+              )}
               {threshold !== null && hasScore ? (
                 <p className="text-xs text-fg-secondary">
                   Vạch đen là ngưỡng gắn cờ {percent(threshold)}. Tỷ lệ hiển thị đã được làm tròn.
                 </p>
               ) : null}
               {flag.reasons.length > 0 && hasScore ? (
-                <p className="text-xs text-fg-secondary">
-                  Yếu tố tham khảo từ hồi quy logistic (LR)
-                </p>
+                <p className="text-xs text-fg-secondary">Các yếu tố ảnh hưởng đến dự báo</p>
               ) : null}
               {flag.reasons.length ? (
                 <ul className="flex flex-col gap-1.5">
@@ -219,19 +284,33 @@ function MemberSheet({
                       {now === null ? (
                         <p className="mt-1 text-sm text-fg-muted">Không áp dụng</p>
                       ) : (
-                        <p className="mt-1 flex items-baseline gap-2">
-                          <span className="text-lg font-semibold text-fg tabular-nums">{now}</span>
-                          <span
-                            className={`text-xs tabular-nums ${
-                              now > before
-                                ? 'text-success'
-                                : now < before
-                                  ? 'text-danger'
-                                  : 'text-fg-muted'
-                            }`}
-                          >
-                            {now > before ? '↑' : now < before ? '↓' : '='} trước đó {before}
+                        <p className="mt-1 flex flex-wrap items-baseline gap-2">
+                          <span className="text-lg font-semibold text-fg tabular-nums">
+                            {now}
+                            {activity.opportunities != null && activity.opportunities > 0
+                              ? `/${activity.opportunities} (${Math.round((now * 100) / activity.opportunities)}%)`
+                              : ''}
                           </span>
+                          {activity.previous != null && (
+                            <span
+                              className={`text-xs tabular-nums ${
+                                now > before
+                                  ? 'text-success'
+                                  : now < before
+                                    ? 'text-danger'
+                                    : 'text-fg-muted'
+                              }`}
+                            >
+                              {now > before ? '↑' : now < before ? '↓' : '='} trước đó {before}
+                            </span>
+                          )}
+                        </p>
+                      )}
+                      {activity.older != null && activity.previous != null && now != null && (
+                        <p className="mt-1 text-xs text-fg-muted">
+                          3 kỳ 30 ngày, từ cũ đến mới
+                          <br />
+                          {activity.older} → {activity.previous} → {now} lượt
                         </p>
                       )}
                     </div>
@@ -290,7 +369,7 @@ function SettingsSheet({
   const metrics = model?.testMetrics ?? {};
   const rows: [string, ReactNode][] = model
     ? [
-        ['Thuật toán', ALGORITHM_LABELS[model.algorithm]],
+        ['Thuật toán', 'Hồi quy logistic (LR)'],
         ['Phiên bản', model.modelVersion],
         ['Nguồn huấn luyện', model.synthetic ? 'Dữ liệu mô phỏng' : 'Dữ liệu lịch sử'],
         [
@@ -378,10 +457,7 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
   const { accessContext } = useAuth();
   // Sharing data with the common model and the flag threshold are decided by the Association Admin.
   const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
-  const [notice, setNotice] = useState<{
-    tone: 'success' | 'warning' | 'danger';
-    text: string;
-  } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const resource = useAsyncResource(
     useCallback(
       (signal: AbortSignal) =>
@@ -541,7 +617,14 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
                 },
                 {
                   header: 'Phân loại',
-                  cell: (item) => <StatusBadge {...classificationLabel(item.flag)} />,
+                  cell: (item) => (
+                    <div>
+                      <StatusBadge {...classificationLabel(item.flag)} />
+                      {careLabel(item.flag) && (
+                        <p className="mt-1 text-xs text-fg-secondary">{careLabel(item.flag)}</p>
+                      )}
+                    </div>
+                  ),
                 },
                 {
                   header: RISK_LABEL,

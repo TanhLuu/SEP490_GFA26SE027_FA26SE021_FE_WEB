@@ -1,12 +1,11 @@
 import { apiDownload, apiRequest, type HttpMethod, type RequestContext } from '@/core/api';
-import type { AiPolicy, KnowledgeDocument, KnowledgeLimits } from '../model/knowledgeContracts';
+import type { KnowledgeDocument, KnowledgeLimits } from '../model/knowledgeContracts';
 
 const MEMBERSHIP = '/company-membership/api';
 const DOCUMENTS = `${MEMBERSHIP}/association/knowledge-documents`;
-const POLICY = `${MEMBERSHIP}/association/ai-policy`;
 const id = encodeURIComponent;
 
-/** Association-side knowledge documents and AI answer policy; every call is scoped by tenantId. */
+/** Association-side knowledge documents; every call is scoped by tenantId. */
 const send = <T>(
   path: string,
   tenantId: string,
@@ -38,11 +37,4 @@ export const knowledgeApi = {
       query: { tenantId },
       signal,
     }),
-  policy: (tenantId: string, signal?: AbortSignal) => read<AiPolicy>(POLICY, tenantId, signal),
-  savePolicy: (
-    tenantId: string,
-    values: { disclaimer: string; noEvidenceMessage: string },
-    version: number | null | undefined,
-    context?: RequestContext,
-  ) => send(POLICY, tenantId, 'PUT', { ...values, version }, context),
 };

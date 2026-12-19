@@ -21,7 +21,6 @@ import {
 
 import { engagementApi } from '../api/aiAdminApi';
 import {
-  ALGORITHM_LABELS,
   DEFAULT_PARAMETERS,
   PARAMETER_FIELDS,
   engagementError,
@@ -34,6 +33,7 @@ import {
   type TrainingParameters,
   trainingDataShortfall,
   modelSourceLabel,
+  activationIssue,
   modelStatus,
 } from '../model/engagementModels';
 import { when } from '../model/engagementLabels';
@@ -100,8 +100,8 @@ export function TrainPanel({ onTrained }: { onTrained: () => void }) {
       const model = outcome.value;
       const metrics = testMetrics(model);
       setMessage({
-        tone: 'success',
-        text: `Đã huấn luyện ${model.modelVersion}: chọn ${ALGORITHM_LABELS[model.selectedAlgorithm]}, AUC ${metrics.auc?.toFixed(2) ?? '—'}, F1 ${metrics.f1?.toFixed(2) ?? '—'}${model.isActive ? ', đã kích hoạt' : ', đã lưu và chưa kích hoạt'}.`,
+        tone: activate && !model.isActive ? 'danger' : 'success',
+        text: `Đã huấn luyện ${model.modelVersion}, AUC ${metrics.auc?.toFixed(2) ?? '—'}, F1 ${metrics.f1?.toFixed(2) ?? '—'}${model.isActive ? ', đã kích hoạt' : activate ? ', đã lưu nhưng chưa đủ điều kiện thay mô hình đang dùng' : ', đã lưu và chưa kích hoạt'}.`,
       });
       onTrained();
     } else if (outcome.status === 'error')
@@ -162,11 +162,10 @@ export function TrainPanel({ onTrained }: { onTrained: () => void }) {
                 {fields(['targetPrecision', 'minimumRecall', 'maximumFlaggedShare'])}
               </div>
             </TrainStep>
-            <TrainStep number={3} title="Thuật toán" hint="LR và RF; hệ thống chọn bản tốt hơn.">
+            <TrainStep number={3} title="Thuật toán" hint="Hồi quy logistic (LR)">
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-2.5">
                 <p className="min-w-0 text-caption text-fg-secondary tabular-nums">
-                  Seed {values.seed} · LR C {values.lrC} · RF {values.rfTrees} cây, sâu{' '}
-                  {values.rfMaxDepth}, lá {values.rfMinSamplesLeaf}
+                  Seed {values.seed} · LR C {values.lrC}
                 </p>
                 <Button
                   variant="outline"
@@ -184,7 +183,7 @@ export function TrainPanel({ onTrained }: { onTrained: () => void }) {
           <FormDialog
             open
             title="Tham số thuật toán"
-            description="Seed và cấu hình LR / RF. Có thể giữ giá trị mặc định."
+            description="Seed và cấu hình LR. Có thể giữ giá trị mặc định."
             size="lg"
             onClose={() => setAdvanced(false)}
             footer={
@@ -198,13 +197,9 @@ export function TrainPanel({ onTrained }: { onTrained: () => void }) {
           >
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">{fields(['seed', 'lrC'])}</div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {fields(['rfTrees', 'rfMaxDepth', 'rfMinSamplesLeaf'])}
-              </div>
               <p className="text-caption text-fg-secondary">
-                Tách doanh nghiệp thành nhóm học, kiểm định và kiểm tra (70/15/15). Với dữ liệu đã
-                đối chiếu, mô hình học từ quan sát cũ và được kiểm tra bằng quan sát mới hơn. Hệ
-                thống so sánh LR và RF bằng AUC trên nhóm kiểm định để chọn thuật toán.
+                Hệ thống kiểm định chéo theo doanh nghiệp. Trước khi kích hoạt, hệ thống kiểm tra
+                thêm các trường hợp thiếu dữ liệu và thay đổi số lần tham gia sự kiện.
               </p>
             </div>
           </FormDialog>
@@ -265,6 +260,7 @@ export function HistoryPanel({
   onChanged: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const active = models.find((model) => model.isActive);
   const [selected, setSelected] = useState<EngagementModel | null>(null);
   const [deletion, setDeletion] = useState<EngagementModel | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -329,7 +325,7 @@ export function HistoryPanel({
                 <div className="space-y-0.5">
                   <button
                     type="button"
-                    title="Xem chi tiết và so sánh LR / RF"
+                    title="Xem chi tiết mô hình"
                     onClick={() => {
                       setError(null);
                       setSelected(model);
@@ -355,15 +351,8 @@ export function HistoryPanel({
               ),
             },
             {
-              header: 'Thuật toán',
-              cell: (model) => (
-                <div className="space-y-0.5">
-                  <p>{ALGORITHM_LABELS[model.selectedAlgorithm]}</p>
-                  <p className="text-caption text-fg-secondary">
-                    Ngưỡng {percent(model.threshold)}
-                  </p>
-                </div>
-              ),
+              header: 'Ngưỡng',
+              cell: (model) => percent(model.threshold),
             },
             {
               header: 'AUC / F1 (kiểm tra)',
@@ -389,7 +378,8 @@ export function HistoryPanel({
                     <Button
                       variant="outline"
                       className="min-h-8! px-3! py-1!"
-                      disabled={busy}
+                      disabled={busy || Boolean(activationIssue(model, active))}
+                      title={activationIssue(model, active) ?? undefined}
                       onClick={() => void activateModel(model)}
                     >
                       Kích hoạt
@@ -425,6 +415,7 @@ export function HistoryPanel({
       {selected ? (
         <EngagementModelDetails
           model={selected}
+          issue={activationIssue(selected, active)}
           busy={busy}
           error={error}
           onClose={() => setSelected(null)}

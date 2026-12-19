@@ -6,7 +6,6 @@ import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { useResource } from '@/shared/hooks/useResource';
 import { Alert, Button, ConfirmDialog, DataTable, Panel, StatusBadge } from '@/shared/ui';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
-import { PolicyEditor } from './PolicyEditor';
 import { knowledgeApi } from '../api/knowledgeApi';
 import type { KnowledgeDocument, KnowledgeLimits } from '../model/knowledgeContracts';
 const statuses: Record<string, string> = {
@@ -67,7 +66,6 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
   );
   const [editing, setEditing] = useState<KnowledgeDocument | null | undefined>();
   const [deleting, setDeleting] = useState<KnowledgeDocument | null>(null);
-  const [showPolicy, setShowPolicy] = useState(false);
   async function deletePermanently(item: KnowledgeDocument) {
     const current = resource.data?.find((x) => x.documentId === item.documentId) ?? item;
     setDeleting(null);
@@ -358,19 +356,6 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
           }}
         />
       ) : null}
-      <details
-        className="rounded-lg border border-border bg-surface p-4"
-        onToggle={(event) => setShowPolicy(event.currentTarget.open)}
-      >
-        <summary className="cursor-pointer font-medium text-fg-secondary">
-          Thông báo trong trò chuyện AI
-        </summary>
-        {showPolicy ? (
-          <div className="mt-3">
-            <PolicyEditor tenant={tenant} />
-          </div>
-        ) : null}
-      </details>
     </section>
   );
 }

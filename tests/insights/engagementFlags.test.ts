@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   activityTrend,
   classificationLabel,
+  careLabel,
   delta,
   percent,
 } from '@/features/insights/model/engagementFlags';
@@ -19,6 +20,10 @@ test('WEB-INSIGHTS-004 [N] classification badge and probability are shown in wor
   };
   expect(classificationLabel(flag)).toEqual({ label: 'Cần quan tâm', tone: 'danger' });
   expect(classificationLabel(null).label).toBe('Chưa phân loại');
+  expect(careLabel({ ...flag, carePriority: 3 })).toBe('Ưu tiên rất cao');
+  expect(careLabel({ ...flag, carePriority: 2 })).toBe('Ưu tiên cao');
+  expect(careLabel({ ...flag, carePriority: 1 })).toBe('Theo dõi');
+  expect(careLabel({ ...flag, alreadyRenewed: true })).toBeNull();
   expect(percent(flag.probability)).toBe('81%');
 });
 test('WEB-INSIGHTS-005 [B] activity trend compares the previous thirty days; not applicable stays explicit', () => {

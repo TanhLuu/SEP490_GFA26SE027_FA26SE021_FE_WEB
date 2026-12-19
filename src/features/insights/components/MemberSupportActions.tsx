@@ -66,7 +66,8 @@ function AssessmentAction({
         variant="ghost"
         loading={analysis.pending && !analysis.checking}
         disabled={!item.canExplain || (analysis.pending && !analysis.checking)}
-        onClick={() => void analysis.explain()}
+        // The server refreshes this member's figures before queuing the AI, so show them right away.
+        onClick={() => void analysis.explain().then(onUpdated)}
       >
         AI phân tích
       </Button>

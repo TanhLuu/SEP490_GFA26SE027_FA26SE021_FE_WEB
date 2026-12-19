@@ -1,10 +1,5 @@
 import type { StatusTone } from '@/shared/ui';
-import type {
-  EngagementClassification,
-  EngagementFlag,
-  EngagementModel,
-  EngagementSort,
-} from './contracts';
+import type { EngagementClassification, EngagementFlag, EngagementSort } from './contracts';
 
 export const CLASSIFICATION_LABELS: Record<
   EngagementClassification,
@@ -29,19 +24,24 @@ export function membershipTermLabel(flag: EngagementFlag | null | undefined): st
 export const SORT_LABELS: Record<EngagementSort, string> = {
   name: 'Tên doanh nghiệp',
   attention: 'Cần quan tâm trước',
+  priority: 'Ưu tiên chăm sóc',
   term_end: 'Sắp hết hạn trước',
 };
+
+export function careLabel(flag?: EngagementFlag | null) {
+  if (flag?.classification !== 'NEEDS_ATTENTION' || flag.alreadyRenewed) return null;
+  return flag.carePriority === 3
+    ? 'Ưu tiên rất cao'
+    : flag.carePriority === 2
+      ? 'Ưu tiên cao'
+      : 'Theo dõi';
+}
 
 export const ACTIVITY_LABELS: Record<string, string> = {
   EVENTS_ATTENDED: 'Sự kiện',
   COMMUNITY_PARTICIPATIONS: 'Khảo sát/biểu quyết',
   B2B_POSTS_PUBLISHED: 'Bài giao thương',
   B2B_CONNECTIONS_MADE: 'Kết nối',
-};
-
-export const ALGORITHM_LABELS: Record<EngagementModel['algorithm'], string> = {
-  logistic_regression: 'Hồi quy logistic (LR)',
-  random_forest: 'Rừng ngẫu nhiên (RF)',
 };
 
 /** "3 → 1 ↓": thirty days before, then the last thirty days; null now means the activity did not apply. */

@@ -28,6 +28,6 @@ export const AI_TABS: Record<
     label: 'Mô hình phân loại hội viên',
     title: 'Mô hình phân loại hội viên',
     description:
-      'Huấn luyện, chọn mô hình LR/RF, ngưỡng gắn cờ và lịch tự phân loại hội viên có khả năng không gia hạn.',
+      'Huấn luyện và quản lý phiên bản hồi quy logistic, ngưỡng gắn cờ và lịch tự phân loại hội viên có khả năng không gia hạn.',
   },
 };

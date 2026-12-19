@@ -1,7 +1,7 @@
 # Huấn luyện và kích hoạt phân loại hội viên — 18/11/2026
 
 Hợp đồng được đối chiếu từ ReportingController, AdminAiController và ai-service model_administration.
-Các mục phân loại trong tài liệu Insights ngày 24/10 là lịch sử; hợp đồng này mô tả luồng LR/RF hiện hành.
+Các mục phân loại trong tài liệu Insights ngày 24/10 là lịch sử; hợp đồng này mô tả luồng LR hiện hành.
 
 - SUPER_ADMIN gọi qua Gateway: GET `/insights-audit/api/admin/insights/engagement-training-data`.
   Trả `{rows,companies,nonRenewals,associations,csv,excludedDemoObservations,pendingObservations,outcomeSource,observationDates}`.
@@ -22,14 +22,12 @@ Các mục phân loại trong tài liệu Insights ngày 24/10 là lịch sử; 
   Platform cấu hình HTTPS allowlist `EngagementTraining:InsightsBaseUrl` / `AllowedAuthority`; không chuyển hướng, không ghi token vào log.
   Parameters thêm `targetPrecision` (mặc định 0.6),
   `minimumRecall` (0.5), `maximumFlaggedShare` (0.4), mỗi giá trị 0.05–0.95.
-- SA được kích hoạt mọi bản có artifact hợp lệ, gồm SYNTHETIC, OBSERVED và bản cũ.
-  Không chặn theo nguồn, kết quả kiểm định hoặc chất lượng; response không còn `activationAllowed`/`activationReasons`.
-  `isActive` phản ánh đúng bản đang được chọn. Tham số `activate` được áp dụng cho mọi nguồn khi huấn luyện.
-  Bản cũ có nguồn OBSERVED hiển thị “Dữ liệu hiệp hội (bản cũ)”, không đổi nhãn thành dữ liệu kỳ mới đã đối chiếu.
-- Chọn LR/RF bằng validation AUC; chọn ngưỡng 5–95% theo mục tiêu precision/recall và tỷ lệ cảnh báo.
-  Tập OBSERVED giữ nhóm doanh nghiệp riêng biệt và học từ quan sát cũ, validation/test từ thời gian mới hơn.
-  Test không tham gia chọn thuật toán/ngưỡng. Chỉ số đối chứng được lưu để tham khảo, không chặn kích hoạt.
-- Metrics thêm `baseline`, `quality`, `data`; vẫn có LR/RF validation/test. Mỗi block con là các giá trị số.
+- Chỉ huấn luyện hồi quy logistic (LR). Kiểm định chéo theo doanh nghiệp và chọn ngưỡng trên tập validation.
+  Mỗi tập validation và test cần ít nhất 30 dòng, 20 doanh nghiệp và 10 mẫu cho mỗi kết quả.
+  Kích hoạt đòi hỏi ít nhất 3 lượt kiểm định chéo hợp lệ, AUC trung bình và AUC validation đều trên 0,5,
+  đạt các mục tiêu và kiểm tra độ ổn định. Cùng nguồn dữ liệu, AUC validation được giảm tối đa 0,05 so với bản đang dùng.
+  Bản mô phỏng không thay thế bản từ dữ liệu thực. Điểm test chỉ phục vụ báo cáo.
+  Các trường trong `metrics` gồm `validation`, `test`, `cross_validation`, `quality`, `baseline` và `data`.
   Precision phải ghi “Tỷ lệ cảnh báo đúng”, recall “Tỷ lệ phát hiện”; chỉ số test tại ngưỡng lúc huấn luyện.
 - Các quyền AA, hạn mức AI phân tích, model/provider chatbot và luồng hội viên không thay đổi.
   Khi chưa có mô hình đủ điều kiện, đánh giá vẫn lưu quan sát thật với xác suất null và lý do MODEL_NOT_READY;
