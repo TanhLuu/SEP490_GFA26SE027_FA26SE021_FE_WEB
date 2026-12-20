@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { FilterTabs, ListPanel, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
 import { useCallback, useState } from 'react';
@@ -216,7 +217,10 @@ export function SurveyDetailPage() {
               label: 'Đóng khảo sát',
               confirm: {
                 title: `Đóng khảo sát “${data.title}”?`,
-                description: 'Hội viên sẽ không thể gửi thêm câu trả lời.',
+                description:
+                  'Bạn đang đóng khảo sát' +
+                  (data.closesAt ? ' trước hạn ' + formatDateTime(data.closesAt) : '') +
+                  '. Hội viên chưa trả lời sẽ không thể gửi phản hồi. Không thể mở lại khảo sát.',
                 confirmLabel: 'Đóng khảo sát',
               },
               run: command('close'),
@@ -234,8 +238,10 @@ export function SurveyDetailPage() {
                 title: `Hủy khảo sát “${data.title}”?`,
                 description:
                   data.status === 'DRAFT'
-                    ? 'Khảo sát bị hủy sẽ không còn hiển thị với hội viên. Không thể hoàn tác.'
-                    : 'Khảo sát bị hủy sẽ không nhận thêm câu trả lời. Hội viên thuộc đối tượng sẽ nhận thông báo kèm lý do. Không thể hoàn tác.',
+                    ? 'Hủy bản nháp này? Không thể hoàn tác.'
+                    : data.status === 'SCHEDULED' && data.opensAt && now < Date.parse(data.opensAt)
+                      ? 'Khảo sát chưa đến giờ mở. Nếu hủy trước giờ mở, hội viên sẽ không nhận thông báo. Không thể hoàn tác.'
+                      : 'Khảo sát bị hủy sẽ không nhận thêm câu trả lời. Hội viên thuộc đối tượng sẽ nhận thông báo kèm lý do. Không thể hoàn tác.',
                 confirmLabel: 'Hủy khảo sát',
                 danger: true,
               },

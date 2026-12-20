@@ -18,7 +18,7 @@ export type EventStatus = (typeof EVENT_STATUSES)[number];
 export type EventVisibility = 'MEMBERS_ONLY' | 'PUBLIC';
 
 /** `Event.Transition` operations, exposed as `POST events/{id}/{command}` with `{ version }`. */
-export type EventCommand = 'publish' | 'open' | 'close' | 'cancel' | 'complete';
+export type EventCommand = 'publish' | 'close' | 'cancel';
 
 export const REGISTRATION_STATUSES = [
   'CONFIRMED',

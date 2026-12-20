@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { FilterTabs, ListPanel, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
 import { useCallback, useEffect, useState } from 'react';
@@ -33,7 +34,12 @@ import { EventScheduleList } from '../components/EventScheduleList';
 import { VenueQrButton } from '../components/VenueQrPanel';
 import { DetailColumns, DetailFacts } from '../components/DetailFacts';
 import { safeExternalUrl } from '@/shared/utils/externalUrl';
-import { type EventDto, EVENT_STATUSES, type EventStatus } from '../model/eventContracts';
+import {
+  type EventCommand,
+  type EventDto,
+  EVENT_STATUSES,
+  type EventStatus,
+} from '../model/eventContracts';
 import { availableEventCommands, EVENT_VISIBILITY_LABELS, eventStatus } from '../model/eventModel';
 import { draftExpired } from '../model/labels';
 import { RegistrationList, CheckInRegistrations } from '../components/EventRegistrations';
@@ -191,19 +197,21 @@ export function EventListPage() {
   );
 }
 
-const COMMAND_COPY: Record<string, { description: string; danger?: boolean } | undefined> = {
-  publish: {
-    description:
-      'Sự kiện sẽ hiển thị với doanh nghiệp theo đối tượng tham gia. Cấu hình sẽ bị khóa.',
-  },
-  open: { description: 'Doanh nghiệp có thể bắt đầu đăng ký trong khoảng thời gian đăng ký.' },
-  close: { description: 'Không nhận thêm đăng ký mới.' },
-  complete: { description: 'Đánh dấu sự kiện đã kết thúc.' },
-  cancel: {
-    description: 'Sự kiện và mọi đăng ký sẽ bị hủy; người đã đăng ký nhận thông báo.',
-    danger: true,
-  },
-};
+function eventConfirmation(command: EventCommand, event: EventDto): string {
+  switch (command) {
+    case 'publish': {
+      const opens = formatDateTime(event.registrationOpensAt);
+      const schedule = opens ? 'Đăng ký mở lúc ' + opens + '.' : 'Đăng ký mở ngay khi công bố.';
+      return schedule + ' Sau khi công bố, bạn không thể đổi hình thức, phí và đối tượng tham gia.';
+    }
+    case 'close':
+      return 'Không nhận thêm đăng ký mới.';
+    case 'cancel': {
+      const message = 'Sự kiện và mọi đăng ký sẽ bị hủy. Người đã đăng ký sẽ nhận thông báo.';
+      return event.paymentRequired ? message + ' ' + PAID_EVENT_CANCEL_NOTE : message;
+    }
+  }
+}
 
 /** Fees go straight to the association's account and BizConnect does not refund them. */
 const PAID_EVENT_CANCEL_NOTE =
@@ -238,19 +246,12 @@ export function EventDetailPage() {
                 key: command,
                 label,
                 variant:
-                  command === 'cancel'
-                    ? 'danger'
-                    : command === 'publish' || command === 'open'
-                      ? 'primary'
-                      : 'outline',
+                  command === 'cancel' ? 'danger' : command === 'publish' ? 'primary' : 'outline',
                 confirm: {
                   title: `${label}: “${data.title}”?`,
-                  description:
-                    command === 'cancel' && data.paymentRequired
-                      ? `${COMMAND_COPY.cancel?.description ?? ''} ${PAID_EVENT_CANCEL_NOTE}`
-                      : (COMMAND_COPY[command]?.description ?? ''),
+                  description: eventConfirmation(command, data),
                   confirmLabel: label,
-                  danger: COMMAND_COPY[command]?.danger,
+                  danger: command === 'cancel',
                 },
                 reason:
                   command === 'cancel'
@@ -327,6 +328,20 @@ export function EventDetailPage() {
                   Đã quá giờ bắt đầu. Vui lòng cập nhật thời gian trước khi công bố sự kiện.
                 </Alert>
               )}
+              {draftExpired(data.status, data.registrationClosesAt, now) &&
+                !draftExpired(data.status, data.startsAt, now) && (
+                  <Alert tone="warning">
+                    Đã hết hạn đăng ký. Hãy sửa giờ đóng đăng ký trước khi công bố.
+                  </Alert>
+                )}
+              {data.status === 'PUBLISHED' &&
+                !data.registrationOpensAt &&
+                now < Date.parse(data.startsAt) && (
+                  <Alert tone="warning">
+                    Sự kiện đã công bố trước đây chưa mở đăng ký. Hãy chỉnh sửa và chọn giờ mở đăng
+                    ký.
+                  </Alert>
+                )}
               {data.status === 'CANCELLING' && (
                 <Alert tone="warning" title="Đang hủy sự kiện">
                   Hệ thống đang đối chiếu hóa đơn và sẽ tự thử lại nếu cần. Danh sách hoàn phí sẽ có
@@ -401,8 +416,10 @@ function EventFacts({ event, attendeesTo }: { event: EventDto; attendeesTo?: str
           label: 'Mở đăng ký',
           value: event.registrationOpensAt ? (
             <When value={event.registrationOpensAt} />
+          ) : event.status === 'PUBLISHED' ? (
+            'Chưa hẹn giờ'
           ) : (
-            'Khi mở đăng ký'
+            'Ngay khi công bố'
           ),
         },
         {

@@ -28,6 +28,10 @@ Các mục phân loại trong tài liệu Insights ngày 24/10 là lịch sử; 
   đạt các mục tiêu và kiểm tra độ ổn định. Cùng nguồn dữ liệu, AUC validation được giảm tối đa 0,05 so với bản đang dùng.
   Bản mô phỏng không thay thế bản từ dữ liệu thực. Điểm test chỉ phục vụ báo cáo.
   Các trường trong `metrics` gồm `validation`, `test`, `cross_validation`, `quality`, `baseline` và `data`.
+  Trong `metrics.quality.validation`, `false_positive_rate` là tỷ lệ báo nhầm trên nhóm gia hạn.
+  `precision_at_10pct` ước tính tỷ lệ cảnh báo đúng nếu 10% hội viên không gia hạn, giả định recall
+  và tỷ lệ báo nhầm không đổi. Bỏ trường này nếu không có cảnh báo. `b2b_recall` đo tỷ lệ phát hiện
+  khi chỉ còn kênh hoạt động B2B. Các chỉ số này dùng ngưỡng huấn luyện và có thể thiếu ở bản cũ.
   Precision phải ghi “Tỷ lệ cảnh báo đúng”, recall “Tỷ lệ phát hiện”; chỉ số test tại ngưỡng lúc huấn luyện.
 - Các quyền AA, hạn mức AI phân tích, model/provider chatbot và luồng hội viên không thay đổi.
   Khi chưa có mô hình đủ điều kiện, đánh giá vẫn lưu quan sát thật với xác suất null và lý do MODEL_NOT_READY;

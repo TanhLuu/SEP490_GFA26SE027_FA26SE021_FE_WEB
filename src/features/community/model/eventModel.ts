@@ -58,25 +58,15 @@ export function availableEventCommands(
   const commands: EventCommandSpec[] = [];
   switch (event.status) {
     case 'DRAFT':
-      // A draft whose start has passed needs new times first.
-      if (!event.startsAt || now < Date.parse(event.startsAt))
-        commands.push({ command: 'publish', label: 'Công bố' });
-      break;
-    case 'PUBLISHED':
-      // A scheduled registration opens by itself; to open earlier, the organizer moves its opening time.
+      // Both the start and the registration deadline must still be ahead.
       if (
-        (!event.registrationOpensAt || now >= Date.parse(event.registrationOpensAt)) &&
         (!event.startsAt || now < Date.parse(event.startsAt)) &&
         (!event.registrationClosesAt || now < Date.parse(event.registrationClosesAt))
       )
-        commands.push({ command: 'open', label: 'Mở đăng ký' });
+        commands.push({ command: 'publish', label: 'Công bố' });
       break;
     case 'OPEN':
       commands.push({ command: 'close', label: 'Đóng đăng ký' });
-      break;
-    case 'CLOSED':
-      if (now >= Date.parse(event.endsAt))
-        commands.push({ command: 'complete', label: 'Kết thúc sự kiện' });
       break;
     default:
       break;

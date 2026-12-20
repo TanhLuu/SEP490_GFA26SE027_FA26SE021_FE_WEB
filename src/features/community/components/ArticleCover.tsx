@@ -53,7 +53,9 @@ export function ArticleCover({
         </Button>
       ) : null}
       {!canUpload ? (
-        <p className="text-caption text-fg-secondary">Bài đã có tối đa 50 tệp và liên kết.</p>
+        <p className="text-caption text-fg-secondary">
+          Đã đạt giới hạn. Gỡ bớt tệp hoặc chọn ảnh có sẵn trong bài.
+        </p>
       ) : null}
       {bodyImages.length ? (
         <div className="space-y-2 border-t border-border pt-3">

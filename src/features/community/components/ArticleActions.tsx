@@ -1,3 +1,4 @@
+import { countArticleFiles, MAX_ARTICLE_FILES } from '../model/articleDraft';
 import { Link, useNavigate } from 'react-router';
 import { normalizeError } from '@/core/errors';
 import { buttonClassName } from '@/shared/ui';
@@ -25,7 +26,8 @@ export function ArticleActions({
   const { tenantId, articleId } = article;
   if (!canManage) return null;
   const actions: LifecycleAction[] = [];
-  if (article.status === 'DRAFT') {
+  const overLimit = countArticleFiles(article.media) > MAX_ARTICLE_FILES;
+  if (!overLimit && article.status === 'DRAFT') {
     actions.push({
       key: 'publish',
       label: 'Xuất bản',
@@ -39,11 +41,12 @@ export function ArticleActions({
         contentApi.publishArticle(tenantId, article.articleId, article.version, signal),
     });
   }
-  actions.push({
-    key: 'duplicate',
-    label: 'Tạo bản sao',
-    run: (signal) => contentApi.duplicateArticle(tenantId, article.articleId, signal),
-  });
+  if (!overLimit)
+    actions.push({
+      key: 'duplicate',
+      label: 'Tạo bản sao',
+      run: (signal) => contentApi.duplicateArticle(tenantId, article.articleId, signal),
+    });
   if (article.status === 'PUBLISHED') {
     actions.push({
       key: 'archive',
@@ -52,7 +55,7 @@ export function ArticleActions({
       confirm: {
         title: `Lưu trữ “${article.title}”?`,
         description:
-          'Bài viết sẽ không còn hiển thị với hội viên. Có thể khôi phục bài viết khi cần.',
+          'Bài viết sẽ không còn hiển thị với hội viên. Vẫn có thể chỉnh sửa trong lúc lưu trữ và khôi phục khi cần.',
         confirmLabel: 'Lưu trữ',
         danger: true,
       },
@@ -61,13 +64,14 @@ export function ArticleActions({
     });
   }
 
-  if (article.status === 'ARCHIVED')
+  if (!overLimit && article.status === 'ARCHIVED')
     actions.push({
       key: 'restore',
       label: 'Khôi phục bài viết',
       confirm: {
         title: 'Khôi phục bài viết?',
-        description: 'Bài viết hiển thị lại với phạm vi đã chọn; không gửi lại thông báo.',
+        description:
+          'Bài viết hiển thị lại với nội dung hiện tại và phạm vi đã chọn; không gửi lại thông báo.',
         confirmLabel: 'Khôi phục',
       },
       run: (signal) =>
@@ -111,14 +115,17 @@ export function ArticleActions({
 
   return (
     <>
-      {article.status !== 'ARCHIVED' ? (
-        <Link
-          className={buttonClassName('outline')}
-          to={communityAdminPaths.editArticle(article.articleId)}
-        >
-          Chỉnh sửa
-        </Link>
-      ) : null}
+      {overLimit && (
+        <span role="status">
+          Hãy chỉnh sửa để bài còn tối đa 10 tệp trước khi sao chép, xuất bản hoặc khôi phục.
+        </span>
+      )}
+      <Link
+        className={buttonClassName('outline')}
+        to={communityAdminPaths.editArticle(article.articleId)}
+      >
+        Chỉnh sửa
+      </Link>
 
       <LifecycleActions
         actions={actions}

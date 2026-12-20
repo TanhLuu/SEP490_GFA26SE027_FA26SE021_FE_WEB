@@ -4,6 +4,7 @@ import { getErrorMessage, normalizeError } from '@/core/errors';
 import { Alert, Button, Icon } from '@/shared/ui';
 import type { ArticleResponse } from '../model/contracts';
 import { ArticleContent, ArticleImage } from './ArticleContent';
+import { removeArticleImage } from '../model/articleMedia';
 import './publicArticle.css';
 
 const DATE = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'long' });
@@ -102,13 +103,21 @@ export function PublicArticleReader({ article }: { article: ArticleResponse }) {
           {article.summary}
         </p>
       ) : null}
-      {cover && !inlineImages.has(cover.toLowerCase()) ? (
+      {cover ? (
         <figure className="mb-8 overflow-hidden rounded-xl bg-subtle/50 p-3 sm:p-4">
           {image(cover, article.title)}
         </figure>
       ) : null}
       <div className="public-article-prose text-fg">
-        <ArticleContent body={article.body} format={article.bodyFormat} image={image} />
+        <ArticleContent
+          body={
+            cover && article.bodyFormat === 'MARKDOWN'
+              ? removeArticleImage(article.body, cover)
+              : article.body
+          }
+          format={article.bodyFormat}
+          image={image}
+        />
       </div>
       {gallery.length > 0 ? (
         <section className="mt-9 border-t border-border pt-6" aria-label="Ảnh trong bài">

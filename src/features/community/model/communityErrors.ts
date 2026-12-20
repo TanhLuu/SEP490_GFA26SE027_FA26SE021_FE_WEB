@@ -29,6 +29,19 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     return 'Hiệp hội đang tạm ngưng. Nội dung cộng đồng sẽ mở lại khi hiệp hội hoạt động trở lại.';
   const validationMessages: Record<string, string> = {
     INVALID_EVENT_FEE: 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
+    EVENT_ROLE_NOT_ALLOWED: 'Chỉ chủ doanh nghiệp mới có thể tham gia sự kiện.',
+    EVENT_COMPANY_UNAVAILABLE: 'Doanh nghiệp chưa đủ điều kiện hoạt động để tham gia sự kiện.',
+    EVENT_MEMBERS_ONLY: 'Sự kiện này chỉ dành cho hội viên đang hoạt động.',
+    EVENT_REGISTRATION_OWNER_REQUIRED: 'Chỉ tài khoản đã đăng ký mới có thể điểm danh.',
+    EVENT_INVALID_VENUE_CODE:
+      'Mã điểm danh không hợp lệ hoặc đã hết hạn. Hãy quét mã mới của sự kiện.',
+    EVENT_REVOKE_ADMIN_ONLY: 'Chỉ quản trị viên hiệp hội mới có thể hủy điểm danh thủ công.',
+    SURVEY_ROLE_NOT_ALLOWED: 'Chỉ chủ doanh nghiệp mới có thể tham gia khảo sát.',
+    SURVEY_COMPANY_UNAVAILABLE: 'Doanh nghiệp chưa đủ điều kiện hoạt động để tham gia khảo sát.',
+    SURVEY_MEMBERSHIP_REQUIRED: 'Bạn cần tư cách hội viên đang hoạt động để tham gia khảo sát.',
+    SURVEY_NOT_IN_AUDIENCE: 'Doanh nghiệp của bạn không thuộc đối tượng của khảo sát này.',
+    SURVEY_ANONYMOUS_RESPONSES: 'Khảo sát ẩn danh chỉ cho phép xem kết quả tổng hợp.',
+    EVENT_REGISTRATION_EXPIRED: 'Đã qua hạn đăng ký. Hãy sửa giờ đóng đăng ký trước khi công bố.',
     EVENT_TIME_INVALID:
       'Thời gian sự kiện không hợp lệ. Khi công bố, thời điểm bắt đầu phải ở tương lai.',
     EVENT_LOCATION_REQUIRED: 'Nhập đủ tên địa điểm và địa chỉ cho sự kiện trực tiếp.',
@@ -42,8 +55,6 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     EVENT_PUBLISHED_TERMS_LOCKED:
       'Sự kiện đã công bố nên không đổi được phí hoặc đối tượng tham gia.',
     EVENT_STARTED_TIMES_LOCKED: 'Sự kiện đã bắt đầu nên không đổi được thời gian.',
-    EVENT_REGISTRATION_NOT_YET_OPEN:
-      'Chưa đến giờ mở đăng ký đã hẹn. Muốn mở sớm, hãy sửa giờ mở đăng ký của sự kiện.',
     EVENT_REGISTRATION_TIMES_LOCKED:
       'Đăng ký đã đóng nên không đổi được giờ mở/đóng đăng ký. Các thông tin khác vẫn sửa được.',
     SURVEY_NOT_STARTED:
@@ -69,6 +80,14 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     VOTING_DECISION_INVALID: 'Chọn quy tắc xác định kết quả hợp lệ.',
     VOTING_OPTION_INVALID: 'Phương án biểu quyết không hợp lệ.',
     VOTING_ELIGIBILITY_NOT_READY: 'Chưa chốt danh sách cử tri. Bạn chỉ có thể hủy phiên lúc này.',
+    VOTING_VOTER_LIST_NOT_DUE:
+      'Chỉ chốt được danh sách cử tri khi phiên đang mở, đã đến giờ bắt đầu và chưa đến giờ đóng.',
+    VOTING_DISABLED:
+      'Gói nền tảng của hiệp hội hiện không bao gồm biểu quyết. Bạn vẫn có thể hủy hoặc đóng sớm phiên đang mở.',
+    VOTING_ROLE_NOT_ALLOWED: 'Chỉ chủ doanh nghiệp hội viên mới được bỏ phiếu.',
+    VOTING_MEMBERSHIP_REQUIRED: 'Doanh nghiệp chưa có hội viên còn hiệu lực trong hiệp hội này.',
+    VOTING_NOT_ELIGIBLE:
+      'Doanh nghiệp không có trong danh sách cử tri của phiên này (danh sách được chốt lúc phiên bắt đầu).',
     VOTING_TIME_INVALID: 'Thời điểm đóng phải sau thời điểm mở.',
     VOTING_TURNOUT_INVALID:
       'Tỷ lệ tham gia phải lớn hơn 0, không quá 100 và tối đa 2 chữ số thập phân.',

@@ -416,7 +416,10 @@ function SettingsSheet({
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-fg-muted">Chỉ số đo trên tập kiểm tra của mô hình.</p>
+              <p className="text-xs text-fg-muted">
+                Chỉ số đo trên tập kiểm tra của mô hình. Cảnh báo giúp ưu tiên liên hệ hội viên. Khi
+                ít hội viên ngừng gia hạn, tỷ lệ cảnh báo nhầm có thể tăng.
+              </p>
               {model.synthetic ? (
                 <Alert tone="warning">
                   Mô hình được huấn luyện trên dữ liệu mô phỏng. Các chỉ số kiểm tra phản ánh tập dữ

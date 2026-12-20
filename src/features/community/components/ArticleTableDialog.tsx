@@ -1,17 +1,17 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button, FormDialog } from '@/shared/ui';
 
+/** Adds a table; its cells are then edited directly in the editor. The actions stay below the scrolling grid. */
 export function ArticleTableDialog({
   initial,
-  editing,
   onSave,
   onClose,
 }: {
   initial: string[][];
-  editing: boolean;
   onSave: (cells: string[][]) => void;
   onClose: () => void;
 }) {
+  const formId = useId();
   const [cells, setCells] = useState(initial);
   const [columns, setColumns] = useState(initial[0]?.length || 2);
   const [rows, setRows] = useState(Math.max(1, initial.length - 1));
@@ -35,11 +35,23 @@ export function ArticleTableDialog({
   return (
     <FormDialog
       open
-      title={editing ? 'Sửa bảng' : 'Thêm bảng'}
+      title="Thêm bảng"
+      dismissOnBackdrop={false}
       onClose={onClose}
       description="Chọn số dòng, số cột rồi nhập trực tiếp vào từng ô. Dòng đầu là tiêu đề cột."
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button type="submit" form={formId}>
+            Chèn bảng
+          </Button>
+        </div>
+      }
     >
       <form
+        id={formId}
         className="space-y-4"
         noValidate
         onSubmit={(event) => {
@@ -139,12 +151,6 @@ export function ArticleTableDialog({
             {error}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button type="submit">{editing ? 'Cập nhật bảng' : 'Chèn bảng'}</Button>
-        </div>
       </form>
     </FormDialog>
   );

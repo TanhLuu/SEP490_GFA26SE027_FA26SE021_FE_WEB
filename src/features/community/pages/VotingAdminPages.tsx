@@ -36,6 +36,8 @@ import {
   DECISION_RULE_LABELS,
   draftExpired,
   RESULT_VISIBILITY_LABELS,
+  votingBadge,
+  votingTimeUp,
   votingStatus,
 } from '../model/labels';
 import { COMMUNITY_PERMISSIONS } from '../model/permissions';
@@ -48,6 +50,7 @@ import {
   VotingParticipants,
   ManagementResults,
   OpenSessionDialog,
+  VoterListNotice,
 } from '../components/VotingSessionPanels';
 import { VOTING_ERRORS } from '../model/votingLabels';
 
@@ -78,6 +81,28 @@ export function VotingListPage() {
   );
   const sessions = useAsyncResource(loader);
   const disabled = sessions.status === 'error' && sessions.error.category === 'forbidden';
+  const { reload } = sessions;
+  // The system moves open sessions on by itself (takes the voter list at the start, closes at the end). Reload only
+  // while a listed session is waiting for such a step, so the list never shows a state that has already passed.
+  const pendingSteps = (sessions.data?.items ?? [])
+    .filter((item) => item.status === 'OPEN')
+    .map((item) =>
+      item.phase === 'PREPARING'
+        ? 0
+        : item.phase === 'SCHEDULED'
+          ? Date.parse(item.opensAt)
+          : Date.parse(item.closesAt),
+    )
+    .join(',');
+  useEffect(() => {
+    if (!pendingSteps || sessions.status === 'loading') return;
+    const due = pendingSteps.split(',').map(Number);
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      if (due.some((at) => current >= at)) reload();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [pendingSteps, reload, sessions.status]);
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage) && !disabled;
   return (
     <ManagementWorkspace
@@ -157,7 +182,7 @@ export function VotingListPage() {
                         header: 'Trạng thái',
                         cell: (item) => (
                           <CommunityStatus
-                            status={votingStatus(item.status)}
+                            status={votingBadge(item, now)}
                             expired={draftExpired(item.status, item.closesAt, now)}
                           />
                         ),
@@ -206,20 +231,28 @@ export function VotingDetailPage() {
   );
   const session = useAsyncResource(loader);
   const [opening, setOpening] = useState(false);
-  const now = useCommunityTime();
   const [tab, setTab] = useState<'results' | 'participants'>('results');
   const canManage = allows(COMMUNITY_PERMISSIONS.votingManage);
   const { reload } = session;
-  const openUntil = session.data?.status === 'OPEN' ? session.data.closesAt : null;
+  const open = session.data?.status === 'OPEN' ? session.data : null;
+  const openUntil = open?.closesAt ?? null;
+  // Re-render at the start and the closing time so the badge and actions switch on time.
+  const now = useCommunityTime(open?.opensAt, openUntil ?? undefined);
+  // Opened ahead: reload once the start passes so the voter list (taken by the system) shows up.
+  const awaitingStart = open?.phase === 'SCHEDULED' ? open.opensAt : null;
+  // Started without a voter list: keep reloading until the system (or "Chốt ngay") takes it.
+  const preparing = open?.phase === 'PREPARING';
 
   useEffect(() => {
     if (!openUntil || session.status === 'loading') return;
     const deadline = Date.parse(openUntil);
+    const start = awaitingStart ? Date.parse(awaitingStart) : null;
     const timer = window.setInterval(() => {
-      if (Date.now() >= deadline) reload();
+      const now = Date.now();
+      if (preparing || (start !== null && now >= start) || now >= deadline) reload();
     }, 15_000);
     return () => window.clearInterval(timer);
-  }, [openUntil, reload, session.status]);
+  }, [openUntil, awaitingStart, preparing, reload, session.status]);
 
   if (session.status === 'error' && session.error.category === 'forbidden' && !session.data) {
     return <VotingUnavailable />;
@@ -230,11 +263,14 @@ export function VotingDetailPage() {
         {(data) => {
           const actions: LifecycleAction[] = [];
           const sharesResults = data.resultVisibility === 'PUBLISHED_AFTER_CLOSE';
-          const awaitingPublication =
-            sharesResults && data.status === 'CLOSED' && !data.publishedAt;
           if (canManage && (data.status === 'OPEN' || data.status === 'DRAFT')) {
-            // Before the start (no voter list yet) nobody can vote: the session can only be cancelled.
-            if (data.status === 'OPEN' && data.eligibilitySnapshottedAt) {
+            // Without a voter list (scheduled or preparing) nobody can vote: the session can only be cancelled.
+            // Past the closing time the system closes it; a manual close would no longer be early.
+            if (
+              data.status === 'OPEN' &&
+              data.eligibilitySnapshottedAt &&
+              !votingTimeUp(data, now)
+            ) {
               const closeLabel = sharesResults ? 'Đóng phiên và công bố kết quả' : 'Đóng phiên';
               actions.push({
                 key: 'close',
@@ -270,21 +306,9 @@ export function VotingDetailPage() {
                 votingApi.cancel(tenantId, data.votingSessionId, signal, reason),
             });
           }
-          if (canManage && awaitingPublication) {
-            actions.push({
-              key: 'publish',
-              label: 'Công bố kết quả',
-              variant: 'primary',
-              confirm: {
-                title: 'Công bố kết quả tổng hợp?',
-                description:
-                  'Hội viên có trong danh sách đủ điều kiện sẽ xem được số phiếu tổng hợp. Không công khai ai đã chọn phương án nào.',
-                confirmLabel: 'Công bố',
-              },
-              run: (signal) => votingApi.publishResults(tenantId, data.votingSessionId, signal),
-            });
-          }
-          const hasResults = data.status === 'OPEN' || data.status === 'CLOSED';
+          // Before the voter list is taken there is nobody to count: showing 0/0 would read as a result.
+          const hasResults =
+            data.status === 'CLOSED' || (data.status === 'OPEN' && !!data.eligibilitySnapshottedAt);
           return (
             <>
               <DetailHeader
@@ -293,7 +317,7 @@ export function VotingDetailPage() {
                 wrapTitle
                 status={
                   <CommunityStatus
-                    status={votingStatus(data.status)}
+                    status={votingBadge(data, now)}
                     expired={draftExpired(data.status, data.closesAt, now)}
                   />
                 }
@@ -326,6 +350,17 @@ export function VotingDetailPage() {
                   </div>
                 }
               />
+              <VoterListNotice
+                tenantId={tenantId}
+                session={data}
+                canManage={canManage}
+                onUpdated={(updated) => session.setData(() => updated)}
+              />
+              {data.eligibilitySnapshottedAt && votingTimeUp(data, now) ? (
+                <Alert tone="info" title="Đã hết thời gian bỏ phiếu">
+                  Hệ thống không nhận thêm phiếu và sẽ đóng phiên, tổng hợp kết quả trong ít phút.
+                </Alert>
+              ) : null}
               {draftExpired(data.status, data.closesAt, now) ? (
                 <Alert tone="warning">
                   Đã quá giờ đóng phiên. Vui lòng cập nhật thời gian trước khi mở biểu quyết.
@@ -415,8 +450,6 @@ export function VotingDetailPage() {
                           label: data.publishedAt ? 'Đã công bố lúc' : 'Hiển thị kết quả',
                           value: data.publishedAt ? (
                             <When value={data.publishedAt} />
-                          ) : awaitingPublication ? (
-                            'Chờ người quản lý công bố'
                           ) : (
                             RESULT_VISIBILITY_LABELS[data.resultVisibility]
                           ),
@@ -426,6 +459,8 @@ export function VotingDetailPage() {
                           value:
                             data.eligibilitySnapshottedAt || data.status !== 'OPEN' ? (
                               <When value={data.eligibilitySnapshottedAt} />
+                            ) : data.phase === 'PREPARING' ? (
+                              'Chưa chốt được — hệ thống đang thử lại'
                             ) : (
                               <>
                                 Sẽ chốt lúc <When value={data.opensAt} />

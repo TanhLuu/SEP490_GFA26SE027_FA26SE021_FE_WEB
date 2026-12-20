@@ -16,7 +16,19 @@ test('WEB-COMMUNITY-009 [B] a scheduled registration cannot be opened by hand be
   expect(commands('2026-12-15T03:00:00Z')).toEqual(['cancel']);
 });
 
-test('WEB-COMMUNITY-010 [N] registration opens by hand without a schedule or once its time has come', () => {
-  expect(commands()).toEqual(['open', 'cancel']);
-  expect(commands('2026-12-14T02:59:00Z')).toEqual(['open', 'cancel']);
+test('WEB-COMMUNITY-010 [N] only the system opens and completes published events', () => {
+  const ended = { ...published, status: 'CLOSED' as const, attendedCount: 1 };
+  expect(availableEventCommands(ended, Date.parse(ended.endsAt))).toEqual([]);
+  expect(commands()).toEqual(['cancel']);
+  expect(commands('2026-12-14T02:59:00Z')).toEqual(['cancel']);
+});
+
+test('a draft cannot publish at the registration deadline', () => {
+  const draft = {
+    ...published,
+    status: 'DRAFT' as const,
+    registrationClosesAt: new Date(now).toISOString(),
+  };
+  expect(availableEventCommands(draft, now).map((c) => c.command)).toEqual(['cancel']);
+  expect(availableEventCommands(draft, now - 1).map((c) => c.command)).toContain('publish');
 });

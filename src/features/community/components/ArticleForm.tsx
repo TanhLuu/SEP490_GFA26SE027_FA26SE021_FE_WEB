@@ -30,6 +30,12 @@ import {
   type ArticleDraft,
   type DraftErrors,
   draftFrom,
+  imageUsage,
+  keptMedia,
+  countArticleFiles,
+  MAX_ARTICLE_FILES,
+  MAX_ARTICLE_MEDIA,
+  mediaLimitError,
   validateDraft,
   requestFrom,
 } from '../model/articleDraft';
@@ -80,25 +86,24 @@ export function ArticleForm({
   });
   const set = <K extends keyof ArticleDraft>(key: K, value: ArticleDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
-  const uploaded = (file: UploadedArticleFile, cover = false) =>
-    setDraft((current) =>
-      current.media.length >= 50
-        ? current
-        : {
-            ...current,
-            coverObjectKey: cover ? file.fileId : current.coverObjectKey,
-            media: [
-              ...current.media,
-              {
-                key: crypto.randomUUID(),
-                mediaType: file.mediaType,
-                fileName: file.fileName,
-                externalUrl: '',
-                objectKey: file.fileId,
-              },
-            ],
-          },
-    );
+  const kept = keptMedia(draft);
+  const fileCount = countArticleFiles(kept);
+  const slots = Math.min(MAX_ARTICLE_FILES - fileCount, MAX_ARTICLE_MEDIA - kept.length);
+  const canUpload = slots > 0;
+  const uploaded = (file: UploadedArticleFile, cover = false) => {
+    const item: ArticleMediaDraft = {
+      key: crypto.randomUUID(),
+      mediaType: file.mediaType,
+      fileName: file.fileName,
+      externalUrl: '',
+      objectKey: file.fileId,
+    };
+    setDraft((current) => ({
+      ...current,
+      coverObjectKey: cover ? file.fileId : current.coverObjectKey,
+      media: [...current.media, item],
+    }));
+  };
   const changeMedia = (media: ArticleMediaDraft[]) =>
     setDraft((current) => {
       const remaining = new Set(media.flatMap((item) => (item.objectKey ? [item.objectKey] : [])));
@@ -122,12 +127,21 @@ export function ArticleForm({
           : null,
       };
     });
+  /** Takes an image used neither in the text nor as cover out of the article. */
+  const removeImage = (fileId: string) =>
+    setDraft((current) => ({
+      ...current,
+      media: current.media.filter(
+        (item) => item.mediaType !== 'IMAGE' || item.objectKey !== fileId,
+      ),
+    }));
   const editorImages = draft.media.flatMap((item) =>
     item.mediaType === 'IMAGE' && item.objectKey
       ? [
           {
             fileId: item.objectKey,
             fileName: item.fileName || 'Ảnh bài viết',
+            usage: imageUsage(draft, item),
             preview: article?.media.some((original) => original.objectKey === item.objectKey)
               ? articleFileApi.published(tenantId, article.articleId, item.objectKey, 'management')
               : articleFileApi.pending(tenantId, item.objectKey),
@@ -187,7 +201,7 @@ export function ArticleForm({
               loading={save.pending}
               disabled={uploading || uncertainSave}
             >
-              {article?.status === 'PUBLISHED' ? 'Lưu thay đổi' : 'Lưu bản nháp'}
+              {article && article.status !== 'DRAFT' ? 'Lưu thay đổi' : 'Lưu bản nháp'}
             </Button>
           </>
         }
@@ -226,6 +240,7 @@ export function ArticleForm({
                 maxLength={300}
                 value={draft.title}
                 error={errors.title}
+                disabled={save.pending}
                 onChange={(event) => set('title', event.target.value)}
               />
               <TextAreaField
@@ -233,20 +248,23 @@ export function ArticleForm({
                 rows={3}
                 value={draft.summary}
                 error={errors.summary}
+                disabled={save.pending}
                 hint="Hiển thị trong danh sách tin tức."
                 onChange={(event) => set('summary', event.target.value)}
               />
               <ArticleRichEditor
                 value={draft.body}
                 error={errors.body}
+                disabled={save.pending}
                 onChange={(body) => set('body', body)}
                 onFormat={() => set('bodyFormat', 'MARKDOWN')}
                 imageLibrary={{
                   tenantId,
                   images: editorImages,
                   disabled: uploading || save.pending,
-                  canUpload: draft.media.length < 50,
+                  slots,
                   onUploaded: uploaded,
+                  onRemove: removeImage,
                   onBusy: setUploading,
                 }}
               />
@@ -264,7 +282,7 @@ export function ArticleForm({
               images={editorImages}
               body={draft.body}
               disabled={uploading || save.pending}
-              canUpload={draft.media.length < 50}
+              canUpload={canUpload}
               onBusy={setUploading}
               onUploaded={(file) => uploaded(file, true)}
               onChange={(fileId) => set('coverObjectKey', fileId)}
@@ -272,8 +290,14 @@ export function ArticleForm({
             <ArticleAttachments
               tenantId={tenantId}
               media={draft.media}
+              full={!canUpload}
+              fileCount={fileCount}
+              mediaFull={kept.length >= MAX_ARTICLE_MEDIA}
               disabled={uploading || save.pending}
-              error={errors.media}
+              error={
+                mediaLimitError(fileCount, kept.length) ??
+                (errors.media ? validateDraft(draft).media : undefined)
+              }
               onBusy={setUploading}
               onUploaded={uploaded}
               onChange={changeMedia}
@@ -291,6 +315,7 @@ export function ArticleForm({
                       name="visibility"
                       value={value}
                       checked={draft.visibility === value}
+                      disabled={save.pending}
                       onChange={() => set('visibility', value)}
                       className="mt-1 h-4 w-4 accent-primary"
                     />

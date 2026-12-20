@@ -502,6 +502,13 @@ export function EventForm<T>({
                 />
                 <TextField
                   label="Mở đăng ký (tùy chọn)"
+                  hint={
+                    lockTerms
+                      ? initial.registrationOpensAt
+                        ? 'Xóa giờ đã hẹn để mở đăng ký ngay nếu vẫn còn hạn.'
+                        : undefined
+                      : 'Để trống = mở ngay khi công bố.'
+                  }
                   type="datetime-local"
                   disabled={lockTimes || lockRegistrationTimes}
                   value={draft.registrationOpensAt}

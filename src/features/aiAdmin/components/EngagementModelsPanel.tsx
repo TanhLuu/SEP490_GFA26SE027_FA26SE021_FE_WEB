@@ -232,6 +232,7 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
   );
   const point = pointAt(model.thresholdCurve, threshold);
   const metrics = testMetrics(model);
+  const checks = model.metrics.quality?.validation;
 
   async function apply(value: number | null) {
     setError(null);
@@ -284,6 +285,18 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
             {model.metrics.data?.train?.rows ?? '—'} / {model.metrics.data?.validation?.rows ?? '—'}{' '}
             / {model.metrics.data?.test?.rows ?? '—'}.
           </p>
+          {checks?.precision_at_10pct != null && (
+            <p className="text-sm text-fg-secondary">
+              Ước tính từ tập kiểm định ở ngưỡng huấn luyện. Nếu 10% hội viên không gia hạn, khoảng{' '}
+              {percent(checks.precision_at_10pct)} cảnh báo sẽ đúng. Đây là tình huống giả định.
+            </p>
+          )}
+          {checks?.b2b_recall != null && (
+            <p className="text-sm text-fg-secondary">
+              Khi chỉ có dữ liệu B2B, mô hình phát hiện {percent(checks.b2b_recall)} số hội viên
+              không gia hạn trên tập kiểm định ở ngưỡng huấn luyện.
+            </p>
+          )}
         </section>
         <section className="min-w-0 space-y-3 lg:border-l lg:border-border lg:pl-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

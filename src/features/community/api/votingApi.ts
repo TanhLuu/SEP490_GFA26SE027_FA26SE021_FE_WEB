@@ -58,10 +58,11 @@ export const votingApi = {
       reason ? { reason } : undefined,
       signal,
     ),
-  publishResults: (tenantId: string, sessionId: string, signal?: AbortSignal) =>
+  /** Takes the voter list of a started session now; returns the session unchanged if it is already taken. */
+  takeVoterList: (tenantId: string, sessionId: string, signal?: AbortSignal) =>
     write<VotingDto>(
       tenantId,
-      `/voting-sessions/${id(sessionId)}/publish-results`,
+      `/voting-sessions/${id(sessionId)}/voter-list`,
       'POST',
       undefined,
       signal,

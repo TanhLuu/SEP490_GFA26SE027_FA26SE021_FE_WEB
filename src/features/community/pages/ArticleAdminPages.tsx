@@ -220,7 +220,7 @@ export function ArticleListPage() {
                       align: 'right',
                       cell: (row) => (
                         <div className="flex items-center justify-end gap-1">
-                          {canManage && row.status !== 'ARCHIVED' ? (
+                          {canManage ? (
                             <RowIconButton
                               icon="edit"
                               label={`Chỉnh sửa ${row.title}`}
@@ -303,7 +303,7 @@ export function ArticleDetailPage() {
   );
 }
 
-/** New drafts and edits to DRAFT/PUBLISHED articles. Archived articles must be restored first. */
+/** New drafts and edits. An archived article stays hidden while it is corrected, until it is restored. */
 export function ArticleEditorPage() {
   const { articleId } = useParams();
   const { tenantId } = useCommunityAuthority();
@@ -322,21 +322,16 @@ export function ArticleEditorPage() {
     >
       {articleId ? (
         <ResourceView resource={article} errorCopy={ARTICLE_ERRORS}>
-          {(data) =>
-            data && data.status === 'ARCHIVED' ? (
-              <Alert tone="warning" title="Bài viết không còn là bản nháp">
-                Khôi phục bài viết đã lưu trữ trước khi chỉnh sửa.{' '}
-                <Link
-                  className="text-primary underline"
-                  to={communityAdminPaths.article(data.articleId)}
-                >
-                  Xem bài viết
-                </Link>
-              </Alert>
-            ) : (
+          {(data) => (
+            <>
+              {data?.status === 'ARCHIVED' ? (
+                <Alert tone="info" title="Bài viết đang được lưu trữ">
+                  Hội viên chưa thấy các thay đổi. Lưu xong, hãy khôi phục bài viết để hiển thị lại.
+                </Alert>
+              ) : null}
               <ArticleForm key={data?.version ?? 'new'} tenantId={tenantId} article={data} />
-            )
-          }
+            </>
+          )}
         </ResourceView>
       ) : (
         <ArticleForm tenantId={tenantId} article={null} />

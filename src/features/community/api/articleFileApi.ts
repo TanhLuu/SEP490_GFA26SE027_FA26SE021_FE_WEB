@@ -50,6 +50,16 @@ export const articleFileApi = {
       signal,
       query: { page },
     }),
+  /** A file listed by a saved version, even if a later edit removed it from the article. */
+  revisionFile: (
+    tenantId: string,
+    articleId: string,
+    revisionId: string,
+    fileKey: string,
+  ): ArticleFileLocation => ({
+    path: `${article(tenantId, articleId)}/revisions/${id(revisionId)}/files/${id(fileKey)}`,
+    authenticated: true,
+  }),
   revision: <T>(tenantId: string, articleId: string, revisionId: string, signal?: AbortSignal) =>
     apiRequest<T>(`${article(tenantId, articleId)}/revisions/${id(revisionId)}`, {
       authenticated: true,

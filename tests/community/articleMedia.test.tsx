@@ -70,6 +70,34 @@ function savedRequest() {
   return vi.mocked(contentApi.updateArticle).mock.calls.at(-1)?.[2].content as ArticleWriteRequest;
 }
 
+test('the whole article is read-only while a save is in flight and editable again if it fails', async () => {
+  let fail: (reason: unknown) => void = () => {};
+  vi.mocked(contentApi.updateArticle).mockImplementationOnce(
+    () => new Promise((_, reject) => (fail = reject)),
+  );
+  mount();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+  expect(screen.getByRole('textbox', { name: /^Tiêu đề/ })).toBeDisabled();
+  expect(screen.getByRole('textbox', { name: /^Tóm tắt/ })).toBeDisabled();
+  expect(screen.getByRole('textbox', { name: 'Nội dung' })).toHaveAttribute(
+    'contenteditable',
+    'false',
+  );
+  for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
+  await act(async () => fail({ status: 400, title: 'INVALID_ARTICLE' }));
+  await waitFor(() => expect(screen.getByRole('textbox', { name: /^Tiêu đề/ })).toBeEnabled());
+  expect(screen.getByRole('textbox', { name: 'Nội dung' })).toHaveAttribute(
+    'contenteditable',
+    'true',
+  );
+});
+
+test('an archived article saves its changes without being restored', () => {
+  mount(article({ status: 'ARCHIVED', publishedAt: '2026-12-01T00:00:00Z' }));
+  expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
+});
+
 test('article save remains connected to its form in the shell action bar', async () => {
   render(
     <MemoryRouter>
@@ -226,10 +254,10 @@ test('attachments reject images, accept PDF, and allow adding, editing and remov
   expect(screen.queryByText('quy-che.pdf')).not.toBeInTheDocument();
 });
 
-test('50 existing media block additional uploads/video and media validation is visible', async () => {
+test('More than 10 files block additional uploads but not video links and media validation is visible', async () => {
   mount(
     article({
-      media: Array.from({ length: 51 }, (_, index) => ({
+      media: Array.from({ length: 11 }, (_, index) => ({
         articleMediaId: `file-${index}`,
         mediaType: 'FILE',
         fileName: `file-${index}.pdf`,
@@ -241,11 +269,11 @@ test('50 existing media block additional uploads/video and media validation is v
   );
   expect(screen.getByLabelText('Tải tài liệu')).toBeDisabled();
   expect(screen.getByRole('button', { name: /Tải ảnh bìa/ })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Thêm video' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Thêm video' })).toBeEnabled();
   await userEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
   expect(
     within(screen.getByRole('region', { name: 'Tệp đính kèm' })).getByRole('alert'),
-  ).toHaveTextContent('Mỗi bài tối đa 50 ảnh, tệp và liên kết.');
+  ).toHaveTextContent('Mỗi bài tối đa 10 tệp, gồm ảnh bìa, ảnh trong bài và tài liệu đính kèm.');
   expect(contentApi.updateArticle).not.toHaveBeenCalled();
 });
 

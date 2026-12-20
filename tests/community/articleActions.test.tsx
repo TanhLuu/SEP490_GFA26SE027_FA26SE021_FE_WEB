@@ -52,13 +52,13 @@ function mount(status: ArticleResponse['status']) {
 }
 
 test.each(['PUBLISHED', 'ARCHIVED'] as const)(
-  'edit availability follows %s, independently of PUBLIC visibility',
+  'a %s article can be edited (an archived one stays hidden until restored)',
   (status) => {
     mount(status);
-    const edit = screen.queryByRole('link', { name: 'Chỉnh sửa' });
-    if (status === 'PUBLISHED')
-      expect(edit).toHaveAttribute('href', '/association/community/content/article-a/edit');
-    else expect(edit).toBeNull();
+    expect(screen.getByRole('link', { name: 'Chỉnh sửa' })).toHaveAttribute(
+      'href',
+      '/association/community/content/article-a/edit',
+    );
   },
 );
 

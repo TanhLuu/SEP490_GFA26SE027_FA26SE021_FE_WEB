@@ -8,6 +8,9 @@ import { ArticleUploads, type UploadedArticleFile } from './ArticleUploads';
 export function ArticleAttachments({
   tenantId,
   media,
+  full,
+  fileCount,
+  mediaFull,
   disabled,
   error,
   onBusy,
@@ -16,6 +19,9 @@ export function ArticleAttachments({
 }: {
   tenantId: string;
   media: ArticleMediaDraft[];
+  fileCount: number;
+  mediaFull: boolean;
+  full: boolean;
   disabled: boolean;
   error?: string;
   onBusy: (busy: boolean) => void;
@@ -39,21 +45,21 @@ export function ArticleAttachments({
     <div onSubmit={(event) => event.stopPropagation()}>
       <Panel
         title="Tệp đính kèm"
-        description="Tài liệu và video hiện ở cuối bài cho người đọc tải/xem."
+        description={`Đã dùng ${fileCount}/10 tệp, gồm ảnh bìa, ảnh trong bài và tài liệu. Liên kết video không tính vào 10 tệp.`}
       >
         <ArticleUploads
           tenantId={tenantId}
           label="Tải tài liệu"
           variant="button"
           documentsOnly
-          disabled={disabled || media.length >= 50}
+          disabled={disabled || full}
           onBusy={onBusy}
           onUploaded={onUploaded}
         />
-        <Button variant="outline" disabled={disabled || media.length >= 50} onClick={addVideo}>
+        <Button variant="outline" disabled={disabled || mediaFull} onClick={addVideo}>
           Thêm video
         </Button>
-        {media.length >= 50 ? (
+        {mediaFull ? (
           <p className="text-caption text-fg-secondary">Bài đã có tối đa 50 tệp và liên kết.</p>
         ) : null}
         {attachments.length ? (
@@ -119,6 +125,7 @@ export function ArticleAttachments({
           <FormDialog
             open
             title={media.some((item) => item.key === video.key) ? 'Sửa video' : 'Thêm video'}
+            dismissOnBackdrop={false}
             onClose={() => setVideo(null)}
           >
             <form
@@ -150,7 +157,7 @@ export function ArticleAttachments({
                   fileName: video.fileName.trim(),
                 };
                 const existing = media.some((current) => current.key === video.key);
-                if (!existing && media.length >= 50) {
+                if (!existing && mediaFull) {
                   setVideoError('Mỗi bài tối đa 50 tệp và liên kết.');
                   return;
                 }

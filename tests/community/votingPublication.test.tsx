@@ -27,7 +27,7 @@ const open: VotingDto = {
 };
 const closedAt = '2026-01-02T00:00:00Z';
 
-function mount(session: VotingDto, canManage = true) {
+function mount(session: VotingDto) {
   vi.spyOn(votingApi, 'get').mockResolvedValue(session);
   vi.spyOn(votingApi, 'results').mockResolvedValue({
     votingSessionId: session.votingSessionId,
@@ -39,7 +39,7 @@ function mount(session: VotingDto, canManage = true) {
   });
   render(
     <CommunityAuthorityContext.Provider
-      value={{ tenantId: session.tenantId, permissions: [], allows: () => canManage }}
+      value={{ tenantId: session.tenantId, permissions: [], allows: () => true }}
     >
       <MemoryRouter initialEntries={['/voting/ballot']}>
         <Routes>
@@ -60,7 +60,6 @@ test.each([
     const close = vi
       .spyOn(votingApi, 'close')
       .mockResolvedValue({ ...session, status: 'CLOSED', closedAt, publishedAt });
-    const publish = vi.spyOn(votingApi, 'publishResults');
     mount(session);
     await userEvent.click(await screen.findByRole('button', { name: label }));
     const dialog = within(screen.getByRole('dialog'));
@@ -78,35 +77,11 @@ test.each([
       expect.any(AbortSignal),
       'Đã đủ số phiếu',
     );
-    expect(publish).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Công bố kết quả' })).not.toBeInTheDocument();
     expect(
       screen.getByText(publishedAt ? 'Đã công bố lúc' : 'Chỉ hiển thị trong trang quản trị'),
     ).toBeVisible();
   },
 );
-
-test('a manager can publish a previously closed session still awaiting publication', async () => {
-  const legacy: VotingDto = { ...open, status: 'CLOSED', closedAt };
-  const publish = vi
-    .spyOn(votingApi, 'publishResults')
-    .mockResolvedValue({ ...legacy, publishedAt: closedAt });
-  mount(legacy);
-  expect(await screen.findByText('Chờ người quản lý công bố')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Công bố kết quả' }));
-  await userEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'Công bố' }),
-  );
-  expect(await screen.findByText('Đã công bố lúc')).toBeVisible();
-  expect(publish).toHaveBeenCalledOnce();
-  expect(screen.queryByRole('button', { name: 'Công bố kết quả' })).not.toBeInTheDocument();
-});
-
-test('read-only staff cannot publish a legacy session', async () => {
-  mount({ ...open, status: 'CLOSED', closedAt }, false);
-  expect(await screen.findByText('Chờ người quản lý công bố')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Công bố kết quả' })).not.toBeInTheDocument();
-});
 
 test('an open detail page shows the worker publication after the deadline', async () => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
@@ -116,10 +91,13 @@ test('an open detail page shows the worker publication after the deadline', asyn
     vi.mocked(votingApi.get)
       .mockResolvedValueOnce(due)
       .mockResolvedValue({ ...due, status: 'CLOSED', closedAt, publishedAt: closedAt });
-    await screen.findByRole('button', { name: 'Đóng phiên và công bố kết quả' });
+    // Past its closing time the page waits for the system instead of offering a manual close.
+    expect(await screen.findByText(/Hệ thống không nhận thêm phiếu/)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Đóng phiên và công bố kết quả' }),
+    ).not.toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(15_000));
     expect(await screen.findByText('Đã công bố lúc')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Công bố kết quả' })).not.toBeInTheDocument();
   } finally {
     vi.useRealTimers();
   }

@@ -4,27 +4,38 @@ import { getErrorMessage, normalizeError } from '@/core/errors';
 import { Alert, Button, Panel } from '@/shared/ui';
 import { ArticleContent, ArticleImage } from './ArticleContent';
 import type { ArticleResponse } from '../model/contracts';
+import { removeArticleImage } from '../model/articleMedia';
 
 export function ArticleBody({
   article,
   mode = 'reader',
   originalFileKeys = [],
+  revisionId,
 }: {
   article: ArticleResponse;
-  mode?: 'reader' | 'management' | 'draft' | 'public';
+  /** `revision` shows a saved version; its files are read through that version (`revisionId`). */
+  mode?: 'reader' | 'management' | 'draft' | 'public' | 'revision';
   originalFileKeys?: string[];
+  revisionId?: string;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const fileOf = (id: string) =>
-    mode === 'draft' && !originalFileKeys.includes(id)
-      ? articleFileApi.pending(article.tenantId, id)
-      : articleFileApi.published(
-          article.tenantId,
-          article.articleId,
-          id,
-          mode === 'draft' ? 'management' : mode,
-        );
+    mode === 'revision'
+      ? articleFileApi.revisionFile(article.tenantId, article.articleId, revisionId ?? '', id)
+      : mode === 'draft' && !originalFileKeys.includes(id)
+        ? articleFileApi.pending(article.tenantId, id)
+        : articleFileApi.published(
+            article.tenantId,
+            article.articleId,
+            id,
+            mode === 'draft' ? 'management' : mode,
+          );
+  // The cover leads the article; the same image is not repeated inside the text.
+  const text =
+    article.coverObjectKey && article.bodyFormat === 'MARKDOWN'
+      ? removeArticleImage(article.body, article.coverObjectKey)
+      : article.body;
   const image = (id: string, alt: string) =>
     article.media.some((m) => m.mediaType === 'IMAGE' && m.objectKey === id) ? (
       <ArticleImage key={`${mode}:${id}`} file={fileOf(id)} alt={alt} />
@@ -62,7 +73,7 @@ export function ArticleBody({
       {article.summary ? (
         <p className="text-body-lg font-medium text-fg">{article.summary}</p>
       ) : null}
-      <ArticleContent body={article.body} format={article.bodyFormat} image={image} />
+      <ArticleContent body={text} format={article.bodyFormat} image={image} />
       {attachments.length > 0 ? (
         <div className="flex flex-col gap-2 border-t border-border pt-4">
           <h3 className="text-body font-semibold text-fg">Tệp & liên kết đính kèm</h3>

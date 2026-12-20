@@ -68,12 +68,15 @@ export function ArticleRichEditor({
   error,
   onFormat,
   imageLibrary,
+  disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   error?: string;
   onFormat: () => void;
   imageLibrary?: ArticleImageLibrary;
+  /** Read-only while the article is being saved, so nothing typed meanwhile is lost. */
+  disabled?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const emitted = useRef<string | null>(null);
@@ -198,7 +201,8 @@ export function ArticleRichEditor({
         <div
           role="toolbar"
           aria-label="Định dạng bài viết"
-          className="flex flex-wrap items-center gap-0.5 border-b border-border bg-subtle/60 px-2 py-1.5"
+          inert={disabled}
+          className={`flex flex-wrap items-center gap-0.5 border-b border-border bg-subtle/60 px-2 py-1.5 ${disabled ? 'opacity-60' : ''}`}
         >
           <ToolButton
             label="In đậm"
@@ -287,7 +291,8 @@ export function ArticleRichEditor({
             aria-label="Nội dung"
             aria-required="true"
             aria-invalid={!!error}
-            contentEditable
+            aria-disabled={disabled || undefined}
+            contentEditable={!disabled}
             suppressContentEditableWarning
             onInput={emit}
             onBlur={emit}
@@ -334,7 +339,6 @@ export function ArticleRichEditor({
             ['', ''],
             ['', ''],
           ]}
-          editing={false}
           onClose={() => setTableOpen(false)}
           onSave={(cells) => {
             setTableOpen(false);
@@ -347,6 +351,7 @@ export function ArticleRichEditor({
           open
           title="Thêm liên kết"
           description="Nhập chữ hiển thị và địa chỉ trang muốn dẫn đến."
+          dismissOnBackdrop={false}
           onClose={() => setLink(null)}
         >
           <form

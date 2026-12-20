@@ -239,6 +239,12 @@ export interface SurveyResults {
 
 export const VOTING_STATUSES = ['DRAFT', 'OPEN', 'CLOSED', 'CANCELLED'] as const;
 export type VotingStatus = (typeof VOTING_STATUSES)[number];
+/**
+ * What a session means at read time, computed by the Backend from status, start time and voter list.
+ * OPEN is SCHEDULED (before the start), PREPARING (started, voter list not taken yet) or VOTING.
+ * Past `closesAt` an OPEN session keeps its phase until the system ends it; votes stop at `closesAt`.
+ */
+export type VotingPhase = 'DRAFT' | 'SCHEDULED' | 'PREPARING' | 'VOTING' | 'CLOSED' | 'CANCELLED';
 
 export const RESULT_VISIBILITIES = ['INTERNAL_ONLY', 'PUBLISHED_AFTER_CLOSE'] as const;
 export type ResultVisibility = (typeof RESULT_VISIBILITIES)[number];
@@ -305,6 +311,12 @@ export interface VotingDto {
   cancellationReason?: string | null;
   /** Why the session was closed before its closing time. */
   closeReason?: string | null;
+  phase?: VotingPhase | null;
+  /** Failed attempts to take the voter list (lifecycle worker or "Chốt ngay"). */
+  eligibilitySnapshotFailures?: number;
+  eligibilitySnapshotFailedAt?: string | null;
+  /** Stable code of the last failure, e.g. MEMBERSHIP_DIRECTORY_UNAVAILABLE. */
+  eligibilitySnapshotError?: string | null;
 }
 
 export interface VotingSummary {
@@ -314,6 +326,7 @@ export interface VotingSummary {
   status: VotingStatus;
   opensAt: string;
   closesAt: string;
+  phase?: VotingPhase | null;
 }
 
 interface VotingOptionResult {

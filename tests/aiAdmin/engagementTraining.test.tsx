@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { AppError } from '@/core/errors';
 import { engagementApi } from '@/features/aiAdmin/api/aiAdminApi';
+import { EngagementModelsPanel } from '@/features/aiAdmin/components/EngagementModelsPanel';
 import { HistoryPanel, TrainPanel } from '@/features/aiAdmin/components/EngagementTraining';
 import type { EngagementModel } from '@/features/aiAdmin/model/engagementModels';
 
@@ -184,4 +185,21 @@ test('advanced settings edited in their dialog are kept and any source can activ
     expect.any(AbortSignal),
   );
   expect(onTrained).toHaveBeenCalledOnce();
+});
+
+test('shows the assumptions behind simulated alert quality for the active model', async () => {
+  vi.spyOn(engagementApi, 'schedule').mockRejectedValue(new Error('unavailable'));
+  vi.spyOn(engagementApi, 'models').mockResolvedValue([
+    historyModel({
+      isActive: true,
+      metrics: { quality: { validation: { precision_at_10pct: 0.24, b2b_recall: 0.48 } } },
+    }),
+  ]);
+  render(
+    <MemoryRouter>
+      <EngagementModelsPanel />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText(/Nếu 10% hội viên/)).toHaveTextContent('24%');
+  expect(screen.getByText(/Khi chỉ có dữ liệu B2B/)).toHaveTextContent('48%');
 });

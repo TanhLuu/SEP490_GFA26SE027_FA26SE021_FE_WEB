@@ -10,6 +10,7 @@ import type {
   SurveyAudienceType,
   SurveyQuestionType,
   SurveyStatus,
+  VotingPhase,
   VotingStatus,
 } from './contracts';
 
@@ -53,6 +54,30 @@ export const surveyStatus = (value: string) => LIFECYCLE[value as SurveyStatus] 
 export const draftExpired = (status: string, deadline: string | null | undefined, now: number) =>
   status === 'DRAFT' && !!deadline && now >= Date.parse(deadline);
 export const votingStatus = (value: string) => LIFECYCLE[value as VotingStatus] ?? unknown(value);
+
+const VOTING_PHASE: Record<VotingPhase, StatusLabel> = {
+  DRAFT: { label: 'Bản nháp', tone: 'neutral' },
+  SCHEDULED: { label: 'Chưa đến giờ mở', tone: 'info' },
+  PREPARING: { label: 'Đang chốt danh sách', tone: 'warning' },
+  VOTING: { label: 'Đang bỏ phiếu', tone: 'success' },
+  CLOSED: { label: 'Đã đóng', tone: 'info' },
+  CANCELLED: { label: 'Đã hủy', tone: 'danger' },
+};
+/**
+ * An open session past its closing time: no ballot is accepted any more, and the lifecycle worker closes it (or cancels
+ * it, without a voter list) within moments. The Backend keeps it OPEN until then; the page says what it means now.
+ */
+export const votingTimeUp = (session: { status: string; closesAt: string }, now: number) =>
+  session.status === 'OPEN' && now >= Date.parse(session.closesAt);
+const TIME_UP: StatusLabel = { label: 'Đã hết thời gian bỏ phiếu', tone: 'neutral' };
+/** Badge by the Backend's phase; falls back to the stored status for an older response without one. */
+export const votingBadge = (
+  session: { status: string; phase?: VotingPhase | null; closesAt: string },
+  now: number,
+) =>
+  votingTimeUp(session, now)
+    ? TIME_UP
+    : ((session.phase ? VOTING_PHASE[session.phase] : undefined) ?? votingStatus(session.status));
 
 export const QUESTION_TYPE_LABELS: Record<SurveyQuestionType, string> = {
   SINGLE_CHOICE: 'Chọn một',
