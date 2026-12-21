@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '@/core/auth';
-import { Alert, Button } from '@/shared/ui';
+import { Alert, Button, Icon } from '@/shared/ui';
 import type { EngagementDashboardRow } from '../model/contracts';
 import { useEngagementNarrative } from '../model/useEngagementNarrative';
 
@@ -57,12 +57,16 @@ function AssessmentAction({
   return (
     <div className="min-w-56 space-y-2 text-fg-secondary">
       <Button
-        variant="ghost"
+        variant="primary-outline"
+        className="mt-1"
         loading={analysis.pending && !analysis.checking}
         disabled={!item.canExplain || (analysis.pending && !analysis.checking)}
         // The server refreshes this member's figures before queuing the AI, so show them right away.
         onClick={() => void analysis.explain().then(onUpdated)}
       >
+        {analysis.pending && !analysis.checking ? null : (
+          <Icon name="sparkles" className="h-4 w-4" />
+        )}
         AI phân tích
       </Button>
       {analysis.pending && !analysis.error ? (

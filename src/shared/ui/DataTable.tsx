@@ -35,7 +35,7 @@ export function DataTable<T>({
   rowHref,
 }: DataTableProps<T>) {
   return (
-    <div className="min-h-0 flex-1 overflow-auto [scrollbar-width:thin]">
+    <div className="list-scroll min-h-0 flex-1 overflow-auto [scrollbar-width:thin]">
       <table className="w-full min-w-[36rem] border-collapse text-left text-body">
         <caption className="sr-only">{caption}</caption>
         <thead>

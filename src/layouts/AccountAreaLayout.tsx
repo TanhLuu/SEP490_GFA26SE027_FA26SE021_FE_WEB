@@ -35,8 +35,9 @@ export function AccountAreaLayout() {
  */
 function AccountShell() {
   useBodyClass('sa-theme-active');
+  useBodyClass('admin-console-active');
   return (
-    <div className="sa-theme" data-theme="light">
+    <div className="sa-theme admin-console" data-theme="light">
       <ApplicationShell
         areaLabel="Tài khoản"
         tone="admin"

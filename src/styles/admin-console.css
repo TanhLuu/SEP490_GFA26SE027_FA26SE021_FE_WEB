@@ -1,0 +1,828 @@
+/*
+ * Look of every administration workspace: Super Admin, association (administrator and staff), association
+ * registration and the account area. Every colour of the theme is in the palette below: change it there to
+ * recolour the sidebar, the page and the controls together. Red and amber stay for what needs attention.
+ * Scoped to `.admin-console` (the shell) and `body.admin-console-active` (its portaled dialogs), so public
+ * pages and association portals keep their own presentation.
+ */
+
+/* ---------- Palette ---------- */
+:is(.admin-console, body.admin-console-active) {
+  /* White sidebar and sheets on a sage page; green acts and selects; steel blue names waiting work. */
+  --sa-accent: #0a7952;
+  --sa-accent-hover: #096847;
+  --sa-accent-pressed: #07543a;
+  --sa-info: #2b6a8f;
+  --sa-pick: #dcf0e6;
+  --sa-pick-page: #c8e5d7;
+  --sa-pick-ink: #08634a;
+  --sa-page: #e8f1ec;
+  --sa-page-hover: #dbe9e2;
+  --sa-fill: #f0f5f2;
+  --sa-head: #f8fbf9;
+  --sa-hover: #f5faf7;
+  --sa-line: #d9e4de;
+  --sa-line-soft: #e9f0ec;
+  --sa-line-strong: #b9c8c0;
+  --sa-ink: #0c0e0f;
+  --sa-ink-2: #33393c;
+  --sa-ink-3: #566064;
+  --side-bg: #ffffff;
+  --side-hover: #f0f5f2;
+  --side-line: #d9e4de;
+  --side-ink: #24282a;
+  --side-strong: #0c0e0f;
+  --side-muted: #5c6468;
+  --side-active: #dcf0e6;
+  --side-active-ink: #08634a;
+  --side-mark: #0a7952;
+  --side-alert: #dc2f25;
+  /* Soft light behind the workspace: three out-of-focus patches of the palette's greens. */
+  --sa-backdrop:
+    radial-gradient(56rem 40rem at 96% -6%, #bfe3d0 0%, transparent 70%),
+    radial-gradient(48rem 36rem at 22% 108%, #c6e6d6 0%, transparent 70%),
+    radial-gradient(40rem 30rem at 58% 46%, #f6fbf8 0%, transparent 72%);
+  --sa-glass: rgb(255 255 255 / 0.72);
+}
+
+/* ---------- Roles and shape ---------- */
+.admin-console,
+.admin-console main,
+.admin-console .page-action-bar,
+body.admin-console-active
+  [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover) {
+  --background: var(--sa-page);
+  --foreground: var(--sa-ink);
+  --card-foreground: var(--sa-ink);
+  --secondary: var(--sa-fill);
+  --secondary-foreground: var(--sa-ink);
+  --muted: var(--sa-fill);
+  --muted-foreground: var(--sa-ink-3);
+  --border: var(--sa-line);
+  --color-accent: var(--sa-accent);
+  --sa-accent-ink: var(--sa-accent);
+  --primary: var(--sa-accent);
+  --primary-hover: var(--sa-accent-hover);
+  --primary-pressed: var(--sa-accent-pressed);
+  --bc-color-action-primary: var(--sa-accent);
+  --bc-color-action-primary-hover: var(--sa-accent-hover);
+  --bc-color-action-primary-pressed: var(--sa-accent-pressed);
+  --bc-color-action-primary-subtle: var(--sa-pick);
+  --bc-color-text-primary: var(--sa-ink);
+  --bc-color-text-secondary: var(--sa-ink-2);
+  --bc-color-text-muted: var(--sa-ink-3);
+  --bc-color-text-placeholder: var(--sa-ink-3);
+  --bc-color-border-strong: var(--sa-line-strong);
+  --bc-color-focus-ring: var(--sa-accent);
+  --bc-color-success: #2f7a56;
+  --bc-color-warning: #b7700f;
+  --bc-color-danger: #b42318;
+  --bc-color-info: var(--sa-info);
+  --bc-color-bg-inverse: #23292d;
+  --bc-color-bg-inverse-raised: #323a3f;
+  --bc-color-border-inverse: #4b555b;
+  --shadow-card: none;
+  --list-control-radius: 6px;
+  --filter-tab-height: 34px;
+  --filter-tab-radius: 8px;
+  --detail-tabs-radius: 0;
+  --detail-tabs-border: transparent;
+  --detail-tabs-track: transparent;
+  --detail-tabs-padding: 0;
+  --detail-tab-radius: 0;
+  --detail-tab-selected: transparent;
+}
+
+/* ---------- Sidebar: plain text rows; the current page is the only filled one ---------- */
+.admin-console {
+  --bc-sidebar-width: 284px;
+  --bc-color-sidebar-background: linear-gradient(var(--side-bg), var(--side-bg));
+  --bc-color-sidebar-brand: var(--side-bg);
+  --bc-color-sidebar-foreground: var(--side-muted);
+  --bc-color-sidebar-muted: var(--side-muted);
+  --bc-color-sidebar-focus: var(--side-mark);
+}
+.admin-console .admin-sidebar {
+  border-right: 1px solid var(--side-line);
+
+  & > div {
+    border-color: transparent;
+    color: var(--side-strong);
+  }
+  & > div:not(.admin-sidebar-footer) :is(span, p, a, button) {
+    color: var(--side-strong);
+  }
+  & > div:not(.admin-sidebar-footer) button {
+    border-color: transparent;
+    background: transparent;
+    color: var(--side-muted);
+  }
+  & > div:not(.admin-sidebar-footer) button:hover {
+    background: var(--side-hover);
+  }
+
+  /* Rows */
+  & nav .mb-2 {
+    margin-bottom: 2px;
+  }
+  & nav :is(a, button) {
+    min-height: 36px;
+    border-radius: 8px;
+    box-shadow: none;
+    color: var(--side-ink);
+  }
+  & nav :is(a, button):hover {
+    background: var(--side-hover);
+    color: var(--side-strong);
+  }
+  & nav button[data-active='true'] {
+    color: var(--side-strong);
+  }
+  & nav :is(a:not([aria-current='page']), button) > span:first-child > svg {
+    color: var(--side-mark);
+  }
+  & nav button[aria-expanded] > svg:last-child {
+    width: 14px;
+    height: 14px;
+    opacity: 0.65;
+  }
+  & nav p.uppercase {
+    padding: 16px 12px 6px;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--side-muted);
+  }
+
+  /* Pages of a group line up under its name: no tree line, no marker. */
+  & nav ul {
+    margin: 0 0 6px;
+    padding: 0;
+    border: 0;
+  }
+  & nav li a {
+    min-height: 34px;
+    margin: 0;
+    padding: 6px 12px 6px 42px;
+  }
+  & .bg-green-300 {
+    display: none;
+  }
+  & nav a[aria-current='page'],
+  &[data-collapsed='true'] nav button[data-active='true'] {
+    background: var(--side-active);
+    color: var(--side-active-ink);
+  }
+  & nav a[aria-current='page'] svg,
+  &[data-collapsed='true'] nav button[data-active='true'] svg {
+    color: var(--side-active-ink);
+  }
+
+  /* Waiting work is a red dot; its count stays in the link's name for screen readers. */
+  & nav .bg-danger {
+    width: 8px;
+    min-width: 8px;
+    height: 8px;
+    padding: 0;
+    background: var(--side-alert);
+
+    & > span[aria-hidden='true'] {
+      display: none;
+    }
+  }
+  & nav a[aria-current='page'] .bg-danger {
+    box-shadow: 0 0 0 2px #fff;
+  }
+  /* Dots share one column on the right edge; arrows keep theirs just before it. */
+  & nav button[aria-expanded] > svg:last-child {
+    margin-right: 20px;
+    margin-left: -10px;
+  }
+  & nav button[aria-expanded] > .bg-danger {
+    order: 1;
+    margin-left: 0;
+  }
+  & nav button[aria-expanded]:has(> .bg-danger) > svg:last-child {
+    margin-right: 0;
+  }
+}
+.admin-console .admin-sidebar .admin-sidebar-footer nav a > span:first-child > svg {
+  color: var(--sa-pick-ink);
+}
+.admin-console .admin-sidebar-footer nav {
+  & > div {
+    padding: 0;
+    border-color: transparent;
+  }
+  & a > span:first-child {
+    background: var(--sa-pick);
+    color: var(--sa-pick-ink);
+  }
+  & a:not([aria-current='page']) .text-white {
+    color: var(--side-strong);
+  }
+  & a > span:first-child:first-child,
+  & a > span:first-child > span {
+    color: var(--sa-pick-ink);
+  }
+  & a[aria-current='page'] > span :is(span, .text-white) {
+    color: var(--side-active-ink);
+  }
+  & button {
+    background: transparent;
+  }
+  & button:hover {
+    background: var(--bc-red-600);
+    color: #fff;
+  }
+}
+
+/* ---------- Top bar and page heading ---------- */
+.admin-console :is(.application-topbar, .sa-mobile-header) {
+  height: 60px;
+  min-height: 60px;
+}
+.admin-console .application-topbar {
+  border-color: var(--sa-line);
+  background: var(--sa-glass);
+  backdrop-filter: blur(16px);
+}
+.admin-console .application-topbar > div {
+  font-size: 13.5px;
+}
+.admin-console .application-topbar > div:first-child > span {
+  font-weight: 400;
+  color: var(--sa-ink-3);
+}
+.admin-console .application-topbar > div:first-child > span:last-child {
+  font-weight: 600;
+  color: var(--sa-ink);
+}
+.admin-console .application-topbar a.rounded-pill {
+  border-radius: 6px;
+}
+.admin-console .page-action-bar {
+  background: var(--sa-glass);
+  border-color: var(--bc-color-border);
+}
+/* On a phone the record's name keeps the first line and its actions take the next one. */
+@media (max-width: 639px) {
+  .admin-console .page-action-bar :is(header, section) > .min-w-0.flex-1 {
+    flex-basis: 60%;
+  }
+}
+/* The blurred backdrop belongs to the frame, so it stays still while the page scrolls over it. */
+.admin-console > .fixed.inset-0 {
+  background: var(--sa-backdrop), var(--sa-page);
+}
+.admin-console main {
+  background: transparent;
+  scrollbar-color: var(--sa-line-strong) transparent;
+}
+/* A full-page notice (no access) has no frame around it and carries the backdrop itself. */
+.admin-console > main.min-h-screen {
+  background: var(--sa-backdrop), var(--sa-page);
+
+  & > .absolute {
+    display: none;
+  }
+}
+/* Read-progress bars take the accent instead of the browser's own colours. */
+.admin-console main progress {
+  appearance: none;
+  border: 0;
+  background: var(--sa-pick);
+
+  &::-webkit-progress-bar {
+    background: var(--sa-pick);
+  }
+  &::-webkit-progress-value {
+    border-radius: 999px;
+    background: var(--sa-accent);
+  }
+  &::-moz-progress-bar {
+    background: var(--sa-accent);
+  }
+}
+
+/* ---------- Sheets: every card is white, hairlined and flat ---------- */
+.admin-console
+  main
+  :is(.bizconnect-card, .shadow-card, [class*='rounded-[14px]'], [class*='rounded-[12px]']),
+.admin-console
+  main
+  :is(
+    .management-section,
+    .management-guide,
+    .management-saved-details,
+    .sa-list-toolbar,
+    .sa-action-card,
+    .sa-template-directory,
+    .sa-plan-version,
+    .sa-template-editor > .management-section
+  ) {
+  border-color: var(--bc-color-border);
+  border-radius: 8px;
+  background-image: none;
+  box-shadow: none;
+}
+.admin-console main .management-guide {
+  border-top-width: 1px;
+}
+.admin-console main .sa-plan-detail .sa-plan-version[data-latest='true'] > section {
+  border-top-width: 1px;
+}
+
+/* ---------- Shared pieces, on pages and in dialogs ---------- */
+:is(
+  .admin-console :is(main, .page-action-bar),
+  body.admin-console-active
+    [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
+) {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+
+  & :is([class*='rounded-[9px]'], [class*='rounded-[10px]'], [class*='rounded-[12px]']) {
+    border-radius: 6px;
+  }
+
+  /* Headings carry the order of reading by weight and ink, not by colour. */
+  & h1 {
+    letter-spacing: -0.01em;
+  }
+  & h2 {
+    color: var(--bc-color-text-primary);
+    font-weight: 600;
+  }
+  & h3 {
+    color: var(--bc-color-text-primary);
+  }
+  & p.uppercase {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* Buttons */
+  & .bc-system-button {
+    border-radius: 6px;
+    box-shadow: none;
+    font-weight: 600;
+  }
+  & :is(button, a):is(:hover, :active) {
+    scale: none;
+    transform: none !important;
+  }
+  & :is(button, a).bg-primary:not(.bc-system-button) {
+    border-radius: 6px;
+    background-image: none;
+    box-shadow: none;
+  }
+  & button[role='switch'] {
+    border-radius: 999px;
+  }
+  & :is(button, a, summary, [role='tab']):focus-visible {
+    outline: 2px solid var(--bc-color-focus-ring);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  /* Fields */
+  &
+    :is(input, select, textarea):not(
+      [type='checkbox'],
+      [type='radio'],
+      [class*='border-0'],
+      .flex-1
+    ) {
+    border-color: var(--bc-color-border-strong);
+  }
+  & div:has(> input.flex-1) {
+    border-color: var(--bc-color-border-strong);
+    border-radius: 6px;
+  }
+  & div:has(> input.flex-1):focus-within {
+    border-color: var(--color-accent);
+    outline-width: 1px;
+  }
+
+  /* Status: a dot and its words. Only work that waits or went wrong is coloured. */
+  & span.rounded-pill.border:has(> span[aria-hidden='true']:first-child) {
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--bc-color-text-secondary);
+    font-size: 13.5px;
+    font-weight: 400;
+    line-height: 20px;
+  }
+  & span.rounded-pill.border > span[aria-hidden='true']:first-child {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+  }
+  & span.rounded-pill.border-info:has(> span[aria-hidden='true']:first-child) {
+    color: var(--sa-info);
+  }
+  & span.rounded-pill.border-danger:has(> span[aria-hidden='true']:first-child) {
+    color: #a4231a;
+  }
+  & span.rounded-pill.border-warning:has(> span[aria-hidden='true']:first-child) {
+    color: #8a5209;
+  }
+  & :is(.text-emerald-600, .text-green-600, .text-success) {
+    color: #26694a;
+  }
+  & :is(.text-rose-500, .text-rose-600, .text-danger) {
+    color: #b42318;
+  }
+
+  /* Chips name a category, so they stay neutral. */
+  & span.rounded-full.bg-primary-subtle {
+    border-radius: 4px;
+    background: var(--sa-fill);
+    color: var(--sa-ink-2);
+  }
+
+  /* Messages: one hairline box with a faint tint, no heavy side stripe. */
+  & [data-tone]:is([role='alert'], [role='status']) {
+    border-left-width: 1px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 20px;
+
+    & > span[aria-hidden='true']:first-child {
+      border-radius: 4px;
+    }
+  }
+  & [data-tone='info'] {
+    border-color: var(--sa-line);
+    background: var(--sa-fill);
+
+    & > span[aria-hidden='true']:first-child {
+      background: var(--sa-accent);
+    }
+  }
+  & [data-tone='success'] {
+    border-color: #c9dfd4;
+    background: #f4f9f6;
+  }
+  & [data-tone='warning'] {
+    border-color: #ecd9b8;
+    background: #fdf9f1;
+  }
+  & [data-tone='danger'] {
+    border-color: #ecc8c4;
+    background: #fdf5f4;
+  }
+
+  /* Chart series: the two colours stay apart for colour-blind readers and reach 3:1 on white. */
+  & figure .bg-blue-600 {
+    background: #0b7d55;
+  }
+  & figure .bg-amber-600 {
+    background: #c4822a;
+  }
+
+  /* Tables: a quiet header and hairlines between rows. */
+  & table thead th {
+    background: var(--sa-head);
+    color: var(--bc-color-text-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & table thead th[class*='sticky'] {
+    box-shadow: inset 0 -1px 0 var(--bc-color-border);
+  }
+  & table tbody tr:last-child > td {
+    border-bottom-color: transparent;
+  }
+  & tr.cursor-pointer:is(:hover, :focus-within) {
+    background: var(--sa-hover);
+  }
+  & td {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---------- Tabs: one rule, the chosen section underlined in ink ---------- */
+.admin-console main .detail-tabs[role='tablist'] {
+  width: 100%;
+  gap: 0 4px;
+  box-shadow: inset 0 -1px 0 var(--bc-color-border);
+
+  & > [role='tab'] {
+    box-shadow: none;
+  }
+  & > [role='tab'][aria-selected='true'] {
+    box-shadow: inset 0 -2px 0 var(--bc-color-action-primary);
+  }
+}
+/* A tab bar that shares its row with other controls keeps its own width. */
+.admin-console main .flex.justify-between > .detail-tabs[role='tablist'] {
+  width: auto;
+}
+
+/* ---------- Lists: filters sit on the wash, the rows are the one white sheet ---------- */
+.admin-console main .list-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+
+  & > *,
+  & .list-toolbar {
+    border: 0;
+  }
+  & > p,
+  & > div:not([class*='px-']) > p:first-child {
+    padding: 0 12px;
+  }
+  & > div[class*='px-']:not(.list-toolbar, .filter-tabs),
+  & nav[class*='px-'] {
+    padding-inline: 22px 12px;
+  }
+  & .filter-tabs {
+    gap: 4px;
+    padding: 0;
+  }
+  & .filter-tabs > button {
+    height: 34px;
+    margin: 0;
+    padding-inline: 12px;
+    border: 0;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  & .filter-tabs > button:hover {
+    background: var(--sa-page-hover);
+  }
+  & .filter-tabs > button[aria-pressed='true'] {
+    background: var(--sa-pick-page);
+    color: var(--sa-pick-ink);
+    font-weight: 600;
+  }
+  & .list-toolbar {
+    gap: 8px;
+    padding: 0;
+  }
+  & .list-toolbar label:has(> [type='checkbox']) {
+    border-color: transparent;
+  }
+  & .list-toolbar label:has(> [type='checkbox']):hover {
+    background: var(--sa-page-hover);
+  }
+  & .list-toolbar label > select {
+    field-sizing: content;
+    width: auto;
+  }
+  & .list-scroll {
+    border: 1px solid var(--bc-color-border);
+    border-radius: 12px;
+    background: var(--bc-color-bg-surface);
+  }
+  /* Empty, loading and error states take the sheet's place. */
+  & > :is(.p-5, .p-6, .p-8) {
+    border: 1px solid var(--bc-color-border);
+    border-radius: 12px;
+    background: var(--bc-color-bg-surface);
+  }
+  /* The initial repeats the name beside it. */
+  & .list-scroll td span[aria-hidden='true'][class*='size-[34px]'] {
+    display: none;
+  }
+  & button:is([aria-label='Trang trước'], [aria-label='Trang sau']) {
+    border-color: transparent;
+    background: transparent;
+  }
+  & select[aria-label='Số dòng mỗi trang'] {
+    --border: transparent;
+    --color-border: transparent;
+  }
+}
+@media (min-width: 640px) {
+  .admin-console main .list-panel .list-toolbar label:has(> input[type='search']) {
+    flex: 1 1 260px;
+    max-width: 420px;
+  }
+}
+.admin-console main .list-scroll {
+  scrollbar-width: auto;
+
+  &::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 10px;
+    background: #c3cad3 content-box;
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+  & table thead th {
+    padding: 10px 16px;
+  }
+  & table thead tr {
+    border: 0;
+  }
+  & table td {
+    padding: 14px 16px;
+    border-color: var(--sa-line-soft);
+    color: var(--bc-color-text-secondary);
+  }
+  & table tbody tr {
+    border-color: var(--sa-line-soft);
+  }
+  & :is(th, td):first-child {
+    padding-left: 22px;
+  }
+  & :is(th, td):last-child {
+    padding-right: 22px;
+  }
+  /* The record's own name leads; links to related records stay quiet until pointed at. */
+  & td a.text-primary {
+    color: var(--bc-color-text-secondary);
+  }
+  & td:first-child a.text-primary,
+  & td:first-child .font-semibold,
+  & td.font-semibold {
+    color: var(--bc-color-text-primary);
+  }
+  & td:first-child :is(p, a, button, span).font-medium:not(.rounded-pill) {
+    color: var(--bc-color-text-primary);
+    font-weight: 600;
+  }
+  & td:last-child .flex-wrap.justify-end {
+    flex-wrap: nowrap;
+  }
+  & td :is(a, button) {
+    white-space: nowrap;
+  }
+  &
+    td
+    :is(div, span):has(
+      > span.rounded-pill + span.rounded-pill,
+      > span.rounded-pill + span > span.rounded-pill
+    ) {
+    column-gap: 18px;
+  }
+  & td span:has(> span.rounded-pill:only-child) {
+    display: inline-flex;
+  }
+  & td a.text-primary:hover {
+    color: var(--bc-color-action-primary);
+  }
+  & td :is(a, button).inline-grid {
+    color: #929ca1;
+  }
+  & tr:hover td :is(a, button).inline-grid {
+    color: var(--bc-color-text-primary);
+  }
+}
+
+/* On a phone a list scrolls sideways instead of breaking amounts and names into slivers. */
+@media (max-width: 639px) {
+  .admin-console
+    main
+    :is(.list-scroll, .overflow-x-auto)
+    > table:is(:not([class*='min-w-[']), [class*='min-w-[36rem]']) {
+    min-width: 720px;
+  }
+}
+.admin-console
+  main
+  :is([role='tablist'] > [role='tab'][aria-selected='true'], nav a.border-primary) {
+  color: var(--sa-pick-ink);
+}
+
+/* A row with several actions keeps them as light tints, so no row outweighs the record itself. */
+.admin-console main td .flex > .bc-system-button:not(:only-child) {
+  min-height: 34px;
+  padding-block: 4px;
+  border-color: transparent;
+  box-shadow: none;
+  white-space: nowrap;
+
+  &.bg-primary {
+    background: var(--sa-pick);
+    color: var(--sa-pick-ink);
+  }
+  &.bg-primary:hover {
+    background: var(--sa-pick-page);
+  }
+  &.bg-danger {
+    background: #fbe9e7;
+    color: #a3201a;
+  }
+  &.bg-danger:hover {
+    background: #f6d6d2;
+  }
+}
+
+/* ---------- Password rules ---------- */
+.admin-console main li[class*='bg-[#F1F4F8]'] {
+  border-color: var(--sa-line);
+  background: var(--sa-fill);
+  color: var(--sa-ink-2);
+}
+
+/* ---------- Conversation ---------- */
+.admin-console main .sa-support-detail .management-context {
+  top: 0;
+}
+.admin-console main .sa-support-detail .support-message[data-author-role='SA'] {
+  border-inline-start-width: 1px;
+}
+
+/* ---------- Dialogs and side sheets ---------- */
+body.admin-console-active
+  :is(.fixed.inset-0:has(> [role='dialog'][aria-modal]), .side-sheet-backdrop) {
+  background: rgb(20 40 32 / 0.18);
+  backdrop-filter: blur(8px);
+}
+body.admin-console-active .side-sheet.fixed.inset-0.inset-0 {
+  background: transparent;
+  backdrop-filter: none;
+}
+body.admin-console-active
+  [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover) {
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgb(17 26 36 / 0.18);
+
+  & :is(.management-dialog-header, .management-form-dialog-header) {
+    align-items: center;
+    padding: 16px 24px;
+    border-color: var(--bc-color-border);
+    background: var(--bc-color-bg-surface);
+  }
+  & :is(.management-dialog-header, .management-form-dialog-header) h2 {
+    font-size: 17px;
+    line-height: 24px;
+  }
+  & :is(.management-dialog-header, .management-form-dialog-header) button {
+    margin: 0;
+  }
+  & :is(.management-dialog-body, .management-form-dialog-body) {
+    padding: 20px 24px;
+  }
+  /* The actions stay in view while the form scrolls, with room under the buttons. */
+  & .management-form-dialog-body form > .management-form-actions {
+    position: sticky;
+    bottom: -20px;
+    margin-bottom: -20px;
+    padding-block: 14px 16px;
+  }
+  & :is(.sa-plan-editor fieldset, .sa-plan-editor .management-form-section) {
+    background: var(--bc-color-bg-surface);
+  }
+}
+/* Confirmations set their own header and footer with a more specific rule. */
+body.admin-console-active
+  [role='dialog']:not(
+    .application-sidebar,
+    .admin-sidebar,
+    .notification-popover
+  ).management-dialog {
+  & .management-dialog-header {
+    padding: 16px 24px;
+    background: var(--bc-color-bg-surface);
+  }
+  & .management-dialog-body {
+    padding: 20px 24px;
+  }
+  & .management-dialog-footer {
+    padding: 14px 24px;
+  }
+}
+body.admin-console-active .side-sheet-panel[role='dialog'] {
+  border-radius: 0;
+}
+
+/* ---------- Menus, also when portaled to the body ---------- */
+:is(.admin-console, body.admin-console-active) [role='menu'] {
+  border-color: var(--sa-line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(17 26 36 / 0.12);
+
+  & [role='menuitem'] {
+    border-radius: 4px;
+  }
+  & [role='menuitem'].text-warning {
+    color: #854d0b;
+  }
+  & [role='menuitem'].text-danger {
+    color: #b42318;
+  }
+}

@@ -12,12 +12,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
   },
 ];
 
-/** Before activation the account has no association colours yet: it takes the same green palette as the
- * personal account area (buttons, dialogs), matching the green sidebar of this frame. */
+/** Before activation the account already works in the same administration look as its future association area. */
 function OnboardingShell() {
   useBodyClass('sa-theme-active');
+  useBodyClass('admin-console-active');
   return (
-    <div className="sa-theme" data-theme="light">
+    <div className="sa-theme admin-console" data-theme="light">
       <OnboardingFrame />
     </div>
   );
