@@ -14,14 +14,13 @@ import {
   useTenantLogoUrl,
 } from '@/features/tenant';
 import { accessRoleLabel, useAuth } from '@/core/auth';
-import { LegalRequestNotice } from '@/features/platform';
+import { LegalRequestButton, LegalRequestNotice } from '@/features/platform';
 import { PageTitleShownContext } from '@/shared/ui';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 import { activeSelection } from '../shellNavigation';
 import { ApplicationShell, type AreaNavGroup } from '../ApplicationShell';
 import { ApplicationTreeNavigation } from '../ApplicationTreeNavigation';
 import { useNavCounts, withNavCounts } from '../navCounts';
-import type { ReactNode } from 'react';
 import { BrandImage } from '@/shared/ui/BrandImage';
 
 /** ASSOCIATION_ADMIN area navigation (presentation only; services authorize every request). */
@@ -170,22 +169,25 @@ export function AssociationLayout() {
     <AssociationWorkspace>
       <MutationAvailabilityProvider blocked={suspended && !supportOrAccount}>
         <TenantColorScope tenantId={tenantId}>
-          <AssociationShell
-            navigation={withNavCounts(navigation, counts)}
-            suspended={suspended}
-            suspensionReason={availability.data?.reason}
-            // The legal request sits in the top bar next to the public-page link; not on the page where it is answered,
-            // nor while suspended (that status already leads to the legal documents).
-            legalRequest={
+          {/* The legal request sits in the top bar next to the public-page link; not on the page where it is answered,
+              nor while suspended (that status already leads to the legal documents). */}
+          <LegalRequestNotice
+            tenantId={
               !tenantId ||
               accessContext.status !== 'resolved' ||
               accessContext.role !== 'ASSOCIATION_ADMIN' ||
               suspended ||
-              location.pathname.startsWith('/association/legal-documents') ? null : (
-                <LegalRequestNotice tenantId={tenantId} />
-              )
+              location.pathname.startsWith('/association/legal-documents')
+                ? null
+                : tenantId
             }
-          />
+          >
+            <AssociationShell
+              navigation={withNavCounts(navigation, counts)}
+              suspended={suspended}
+              suspensionReason={availability.data?.reason}
+            />
+          </LegalRequestNotice>
         </TenantColorScope>
       </MutationAvailabilityProvider>
     </AssociationWorkspace>
@@ -197,12 +199,10 @@ export function AssociationLayout() {
  */
 function AssociationShell({
   navigation,
-  legalRequest,
   suspended,
   suspensionReason,
 }: {
   navigation: readonly AreaNavGroup[];
-  legalRequest: ReactNode;
   suspended: boolean;
   suspensionReason?: string | null;
 }) {
@@ -232,7 +232,11 @@ function AssociationShell({
           tone="admin"
           navigation={navigation}
           headerActions={
-            suspended ? <AssociationSuspensionStatus reason={suspensionReason} /> : legalRequest
+            suspended ? (
+              <AssociationSuspensionStatus reason={suspensionReason} />
+            ) : (
+              <LegalRequestButton />
+            )
           }
           publicLink={{ href: homeHref, label: 'Xem trang giới thiệu' }}
           homeLinkHref="/"

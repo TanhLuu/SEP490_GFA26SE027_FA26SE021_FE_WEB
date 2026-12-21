@@ -15,7 +15,7 @@ export { useResourceAction } from './model/useResourceAction';
 export { isSafePayUrl, paymentAttempts } from './model/paymentAttempts';
 export { ActionFeedbackAlert } from './components/ActionFeedbackAlert';
 export { legalApi } from './api/legalApi';
-export { LegalRequestNotice } from './components/LegalRequestNotice';
+export { LegalRequestButton, LegalRequestNotice } from './components/LegalRequestNotice';
 export { tenantChangeApi } from './api/tenantChangeApi';
 export { LegalDossierPanel, SubmittedDocumentsTable } from './components/LegalDossierPanel';
 export {

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { currentSessionId } from '@/core/auth';
 import { tabSessionStore } from '@/core/storage';
@@ -12,23 +12,38 @@ const LEGAL_PAGE = '/association/legal-documents';
 const seenKey = (verificationId: string, types: string[]) =>
   `bizconnect.legal-request-popup.${currentSessionId() ?? 'anonymous'}.${verificationId}.${[...types].sort().join(',')}`;
 
+const LegalRequestButtonContext = createContext<ReactNode>(null);
+
+/** The top-bar button of the request. The shell may show its actions twice (phone and desktop bars). */
+export function LegalRequestButton() {
+  return useContext(LegalRequestButtonContext);
+}
+
 /**
  * Reminds the association that the platform asked for legal documents, with the deadline after which a request that
- * may suspend does so: a dialog once per sign-in, then a compact button in the top bar that opens the legal-documents
- * page (its full text on hover) instead of a banner pushing every page down. Staff who cannot read the dossier simply
- * see nothing.
+ * may suspend does so: a dialog once per sign-in, then a compact button in the top bar (`LegalRequestButton`) that
+ * opens the legal-documents page (its full text on hover) instead of a banner pushing every page down. Wraps the
+ * workspace once, so the dialog exists once however many bars show the button. `tenantId` null reads nothing (staff,
+ * a suspended association, or the legal-documents page itself).
  */
-export function LegalRequestNotice({ tenantId }: { tenantId: string }) {
+export function LegalRequestNotice({
+  tenantId,
+  children,
+}: {
+  tenantId: string | null;
+  children: ReactNode;
+}) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const loader = useCallback(
-    (signal: AbortSignal) => legalApi.get({ kind: 'tenant', tenantId }, signal),
+    (signal: AbortSignal) =>
+      tenantId ? legalApi.get({ kind: 'tenant', tenantId }, signal) : Promise.resolve(null),
     [tenantId],
   );
   // Read again on every page change, so a request raised or extended while signed in shows up without a reload.
   const legal = useAsyncResource(loader, pathname);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const request = legal.data?.current;
+  const request = tenantId ? legal.data?.current : null;
   const item = request?.verification;
   if (
     !request ||
@@ -36,7 +51,12 @@ export function LegalRequestNotice({ tenantId }: { tenantId: string }) {
     item.kind !== 'REVERIFICATION' ||
     !(item.status === 'DRAFT' || item.status === 'NEED_MORE_INFO')
   )
-    return null;
+    return (
+      <>
+        {null}
+        <LegalRequestButtonContext value={null}>{children}</LegalRequestButtonContext>
+      </>
+    );
   const due = formatDateTime(item.dueAt);
   const deadline = due ? (request.overdue ? ` (đã quá hạn ${due})` : ` trước ${due}`) : '';
   const consequence =
@@ -69,19 +89,28 @@ export function LegalRequestNotice({ tenantId }: { tenantId: string }) {
       >
         {item.reason ? <p className="text-body text-fg-secondary">Lý do: {item.reason}</p> : null}
       </ConfirmDialog>
-      <Button
-        variant={request.overdue ? 'danger' : 'warning'}
-        title={message}
-        aria-label={message}
-        onClick={() => navigate(LEGAL_PAGE)}
+      <LegalRequestButtonContext
+        value={
+          <Button
+            variant={request.overdue ? 'danger' : 'warning'}
+            title={message}
+            aria-label={message}
+            onClick={() => navigate(LEGAL_PAGE)}
+          >
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 rounded-full bg-current opacity-70"
+            />
+            {request.overdue
+              ? 'Quá hạn bổ sung hồ sơ'
+              : shortDue
+                ? `Bổ sung hồ sơ · hạn ${shortDue}`
+                : 'Bổ sung hồ sơ pháp lý'}
+          </Button>
+        }
       >
-        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current opacity-70" />
-        {request.overdue
-          ? 'Quá hạn bổ sung hồ sơ'
-          : shortDue
-            ? `Bổ sung hồ sơ · hạn ${shortDue}`
-            : 'Bổ sung hồ sơ pháp lý'}
-      </Button>
+        {children}
+      </LegalRequestButtonContext>
     </>
   );
 }
