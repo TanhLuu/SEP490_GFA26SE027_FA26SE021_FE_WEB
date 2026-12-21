@@ -226,11 +226,11 @@ const InvoiceRows = memo(function InvoiceRows({
       <table className="w-full min-w-[860px] table-fixed border-collapse text-left">
         <caption className="sr-only">Hóa đơn gói nền tảng</caption>
         <colgroup>
-          <col className="w-[26%]" />
+          <col className="w-[24%]" />
           <col />
-          <col className="w-[15%]" />
-          <col className="w-[16%]" />
           <col className="w-[14%]" />
+          <col className="w-[18%]" />
+          <col className="w-[15%]" />
         </colgroup>
         <thead>
           <tr>

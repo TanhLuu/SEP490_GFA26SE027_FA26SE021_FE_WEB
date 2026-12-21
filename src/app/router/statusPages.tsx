@@ -33,23 +33,25 @@ export function NotFoundPage({ standalone = false }: { standalone?: boolean }) {
 export function ForbiddenPage() {
   const navigate = useNavigate();
   return (
-    <ErrorScreen
-      code="403"
-      icon="lock"
-      title="Bạn không có quyền truy cập trang này"
-      description="Trang thuộc khu vực của vai trò khác. Quyền truy cập do quản trị viên cấp, không tự mở theo đường dẫn."
-      actions={
-        <>
-          <Button variant="outline" onClick={() => void navigate(-1)}>
-            Quay lại
-          </Button>
-          <Button onClick={() => void navigate(APP_ENTRY_PATH, { replace: true })}>
-            Về khu vực của tôi
-          </Button>
-        </>
-      }
-      hint="Nếu bạn cần quyền này, hãy liên hệ quản trị viên của hiệp hội hoặc nền tảng."
-    />
+    <div className="sa-theme admin-console">
+      <ErrorScreen
+        code="403"
+        icon="lock"
+        title="Bạn không có quyền truy cập trang này"
+        description="Trang thuộc khu vực của vai trò khác. Quyền truy cập do quản trị viên cấp, không tự mở theo đường dẫn."
+        actions={
+          <>
+            <Button variant="outline" onClick={() => void navigate(-1)}>
+              Quay lại
+            </Button>
+            <Button onClick={() => void navigate(APP_ENTRY_PATH, { replace: true })}>
+              Về khu vực của tôi
+            </Button>
+          </>
+        }
+        hint="Nếu bạn cần quyền này, hãy liên hệ quản trị viên của hiệp hội hoặc nền tảng."
+      />
+    </div>
   );
 }
 

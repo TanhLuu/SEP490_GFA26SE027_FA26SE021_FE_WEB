@@ -206,8 +206,9 @@ function AssociationShell({
   suspended: boolean;
   suspensionReason?: string | null;
 }) {
-  // Same presentation as the Super Admin area (surfaces, type, controls, tables); colours stay the association's.
+  // Same presentation as the Super Admin area: surfaces, type, controls, tables and colours.
   useBodyClass('aa-theme-active');
+  useBodyClass('admin-console-active');
   const { pathname, search } = useLocation();
   // A page reached straight from the menu is already named by the menu and the top bar.
   const selected = activeSelection(navigation, pathname, search);
@@ -225,7 +226,7 @@ function AssociationShell({
     .join('');
   return (
     <PageTitleShownContext value={titleShown}>
-      <div className="aa-theme" data-theme="light">
+      <div className="aa-theme admin-console" data-theme="light">
         <ApplicationShell
           areaLabel="Hiệp hội"
           tone="admin"

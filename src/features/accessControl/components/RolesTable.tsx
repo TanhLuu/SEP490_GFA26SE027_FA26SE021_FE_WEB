@@ -135,7 +135,7 @@ export function RolesTable({
       {resource.data ? (
         <section
           aria-label="Danh sách vai trò"
-          className="min-w-0 overflow-hidden rounded-[14px] border border-border bg-surface"
+          className="list-panel min-w-0 overflow-hidden rounded-[14px] border border-border bg-surface"
         >
           <ListToolbar>
             <p className="text-[13px] text-fg-secondary">
@@ -165,7 +165,7 @@ export function RolesTable({
               />
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="list-scroll overflow-x-auto">
               <table className="w-full min-w-[640px] border-collapse text-left">
                 <caption className="sr-only">Danh sách vai trò</caption>
                 <thead>

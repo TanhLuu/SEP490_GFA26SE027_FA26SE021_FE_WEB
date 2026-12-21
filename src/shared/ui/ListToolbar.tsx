@@ -21,7 +21,7 @@ export function ListPanel({
     <section
       ref={panel}
       aria-label={label}
-      className={`flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-surface ${className}`}
+      className={`list-panel flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-surface ${className}`}
     >
       {children}
     </section>
@@ -29,12 +29,12 @@ export function ListPanel({
 }
 
 /** The scrolling table region inside a `ListPanel`; pair it with the sticky `LIST_TH` header. */
-export const LIST_SCROLL = 'min-h-0 flex-1 overflow-auto [scrollbar-width:thin]';
+export const LIST_SCROLL = 'list-scroll min-h-0 flex-1 overflow-auto [scrollbar-width:thin]';
 
 /** One row of search and filters at the top of a list card. */
 export function ListToolbar({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+    <div className="list-toolbar flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
       {children}
     </div>
   );
@@ -201,7 +201,7 @@ export function PageStepButton({
       aria-label={direction === 'previous' ? 'Trang trước' : 'Trang sau'}
       disabled={disabled}
       onClick={onClick}
-      className="inline-grid size-9 min-h-9! place-items-center rounded-[9px]! border border-border bg-surface text-fg hover:bg-subtle disabled:cursor-not-allowed disabled:text-fg-muted disabled:hover:bg-surface"
+      className="inline-grid size-9 min-h-9! place-items-center rounded-[var(--list-control-radius,9px)]! border border-border bg-surface text-fg hover:bg-subtle disabled:cursor-not-allowed disabled:text-fg-muted disabled:hover:bg-surface"
     >
       <Icon name={direction === 'previous' ? 'chevronLeft' : 'chevronRight'} className="h-4 w-4" />
     </button>
@@ -227,7 +227,7 @@ export function FilterTabs({
     <div
       role="group"
       aria-label={label}
-      className="flex flex-wrap gap-x-1 border-b border-border px-3"
+      className="filter-tabs flex flex-wrap gap-x-1 border-b border-border px-3"
     >
       {options.map(([optionValue, optionLabel]) => {
         const selected = optionValue === value;
@@ -237,7 +237,7 @@ export function FilterTabs({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(optionValue)}
-            className={`-mb-px h-11 min-h-11! shrink-0 rounded-none! border-b-2 px-2.5 text-sm whitespace-nowrap transition-colors ${
+            className={`-mb-px h-11 min-h-[var(--filter-tab-height,2.75rem)]! shrink-0 rounded-[var(--filter-tab-radius,0)]! border-b-2 px-2.5 text-sm whitespace-nowrap transition-colors ${
               selected
                 ? 'border-primary font-semibold text-primary'
                 : 'border-transparent font-medium text-fg-secondary hover:text-fg'
@@ -266,7 +266,7 @@ export function PageSizeSelect({
       Số dòng
       <select
         aria-label="Số dòng mỗi trang"
-        className="h-9 rounded-[9px]! border! border-border! bg-surface! px-2 text-[13.5px] font-semibold text-fg"
+        className="h-9 rounded-[var(--list-control-radius,9px)]! border! border-border! bg-surface! px-2 text-[13.5px] font-semibold text-fg"
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
       >

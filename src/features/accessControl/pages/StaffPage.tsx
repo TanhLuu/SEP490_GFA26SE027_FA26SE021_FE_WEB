@@ -201,7 +201,7 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
           ) : staff.data.items.length === 0 ? (
             <EmptyBlock icon="members" title="Chưa có nhân sự nào" />
           ) : (
-            <div className="min-h-0 flex-1 overflow-auto [scrollbar-width:thin]">
+            <div className="list-scroll min-h-0 flex-1 overflow-auto [scrollbar-width:thin]">
               <table className="w-full border-collapse">
                 <caption className="sr-only">Nhân sự hiệp hội</caption>
                 <thead>
