@@ -275,6 +275,11 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
               { label: 'F1', value: metrics.f1?.toFixed(2) ?? '—' },
               { label: 'Cảnh báo đúng', value: percent(metrics.precision), hint: 'Precision' },
               { label: 'Phát hiện', value: percent(metrics.recall), hint: 'Recall' },
+              {
+                label: 'Sai lệch xác suất',
+                value: metrics.ece != null ? percent(metrics.ece) : '—',
+                hint: 'ECE: chênh lệch trung bình giữa % dự đoán và tỷ lệ thật',
+              },
             ]}
           />
           <p className="text-caption text-fg-muted">
@@ -283,7 +288,8 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
             {model.metrics.baseline?.test?.average_precision?.toFixed(2) ?? '—'} · AP mô hình{' '}
             {metrics.average_precision?.toFixed(2) ?? '—'} · Mẫu học / kiểm định / kiểm tra:{' '}
             {model.metrics.data?.train?.rows ?? '—'} / {model.metrics.data?.validation?.rows ?? '—'}{' '}
-            / {model.metrics.data?.test?.rows ?? '—'}. Lý do hiển thị cho hiệp hội luôn lấy từ LR.
+            / {model.metrics.data?.test?.rows ?? '—'}. Lý do hiển thị lấy từ chính mô hình được
+            chọn.
           </p>
         </section>
         <section className="min-w-0 space-y-3 lg:border-l lg:border-border lg:pl-6">

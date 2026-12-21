@@ -146,6 +146,8 @@ export interface EngagementModel {
   testMetrics: Record<string, number>;
   /** Threshold used for this association (its own, or the model's). */
   appliedThreshold?: number | null;
+  /** The probability is calibrated: about that share of similar members did not renew (training data). */
+  calibrated?: boolean;
 }
 
 /** The association's own classification choices (only its administrator can change them). */
@@ -168,9 +170,38 @@ export interface EngagementEvaluationResult {
   modelVersion: string | null;
 }
 
+/** "Làm mới dữ liệu" in a member's detail: `refreshed` is false when that member was updated under 30 seconds ago. */
+export interface EngagementRefreshResult {
+  refreshed: boolean;
+  evaluatedAt: string | null;
+}
+
+/** The AI only describes what was recorded; what to do about it is `MemberCareActions`. */
 interface MemberAssessment {
   observations: string[];
-  suggestedActions: string[];
+}
+
+export type CareActionCode =
+  'RENEWAL' | 'CONTACT' | 'EVENT' | 'SURVEY' | 'VOTE' | 'TRADE_MATCH' | 'TRADE_POST';
+
+/** One "việc nên làm", built by fixed rules from a real record (never by the AI). */
+export interface CareAction {
+  code: CareActionCode;
+  title: string;
+  detail: string;
+  /** The event, survey, vote or business need the action is about. */
+  targetId: string | null;
+  dueAt: string | null;
+  /** The classification reason this action answers; null when it answers none. */
+  because: string | null;
+}
+
+export interface MemberCareActions {
+  companyId: string;
+  generatedAt: string;
+  items: CareAction[];
+  /** Sources that could not be read; their actions are missing. */
+  unavailable: ('MEMBERSHIP' | 'COMMUNITY' | 'B2B')[];
 }
 interface MemberAssessmentFacts {
   tenantId: string;

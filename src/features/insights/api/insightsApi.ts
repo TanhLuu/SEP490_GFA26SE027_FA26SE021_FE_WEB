@@ -6,11 +6,13 @@ import type {
   EngagementDashboardPage,
   EngagementClassification,
   EngagementEvaluationResult,
+  EngagementRefreshResult,
   EngagementSettings,
   EngagementSort,
   ExportInput,
   ExportStatus,
   InsightsScope,
+  MemberCareActions,
   PageResult,
   PeriodFilter,
   ReportCode,
@@ -110,6 +112,19 @@ export const insightsApi = {
     post<EngagementEvaluationResult>(
       `/api/insights/tenants/${e(tenantId)}/engagement/evaluations`,
       {},
+      signal,
+    ),
+  /** Reclassify one member from current activity (no AI text); other members are left as they are. */
+  refreshMemberEngagement: (tenantId: string, companyId: string, signal?: AbortSignal) =>
+    post<EngagementRefreshResult>(
+      `/api/insights/tenants/${e(tenantId)}/engagement/${e(companyId)}/refresh`,
+      {},
+      signal,
+    ),
+  /** "Việc nên làm" of one member, from events, surveys, votes and business needs open now. No AI allowance. */
+  careActions: (tenantId: string, companyId: string, signal?: AbortSignal) =>
+    get<MemberCareActions>(
+      `/api/insights/tenants/${e(tenantId)}/engagement/${e(companyId)}/care-actions`,
       signal,
     ),
   engagementSettings: (tenantId: string, signal?: AbortSignal) =>

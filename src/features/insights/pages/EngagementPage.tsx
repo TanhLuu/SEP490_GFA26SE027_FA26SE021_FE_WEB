@@ -39,14 +39,84 @@ import {
   percent,
 } from '../model/engagementFlags';
 import { insightsErrorMessage } from '../model/insightsModel';
+import { MemberCareActions } from '../components/MemberCareActions';
 import { MemberSupportActions } from '../components/MemberSupportActions';
 import { EngagementSettingsPanel } from '../components/EngagementSettingsPanel';
 
 type Filter = EngagementClassification | 'ALL';
+type Notice = { tone: 'success' | 'warning' | 'danger'; text: string };
 const RISK_LABEL = 'Ước tính khả năng không gia hạn';
 const PURPOSE = 'Dùng kết quả phân loại để ưu tiên chăm sóc hội viên.';
+/** The server answers "not refreshed" when this member was updated under 30 seconds ago. */
+const ALREADY_FRESH =
+  'Số liệu vừa được làm mới cách đây chưa tới 30 giây. Trang đang hiển thị số liệu mới nhất.';
 
-/** Non-renewal probability as a bar, with the flag threshold marked. */
+/** Reclassifies this one member from its current activity (no AI text, no quota); the rest of the list is untouched. */
+function MemberRefresh({
+  tenantId,
+  companyId,
+  onUpdated,
+}: {
+  tenantId: string;
+  companyId: string;
+  onUpdated: () => void;
+}) {
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const refresh = useSubmitAction((signal) =>
+    insightsApi.refreshMemberEngagement(tenantId, companyId, signal),
+  );
+
+  async function run() {
+    setNotice(null);
+    const outcome = await refresh.run();
+    if (outcome.status === 'success') {
+      setNotice({
+        tone: 'success',
+        text: outcome.value.refreshed
+          ? 'Đã làm mới số liệu và phân loại của hội viên này.'
+          : ALREADY_FRESH,
+      });
+      onUpdated();
+    } else if (outcome.status === 'error') {
+      setNotice({ tone: 'danger', text: insightsErrorMessage(outcome.error) });
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-3">
+        <p className="text-xs text-fg-secondary">
+          Cập nhật hoạt động mới nhất của hội viên này. Không dùng AI.
+        </p>
+        <Button variant="outline" loading={refresh.pending} onClick={() => void run()}>
+          <Icon name="refresh" className="h-4 w-4" />
+          Làm mới dữ liệu
+        </Button>
+      </div>
+      {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+    </div>
+  );
+}
+
+/** How far below the threshold a member still counts as "Trung bình" (worth watching), in probability points. */
+const WATCH_MARGIN = 0.1;
+
+type RiskLevel = { label: 'Cao' | 'Trung bình' | 'Thấp'; bar: string; text: string };
+
+/** Cao: flagged "Cần quan tâm". Trung bình: within 10 points below the threshold. Thấp: further below. */
+export function riskLevel(flag: EngagementFlag, threshold: number | null): RiskLevel {
+  if (flag.classification === 'NEEDS_ATTENTION')
+    return { label: 'Cao', bar: 'bg-danger', text: 'text-danger' };
+  if (
+    flag.probability != null &&
+    threshold !== null &&
+    flag.probability >= threshold - WATCH_MARGIN
+  )
+    return { label: 'Trung bình', bar: 'bg-warning', text: 'text-warning' };
+  return { label: 'Thấp', bar: 'bg-success', text: 'text-fg' };
+}
+
+/** Non-renewal probability as a bar coloured by level, with the flag threshold marked. */
 function RiskBar({
   flag,
   threshold,
@@ -58,15 +128,18 @@ function RiskBar({
 }) {
   if (!flag || flag.probability == null) return <span className="text-fg-muted">—</span>;
   const { probability } = flag;
-  const needsAttention = flag.classification === 'NEEDS_ATTENTION';
+  const level = riskLevel(flag, threshold);
   return (
-    <div className={`flex items-center gap-2.5 ${size === 'lg' ? 'w-full' : 'w-36'}`}>
+    <div
+      className={`flex items-center gap-2.5 ${size === 'lg' ? 'w-full' : 'w-44'}`}
+      title={`Mức ${level.label.toLowerCase()}`}
+    >
       <div
         className={`relative flex-1 overflow-visible rounded-full bg-subtle ${size === 'lg' ? 'h-2.5' : 'h-1.5'}`}
         aria-hidden="true"
       >
         <div
-          className={`h-full rounded-full ${needsAttention ? 'bg-danger' : 'bg-success'}`}
+          className={`h-full rounded-full ${level.bar}`}
           style={{ width: `${Math.round(probability * 100)}%` }}
         />
         {threshold !== null ? (
@@ -77,10 +150,11 @@ function RiskBar({
         ) : null}
       </div>
       <span
-        className={`shrink-0 font-semibold tabular-nums ${needsAttention ? 'text-danger' : 'text-fg'} ${size === 'lg' ? 'text-lg' : 'text-[13px]'}`}
+        className={`shrink-0 font-semibold tabular-nums ${level.text} ${size === 'lg' ? 'text-lg' : 'text-[13px]'}`}
       >
         {percent(probability)}
       </span>
+      <span className={`shrink-0 text-xs font-medium ${level.text}`}>{level.label}</span>
     </div>
   );
 }
@@ -96,11 +170,12 @@ function SheetSection({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-/** Everything known about one member: classification and reasons, activity, AI notes, care actions. */
+/** Everything known about one member: classification and reasons, activity, what to do, AI notes. */
 function MemberSheet({
   tenantId,
   item,
   threshold,
+  calibrated,
   previousResult,
   onUpdated,
   onClose,
@@ -108,6 +183,8 @@ function MemberSheet({
   tenantId: string;
   item: EngagementDashboardRow | null;
   threshold: number | null;
+  /** The model's probability is calibrated, so it reads as "about N in 100 similar members". */
+  calibrated: boolean;
   previousResult: boolean;
   onUpdated: () => void;
   onClose: () => void;
@@ -148,6 +225,12 @@ function MemberSheet({
     >
       {item ? (
         <div className="flex flex-col gap-6">
+          <MemberRefresh
+            key={item.companyId}
+            tenantId={tenantId}
+            companyId={item.companyId}
+            onUpdated={onUpdated}
+          />
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-border p-3.5">
               <p className="text-xs text-fg-secondary">Phân loại</p>
@@ -173,12 +256,16 @@ function MemberSheet({
               <RiskBar flag={flag} threshold={threshold} size="lg" />
               {threshold !== null && hasScore ? (
                 <p className="text-xs text-fg-secondary">
-                  Vạch đen là ngưỡng gắn cờ {percent(threshold)}. Tỷ lệ hiển thị đã được làm tròn.
+                  Vạch đen là ngưỡng gắn cờ {percent(threshold)}. Mức trung bình: từ{' '}
+                  {percent(Math.max(0, threshold - WATCH_MARGIN))} đến dưới ngưỡng.
+                  {calibrated && flag.probability != null
+                    ? ` Tỷ lệ đã hiệu chỉnh: trong 100 hội viên có số liệu tương tự ở dữ liệu huấn luyện, khoảng ${Math.round(flag.probability * 100)} hội viên không gia hạn.`
+                    : ' Tỷ lệ hiển thị đã được làm tròn.'}
                 </p>
               ) : null}
               {flag.reasons.length > 0 && hasScore ? (
                 <p className="text-xs text-fg-secondary">
-                  Yếu tố tham khảo từ hồi quy logistic (LR)
+                  Yếu tố ảnh hưởng nhiều nhất đến kết quả của mô hình
                 </p>
               ) : null}
               {flag.reasons.length ? (
@@ -241,6 +328,15 @@ function MemberSheet({
             </SheetSection>
           ) : null}
 
+          <SheetSection title="Việc nên làm">
+            <MemberCareActions
+              key={item.companyId}
+              tenantId={tenantId}
+              companyId={item.companyId}
+              version={flag?.evaluatedAt ?? ''}
+            />
+          </SheetSection>
+
           <SheetSection title="Nhận xét AI">
             {item.observations.length ? (
               <ul className="list-disc space-y-1.5 pl-4 text-sm text-fg">
@@ -250,7 +346,8 @@ function MemberSheet({
               </ul>
             ) : (
               <p className="text-sm text-fg-secondary">
-                Chưa có bản tổng hợp AI. Chọn “AI phân tích” bên dưới để tạo.
+                Chưa có bản tổng hợp AI. Chọn “AI phân tích” để AI mô tả số liệu của hội viên này
+                bằng lời.
               </p>
             )}
             {item.analyzedAt && item.facts ? (
@@ -260,9 +357,6 @@ function MemberSheet({
                 <When value={item.analyzedAt} />.
               </p>
             ) : null}
-          </SheetSection>
-
-          <SheetSection title="Gợi ý chăm sóc">
             <MemberSupportActions tenantId={tenantId} item={item} onUpdated={onUpdated} />
           </SheetSection>
 
@@ -300,6 +394,12 @@ function SettingsSheet({
           </>,
         ],
         ['Ngưỡng đang áp dụng', percent(model.appliedThreshold ?? model.threshold)],
+        [
+          'Hiệu chỉnh xác suất',
+          model.calibrated
+            ? `Có${metrics.ece != null ? ` · sai lệch trung bình ${(metrics.ece * 100).toFixed(1).replace('.', ',')} điểm %` : ''}`
+            : 'Không',
+        ],
       ]
     : [];
   return (
@@ -378,10 +478,7 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
   const { accessContext } = useAuth();
   // Sharing data with the common model and the flag threshold are decided by the Association Admin.
   const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
-  const [notice, setNotice] = useState<{
-    tone: 'success' | 'warning' | 'danger';
-    text: string;
-  } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const resource = useAsyncResource(
     useCallback(
       (signal: AbortSignal) =>
@@ -597,6 +694,7 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
         tenantId={tenantId}
         item={current}
         threshold={currentIsPrevious ? null : threshold}
+        calibrated={data?.model?.calibrated === true}
         previousResult={currentIsPrevious}
         onUpdated={resource.reload}
         onClose={() => setSelected(null)}
