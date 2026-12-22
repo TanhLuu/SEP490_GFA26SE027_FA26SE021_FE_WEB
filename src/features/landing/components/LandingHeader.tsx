@@ -44,7 +44,7 @@ export function LandingHeader() {
       >
         <Link
           to="/"
-          className="group flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 lg:justify-self-start"
+          className="group flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:justify-self-start"
           aria-label="Trang chủ BizConnect"
         >
           <BizConnectLogo />
@@ -57,7 +57,7 @@ export function LandingHeader() {
                 href={`#${id}`}
                 aria-current={activeSection === id ? 'location' : undefined}
                 onClick={(e) => handleScroll(e, id)}
-                className="flex h-full items-center text-sm font-medium text-slate-600 transition-colors hover:text-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-600"
+                className="flex h-full items-center text-sm font-medium text-fg-muted transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
               >
                 {label}
               </a>
@@ -71,7 +71,7 @@ export function LandingHeader() {
           aria-label={open ? 'Đóng menu' : 'Mở menu'}
           aria-expanded={open}
           aria-controls="landing-mobile-menu"
-          className="ml-auto mr-2 grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg text-slate-700 transition-colors hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 lg:hidden"
+          className="ml-auto mr-2 grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg text-fg-secondary transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus lg:hidden"
         >
           {open ? (
             <X aria-hidden="true" className="h-5 w-5" />
@@ -86,7 +86,7 @@ export function LandingHeader() {
             download
             aria-label="Tải ứng dụng BizConnect"
             title="Tải ứng dụng BizConnect"
-            className="hidden h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-green-200 bg-white px-3.5 text-sm font-semibold text-green-800 transition-colors hover:border-green-300 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 sm:flex xl:px-4"
+            className="hidden h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border-strong bg-white px-3.5 text-sm font-semibold text-primary transition-colors hover:border-primary hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:flex xl:px-4"
           >
             <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
             {/* Icon only while the section links share the header (lg); the label returns at xl. */}
@@ -94,7 +94,7 @@ export function LandingHeader() {
           </a>
           <Link
             to={status === 'authenticated' ? APP_ENTRY_PATH : authPaths.login}
-            className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-green-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 sm:gap-3 sm:px-6"
+            className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover active:bg-primary-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 sm:gap-3 sm:px-6"
           >
             {status === 'authenticated' ? 'Vào ứng dụng' : 'Đăng nhập'}
             <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -110,7 +110,7 @@ export function LandingHeader() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="mx-auto mt-2 max-w-screen-2xl overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-lg lg:hidden"
+            className="mx-auto mt-2 max-w-screen-2xl overflow-hidden rounded-2xl border border-border bg-white shadow-lg lg:hidden"
           >
             <div className="flex flex-col gap-1 p-4">
               {LANDING_NAV.map(({ id, label }) => (
@@ -119,7 +119,7 @@ export function LandingHeader() {
                   href={`#${id}`}
                   aria-current={activeSection === id ? 'location' : undefined}
                   onClick={(e) => handleScroll(e, id)}
-                  className="rounded-lg px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-green-50 hover:text-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+                  className="rounded-lg px-4 py-3 text-sm font-medium text-fg-secondary transition-colors hover:bg-subtle hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   {label}
                 </a>

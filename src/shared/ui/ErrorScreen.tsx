@@ -63,7 +63,7 @@ export function ErrorScreen({
       </section>
     );
   return (
-    <main className="relative isolate flex min-h-screen flex-col overflow-hidden bg-page">
+    <main className="guest-error relative isolate flex min-h-screen flex-col overflow-hidden bg-page">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(48rem_24rem_at_50%_0%,var(--color-primary-subtle),transparent)]"

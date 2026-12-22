@@ -1,7 +1,7 @@
 .landing-page {
   --marketing-ink: var(--bc-color-text-primary);
   --marketing-muted: var(--bc-color-text-secondary);
-  --marketing-green: var(--color-green-800);
+  --marketing-green: var(--bc-color-action-primary);
   --marketing-border: var(--bc-color-border);
   color: var(--marketing-ink);
   background: var(--bc-color-bg-surface);
@@ -117,7 +117,10 @@
   color: var(--bc-white);
 }
 .marketing-button.primary:hover {
-  background: var(--color-green-900);
+  background: var(--bc-color-action-primary-hover);
+}
+.marketing-button.primary:active {
+  background: var(--bc-color-action-primary-pressed);
 }
 .marketing-button.secondary {
   border-color: var(--marketing-border);
@@ -125,7 +128,7 @@
   color: var(--marketing-ink);
 }
 .marketing-button.secondary:hover {
-  background: var(--color-green-50);
+  background: var(--bc-color-bg-subtle);
 }
 .landing-page .marketing-caption {
   margin-top: 1.1rem;
@@ -158,7 +161,7 @@
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: var(--bc-green-600);
+  background: var(--marketing-green);
 }
 .marketing-workflow-body {
   padding: 1.75rem 1.6rem;
@@ -188,7 +191,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: 0.4rem;
-  background: var(--color-green-50);
+  background: var(--bc-color-bg-subtle);
   color: var(--marketing-green);
   font-size: 0.7rem;
   font-weight: 600;
@@ -212,7 +215,7 @@
   justify-content: space-between;
   gap: 0.6rem;
   padding: 1rem 1.1rem;
-  background: var(--color-green-50);
+  background: var(--bc-color-bg-subtle);
   border-radius: 0 0 0.75rem 0.75rem;
   color: var(--marketing-green);
   font-size: 0.65rem;
@@ -318,14 +321,14 @@
   font-size: 0.94rem;
 }
 .marketing-ai {
-  background: var(--color-green-950);
+  background: var(--bc-color-action-primary-pressed);
   color: var(--bc-white);
 }
 .marketing-ai :is(.marketing-eyebrow, .marketing-caption) {
-  color: var(--color-green-200);
+  color: var(--sa-pick-page);
 }
 .marketing-ai p {
-  color: var(--color-green-100);
+  color: var(--sa-pick);
 }
 .marketing-ai-grid {
   display: grid;
@@ -335,7 +338,7 @@
 }
 .marketing-ai-grid article {
   padding-top: 1.5rem;
-  border-top: 1px solid var(--color-green-800);
+  border-top: 1px solid var(--bc-color-action-primary);
 }
 .marketing-ai-grid p {
   margin-top: 0.85rem;
@@ -413,7 +416,7 @@
 }
 .landing-page #landing-mobile-menu a[aria-current='location'] {
   color: var(--marketing-green);
-  background: var(--color-green-50);
+  background: var(--bc-color-bg-subtle);
 }
 .marketing-static-header {
   position: fixed;

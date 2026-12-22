@@ -1,12 +1,7 @@
-/*
- * Look of every administration workspace: Super Admin, association (administrator and staff), association
- * registration and the account area. Every colour of the theme is in the palette below: change it there to
- * recolour the sidebar, the page and the controls together. Red and amber stay for what needs attention.
- * Scoped to `.admin-console` (the shell) and `body.admin-console-active` (its portaled dialogs), so public
- * pages and association portals keep their own presentation.
- */
+/* BizConnect shares colors across administration and guest pages. Association portals keep their own branding. */
 
 /* ---------- Palette ---------- */
+:is(.public-layout, .landing-page, .guest-error),
 :is(.admin-console, body.admin-console-active) {
   /* White sidebar and sheets on a sage page; green acts and selects; steel blue names waiting work. */
   --sa-accent: #0a7952;
@@ -46,6 +41,14 @@
 }
 
 /* ---------- Roles and shape ---------- */
+:is(.public-layout, .landing-page, .guest-error) {
+  --bc-color-bg-page: var(--sa-page);
+  --bc-color-bg-subtle: var(--sa-fill);
+  --bc-color-border: var(--sa-line);
+  --focus: var(--sa-accent);
+}
+
+:is(.public-layout, .landing-page, .guest-error),
 .admin-console,
 .admin-console main,
 .admin-console .page-action-bar,
@@ -81,6 +84,13 @@ body.admin-console-active
   --bc-color-bg-inverse: #23292d;
   --bc-color-bg-inverse-raised: #323a3f;
   --bc-color-border-inverse: #4b555b;
+}
+
+.admin-console,
+.admin-console main,
+.admin-console .page-action-bar,
+body.admin-console-active
+  [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover) {
   --shadow-card: none;
   --list-control-radius: 6px;
   --filter-tab-height: 34px;
