@@ -138,32 +138,7 @@ export function FormDialog({
             </h2>
             {description ? (
               <div id={descriptionId} className="mt-1 text-xs text-slate-500 leading-relaxed">
-                {(() => {
-                  if (typeof description === 'string' && description.length > 80) {
-                    const firstDot = description.indexOf('. ');
-                    if (firstDot > 20) {
-                      const summary = description.slice(0, firstDot + 1);
-                      const rest = description.slice(firstDot + 2);
-                      return (
-                        <div className="space-y-1.5 mt-1">
-                          <p className="text-xs text-slate-600 font-medium">{summary}</p>
-                          <details className="group rounded-lg border border-slate-200/70 bg-white/80 p-2 text-xs text-slate-500 transition-colors">
-                            <summary className="cursor-pointer font-semibold text-slate-600 hover:text-blue-600 flex items-center justify-between select-none">
-                              <span>Xem hướng dẫn chi tiết</span>
-                              <span className="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">
-                                ▼
-                              </span>
-                            </summary>
-                            <p className="mt-1.5 pt-1.5 border-t border-slate-100 leading-relaxed text-slate-600">
-                              {rest}
-                            </p>
-                          </details>
-                        </div>
-                      );
-                    }
-                  }
-                  return description;
-                })()}
+                {description}
               </div>
             ) : null}
           </div>

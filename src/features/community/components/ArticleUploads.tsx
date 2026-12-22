@@ -119,31 +119,30 @@ export function ArticleUploads({
             const file = event.dataTransfer.files[0];
             if (file && !blocked) void upload(file);
           }}
-          className={`flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${dragging ? 'border-primary bg-primary-subtle' : 'border-border bg-subtle hover:border-primary hover:bg-primary-subtle'}`}
+          className={`flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${dragging ? 'border-primary bg-primary-subtle' : 'border-border bg-subtle hover:border-primary hover:bg-primary-subtle'}`}
         >
           <Icon name="upload" className="h-6 w-6 text-primary" />
           <span className="font-medium text-fg">{busy ? 'Đang tải ảnh bìa…' : label}</span>
-          <span className="text-caption text-fg-secondary">
-            Bấm để chọn hoặc kéo thả ảnh vào đây
-          </span>
+          <span className="text-caption text-fg-secondary">Chọn hoặc kéo thả ảnh vào đây</span>
         </button>
       ) : variant === 'button' ? (
         <Button
           variant="outline"
           disabled={blocked}
+          className="w-full"
           loading={busy}
           onClick={() => input.current?.click()}
         >
           {label}
         </Button>
       ) : null}
-      <p className="text-caption text-fg-secondary">
-        {imagesOnly
-          ? 'PNG, JPEG hoặc WebP; tối đa 10 MB/ảnh.'
-          : documentsOnly
-            ? 'PDF, DOCX, XLSX; tối đa 10 MB/tệp.'
+      {!documentsOnly && (
+        <p className="text-caption text-fg-secondary">
+          {imagesOnly
+            ? 'PNG, JPEG hoặc WebP; tối đa 10 MB/ảnh.'
             : 'PNG, JPEG, WebP, PDF, Word hoặc Excel; tối đa 10 MB/tệp.'}
-      </p>
+        </p>
+      )}
       {busy ? (
         <p role="status" className="text-caption text-fg-secondary">
           Đang tải tệp, vui lòng chờ…

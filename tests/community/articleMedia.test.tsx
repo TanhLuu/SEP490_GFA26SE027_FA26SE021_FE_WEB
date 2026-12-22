@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { ArticleForm } from '@/features/community/components/ArticleForm';
 import { EditorPage } from '@/features/community/components/EditorLayout';
 import { PageActionBarOutlet, PageActionBarScope } from '@/shared/ui/PageActionBar';
@@ -137,7 +137,7 @@ test('new article uploads a standalone cover, blocks saving while uploading and 
   fireEvent.input(screen.getByRole('textbox', { name: 'Nội dung' }), {
     target: { innerHTML: '<p>Nội dung mới</p>' },
   });
-  await user.upload(screen.getByLabelText('Tải ảnh bìa (PNG, JPEG, WebP)'), file());
+  await user.upload(screen.getByLabelText('Tải ảnh bìa'), file());
   expect(screen.getByRole('button', { name: 'Lưu bản nháp' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Thêm video' })).toBeDisabled();
   await act(async () => finish(image()));
@@ -328,4 +328,56 @@ test('reader shows cover and inline images once and only documents/video in the 
     'href',
     'https://example.test/video',
   );
+});
+
+test('the picker follows the last inline use, undo, and the cover independently', async () => {
+  const user = userEvent.setup();
+  mount(
+    article({
+      body: 'Tin\n![Ảnh](file:' + inlineId + ')',
+      media: [
+        {
+          articleMediaId: 'inline',
+          mediaType: 'IMAGE',
+          fileName: 'anh.png',
+          objectKey: inlineId,
+          externalUrl: null,
+          sortOrder: 0,
+        },
+      ],
+    }),
+  );
+  // jsdom does not implement the formatting queries used when the editor regains focus.
+  Object.defineProperties(document, {
+    queryCommandValue: { configurable: true, value: () => 'p' },
+    queryCommandState: { configurable: true, value: () => false },
+  });
+  onTestFinished(() => {
+    Reflect.deleteProperty(document, 'queryCommandValue');
+    Reflect.deleteProperty(document, 'queryCommandState');
+  });
+  const editor = screen.getByRole('textbox', { name: 'Nội dung' });
+  const inline = editor.innerHTML;
+  const change = (innerHTML: string) => fireEvent.input(editor, { target: { innerHTML } });
+  const checkPicker = async (expected: boolean) => {
+    await user.click(screen.getByRole('button', { name: 'Chèn ảnh' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(Boolean(dialog.queryByRole('radio', { name: /anh.png/ }))).toBe(expected);
+    await user.click(dialog.getByRole('button', { name: 'Hủy' }));
+  };
+  change(inline + inline);
+  change(inline);
+  await checkPicker(true);
+  change('<p>Tin</p>');
+  await checkPicker(false);
+  expect(screen.getByText('0/10 tệp')).toBeVisible();
+  change(inline);
+  await checkPicker(true);
+  await user.click(screen.getByRole('button', { name: /anh.png/ }));
+  change('<p>Tin</p>');
+  await checkPicker(true);
+  await user.click(screen.getByRole('button', { name: 'Bỏ ảnh bìa' }));
+  await checkPicker(false);
+  await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+  expect(savedRequest().media).toEqual([]);
 });

@@ -19,7 +19,7 @@ export interface ArticleImageLibrary {
 const USAGE_NOTE = {
   used: null,
   attached: 'ảnh đính kèm riêng',
-  unused: 'chưa dùng, không được lưu nếu không chèn',
+  unused: 'ảnh mới',
 } as const;
 
 /**
@@ -62,7 +62,7 @@ export function ArticleImageDialog({
       busy={busy}
       dismissOnBackdrop={false}
       onClose={onClose}
-      description="Tải ảnh mới hoặc chọn ảnh đã có, rồi bấm Chèn ảnh. Ảnh được đặt tại vị trí con trỏ."
+      description="Ảnh sẽ được chèn tại vị trí con trỏ."
       footer={
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" disabled={busy} onClick={onClose}>
@@ -99,7 +99,8 @@ export function ArticleImageDialog({
         <ArticleUploads
           tenantId={library.tenantId}
           imagesOnly
-          label="Tải ảnh mới"
+          variant="button"
+          label="Thêm tệp"
           disabled={library.disabled || full}
           onBusy={(next) => {
             setBusy(next);
@@ -135,7 +136,9 @@ export function ArticleImageDialog({
                         onChange={() => setSelected(item.fileId)}
                         className="accent-primary"
                       />
-                      <span className="break-all">{item.fileName}</span>
+                      <span className="truncate" title={item.fileName}>
+                        {item.fileName}
+                      </span>
                       {USAGE_NOTE[item.usage] ? (
                         <span className="shrink-0 text-caption text-fg-secondary">
                           ({USAGE_NOTE[item.usage]})
@@ -165,7 +168,12 @@ export function ArticleImageDialog({
               </div>
             </fieldset>
             {image ? (
-              <ArticleImage key={image.fileId} file={image.preview} alt={image.fileName} />
+              <ArticleImage
+                className="mx-auto max-h-48 max-w-full rounded-lg object-contain"
+                key={image.fileId}
+                file={image.preview}
+                alt={image.fileName}
+              />
             ) : null}
           </>
         ) : null}

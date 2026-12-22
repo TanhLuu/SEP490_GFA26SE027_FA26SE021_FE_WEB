@@ -1,3 +1,4 @@
+import { MAX_ARTICLE_FILES } from '../model/articleDraft';
 import { useState } from 'react';
 import { Video } from 'lucide-react';
 import { Button, FormDialog, Icon, Panel, TextField } from '@/shared/ui';
@@ -45,20 +46,32 @@ export function ArticleAttachments({
     <div onSubmit={(event) => event.stopPropagation()}>
       <Panel
         title="Tệp đính kèm"
-        description={`Đã dùng ${fileCount}/10 tệp, gồm ảnh bìa, ảnh trong bài và tài liệu. Liên kết video không tính vào 10 tệp.`}
+        actions={
+          <span
+            className="text-caption font-medium text-fg-secondary"
+            title="Gồm ảnh bìa, ảnh trong bài và tài liệu"
+          >
+            {fileCount}/{MAX_ARTICLE_FILES} tệp
+          </span>
+        }
       >
-        <ArticleUploads
-          tenantId={tenantId}
-          label="Tải tài liệu"
-          variant="button"
-          documentsOnly
-          disabled={disabled || full}
-          onBusy={onBusy}
-          onUploaded={onUploaded}
-        />
-        <Button variant="outline" disabled={disabled || mediaFull} onClick={addVideo}>
-          Thêm video
-        </Button>
+        <div className="grid grid-cols-2 items-start gap-2">
+          <ArticleUploads
+            tenantId={tenantId}
+            label="Tải tài liệu"
+            variant="button"
+            documentsOnly
+            disabled={disabled || full}
+            onBusy={onBusy}
+            onUploaded={onUploaded}
+          />
+          <Button variant="outline" disabled={disabled || mediaFull} onClick={addVideo}>
+            Thêm video
+          </Button>
+        </div>
+        <p className="text-caption text-fg-secondary">
+          PDF, DOCX, XLSX · Tối đa 10 MB/tệp. Số tệp gồm cả ảnh và không tính liên kết video.
+        </p>
         {mediaFull ? (
           <p className="text-caption text-fg-secondary">Bài đã có tối đa 50 tệp và liên kết.</p>
         ) : null}
@@ -113,9 +126,7 @@ export function ArticleAttachments({
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-caption text-fg-secondary">Chưa có tệp đính kèm.</p>
-        )}
+        ) : null}
         {error ? (
           <p role="alert" className="text-caption text-danger">
             {error}
