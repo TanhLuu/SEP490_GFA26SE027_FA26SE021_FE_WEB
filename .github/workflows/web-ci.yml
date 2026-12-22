@@ -134,5 +134,11 @@ jobs:
                 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts"
                 -o ConnectTimeout=20 -o ServerAliveInterval=30)
           # The key can only run the BE repository's deploy/vps/remote-deploy.sh on the server.
-          ssh "${opts[@]}" "$VPS_SSH_TARGET" update < /dev/null
-          ssh "${opts[@]}" "$VPS_SSH_TARGET" status < /dev/null | tee -a "$GITHUB_STEP_SUMMARY"
+          ssh "${opts[@]}" "$VPS_SSH_TARGET" web < /dev/null
+          ssh "${opts[@]}" "$VPS_SSH_TARGET" status < /dev/null | tee "$dir/status" >> "$GITHUB_STEP_SUMMARY"
+          slot=$(sed -n 's/^web=//p' "$dir/status")
+          [[ $slot == blue || $slot == green ]] || { echo "::error::Cannot determine active Web slot"; exit 1; }
+          if ! grep -Eq -- "[-_]web-$slot[-_][0-9]+ $GITHUB_SHA " "$dir/status"; then
+            echo "::error::Active Web image does not match the published commit"
+            exit 1
+          fi
