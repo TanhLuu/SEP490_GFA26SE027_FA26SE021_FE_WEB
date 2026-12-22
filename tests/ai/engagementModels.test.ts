@@ -14,16 +14,28 @@ import {
 
 test('activation protects observed models and compares validation within a source', () => {
   const part = { rows: 30, companies: 20, non_renewals: 10 };
-  const model = (auc: number, synthetic = false) =>
-    ({
-      synthetic,
-      metrics: {
-        data: { validation: part, test: part },
-        validation: { auc },
-        cross_validation: { folds: 5, auc: 0.8 },
-        quality: { validation: { targets_met: 1, stress_passed: 1 } },
-      },
-    }) as EngagementModel;
+  const model = (auc: number, synthetic = false): EngagementModel => ({
+    id: 'candidate',
+    modelVersion: 'v1',
+    source: synthetic ? 'SYNTHETIC' : 'OBSERVED',
+    synthetic,
+    isActive: false,
+    threshold: 0.5,
+    trainedThreshold: 0.5,
+    thresholdSource: 'TRAINED',
+    thresholdCurve: [],
+    parameters: {},
+    trainingRows: 150,
+    positiveRows: 50,
+    createdByAccountId: null,
+    trainedAt: '2026-11-18T03:00:00Z',
+    metrics: {
+      data: { validation: part, test: part },
+      validation: { auc },
+      cross_validation: { folds: 5, auc: 0.8 },
+      quality: { validation: { targets_met: 1, stress_passed: 1 } },
+    },
+  });
   const failed = model(0.8);
   failed.metrics.quality = { validation: { targets_met: 1, stress_passed: 0 } };
   expect(activationIssue(failed)).toContain('thiếu dữ liệu');
