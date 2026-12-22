@@ -149,6 +149,10 @@ export const ACTION_LABELS: Record<string, string> = {
   Article_DUPLICATED: 'Tạo bản sao tin tức',
   EventFeeRefund_RECORDED: 'Ghi nhận đã hoàn phí sự kiện',
   EventFeeRefund_REVOKED: 'Bỏ ghi nhận hoàn phí sự kiện',
+  EventFeeRefund_RECORDED_BY_PLATFORM: 'Nền tảng ghi nhận đã hoàn phí sự kiện thay hiệp hội',
+  Event_CANCELLED_BY_PLATFORM: 'Nền tảng hủy sự kiện thay hiệp hội',
+  Event_OUTCOME_PENDING: 'Sự kiện chờ xác nhận đã tổ chức hay chưa',
+  Event_CONFIRMED_HELD: 'Xác nhận sự kiện đã tổ chức',
   // Payments
   Invoice_DRAFT: 'Tạo hóa đơn nháp',
   Invoice_ISSUED: 'Phát hành hóa đơn',

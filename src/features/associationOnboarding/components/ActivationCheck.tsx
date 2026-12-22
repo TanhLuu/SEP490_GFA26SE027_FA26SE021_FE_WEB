@@ -20,17 +20,22 @@ export function ActivationCheck({
   const session = useAuthSession();
   const navigate = useNavigate();
   const [message, setMessage] = useState<string | null>(null);
-  const check = useSubmitAction(() => session.verifyScope('TENANT', tenantId));
+  const check = useSubmitAction(async () => {
+    const page = window.location.pathname;
+    const ready = await session.verifyScope('TENANT', tenantId);
+    // The granted role swaps the shell around this page and unmounts this component, so the move
+    // happens here and not after the result; not when the person has already gone elsewhere.
+    if (ready && window.location.pathname === page)
+      await navigate('/association', { replace: true });
+    return ready;
+  });
   const runCheck = check.run;
 
   const verify = useCallback(
     async (showPendingMessage = true) => {
       setMessage(null);
       const result = await runCheck();
-      if (result.status === 'success' && result.value) {
-        await navigate('/association', { replace: true });
-        return true;
-      }
+      if (result.status === 'success' && result.value) return true;
       if (result.status === 'skipped') return false;
       if (showPendingMessage) {
         setMessage(
@@ -41,7 +46,7 @@ export function ActivationCheck({
       }
       return false;
     },
-    [runCheck, navigate],
+    [runCheck],
   );
 
   useEffect(() => {

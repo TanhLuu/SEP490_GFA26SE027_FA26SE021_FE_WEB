@@ -55,7 +55,8 @@ export interface RequestContext {
 export interface ApiRequestOptions {
   method?: HttpMethod;
   body?: unknown;
-  query?: Record<string, string | number | null | undefined>;
+  /** An array repeats its key: `status=A&status=B`. */
+  query?: Record<string, string | number | readonly string[] | null | undefined>;
   /**
    * Attach the Bearer access token. Only a session-challenge 401 (see isSessionChallenge) triggers
    * one refresh and one retry; business 401s are returned to the caller unchanged.
@@ -70,7 +71,8 @@ export interface ApiRequestOptions {
 function buildUrl(path: string, query: ApiRequestOptions['query']): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query ?? {})) {
-    if (value !== null && value !== undefined) params.set(key, String(value));
+    if (Array.isArray(value)) value.forEach((item) => params.append(key, item));
+    else if (value !== null && value !== undefined) params.set(key, String(value));
   }
   const search = params.toString();
   return `${appConfig.apiGatewayUrl}${path}${search ? `?${search}` : ''}`;

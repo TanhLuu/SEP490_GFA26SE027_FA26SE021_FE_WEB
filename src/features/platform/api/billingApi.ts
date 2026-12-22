@@ -4,6 +4,7 @@ import type {
   BillingPage,
   PaymentLaunch,
   PaymentStatus,
+  UnreconciledPayment,
 } from '../model/billingContracts';
 
 /**
@@ -39,6 +40,24 @@ export const billingApi = {
       },
       signal,
     });
+  },
+
+  /** Super Admin: money the provider confirmed after its invoice could no longer take it. */
+  unreconciledPayments(tenantId: string, signal?: AbortSignal) {
+    return apiRequest<UnreconciledPayment[]>(
+      billingPath(`/api/admin/billing/finance/tenants/${id(tenantId)}/unreconciled-payments`),
+      { authenticated: true, signal },
+    );
+  },
+
+  /** Records how that money was handled outside BizConnect; returns what is left. */
+  reconcilePayment(tenantId: string, paymentIntentId: string, note: string, signal?: AbortSignal) {
+    return apiRequest<UnreconciledPayment[]>(
+      billingPath(
+        `/api/admin/billing/finance/tenants/${id(tenantId)}/unreconciled-payments/${id(paymentIntentId)}/reconcile`,
+      ),
+      { method: 'POST', authenticated: true, body: { note }, signal },
+    );
   },
 
   /** Tenant-payer invoice payment. Reuse `clientRequestId` for the same logical attempt. */

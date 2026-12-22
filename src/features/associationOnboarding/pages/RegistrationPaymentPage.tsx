@@ -335,8 +335,10 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
       {paid && registration.approvedTenantId ? (
         <Panel title="Khởi tạo hiệp hội">
           <p className="text-body text-fg-secondary">
-            Thanh toán kỳ đầu đã được xác nhận. Kiểm tra quyền truy cập sau khi hệ thống cấp quyền
-            Quản trị hiệp hội cho tài khoản của bạn.
+            <strong className="font-semibold text-fg">
+              Hệ thống đã nhận thanh toán. Bạn không cần thanh toán lại.
+            </strong>{' '}
+            Hiệp hội đang được kích hoạt và cấp quyền Quản trị hiệp hội cho tài khoản của bạn.
           </p>
           <ActivationCheck tenantId={registration.approvedTenantId} autoCheck />
         </Panel>

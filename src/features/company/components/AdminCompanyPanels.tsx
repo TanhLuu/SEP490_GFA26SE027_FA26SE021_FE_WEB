@@ -61,7 +61,7 @@ export function CompanyStatusAction({
           reason
           busy={busy}
           disabled={busy}
-          description="Doanh nghiệp hoạt động lại. Gói đã thanh toán trong thời gian đình chỉ sẽ được kích hoạt. Tài khoản bị khóa và hội viên bị hiệp hội tạm ngưng vẫn giữ nguyên."
+          description="Doanh nghiệp hoạt động lại. Gói đã thanh toán trong thời gian đình chỉ sẽ được kích hoạt. Yêu cầu xác minh lại đã quá hạn được thêm 14 ngày để nộp. Tài khoản bị khóa và hội viên bị hiệp hội tạm ngưng vẫn giữ nguyên."
           onConfirm={(reason) => change('restore', reason)}
         />
       )}

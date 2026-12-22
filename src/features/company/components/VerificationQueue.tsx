@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { text } from '@/shared/types/records';
-import { Alert, EmptyBlock, FormDialog } from '@/shared/ui';
+import { Alert, EmptyBlock, FormDialog, ReviewWait } from '@/shared/ui';
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 import {
   FilterSelect,
@@ -31,13 +31,15 @@ import { CaseBadges, CaseSubject } from './VerificationCaseParts';
 import { awaitsDecision } from '../model/verificationCase';
 import { VerificationCaseReview } from './VerificationAdmin';
 
+/** Filters that are not a status: what waits for the platform, what waits too long, what the company sends late. */
+const QUEUE_FILTERS = ['REVIEW', 'REVIEW_OVERDUE', 'OWNER_OVERDUE'];
+
 /** Platform queue of verification cases (those waiting for a decision by default). */
 export function VerificationQueue() {
   const [params, setParams] = useSearchParams();
   const [kind, setKind] = useState('');
   // Default: only what waits for a platform decision; drafts still being prepared stay out of the way.
   const [status, setStatus] = useState('REVIEW');
-  const [overdue, setOverdue] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -45,14 +47,15 @@ export function VerificationQueue() {
   const query = useMemo(
     () => ({
       kind: kind || undefined,
-      status: status && status !== 'REVIEW' ? status : undefined,
+      status: status && !QUEUE_FILTERS.includes(status) ? status : undefined,
       review: status === 'REVIEW' ? 'true' : undefined,
-      overdue: overdue ? 'true' : undefined,
+      reviewOverdue: status === 'REVIEW_OVERDUE' ? 'true' : undefined,
+      overdue: status === 'OWNER_OVERDUE' ? 'true' : undefined,
       search: search.trim() || undefined,
       page,
       pageSize,
     }),
-    [kind, status, overdue, search, page, pageSize],
+    [kind, status, search, page, pageSize],
   );
   const loader = useCallback(
     (signal: AbortSignal) => adminCompanyApi.cases(query, signal),
@@ -101,6 +104,8 @@ export function VerificationQueue() {
             value={status}
             options={[
               ['REVIEW', 'Cần bạn duyệt'],
+              ['REVIEW_OVERDUE', 'Quá hạn xử lý (chờ trên 7 ngày)'],
+              ['OWNER_OVERDUE', 'Doanh nghiệp quá hạn nộp'],
               ['', 'Tất cả đang mở'],
               ...Object.entries(statusLabels),
             ]}
@@ -109,17 +114,6 @@ export function VerificationQueue() {
               setPage(1);
             }}
           />
-          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-border px-3 text-[13.5px] text-fg-secondary hover:border-border-strong">
-            <input
-              type="checkbox"
-              checked={overdue}
-              onChange={(event) => {
-                setOverdue(event.target.checked);
-                setPage(1);
-              }}
-            />
-            Chỉ hồ sơ quá hạn
-          </label>
         </ListToolbar>
         <div
           className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5 text-[13.5px] text-fg-secondary"
@@ -186,10 +180,13 @@ export function VerificationQueue() {
                       <CaseSubject item={item} />
                     </td>
                     <td className={LIST_TD}>
-                      <CaseBadges item={item} overdue={item.overdue === true} />
+                      <CaseBadges item={item} />
                     </td>
                     <td className={`${LIST_TD} whitespace-nowrap text-fg-secondary tabular-nums`}>
                       {formatDate(item.submittedAt ?? item.updatedAt)}
+                      {awaitsDecision(item) ? (
+                        <ReviewWait submittedAt={text(item, 'submittedAt')} />
+                      ) : null}
                     </td>
                     <td className={`${LIST_TD} py-1.5 text-right whitespace-nowrap`}>
                       <RowIconButton

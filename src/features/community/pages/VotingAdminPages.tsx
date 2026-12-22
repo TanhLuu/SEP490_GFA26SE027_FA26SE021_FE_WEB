@@ -222,6 +222,16 @@ export function VotingListPage() {
   );
 }
 
+/** Who hears about the cancellation: only the members on the voter list, which is taken when the session starts. */
+function cancelVotingNote(session: VotingDto): string {
+  if (session.status !== 'OPEN') return 'Phiên bị hủy không thể mở lại. Không thể hoàn tác.';
+  if (session.eligibilitySnapshottedAt)
+    return 'Phiên bị hủy không thể mở lại. Phiếu đã bỏ vẫn được lưu nhưng kết quả không được công bố; hội viên đủ điều kiện sẽ nhận thông báo kèm lý do.';
+  if (session.phase === 'SCHEDULED')
+    return 'Phiên chưa bắt đầu nên hội viên chưa nhận thông báo mở phiên và cũng sẽ không nhận thông báo hủy. Phiên bị hủy không thể mở lại.';
+  return 'Phiên đã đến giờ nhưng chưa chốt xong danh sách cử tri nên chưa ai bỏ phiếu được. Nếu bạn hủy trước khi chốt xong, hội viên sẽ không nhận thông báo. Phiên bị hủy không thể mở lại.';
+}
+
 export function VotingDetailPage() {
   const { sessionId = '' } = useParams();
   const { tenantId, allows } = useCommunityAuthority();
@@ -294,10 +304,7 @@ export function VotingDetailPage() {
               variant: 'danger',
               confirm: {
                 title: `Hủy phiên “${data.title}”?`,
-                description:
-                  data.status === 'OPEN'
-                    ? 'Phiên bị hủy không thể mở lại. Phiếu đã bỏ vẫn được lưu nhưng kết quả không được công bố; hội viên đủ điều kiện sẽ nhận thông báo kèm lý do.'
-                    : 'Phiên bị hủy không thể mở lại. Không thể hoàn tác.',
+                description: cancelVotingNote(data),
                 confirmLabel: 'Hủy phiên',
                 danger: true,
               },
@@ -511,7 +518,7 @@ export function VotingEditorPage() {
   return (
     <EditorPage
       title={sessionId ? 'Chỉnh sửa phiên biểu quyết' : 'Tạo phiên biểu quyết'}
-      description="Phiên được lưu nháp. Danh sách hội viên còn hiệu lực được chốt khi mở phiên."
+      description="Phiên được lưu nháp. Danh sách cử tri được chốt lúc phiên bắt đầu, từ các doanh nghiệp có hội viên còn hiệu lực lúc đó."
       backTo={sessionId ? communityAdminPaths.votingSession(sessionId) : communityAdminPaths.voting}
       backLabel={sessionId ? 'phiên biểu quyết' : 'danh sách biểu quyết'}
     >

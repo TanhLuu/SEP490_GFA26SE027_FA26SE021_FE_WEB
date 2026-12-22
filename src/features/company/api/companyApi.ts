@@ -102,7 +102,7 @@ export const registrationApi = {
     page?: DocumentPage,
   ) =>
     file(`${registration(registrationId, admin)}/documents/${id(documentId)}/view`, signal, page),
-  /** submit / resubmit (owner) or approve / request-more-info (admin). */
+  /** submit / resubmit / cancel (owner) or approve / request-more-info / cancel (admin). */
   act: (
     registrationId: string,
     admin: boolean,

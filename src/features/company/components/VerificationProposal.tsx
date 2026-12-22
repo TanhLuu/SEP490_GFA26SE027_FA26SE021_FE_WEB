@@ -1,4 +1,5 @@
 import { text, type Row } from '@/shared/types/records';
+import { formatDeadline } from '@/shared/utils/documentRequest';
 
 import {
   formatDate,
@@ -44,16 +45,24 @@ export function ProposalTable({
   );
 }
 
-export function CaseTimeline({ history }: { history: Row[] }) {
+export function CaseTimeline({ history, dueAt }: { history: Row[]; dueAt?: string }) {
   if (history.length === 0) return null;
   return (
     <div>
       <p className="mb-2 font-semibold">Diễn biến</p>
+      {dueAt ? (
+        <p className="mb-2 text-caption text-fg-secondary">
+          Hạn nộp của yêu cầu: {formatDeadline(dueAt)}
+        </p>
+      ) : null}
       <ol className="space-y-2 border-l border-border pl-4">
         {history.map((entry) => (
           <li key={text(entry, 'historyId')} className="text-body">
             <span className="font-medium">
-              {statusLabels[text(entry, 'toStatus') as VerificationStatus]}
+              {/* A line that keeps the status is the platform's own update, e.g. a new deadline. */}
+              {text(entry, 'fromStatus') === text(entry, 'toStatus')
+                ? 'Hệ thống cập nhật yêu cầu'
+                : statusLabels[text(entry, 'toStatus') as VerificationStatus]}
             </span>
             <span className="text-caption text-fg-secondary"> · {formatDate(entry.changedAt)}</span>
             {text(entry, 'reason') ? (

@@ -48,6 +48,7 @@ export function notificationTarget(
   if (areaRoot === '/association' && objectType === 'PLATFORM_SUBSCRIPTION')
     return '/association/subscription';
   if (areaRoot === '/association' && objectType === 'TENANT') return '/association';
+  if (areaRoot === '/admin' && objectType === 'TENANT') return `/admin/tenants/${id}?tab=lifecycle`;
   // Legal dossier: the platform opens the association (objectId = tenant); the association its documents.
   if (objectType === 'ASSOCIATION_VERIFICATION') {
     if (areaRoot === '/admin') return `/admin/tenants/${id}?tab=legal`;

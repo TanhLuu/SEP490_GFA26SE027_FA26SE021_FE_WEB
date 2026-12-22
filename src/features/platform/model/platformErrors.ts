@@ -19,6 +19,31 @@ export interface PlatformErrorContext {
   unavailable?: string;
 }
 
+/** Suspending, closing, reopening and settling money of an association. */
+const LIFECYCLE_ERRORS: Record<string, string> = {
+  CONCURRENCY_CONFLICT:
+    'Dữ liệu vừa được cập nhật ở nơi khác. Dữ liệu mới nhất đã được tải lại, vui lòng kiểm tra rồi thử lại.',
+  TENANT_CLOSING_BLOCKED:
+    'Chưa thể đóng hiệp hội vì còn việc chưa xử lý xong. Danh sách cần xử lý đã được cập nhật.',
+  TENANT_CLOSED:
+    'Hiệp hội đang đóng. Mở lại hiệp hội trước khi ghi khoản tiền vào gói, hoặc đánh dấu đã xử lý bên ngoài.',
+  TENANT_SETUP_NOT_PENDING: 'Chỉ hủy khởi tạo khi hiệp hội còn chờ kích hoạt.',
+  SUSPENSION_ALREADY_MANUAL: 'Hiệp hội đã được đình chỉ thủ công.',
+  ADMIN_ACCESS_NOT_GRANTED:
+    'Quản trị viên hiệp hội chưa có quyền quản trị. Chọn “Gửi lại quyền quản trị”, chờ quyền có hiệu lực rồi khôi phục.',
+  ADMIN_ACCESS_ALREADY_GRANTED: 'Quản trị viên hiệp hội đã có quyền quản trị.',
+  ADMIN_ACCOUNT_MISSING: 'Hiệp hội không có tài khoản quản trị viên để gửi quyền.',
+  ADMIN_ACCOUNT_NOT_ELIGIBLE:
+    'Tài khoản quản trị viên hiệp hội đang bị khóa hoặc chưa xác minh email. Mở khóa hoặc bàn giao tài khoản trước.',
+  SUBSCRIPTION_INVOICE_NOT_CANCELLABLE:
+    'Chưa thể hủy: hóa đơn đã thu tiền hoặc cổng thanh toán chưa xác nhận đóng giao dịch. Kiểm tra hóa đơn trước khi thử lại.',
+  SUBSCRIPTION_PAYMENT_NOT_APPLICABLE:
+    'Không ghi được khoản tiền vào gói vì kỳ gói đã hủy hoặc không còn khớp. Xử lý bên ngoài rồi đánh dấu đã xử lý.',
+  SETTLEMENT_NOTE_INVALID: 'Nhập ghi chú xử lý từ 5 đến 500 ký tự.',
+  RECONCILIATION_NOTE_INVALID: 'Nhập ghi chú xử lý từ 5 đến 500 ký tự.',
+  PAYMENT_ALREADY_RECONCILED: 'Khoản tiền này đã được đánh dấu xử lý.',
+};
+
 const DEFAULT_CONFLICT =
   'Thao tác không thực hiện được ở trạng thái hiện tại hoặc dữ liệu vừa thay đổi. Dữ liệu mới nhất đã được tải lại, vui lòng kiểm tra trước khi thao tác tiếp.';
 
@@ -47,7 +72,9 @@ export function platformErrorMessage(error: unknown, context: PlatformErrorConte
     return `${fields[appError.field ?? ''] ?? 'Thông tin hồ sơ'} chưa hợp lệ. Vui lòng kiểm tra lại.`;
   }
   const changeMessage = appError.code
-    ? (TENANT_CHANGE_ERRORS[appError.code] ?? LEGAL_ERRORS[appError.code])
+    ? (TENANT_CHANGE_ERRORS[appError.code] ??
+      LEGAL_ERRORS[appError.code] ??
+      LIFECYCLE_ERRORS[appError.code])
     : undefined;
   if (changeMessage) return changeMessage;
   const paymentMessage = paymentLifecycleError(appError);

@@ -7,6 +7,7 @@ import { Alert, Button, FormDialog } from '@/shared/ui';
 import { RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
+import { documentRequestStatus } from '@/shared/utils/documentRequest';
 import { adminCompanyApi } from '../api/companyApi';
 
 import {
@@ -14,7 +15,6 @@ import {
   isOpen,
   list,
   kindLabels,
-  severityLabels,
   verificationFailureMessage,
   verifiedFields,
   type VerificationKind,
@@ -25,7 +25,12 @@ import { CaseTimeline, ProposalTable } from './VerificationProposal';
 import { TaxRegistryCheck } from './TaxRegistryCheck';
 import { DecisionForm, ReverificationDialog } from './VerificationDecisionForms';
 import { CaseBadges, CaseSubject } from './VerificationCaseParts';
-import { awaitsDecision, decidedMessage, type Decision } from '../model/verificationCase';
+import {
+  awaitsDecision,
+  caseDates,
+  decidedMessage,
+  type Decision,
+} from '../model/verificationCase';
 
 /** One case for the platform: old → new, documents, timeline and decisions. */
 export function VerificationCaseReview({
@@ -46,6 +51,7 @@ export function VerificationCaseReview({
   const current = row(view?.current ?? {});
   const status = text(item, 'status') as VerificationStatus;
   const kind = text(item, 'kind') as VerificationKind;
+  const dates = caseDates(item);
   const busy = resource.busy || !resource.writable;
   async function act(target: string, body: Row) {
     const result = await resource.mutate((context) =>
@@ -80,13 +86,13 @@ export function VerificationCaseReview({
                 {text(current, 'legalName')} · MST {text(current, 'taxId')}
               </p>
             </div>
-            <CaseBadges item={item} overdue={view.overdue === true} />
+            <CaseBadges item={item} />
           </div>
           <RecordFacts
             value={{
               reason: text(item, 'reason'),
-              severity: severityLabels[text(item, 'severity')] ?? '—',
-              dueAt: formatDate(item.dueAt),
+              group: dates.mandatory ? 'Giấy tờ bắt buộc' : 'Giấy tờ không bắt buộc',
+              progress: documentRequestStatus(dates)?.text ?? '—',
               submittedAt: formatDate(item.submittedAt),
               decisionReason: text(item, 'decisionReason') || '—',
             }}
@@ -94,8 +100,8 @@ export function VerificationCaseReview({
               kind === 'REVERIFICATION'
                 ? {
                     reason: 'Lý do yêu cầu',
-                    severity: 'Mức độ',
-                    dueAt: 'Hạn nộp',
+                    group: 'Nhóm giấy tờ',
+                    progress: 'Tình trạng',
                     submittedAt: 'Nộp lúc',
                     decisionReason: 'Nội dung gửi doanh nghiệp',
                   }
@@ -167,7 +173,7 @@ export function VerificationCaseReview({
               </ul>
             )}
           </div>
-          <CaseTimeline history={rows(view.history)} />
+          <CaseTimeline history={rows(view.history)} dueAt={text(item, 'dueAt')} />
           {isOpen(status) ? (
             <div className="flex flex-wrap gap-3 border-t border-border pt-4">
               {status !== 'AWAITING_OWNER' ? (
@@ -205,6 +211,14 @@ export function VerificationCaseReview({
               decision={decision}
               kind={kind}
               enforced={text(item, 'severity') === 'SUSPEND'}
+              suspension={
+                text(current, 'status') !== 'SUSPENDED'
+                  ? 'NONE'
+                  : item.suspendedByCase === true
+                    ? 'THIS_REQUEST'
+                    : 'OTHER'
+              }
+              requested={rows(view.requestedDocuments).map((doc) => text(doc, 'code'))}
               busy={busy}
               error={failure}
               onCancel={() => {
@@ -292,7 +306,7 @@ export function CompanyVerificationTab({
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <CaseBadges item={item} overdue={item.overdue === true} />
+                  <CaseBadges item={item} />
                   {awaitsDecision(item) ? (
                     <span className="text-xs font-semibold text-primary">Cần duyệt</span>
                   ) : null}

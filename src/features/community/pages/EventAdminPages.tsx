@@ -40,7 +40,12 @@ import {
   EVENT_STATUSES,
   type EventStatus,
 } from '../model/eventContracts';
-import { availableEventCommands, EVENT_VISIBILITY_LABELS, eventStatus } from '../model/eventModel';
+import {
+  availableEventCommands,
+  EVENT_VISIBILITY_LABELS,
+  eventDisplayStatus,
+  eventStatus,
+} from '../model/eventModel';
 import { draftExpired } from '../model/labels';
 import { RegistrationList, CheckInRegistrations } from '../components/EventRegistrations';
 import { EventFeeRefundPanel } from '../components/EventFeeRefundPanel';
@@ -142,7 +147,7 @@ export function EventListPage() {
                       header: 'Trạng thái',
                       cell: (item) => (
                         <CommunityStatus
-                          status={eventStatus(item.status)}
+                          status={eventDisplayStatus(item)}
                           expired={draftExpired(item.status, item.startsAt, now)}
                         />
                       ),
@@ -205,7 +210,14 @@ function eventConfirmation(command: EventCommand, event: EventDto): string {
       return schedule + ' Sau khi công bố, bạn không thể đổi hình thức, phí và đối tượng tham gia.';
     }
     case 'close':
-      return 'Không nhận thêm đăng ký mới.';
+      return (
+        'Sau khi đóng, sự kiện không nhận thêm đăng ký và không thể mở đăng ký lại. Đăng ký trong danh sách chờ sẽ bị hủy và người liên quan nhận thông báo. Đăng ký đã xác nhận được giữ nguyên.' +
+        (event.paymentRequired
+          ? ' Đăng ký đang chờ thanh toán vẫn thanh toán được đến hết thời gian giữ chỗ.'
+          : '')
+      );
+    case 'confirm-held':
+      return 'Hệ thống không có dữ liệu điểm danh của sự kiện này. Sau khi xác nhận, sự kiện chuyển sang đã kết thúc, phí đã thu được giữ nguyên và doanh nghiệp đã thanh toán được thông báo. Bạn chịu trách nhiệm về tính chính xác của xác nhận này. Nếu sự kiện không diễn ra, hãy hủy sự kiện rồi ghi nhận hoàn phí (hiệp hội tự chuyển khoản bên ngoài).';
     case 'cancel': {
       const message = 'Sự kiện và mọi đăng ký sẽ bị hủy. Người đã đăng ký sẽ nhận thông báo.';
       return event.paymentRequired ? message + ' ' + PAID_EVENT_CANCEL_NOTE : message;
@@ -220,7 +232,7 @@ const PAID_EVENT_CANCEL_NOTE =
 /** `/association/community/events/:eventId`. */
 export function EventDetailPage() {
   const { eventId = '' } = useParams();
-  const { tenantId, allows } = useCommunityAuthority();
+  const { tenantId, allows, suspended, isAdmin } = useCommunityAuthority();
   const loader = useCallback(
     (signal: AbortSignal) => eventApi.get(tenantId, eventId, signal),
     [tenantId, eventId],
@@ -241,33 +253,35 @@ export function EventDetailPage() {
     <div className="flex w-full flex-col gap-6">
       <ResourceView resource={event} errorCopy={EVENT_ERRORS}>
         {(data) => {
-          const actions: LifecycleAction[] = canManage
-            ? availableEventCommands(data, now).map(({ command, label }) => ({
-                key: command,
-                label,
-                variant:
-                  command === 'cancel' ? 'danger' : command === 'publish' ? 'primary' : 'outline',
-                confirm: {
-                  title: `${label}: “${data.title}”?`,
-                  description: eventConfirmation(command, data),
-                  confirmLabel: label,
-                  danger: command === 'cancel',
-                },
-                reason:
-                  command === 'cancel'
-                    ? { label: 'Lý do hủy', required: data.status !== 'DRAFT' }
-                    : undefined,
-                run: (signal, reason) =>
-                  eventApi.transition(
-                    tenantId,
-                    data.eventId,
-                    command,
-                    data.version,
-                    signal,
-                    reason,
-                  ),
-              }))
-            : [];
+          // While suspended the administrator can still cancel an event or say that it took place.
+          const commands = availableEventCommands(data, now).filter(
+            ({ command }) =>
+              (canManage ||
+                (suspended && isAdmin && ['cancel', 'confirm-held'].includes(command))) &&
+              (command !== 'confirm-held' || isAdmin),
+          );
+          const actions: LifecycleAction[] = commands.map(({ command, label }) => ({
+            key: command,
+            label,
+            variant:
+              command === 'cancel'
+                ? 'danger'
+                : command === 'publish' || command === 'confirm-held'
+                  ? 'primary'
+                  : 'outline',
+            confirm: {
+              title: `${label}: “${data.title}”?`,
+              description: eventConfirmation(command, data),
+              confirmLabel: label,
+              danger: command === 'cancel',
+            },
+            reason:
+              command === 'cancel'
+                ? { label: 'Lý do hủy', required: data.status !== 'DRAFT' }
+                : undefined,
+            run: (signal, reason) =>
+              eventApi.transition(tenantId, data.eventId, command, data.version, signal, reason),
+          }));
           return (
             <>
               <DetailHeader
@@ -276,7 +290,7 @@ export function EventDetailPage() {
                 wrapTitle
                 status={
                   <CommunityStatus
-                    status={eventStatus(data.status)}
+                    status={eventDisplayStatus(data)}
                     expired={draftExpired(data.status, data.startsAt, now)}
                   />
                 }
@@ -342,6 +356,13 @@ export function EventDetailPage() {
                     ký.
                   </Alert>
                 )}
+              {data.awaitingOutcome ? (
+                <Alert tone="warning" title="Chờ xác nhận sự kiện">
+                  Sự kiện có thu phí đã kết thúc trong lúc hiệp hội tạm đình chỉ và chưa có ai điểm
+                  danh. Quản trị hiệp hội xác nhận đã tổ chức, hoặc hủy sự kiện rồi ghi nhận hoàn
+                  phí (hiệp hội tự chuyển khoản bên ngoài).
+                </Alert>
+              ) : null}
               {data.status === 'CANCELLING' && (
                 <Alert tone="warning" title="Đang hủy sự kiện">
                   Hệ thống đang đối chiếu hóa đơn và sẽ tự thử lại nếu cần. Danh sách hoàn phí sẽ có
@@ -562,7 +583,7 @@ type AttendeesTab = 'registrations' | 'refunds';
 export function EventAttendeesPage() {
   const { eventId = '' } = useParams();
   const [search, setSearch] = useSearchParams();
-  const { tenantId, allows } = useCommunityAuthority();
+  const { tenantId, allows, holds, suspended } = useCommunityAuthority();
   const loader = useCallback(
     (signal: AbortSignal) => eventApi.get(tenantId, eventId, signal),
     [tenantId, eventId],
@@ -571,13 +592,16 @@ export function EventAttendeesPage() {
   const canReadRegistrations = allows(COMMUNITY_PERMISSIONS.eventRead);
   const canReadAttendance = allows(COMMUNITY_PERMISSIONS.eventAttendanceRead);
   const now = useCommunityTime(event.data?.startsAt, event.data?.endsAt);
-  const canCheckIn = allows(COMMUNITY_PERMISSIONS.eventCheckIn);
   const { accessContext } = useAuth();
   // Recording a refund is a money matter: the Association Admin only, staff read the table.
   const isAdmin =
     accessContext.status === 'resolved' &&
     accessContext.role === 'ASSOCIATION_ADMIN' &&
     accessContext.scopeType === 'TENANT';
+  // While suspended only the administrator checks people in, and only by hand.
+  const canCheckIn =
+    allows(COMMUNITY_PERMISSIONS.eventCheckIn) ||
+    (suspended && isAdmin && holds(COMMUNITY_PERMISSIONS.eventCheckIn));
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <ResourceView resource={event} errorCopy={EVENT_ERRORS}>
@@ -608,10 +632,10 @@ export function EventAttendeesPage() {
                 }}
                 title="Đăng ký & điểm danh"
                 wrapTitle
-                status={<StatusBadge {...eventStatus(data.status)} />}
+                status={<StatusBadge {...eventDisplayStatus(data)} />}
                 meta={data.title}
                 actions={
-                  inWindow ? (
+                  inWindow && !suspended ? (
                     <VenueQrButton key={data.eventId} tenantId={tenantId} eventId={data.eventId} />
                   ) : eligible && beforeStart ? (
                     <span>

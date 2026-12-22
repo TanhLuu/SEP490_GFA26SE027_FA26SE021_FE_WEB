@@ -34,11 +34,11 @@ GET `/api/association/tenants/{tenantId}/company-lookup`: search 2..255 characte
 
 ## Invitation delivery
 
-Create invitation adds optional UUID `clientRequestId`. Same actor+tenant+request yields same invitation; changed payload409. Persist invitation + outbox `company.membership.invitation_email_requested.v1` atomically before HTTP. Email failure leaves invitation and retry intent intact. Acceptance creates application DRAFT, never ACTIVE Membership.
+Create invitation adds optional UUID `clientRequestId`. Same actor+tenant+request yields same invitation; changed payload409. Persist invitation + outbox `company.membership.invitation_email_requested.v1` atomically before HTTP. A failed notification leaves invitation and retry intent intact. Acceptance creates application DRAFT, never ACTIVE Membership.
 
 Configure Company `NotificationMembership:BaseUrl` (HTTPS root), `AllowedAuthority`, dedicated `KeyId`/`Credential` (external >=32 chars), `WebOrigin`, and `WorkerEnabled=true` for background retry. No redirects. Recipient comes from live IAM Company-owner lookup. Correlation is invitation UUID; recipient requestId is stable per invitation/account. Worker leases existing outbox, calls network outside DB transaction, compare-and-set completion, retries unavailable handoff with backoff. Each recipient's durable Notification attempt is idempotent; FAILED/uncertain SMTP attempt is not blindly resent under a fresh ID.
 
-Notification private POST `/api/internal/company/membership-invitation-email` accepts existing transient delivery DTO with templateCode `MEMBERSHIP_INVITATION`, locale vi-VN, recipientAccountId/email/displayName, correlationId, variables displayName/companyName/actionUrl. Requires separate `X-Company-Delivery-KeyId`/`X-Company-Delivery-Credential`, configured externally as `CompanyInternalEmail:Credentials:{keyId}`. Existing IAM-only endpoint remains restricted to its supported account-action and account-welcome template codes and credentials. Activate seeded MEMBERSHIP_INVITATION_EMAIL version and existing SMTP configuration via existing administration. Seed remains non-overwriting/idempotent. Neither client calls private Notification API.
+Membership invitations are told in the app only (2026-12-22): bell and Android push, topic and objectType `MEMBERSHIP_INVITATION`. The private Notification email route no longer accepts `MEMBERSHIP_INVITATION`.
 
 ## Payment activation
 

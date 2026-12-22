@@ -3,7 +3,12 @@ import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { normalizeError } from '@/core/errors';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { tenantPaths, useTenantPermission, useTenantId } from '@/features/tenant';
+import {
+  tenantPaths,
+  useAssociationAvailability,
+  useTenantPermission,
+  useTenantId,
+} from '@/features/tenant';
 import {
   TermSummary,
   ActionFeedbackAlert,
@@ -68,6 +73,7 @@ function pendingHeading(term: Subscription): string {
 function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
   const canManage = useTenantPermission('TENANT_SUBSCRIPTION_MANAGE');
   const { accessContext } = useAuth();
+  const suspended = useAssociationAvailability(tenantId).data?.status === 'SUSPENDED';
   const canPay = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -144,6 +150,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
     canManage && historyReady && !pendingTerm && (current.status === 'success' || noCurrent);
   const canApplyPaidRenewal =
     canManage &&
+    !suspended &&
     historyReady &&
     currentEffective &&
     pendingTerm?.operation === 'RENEW' &&
@@ -223,6 +230,12 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
   return (
     <>
       <ActionFeedbackAlert feedback={action.feedback} />
+      {suspended ? (
+        <Alert tone="warning" title="Hiệp hội đang tạm đình chỉ">
+          Bạn vẫn gia hạn và thanh toán được gói hiện tại, nhưng chưa đổi được gói. Thời hạn gói vẫn
+          tính và thanh toán không làm hiệp hội hoạt động trở lại.
+        </Alert>
+      ) : null}
       <Panel
         title="Gói đang sử dụng"
         actions={
@@ -238,7 +251,9 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={(!canCreate || !currentEffective) && !canApplyPaidRenewal}
+                  disabled={
+                    suspended || ((!canCreate || !currentEffective) && !canApplyPaidRenewal)
+                  }
                   onClick={() =>
                     canApplyPaidRenewal && pendingTerm
                       ? open({ kind: 'activate-now', term: pendingTerm })
@@ -301,6 +316,7 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
           title={pendingHeading(pendingTerm)}
           actions={
             canManage &&
+            !suspended &&
             pendingTerm.paymentVerified &&
             (pendingTerm.operation === 'CHANGE_PLAN' || pendingTerm.operation === 'RENEW') &&
             !pendingTerm.activatesImmediatelyOnPayment ? (
@@ -397,7 +413,9 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
         <SubscriptionRenewalDialog
           tenantId={tenantId}
           onCancel={() => setDialog(null)}
-          onChangePlan={currentEffective ? () => open({ kind: 'change-plan' }) : undefined}
+          onChangePlan={
+            currentEffective && !suspended ? () => open({ kind: 'change-plan' }) : undefined
+          }
           onPurchased={() => {
             action.setFeedback({
               tone: 'success',

@@ -32,16 +32,19 @@ export function RequireAuth() {
 
 /**
  * `/mobile-app-only`: a business session ends here. It is signed out, then login explains that businesses
- * use the mobile app and offers the download.
+ * use the mobile app and offers the download. Any other signed-in account keeps its session and goes to its own area.
  */
 export function MobileAppOnly() {
   const auth = useAuth();
   const session = useAuthSession();
+  const business = auth.status === 'authenticated' && isBusinessAccess(auth.accessContext);
   useEffect(() => {
-    if (auth.status === 'authenticated') void session.logout();
-  }, [auth.status, session]);
+    if (business) void session.logout();
+  }, [business, session]);
   if (auth.status === 'unauthenticated')
     return <Navigate to={authPaths.login} replace state={{ notice: 'business_mobile_only' }} />;
+  if (auth.status === 'authenticated' && !business)
+    return <Navigate to={resolveLandingPath(auth.accessContext)} replace />;
   return <PageLoader label="Đang chuyển sang ứng dụng di động…" />;
 }
 

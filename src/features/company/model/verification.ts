@@ -30,11 +30,6 @@ export const statusTones: Record<VerificationStatus, StatusTone> = {
   CANCELLED: 'neutral',
 };
 
-export const severityLabels: Record<string, string> = {
-  NOTICE: 'Chỉ nhắc doanh nghiệp',
-  SUSPEND: 'Tạm đình chỉ doanh nghiệp nếu quá hạn',
-};
-
 /** Values that change only through a platform-approved change request, with their proposal key. */
 export const verifiedFields = [
   { key: 'legalName', proposed: 'proposedLegalName', label: 'Tên pháp lý', legal: true },
@@ -101,6 +96,10 @@ const verificationErrors: Record<string, string> = {
   LEGAL_CHANGE_DOCUMENT_REQUIRED:
     'Thay đổi tên pháp lý, mã số thuế hoặc ngày thành lập cần kèm giấy tờ chứng minh.',
   REQUESTED_DOCUMENTS_MISSING: 'Chưa nộp đủ các loại giấy tờ được yêu cầu.',
+  VERIFICATION_REQUEST_EXPIRED:
+    'Yêu cầu bổ sung giấy tờ không bắt buộc đã quá hạn nên không nhận hồ sơ nữa. Doanh nghiệp không bị tạm đình chỉ.',
+  VERIFICATION_DOCUMENT_GROUPS_MIXED:
+    'Mỗi yêu cầu chỉ gồm giấy tờ bắt buộc hoặc giấy tờ không bắt buộc. Danh mục có thể vừa thay đổi; hãy chọn lại.',
   VERIFICATION_SUPPLEMENT_REQUIRED: 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
   DOCUMENT_TYPE_FILE_LIMIT_REACHED:
     'Loại giấy tờ này đã đủ 5 tệp trong hồ sơ. Xóa bớt một tệp trước khi tải thêm.',
@@ -108,9 +107,9 @@ const verificationErrors: Record<string, string> = {
   DOCUMENT_LIMIT_REACHED:
     'Mỗi lần nộp được tải tối đa 20 tệp; tệp đã nộp trước đó vẫn được giữ trong lịch sử.',
   VERIFICATION_REASON_REQUIRED: 'Cần nhập lý do (ít nhất 5 ký tự).',
+  VERIFICATION_DOCUMENT_TYPES_LIMIT:
+    'Mỗi yêu cầu tối đa 10 loại giấy tờ, tính cả giấy tờ bắt buộc được giữ lại. Hãy chọn ít hơn.',
   VERIFICATION_DOCUMENT_TYPES_INVALID: 'Chọn từ 1 đến 10 loại giấy tờ khác nhau.',
-  VERIFICATION_DUE_DAYS_INVALID: 'Hạn nộp từ 1 đến 14 ngày.',
-  VERIFICATION_SEVERITY_REQUIRED: 'Chọn mức độ của yêu cầu.',
   INVALID_COMPANY_STATE: 'Trạng thái doanh nghiệp không cho phép thao tác này.',
   INVALID_COMPANY_TRANSITION: 'Trạng thái doanh nghiệp vừa thay đổi. Tải lại trang rồi thử lại.',
   COMPANY_NOT_ACTIVE: 'Doanh nghiệp đang bị đình chỉ nên chưa thể gửi yêu cầu thay đổi.',

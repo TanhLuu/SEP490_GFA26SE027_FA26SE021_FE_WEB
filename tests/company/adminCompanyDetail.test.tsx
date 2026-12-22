@@ -84,14 +84,16 @@ test('WEB-COMPANY-011 [N] the company reverification request has the same layout
     ),
   ).toBeTruthy();
   expect(within(dialog).getByText('Giấy tờ cần nộp lại')).toBeTruthy();
-  expect(within(dialog).getByRole('combobox', { name: 'Mức độ' })).toBeTruthy();
+  // The group of documents decides what follows the deadline; the administrator sets neither.
+  expect(within(dialog).queryByRole('combobox')).toBeNull();
+  expect(within(dialog).queryByRole('spinbutton')).toBeNull();
   await userEvent.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu' }));
   expect(await within(dialog).findByText('Chọn từ 1 đến 10 loại giấy tờ.')).toBeTruthy();
   await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
   expect(screen.queryByRole('dialog', { name: 'Yêu cầu doanh nghiệp xác minh lại' })).toBeNull();
 });
 
-test('WEB-COMPANY-012 [N] a mandatory document locks the request at the enforced level', async () => {
+test('WEB-COMPANY-012 [N] one request holds one group of documents and says what follows it', async () => {
   catalog.activeDocumentTypes.mockResolvedValue([
     { code: 'LICENSE', name: 'Giấy phép kinh doanh', status: 'ACTIVE', isRequired: true },
     { code: 'OTHER', name: 'Giấy tờ khác', status: 'ACTIVE', isRequired: false },
@@ -101,15 +103,22 @@ test('WEB-COMPANY-012 [N] a mandatory document locks the request at the enforced
   await userEvent.click(await screen.findByRole('tab', { name: 'Hồ sơ & xác minh' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Yêu cầu xác minh lại' }));
   const dialog = await screen.findByRole('dialog', { name: 'Yêu cầu doanh nghiệp xác minh lại' });
-  const level = within(dialog).getByRole('combobox', { name: 'Mức độ' });
+  const other = await within(dialog).findByRole('checkbox', { name: 'Giấy tờ khác' });
+  const license = within(dialog).getByRole('checkbox', { name: 'Giấy phép kinh doanh' });
 
-  await userEvent.click(await within(dialog).findByRole('checkbox', { name: 'Giấy tờ khác' }));
-  expect(level).toBeEnabled();
-  await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Giấy phép kinh doanh' }));
-  expect(level).toBeDisabled();
-  expect(level).toHaveValue('SUSPEND');
-  expect(within(dialog).getByRole('spinbutton', { name: 'Hạn nộp (ngày)' })).toHaveAttribute(
-    'max',
-    '14',
-  );
+  await userEvent.click(other);
+  expect(license).toBeDisabled();
+  expect(
+    within(dialog).getByText(
+      'Doanh nghiệp có 14 ngày để bổ sung giấy tờ. Không nộp hoặc bị từ chối sẽ không bị tạm đình chỉ.',
+    ),
+  ).toBeTruthy();
+  await userEvent.click(other);
+  await userEvent.click(license);
+  expect(other).toBeDisabled();
+  expect(
+    within(dialog).getByText(
+      'Doanh nghiệp có 14 ngày để nộp đầy đủ giấy tờ. Quá hạn hoặc bị từ chối, doanh nghiệp sẽ bị tạm đình chỉ.',
+    ),
+  ).toBeTruthy();
 });

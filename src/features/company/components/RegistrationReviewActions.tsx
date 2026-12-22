@@ -19,8 +19,20 @@ const DECISIONS = {
     confirm: 'Gửi yêu cầu bổ sung',
     reason: 'Nội dung cần bổ sung',
   },
+  cancel: {
+    title: 'Hủy hồ sơ',
+    description:
+      'Chỉ hủy khi đã xác minh hồ sơ giả mạo hoặc chiếm mã số thuế của doanh nghiệp khác. Hồ sơ thiếu hoặc sai giấy tờ thì dùng Yêu cầu bổ sung. Hồ sơ đã hủy không mở lại được và không còn giữ mã số thuế. Người nộp nhận email kèm lý do.',
+    confirm: 'Hủy hồ sơ',
+    reason: 'Lý do hủy',
+  },
 };
 type Decision = keyof typeof DECISIONS;
+const DECISION_LOOK = {
+  approve: { icon: 'check', variant: 'primary' },
+  'request-more-info': { icon: 'mail', variant: 'outline' },
+  cancel: { icon: 'close', variant: 'ghost' },
+} as const;
 
 export function RegistrationReviewActions({
   status,
@@ -47,22 +59,26 @@ export function RegistrationReviewActions({
       <p className="text-body text-fg-secondary">
         {status === 'SUBMITTED'
           ? 'Kiểm tra giấy tờ trước khi quyết định. Yêu cầu bổ sung cần ghi rõ thông tin hoặc giấy tờ phải chỉnh sửa.'
-          : 'Hồ sơ hiện không chờ quyết định xét duyệt.'}
+          : status === 'CANCELLED'
+            ? 'Hồ sơ đã hủy, chỉ còn để tra cứu và không giữ mã số thuế.'
+            : status === 'DRAFT'
+              ? 'Người nộp chưa gửi hồ sơ này. Bản nháp không giữ mã số thuế nên không cản doanh nghiệp khác đăng ký.'
+              : 'Hồ sơ hiện không chờ quyết định xét duyệt.'}
       </p>
       <div className="flex flex-wrap gap-3">
-        {(['approve', 'request-more-info'] as const)
+        {(['approve', 'request-more-info', 'cancel'] as const)
           .filter((action) => actions.includes(action))
           .map((action) => (
             <Button
               key={action}
-              variant={action === 'approve' ? 'primary' : 'outline'}
+              variant={DECISION_LOOK[action].variant}
               disabled={!writable}
               onClick={() => {
                 setReason('');
                 setDecision(action);
               }}
             >
-              <Icon name={action === 'approve' ? 'check' : 'mail'} className="h-4 w-4" />
+              <Icon name={DECISION_LOOK[action].icon} className="h-4 w-4" />
               {DECISIONS[action].title}
             </Button>
           ))}
@@ -73,7 +89,7 @@ export function RegistrationReviewActions({
         description={current?.description}
         confirmLabel={current?.confirm ?? ''}
         cancelLabel="Quay lại"
-        confirmVariant="primary"
+        confirmVariant={decision === 'cancel' ? 'danger' : 'primary'}
         busy={busy}
         confirmDisabled={
           !writable ||

@@ -18,9 +18,12 @@ import type {
   TenantActivationResult,
   TenantBranding,
   TenantDetail,
+  TenantLifecycleAction,
   TenantLifecycleResult,
+  TenantLifecycleView,
   TenantProfile,
   TenantSummary,
+  UnappliedPayment,
 } from '../model/contracts';
 import type { BillingInvoiceDetail, PaymentLaunch, PaymentIntent } from '../model/billingContracts';
 
@@ -188,7 +191,10 @@ export const platformApi = {
   },
 
   // ---- SUPER_ADMIN: tenants ----
-  adminTenants(query: PageQuery & { status?: string; search?: string }, signal?: AbortSignal) {
+  adminTenants(
+    query: PageQuery & { status?: string | readonly string[]; search?: string },
+    signal?: AbortSignal,
+  ) {
     return call<PagedResponse<TenantSummary>>('/api/admin/tenants', {
       query: { ...query },
       signal,
@@ -209,9 +215,14 @@ export const platformApi = {
       { method: 'POST', signal },
     );
   },
-  tenantSuspension(
+  /** What an association owes before it closes, who suspended it and its administrator's access. */
+  tenantLifecycle(tenantId: string, signal?: AbortSignal) {
+    return call<TenantLifecycleView>(`/api/admin/tenants/${id(tenantId)}/lifecycle`, { signal });
+  },
+  /** Every step needs the version last read and a reason; the association is told that reason. */
+  changeTenantLifecycle(
     tenantId: string,
-    action: 'suspend' | 'restore',
+    action: TenantLifecycleAction,
     version: number,
     reason: string,
     signal?: AbortSignal,
@@ -222,11 +233,26 @@ export const platformApi = {
       signal,
     });
   },
-  tenantLifecycle(tenantId: string, action: 'reactivate' | 'close', signal?: AbortSignal) {
-    return call<TenantLifecycleResult>(`/api/admin/tenants/${id(tenantId)}/${action}`, {
-      method: 'POST',
-      signal,
-    });
+  /** Money received for a package that could not be applied: puts it on the term it paid for. */
+  applyUnappliedPayment(tenantId: string, eventId: string, signal?: AbortSignal) {
+    return call<UnappliedPayment[]>(
+      `/api/admin/tenants/${id(tenantId)}/unapplied-payments/${id(eventId)}/apply`,
+      { method: 'POST', signal },
+    );
+  },
+  /** The same money was handled outside BizConnect; only the note is recorded. */
+  settleUnappliedPayment(tenantId: string, eventId: string, note: string, signal?: AbortSignal) {
+    return call<UnappliedPayment[]>(
+      `/api/admin/tenants/${id(tenantId)}/unapplied-payments/${id(eventId)}/settle`,
+      { method: 'POST', body: { note }, signal },
+    );
+  },
+  /** Super Admin: cancels a package purchase the association left unpaid. */
+  cancelSubscriptionForAssociation(tenantId: string, subscriptionId: string, signal?: AbortSignal) {
+    return call<Subscription>(
+      `/api/admin/tenants/${id(tenantId)}/subscriptions/${id(subscriptionId)}/cancel`,
+      { method: 'POST', signal },
+    );
   },
   // ---- Tenant workspace (ASSOCIATION_ADMIN / permitted tenant operator) ----
   tenantProfile(tenantId: string, signal?: AbortSignal) {

@@ -1,3 +1,8 @@
+import {
+  closedByDeadline,
+  type DocumentRequestDates,
+  type DocumentRequestStage,
+} from '@/shared/utils/documentRequest';
 import { TAX_ID_RULE } from '@/shared/validation/taxId';
 /**
  * Association legal dossier. The association uploads the document types the Super Admin shows to
@@ -7,6 +12,7 @@ import { TAX_ID_RULE } from '@/shared/validation/taxId';
 export type LegalVerificationKind = 'INITIAL' | 'REVERIFICATION';
 export type LegalVerificationStatus =
   'DRAFT' | 'SUBMITTED' | 'NEED_MORE_INFO' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+/** Set by the service: SUSPEND when the request holds mandatory documents, NOTICE when it holds optional ones. */
 export type LegalSeverity = 'NOTICE' | 'SUSPEND';
 
 interface LegalVerification {
@@ -105,6 +111,8 @@ export interface LegalQueueItem {
   overdue: boolean;
   documentCount: number;
   updatedAt: string;
+  severity?: LegalSeverity | null;
+  decidedAt?: string | null;
 }
 
 export interface LegalBadge {
@@ -142,6 +150,41 @@ export const submittedSource: Record<SubmittedDocument['source'], string> = {
   CHANGE_REQUEST: 'Yêu cầu thay đổi hồ sơ',
 };
 
+const STAGES: Record<LegalVerificationStatus, DocumentRequestStage> = {
+  DRAFT: 'AWAITING',
+  NEED_MORE_INFO: 'SUPPLEMENT',
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+};
+
+type LegalFacts = Pick<LegalVerification, 'status' | 'dueAt' | 'submittedAt'> & {
+  severity?: LegalSeverity | null;
+  decidedAt?: string | null;
+};
+
+/** A round as a request for documents, for the one date that matters now. */
+export const legalDates = (item: LegalFacts): DocumentRequestDates => ({
+  stage: STAGES[item.status],
+  mandatory: item.severity === 'SUSPEND',
+  dueAt: item.dueAt,
+  submittedAt: item.submittedAt,
+  decidedAt: item.decidedAt,
+});
+
+/** The badge of a round; a request the platform closed at its deadline says so. */
+export const legalBadge = (item: LegalFacts) =>
+  closedByDeadline(legalDates(item))
+    ? { ...legalStatus.CANCELLED, label: 'Đã tự đóng' }
+    : legalStatus[item.status];
+
+/** Title of a history line: one that keeps the status is the platform's own update, e.g. a new deadline. */
+export const legalStepTitle = (entry: LegalHistoryEntry) =>
+  entry.fromStatus === entry.toStatus
+    ? 'Hệ thống cập nhật yêu cầu'
+    : legalStatus[entry.toStatus].label;
+
 export const isEditable = (status: LegalVerificationStatus) =>
   status === 'DRAFT' || status === 'NEED_MORE_INFO';
 export const isOpenLegal = (status: LegalVerificationStatus) =>
@@ -172,10 +215,12 @@ export const LEGAL_ERRORS: Record<string, string> = {
   DOCUMENT_TYPE_NOT_ACTIVE: 'Loại giấy tờ này không còn dùng cho hiệp hội. Tải lại trang.',
   DOCUMENT_TYPE_NOT_REQUESTED: 'Lần xác minh lại này không yêu cầu loại giấy tờ đó.',
   LEGAL_DOCUMENT_TYPES_INVALID: 'Chọn từ 1 đến 10 loại giấy tờ khác nhau.',
-  LEGAL_DUE_DAYS_INVALID: 'Hạn nộp từ 1 đến 14 ngày.',
+  LEGAL_DOCUMENT_GROUPS_MIXED:
+    'Mỗi yêu cầu chỉ gồm giấy tờ bắt buộc hoặc giấy tờ không bắt buộc. Danh mục có thể vừa thay đổi; hãy chọn lại.',
+  LEGAL_REQUEST_EXPIRED:
+    'Yêu cầu bổ sung giấy tờ không bắt buộc đã quá hạn nên không nhận hồ sơ nữa. Hiệp hội không bị tạm đình chỉ.',
   LEGAL_REASON_REQUIRED: 'Nhập lý do ít nhất 5 ký tự.',
-  LEGAL_VERIFICATION_NOT_OVERDUE:
-    'Chỉ tạm đình chỉ khi yêu cầu có mức "Tạm đình chỉ khi quá hạn" và đã quá hạn.',
+  LEGAL_VERIFICATION_NOT_OVERDUE: 'Chỉ tạm đình chỉ khi yêu cầu có giấy tờ bắt buộc và đã quá hạn.',
   TENANT_NOT_ACTIVE: 'Hiệp hội không ở trạng thái phù hợp cho thao tác này.',
   TENANT_NOT_OPERATIONAL: 'Hiệp hội đã đóng nên không nộp hồ sơ được.',
   ASSOCIATION_NOT_ESTABLISHED: 'Hiệp hội chưa được Super Admin tạo.',

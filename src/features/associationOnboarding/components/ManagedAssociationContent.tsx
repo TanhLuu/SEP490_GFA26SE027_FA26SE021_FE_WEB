@@ -1,20 +1,42 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, LoadingBlock, PageHeader, Panel, StatusBadge } from '@/shared/ui';
+import { Alert, buttonClassName, LoadingBlock, PageHeader, Panel, StatusBadge } from '@/shared/ui';
 import {
   platformApi,
   platformErrorMessage,
   LegalDossierPanel,
   legalApi,
+  OnboardingProgressPanel,
 } from '@/features/platform';
-import type { LegalScope } from '@/features/platform';
+import type { LegalScope, OnboardingProgress } from '@/features/platform';
+import { usePaymentAutoRefresh } from '@/features/payment';
 import { onboardingPaths } from '../onboardingPaths';
 import { associationProgress } from '../model/associationProgress';
 import { ActivationCheck } from './ActivationCheck';
 import { InitialPlanSelection } from './InitialPlanSelection';
 import { PlanVersionPrice } from './PlanVersionSummary';
 import { PlanDetailsButton } from './PlanDetailsButton';
+
+const TASK_ID = 'viec-can-lam';
+
+/** The way to the task of a step the administrator has to do; the others only need waiting. */
+function onboardingTask({ step }: OnboardingProgress, registrationId: string) {
+  switch (step) {
+    case 'AWAITING_DOCUMENTS':
+      return { to: `#${TASK_ID}`, label: 'Nộp hồ sơ' };
+    case 'NEEDS_SUPPLEMENT':
+      return { to: `#${TASK_ID}`, label: 'Bổ sung hồ sơ' };
+    case 'DOCUMENTS_REJECTED':
+      return { to: `#${TASK_ID}`, label: 'Lập hồ sơ mới' };
+    case 'AWAITING_PLAN':
+      return { to: `#${TASK_ID}`, label: 'Chọn gói' };
+    case 'AWAITING_PAYMENT':
+      return { to: onboardingPaths.payment(registrationId), label: 'Thanh toán kỳ đầu' };
+    default:
+      return null;
+  }
+}
 
 export function ManagedAssociationContent({ registrationId }: { registrationId: string }) {
   const loader = useCallback(
@@ -31,6 +53,17 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
   const legal = useAsyncResource(legalLoader);
   const established =
     association?.status === 'ESTABLISHED' && Boolean(association.approvedTenantId);
+  const onboarding = association?.activation?.onboarding;
+  const task = onboarding ? onboardingTask(onboarding, registrationId) : null;
+  // The activation runs on the server: follow it to its end without a manual reload.
+  const activating = association?.activation?.tenantStatus === 'PROVISIONING';
+  usePaymentAutoRefresh(registration.reload, {
+    enabled: activating,
+    busy: registration.status === 'loading',
+  });
+  // Someone who watched it finish is taken to the association as soon as IAM grants the role.
+  const [followedActivation, setFollowedActivation] = useState(false);
+  if (activating && !followedActivation) setFollowedActivation(true);
   const reloadAll = () => {
     registration.reload();
     legal.reload();
@@ -41,10 +74,27 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
         title={association?.legalName ?? 'Hiệp hội được cấp'}
         description="Hiệp hội do Super Admin tạo. Nộp hồ sơ pháp lý để nền tảng duyệt, sau đó chọn gói và thanh toán để hiệp hội hoạt động."
       />
+      {onboarding ? (
+        <OnboardingProgressPanel
+          progress={onboarding}
+          viewer="association"
+          action={
+            !task ? null : task.to.startsWith('#') ? (
+              <a href={task.to} className={buttonClassName()}>
+                {task.label}
+              </a>
+            ) : (
+              <Link to={task.to} className={buttonClassName()}>
+                {task.label}
+              </Link>
+            )
+          }
+        />
+      ) : null}
       {association ? (
         <Panel
           title="Thông tin hiệp hội"
-          actions={<StatusBadge {...associationProgress(association)} />}
+          actions={onboarding ? null : <StatusBadge {...associationProgress(association)} />}
           className="overflow-hidden"
         >
           {/* The legal name is already the page title; the rest fits in two short rows. */}
@@ -68,25 +118,6 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
           </dl>
         </Panel>
       ) : null}
-      {association?.activation?.tenantStatus === 'PENDING' &&
-      legal.data &&
-      !legal.data.canPurchase ? (
-        <Panel title="Tình trạng hồ sơ">
-          <div className="grid gap-4 sm:grid-cols-[minmax(10rem,0.35fr)_minmax(0,1fr)]">
-            <span className="text-body text-fg-secondary">Tình trạng</span>
-            <div className="space-y-2">
-              <StatusBadge label="Chưa xác minh pháp lý" tone="warning" />
-              <p className="text-body text-fg-secondary">
-                Hiệp hội cần được nền tảng duyệt hồ sơ pháp lý trước khi chọn gói và thanh toán.
-              </p>
-            </div>
-            <span className="text-body text-fg-secondary">Việc cần làm</span>
-            <p className="text-body text-fg">
-              Tải giấy tờ ở mục “Giấy tờ cần nộp” rồi bấm “Gửi hồ sơ” để nền tảng xác minh.
-            </p>
-          </div>
-        </Panel>
-      ) : null}
       {registration.status === 'error' ? (
         <Alert tone="danger">{platformErrorMessage(registration.error)}</Alert>
       ) : !association ? (
@@ -102,14 +133,11 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
           <p className="mb-3 text-body text-fg-secondary">
             Hiệp hội đã được kích hoạt. Quyền lợi sử dụng theo gói còn hiệu lực.
           </p>
-          <ActivationCheck tenantId={association.approvedTenantId} />
+          <ActivationCheck tenantId={association.approvedTenantId} autoCheck={followedActivation} />
         </Panel>
       ) : association.activation.tenantStatus === 'PROVISIONING' ? (
         <Panel title="Đang khởi tạo hiệp hội">
-          <Alert>Thanh toán đã được xác nhận. Hệ thống đang hoàn tất kích hoạt hiệp hội.</Alert>
-          <div className="mt-3">
-            <ActivationCheck tenantId={association.approvedTenantId} />
-          </div>
+          <ActivationCheck tenantId={association.approvedTenantId} autoCheck />
         </Panel>
       ) : association.activation.tenantStatus !== 'PENDING' ? (
         <Alert tone="warning">
@@ -123,10 +151,6 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
             planName={association.requestedPlanVersion.planName}
             planVersionId={association.requestedPlanVersion.planVersionId}
           />
-          <Alert>
-            Đã chọn gói {association.requestedPlanVersion.planName}. Hoàn tất thanh toán kỳ đầu để
-            hệ thống kích hoạt hiệp hội.
-          </Alert>
           <Link
             className="mt-3 block text-primary underline"
             to={onboardingPaths.payment(registrationId)}
@@ -140,9 +164,19 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
         <LoadingBlock label="Đang tải hồ sơ pháp lý…" />
       ) : !legal.data.canPurchase ? (
         // No refunds: the plan is chosen only after the platform approves the legal dossier.
-        <LegalDossierPanel scope={scope} view={legal.data} reload={reloadAll} canWrite />
+        <div id={TASK_ID} className="scroll-mt-20">
+          <LegalDossierPanel
+            scope={scope}
+            view={legal.data}
+            reload={reloadAll}
+            canWrite
+            hideStanding={!!onboarding}
+          />
+        </div>
       ) : (
-        <InitialPlanSelection registrationId={registrationId} />
+        <div id={TASK_ID} className="scroll-mt-20">
+          <InitialPlanSelection registrationId={registrationId} />
+        </div>
       )}
       {established && legal.data?.canPurchase ? (
         <details className="rounded-lg border border-border bg-surface p-4">

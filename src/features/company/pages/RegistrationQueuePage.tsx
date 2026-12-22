@@ -4,9 +4,10 @@ import { useState } from 'react';
 
 import { Link } from 'react-router';
 
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
-import { EmptyBlock, Icon, StatusBadge, type StatusTone } from '@/shared/ui';
+import { EmptyBlock, Icon, ReviewWait, StatusBadge, type StatusTone } from '@/shared/ui';
 import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
 import {
   ClearFiltersButton,
@@ -15,23 +16,40 @@ import {
   LIST_TH,
   ListPanel,
   ListToolbar,
+  SearchInput,
   LIST_SCROLL,
 } from '@/shared/ui/ListToolbar';
 
 import { registrationApi } from '../api/companyApi';
 
+/** Not a status: submitted registrations the platform has kept waiting for more than 7 days. */
+const REVIEW_OVERDUE = 'REVIEW_OVERDUE';
+
 const queueStatusTones: Record<string, StatusTone> = {
   NEED_MORE_INFO: 'warning',
   SUBMITTED: 'info',
+  APPROVED: 'success',
 };
 
 export function RegistrationQueuePage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
+  const term = useDebounce(search.trim());
   const resource = useResource<Row>(
-    (signal) => registrationApi.queue({ page, pageSize, status: status || null }, signal),
-    [page, pageSize, status],
+    (signal) =>
+      registrationApi.queue(
+        {
+          page,
+          pageSize,
+          status: status === REVIEW_OVERDUE ? null : status || null,
+          reviewOverdue: status === REVIEW_OVERDUE ? 'true' : null,
+          search: term || null,
+        },
+        signal,
+      ),
+    [page, pageSize, status, term],
   );
 
   const items = resource.data ? rows(resource.data.items) : [];
@@ -42,12 +60,23 @@ export function RegistrationQueuePage() {
       <ResourceFeedback {...resource} />
       <ListPanel label="Hồ sơ đăng ký chờ xử lý">
         <ListToolbar>
+          <SearchInput
+            label="Tìm hồ sơ đăng ký"
+            placeholder="Mã số thuế hoặc tên doanh nghiệp"
+            value={search}
+            maxLength={255}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+          />
           <FilterSelect
             label="Trạng thái hồ sơ"
             value={status}
             options={[
-              ['', 'Tất cả hồ sơ chờ xử lý'],
-              ...['SUBMITTED', 'NEED_MORE_INFO'].map(
+              ['', term ? 'Mọi trạng thái' : 'Tất cả hồ sơ chờ xử lý'],
+              [REVIEW_OVERDUE, 'Quá hạn xử lý (chờ trên 7 ngày)'],
+              ...['SUBMITTED', 'NEED_MORE_INFO', 'DRAFT', 'APPROVED', 'CANCELLED'].map(
                 (value) => [value, registrationStatusLabels[value] ?? value] as const,
               ),
             ]}
@@ -56,10 +85,11 @@ export function RegistrationQueuePage() {
               setPage(1);
             }}
           />
-          {status ? (
+          {status || search ? (
             <ClearFiltersButton
               onClick={() => {
                 setStatus('');
+                setSearch('');
                 setPage(1);
               }}
             />
@@ -75,8 +105,14 @@ export function RegistrationQueuePage() {
               <div className="p-8">
                 <EmptyBlock
                   icon="document"
-                  title="Không có hồ sơ chờ xử lý"
-                  description="Không có hồ sơ đã gửi, đang xét duyệt hoặc cần bổ sung theo bộ lọc hiện tại."
+                  title={
+                    term || status ? 'Không tìm thấy hồ sơ phù hợp' : 'Không có hồ sơ chờ xử lý'
+                  }
+                  description={
+                    term
+                      ? 'Nhập đủ mã số thuế hoặc một phần tên doanh nghiệp.'
+                      : 'Không có hồ sơ đã gửi hoặc cần bổ sung theo bộ lọc hiện tại.'
+                  }
                 />
               </div>
             ) : (
@@ -142,7 +178,11 @@ export function RegistrationQueuePage() {
                           <td
                             className={`${LIST_TD} whitespace-nowrap text-fg-secondary tabular-nums`}
                           >
-                            {registrationDate(r.submittedAt)}
+                            {/* The wait counts from the latest submission, not the first one. */}
+                            {registrationDate(r.lastSubmittedAt ?? r.submittedAt)}
+                            {rStatus === 'SUBMITTED' ? (
+                              <ReviewWait submittedAt={text(r, 'lastSubmittedAt')} />
+                            ) : null}
                           </td>
                           <td className={`${LIST_TD} py-1.5 text-right`}>
                             <Link

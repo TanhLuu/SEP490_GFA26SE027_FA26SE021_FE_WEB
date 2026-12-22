@@ -43,7 +43,11 @@ const SUPPORT: Record<SupportRequestStatus, StatusMeta> = {
   RESOLVED: { label: 'Đã giải quyết', tone: 'success' },
 };
 
-export const tenantStatus = (value: string) => lookup(TENANT, value);
+/** Pass `activatedAt` when it is known: an association closed before it ever operated had its setup cancelled. */
+export const tenantStatus = (value: string, activatedAt?: string | null): StatusMeta =>
+  value === 'CLOSED' && activatedAt === null
+    ? { label: 'Đã hủy khởi tạo', tone: 'neutral' }
+    : lookup(TENANT, value);
 export function subscriptionStatus(
   value: string,
   paymentVerified = false,

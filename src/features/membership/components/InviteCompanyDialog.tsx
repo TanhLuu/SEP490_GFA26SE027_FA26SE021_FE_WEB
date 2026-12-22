@@ -33,7 +33,7 @@ export function InviteCompanyDialog({
     <FormDialog
       open={open}
       title="Mời doanh nghiệp"
-      description="Doanh nghiệp được mời sẽ nhận email và có thể chấp nhận để gửi hồ sơ gia nhập."
+      description="Doanh nghiệp được mời sẽ nhận thông báo trên ứng dụng và có thể chấp nhận để gửi hồ sơ gia nhập."
       busy={action.pending}
       onClose={onClose}
     >

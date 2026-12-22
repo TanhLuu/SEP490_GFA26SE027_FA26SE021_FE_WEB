@@ -17,16 +17,16 @@ import {
   LoadingBlock,
   Panel,
   StatusBadge,
-  TextField,
   Timeline,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatDate } from '@/shared/utils/formatMoney';
-import { hasControlCharacters } from '@/shared/validation/controlCharacters';
 
 import {
   platformApi,
   ActionFeedbackAlert,
+  OnboardingProgressPanel,
+  onboardingStep,
   tenantChangeApi,
   TenantFeatureSettingsPanel,
   tenantStatus,
@@ -34,72 +34,22 @@ import {
   subscriptionStatus,
   useResourceAction,
 } from '@/features/platform';
+import { usePaymentAutoRefresh } from '@/features/payment';
 import { AdminLegalPanel } from '../components/AdminLegalPanel';
 import { TaxRegistryCheck } from '@/features/company';
 import { TenantChangeRequestsTab } from '../components/TenantChangeReview';
 import { TenantSitePanel } from '../components/TenantSitePanel';
 import { TenantStoragePanel } from '../components/TenantStoragePanel';
-import type { TenantStatus } from '@/features/platform';
+import type { OnboardingProgress, TenantLifecycleAction } from '@/features/platform';
+import { LIFECYCLE_COPY, lifecycleActions, suspensionCause } from '../model/tenantLifecycle';
+import { TenantLifecycleDialog } from '../components/TenantLifecycleDialog';
+import { TenantLifecycleTab } from '../components/TenantLifecycleTab';
 import { platformPaths } from '../platformPaths';
 import { TenantDetailTabs, type TenantDetailTab } from '../components/TenantDetailTabs';
 import { TenantBillingTab } from '../components/TenantBillingPanels';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
-type LifecycleAction = 'reactivate' | 'close';
-
-const LIFECYCLE: Record<
-  LifecycleAction,
-  { label: string; title: string; description: string; danger: boolean }
-> = {
-  reactivate: {
-    label: 'Kích hoạt lại',
-    title: 'Kích hoạt lại hiệp hội?',
-    description:
-      'Mở lại hiệp hội để đăng ký hoặc gia hạn gói. Các chức năng chỉ sử dụng được khi có gói còn hiệu lực.',
-    danger: false,
-  },
-  close: {
-    label: 'Đóng hiệp hội',
-    title: 'Đóng hiệp hội?',
-    description:
-      'Hiệp hội dừng hoạt động ngay và quản trị hiệp hội mất quyền truy cập. Super Admin có thể kích hoạt lại để đăng ký hoặc gia hạn gói.',
-    danger: true,
-  },
-};
-
-/**
- * Lifecycle actions offered per tenant status (Tenant domain transitions). Closing is one step; CLOSING is only left
- * by the former two-step closing and can still be closed.
- */
-function availableActions(status: TenantStatus): LifecycleAction[] {
-  switch (status) {
-    case 'ACTIVE':
-    case 'SUSPENDED':
-    case 'CLOSING':
-      return ['close'];
-    case 'CLOSED':
-      return ['reactivate'];
-    default:
-      return [];
-  }
-}
-
-type PendingAction = LifecycleAction | 'provision' | 'suspend' | 'restore';
-
-const SUSPENSION = {
-  suspend: {
-    label: 'Tạm đình chỉ',
-    title: 'Tạm đình chỉ hiệp hội?',
-    description:
-      'Tạm dừng nghiệp vụ của hiệp hội. Quản trị hiệp hội vẫn đăng nhập để xem lý do và gửi hỗ trợ; dữ liệu, hóa đơn và thời hạn gói được giữ nguyên.',
-  },
-  restore: {
-    label: 'Khôi phục hoạt động',
-    title: 'Khôi phục hoạt động hiệp hội?',
-    description:
-      'Nghiệp vụ chỉ sử dụng được khi gói nền tảng còn hiệu lực; tài khoản bị khóa không tự mở lại.',
-  },
-} as const;
+type PendingAction = TenantLifecycleAction | 'provision';
 
 /** The tab a link asks for with `?tab=`; overview and history open by default. */
 function linkedTab(requested: string | null): TenantDetailTab | null {
@@ -107,9 +57,27 @@ function linkedTab(requested: string | null): TenantDetailTab | null {
     requested === 'changes' ||
     requested === 'legal' ||
     requested === 'features' ||
-    requested === 'staff'
+    requested === 'staff' ||
+    requested === 'lifecycle'
     ? requested
     : null;
+}
+
+/** Where the Super Admin finds the task, or the facts, of the current setup step. */
+function onboardingTaskOf(
+  progress: OnboardingProgress | null | undefined,
+): { tab: TenantDetailTab; label: string } | null {
+  switch (progress?.step) {
+    case 'AWAITING_REVIEW':
+      return { tab: 'legal', label: 'Xem và duyệt hồ sơ' };
+    case 'NEEDS_SUPPLEMENT':
+    case 'DOCUMENTS_REJECTED':
+      return { tab: 'legal', label: 'Xem hồ sơ' };
+    case 'AWAITING_PAYMENT':
+      return { tab: 'billing', label: 'Xem gói và hóa đơn' };
+    default:
+      return null;
+  }
 }
 
 /** `/admin/tenants/:tenantId`: tenant lifecycle, provisioning, history and purchased terms. */
@@ -126,9 +94,19 @@ export function TenantDetailPage() {
     [tenantId],
   );
   const changeRequests = useAsyncResource(changeRequestsLoader);
-  const action = useResourceAction(tenant.reload);
+  const lifecycleLoader = useCallback(
+    (signal: AbortSignal) => platformApi.tenantLifecycle(tenantId, signal),
+    [tenantId],
+  );
+  const lifecycle = useAsyncResource(lifecycleLoader);
+  const reloadTenant = tenant.reload;
+  const reloadLifecycle = lifecycle.reload;
+  const reload = useCallback(() => {
+    reloadTenant();
+    reloadLifecycle();
+  }, [reloadTenant, reloadLifecycle]);
+  const action = useResourceAction(reload);
   const [pending, setPending] = useState<PendingAction | null>(null);
-  const [reason, setReason] = useState('');
   const [supportQuery] = useSearchParams();
   const { key: navigationKey } = useLocation();
   const requestedTab = linkedTab(supportQuery.get('tab'));
@@ -141,46 +119,37 @@ export function TenantDetailPage() {
   }
 
   const data = tenant.data;
+  // The activation runs on the server: show its end, or the retry once it is late, without a manual reload.
+  usePaymentAutoRefresh(reload, {
+    enabled: data?.status === 'PROVISIONING',
+    busy: tenant.status === 'loading' || action.pending,
+  });
 
-  async function confirm() {
-    if (!pending || !data) return;
-    if (pending === 'provision') {
-      await action.execute((signal) => platformApi.completeProvisioning(tenantId, signal), {
-        success: 'Đã hoàn tất khởi tạo hiệp hội.',
-        errors: {
-          conflict:
-            'Chưa đủ điều kiện hoàn tất khởi tạo (cần kỳ đầu đã thanh toán, hồ sơ hiệp hội và bước chuẩn bị quyền IAM đã đồng bộ). Dữ liệu đã được tải lại.',
-        },
-      });
-    } else if (pending === 'suspend' || pending === 'restore') {
-      const done = await action.execute(
-        (signal) =>
-          platformApi.tenantSuspension(tenantId, pending, data.version, reason.trim(), signal),
-        {
-          success:
-            pending === 'suspend'
-              ? 'Đã tạm đình chỉ hiệp hội.'
-              : 'Đã khôi phục hoạt động hiệp hội.',
-        },
-      );
-      if (!done) return;
-    } else {
-      const lifecycle = pending;
-      await action.execute((signal) => platformApi.tenantLifecycle(tenantId, lifecycle, signal), {
-        success: `Đã thực hiện: ${LIFECYCLE[lifecycle].label.toLowerCase()}.`,
-        errors: {
-          conflict:
-            lifecycle === 'reactivate'
-              ? 'Không thể kích hoạt lại: trạng thái hiệp hội đã thay đổi. Dữ liệu đã được tải lại.'
-              : undefined,
-        },
-      });
-    }
+  async function completeProvisioning() {
+    await action.execute((signal) => platformApi.completeProvisioning(tenantId, signal), {
+      success: 'Hiệp hội đã được kích hoạt.',
+      errors: {
+        conflict:
+          'Chưa kích hoạt được vì còn bước chuẩn bị chưa xong. Khoản đã thanh toán vẫn được giữ và hệ thống tiếp tục tự thử lại.',
+      },
+    });
     setPending(null);
   }
 
+  async function changeLifecycle(step: TenantLifecycleAction, reason: string) {
+    if (!data) return;
+    const done = await action.execute(
+      (signal) => platformApi.changeTenantLifecycle(tenantId, step, data.version, reason, signal),
+      { success: LIFECYCLE_COPY[step].success },
+    );
+    // A refused step keeps its dialog open, so the reason of the refusal shows where it was asked.
+    if (done) setPending(null);
+  }
+
   function open(next: PendingAction) {
-    setReason('');
+    action.setFeedback(null);
+    // Votes, events and money may have changed since the page opened.
+    reloadLifecycle();
     setPending(next);
   }
 
@@ -214,7 +183,9 @@ export function TenantDetailPage() {
       title: (
         <span className="flex flex-wrap items-center gap-2">
           {item.fromStatus ? `${tenantStatus(item.fromStatus).label} →` : 'Khởi tạo →'}
-          <StatusBadge {...tenantStatus(item.toStatus)} />
+          <StatusBadge
+            {...tenantStatus(item.toStatus, item.fromStatus === 'PENDING' ? null : undefined)}
+          />
         </span>
       ),
       meta: formatDateTime(item.changedAt),
@@ -222,46 +193,40 @@ export function TenantDetailPage() {
     }));
 
   // One visible next step for the current status; risky or rare actions sit in the menu.
+  const steps = lifecycleActions(data, lifecycle.data);
   const primary: { key: PendingAction; label: string } | null =
-    data.status === 'PROVISIONING' && !!data.currentSubscription?.billingInvoiceId
-      ? { key: 'provision', label: 'Hoàn tất khởi tạo' }
-      : data.status === 'SUSPENDED'
-        ? { key: 'restore', label: SUSPENSION.restore.label }
-        : data.status === 'CLOSED'
-          ? { key: 'reactivate', label: LIFECYCLE.reactivate.label }
-          : null;
-  const menu: ActionMenuItem[] = [
-    ...(data.status === 'ACTIVE'
-      ? [
-          {
-            key: 'suspend',
-            label: 'Tạm đình chỉ hiệp hội',
-            tone: 'warning' as const,
-            onSelect: () => open('suspend'),
-          },
-        ]
-      : []),
-    ...availableActions(data.status)
-      .filter((item) => item !== 'reactivate')
-      .map((item) => ({
-        key: item,
-        label: LIFECYCLE[item].label,
-        tone: 'danger' as const,
-        onSelect: () => open(item),
-      })),
-  ];
-  const lifecycleCopy =
-    pending && pending !== 'provision' && pending !== 'suspend' && pending !== 'restore'
-      ? LIFECYCLE[pending]
+    data.onboarding?.step === 'ACTIVATION_DELAYED'
+      ? { key: 'provision', label: 'Thử kích hoạt lại' }
+      : steps.primary
+        ? { key: steps.primary, label: LIFECYCLE_COPY[steps.primary].label }
+        : null;
+  const menu: ActionMenuItem[] = steps.menu.map((step) => {
+    const { label, confirm } = LIFECYCLE_COPY[step];
+    return {
+      key: step,
+      label,
+      ...(confirm === 'danger' || confirm === 'warning' ? { tone: confirm } : {}),
+      onSelect: () => open(step),
+    };
+  });
+  const lifecycleStep = pending && pending !== 'provision' ? pending : null;
+  const attention =
+    (lifecycle.data?.unappliedPayments.length ?? 0) +
+    (data.status === 'SUSPENDED' ? (lifecycle.data?.blockers.length ?? 0) : 0);
+  const suspension =
+    data.status === 'SUSPENDED' && lifecycle.data
+      ? suspensionCause(data, lifecycle.data.suspendedByDossier)
       : null;
-  const suspension = pending === 'suspend' || pending === 'restore' ? SUSPENSION[pending] : null;
-  const reasonValid = !!reason.trim() && reason.length <= 500 && !hasControlCharacters(reason);
   const subscription = data.currentSubscription;
   const initialPaymentVerified = !!subscription?.billingInvoiceId;
   const canProvisionStorage =
     (data.status === 'PROVISIONING' && initialPaymentVerified) ||
     ((data.status === 'ACTIVE' || data.status === 'SUSPENDED') && !!data.activatedAt);
   const displayName = data.profile?.displayName;
+  const status = data.onboarding
+    ? onboardingStep(data.onboarding)
+    : tenantStatus(data.status, data.activatedAt);
+  const onboardingTask = onboardingTaskOf(data.onboarding);
   const initial = (data.profile?.shortName || data.legalName).trim().slice(0, 2).toUpperCase();
 
   return (
@@ -305,7 +270,7 @@ export function TenantDetailPage() {
               >
                 {data.legalName}
               </h1>
-              <StatusBadge {...tenantStatus(data.status)} />
+              <StatusBadge label={status.label} tone={status.tone} />
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-fg-secondary">
               {displayName && displayName !== data.legalName ? (
@@ -335,23 +300,27 @@ export function TenantDetailPage() {
       }
       feedback={
         <>
-          <ActionFeedbackAlert feedback={action.feedback} />
-          {data.status === 'PENDING' ? (
-            <Alert tone="info">
-              Hiệp hội đã được tạo. Quản trị hiệp hội cần chọn gói và thanh toán kỳ đầu để hệ thống
-              hoàn tất kích hoạt.
+          <ActionFeedbackAlert feedback={lifecycleStep ? null : action.feedback} />
+          {suspension ? (
+            <Alert
+              tone="warning"
+              title={`Đang tạm đình chỉ${lifecycle.data?.suspendedAt ? ` từ ${formatDateTime(lifecycle.data.suspendedAt)}` : ''}`}
+            >
+              {suspension.source}.{suspension.reason ? ` Lý do: ${suspension.reason}` : ''}
             </Alert>
           ) : null}
-          {data.status === 'PROVISIONING' && initialPaymentVerified ? (
-            <Alert tone="info">
-              Kỳ đầu đã được thanh toán. Hệ thống tự hoàn tất khởi tạo khi đủ điều kiện; bạn có thể
-              kích hoạt thủ công với cùng điều kiện kiểm tra.
-            </Alert>
-          ) : null}
-          {data.status === 'PROVISIONING' && !initialPaymentVerified ? (
-            <Alert tone="warning">
-              Chưa có xác nhận thanh toán kỳ đầu. Hiệp hội chưa đủ điều kiện khởi tạo và kích hoạt.
-            </Alert>
+          {data.onboarding ? (
+            <OnboardingProgressPanel
+              progress={data.onboarding}
+              viewer="admin"
+              action={
+                onboardingTask && onboardingTask.tab !== activeTab ? (
+                  <Button variant="outline" onClick={() => setActiveTab(onboardingTask.tab)}>
+                    {onboardingTask.label}
+                  </Button>
+                ) : null
+              }
+            />
           ) : null}
         </>
       }
@@ -359,45 +328,29 @@ export function TenantDetailPage() {
         <>
           <ConfirmDialog
             open={pending === 'provision'}
-            title="Hoàn tất khởi tạo hiệp hội?"
-            description="Hệ thống kiểm tra kỳ đầu đã thanh toán, hồ sơ hiệp hội và bước chuẩn bị quyền IAM trước khi kích hoạt. Quyền Quản trị hiệp hội được cấp theo tiến trình đồng bộ với IAM."
-            confirmLabel="Hoàn tất khởi tạo"
+            title="Thử kích hoạt lại hiệp hội?"
+            description="Hiệp hội đã thanh toán nhưng chưa kích hoạt xong. Hệ thống sẽ thử lại ngay, không thu thêm tiền. Sau khi kích hoạt, Quản trị hiệp hội được cấp quyền vào hiệp hội."
+            confirmLabel="Thử kích hoạt lại"
             confirmVariant="primary"
             busy={action.pending}
             onCancel={() => setPending(null)}
-            onConfirm={() => void confirm()}
+            onConfirm={() => void completeProvisioning()}
           />
-          <ConfirmDialog
-            open={lifecycleCopy !== null}
-            title={lifecycleCopy?.title ?? ''}
-            description={
-              lifecycleCopy ? `${data.legalName}: ${lifecycleCopy.description}` : undefined
-            }
-            confirmLabel={lifecycleCopy?.label ?? ''}
-            confirmVariant={lifecycleCopy?.danger ? 'danger' : 'primary'}
-            busy={action.pending}
-            onCancel={() => setPending(null)}
-            onConfirm={() => void confirm()}
-          />
-          <ConfirmDialog
-            open={suspension !== null}
-            title={suspension?.title ?? ''}
-            description={suspension?.description}
-            confirmLabel={suspension?.label ?? ''}
-            confirmVariant={pending === 'suspend' ? 'warning' : 'primary'}
-            confirmDisabled={!reasonValid}
-            busy={action.pending}
-            onCancel={() => setPending(null)}
-            onConfirm={() => void confirm()}
-          >
-            <TextField
-              label={pending === 'suspend' ? 'Lý do tạm đình chỉ' : 'Lý do khôi phục'}
-              required
-              maxLength={500}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
+          {lifecycleStep ? (
+            <TenantLifecycleDialog
+              key={lifecycleStep}
+              action={lifecycleStep}
+              tenant={data}
+              lifecycle={lifecycle.data ?? null}
+              error={action.feedback?.message ?? null}
+              busy={action.pending}
+              onCancel={() => {
+                setPending(null);
+                action.setFeedback(null);
+              }}
+              onConfirm={(reason) => void changeLifecycle(lifecycleStep, reason)}
             />
-          </ConfirmDialog>
+          ) : null}
         </>
       }
     >
@@ -410,6 +363,7 @@ export function TenantDetailPage() {
           { id: 'features', label: 'Quyền tính năng' },
           { id: 'staff', label: 'Nhân sự' },
           { id: 'legal', label: 'Hồ sơ pháp lý' },
+          { id: 'lifecycle', label: 'Vòng đời & đối soát', count: attention || undefined },
           { id: 'changes', label: 'Yêu cầu thay đổi', count: changeRequests.data?.length },
           { id: 'history', label: 'Lịch sử trạng thái', count: history.length },
         ]}
@@ -480,6 +434,7 @@ export function TenantDetailPage() {
           <TenantBillingTab
             tenantId={tenantId}
             subscriptionId={supportQuery.get('subscriptionId')}
+            onChanged={reload}
           />
         )}
 
@@ -489,11 +444,20 @@ export function TenantDetailPage() {
           </div>
         )}
 
+        {activeTab === 'lifecycle' && (
+          <TenantLifecycleTab
+            tenant={data}
+            lifecycle={lifecycle.data ?? null}
+            error={lifecycle.error}
+            onReload={reload}
+          />
+        )}
+
         {activeTab === 'legal' && (
           <AdminLegalPanel
             tenantId={tenantId}
             initialCase={supportQuery.get('case')}
-            onChanged={tenant.reload}
+            onChanged={reload}
           />
         )}
 
@@ -501,7 +465,7 @@ export function TenantDetailPage() {
           <TenantChangeRequestsTab
             tenantId={tenantId}
             onApplied={() => {
-              tenant.reload();
+              reload();
               changeRequests.reload();
             }}
           />

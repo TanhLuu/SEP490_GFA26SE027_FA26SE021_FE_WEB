@@ -17,6 +17,7 @@ export {
 export {
   b2bPath,
   billingPath,
+  communityEventAdminPath,
   communityEventPath,
   iamPath,
   insightsPath,

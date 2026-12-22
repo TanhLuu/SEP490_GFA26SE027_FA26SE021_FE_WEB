@@ -138,10 +138,31 @@ interface RegistrationHistory {
   changedAt: string;
 }
 
+export type OnboardingStep =
+  | 'AWAITING_DOCUMENTS'
+  | 'AWAITING_REVIEW'
+  | 'NEEDS_SUPPLEMENT'
+  | 'DOCUMENTS_REJECTED'
+  | 'AWAITING_PLAN'
+  | 'AWAITING_PAYMENT'
+  | 'ACTIVATING'
+  | 'ACTIVATION_DELAYED';
+
+/** Where the setup of an association stands. The server works it out; both roles read the same step. */
+export interface OnboardingProgress {
+  step: OnboardingStep;
+  /** Why the dossier came back, for NEEDS_SUPPLEMENT and DOCUMENTS_REJECTED. */
+  reason: string | null;
+  /** When the first payment was verified, once it was. */
+  paidAt: string | null;
+}
+
 interface AssociationActivation {
   tenantId: string;
   tenantStatus: TenantStatus;
   initialSubscriptionStatus: TenantSubscriptionStatus | null;
+  /** Null once the setup is over (active, suspended, closed). */
+  onboarding?: OnboardingProgress | null;
   /** The association's tax ID as the Super Admin entered it (read-only). */
   taxId?: string | null;
 }
@@ -239,11 +260,14 @@ export interface TenantSummary {
   updatedAt: string;
   version: number;
   currentSubscription: TenantSubscriptionSummary | null;
+  /** Null until it first operates; a closed one without it had its setup cancelled. */
+  activatedAt: string | null;
+  /** Null once the setup is over (active, suspended, closed). */
+  onboarding?: OnboardingProgress | null;
 }
 
 export interface TenantDetail extends TenantSummary {
   provisionedAt: string | null;
-  activatedAt: string | null;
   closedAt: string | null;
   profile: TenantProfile | null;
   branding: TenantBranding | null;
@@ -261,6 +285,47 @@ export interface TenantLifecycleResult {
   updatedAt: string;
   version: number;
   wasAlreadyApplied: boolean;
+}
+
+export type TenantLifecycleAction =
+  'cancel-setup' | 'suspend' | 'hold' | 'restore' | 'resend-access' | 'close' | 'reactivate';
+
+/** One thing that stops the closing (blocker) or that the platform should know first (warning). */
+export interface TenantLifecycleItem {
+  code: string;
+  count: number;
+  message: string;
+}
+
+/** Money the platform received for a package but could not put on its term. */
+export interface UnappliedPayment {
+  eventId: string;
+  invoiceId: string;
+  subscriptionId: string;
+  paidAt: string;
+  receivedAt: string;
+}
+
+export interface TenantLifecycleView {
+  tenantId: string;
+  status: TenantStatus;
+  version: number;
+  /** Suspended by its legal dossier: approving the dossier restores it. */
+  suspendedByDossier: boolean;
+  suspendedAt: string | null;
+  /** Closed before it ever operated; it cannot be reopened. */
+  setupCancelled: boolean;
+  administrator: {
+    accountId: string;
+    exists: boolean;
+    canSignIn: boolean;
+    granted: boolean;
+  } | null;
+  blockers: TenantLifecycleItem[];
+  warnings: TenantLifecycleItem[];
+  unappliedPayments: UnappliedPayment[];
+  /** Services that did not answer, so their part is missing here. */
+  unavailable: string[];
 }
 
 export interface TenantActivationResult {

@@ -14,12 +14,19 @@ import {
 import { issuableTaxId, TAX_ID_RULE } from '@/shared/validation/taxId';
 import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
 import { SideSheet } from '@/shared/ui/SideSheet';
+import {
+  documentRequestStatus,
+  documentRequestTerms,
+  formatDeadline,
+} from '@/shared/utils/documentRequest';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { legalApi } from '../api/legalApi';
 import {
   isEditable,
+  legalBadge,
+  legalDates,
   legalKind,
-  legalStatus,
+  legalStepTitle,
   submittedSource,
   type AssociationLegalView,
   type LegalChecklistItem,
@@ -50,9 +57,11 @@ function nextStep(view: AssociationLegalView): string {
   if (v?.status === 'SUBMITTED')
     return 'Không cần làm gì. Hồ sơ đang chờ nền tảng duyệt; bạn sẽ nhận thông báo khi có kết quả.';
   if (v && isEditable(v.status)) {
-    const due = v.dueAt ? ` trước ${formatDateTime(v.dueAt)}` : '';
+    const due = v.dueAt && !view.current?.overdue ? ` trước ${formatDeadline(v.dueAt)}` : '';
     if (v.status === 'NEED_MORE_INFO')
       return `Tải thêm giấy tờ theo yêu cầu bổ sung rồi bấm “Gửi hồ sơ”${due}.`;
+    if (v.kind === 'REVERIFICATION' && v.severity !== 'SUSPEND')
+      return `Tải những giấy tờ bạn có ở mục “Giấy tờ cần nộp” (ít nhất 1 tệp) rồi bấm “Gửi hồ sơ”${due}.`;
     return `Tải đủ giấy tờ bắt buộc ở mục “Giấy tờ cần nộp” rồi bấm “Gửi hồ sơ”${due}.`;
   }
   if (view.verifiedAt)
@@ -64,6 +73,7 @@ function nextStep(view: AssociationLegalView): string {
 function LegalStanding({ view }: { view: AssociationLegalView }) {
   const current = view.current;
   const v = current?.verification;
+  const dates = v ? documentRequestStatus(legalDates(v)) : null;
   const onboarding = view.tenantStatus === 'PENDING';
   const row = 'grid gap-1 px-5 py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4';
   const term = 'text-[13px] font-medium text-fg-secondary';
@@ -95,25 +105,22 @@ function LegalStanding({ view }: { view: AssociationLegalView }) {
             <dd className="flex flex-col gap-1 text-sm">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-fg">{legalKind[v.kind]}</span>
-                <StatusBadge {...legalStatus[v.status]} />
-                {current.overdue && isEditable(v.status) ? (
-                  <StatusBadge tone="danger" label="Quá hạn" />
-                ) : null}
+                <StatusBadge {...legalBadge(v)} />
               </span>
+              {dates ? (
+                <span className={dates.late ? 'font-semibold text-danger' : 'text-fg-secondary'}>
+                  {dates.text}
+                </span>
+              ) : null}
               {v.kind === 'REVERIFICATION' && v.reason ? (
                 <span className="text-fg-secondary">Nền tảng yêu cầu vì: {v.reason}</span>
-              ) : null}
-              {v.status === 'SUBMITTED' && v.submittedAt ? (
-                <span className="text-fg-secondary">
-                  Đã gửi lúc {formatDateTime(v.submittedAt)}.
-                </span>
               ) : null}
               {v.decisionReason ? (
                 <span className="text-fg-secondary">Nền tảng cần bổ sung: {v.decisionReason}</span>
               ) : null}
-              {isEditable(v.status) && v.severity === 'SUSPEND' ? (
-                <span className="text-danger">
-                  Quá hạn nộp, hiệp hội có thể bị tạm đình chỉ cho tới khi hồ sơ được duyệt.
+              {v.kind === 'REVERIFICATION' && isEditable(v.status) && !current.overdue ? (
+                <span className={v.severity === 'SUSPEND' ? 'text-danger' : 'text-fg-secondary'}>
+                  {documentRequestTerms('Hiệp hội', v.severity === 'SUSPEND')}
                 </span>
               ) : null}
             </dd>
@@ -279,7 +286,7 @@ function LegalRoundsTable({
         },
         {
           header: 'Trạng thái',
-          cell: (round) => <StatusBadge {...legalStatus[round.verification.status]} />,
+          cell: (round) => <StatusBadge {...legalBadge(round.verification)} />,
         },
         {
           header: 'Ghi chú',
@@ -321,18 +328,29 @@ function LegalRoundSheet({
   const facts = (
     [
       ['Bắt đầu', v?.createdAt],
-      ['Hạn nộp', v?.dueAt],
       ['Gửi duyệt', v?.submittedAt],
       ['Nền tảng xử lý', v?.decidedAt],
     ] as const
   ).flatMap(([label, at]) => (at ? [[label, formatDateTime(at) ?? '']] : [])) as [string, string][];
+  const progress = v ? documentRequestStatus(legalDates(v)) : null;
   return (
     <SideSheet
       open={round !== null}
       onClose={onClose}
       eyebrow="Lần xác minh pháp lý"
       title={v ? legalKind[v.kind] : ''}
-      subtitle={v ? <StatusBadge {...legalStatus[v.status]} /> : undefined}
+      subtitle={
+        v ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusBadge {...legalBadge(v)} />
+            {progress ? (
+              <span className={progress.late ? 'font-semibold text-danger' : undefined}>
+                {progress.text}
+              </span>
+            ) : null}
+          </span>
+        ) : undefined
+      }
     >
       {round && v ? (
         <div className="flex flex-col gap-6">
@@ -394,11 +412,16 @@ function LegalRoundSheet({
               <h3 className="text-[12px] font-semibold! tracking-[0.06em] text-fg-muted uppercase">
                 Diễn biến
               </h3>
+              {v.dueAt ? (
+                <p className="text-caption text-fg-secondary">
+                  Hạn nộp của yêu cầu: {formatDeadline(v.dueAt)}
+                </p>
+              ) : null}
               <Timeline
                 label="Diễn biến lần xác minh"
                 entries={[...round.history].reverse().map((entry, index) => ({
                   id: `${entry.changedAt}-${index}`,
-                  title: legalStatus[entry.toStatus].label,
+                  title: legalStepTitle(entry),
                   meta: formatDateTime(entry.changedAt),
                   description: entry.reason ?? undefined,
                 }))}
@@ -421,11 +444,14 @@ export function LegalDossierPanel({
   view,
   reload,
   canWrite,
+  hideStanding = false,
 }: {
   scope: LegalScope;
   view: AssociationLegalView;
   reload: () => void;
   canWrite: boolean;
+  /** When the page already shows the standing and the next step (the setup progress). */
+  hideStanding?: boolean;
 }) {
   const action = useResourceAction(reload);
   const input = useRef<HTMLInputElement>(null);
@@ -521,7 +547,7 @@ export function LegalDossierPanel({
   return (
     <div className="flex flex-col gap-5">
       <ActionFeedbackAlert feedback={action.feedback} />
-      <LegalStanding view={view} />
+      {hideStanding ? null : <LegalStanding view={view} />}
       {showChecklist ? (
         <Panel
           title={status === 'SUBMITTED' ? 'Giấy tờ đã gửi duyệt' : 'Giấy tờ cần nộp'}

@@ -19,6 +19,12 @@ const EVENT_STATUS: Record<EventStatus, StatusLabel> = {
 export const eventStatus = (value: string): StatusLabel =>
   EVENT_STATUS[value as EventStatus] ?? { label: value, tone: 'neutral' };
 
+/** The status shown for an event: one that waits for the association's confirmation says so. */
+export const eventDisplayStatus = (
+  event: Pick<EventDto, 'status' | 'awaitingOutcome'>,
+): StatusLabel =>
+  event.awaitingOutcome ? { label: 'Chờ xác nhận', tone: 'warning' } : eventStatus(event.status);
+
 export const EVENT_VISIBILITY_LABELS: Record<EventVisibility, string> = {
   MEMBERS_ONLY: 'Chỉ hội viên',
   PUBLIC: 'Công khai cho doanh nghiệp',
@@ -51,7 +57,14 @@ export interface EventCommandSpec {
 export function availableEventCommands(
   event: Pick<EventDto, 'status' | 'visibility' | 'endsAt'> &
     Partial<
-      Pick<EventDto, 'startsAt' | 'registrationOpensAt' | 'registrationClosesAt' | 'attendedCount'>
+      Pick<
+        EventDto,
+        | 'startsAt'
+        | 'registrationOpensAt'
+        | 'registrationClosesAt'
+        | 'attendedCount'
+        | 'awaitingOutcome'
+      >
     >,
   now: number,
 ): EventCommandSpec[] {
@@ -71,6 +84,8 @@ export function availableEventCommands(
     default:
       break;
   }
+  if (event.awaitingOutcome)
+    commands.push({ command: 'confirm-held', label: 'Xác nhận đã tổ chức' });
   // An event someone has checked in to has taken place: it is completed, not cancelled.
   const held =
     !!event.startsAt && now >= Date.parse(event.startsAt) && (event.attendedCount ?? 0) > 0;

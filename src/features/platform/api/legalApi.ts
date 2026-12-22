@@ -12,7 +12,6 @@ import type {
   LegalBadge,
   LegalQueueItem,
   LegalScope,
-  LegalSeverity,
   LegalVerificationStatus,
 } from '../model/legalVerification';
 
@@ -77,6 +76,8 @@ export const legalApi = {
       page: number;
       pageSize: number;
       dueBy?: string;
+      /** Only submissions the platform has kept waiting for more than 7 days. */
+      reviewOverdue?: 'true';
     },
     signal?: AbortSignal,
   ) {
@@ -108,10 +109,7 @@ export const legalApi = {
       { version },
     );
   },
-  reverify(
-    tenantId: string,
-    input: { documentTypes: string[]; reason: string; dueDays: number; severity: LegalSeverity },
-  ) {
+  reverify(tenantId: string, input: { documentTypes: string[]; reason: string }) {
     return call<AssociationLegalView>(
       `/api/admin/tenants/${id(tenantId)}/legal-verification/reverification`,
       'POST',
