@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
+import { ConsequenceAlert } from '@/shared/ui/ConsequenceAlert';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -9,6 +10,7 @@ import {
   DocumentGroupPicker,
   ErrorBlock,
   LoadingBlock,
+  ReviewWait,
   StatusBadge,
   TextAreaField,
   Timeline,
@@ -26,7 +28,7 @@ import {
   isOpenLegal,
   legalBadge,
   legalDates,
-  legalKind,
+  legalTitle,
   legalStepTitle,
   type LegalVerificationView,
   platformErrorMessage,
@@ -133,8 +135,10 @@ export function AdminLegalPanel({
   const view = legal.data;
   const current = view.current;
   const mandatory = view.checklist.some((item) => item.required && types.includes(item.code));
-  const reverification = current?.verification.kind === 'REVERIFICATION';
-  const enforcedRejection = reverification && current.verification.severity === 'SUSPEND';
+  const selfSubmitted = current?.selfSubmitted === true;
+  const consequence = decision
+    ? current?.consequences?.[decision === 'request-more-info' ? 'requestMoreInfo' : decision]
+    : null;
   const status = current?.verification.status;
   const open = status ? isOpenLegal(status) : false;
   const canSuspend =
@@ -144,8 +148,14 @@ export function AdminLegalPanel({
     !current.verification.suspendedByCase &&
     view.tenantStatus === 'ACTIVE';
 
+  function choose(next: Decision) {
+    action.setFeedback(null);
+    setInvalid('');
+    setDecision(next);
+  }
+
   async function decide() {
-    if (!decision || !current) return;
+    if (!decision || !current || !consequence) return;
     const rule = DECISIONS[decision];
     if (rule.reasonRequired && reason.trim().length < 5) {
       setInvalid('Nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.');
@@ -158,6 +168,7 @@ export function AdminLegalPanel({
           decision,
           current.verification.version,
           reason,
+          consequence.code,
         ),
       { success: `Đã ${rule.label.toLowerCase()} hồ sơ pháp lý.` },
     );
@@ -206,7 +217,7 @@ export function AdminLegalPanel({
             <Button
               variant="outline"
               disabled={action.pending}
-              onClick={() => setDecision('request-more-info')}
+              onClick={() => choose('request-more-info')}
             >
               Yêu cầu bổ sung
             </Button>
@@ -214,17 +225,17 @@ export function AdminLegalPanel({
               variant="outline"
               className="border-danger/40 text-danger hover:bg-danger/10 hover:text-danger"
               disabled={action.pending}
-              onClick={() => setDecision('reject')}
+              onClick={() => choose('reject')}
             >
               Từ chối
             </Button>
-            <Button disabled={action.pending} onClick={() => setDecision('approve')}>
+            <Button disabled={action.pending} onClick={() => choose('approve')}>
               Duyệt hồ sơ
             </Button>
           </>
         ) : null}
-        {shown.verification.kind === 'REVERIFICATION' && open ? (
-          <Button variant="outline" disabled={action.pending} onClick={() => setDecision('cancel')}>
+        {shown.verification.kind === 'REVERIFICATION' && open && !selfSubmitted ? (
+          <Button variant="outline" disabled={action.pending} onClick={() => choose('cancel')}>
             Hủy yêu cầu
           </Button>
         ) : null}
@@ -320,7 +331,7 @@ export function AdminLegalPanel({
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-fg">
-                      {legalKind[item.verification.kind]}
+                      {legalTitle(item.verification.kind, item.selfSubmitted)}
                       {item === current && open ? (
                         <span className="ml-1.5 text-xs font-medium text-primary">· Đang mở</span>
                       ) : null}
@@ -338,7 +349,7 @@ export function AdminLegalPanel({
 
         {shown ? (
           <ScrollPanel
-            title={legalKind[shown.verification.kind]}
+            title={legalTitle(shown.verification.kind, shown.selfSubmitted)}
             description={
               shown.verification.submittedAt
                 ? `Gửi lúc ${formatDateTime(shown.verification.submittedAt)}`
@@ -346,6 +357,9 @@ export function AdminLegalPanel({
             }
             actions={
               <>
+                {shown.verification.status === 'SUBMITTED' ? (
+                  <ReviewWait submittedAt={shown.verification.submittedAt} />
+                ) : null}
                 <StatusBadge {...legalBadge(shown.verification)} />
                 {caseActions}
               </>
@@ -367,7 +381,9 @@ export function AdminLegalPanel({
               {shown.verification.kind === 'REVERIFICATION' ? (
                 <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
                   <div className="border-0! py-0! sm:col-span-2">
-                    <dt className="text-[12.5px] text-fg-secondary">Lý do yêu cầu</dt>
+                    <dt className="text-[12.5px] text-fg-secondary">
+                      {shown.selfSubmitted ? 'Nội dung' : 'Lý do yêu cầu'}
+                    </dt>
                     <dd className="text-sm text-fg">{shown.verification.reason ?? '—'}</dd>
                   </div>
                   <div className="border-0! py-0!">
@@ -444,14 +460,11 @@ export function AdminLegalPanel({
       <ConfirmDialog
         open={decision !== null}
         title={decision ? DECISIONS[decision].title : ''}
-        description={
-          decision === 'approve'
-            ? 'Hiệp hội được xác minh pháp lý và có thể chọn gói, thanh toán.'
-            : 'Lý do được gửi cho hiệp hội.'
-        }
+        description={decision === 'approve' ? undefined : 'Lý do được gửi cho hiệp hội.'}
         confirmLabel={decision ? DECISIONS[decision].label : ''}
         confirmVariant={decision && DECISIONS[decision].danger ? 'danger' : 'primary'}
         busy={action.pending}
+        confirmDisabled={!consequence || legal.status === 'loading'}
         onCancel={() => {
           setDecision(null);
           setInvalid('');
@@ -459,21 +472,17 @@ export function AdminLegalPanel({
         onConfirm={() => void decide()}
       >
         {invalid ? <Alert tone="danger">{invalid}</Alert> : null}
-        {decision === 'reject' && enforcedRejection ? (
-          <Alert tone="warning">
-            Hiệp hội bị tạm đình chỉ ngay và nhận một yêu cầu mới để nộp lại các giấy tờ này (hạn 14
-            ngày). Khi hồ sơ mới được chấp nhận, hiệp hội tự hoạt động lại.
-          </Alert>
-        ) : decision === 'reject' && reverification ? (
-          <Alert tone="info">
-            Yêu cầu chỉ gồm giấy tờ không bắt buộc: hồ sơ được đóng, hiệp hội không bị tạm đình chỉ.
-          </Alert>
+        {/* A refused decision keeps the dialog open: the answer is read here, next to the new consequence. */}
+        {action.feedback && action.feedback.tone !== 'success' ? (
+          <Alert tone={action.feedback.tone}>{action.feedback.message}</Alert>
         ) : null}
-        {decision === 'request-more-info' && reverification ? (
-          <Alert tone={enforcedRejection ? 'warning' : 'info'}>
-            {documentRequestTerms('Hiệp hội', enforcedRejection)}
-          </Alert>
-        ) : null}
+        <ConsequenceAlert
+          owner="Hiệp hội"
+          consequence={consequence}
+          selfSubmitted={selfSubmitted}
+          loading={legal.status === 'loading'}
+          onRetry={legal.reload}
+        />
         <TextAreaField
           label={
             decision && DECISIONS[decision].reasonRequired ? 'Lý do' : 'Ghi chú (không bắt buộc)'

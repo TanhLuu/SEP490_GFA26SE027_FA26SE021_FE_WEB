@@ -32,6 +32,7 @@ export {
   legalBadge,
   legalDates,
   legalKind,
+  legalTitle,
   legalStepTitle,
   type LegalQueueItem,
   type LegalScope,

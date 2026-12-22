@@ -75,7 +75,7 @@ export function RegistrationQueuePage() {
             value={status}
             options={[
               ['', term ? 'Mọi trạng thái' : 'Tất cả hồ sơ chờ xử lý'],
-              [REVIEW_OVERDUE, 'Quá hạn xử lý (chờ trên 7 ngày)'],
+              [REVIEW_OVERDUE, 'Quá hạn duyệt (trên 7 ngày)'],
               ...['SUBMITTED', 'NEED_MORE_INFO', 'DRAFT', 'APPROVED', 'CANCELLED'].map(
                 (value) => [value, registrationStatusLabels[value] ?? value] as const,
               ),

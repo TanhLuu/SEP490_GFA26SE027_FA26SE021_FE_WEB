@@ -10,6 +10,7 @@ import {
 import type {
   AssociationLegalView,
   LegalBadge,
+  LegalDossierRef,
   LegalQueueItem,
   LegalScope,
   LegalVerificationStatus,
@@ -41,9 +42,13 @@ export const legalApi = {
   get(scope: LegalScope, signal?: AbortSignal) {
     return call<AssociationLegalView>(base(scope), 'GET', undefined, signal);
   },
-  upload(scope: LegalScope, version: number | null, documentType: string, file: File) {
+  /** `dossier` is the open one the file is for, null when nothing is open yet. */
+  upload(scope: LegalScope, dossier: LegalDossierRef | null, documentType: string, file: File) {
     const form = new FormData();
-    if (version !== null) form.append('version', String(version));
+    if (dossier) {
+      form.append('verificationId', dossier.verificationId);
+      form.append('version', String(dossier.version));
+    }
     form.append('documentType', documentType);
     form.append('file', file);
     return call<AssociationLegalView>(`${base(scope)}/documents`, 'POST', form);
@@ -54,12 +59,20 @@ export const legalApi = {
     });
   },
   /** `taxId` is the association's own tax ID, declared with its first dossier. */
-  submit(scope: LegalScope, version: number, taxId?: string | null) {
+  submit(scope: LegalScope, dossier: LegalDossierRef, taxId?: string | null) {
+    const { verificationId, version } = dossier;
     return call<AssociationLegalView>(
       `${base(scope)}/submit`,
       'POST',
-      taxId ? { version, taxId } : { version },
+      taxId ? { verificationId, version, taxId } : { verificationId, version },
     );
+  },
+  /** Optional documents the association added on its own, any time before the platform decides. */
+  cancelOwn(scope: LegalScope, { verificationId, version }: LegalDossierRef) {
+    return call<AssociationLegalView>(`${base(scope)}/cancel`, 'POST', {
+      verificationId,
+      version,
+    });
   },
   viewDocument(scope: LegalScope, documentId: string, signal?: AbortSignal, page?: DocumentPage) {
     return apiDownload(platformTenantPath(`${base(scope)}/documents/${id(documentId)}/view`), {
@@ -94,12 +107,14 @@ export const legalApi = {
     verificationId: string,
     decision: 'approve' | 'reject' | 'request-more-info' | 'cancel',
     version: number,
-    reason?: string,
+    reason: string,
+    /** The consequence the Super Admin confirmed; the service does nothing when it changed. */
+    consequence: string,
   ) {
     return call<AssociationLegalView>(
       `/api/admin/association-verifications/${id(verificationId)}/${decision}`,
       'POST',
-      { version, reason: reason?.trim() || null },
+      { version, reason: reason.trim() || null, consequence },
     );
   },
   suspend(verificationId: string, version: number) {

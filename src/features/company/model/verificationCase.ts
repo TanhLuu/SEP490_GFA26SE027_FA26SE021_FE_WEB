@@ -1,25 +1,38 @@
 import { text, type Row } from '@/shared/types/records';
 import type { DocumentRequestDates, DocumentRequestStage } from '@/shared/utils/documentRequest';
+import type { DecisionConsequence } from '@/shared/utils/decisionConsequence';
 
 import type { VerificationKind, VerificationStatus } from './verification';
 
 /** Most document types one request may ask for (Company-Membership `MaximumRequestedTypes`). */
 export const MAX_REQUESTED_TYPES = 10;
 
-/**
- * The company's suspension seen from one request: NONE when it is active; THIS_REQUEST when the request suspended it, so
- * accepting or withdrawing restores it; OTHER when only the Super Admin's restore action ends it.
- */
-export type Suspension = 'NONE' | 'THIS_REQUEST' | 'OTHER';
+/** What each decision would do now (Company-Membership `VerificationConsequences`); null when it cannot be made. */
+export interface CaseConsequences {
+  approve: DecisionConsequence | null;
+  requestMoreInfo: DecisionConsequence | null;
+  /** When the document list is changed: with mandatory documents in it, or with optional ones only. */
+  requestMoreInfoMandatory: DecisionConsequence | null;
+  requestMoreInfoOptional: DecisionConsequence | null;
+  reject: DecisionConsequence | null;
+  withdraw: DecisionConsequence | null;
+}
 
 export type Decision = 'approve' | 'reject' | 'withdraw' | 'request-more-info';
 
-export function decidedMessage(decision: Decision, kind: VerificationKind, company: string) {
+export function decidedMessage(
+  decision: Decision,
+  kind: VerificationKind,
+  company: string,
+  selfSubmitted = false,
+) {
   const name = company ? ` của ${company}` : '';
   if (decision === 'approve')
     return kind === 'CHANGE_REQUEST'
       ? `Đã duyệt yêu cầu${name}. Thông tin mới đã được áp dụng.`
-      : `Đã chấp nhận hồ sơ xác minh lại${name}.`;
+      : selfSubmitted
+        ? `Đã duyệt giấy tờ tự bổ sung${name}.`
+        : `Đã chấp nhận hồ sơ xác minh lại${name}.`;
   if (decision === 'reject') return `Đã từ chối hồ sơ${name}. Doanh nghiệp sẽ nhận được thông báo.`;
   if (decision === 'withdraw') return `Đã rút yêu cầu xác minh lại${name}.`;
   return `Đã trả hồ sơ${name} về để doanh nghiệp bổ sung.`;

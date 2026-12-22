@@ -17,7 +17,7 @@ import {
   legalApi,
   legalBadge,
   legalDates,
-  legalKind,
+  legalTitle,
   type LegalQueueItem,
   type LegalVerificationStatus,
   platformErrorMessage,
@@ -52,7 +52,7 @@ export function LegalVerificationQueuePage() {
       header={
         <PageHeader
           title="Hồ sơ pháp lý hiệp hội"
-          description="Hồ sơ hiệp hội gửi duyệt trước khi chọn gói, và các yêu cầu xác minh lại."
+          description="Hồ sơ hiệp hội gửi duyệt trước khi chọn gói, các yêu cầu xác minh lại và giấy tờ hiệp hội tự bổ sung."
         />
       }
     >
@@ -63,7 +63,7 @@ export function LegalVerificationQueuePage() {
           options={[
             ['ALL', 'Tất cả'],
             ['SUBMITTED', 'Chờ duyệt'],
-            ['REVIEW_OVERDUE', 'Quá hạn xử lý'],
+            ['REVIEW_OVERDUE', 'Quá hạn duyệt'],
             ['OPEN', 'Đang mở'],
             ['NEED_MORE_INFO', 'Cần bổ sung'],
             ['APPROVED', 'Đã duyệt'],
@@ -100,7 +100,11 @@ export function LegalVerificationQueuePage() {
                   </Link>
                 ),
               },
-              { header: 'Loại', hideOnMobile: true, cell: (row) => legalKind[row.kind] },
+              {
+                header: 'Loại',
+                hideOnMobile: true,
+                cell: (row) => legalTitle(row.kind, row.selfSubmitted),
+              },
               { header: 'Trạng thái', cell: (row) => <StatusBadge {...legalBadge(row)} /> },
               {
                 header: 'Thời hạn',

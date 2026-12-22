@@ -182,7 +182,7 @@ export function AdminHomePage() {
     late
       ? {
           tone: 'urgent' as const,
-          meta: `${late} hồ sơ quá hạn xử lý (chờ trên ${REVIEW_DAYS} ngày)${meta ? ` · ${meta}` : ''}`,
+          meta: `${late} hồ sơ quá hạn duyệt (trên ${REVIEW_DAYS} ngày)${meta ? ` · ${meta}` : ''}`,
         }
       : { tone: 'normal' as const, meta };
 

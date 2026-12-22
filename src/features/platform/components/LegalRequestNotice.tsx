@@ -33,6 +33,8 @@ export function LegalRequestNotice({ tenantId }: { tenantId: string }) {
     !request ||
     !item ||
     item.kind !== 'REVERIFICATION' ||
+    // The association's own optional documents are not a request of the platform.
+    request.selfSubmitted ||
     !(item.status === 'DRAFT' || item.status === 'NEED_MORE_INFO') ||
     // Optional documents past the deadline: the platform closes the request, nothing is left to do.
     (request.overdue && item.severity !== 'SUSPEND')

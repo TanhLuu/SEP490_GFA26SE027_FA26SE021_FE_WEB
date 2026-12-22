@@ -3,7 +3,7 @@ import { StatusBadge } from '@/shared/ui';
 import { closedByDeadline, documentRequestStatus } from '@/shared/utils/documentRequest';
 
 import {
-  kindLabels,
+  caseLabel,
   statusLabels,
   statusTones,
   verifiedFields,
@@ -36,7 +36,7 @@ export function CaseSubject({ item }: { item: Row }) {
   const labels = verifiedFields.filter((f) => fields.includes(f.key)).map((f) => f.label);
   return (
     <span className="block">
-      <span className="block font-medium">{kindLabels[kind]}</span>
+      <span className="block font-medium">{caseLabel(item)}</span>
       {kind === 'CHANGE_REQUEST' && labels.length > 0 ? (
         <span className="block text-caption text-fg-secondary">Đổi: {labels.join(', ')}</span>
       ) : dates ? (

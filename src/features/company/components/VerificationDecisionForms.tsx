@@ -3,43 +3,52 @@ import { useState } from 'react';
 import { useResource } from '@/shared/hooks/useResource';
 import { type Row } from '@/shared/types/records';
 import { Alert, Button, ConfirmDialog, DocumentGroupPicker, TextAreaField } from '@/shared/ui';
+import { ConsequenceAlert } from '@/shared/ui/ConsequenceAlert';
 import { documentRequestTerms } from '@/shared/utils/documentRequest';
 
 import { adminCompanyApi, catalogApi } from '../api/companyApi';
 import type { RegistrationDocumentType } from '../model/documentTypes';
 import { verificationFailureMessage, type VerificationKind } from '../model/verification';
-import { MAX_REQUESTED_TYPES, type Decision, type Suspension } from '../model/verificationCase';
+import {
+  MAX_REQUESTED_TYPES,
+  type CaseConsequences,
+  type Decision,
+} from '../model/verificationCase';
 
 export function DecisionForm({
   decision,
   kind,
-  enforced = false,
-  suspension = 'NONE',
+  consequences,
+  selfSubmitted = false,
   requested = [],
   busy,
+  loading = false,
   error: failure,
+  onRetry,
   onCancel,
   onSubmit,
 }: {
   decision: Decision;
   kind: VerificationKind;
-  /** The request holds mandatory documents: rejecting it suspends the company and opens a new request. */
-  enforced?: boolean;
-  /** Whether the company is suspended now, and whether deciding this request ends that suspension. */
-  suspension?: Suspension;
+  /** What each decision does now, computed by the service; null while the case takes no decision. */
+  consequences: CaseConsequences | null | undefined;
+  /** Optional documents the company added on its own: it never suspends and its list stays the company's. */
+  selfSubmitted?: boolean;
   /** Codes of the documents the request asks for now. */
   requested?: string[];
   busy: boolean;
+  loading?: boolean;
   error?: string;
+  onRetry: () => void;
   onCancel: () => void;
   onSubmit: (body: Row) => void;
 }) {
   const [reason, setReason] = useState('');
   const [edited, setEdited] = useState<string[] | null>(null);
   const [error, setError] = useState('');
-  const catalog = useActiveDocumentTypes(
-    decision === 'request-more-info' && kind === 'REVERIFICATION',
-  );
+  const picksDocuments =
+    decision === 'request-more-info' && kind === 'REVERIFICATION' && !selfSubmitted;
+  const catalog = useActiveDocumentTypes(picksDocuments);
   // The list starts as what the request asks for now; its mandatory documents always stay in it.
   const locked = catalog.types
     .filter((type) => type.isRequired && requested.includes(type.code))
@@ -55,10 +64,25 @@ export function DecisionForm({
       : types.length > MAX_REQUESTED_TYPES
         ? `Mỗi yêu cầu tối đa ${MAX_REQUESTED_TYPES} loại giấy tờ. Đang chọn ${types.length} loại, hãy bỏ bớt ${types.length - MAX_REQUESTED_TYPES} loại.`
         : '';
+  const mandatory = catalog.types.some((type) => type.isRequired && types.includes(type.code));
+  const consequence = {
+    approve: consequences?.approve,
+    reject: consequences?.reject,
+    withdraw: consequences?.withdraw,
+    'request-more-info': !changed
+      ? consequences?.requestMoreInfo
+      : mandatory
+        ? consequences?.requestMoreInfoMandatory
+        : consequences?.requestMoreInfoOptional,
+  }[decision];
   const reasonRequired = decision !== 'approve';
   const titles: Record<Decision, string> = {
     approve:
-      kind === 'CHANGE_REQUEST' ? 'Duyệt và áp dụng thông tin mới' : 'Chấp nhận hồ sơ xác minh lại',
+      kind === 'CHANGE_REQUEST'
+        ? 'Duyệt và áp dụng thông tin mới'
+        : selfSubmitted
+          ? 'Duyệt giấy tờ doanh nghiệp tự bổ sung'
+          : 'Chấp nhận hồ sơ xác minh lại',
     reject: 'Từ chối hồ sơ',
     withdraw: 'Rút yêu cầu xác minh lại',
     'request-more-info': 'Yêu cầu doanh nghiệp bổ sung',
@@ -73,13 +97,11 @@ export function DecisionForm({
           setError('Cần nhập nội dung (ít nhất 5 ký tự). Doanh nghiệp sẽ đọc được nội dung này.');
           return;
         }
-        if (typesError) return;
+        if (typesError || !consequence) return;
         setError('');
-        const body: Row = { reason: reason.trim() || null };
-        if (decision === 'request-more-info' && kind === 'REVERIFICATION') {
-          // An unchanged list is left out: the service then keeps what the request asks for.
-          if (changed) body.documentTypes = types;
-        }
+        const body: Row = { reason: reason.trim() || null, consequence: consequence.code };
+        // An unchanged list is left out: the service then keeps what the request asks for.
+        if (picksDocuments && changed) body.documentTypes = types;
         onSubmit(body);
       }}
     >
@@ -97,46 +119,15 @@ export function DecisionForm({
         value={reason}
         onChange={(event) => setReason(event.target.value)}
       />
-      {decision === 'reject' && kind === 'REVERIFICATION' ? (
-        enforced ? (
-          <Alert tone="warning">
-            {suspension === 'NONE'
-              ? 'Doanh nghiệp bị tạm đình chỉ ngay và nhận một yêu cầu mới để nộp lại các giấy tờ này (hạn 14 ngày). Khi hồ sơ mới được chấp nhận, doanh nghiệp tự hoạt động lại.'
-              : suspension === 'THIS_REQUEST'
-                ? 'Doanh nghiệp tiếp tục bị đình chỉ và nhận một yêu cầu mới để nộp lại các giấy tờ này (hạn 14 ngày). Khi hồ sơ mới được chấp nhận, doanh nghiệp tự hoạt động lại.'
-                : 'Doanh nghiệp nhận một yêu cầu mới để nộp lại các giấy tờ này (hạn 14 ngày). Doanh nghiệp đang bị quản trị nền tảng đình chỉ riêng nên chỉ hoạt động lại khi bạn bấm Khôi phục doanh nghiệp.'}
-          </Alert>
-        ) : (
-          <Alert tone="info">
-            Yêu cầu chỉ gồm giấy tờ không bắt buộc: hồ sơ được đóng, doanh nghiệp không bị tạm đình
-            chỉ.
-          </Alert>
-        )
-      ) : null}
-      {decision === 'approve' && kind === 'REVERIFICATION' && suspension !== 'NONE' ? (
-        <Alert tone={suspension === 'OTHER' ? 'warning' : 'info'}>
-          {suspension === 'THIS_REQUEST'
-            ? 'Doanh nghiệp đang bị đình chỉ vì yêu cầu này và sẽ hoạt động lại ngay sau khi bạn chấp nhận.'
-            : 'Doanh nghiệp đang bị quản trị nền tảng đình chỉ riêng. Chấp nhận hồ sơ không mở lại hoạt động; bạn cần bấm Khôi phục doanh nghiệp.'}
-        </Alert>
-      ) : null}
-      {decision === 'withdraw' && (enforced || suspension === 'THIS_REQUEST') ? (
-        <Alert tone="warning">
-          {suspension === 'THIS_REQUEST' ? (
-            <p>
-              Doanh nghiệp đang bị đình chỉ vì yêu cầu này và sẽ hoạt động lại ngay khi bạn rút, dù
-              giấy tờ chưa được duyệt.
-            </p>
-          ) : null}
-          <p>
-            Nếu doanh nghiệp vẫn thiếu giấy tờ bắt buộc, hệ thống sẽ tự tạo yêu cầu mới (hạn 14
-            ngày) khi doanh nghiệp đang hoạt động.
-          </p>
-        </Alert>
-      ) : null}
-      {decision === 'request-more-info' && kind === 'REVERIFICATION' ? (
+      <ConsequenceAlert
+        owner="Doanh nghiệp"
+        consequence={consequence}
+        selfSubmitted={selfSubmitted}
+        loading={loading}
+        onRetry={onRetry}
+      />
+      {picksDocuments ? (
         <>
-          <RequestTerms catalog={catalog} types={types} />
           <DocumentTypePicker
             catalog={catalog}
             value={types}
@@ -151,7 +142,11 @@ export function DecisionForm({
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {failure && !error ? <Alert tone="danger">{failure}</Alert> : null}
       <div className="flex gap-3">
-        <Button type="submit" loading={busy} disabled={typesError !== ''}>
+        <Button
+          type="submit"
+          loading={busy}
+          disabled={typesError !== '' || !consequence || loading}
+        >
           Xác nhận
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>

@@ -163,7 +163,7 @@ test('WEB-LEGAL-006 [B] the first dossier is sent with the association tax ID', 
   await waitFor(() =>
     expect(mocks.submit).toHaveBeenCalledWith(
       { kind: 'onboarding', registrationId: 'reg-a' },
-      2,
+      expect.objectContaining({ verificationId: 'v-a', version: 2 }),
       '0101248141',
     ),
   );
@@ -184,8 +184,11 @@ test('WEB-LEGAL-003 [A] an uploaded file of the wrong format is refused before u
 });
 
 test('WEB-LEGAL-007 [N] several files picked for one type are sent one after another', async () => {
+  const dossier = { verificationId: 'v-a', version: 2, status: 'DRAFT' };
   mocks.upload
-    .mockResolvedValueOnce(view({ current: { verification: { version: 2 } } } as never))
+    .mockResolvedValueOnce(
+      view({ current: { verification: dossier }, savedVerificationId: 'v-a' } as never),
+    )
     .mockResolvedValueOnce(view());
   mount(view());
   const user = userEvent.setup();
@@ -199,7 +202,7 @@ test('WEB-LEGAL-007 [N] several files picked for one type are sent one after ano
   await waitFor(() => expect(mocks.upload).toHaveBeenCalledTimes(2));
   expect(mocks.upload.mock.calls.map((call) => [call[1], call[2]])).toEqual([
     [null, 'ESTABLISHMENT'],
-    [2, 'ESTABLISHMENT'],
+    [dossier, 'ESTABLISHMENT'],
   ]);
 });
 

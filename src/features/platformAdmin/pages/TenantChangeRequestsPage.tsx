@@ -78,7 +78,7 @@ export function TenantChangeRequestsPage() {
           value={filter}
           options={[
             ['SUBMITTED', 'Chờ duyệt'],
-            ['REVIEW_OVERDUE', 'Quá hạn xử lý'],
+            ['REVIEW_OVERDUE', 'Quá hạn duyệt'],
             ['NEED_MORE_INFO', 'Cần bổ sung'],
             ['APPROVED', 'Đã duyệt'],
             ['REJECTED', 'Bị từ chối'],

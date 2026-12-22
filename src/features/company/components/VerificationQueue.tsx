@@ -104,7 +104,7 @@ export function VerificationQueue() {
             value={status}
             options={[
               ['REVIEW', 'Cần bạn duyệt'],
-              ['REVIEW_OVERDUE', 'Quá hạn xử lý (chờ trên 7 ngày)'],
+              ['REVIEW_OVERDUE', 'Quá hạn duyệt (trên 7 ngày)'],
               ['OWNER_OVERDUE', 'Doanh nghiệp quá hạn nộp'],
               ['', 'Tất cả đang mở'],
               ...Object.entries(statusLabels),
