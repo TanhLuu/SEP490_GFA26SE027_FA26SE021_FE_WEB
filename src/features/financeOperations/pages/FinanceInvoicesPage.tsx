@@ -261,12 +261,16 @@ const InvoiceRows = memo(function InvoiceRows({
               >
                 <td className={LIST_TD}>
                   <Link
-                    className="font-semibold text-primary tabular-nums hover:underline"
+                    className="block truncate font-semibold text-primary tabular-nums hover:underline"
+                    title={invoice.invoiceNumber}
                     to={`/admin/finance/invoices/${encodeURIComponent(invoice.invoiceId)}${back ? `?${back}` : ''}`}
                   >
                     {invoice.invoiceNumber}
                   </Link>
-                  <small className="mt-0.5 block truncate text-xs text-fg-secondary">
+                  <small
+                    className="mt-0.5 block truncate text-xs text-fg-secondary"
+                    title={invoice.description ?? undefined}
+                  >
                     {invoice.description}
                   </small>
                 </td>

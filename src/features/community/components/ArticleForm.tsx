@@ -135,7 +135,8 @@ export function ArticleForm({
         (item) => item.mediaType !== 'IMAGE' || item.objectKey !== fileId,
       ),
     }));
-  const editorImages = draft.media.flatMap((item) =>
+  // Keep unused files in the draft for Undo, but only offer images that would be saved.
+  const editorImages = kept.flatMap((item) =>
     item.mediaType === 'IMAGE' && item.objectKey
       ? [
           {
@@ -177,7 +178,7 @@ export function ArticleForm({
     >
       <ArticleUnsavedGuard
         saved={saved}
-        dirty={JSON.stringify(draft) !== JSON.stringify(draftFrom(article))}
+        dirty={JSON.stringify({ ...draft, media: kept }) !== JSON.stringify(draftFrom(article))}
       />
       <EditorLayout
         actions={
@@ -194,6 +195,14 @@ export function ArticleForm({
               }
             >
               Hủy
+            </Button>
+            <Button
+              variant="outline"
+              aria-label="Xem trước bài viết"
+              onClick={() => setPreview(true)}
+              disabled={uploading || save.pending}
+            >
+              Xem trước
             </Button>
             <Button
               type="submit"
@@ -232,50 +241,71 @@ export function ArticleForm({
           ) : null
         }
         main={
-          <>
-            <Panel title="Bài viết">
-              <TextField
-                label="Tiêu đề"
-                required
-                maxLength={300}
-                value={draft.title}
-                error={errors.title}
-                disabled={save.pending}
-                onChange={(event) => set('title', event.target.value)}
-              />
-              <TextAreaField
-                label="Tóm tắt"
-                rows={3}
-                value={draft.summary}
-                error={errors.summary}
-                disabled={save.pending}
-                hint="Hiển thị trong danh sách tin tức."
-                onChange={(event) => set('summary', event.target.value)}
-              />
-              <ArticleRichEditor
-                value={draft.body}
-                error={errors.body}
-                disabled={save.pending}
-                onChange={(body) => set('body', body)}
-                onFormat={() => set('bodyFormat', 'MARKDOWN')}
-                imageLibrary={{
-                  tenantId,
-                  images: editorImages,
-                  disabled: uploading || save.pending,
-                  slots,
-                  onUploaded: uploaded,
-                  onRemove: removeImage,
-                  onBusy: setUploading,
-                }}
-              />
-            </Panel>
-          </>
+          <Panel>
+            <TextField
+              label="Tiêu đề"
+              required
+              maxLength={300}
+              value={draft.title}
+              error={errors.title}
+              disabled={save.pending}
+              onChange={(event) => set('title', event.target.value)}
+            />
+            <TextAreaField
+              label="Tóm tắt"
+              rows={2}
+              value={draft.summary}
+              error={errors.summary}
+              disabled={save.pending}
+              placeholder="Giới thiệu ngắn trên danh sách tin tức"
+              onChange={(event) => set('summary', event.target.value)}
+            />
+            <ArticleRichEditor
+              value={draft.body}
+              error={errors.body}
+              disabled={save.pending}
+              onChange={(body) => set('body', body)}
+              onFormat={() => set('bodyFormat', 'MARKDOWN')}
+              imageLibrary={{
+                tenantId,
+                images: editorImages,
+                disabled: uploading || save.pending,
+                slots,
+                onUploaded: uploaded,
+                onRemove: removeImage,
+                onBusy: setUploading,
+              }}
+            />
+          </Panel>
         }
         side={
           <>
-            <Button variant="outline" onClick={() => setPreview(true)}>
-              Xem trước bài viết
-            </Button>
+            <Panel title="Phạm vi hiển thị">
+              <fieldset className="flex flex-col gap-2">
+                <legend className="sr-only">Phạm vi hiển thị</legend>
+                {ARTICLE_VISIBILITIES.map((value) => (
+                  <label key={value} className="flex items-start gap-2 text-body text-fg">
+                    <input
+                      type="radio"
+                      name="visibility"
+                      value={value}
+                      checked={draft.visibility === value}
+                      disabled={save.pending}
+                      onChange={() => set('visibility', value)}
+                      className="mt-1 h-4 w-4 accent-primary"
+                    />
+                    <span>
+                      <span className="font-medium">{VISIBILITY_LABELS[value]}</span>
+                      <span className="block text-caption text-fg-secondary">
+                        {value === 'PUBLIC'
+                          ? 'Hiện cả trên trang giới thiệu hiệp hội.'
+                          : 'Chỉ hội viên đang hoạt động xem được.'}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            </Panel>
             <ArticleCover
               tenantId={tenantId}
               coverObjectKey={draft.coverObjectKey}
@@ -302,35 +332,6 @@ export function ArticleForm({
               onUploaded={uploaded}
               onChange={changeMedia}
             />
-            <Panel
-              title="Phạm vi hiển thị"
-              description="Hệ thống kiểm tra quyền đọc của từng hội viên khi họ mở tin tức."
-            >
-              <fieldset className="flex flex-col gap-2">
-                <legend className="sr-only">Phạm vi hiển thị</legend>
-                {ARTICLE_VISIBILITIES.map((value) => (
-                  <label key={value} className="flex items-start gap-2 text-body text-fg">
-                    <input
-                      type="radio"
-                      name="visibility"
-                      value={value}
-                      checked={draft.visibility === value}
-                      disabled={save.pending}
-                      onChange={() => set('visibility', value)}
-                      className="mt-1 h-4 w-4 accent-primary"
-                    />
-                    <span>
-                      <span className="font-medium">{VISIBILITY_LABELS[value]}</span>
-                      <span className="block text-caption text-fg-secondary">
-                        {value === 'PUBLIC'
-                          ? 'Mọi người, kể cả khách xem trang giới thiệu của hiệp hội. Chỉ bài công khai mới hiện trên trang giới thiệu.'
-                          : 'Chỉ hội viên đang hoạt động của hiệp hội; không hiển thị trên trang công khai.'}
-                      </span>
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            </Panel>
           </>
         }
       />

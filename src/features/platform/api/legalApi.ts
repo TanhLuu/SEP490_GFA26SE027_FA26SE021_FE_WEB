@@ -1,3 +1,4 @@
+import type { PagedResponse } from '../model/contracts';
 import {
   apiDownload,
   documentPageQuery,
@@ -70,11 +71,19 @@ export const legalApi = {
   },
 
   // ---- Super Admin ----
-  queue(status: LegalVerificationStatus | 'OPEN' | null, signal?: AbortSignal) {
-    return apiRequest<LegalQueueItem[]>(
+  queue(
+    query: {
+      status: LegalVerificationStatus | 'OPEN' | 'ALL';
+      page: number;
+      pageSize: number;
+      dueBy?: string;
+    },
+    signal?: AbortSignal,
+  ) {
+    return apiRequest<PagedResponse<LegalQueueItem>>(
       platformTenantPath('/api/admin/association-verifications'),
       {
-        query: { status: status ?? undefined },
+        query,
         signal,
         authenticated: true,
       },

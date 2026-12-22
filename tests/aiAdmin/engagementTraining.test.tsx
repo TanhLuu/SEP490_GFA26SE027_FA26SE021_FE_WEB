@@ -36,19 +36,23 @@ test('real training explains excluded demo history and prevents training with no
 
 test('historical models remain selectable and open their metrics in a separate dialog', async () => {
   const user = userEvent.setup();
-  const model = {
+  const model: EngagementModel = {
     id: 'old',
     modelVersion: 'legacy',
     source: 'OBSERVED',
     synthetic: false,
     isActive: false,
     threshold: 0.2,
+    trainedThreshold: 0.2,
+    thresholdSource: 'TRAINED',
+    thresholdCurve: [],
+    createdByAccountId: null,
     trainedAt: '2026-11-18T03:00:00Z',
     metrics: {},
     parameters: { unscorable_rows: 3 },
     trainingRows: 618,
     positiveRows: 251,
-  } as EngagementModel;
+  };
   render(
     <MemoryRouter>
       <HistoryPanel models={[model]} onChanged={vi.fn()} />

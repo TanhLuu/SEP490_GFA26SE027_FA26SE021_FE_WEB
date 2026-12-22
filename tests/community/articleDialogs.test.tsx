@@ -97,10 +97,14 @@ test('image dialog keeps its actions outside the scrolling list; upload selects 
   expect(inScrollingBody(insert)).toBe(false);
   expect(inScrollingBody(screen.getByRole('button', { name: 'Hủy' }))).toBe(false);
 
-  await userEvent.upload(
-    screen.getByLabelText('Tải ảnh mới'),
-    new File(['x'], 'moi.png', { type: 'image/png' }),
-  );
+  expect(screen.queryByText('Xem hướng dẫn chi tiết')).not.toBeInTheDocument();
+  expect(screen.getByText(/Ảnh sẽ được chèn tại vị trí con trỏ/)).toBeVisible();
+  const picker = screen.getByLabelText('Thêm tệp');
+  const onPick = vi.fn();
+  picker.addEventListener('click', onPick);
+  await userEvent.click(screen.getByRole('button', { name: 'Thêm tệp' }));
+  expect(onPick).toHaveBeenCalledOnce();
+  await userEvent.upload(picker, new File(['x'], 'moi.png', { type: 'image/png' }));
   expect(await screen.findByRole('radio', { name: /moi.png/ })).toBeChecked();
   expect(library.onUploaded).not.toHaveBeenCalled();
   expect(onInsert).not.toHaveBeenCalled();
@@ -164,7 +168,7 @@ test('at capacity only kept images can be inserted until a standalone file is re
   );
   expect(screen.getByRole('button', { name: 'Chèn ảnh' })).toBeEnabled();
   expect(screen.getByRole('radio', { name: /2222/ })).toBeDisabled();
-  expect(screen.getByLabelText('Tải ảnh mới')).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Thêm tệp' })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: 'Gỡ 4444.png khỏi bài' }));
   await userEvent.click(screen.getByRole('radio', { name: /2222/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Gỡ và chèn ảnh' }));

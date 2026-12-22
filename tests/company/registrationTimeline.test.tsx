@@ -28,6 +28,7 @@ test('review history keeps removed files in their original submission only', () 
     if (!details) throw new Error('Missing submission details');
     return within(details);
   });
+  if (!first || !second) throw new Error('Expected both submissions in the timeline');
   expect(first.getByText(/old.pdf/)).toBeInTheDocument();
   expect(first.queryByText('new.pdf')).toBeNull();
   expect(second.queryByText(/old.pdf/)).toBeNull();

@@ -13,7 +13,7 @@ const total = (page: Page) => page.total ?? page.totalCount ?? page.items?.lengt
  */
 export const platformNavCounts = {
   [platformPaths.legalVerifications]: async (signal: AbortSignal) =>
-    (await legalApi.queue('SUBMITTED', signal)).length,
+    (await legalApi.queue({ status: 'SUBMITTED', page: 1, pageSize: 1 }, signal)).totalCount,
   [platformPaths.changeRequests]: async (signal: AbortSignal) =>
     (await tenantChangeApi.queue(null, 'SUBMITTED', signal)).length,
   [platformPaths.payoutRequests]: async (signal: AbortSignal) =>
