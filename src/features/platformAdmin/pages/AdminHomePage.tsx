@@ -55,8 +55,22 @@ const loaders = {
       },
       signal,
     ),
-  legalSubmitted: (signal: AbortSignal) => legalApi.queue('SUBMITTED', signal),
-  legalOpen: (signal: AbortSignal) => legalApi.queue('OPEN', signal),
+  legalSubmitted: (signal: AbortSignal) =>
+    legalApi.queue({ status: 'SUBMITTED', page: 1, pageSize: 1 }, signal),
+  legalOpen: async (signal: AbortSignal) => {
+    const query = {
+      status: 'OPEN' as const,
+      pageSize: 100,
+      dueBy: new Date(Date.now() + 3 * DAY).toISOString(),
+    };
+    const first = await legalApi.queue({ ...query, page: 1 }, signal);
+    const items = [...first.items];
+    for (let page = 2; page <= first.totalPages; page++) {
+      const next = await legalApi.queue({ ...query, page }, signal);
+      items.push(...next.items);
+    }
+    return items;
+  },
   changes: (signal: AbortSignal) => tenantChangeApi.queue(null, 'SUBMITTED', signal),
   payouts: (signal: AbortSignal) =>
     payoutAccountApi.payoutRequests<unknown[]>({ status: 'PENDING' }, signal),
@@ -121,7 +135,7 @@ export function AdminHomePage() {
   const d = useAdminOverview();
 
   const tenantNames = new Map((d.activeTenants?.items ?? []).map((t) => [t.tenantId, t.legalName]));
-  const legalDueSoon = d.legalOpen?.filter((row) => within(row.dueAt, 3)) ?? [];
+  const legalDueSoon = d.legalOpen ?? [];
   const companiesDueSoon =
     d.verificationsAwaiting?.items.filter((row) => within(row.dueAt, 3)) ?? [];
   const dueSoonCount =
@@ -185,7 +199,7 @@ export function AdminHomePage() {
     },
     {
       key: 'legal',
-      count: length(d.legalSubmitted),
+      count: count(d.legalSubmitted),
       title: 'Hồ sơ pháp lý hiệp hội chờ duyệt',
       to: platformPaths.legalVerifications,
       action: 'Duyệt',

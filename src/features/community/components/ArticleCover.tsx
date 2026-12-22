@@ -27,7 +27,7 @@ export function ArticleCover({
   const cover = images.find((image) => image.fileId === coverObjectKey);
   const bodyImages = images.filter((image) => body.includes(`file:${image.fileId}`));
   return (
-    <Panel title="Ảnh bìa" description="Hiện ở đầu bài và trong danh sách tin tức.">
+    <Panel title="Ảnh bìa">
       {cover ? (
         <div className="aspect-video overflow-hidden rounded-xl bg-subtle">
           <ArticleImage
@@ -42,7 +42,7 @@ export function ArticleCover({
         tenantId={tenantId}
         imagesOnly
         variant={cover ? 'button' : 'dropzone'}
-        label={cover ? 'Đổi ảnh' : 'Tải ảnh bìa (PNG, JPEG, WebP)'}
+        label={cover ? 'Đổi ảnh' : 'Tải ảnh bìa'}
         disabled={disabled || !canUpload}
         onBusy={onBusy}
         onUploaded={onUploaded}

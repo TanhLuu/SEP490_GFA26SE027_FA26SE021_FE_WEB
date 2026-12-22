@@ -2,7 +2,14 @@ import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { DataTable, ErrorBlock, LoadingBlock, PageHeader, StatusBadge } from '@/shared/ui';
+import {
+  DataTable,
+  ErrorBlock,
+  LoadingBlock,
+  PageHeader,
+  Pagination,
+  StatusBadge,
+} from '@/shared/ui';
 import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import {
@@ -17,22 +24,15 @@ import { platformPaths } from '../platformPaths';
 
 type Filter = LegalVerificationStatus | 'OPEN' | 'ALL';
 
-/**
- * The queue endpoint filters one group at a time (no status means "waiting for review"), so "all"
- * joins the open, decided and cancelled groups, most recently updated first.
- */
-const ALL_GROUPS = ['OPEN', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
-function loadQueue(filter: Filter, signal: AbortSignal) {
-  if (filter !== 'ALL') return legalApi.queue(filter, signal);
-  return Promise.all(ALL_GROUPS.map((group) => legalApi.queue(group, signal))).then((groups) =>
-    groups.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-  );
-}
-
 /** `/admin/association-verifications`: legal dossiers of every association. */
 export function LegalVerificationQueuePage() {
   const [filter, setFilter] = useState<Filter>('ALL');
-  const loader = useCallback((signal: AbortSignal) => loadQueue(filter, signal), [filter]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const loader = useCallback(
+    (signal: AbortSignal) => legalApi.queue({ status: filter, page, pageSize }, signal),
+    [filter, page, pageSize],
+  );
   const queue = useAsyncResource(loader);
   const navigate = useNavigate();
   const caseUrl = (row: LegalQueueItem) =>
@@ -60,7 +60,10 @@ export function LegalVerificationQueuePage() {
             ['APPROVED', 'Đã duyệt'],
             ['REJECTED', 'Bị từ chối'],
           ]}
-          onChange={(value) => setFilter(value as Filter)}
+          onChange={(value) => {
+            setFilter(value as Filter);
+            setPage(1);
+          }}
         />
         {queue.status === 'error' && !queue.data ? (
           <ErrorBlock
@@ -70,12 +73,13 @@ export function LegalVerificationQueuePage() {
           />
         ) : !queue.data ? (
           <LoadingBlock rows={3} />
-        ) : queue.data.length === 0 ? (
+        ) : queue.data.items.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-fg-secondary">Không có hồ sơ nào.</p>
         ) : (
           <DataTable<LegalQueueItem>
             caption="Hồ sơ pháp lý hiệp hội"
-            rows={queue.data}
+            key={queue.data.page}
+            rows={queue.data.items}
             rowKey={(row) => row.verificationId}
             onRowClick={(row) => navigate(caseUrl(row))}
             columns={[
@@ -117,6 +121,22 @@ export function LegalVerificationQueuePage() {
             ]}
           />
         )}
+        {queue.data ? (
+          <div className="shrink-0 border-t border-border">
+            <Pagination
+              page={queue.data.page}
+              totalPages={queue.data.totalPages}
+              totalCount={queue.data.totalCount}
+              disabled={queue.status === 'loading'}
+              onPageChange={setPage}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
+          </div>
+        ) : null}
       </ListPanel>
     </ManagementWorkspace>
   );

@@ -316,7 +316,11 @@ export function ArticleEditorPage() {
   return (
     <EditorPage
       title={articleId ? 'Chỉnh sửa bài viết' : 'Viết bài mới'}
-      description="Bài mới được lưu nháp trước khi xuất bản. Sửa bài đã đăng sẽ lưu lịch sử và không gửi lại thông báo."
+      description={
+        article.data?.status === 'PUBLISHED'
+          ? 'Thay đổi được lưu vào lịch sử và không gửi lại thông báo.'
+          : undefined
+      }
       backTo={articleId ? communityAdminPaths.article(articleId) : communityAdminPaths.content}
       backLabel={articleId ? 'bài viết' : 'danh sách tin tức'}
     >
