@@ -9,4 +9,5 @@ export { staffCanOpen } from './model/staffAccess';
 export { tenantColorStyle } from './model/tenantColors';
 export { useTenantLogoUrl } from './model/tenantHome';
 export { useAssociationAvailability } from './model/useAssociationAvailability';
+export { usageApi } from './api/usageApi';
 export { useTenantPermission } from './model/useTenantPermission';

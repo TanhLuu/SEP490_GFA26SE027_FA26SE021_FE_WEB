@@ -9,13 +9,14 @@ export function gated(
   permission: CommunityPermission,
   load: () => Promise<() => ReactElement>,
 ): RouteObject {
+  const changes = /\/(new|edit)$/.test(path);
   return {
     path,
     lazy: async () => {
       const Page = await load();
       return {
         Component: () => (
-          <RequireCommunityPermission permission={permission}>
+          <RequireCommunityPermission permission={permission} changes={changes}>
             <Page />
           </RequireCommunityPermission>
         ),

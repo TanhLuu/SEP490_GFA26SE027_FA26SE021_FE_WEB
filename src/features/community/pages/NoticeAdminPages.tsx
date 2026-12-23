@@ -9,6 +9,7 @@ import {
   Button,
   buttonClassName,
   CheckboxField,
+  ConfirmDialog,
   DataTable,
   DetailHeader,
   PageHeader,
@@ -95,7 +96,7 @@ export function NoticeListPage() {
       icon="bell"
       header={
         <PageHeader
-          title="Thông báo hiệp hội"
+          title="Thông báo từ hiệp hội"
           description="Gửi thông báo trong ứng dụng tới hội viên và theo dõi ai đã đọc."
         />
       }
@@ -188,6 +189,7 @@ export function NoticeSendPage() {
   const [draft, setDraft] = useState<NoticeDraft>(emptyNoticeDraft);
   const [errors, setErrors] = useState<NoticeDraftErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const send = useSubmitAction((signal, draftToSend: NoticeDraft) =>
     noticeApi.send(tenantId, noticeRequest(draftToSend), signal),
   );
@@ -201,13 +203,17 @@ export function NoticeSendPage() {
         : draft.packageIds.filter((id) => id !== packageId),
     );
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const found = validateNoticeDraft(draft);
     setErrors(found);
     setFailure(null);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length === 0) setConfirming(true);
+  }
+
+  async function confirmSend() {
     const outcome = await send.run(draft);
+    if (outcome.status !== 'skipped') setConfirming(false);
     if (outcome.status === 'success')
       void navigate(communityAdminPaths.notice(outcome.value.noticeId));
     else if (outcome.status === 'error')
@@ -215,19 +221,22 @@ export function NoticeSendPage() {
   }
 
   const packages = (catalog.data?.packages ?? []).filter((item) => item.status === 'ACTIVE');
+  const audienceText = {
+    ALL_MEMBERS: 'tất cả hội viên',
+    MEMBERSHIP_PACKAGE: `hội viên thuộc gói: ${packages
+      .filter((item) => draft.packageIds.includes(item.packageId))
+      .map(packageLabel)
+      .join(', ')}`,
+    EXPIRING_MEMBERS: `hội viên hết hạn trong ${draft.expiringWithinDays} ngày tới`,
+  }[draft.audienceType];
   return (
     <EditorPage
       title="Gửi thông báo"
-      description="Hội viên nhận trong ứng dụng (web và điện thoại). Gửi xong không thể sửa hay thu hồi."
+      description="Hội viên nhận trong ứng dụng BizConnect trên điện thoại. Gửi xong không thể sửa hay thu hồi."
       backTo={communityAdminPaths.notices}
       backLabel="danh sách thông báo"
     >
-      <form
-        id={formId}
-        noValidate
-        onSubmit={(event) => void submit(event)}
-        className="flex flex-col gap-5"
-      >
+      <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-5">
         <EditorLayout
           actions={
             <>
@@ -335,6 +344,16 @@ export function NoticeSendPage() {
           }
         />
       </form>
+      <ConfirmDialog
+        open={confirming}
+        title={`Gửi thông báo “${draft.title.trim()}”?`}
+        description={`Thông báo sẽ được gửi ngay đến ${audienceText}. Sau khi gửi, bạn không thể sửa hoặc thu hồi.`}
+        confirmLabel="Gửi ngay"
+        confirmVariant="primary"
+        busy={send.pending}
+        onConfirm={() => void confirmSend()}
+        onCancel={() => setConfirming(false)}
+      />
     </EditorPage>
   );
 }
@@ -446,6 +465,10 @@ export function NoticeDetailPage() {
                         },
                       ]}
                     />
+                    <p className="text-caption text-fg-secondary">
+                      Chỉ tính đã đọc khi hội viên mở thông báo này. Bấm Đọc tất cả ở chuông không
+                      được tính.
+                    </p>
                     <p className="text-caption text-fg-secondary">
                       {blocked ?? 'Thông báo đã gửi không thể chỉnh sửa hoặc thu hồi.'}
                     </p>

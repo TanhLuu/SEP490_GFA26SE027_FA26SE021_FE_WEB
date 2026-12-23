@@ -4,7 +4,12 @@ import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { normalizeError } from '@/core/errors';
 import { eventApi, surveyApi, votingApi } from '@/features/community';
-import { applicationApi, membershipApi } from '@/features/membership';
+import {
+  applicationApi,
+  expiringMembersPath,
+  expiringMembersQuery,
+  membershipApi,
+} from '@/features/membership';
 import {
   billingApi,
   billingPeriodLabel,
@@ -35,6 +40,7 @@ import {
   type OverviewTodo,
 } from '@/shared/ui/Overview';
 import { formatCompactMoney, formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { overviewToday } from '@/shared/utils/overviewToday';
 import { staffCanOpen, tenantPaths, useTenantHomeHref, useTenantId } from '@/features/tenant';
 
@@ -108,6 +114,7 @@ function TermPanel({ tenantId }: { tenantId: string }) {
         <div>
           <DetailList
             items={[
+              { label: 'Gói', value: current.data.planVersion.planName ?? 'Gói nền tảng' },
               {
                 label: 'Trạng thái',
                 value: (
@@ -187,8 +194,7 @@ function AssociationOverview({
         membershipApi.memberships<{ total: number }>(
           { association: true, scopeId: tenantId },
           {
-            status: 'ACTIVE',
-            endsBefore: new Date(Date.now() + 7 * DAY).toISOString(),
+            ...expiringMembersQuery(),
             page: 1,
             pageSize: 1,
           },
@@ -323,7 +329,7 @@ function AssociationOverview({
       count: totalOf(expiring7),
       title: 'Hội viên hết hạn trong 7 ngày tới',
       meta: 'Nhắc gia hạn trước khi quyền lợi bị khóa',
-      to: '/association/memberships',
+      to: expiringMembersPath,
       action: 'Xem hội viên',
       tone: 'urgent',
     },
@@ -357,7 +363,7 @@ function AssociationOverview({
       key: 'invoices',
       count: invoices === undefined ? undefined : invoices === null ? null : unpaid.length,
       title: 'Hóa đơn gói nền tảng chưa thanh toán',
-      meta: unpaid[0]?.dueAt ? `Hạn ${formatDate(unpaid[0].dueAt)}` : undefined,
+      meta: unpaid[0]?.dueAt ? `Hạn ${formatDateTime(unpaid[0].dueAt)}` : undefined,
       to: tenantPaths.subscription,
       action: 'Thanh toán',
       tone: 'calm',
@@ -398,8 +404,9 @@ function AssociationOverview({
       .map((i) => ({
         key: `invoice-${i.invoiceId}`,
         at: new Date(i.dueAt ?? 0),
+        withTime: true,
         title: 'Hạn hóa đơn gói nền tảng',
-        detail: `${formatMoney(i.totalAmount)} ₫`,
+        detail: `${formatMoney(i.totalAmount)} đ`,
         to: tenantPaths.subscription,
       })),
   ];
@@ -434,7 +441,7 @@ function AssociationOverview({
           <StatTile
             label="Đã thu tháng này"
             icon="payments"
-            value={shown(thisMonth, (v) => `${formatCompactMoney(v) ?? '0'} ₫`)}
+            value={shown(thisMonth, (v) => `${formatCompactMoney(v) ?? '0'} đ`)}
             delta={billing ? monthChange(thisMonth ?? 0, lastMonth) : null}
             hint={billing && lastMonth <= 0 ? 'Hội phí và phí sự kiện' : undefined}
             to="/association/billing"
@@ -460,7 +467,7 @@ function AssociationOverview({
       {billing !== undefined ? (
         <ChartCard
           title="Tiền hiệp hội đã thu"
-          subtitle="Hội phí và phí sự kiện đã thanh toán, 6 tháng gần nhất"
+          subtitle="Hội phí và phí sự kiện đã thanh toán, chưa trừ khoản đã ghi nhận hoàn, 6 tháng gần nhất"
           action={
             <Link to="/association/billing" className="text-caption font-semibold text-primary">
               Xem hóa đơn
@@ -472,7 +479,7 @@ function AssociationOverview({
               caption="Tiền hiệp hội đã thu theo tháng"
               categories={months.map((m) => `T${m.month}/${String(m.year).slice(2)}`)}
               series={[{ key: 'collected', label: 'Đã thu', values: collected }]}
-              format={(value) => `${formatMoney(value) ?? '0'} ₫`}
+              format={(value) => `${formatMoney(value) ?? '0'} đ`}
               formatAxis={(value) => formatCompactMoney(value) ?? '0'}
             />
           ) : (

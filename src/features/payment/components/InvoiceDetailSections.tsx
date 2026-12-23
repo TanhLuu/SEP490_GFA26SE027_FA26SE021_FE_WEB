@@ -4,8 +4,10 @@ import { invoiceStatus } from '@/features/platform';
 import { rows, text, type Row } from '@/shared/types/records';
 import { Alert, DetailList, Panel, StatusBadge, Timeline } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatMoney } from '@/shared/utils/formatMoney';
-import { sourceLabel } from '../model/invoicePresentation';
+import { formatVnd } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
+import { invoiceHistoryReason } from '../model/invoiceHistory';
+import { invoiceBadge, sourceLabel } from '../model/invoicePresentation';
 import { InvoicePaymentAttempts } from './InvoicePaymentAttempts';
 import { InvoicePromotionSummary } from './InvoicePromotionSummary';
 
@@ -33,8 +35,8 @@ export function InvoiceDetailSections({
   return (
     <>
       <Panel
-        title={`Hóa đơn ${text(invoice, 'invoiceNumber')}`}
-        actions={<StatusBadge {...invoiceStatus(text(invoice, 'status'))} />}
+        title={`Hóa đơn ${shortInvoiceCode(text(invoice, 'invoiceNumber'))}`}
+        actions={<StatusBadge {...invoiceBadge(invoice)} />}
       >
         <DetailList
           items={[
@@ -75,7 +77,7 @@ export function InvoiceDetailSections({
           ].map(([label, amount]) => (
             <div key={String(label)}>
               <p className="text-caption text-fg-muted">{label}</p>
-              <p className="mt-1 text-h3 font-semibold text-fg">{formatMoney(Number(amount))}</p>
+              <p className="mt-1 text-h3 font-semibold text-fg">{formatVnd(Number(amount))}</p>
             </div>
           ))}
         </div>
@@ -89,7 +91,8 @@ export function InvoiceDetailSections({
         <DetailList
           items={[
             { label: 'Nội dung', value: text(invoice, 'description') },
-            { label: 'Thành tiền', value: formatMoney(Number(invoice.subtotal)) },
+            { label: 'Thành tiền', value: formatVnd(Number(invoice.subtotal)) },
+            { label: 'Mã hóa đơn đầy đủ', value: text(invoice, 'invoiceNumber') },
           ]}
         />
       </Panel>
@@ -107,12 +110,14 @@ export function InvoiceDetailSections({
               id: text(h, 'invoiceStatusHistoryId'),
               title: (
                 <span>
-                  {h.fromStatus ? `${invoiceStatus(text(h, 'fromStatus')).label} → ` : ''}
+                  {h.fromStatus && h.fromStatus !== h.toStatus
+                    ? `${invoiceStatus(text(h, 'fromStatus')).label} → `
+                    : ''}
                   {invoiceStatus(text(h, 'toStatus')).label}
                 </span>
               ),
               meta: `${formatDateTime(text(h, 'changedAt')) ?? ''} · ${actorLabel(text(h, 'changedByType'))}`,
-              description: text(h, 'reason') || undefined,
+              description: invoiceHistoryReason(text(h, 'reason')) || undefined,
             }))}
           />
         ) : (

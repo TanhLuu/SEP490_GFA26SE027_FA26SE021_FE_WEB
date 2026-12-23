@@ -1,29 +1,35 @@
 import { useCallback, useState } from 'react';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
+import { ConsequenceAlert } from '@/shared/ui/ConsequenceAlert';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
   Button,
-  CheckboxField,
   ConfirmDialog,
+  DocumentGroupPicker,
   ErrorBlock,
   LoadingBlock,
-  SelectField,
+  ReviewWait,
   StatusBadge,
   TextAreaField,
-  TextField,
   Timeline,
 } from '@/shared/ui';
+import {
+  documentRequestStatus,
+  documentRequestTerms,
+  formatDeadline,
+} from '@/shared/utils/documentRequest';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { TaxRegistryCheck } from '@/features/company';
 import {
   legalApi,
   isOpenLegal,
-  legalKind,
-  legalStatus,
-  type LegalSeverity,
+  legalBadge,
+  legalDates,
+  legalTitle,
+  legalStepTitle,
   type LegalVerificationView,
   platformErrorMessage,
   useResourceAction,
@@ -112,8 +118,6 @@ export function AdminLegalPanel({
   const [reason, setReason] = useState('');
   const [reverifying, setReverifying] = useState(false);
   const [types, setTypes] = useState<string[]>([]);
-  const [dueDays, setDueDays] = useState('14');
-  const [severity, setSeverity] = useState<LegalSeverity>('NOTICE');
   const [requestReason, setRequestReason] = useState('');
   const [invalid, setInvalid] = useState('');
   // The review round shown on the right; null follows the newest round.
@@ -130,10 +134,11 @@ export function AdminLegalPanel({
   if (!legal.data) return <LoadingBlock label="Đang tải hồ sơ pháp lý…" />;
   const view = legal.data;
   const current = view.current;
-  // A document every association must hold is always enforced.
   const mandatory = view.checklist.some((item) => item.required && types.includes(item.code));
-  const enforcedRejection =
-    current?.verification.kind === 'REVERIFICATION' && current.verification.severity === 'SUSPEND';
+  const selfSubmitted = current?.selfSubmitted === true;
+  const consequence = decision
+    ? current?.consequences?.[decision === 'request-more-info' ? 'requestMoreInfo' : decision]
+    : null;
   const status = current?.verification.status;
   const open = status ? isOpenLegal(status) : false;
   const canSuspend =
@@ -143,8 +148,14 @@ export function AdminLegalPanel({
     !current.verification.suspendedByCase &&
     view.tenantStatus === 'ACTIVE';
 
+  function choose(next: Decision) {
+    action.setFeedback(null);
+    setInvalid('');
+    setDecision(next);
+  }
+
   async function decide() {
-    if (!decision || !current) return;
+    if (!decision || !current || !consequence) return;
     const rule = DECISIONS[decision];
     if (rule.reasonRequired && reason.trim().length < 5) {
       setInvalid('Nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.');
@@ -157,6 +168,7 @@ export function AdminLegalPanel({
           decision,
           current.verification.version,
           reason,
+          consequence.code,
         ),
       { success: `Đã ${rule.label.toLowerCase()} hồ sơ pháp lý.` },
     );
@@ -167,19 +179,10 @@ export function AdminLegalPanel({
   }
 
   async function reverify() {
-    const days = Number(dueDays);
     if (types.length < 1 || types.length > 10) return setInvalid('Chọn từ 1 đến 10 loại giấy tờ.');
-    if (!Number.isInteger(days) || days < 1 || days > 14)
-      return setInvalid('Hạn nộp từ 1 đến 14 ngày.');
     if (requestReason.trim().length < 5) return setInvalid('Nhập lý do ít nhất 5 ký tự.');
     const done = await action.execute(
-      () =>
-        legalApi.reverify(tenantId, {
-          documentTypes: types,
-          dueDays: days,
-          severity: mandatory ? 'SUSPEND' : severity,
-          reason: requestReason.trim(),
-        }),
+      () => legalApi.reverify(tenantId, { documentTypes: types, reason: requestReason.trim() }),
       { success: 'Đã gửi yêu cầu xác minh lại cho hiệp hội.' },
     );
     if (done !== undefined) {
@@ -198,6 +201,7 @@ export function AdminLegalPanel({
       ? selected
       : (cases[0]?.verification.verificationId ?? DOCUMENTS);
   const shown = cases.find((item) => item.verification.verificationId === shownId) ?? null;
+  const progress = shown ? documentRequestStatus(legalDates(shown.verification)) : null;
   const isCurrent = !!shown && shown === current;
   const roundDate = (item: LegalVerificationView) =>
     formatDateTime(
@@ -213,7 +217,7 @@ export function AdminLegalPanel({
             <Button
               variant="outline"
               disabled={action.pending}
-              onClick={() => setDecision('request-more-info')}
+              onClick={() => choose('request-more-info')}
             >
               Yêu cầu bổ sung
             </Button>
@@ -221,17 +225,17 @@ export function AdminLegalPanel({
               variant="outline"
               className="border-danger/40 text-danger hover:bg-danger/10 hover:text-danger"
               disabled={action.pending}
-              onClick={() => setDecision('reject')}
+              onClick={() => choose('reject')}
             >
               Từ chối
             </Button>
-            <Button disabled={action.pending} onClick={() => setDecision('approve')}>
+            <Button disabled={action.pending} onClick={() => choose('approve')}>
               Duyệt hồ sơ
             </Button>
           </>
         ) : null}
-        {shown.verification.kind === 'REVERIFICATION' && open ? (
-          <Button variant="outline" disabled={action.pending} onClick={() => setDecision('cancel')}>
+        {shown.verification.kind === 'REVERIFICATION' && open && !selfSubmitted ? (
+          <Button variant="outline" disabled={action.pending} onClick={() => choose('cancel')}>
             Hủy yêu cầu
           </Button>
         ) : null}
@@ -327,7 +331,7 @@ export function AdminLegalPanel({
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-fg">
-                      {legalKind[item.verification.kind]}
+                      {legalTitle(item.verification.kind, item.selfSubmitted)}
                       {item === current && open ? (
                         <span className="ml-1.5 text-xs font-medium text-primary">· Đang mở</span>
                       ) : null}
@@ -336,7 +340,7 @@ export function AdminLegalPanel({
                       {roundDate(item)} · {item.documents.length} tệp
                     </span>
                   </span>
-                  <StatusBadge {...legalStatus[item.verification.status]} />
+                  <StatusBadge {...legalBadge(item.verification)} />
                 </button>
               );
             })}
@@ -345,7 +349,7 @@ export function AdminLegalPanel({
 
         {shown ? (
           <ScrollPanel
-            title={legalKind[shown.verification.kind]}
+            title={legalTitle(shown.verification.kind, shown.selfSubmitted)}
             description={
               shown.verification.submittedAt
                 ? `Gửi lúc ${formatDateTime(shown.verification.submittedAt)}`
@@ -353,7 +357,10 @@ export function AdminLegalPanel({
             }
             actions={
               <>
-                <StatusBadge {...legalStatus[shown.verification.status]} />
+                {shown.verification.status === 'SUBMITTED' ? (
+                  <ReviewWait submittedAt={shown.verification.submittedAt} />
+                ) : null}
+                <StatusBadge {...legalBadge(shown.verification)} />
                 {caseActions}
               </>
             }
@@ -374,24 +381,25 @@ export function AdminLegalPanel({
               {shown.verification.kind === 'REVERIFICATION' ? (
                 <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
                   <div className="border-0! py-0! sm:col-span-2">
-                    <dt className="text-[12.5px] text-fg-secondary">Lý do yêu cầu</dt>
+                    <dt className="text-[12.5px] text-fg-secondary">
+                      {shown.selfSubmitted ? 'Nội dung' : 'Lý do yêu cầu'}
+                    </dt>
                     <dd className="text-sm text-fg">{shown.verification.reason ?? '—'}</dd>
                   </div>
                   <div className="border-0! py-0!">
-                    <dt className="text-[12.5px] text-fg-secondary">Hạn nộp</dt>
+                    <dt className="text-[12.5px] text-fg-secondary">Tình trạng</dt>
                     <dd
-                      className={`text-sm ${shown.overdue ? 'font-semibold text-danger' : 'text-fg'}`}
+                      className={`text-sm ${progress?.late ? 'font-semibold text-danger' : 'text-fg'}`}
                     >
-                      {formatDateTime(shown.verification.dueAt) ?? '—'}
-                      {shown.overdue ? ' · đã quá hạn' : ''}
+                      {progress?.text ?? '—'}
                     </dd>
                   </div>
                   <div className="border-0! py-0!">
-                    <dt className="text-[12.5px] text-fg-secondary">Khi quá hạn</dt>
+                    <dt className="text-[12.5px] text-fg-secondary">Nhóm giấy tờ</dt>
                     <dd className="text-sm text-fg">
                       {shown.verification.severity === 'SUSPEND'
-                        ? 'Tạm đình chỉ hiệp hội'
-                        : 'Chỉ nhắc'}
+                        ? 'Giấy tờ bắt buộc'
+                        : 'Giấy tờ không bắt buộc'}
                     </dd>
                   </div>
                 </dl>
@@ -413,11 +421,16 @@ export function AdminLegalPanel({
               {shown.history.length > 0 ? (
                 <section aria-label="Diễn biến" className="flex flex-col gap-2">
                   <h3 className="text-sm font-semibold! text-fg">Diễn biến</h3>
+                  {shown.verification.dueAt ? (
+                    <p className="text-caption text-fg-secondary">
+                      Hạn nộp của yêu cầu: {formatDeadline(shown.verification.dueAt)}
+                    </p>
+                  ) : null}
                   <Timeline
                     label="Diễn biến hồ sơ"
                     entries={[...shown.history].reverse().map((entry, index) => ({
                       id: `${entry.changedAt}-${index}`,
-                      title: legalStatus[entry.toStatus].label,
+                      title: legalStepTitle(entry),
                       meta: formatDateTime(entry.changedAt),
                       description: entry.reason ?? undefined,
                     }))}
@@ -447,14 +460,11 @@ export function AdminLegalPanel({
       <ConfirmDialog
         open={decision !== null}
         title={decision ? DECISIONS[decision].title : ''}
-        description={
-          decision === 'approve'
-            ? 'Hiệp hội được xác minh pháp lý và có thể chọn gói, thanh toán.'
-            : 'Lý do được gửi cho hiệp hội.'
-        }
+        description={decision === 'approve' ? undefined : 'Lý do được gửi cho hiệp hội.'}
         confirmLabel={decision ? DECISIONS[decision].label : ''}
         confirmVariant={decision && DECISIONS[decision].danger ? 'danger' : 'primary'}
         busy={action.pending}
+        confirmDisabled={!consequence || legal.status === 'loading'}
         onCancel={() => {
           setDecision(null);
           setInvalid('');
@@ -462,12 +472,17 @@ export function AdminLegalPanel({
         onConfirm={() => void decide()}
       >
         {invalid ? <Alert tone="danger">{invalid}</Alert> : null}
-        {decision === 'reject' && enforcedRejection ? (
-          <Alert tone="warning">
-            Hiệp hội bị tạm đình chỉ ngay và nhận một yêu cầu mới để nộp lại các giấy tờ này (hạn 14
-            ngày). Khi hồ sơ mới được chấp nhận, hiệp hội tự hoạt động lại.
-          </Alert>
+        {/* A refused decision keeps the dialog open: the answer is read here, next to the new consequence. */}
+        {action.feedback && action.feedback.tone !== 'success' ? (
+          <Alert tone={action.feedback.tone}>{action.feedback.message}</Alert>
         ) : null}
+        <ConsequenceAlert
+          owner="Hiệp hội"
+          consequence={consequence}
+          selfSubmitted={selfSubmitted}
+          loading={legal.status === 'loading'}
+          onRetry={legal.reload}
+        />
         <TextAreaField
           label={
             decision && DECISIONS[decision].reasonRequired ? 'Lý do' : 'Ghi chú (không bắt buộc)'
@@ -494,46 +509,19 @@ export function AdminLegalPanel({
           {view.checklist.length === 0 ? (
             <Alert tone="warning">Chưa có loại giấy tờ nào hiện cho hiệp hội trong danh mục.</Alert>
           ) : (
-            view.checklist.map((item) => (
-              <CheckboxField
-                key={item.code}
-                label={item.name}
-                checked={types.includes(item.code)}
-                onChange={(checked) =>
-                  setTypes((list) =>
-                    checked ? [...list, item.code] : list.filter((code) => code !== item.code),
-                  )
-                }
-              />
-            ))
+            <DocumentGroupPicker
+              items={view.checklist.map((item) => ({
+                code: item.code,
+                name: item.name,
+                mandatory: item.required,
+              }))}
+              value={types}
+              onChange={setTypes}
+            />
           )}
-          <TextField
-            label="Hạn nộp (ngày)"
-            type="number"
-            min={1}
-            max={14}
-            value={dueDays}
-            onChange={(event) => setDueDays(event.target.value)}
-          />
-          <SelectField
-            label="Mức độ"
-            value={mandatory ? 'SUSPEND' : severity}
-            disabled={mandatory}
-            hint={
-              mandatory
-                ? 'Có giấy tờ bắt buộc nên yêu cầu luôn ở mức tạm đình chỉ nếu quá hạn.'
-                : undefined
-            }
-            options={[
-              { value: 'NOTICE', label: 'Chỉ nhắc hiệp hội' },
-              { value: 'SUSPEND', label: 'Tạm đình chỉ hiệp hội nếu quá hạn' },
-            ]}
-            onChange={(event) => setSeverity(event.target.value as LegalSeverity)}
-          />
-          {mandatory || severity === 'SUSPEND' ? (
-            <Alert tone="warning">
-              Hiệp hội bị tạm đình chỉ nếu quá hạn mà chưa nộp, hoặc nếu hồ sơ bị từ chối. Khi hồ sơ
-              được chấp nhận, hoạt động được khôi phục tự động.
+          {types.length > 0 ? (
+            <Alert tone={mandatory ? 'warning' : 'info'}>
+              {documentRequestTerms('Hiệp hội', mandatory)}
             </Alert>
           ) : null}
           <TextAreaField

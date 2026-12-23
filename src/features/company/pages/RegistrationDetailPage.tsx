@@ -55,6 +55,21 @@ export function RegistrationDetailPage({
   const company = resource.data ? row(resource.data.company) : null;
   const status = reg ? text(reg, 'status') : '';
   const returned = ['NEED_MORE_INFO'].includes(status);
+  // Approved or cancelled: nothing is left to submit or review.
+  const closed = ['APPROVED', 'CANCELLED'].includes(status);
+  const statusTone =
+    status === 'APPROVED'
+      ? 'success'
+      : returned
+        ? 'warning'
+        : status === 'CANCELLED'
+          ? 'neutral'
+          : 'info';
+  const reasonTitle = returned
+    ? 'Nội dung cần bổ sung'
+    : status === 'CANCELLED'
+      ? 'Lý do hủy'
+      : 'Lý do xét duyệt';
   const lastDecision = [...(history.data ?? [])]
     .filter((item) => text(item, 'toStatus') === status)
     .sort((a, b) => Date.parse(text(b, 'changedAt')) - Date.parse(text(a, 'changedAt')))[0];
@@ -72,7 +87,9 @@ export function RegistrationDetailPage({
         name,
         {
           version: version(reg),
-          ...(name === 'request-more-info' ? { reason: decisionReason?.trim() } : {}),
+          ...(name === 'request-more-info' || name === 'cancel'
+            ? { reason: decisionReason?.trim() }
+            : {}),
         },
         context,
       ),
@@ -90,7 +107,9 @@ export function RegistrationDetailPage({
     setSuccess(
       name === 'approve'
         ? 'Đã duyệt hồ sơ doanh nghiệp.'
-        : 'Đã lưu yêu cầu bổ sung để doanh nghiệp xem và cập nhật.',
+        : name === 'cancel'
+          ? 'Đã hủy hồ sơ. Người nộp sẽ nhận email kèm lý do.'
+          : 'Đã lưu yêu cầu bổ sung. Người nộp sẽ nhận email để sửa và gửi lại hồ sơ.',
     );
     onChanged?.();
     history.reload();
@@ -117,7 +136,7 @@ export function RegistrationDetailPage({
           {reg ? (
             <StatusBadge
               label={registrationStatusLabels[status] ?? 'Chưa xác định'}
-              tone={returned ? 'warning' : status === 'APPROVED' ? 'success' : 'info'}
+              tone={statusTone}
             />
           ) : null}
         </button>
@@ -131,7 +150,7 @@ export function RegistrationDetailPage({
             <ResourceFeedback {...resource} />
             <ResourceFeedback {...evidence} />
             {reason ? (
-              <Alert tone={returned ? 'warning' : 'info'} title="Lý do xét duyệt">
+              <Alert tone={returned ? 'warning' : 'info'} title={reasonTitle}>
                 {reason}
               </Alert>
             ) : null}
@@ -220,7 +239,7 @@ export function RegistrationDetailPage({
           >
             <div className="flex flex-col gap-5">
               <ResourceFeedback {...evidence} />
-              {status !== 'APPROVED' ? (
+              {!closed ? (
                 <DocumentChecklistNotice
                   checklist={
                     resource.data?.documentChecklist as RegistrationDocumentChecklist | undefined
@@ -277,7 +296,7 @@ export function RegistrationDetailPage({
             <div className="flex flex-col gap-4">
               <StatusBadge
                 label={registrationStatusLabels[status] ?? 'Chưa xác định'}
-                tone={returned ? 'warning' : status === 'APPROVED' ? 'success' : 'info'}
+                tone={statusTone}
               />
               <dl className="grid grid-cols-2 gap-3">
                 <div className="border-0! py-0!">
@@ -294,10 +313,7 @@ export function RegistrationDetailPage({
                 </div>
               </dl>
               {reason ? (
-                <Alert
-                  tone={returned ? 'warning' : 'info'}
-                  title={status === 'NEED_MORE_INFO' ? 'Nội dung cần bổ sung' : 'Lý do xét duyệt'}
-                >
+                <Alert tone={returned ? 'warning' : 'info'} title={reasonTitle}>
                   {reason}
                 </Alert>
               ) : null}
@@ -353,7 +369,7 @@ export function RegistrationDetailPage({
             ) : null}
             <RecordPanel title="Tài liệu minh chứng">
               <ResourceFeedback {...evidence} />
-              {status !== 'APPROVED' ? (
+              {!closed ? (
                 <DocumentChecklistNotice
                   checklist={
                     resource.data?.documentChecklist as RegistrationDocumentChecklist | undefined
@@ -403,7 +419,7 @@ export function RegistrationDetailPage({
               <div className="space-y-4">
                 <StatusBadge
                   label={registrationStatusLabels[status] ?? 'Chưa xác định'}
-                  tone={returned ? 'warning' : status === 'APPROVED' ? 'success' : 'info'}
+                  tone={statusTone}
                 />
                 <RecordFacts
                   value={reg}
@@ -411,10 +427,7 @@ export function RegistrationDetailPage({
                   renderValue={(key) => registrationDate(reg[key])}
                 />
                 {reason ? (
-                  <Alert
-                    tone={returned ? 'warning' : 'info'}
-                    title={status === 'NEED_MORE_INFO' ? 'Nội dung cần bổ sung' : 'Lý do xét duyệt'}
-                  >
+                  <Alert tone={returned ? 'warning' : 'info'} title={reasonTitle}>
                     {reason}
                   </Alert>
                 ) : null}

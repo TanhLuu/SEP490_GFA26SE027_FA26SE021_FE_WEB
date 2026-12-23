@@ -3,19 +3,9 @@
  * Values and synchronization status come from Backend; no client aggregation.
  */
 
-export type ReportCode = 'MEMBERSHIP' | 'TRADE_PROMOTION' | 'PAYMENT';
-
-/** Reports are exported as Excel workbooks only. */
-type ExportFormat = 'XLSX';
-
 export type AuditCategory = 'SECURITY' | 'BUSINESS' | 'ADMIN' | 'PAYMENT' | 'PRIVILEGED_ACCESS';
 
 export type AuditResult = 'SUCCESS' | 'FAILURE' | 'DENIED';
-
-export interface PeriodFilter {
-  start: string;
-  end: string;
-}
 
 export interface PageResult<T> {
   items: T[];
@@ -27,30 +17,6 @@ export interface PageResult<T> {
     status: 'UPDATED' | 'UNAVAILABLE' | 'NOT_CONFIGURED';
     lastSynchronizedAt: string | null;
   } | null;
-}
-
-export interface MetricRow {
-  code: string;
-  unit: string;
-  semantics: string;
-  dimensionType: string;
-  dimensionId: string | null;
-  dimensionLabel: string | null;
-  value: number;
-  start: string;
-  end: string;
-  capturedAt: string;
-}
-
-export type ReportAvailability = 'OBSERVED_DATA' | 'NOT_AVAILABLE';
-
-export interface ReportResult {
-  code: string;
-  tenantId: string | null;
-  period: PeriodFilter;
-  current: MetricRow[];
-  previous: MetricRow[];
-  availability: ReportAvailability;
 }
 
 /** AuditFilter (POST body) and the GET query fields of the same names (PascalCase as published). */
@@ -81,8 +47,6 @@ export interface AuditEvent {
   result: AuditResult;
   ipAddress: string | null;
   correlationId: string | null;
-  /** JSON-containing string, shown verbatim (no client expansion contract). */
-  metadata: string | null;
   occurredAt: string;
   ingestedAt: string;
 }
@@ -232,24 +196,17 @@ export interface EngagementNarrativeJob {
   errorCode: string | null;
 }
 
-export interface ExportInput {
-  reportCode: ReportCode;
-  format: ExportFormat;
-  period: PeriodFilter;
-}
-
 export type ExportJobStatus = 'QUEUED' | 'PROCESSING' | 'READY' | 'FAILED' | 'EXPIRED';
 
 export interface ExportStatus {
   id: string;
-  /** Report code, or `AUDIT`. */
+  /** Always `AUDIT`. */
   kind: string;
   status: ExportJobStatus;
   format: string | null;
   requestedAt: string;
   completedAt: string | null;
   expiresAt: string | null;
-  checksum: string | null;
   /** Readable download name, e.g. nhat-ky-hoat-dong_14-11-2026_1832.xlsx. */
   fileName?: string;
 }
@@ -259,7 +216,6 @@ export type InsightsScope = { type: 'tenant'; tenantId: string } | { type: 'admi
 
 export const INSIGHTS_PERMISSIONS = {
   report: 'INSIGHTS_REPORT_READ',
-  financial: 'INSIGHTS_FINANCIAL_READ',
   audit: 'INSIGHTS_AUDIT_READ',
   export: 'INSIGHTS_EXPORT',
 } as const;

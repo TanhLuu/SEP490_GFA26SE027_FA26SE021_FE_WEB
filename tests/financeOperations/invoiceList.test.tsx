@@ -53,7 +53,7 @@ test('SA invoice rows open from the amount and retain list filters in the detail
   await screen.findByRole('link', { name: 'INV-1' });
   const table = screen.getByRole('table', { name: 'Hóa đơn gói nền tảng' });
   const destination = within(table).getByRole('link', { name: 'INV-1' }).getAttribute('href');
-  await userEvent.click(within(table).getByRole('cell', { name: '1.000' }));
+  await userEvent.click(within(table).getByRole('cell', { name: '1.000 đ' }));
   expect(screen.getByLabelText('Location')).toHaveTextContent(destination ?? 'missing');
   expect(screen.getByLabelText('Location')).toHaveTextContent('page=3');
 });

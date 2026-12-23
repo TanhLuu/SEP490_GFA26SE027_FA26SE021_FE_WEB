@@ -35,7 +35,8 @@ import {
   StatusBadge,
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatVnd } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import { ActivationCheck } from '../components/ActivationCheck';
 import { onboardingPaths } from '../onboardingPaths';
 import { waitForInitialInvoice } from '../model/waitForInitialInvoice';
@@ -248,27 +249,29 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
         }
       >
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-body text-fg-secondary">Số hóa đơn {detail.invoice.invoiceNumber}</p>
+          <p className="text-body text-fg-secondary">
+            Số hóa đơn {shortInvoiceCode(detail.invoice.invoiceNumber)}
+          </p>
           <StatusBadge label={meta.label} tone={meta.tone} />
         </div>
         <DetailList
           items={[
             {
               label: 'Tổng tiền',
-              value: formatMoney(detail.invoice.totalAmount),
+              value: formatVnd(detail.invoice.totalAmount),
             },
             {
               label: 'Đã thanh toán',
-              value: formatMoney(detail.invoice.paidAmount),
+              value: formatVnd(detail.invoice.paidAmount),
             },
-            { label: 'Còn lại', value: formatMoney(remaining) },
-            { label: 'Hạn thanh toán', value: formatDate(detail.invoice.dueAt) },
+            { label: 'Còn lại', value: formatVnd(remaining) },
+            { label: 'Hạn thanh toán', value: formatDateTime(detail.invoice.dueAt) },
           ]}
         />
         <div className="flex flex-wrap justify-between gap-2 rounded-md border border-border p-3">
           <span className="text-body text-fg">{detail.invoice.description}</span>
           <span className="text-body font-medium text-fg">
-            {formatMoney(detail.invoice.subtotal)}
+            {formatVnd(detail.invoice.subtotal)}
           </span>
         </div>
         {launch ? (
@@ -335,8 +338,10 @@ function InitialPayment({ registration }: { registration: AssociationRegistratio
       {paid && registration.approvedTenantId ? (
         <Panel title="Khởi tạo hiệp hội">
           <p className="text-body text-fg-secondary">
-            Thanh toán kỳ đầu đã được xác nhận. Kiểm tra quyền truy cập sau khi hệ thống cấp quyền
-            Quản trị hiệp hội cho tài khoản của bạn.
+            <strong className="font-semibold text-fg">
+              Hệ thống đã nhận thanh toán. Bạn không cần thanh toán lại.
+            </strong>{' '}
+            Hiệp hội đang được kích hoạt và cấp quyền Quản trị hiệp hội cho tài khoản của bạn.
           </p>
           <ActivationCheck tenantId={registration.approvedTenantId} autoCheck />
         </Panel>

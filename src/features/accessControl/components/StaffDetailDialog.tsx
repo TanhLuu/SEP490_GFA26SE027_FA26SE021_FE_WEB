@@ -145,6 +145,13 @@ function StaffDetail({
         </Alert>
       ) : null}
 
+      {staff.accountStatus === 'SUSPENDED' ? (
+        <Alert tone="warning">
+          Quản trị nền tảng đang khóa tài khoản này nên người này chưa đăng nhập được. Chỉ quản trị
+          nền tảng mở khóa được; hiệp hội vẫn có thể thu hồi quyền.
+        </Alert>
+      ) : null}
+
       <div className="-mx-3">
         <FilterTabs
           label="Thông tin nhân sự"

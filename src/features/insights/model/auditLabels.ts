@@ -1,11 +1,40 @@
+import type { AuditCategory, AuditEvent, AuditResult } from './contracts';
+
 /**
- * Vietnamese names of the audited actions and resources, the same ones the exported workbook uses
- * (insights-audit ExportSheets). An unknown code is shown as it is.
+ * Vietnamese names of the audited codes, the same ones the exported workbook and the search use
+ * (insights-audit AuditLabels). An unknown code is shown as it is.
  */
-export const RESOURCE_LABELS: Record<string, string> = {
+export const CATEGORY_LABELS: Record<AuditCategory, string> = {
+  SECURITY: 'Bảo mật',
+  BUSINESS: 'Hoạt động nghiệp vụ',
+  ADMIN: 'Quản lý hệ thống và hiệp hội',
+  PAYMENT: 'Thanh toán',
+  PRIVILEGED_ACCESS: 'Truy cập bằng quyền quản trị',
+};
+
+export const RESULT_LABELS: Record<AuditResult, string> = {
+  SUCCESS: 'Thành công',
+  FAILURE: 'Thất bại',
+  DENIED: 'Bị từ chối',
+};
+
+export const RESULT_TONE: Record<AuditResult, 'success' | 'danger' | 'warning'> = {
+  SUCCESS: 'success',
+  FAILURE: 'danger',
+  DENIED: 'warning',
+};
+
+export const ACTOR_LABELS: Record<AuditEvent['actorType'], string> = {
+  ACCOUNT: 'Tài khoản',
+  SYSTEM: 'Hệ thống',
+  PROVIDER: 'Dịch vụ tích hợp',
+};
+
+const RESOURCE_LABELS: Record<string, string> = {
   Account: 'Tài khoản',
   ACCOUNT: 'Tài khoản',
   AccountRoleAssignment: 'Phân quyền tài khoản',
+  Role: 'Vai trò',
   Tenant: 'Hiệp hội',
   Company: 'Doanh nghiệp',
   Membership: 'Hội viên',
@@ -17,7 +46,7 @@ export const RESOURCE_LABELS: Record<string, string> = {
   Event: 'Sự kiện',
   VotingSession: 'Biểu quyết',
   ExportJob: 'Yêu cầu xuất tệp',
-  Insights: 'Báo cáo và nhật ký',
+  Insights: 'Nhật ký hoạt động',
   MeasurementUnit: 'Đơn vị tính',
   ProductCategory: 'Danh mục sản phẩm',
   Industry: 'Ngành nghề',
@@ -34,7 +63,7 @@ export const RESOURCE_LABELS: Record<string, string> = {
   EventRegistration: 'Đăng ký sự kiện',
 };
 
-export const ACTION_LABELS: Record<string, string> = {
+const ACTION_LABELS: Record<string, string> = {
   // Security (IAM)
   AccountRegistered: 'Tạo tài khoản',
   AccountEmailVerified: 'Xác minh email',
@@ -63,6 +92,13 @@ export const ACTION_LABELS: Record<string, string> = {
   SystemRoleAssignmentRevoked: 'Thu hồi vai trò hệ thống',
   RoleAssignmentGranted: 'Cấp vai trò',
   RoleAssignmentRevoked: 'Thu hồi vai trò',
+  CustomRoleCreated: 'Tạo vai trò',
+  CustomRoleUpdated: 'Sửa vai trò',
+  CustomRoleActivated: 'Bật vai trò',
+  CustomRoleDeactivated: 'Tắt vai trò',
+  RolePermissionsChanged: 'Đổi quyền của vai trò',
+  AccountHandedOver: 'Bàn giao tài khoản',
+  AccountSessionsForceRevoked: 'Buộc đăng xuất tài khoản',
   SuperAdminBootstrapped: 'Khởi tạo tài khoản quản trị nền tảng',
   // Associations and administration
   TENANT_CREATED: 'Tạo hiệp hội',
@@ -115,6 +151,8 @@ export const ACTION_LABELS: Record<string, string> = {
   MEMBERSHIP_APPROVED: 'Duyệt hội viên',
   ACTIVATED: 'Kích hoạt hội viên',
   APPROVED_PENDING_FEE: 'Chấp nhận gia nhập, chờ mua gói',
+  REJOINED_PENDING_FEE: 'Chấp nhận gia nhập lại, chờ mua gói',
+  PACKAGE_PAID_ACTIVATION_DEFERRED: 'Đã thanh toán gói, chờ kích hoạt',
   PACKAGE_PAID: 'Đã thanh toán gói',
   PACKAGE_TERM_STARTED: 'Bắt đầu kỳ gói đã trả trước',
   PACKAGE_APPLIED_IMMEDIATELY: 'Áp dụng gói ngay, kết thúc sớm kỳ cũ',
@@ -136,8 +174,13 @@ export const ACTION_LABELS: Record<string, string> = {
   Connection_DECLINED: 'Từ chối lời mời kết nối',
   Connection_CLOSED: 'Kết thúc kết nối',
   Connection_BLOCKED: 'Chặn doanh nghiệp',
+  Meeting_CREATED: 'Đề xuất lịch hẹn',
+  Meeting_RESCHEDULED: 'Đổi lịch hẹn',
   Meeting_CONFIRMED: 'Xác nhận lịch hẹn',
   Meeting_CANCELLED: 'Hủy lịch hẹn',
+  Meeting_DECLINED: 'Từ chối lịch hẹn',
+  Meeting_COMPLETED: 'Hoàn thành lịch hẹn',
+  Meeting_EXPIRED: 'Lịch hẹn quá giờ, chưa được xác nhận',
   EventCreated: 'Tạo sự kiện',
   Attendance_REVOKED: 'Hủy điểm danh thủ công',
   AttendanceRecorded: 'Ghi nhận tham dự sự kiện',
@@ -149,9 +192,56 @@ export const ACTION_LABELS: Record<string, string> = {
   Article_DUPLICATED: 'Tạo bản sao tin tức',
   EventFeeRefund_RECORDED: 'Ghi nhận đã hoàn phí sự kiện',
   EventFeeRefund_REVOKED: 'Bỏ ghi nhận hoàn phí sự kiện',
+  EventFeeRefund_RECORDED_BY_PLATFORM: 'Nền tảng ghi nhận đã hoàn phí sự kiện thay hiệp hội',
+  Event_CANCELLED_BY_PLATFORM: 'Nền tảng hủy sự kiện thay hiệp hội',
+  Event_OUTCOME_PENDING: 'Sự kiện chờ xác nhận đã tổ chức hay chưa',
+  Event_CONFIRMED_HELD: 'Xác nhận sự kiện đã tổ chức',
   // Payments
   Invoice_DRAFT: 'Tạo hóa đơn nháp',
   Invoice_ISSUED: 'Phát hành hóa đơn',
   Invoice_PAID: 'Hóa đơn được thanh toán',
   Invoice_VOID: 'Hủy hóa đơn',
 };
+
+/** State words for a change without a name of its own, such as Tenant_ACTIVE. */
+const STATE_LABELS: Record<string, string> = {
+  ACTIVE: 'hoạt động',
+  PENDING: 'chờ xử lý',
+  PROVISIONING: 'đang khởi tạo',
+  SUSPENDED: 'tạm đình chỉ',
+  CLOSING: 'đang đóng',
+  CLOSED: 'đã đóng',
+  EXPIRED: 'hết hạn',
+  PENDING_PAYMENT: 'chờ thanh toán',
+  DRAFT: 'nháp',
+  ISSUED: 'đã phát hành',
+  PAID: 'đã thanh toán',
+  VOID: 'đã hủy',
+  CANCELLED: 'đã hủy',
+  CONNECTED: 'đã kết nối',
+  BLOCKED: 'đã chặn',
+  DECLINED: 'bị từ chối',
+  CONFIRMED: 'đã xác nhận',
+  SUBMITTED: 'đã gửi duyệt',
+  APPROVED: 'đã duyệt',
+  REJECTED: 'bị từ chối',
+  WITHDRAWN: 'đã rút',
+  LOCKED: 'đã khóa',
+  UNLOCKED: 'đã mở khóa',
+  CREATED: 'thêm mới',
+  UPDATED: 'cập nhật',
+  DELETED: 'xóa',
+};
+
+export function resourceLabel(code: string): string {
+  return RESOURCE_LABELS[code] ?? code;
+}
+
+/** A named action, else "đối tượng: trạng thái" for state changes. */
+export function actionLabel(code: string): string {
+  if (ACTION_LABELS[code]) return ACTION_LABELS[code];
+  const cut = code.indexOf('_');
+  const resource = RESOURCE_LABELS[code.slice(0, cut)];
+  const state = STATE_LABELS[code.slice(cut + 1)];
+  return cut > 0 && resource && state ? `${resource}: ${state}` : code;
+}

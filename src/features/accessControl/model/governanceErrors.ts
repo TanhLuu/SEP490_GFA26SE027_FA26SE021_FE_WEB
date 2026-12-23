@@ -27,6 +27,8 @@ const messages: Record<string, string> = {
     'Nhân sự đã tự đặt mật khẩu nên không cấp lại mật khẩu tạm hay đổi email được. Họ có thể dùng “Quên mật khẩu”.',
   STAFF_ROLE_INVALID: 'Vai trò nhân sự không tồn tại hoặc không còn hoạt động.',
   STAFF_ACCOUNT_NOT_FOUND: 'Không tìm thấy nhân sự trong hiệp hội.',
+  STAFF_HANDOVER_FORBIDDEN:
+    'Đây là nhân sự của hiệp hội. Hiệp hội tự thu hồi quyền người cũ và thêm người mới ở trang Nhân sự.',
   ROLE_ALREADY_ASSIGNED:
     'Tài khoản đang giữ một vai trò khác trên BizConnect nên không cấp thêm được.',
   CONCURRENCY_CONFLICT: 'Dữ liệu đã thay đổi. Hãy tải lại trang trước khi tiếp tục.',

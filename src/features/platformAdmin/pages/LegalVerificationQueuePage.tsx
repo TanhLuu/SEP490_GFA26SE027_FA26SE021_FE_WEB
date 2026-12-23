@@ -8,21 +8,23 @@ import {
   LoadingBlock,
   PageHeader,
   Pagination,
+  ReviewWait,
   StatusBadge,
 } from '@/shared/ui';
 import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { documentRequestStatus } from '@/shared/utils/documentRequest';
 import {
   legalApi,
-  legalKind,
-  legalStatus,
+  legalBadge,
+  legalDates,
+  legalTitle,
   type LegalQueueItem,
   type LegalVerificationStatus,
   platformErrorMessage,
 } from '@/features/platform';
 import { platformPaths } from '../platformPaths';
 
-type Filter = LegalVerificationStatus | 'OPEN' | 'ALL';
+type Filter = LegalVerificationStatus | 'OPEN' | 'ALL' | 'REVIEW_OVERDUE';
 
 /** `/admin/association-verifications`: legal dossiers of every association. */
 export function LegalVerificationQueuePage() {
@@ -30,7 +32,13 @@ export function LegalVerificationQueuePage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const loader = useCallback(
-    (signal: AbortSignal) => legalApi.queue({ status: filter, page, pageSize }, signal),
+    (signal: AbortSignal) =>
+      legalApi.queue(
+        filter === 'REVIEW_OVERDUE'
+          ? { status: 'SUBMITTED', reviewOverdue: 'true', page, pageSize }
+          : { status: filter, page, pageSize },
+        signal,
+      ),
     [filter, page, pageSize],
   );
   const queue = useAsyncResource(loader);
@@ -44,7 +52,7 @@ export function LegalVerificationQueuePage() {
       header={
         <PageHeader
           title="Hồ sơ pháp lý hiệp hội"
-          description="Hồ sơ hiệp hội gửi duyệt trước khi chọn gói, và các yêu cầu xác minh lại."
+          description="Hồ sơ hiệp hội gửi duyệt trước khi chọn gói, các yêu cầu xác minh lại và giấy tờ hiệp hội tự bổ sung."
         />
       }
     >
@@ -55,6 +63,7 @@ export function LegalVerificationQueuePage() {
           options={[
             ['ALL', 'Tất cả'],
             ['SUBMITTED', 'Chờ duyệt'],
+            ['REVIEW_OVERDUE', 'Quá hạn duyệt'],
             ['OPEN', 'Đang mở'],
             ['NEED_MORE_INFO', 'Cần bổ sung'],
             ['APPROVED', 'Đã duyệt'],
@@ -91,26 +100,30 @@ export function LegalVerificationQueuePage() {
                   </Link>
                 ),
               },
-              { header: 'Loại', hideOnMobile: true, cell: (row) => legalKind[row.kind] },
-              { header: 'Trạng thái', cell: (row) => <StatusBadge {...legalStatus[row.status]} /> },
               {
-                header: 'Gửi lúc / hạn',
+                header: 'Loại',
                 hideOnMobile: true,
-                cell: (row) => (
-                  <>
-                    <span className={row.overdue ? 'font-semibold text-danger' : undefined}>
-                      {row.submittedAt ? formatDateTime(row.submittedAt) : '—'}
-                      {row.dueAt ? ` · hạn ${formatDateTime(row.dueAt)}` : ''}
-                    </span>
-                    {/* An overdue request stays open on purpose: the association is suspended until it sends the
-                        documents and the platform approves them. */}
-                    {row.overdue && row.tenantStatus === 'SUSPENDED' ? (
-                      <span className="mt-0.5 block text-caption text-fg-secondary">
-                        Quá hạn · hiệp hội đang tạm đình chỉ đến khi được duyệt
+                cell: (row) => legalTitle(row.kind, row.selfSubmitted),
+              },
+              { header: 'Trạng thái', cell: (row) => <StatusBadge {...legalBadge(row)} /> },
+              {
+                header: 'Thời hạn',
+                hideOnMobile: true,
+                cell: (row) => {
+                  // An overdue mandatory request stays open on purpose: the association is suspended until it sends
+                  // the documents and the platform approves them.
+                  const dates = documentRequestStatus(legalDates(row));
+                  return (
+                    <>
+                      <span className={dates?.late ? 'font-semibold text-danger' : undefined}>
+                        {dates?.text ?? '—'}
                       </span>
-                    ) : null}
-                  </>
-                ),
+                      {row.status === 'SUBMITTED' ? (
+                        <ReviewWait submittedAt={row.submittedAt} />
+                      ) : null}
+                    </>
+                  );
+                },
               },
               {
                 header: 'Tệp',

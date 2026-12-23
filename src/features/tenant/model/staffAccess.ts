@@ -12,7 +12,6 @@ const SECTIONS: readonly [string, readonly string[]][] = [
   ['/association/community/events', ['COMMUNITY_EVENT_READ']],
   ['/association/insights/engagement', ['INSIGHTS_REPORT_READ']],
   ['/association/insights/audit', ['INSIGHTS_AUDIT_READ']],
-  ['/association/insights/reports', ['INSIGHTS_REPORT_READ', 'INSIGHTS_FINANCIAL_READ']],
 ];
 export function staffCanOpen(target: string, permissions: readonly string[]): boolean {
   const [path = '', search = ''] = target.split('?');

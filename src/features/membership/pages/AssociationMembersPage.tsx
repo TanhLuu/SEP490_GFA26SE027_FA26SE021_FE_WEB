@@ -1,8 +1,6 @@
-import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
-import type { AppError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
 import {
   Alert,
@@ -15,12 +13,18 @@ import {
   Pagination,
   StatusBadge,
   type Column,
-  type StatusTone,
 } from '@/shared/ui';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { FilterTabs, ListPanel, ListToolbar, SearchInput } from '@/shared/ui/ListToolbar';
+import { FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
+import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { applicationApi, membershipApi } from '../api/membershipApi';
+import { CompanyNameSearch } from '../components/CompanyNameSearch';
+import { CompanyStandingBadges } from '../components/CompanyStandingBadges';
+import { applicationStatus, membershipStatus } from '../model/businessMembershipPresentation';
+import { EXPIRING, expiringMembersQuery } from '../model/memberListFilters';
+import { membershipStatusTone } from '../model/memberRecordCards';
+import { useMembershipListState } from '../model/useMembershipListState';
 import { InvitationsPanel } from './InvitationsPage';
 
 type Tab = 'members' | 'applications' | 'invitations';
@@ -45,6 +49,8 @@ interface MemberRow {
   endsAt: string | null;
   /** The platform asked the company for documents again (no details are shared with the association). */
   underReverification?: boolean;
+  /** The platform suspended the company itself, whatever its membership says. */
+  companySuspended?: boolean;
 }
 interface ApplicationRow {
   applicationId: string;
@@ -58,31 +64,25 @@ interface ApplicationRow {
   reviewedAt: string | null;
 }
 
-const MEMBER_STATUS: Record<string, { label: string; tone: StatusTone }> = {
-  PENDING_FEE: { label: 'Chờ đóng phí', tone: 'warning' },
-  ACTIVE: { label: 'Đang hoạt động', tone: 'success' },
-  SUSPENDED: { label: 'Tạm ngưng', tone: 'danger' },
-  EXPIRED: { label: 'Hết hạn', tone: 'neutral' },
-  CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
-};
-const APPLICATION_STATUS: Record<string, { label: string; tone: StatusTone }> = {
-  SUBMITTED: { label: 'Chờ duyệt', tone: 'warning' },
-  APPROVED: { label: 'Đã duyệt', tone: 'success' },
-  REJECTED: { label: 'Từ chối', tone: 'danger' },
-  WITHDRAWN: { label: 'Đã rút', tone: 'neutral' },
-  EXPIRED: { label: 'Hết hạn', tone: 'neutral' },
-};
-const badge = (map: Record<string, { label: string; tone: StatusTone }>, status: string) => {
-  const s = map[status] ?? { label: status, tone: 'neutral' as StatusTone };
-  return <StatusBadge label={s.label} tone={s.tone} />;
-};
-const filters = (map: Record<string, { label: string }>, keys: string[]) =>
-  [['', 'Tất cả'], ...keys.map((value) => [value, map[value]?.label ?? value])] as [
-    string,
-    string,
-  ][];
-const failure = (error: AppError | undefined) =>
-  error ? <Alert tone="danger">{error.message}</Alert> : null;
+const MEMBER_FILTERS: readonly (readonly [value: string, label: string])[] = [
+  ['', 'Tất cả'],
+  ...['PENDING_FEE', 'ACTIVE'].map((value) => [value, membershipStatus[value] ?? value] as const),
+  [EXPIRING, 'Hết hạn trong 7 ngày'],
+  ...['EXPIRED', 'SUSPENDED', 'CANCELLED'].map(
+    (value) => [value, membershipStatus[value] ?? value] as const,
+  ),
+];
+const MEMBER_STATUSES = MEMBER_FILTERS.map(([value]) => value).filter(Boolean);
+const APPLICATION_STATUSES = Object.keys(applicationStatus);
+const APPLICATION_FILTERS: readonly (readonly [value: string, label: string])[] = [
+  ['', 'Tất cả'],
+  ...Object.entries(applicationStatus).map(([value, s]) => [value, s.label] as const),
+];
+/** The result of a decision taken on a request's page, shown once back on the list. */
+const noticeOf = (state: unknown) =>
+  state && typeof state === 'object' && 'notice' in state && typeof state.notice === 'string'
+    ? state.notice
+    : null;
 
 /**
  * `/association/memberships`: one place for the membership lifecycle of the association: invitations, join
@@ -118,24 +118,25 @@ export function AssociationMembersPage() {
   );
 }
 
-const memberPath = (m: MemberRow) =>
-  `/association/memberships/${encodeURIComponent(m.membershipId)}`;
-
 function MembersTab({ tenantId }: { tenantId: string }) {
   const navigate = useNavigate();
-  const [status, setStatus] = useState('');
-  const [search, setSearch] = useState('');
-  const term = useDebounce(search.trim());
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const { status, search, page, pageSize, back, ...filters } =
+    useMembershipListState(MEMBER_STATUSES);
+  const memberPath = (m: MemberRow) =>
+    `/association/memberships/${encodeURIComponent(m.membershipId)}${back}`;
   const list = useResource<Page<MemberRow>>(
     (signal) =>
       membershipApi.memberships<Page<MemberRow>>(
         { association: true, scopeId: tenantId },
-        { status: status || null, search: term || null, page, pageSize },
+        {
+          ...(status === EXPIRING ? expiringMembersQuery() : { status: status || null }),
+          search: search || null,
+          page,
+          pageSize,
+        },
         signal,
       ),
-    [tenantId, status, term, page, pageSize],
+    [tenantId, status, search, page, pageSize],
   );
   const items = list.data?.items ?? [];
   const columns: Column<MemberRow>[] = [
@@ -168,12 +169,14 @@ function MembersTab({ tenantId }: { tenantId: string }) {
       header: 'Trạng thái',
       cell: (m) => (
         <div className="flex flex-wrap items-center gap-1.5">
-          {badge(MEMBER_STATUS, m.status)}
-          {m.underReverification ? (
-            <span title="Quản trị nền tảng đang yêu cầu doanh nghiệp nộp lại giấy tờ.">
-              <StatusBadge label="Đang xác minh lại" tone="warning" />
-            </span>
-          ) : null}
+          <StatusBadge
+            label={membershipStatus[m.status] ?? m.status}
+            tone={membershipStatusTone[m.status] ?? 'neutral'}
+          />
+          <CompanyStandingBadges
+            suspended={m.companySuspended === true}
+            underReverification={m.underReverification === true}
+          />
         </div>
       ),
     },
@@ -194,27 +197,16 @@ function MembersTab({ tenantId }: { tenantId: string }) {
   ];
   return (
     <>
-      {failure(list.error)}
+      {list.error ? <ResourceFeedback {...list} /> : null}
       <ListPanel label="Danh sách hội viên">
         <FilterTabs
           label="Trạng thái hội viên"
-          options={filters(MEMBER_STATUS, Object.keys(MEMBER_STATUS))}
+          options={MEMBER_FILTERS}
           value={status}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
+          onChange={filters.setStatus}
         />
         <ListToolbar>
-          <SearchInput
-            label="Tìm hội viên"
-            placeholder="Tên doanh nghiệp"
-            value={search}
-            onChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
-          />
+          <CompanyNameSearch label="Tìm hội viên" value={search} onSearch={filters.setSearch} />
         </ListToolbar>
         {!list.data ? (
           list.error ? null : (
@@ -223,7 +215,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
         ) : items.length === 0 ? (
           <EmptyBlock
             icon="members"
-            title={status || term ? 'Không có hội viên phù hợp' : 'Chưa có hội viên nào'}
+            title={status || search ? 'Không có hội viên phù hợp' : 'Chưa có hội viên nào'}
           />
         ) : (
           <DataTable
@@ -240,13 +232,10 @@ function MembersTab({ tenantId }: { tenantId: string }) {
               page={page}
               totalPages={Math.ceil(list.data.total / pageSize)}
               totalCount={list.data.total}
-              disabled={list.loading || term !== search.trim()}
-              onPageChange={(value) => setPage(value)}
+              disabled={list.loading}
+              onPageChange={filters.setPage}
               pageSize={pageSize}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setPage(1);
-              }}
+              onPageSizeChange={filters.setPageSize}
             />
           </div>
         ) : null}
@@ -256,22 +245,23 @@ function MembersTab({ tenantId }: { tenantId: string }) {
 }
 
 function ApplicationsTab({ tenantId }: { tenantId: string }) {
-  const [status, setStatus] = useState('SUBMITTED');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const { status, search, page, pageSize, back, ...filters } = useMembershipListState(
+    APPLICATION_STATUSES,
+    'SUBMITTED',
+  );
+  const notice = noticeOf(useLocation().state);
   const list = useResource<Page<ApplicationRow>>(
     (signal) =>
       applicationApi.list<Page<ApplicationRow>>(
         { association: true, scopeId: tenantId },
-        { status: status || null, search: search.trim() || null, page, pageSize },
+        { status: status || null, search: search || null, page, pageSize },
         signal,
       ),
-    [tenantId, status, search.trim(), page, pageSize],
+    [tenantId, status, search, page, pageSize],
   );
   const items = list.data?.items ?? [];
   const href = (a: ApplicationRow) =>
-    `/association/membership-applications/${encodeURIComponent(a.applicationId)}`;
+    `/association/membership-applications/${encodeURIComponent(a.applicationId)}${back}`;
   const columns: Column<ApplicationRow>[] = [
     {
       header: 'Doanh nghiệp',
@@ -300,7 +290,15 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
         </span>
       ),
     },
-    { header: 'Trạng thái', cell: (a) => badge(APPLICATION_STATUS, a.status) },
+    {
+      header: 'Trạng thái',
+      cell: (a) => (
+        <StatusBadge
+          label={applicationStatus[a.status]?.label ?? a.status}
+          tone={applicationStatus[a.status]?.tone ?? 'neutral'}
+        />
+      ),
+    },
     {
       header: 'Thao tác',
       align: 'right',
@@ -323,34 +321,17 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
   ];
   return (
     <>
-      {failure(list.error)}
+      {notice ? <Alert tone="success">{notice}</Alert> : null}
+      {list.error ? <ResourceFeedback {...list} /> : null}
       <ListPanel label="Hồ sơ gia nhập">
         <FilterTabs
           label="Trạng thái hồ sơ"
-          options={filters(APPLICATION_STATUS, [
-            'SUBMITTED',
-            'APPROVED',
-            'REJECTED',
-            'WITHDRAWN',
-            'EXPIRED',
-          ])}
+          options={APPLICATION_FILTERS}
           value={status}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
+          onChange={filters.setStatus}
         />
         <ListToolbar>
-          <SearchInput
-            label="Tìm doanh nghiệp"
-            placeholder="Tên doanh nghiệp"
-            maxLength={200}
-            value={search}
-            onChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
-          />
+          <CompanyNameSearch label="Tìm doanh nghiệp" value={search} onSearch={filters.setSearch} />
         </ListToolbar>
         {!list.data ? (
           list.error ? null : (
@@ -360,7 +341,7 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
           <EmptyBlock
             icon="members"
             title={
-              status === 'SUBMITTED' && !search.trim()
+              status === 'SUBMITTED' && !search
                 ? 'Không có hồ sơ chờ duyệt'
                 : 'Không có hồ sơ phù hợp'
             }
@@ -380,12 +361,9 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
                 totalPages={Math.ceil(list.data.total / pageSize)}
                 totalCount={list.data.total}
                 disabled={list.loading}
-                onPageChange={setPage}
+                onPageChange={filters.setPage}
                 pageSize={pageSize}
-                onPageSizeChange={(size) => {
-                  setPageSize(size);
-                  setPage(1);
-                }}
+                onPageSizeChange={filters.setPageSize}
               />
             </div>
           </>

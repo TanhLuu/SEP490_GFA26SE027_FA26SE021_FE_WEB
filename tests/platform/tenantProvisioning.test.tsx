@@ -79,7 +79,7 @@ test('unpaid pending associations cannot create storage or complete activation',
   mount(tenant('PENDING'));
   await screen.findByText('Chưa khởi tạo');
   expect(screen.queryByRole('button', { name: 'Thử khởi tạo lại' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Hoàn tất khởi tạo' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Thử kích hoạt lại' })).not.toBeInTheDocument();
   expect(platformApi.ensureTenantStorage).not.toHaveBeenCalled();
   expect(platformApi.completeProvisioning).not.toHaveBeenCalled();
 });
@@ -88,14 +88,17 @@ test('provisioning without verified payment cannot expose either write action', 
   mount(tenant('PROVISIONING'));
   await screen.findByText('Chưa khởi tạo');
   expect(screen.queryByRole('button', { name: 'Thử khởi tạo lại' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Hoàn tất khởi tạo' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Thử kích hoạt lại' })).not.toBeInTheDocument();
   expect(screen.queryByText(/Kỳ đầu đã được thanh toán/)).not.toBeInTheDocument();
 });
 
 test('verified initial payment is labelled as waiting for activation and allows storage retry', async () => {
-  mount(tenant('PROVISIONING', 'verified-invoice'));
+  mount({
+    ...tenant('PROVISIONING', 'verified-invoice'),
+    onboarding: { step: 'ACTIVATION_DELAYED', reason: null, paidAt: '2026-12-03T03:00:00Z' },
+  });
   expect(await screen.findByText(/Gói đã thanh toán – chờ kích hoạt/)).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Hoàn tất khởi tạo' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Thử kích hoạt lại' })).toBeEnabled();
   await userEvent.click(await screen.findByRole('button', { name: 'Thử khởi tạo lại' }));
   await waitFor(() =>
     expect(platformApi.ensureTenantStorage).toHaveBeenCalledWith(

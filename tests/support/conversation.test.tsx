@@ -47,7 +47,14 @@ test('WEB-SUPPORT-020 [N] the asking association sees the platform answered and 
     page: 1,
     pageSize: 20,
   });
-  render(<SupportConversation data={request} tenantId="tenant-a" onChange={() => {}} />);
+  render(
+    <SupportConversation
+      data={request}
+      tenantId="tenant-a"
+      onChange={() => {}}
+      onRefresh={() => {}}
+    />,
+  );
 
   expect(await screen.findByText('BizConnect · Quản trị nền tảng đã phản hồi')).toBeInTheDocument();
   const thread = screen.getByRole('list', { name: 'Các tin trao đổi, cũ nhất ở trên' });
@@ -72,7 +79,14 @@ test('WEB-SUPPORT-021 [N] after its own reply the association waits for the plat
     page: 1,
     pageSize: 20,
   });
-  render(<SupportConversation data={request} tenantId="tenant-a" onChange={() => {}} />);
+  render(
+    <SupportConversation
+      data={request}
+      tenantId="tenant-a"
+      onChange={() => {}}
+      onRefresh={() => {}}
+    />,
+  );
 
   expect(
     await screen.findByText(/Đã gửi, đang chờ BizConnect · Quản trị nền tảng phản hồi/),

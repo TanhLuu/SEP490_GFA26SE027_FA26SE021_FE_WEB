@@ -1,12 +1,14 @@
 import { loadAllPages } from '@/shared/loadAllPages';
 import { TableRow } from '@/shared/ui/TableRow';
-import { InvoicePaymentAttempts, TenantPayoutPanel } from '@/features/payment';
+import { InvoicePaymentAttempts, TenantPayoutPanel, invoiceBadge } from '@/features/payment';
 import { SupportSubscriptionDetail } from '@/features/support';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
+  Alert,
   Button,
+  ConfirmDialog,
   ErrorBlock,
   FormDialog,
   Icon,
@@ -18,14 +20,15 @@ import {
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { LIST_TD, LIST_TH } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import {
   billingApi,
   platformApi,
-  invoiceStatus,
   billingPeriodLabel,
   subscriptionStatus,
   platformErrorMessage,
+  useResourceAction,
 } from '@/features/platform';
 import type { BillingInvoice, Subscription, SubscriptionOperation } from '@/features/platform';
 
@@ -36,7 +39,7 @@ const OPERATION: Record<SubscriptionOperation, string> = {
 };
 
 const price = (term: Subscription) =>
-  `${formatMoney(term.planVersion.priceAmount)} / ${billingPeriodLabel(term.planVersion.billingPeriod).toLowerCase().replace('theo ', '')}`;
+  `${formatVnd(term.planVersion.priceAmount)} / ${billingPeriodLabel(term.planVersion.billingPeriod).toLowerCase().replace('theo ', '')}`;
 
 /** Label/value tiles at the top of the term dialog. */
 function Facts({ items }: { items: readonly [string, ReactNode][] }) {
@@ -60,14 +63,46 @@ function TermDialog({
   term,
   plan,
   invoice,
+  tenantId,
   onClose,
+  onCancelled,
 }: {
   term: Subscription;
   plan: string;
   invoice: BillingInvoice | undefined;
+  tenantId: string;
   onClose: () => void;
+  onCancelled: () => void;
 }) {
   const invoiceId = invoice?.invoiceId ?? term.billingInvoiceId;
+  const [confirming, setConfirming] = useState(false);
+  const cancel = useResourceAction(onCancelled);
+  const unpaid = term.status === 'PENDING_PAYMENT' && !term.paymentVerified;
+  if (confirming)
+    return (
+      <ConfirmDialog
+        open
+        title="Hủy yêu cầu mua gói thay hiệp hội?"
+        description="Hóa đơn chưa thanh toán và liên kết thanh toán bị đóng. Gói đang dùng của hiệp hội không đổi. Không hủy được khi tiền đã về."
+        confirmLabel="Hủy yêu cầu"
+        busy={cancel.pending}
+        onCancel={() => {
+          setConfirming(false);
+          cancel.setFeedback(null);
+        }}
+        onConfirm={() =>
+          void cancel
+            .execute((signal) =>
+              platformApi.cancelSubscriptionForAssociation(tenantId, term.subscriptionId, signal),
+            )
+            .then((done) => {
+              if (done) onClose();
+            })
+        }
+      >
+        {cancel.feedback ? <Alert tone="danger">{cancel.feedback.message}</Alert> : null}
+      </ConfirmDialog>
+    );
   return (
     <FormDialog
       open
@@ -87,7 +122,14 @@ function TermDialog({
           ) : (
             <span />
           )}
-          <Button onClick={onClose}>Đóng</Button>
+          <div className="flex gap-2">
+            {unpaid ? (
+              <Button variant="danger" onClick={() => setConfirming(true)}>
+                Hủy yêu cầu
+              </Button>
+            ) : null}
+            <Button onClick={onClose}>Đóng</Button>
+          </div>
         </div>
       }
     >
@@ -128,13 +170,13 @@ function TermDialog({
                     className="block truncate font-mono text-xs"
                     title={invoice.invoiceNumber}
                   >
-                    {invoice.invoiceNumber}
+                    {shortInvoiceCode(invoice.invoiceNumber)}
                   </span>,
                 ],
-                ['Số tiền', formatMoney(invoice.totalAmount)],
-                ['Đã thu', formatMoney(invoice.paidAmount)],
-                ['Hạn thanh toán', formatDate(invoice.dueAt) ?? '—'],
-                ['Trạng thái', <StatusBadge key="invoice" {...invoiceStatus(invoice.status)} />],
+                ['Số tiền', formatVnd(invoice.totalAmount)],
+                ['Đã thu', formatVnd(invoice.paidAmount)],
+                ['Hạn thanh toán', formatDateTime(invoice.dueAt) ?? '—'],
+                ['Trạng thái', <StatusBadge key="invoice" {...invoiceBadge(invoice)} />],
               ]}
             />
           ) : !invoiceId ? (
@@ -162,10 +204,13 @@ function TermDialog({
 export function TenantBillingTab({
   tenantId,
   subscriptionId,
+  onChanged,
 }: {
   tenantId: string;
   /** Opened from a support request about one term. */
   subscriptionId?: string | null;
+  /** A purchase was cancelled here: the association's own data changed too. */
+  onChanged?: () => void;
 }) {
   const [page, setPage] = useState(1);
   const [showCancelled, setShowCancelled] = useState(false);
@@ -354,7 +399,7 @@ export function TenantBillingTab({
                         {!invoices.data ? (
                           '…'
                         ) : invoice ? (
-                          <StatusBadge {...invoiceStatus(invoice.status)} />
+                          <StatusBadge {...invoiceBadge(invoice)} />
                         ) : (
                           <span className="text-fg-muted">Chưa có</span>
                         )}
@@ -402,7 +447,13 @@ export function TenantBillingTab({
           term={openTerm}
           plan={planName(openTerm)}
           invoice={invoiceOf(openTerm)}
+          tenantId={tenantId}
           onClose={() => setOpenTerm(null)}
+          onCancelled={() => {
+            terms.reload();
+            invoices.reload();
+            onChanged?.();
+          }}
         />
       ) : null}
     </div>

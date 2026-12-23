@@ -5,7 +5,7 @@ import { usePaymentAutoRefresh } from '../model/usePaymentAutoRefresh';
 import { paymentLifecycleError } from '@/features/platform';
 
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
@@ -18,6 +18,7 @@ import { billingScope } from '../api/paymentExperience';
 
 export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
   const { id = '' } = useParams();
+  const [search] = useSearchParams();
   const { accessContext } = useAuth();
   const tenantId = accessContext.status === 'resolved' ? (accessContext.scopeId ?? '') : '';
   const selector = { ...billingScope('TENANT', tenantId), tenantId };
@@ -45,11 +46,18 @@ export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {
 
   return (
     <ManagementWorkspace
-      category="Hóa đơn & Thanh toán"
+      category={payer ? 'Gói nền tảng' : 'Hóa đơn & Thanh toán'}
       icon="payments"
       header={
         <DetailHeader
-          back={{ to: '/association/billing', label: 'Phí & Thanh toán' }}
+          back={
+            payer
+              ? { to: '/association/subscription', label: 'Gói nền tảng' }
+              : {
+                  to: `/association/billing${search.size ? `?${search.toString()}` : ''}`,
+                  label: 'Quay lại danh sách hóa đơn',
+                }
+          }
           title="Chi tiết hóa đơn"
           actions={payer ? <ReportSupportProblem area="association" /> : undefined}
         />

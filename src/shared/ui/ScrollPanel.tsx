@@ -20,6 +20,7 @@ export function FillPageArea({
 
 /** Card whose heading stays put while its body scrolls; fills the height its parent gives it. */
 export function ScrollPanel({
+  id,
   title,
   description,
   actions,
@@ -28,6 +29,8 @@ export function ScrollPanel({
   className = '',
   bodyClassName = 'p-5',
 }: {
+  /** Target of a link to this panel. */
+  id?: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -41,6 +44,7 @@ export function ScrollPanel({
   const headingId = useId();
   return (
     <section
+      id={id}
       aria-labelledby={headingId}
       className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-surface ${className}`}
     >

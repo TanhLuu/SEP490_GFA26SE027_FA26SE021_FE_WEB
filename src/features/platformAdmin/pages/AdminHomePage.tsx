@@ -12,8 +12,10 @@ import {
   type OverviewDated,
   type OverviewTodo,
 } from '@/shared/ui/Overview';
-import { formatCompactMoney, formatMoney } from '@/shared/utils/formatMoney';
+import { formatCompactMoney, formatVnd } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import { overviewToday } from '@/shared/utils/overviewToday';
+import { REVIEW_DAYS } from '@/shared/utils/reviewWait';
 import { DAY, activityTime, addDays, isoDay, useOverviewSource } from '../model/overviewSources';
 import { loadRevenueTrend, percentChange } from '../model/overviewCharts';
 import { platformPaths } from '../platformPaths';
@@ -33,6 +35,7 @@ type VerificationCase = {
   displayName?: string;
   legalName?: string;
   dueAt: string | null;
+  severity?: string | null;
 };
 
 const today = () => new Date();
@@ -57,6 +60,16 @@ const loaders = {
     ),
   legalSubmitted: (signal: AbortSignal) =>
     legalApi.queue({ status: 'SUBMITTED', page: 1, pageSize: 1 }, signal),
+  legalLate: (signal: AbortSignal) =>
+    legalApi.queue(
+      { status: 'SUBMITTED', reviewOverdue: 'true', page: 1, pageSize: 1 },
+      signal,
+    ) as Promise<Page>,
+  changesLate: (signal: AbortSignal) => tenantChangeApi.queue(null, 'SUBMITTED', signal, true),
+  registrationsLate: (signal: AbortSignal) =>
+    registrationApi.queue({ reviewOverdue: 'true', page: 1, pageSize: 1 }, signal) as Promise<Page>,
+  verificationsLate: (signal: AbortSignal) =>
+    adminCompanyApi.cases({ reviewOverdue: 'true', page: 1, pageSize: 1 }, signal) as Promise<Page>,
   legalOpen: async (signal: AbortSignal) => {
     const query = {
       status: 'OPEN' as const,
@@ -116,6 +129,10 @@ function useAdminOverview() {
     activeTenants: useOverviewSource(s.activeTenants),
     dueInvoices: useOverviewSource(s.dueInvoices),
     legalSubmitted: useOverviewSource(s.legalSubmitted),
+    legalLate: useOverviewSource(s.legalLate),
+    changesLate: useOverviewSource(s.changesLate),
+    registrationsLate: useOverviewSource(s.registrationsLate),
+    verificationsLate: useOverviewSource(s.verificationsLate),
     legalOpen: useOverviewSource(s.legalOpen),
     changes: useOverviewSource(s.changes),
     payouts: useOverviewSource(s.payouts),
@@ -138,12 +155,15 @@ export function AdminHomePage() {
   const legalDueSoon = d.legalOpen ?? [];
   const companiesDueSoon =
     d.verificationsAwaiting?.items.filter((row) => within(row.dueAt, 3)) ?? [];
+  // Only mandatory documents suspend; a request for optional ones just closes at its deadline.
+  const legalAtRisk = legalDueSoon.filter((row) => row.severity === 'SUSPEND');
+  const companiesAtRisk = companiesDueSoon.filter((row) => row.severity === 'SUSPEND');
   const dueSoonCount =
     d.legalOpen === null || d.verificationsAwaiting === null
       ? null
       : d.legalOpen === undefined && d.verificationsAwaiting === undefined
         ? undefined
-        : legalDueSoon.length + companiesDueSoon.length;
+        : legalAtRisk.length + companiesAtRisk.length;
   const supportCount = sum(count(d.supportOpen), count(d.supportInProgress));
   // Each association with a submitted change, once, with the name the queue reports.
   const changeTenants = new Map(
@@ -158,14 +178,23 @@ export function AdminHomePage() {
     (changeNames.length > 2 ? ` và ${changeNames.length - 2} hiệp hội khác` : '');
   const onlyChangeTenant = changeTenants.size === 1 ? [...changeTenants.keys()][0] : undefined;
 
-  const todos: OverviewTodo[] = [
+  /** A queue where something waited too long turns red and says how many; the queue shows those first. */
+  const review = (late: number | null | undefined, meta?: string) =>
+    late
+      ? {
+          tone: 'urgent' as const,
+          meta: `${late} hồ sơ quá hạn duyệt (trên ${REVIEW_DAYS} ngày)${meta ? ` · ${meta}` : ''}`,
+        }
+      : { tone: 'normal' as const, meta };
+
+  const waitingWork: OverviewTodo[] = [
     {
       key: 'due',
       count: dueSoonCount,
       title: 'Sắp bị đình chỉ vì thiếu giấy tờ',
-      meta: `Hạn bổ sung trong 3 ngày tới: ${companiesDueSoon.length} doanh nghiệp, ${legalDueSoon.length} hiệp hội`,
+      meta: `Hạn bổ sung trong 3 ngày tới: ${companiesAtRisk.length} doanh nghiệp, ${legalAtRisk.length} hiệp hội`,
       to:
-        companiesDueSoon.length >= legalDueSoon.length
+        companiesAtRisk.length >= legalAtRisk.length
           ? '/admin/companies?tab=verification'
           : platformPaths.legalVerifications,
       action: 'Xem danh sách',
@@ -186,16 +215,15 @@ export function AdminHomePage() {
       title: 'Hồ sơ đăng ký doanh nghiệp chờ duyệt',
       to: '/admin/companies?tab=registrations',
       action: 'Duyệt',
-      tone: 'normal',
+      ...review(count(d.registrationsLate)),
     },
     {
       key: 'verifications',
       count: count(d.verificationsSubmitted),
       title: 'Hồ sơ xác minh doanh nghiệp đã nộp',
-      meta: 'Giấy tờ bổ sung hoặc thay đổi thông tin',
       to: '/admin/companies?tab=verification',
       action: 'Duyệt',
-      tone: 'normal',
+      ...review(count(d.verificationsLate), 'Giấy tờ bổ sung hoặc thay đổi thông tin'),
     },
     {
       key: 'legal',
@@ -203,21 +231,23 @@ export function AdminHomePage() {
       title: 'Hồ sơ pháp lý hiệp hội chờ duyệt',
       to: platformPaths.legalVerifications,
       action: 'Duyệt',
-      tone: 'normal',
+      ...review(count(d.legalLate)),
     },
     {
       key: 'changes',
       count: length(d.changes),
       title: 'Yêu cầu thay đổi thông tin hiệp hội',
-      meta: changeWaiting
-        ? `Đang chờ: ${changeWaiting}`
-        : 'Thông tin đã xác minh chỉ đổi sau khi bạn duyệt',
       // One association waiting: open its change tab; several: the change-request queue.
       to: onlyChangeTenant
         ? `${platformPaths.tenant(onlyChangeTenant)}?tab=changes`
         : platformPaths.changeRequests,
       action: 'Duyệt',
-      tone: 'normal',
+      ...review(
+        length(d.changesLate),
+        changeWaiting
+          ? `Đang chờ: ${changeWaiting}`
+          : 'Thông tin đã xác minh chỉ đổi sau khi bạn duyệt',
+      ),
     },
     {
       key: 'payouts',
@@ -228,6 +258,10 @@ export function AdminHomePage() {
       action: 'Đối chiếu',
       tone: 'calm',
     },
+  ];
+  const todos = [
+    ...waitingWork.filter((todo) => todo.tone === 'urgent'),
+    ...waitingWork.filter((todo) => todo.tone !== 'urgent'),
   ];
   const waiting = todos.reduce(
     (total, t) => total + (typeof t.count === 'number' ? t.count : 0),
@@ -254,8 +288,9 @@ export function AdminHomePage() {
             {
               key: `invoice-${i.invoiceId}`,
               at: new Date(i.dueAt),
-              title: `Hóa đơn ${i.invoiceNumber} đến hạn`,
-              detail: `${tenantNames.get(i.tenantId) ?? 'Hiệp hội'} · ${formatMoney(i.totalAmount)}`,
+              withTime: true,
+              title: `Hóa đơn ${shortInvoiceCode(i.invoiceNumber)} đến hạn`,
+              detail: `${tenantNames.get(i.tenantId) ?? 'Hiệp hội'} · ${formatVnd(i.totalAmount)}`,
               to: `/admin/finance/invoices/${encodeURIComponent(i.invoiceId)}`,
             },
           ]
@@ -310,7 +345,7 @@ export function AdminHomePage() {
   const lastMonth = revenue ? monthTotal(revenue.labels.length - 2) : null;
   const loadingValue = (value: number | null | undefined, show: (v: number) => string) =>
     value === undefined ? '—' : value === null ? '…' : show(value);
-  const money = (value: number) => `${formatCompactMoney(value) ?? '0'} ₫`;
+  const money = (value: number) => `${formatCompactMoney(value) ?? '0'} đ`;
   const healthIssues = health.filter((h) => !h.ok);
 
   return (
@@ -380,7 +415,7 @@ export function AdminHomePage() {
 
       <ChartCard
         title="Doanh thu của các hiệp hội"
-        subtitle="Tiền hội phí và phí sự kiện đã thu, 6 tháng gần nhất"
+        subtitle="Tiền hội phí và phí sự kiện đã thu, chưa trừ khoản đã ghi nhận hoàn, 6 tháng gần nhất"
         action={
           <Link
             to="/admin/finance/invoices?tab=associations"
@@ -398,7 +433,7 @@ export function AdminHomePage() {
               { key: 'membership', label: 'Hội phí', values: revenue.membership },
               { key: 'events', label: 'Phí sự kiện', values: revenue.events },
             ]}
-            format={(value) => `${formatMoney(value) ?? '0'} ₫`}
+            format={formatVnd}
             formatAxis={(value) => formatCompactMoney(value) ?? '0'}
           />
         ) : (

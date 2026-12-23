@@ -11,7 +11,7 @@ import {
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, EmptyBlock, ErrorBlock, LoadingBlock } from '@/shared/ui';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
 import { onboardingPaths } from '../onboardingPaths';
 import { PlanDetailsButton } from './PlanDetailsButton';
 
@@ -34,7 +34,7 @@ function PlanVersionCard({
     <div className="flex flex-1 flex-col gap-3">
       <div>
         <p className="text-h3 text-fg">
-          {formatMoney(version.priceAmount)}
+          {formatVnd(version.priceAmount)}
           <span className="ml-1 text-body font-normal text-fg-secondary">
             / {billingPeriodLabel(version.billingPeriod).toLowerCase()}
           </span>

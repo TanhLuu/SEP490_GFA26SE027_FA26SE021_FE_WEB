@@ -24,14 +24,18 @@ export {
   TenantProposalTable,
 } from './components/TenantChangeShared';
 export { TenantFeatureSettingsPanel } from './components/TenantFeatureSettingsPanel';
+export { OnboardingProgressPanel } from './components/OnboardingProgressPanel';
+export { onboardingStep } from './model/onboarding';
 export { TermSummary } from './components/TermSummary';
 export {
   isOpenLegal,
+  legalBadge,
+  legalDates,
   legalKind,
-  legalStatus,
+  legalTitle,
+  legalStepTitle,
   type LegalQueueItem,
   type LegalScope,
-  type LegalSeverity,
   type LegalVerificationStatus,
   type LegalVerificationView,
 } from './model/legalVerification';

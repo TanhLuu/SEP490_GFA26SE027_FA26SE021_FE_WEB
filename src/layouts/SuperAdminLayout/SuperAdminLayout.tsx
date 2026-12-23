@@ -52,9 +52,12 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     icon: 'payments',
     category: 'Gói & tài chính',
     items: [
-      { to: '/admin/finance/invoices', label: 'Hóa đơn & giao dịch' },
+      { to: '/admin/finance/invoices', label: 'Hóa đơn gói nền tảng' },
       { to: '/admin/finance/invoices?tab=associations', label: 'Tổng thu hiệp hội' },
-      { to: '/admin/finance/invoices?tab=payout-account', label: 'Tài khoản nhận tiền' },
+      {
+        to: '/admin/finance/invoices?tab=payout-account',
+        label: 'Tài khoản nhận tiền của BizConnect',
+      },
     ],
   },
   {
@@ -97,7 +100,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     ],
   },
   {
-    label: 'Báo cáo & nhật ký',
+    label: 'Nhật ký hoạt động',
     icon: 'compass',
     category: 'Giám sát',
     items: [{ to: '/admin/insights/audit', label: 'Nhật ký hoạt động' }],

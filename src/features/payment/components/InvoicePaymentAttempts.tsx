@@ -7,7 +7,7 @@ import { paymentIntentStatus } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, ErrorBlock, LoadingBlock, Panel, StatusBadge } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatMoney } from '@/shared/utils/formatMoney';
+import { formatVnd } from '@/shared/utils/formatMoney';
 import { invoiceApi, paymentIntentApi } from '../api/paymentApi';
 
 /** One checkout of an invoice (Billing `GET invoices/{id}/payment-attempts`), cancelled or failed ones included. */
@@ -131,7 +131,7 @@ export function InvoicePaymentAttempts({
                 <PayOsFacts intent={attempt} />
               </div>
               <div className="flex items-center gap-3">
-                <span className="font-bold text-fg">{formatMoney(attempt.amount)}</span>
+                <span className="font-bold text-fg">{formatVnd(attempt.amount)}</span>
                 <StatusBadge
                   {...(attempt.providerStatus
                     ? payOsStatus(attempt.providerStatus)
@@ -140,7 +140,15 @@ export function InvoicePaymentAttempts({
                 {Number(attempt.providerAmountPaid) > 0 && attempt.status !== 'SUCCEEDED' ? (
                   <Alert tone="warning">
                     Cần đối soát: nhà cung cấp ghi nhận{' '}
-                    {formatMoney(Number(attempt.providerAmountPaid))}.
+                    {formatVnd(Number(attempt.providerAmountPaid))}.
+                  </Alert>
+                ) : null}
+                {attempt.status === 'SUCCEEDED' &&
+                Number(attempt.providerAmountPaid) > Number(attempt.amount) ? (
+                  <Alert tone="warning">
+                    Nhận thừa{' '}
+                    {formatVnd(Number(attempt.providerAmountPaid) - Number(attempt.amount))}. Bên
+                    nhận tiền tự chuyển trả bên ngoài hệ thống.
                   </Alert>
                 ) : null}
               </div>

@@ -1,38 +1,6 @@
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import type { StatusTone } from '@/shared/ui';
-import type { ExportJobStatus, ReportAvailability, ReportCode } from './contracts';
-
-export const REPORT_LABELS: Record<ReportCode, string> = {
-  MEMBERSHIP: 'Hội viên',
-  TRADE_PROMOTION: 'Xúc tiến thương mại (B2B)',
-  PAYMENT: 'Thanh toán',
-};
-
-/** Names for the fixed Backend metric catalog (no catalog endpoint exists). Unknown codes show raw. */
-export const METRIC_LABELS: Record<string, string> = {
-  MEMBERSHIP_ACTIVE: 'Hội viên đang hoạt động',
-  MEMBERSHIP_SUSPENDED: 'Hội viên tạm ngưng',
-  MEMBERSHIP_CREATED: 'Quan hệ hội viên tạo trong kỳ',
-  BUSINESS_NEEDS: 'Bài đăng B2B',
-  CONNECTIONS: 'Kết nối doanh nghiệp',
-  MEETINGS: 'Lịch hẹn',
-  INVOICE_PAID: 'Hóa đơn đã thanh toán',
-  INVOICE_UNPAID: 'Hóa đơn chưa thanh toán',
-  PAYMENT_COLLECTED: 'Tổng thu thành công (gộp, không phải doanh thu)',
-};
-
-export const SEMANTICS_LABELS: Record<string, string> = {
-  CURRENT_STATE_AT_CAPTURE: 'Trạng thái tại thời điểm ghi nhận gần nhất',
-  CREATED_IN_PERIOD: 'Phát sinh trong kỳ',
-  RECORDED_IN_PERIOD: 'Ghi nhận trong kỳ',
-  SUCCEEDED_IN_PERIOD_GROSS_NOT_REVENUE:
-    'Thanh toán thành công trong kỳ (gộp, không phải doanh thu)',
-};
-
-export const AVAILABILITY_LABELS: Record<ReportAvailability, string> = {
-  OBSERVED_DATA: 'Số liệu đã ghi nhận',
-  NOT_AVAILABLE: 'Chưa có số liệu',
-};
+import type { ExportJobStatus } from './contracts';
 
 const EXPORT_STATUS: Record<ExportJobStatus, { label: string; tone: StatusTone }> = {
   QUEUED: { label: 'Đang chờ xử lý', tone: 'info' },
@@ -45,13 +13,8 @@ export const exportStatusLabel = (value: string) =>
   EXPORT_STATUS[value as ExportJobStatus] ?? { label: value, tone: 'neutral' as StatusTone };
 
 const CODE_MESSAGES: Record<string, string> = {
-  REPORT_DATA_UNAVAILABLE:
-    'Chưa có dữ liệu thực trong kỳ đã chọn để xuất báo cáo. Hãy chọn kỳ khác hoặc chờ đồng bộ dữ liệu.',
   INVALID_FILTER:
-    'Bộ lọc không hợp lệ: kỳ báo cáo tối đa 366 ngày và ngày bắt đầu phải trước ngày kết thúc.',
-  REPORT_NOT_SUPPORTED: 'Loại báo cáo này không được hỗ trợ.',
-  REPORT_NOT_SUPPORTED_IN_SCOPE: 'Loại báo cáo này không hỗ trợ trong phạm vi đang xem.',
-  FORMAT_NOT_SUPPORTED: 'Định dạng xuất không được hỗ trợ.',
+    'Bộ lọc không hợp lệ: khoảng ngày tối đa 366 ngày và ngày bắt đầu phải trước ngày kết thúc.',
   INVALID_CAPABILITY:
     'Cấu hình kiểm tra quyền lợi của hệ thống chưa khớp. Vui lòng liên hệ quản trị viên.',
   PACKAGE_CAPABILITY_DISABLED:
@@ -59,14 +22,11 @@ const CODE_MESSAGES: Record<string, string> = {
   PLATFORM_CAPABILITY_UNAVAILABLE: 'Chưa kiểm tra được quyền lợi của gói. Vui lòng thử lại sau.',
   PLATFORM_CAPABILITY_INVALID: 'Kết quả kiểm tra quyền lợi chưa hợp lệ. Vui lòng thử lại sau.',
   INVALID_RISK_LEVEL: 'Mức rủi ro không hợp lệ.',
-  TENANT_SCOPE_REQUIRED: 'Báo cáo này chỉ xem được trong phạm vi một hiệp hội.',
-  REPORT_LIMIT_EXCEEDED: 'Kỳ báo cáo có quá nhiều dữ liệu nguồn. Hãy thu hẹp khoảng thời gian.',
   EXPORT_QUEUE_FULL:
     'Bạn đang có quá nhiều yêu cầu xuất chưa hoàn tất. Vui lòng chờ các yêu cầu trước.',
   EXPORT_NOT_READY: 'Tệp chưa sẵn sàng để tải.',
   EXPORT_NOT_FOUND:
     'Không tìm thấy yêu cầu xuất (chỉ người yêu cầu trong cùng phạm vi mới xem được).',
-  EXPORT_INTEGRITY_FAILED: 'Tệp xuất không vượt qua kiểm tra toàn vẹn. Vui lòng tạo yêu cầu mới.',
   RISK_REPLAY_CONFLICT:
     'Kết quả tính vừa xung đột với một lần tính khác. Vui lòng tải lại danh sách.',
   IAM_DEPENDENCY_UNAVAILABLE: 'Không xác minh được quyền lúc này (dịch vụ định danh gián đoạn).',
@@ -146,9 +106,4 @@ export function toPeriod(from: string, to: string): { start: string; end: string
   const end = last + DAY;
   if ((end - start) / DAY > 366) return null;
   return { start: new Date(start).toISOString(), end: new Date(end).toISOString() };
-}
-
-export function formatValue(value: number, unit: string): string {
-  if (unit === 'PERCENT') return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
-  return value.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 }

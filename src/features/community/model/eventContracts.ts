@@ -18,7 +18,7 @@ export type EventStatus = (typeof EVENT_STATUSES)[number];
 export type EventVisibility = 'MEMBERS_ONLY' | 'PUBLIC';
 
 /** `Event.Transition` operations, exposed as `POST events/{id}/{command}` with `{ version }`. */
-export type EventCommand = 'publish' | 'close' | 'cancel';
+export type EventCommand = 'publish' | 'close' | 'cancel' | 'confirm-held';
 
 export const REGISTRATION_STATUSES = [
   'CONFIRMED',
@@ -97,9 +97,13 @@ export interface EventDto {
   schedule: EventScheduleDto[];
   /** Why the event was cancelled after publishing. */
   cancellationReason?: string | null;
+  /** A paid event that ended while the association was suspended: held or not is still to be confirmed. */
+  awaitingOutcome?: boolean;
 }
 
 export interface EventSummary {
+  /** See `EventDto.awaitingOutcome`. */
+  awaitingOutcome?: boolean;
   eventFormat?: EventFormat;
   capacity?: number | null;
   registeredCount?: number;

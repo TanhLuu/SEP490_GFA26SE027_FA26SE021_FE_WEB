@@ -4,7 +4,7 @@ import { currentSessionId } from '@/core/auth';
 import { tabSessionStore } from '@/core/storage';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, ConfirmDialog } from '@/shared/ui';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatDeadline } from '@/shared/utils/documentRequest';
 import { legalApi } from '../api/legalApi';
 
 const LEGAL_PAGE = '/association/legal-documents';
@@ -13,8 +13,7 @@ const seenKey = (verificationId: string, types: string[]) =>
   `bizconnect.legal-request-popup.${currentSessionId() ?? 'anonymous'}.${verificationId}.${[...types].sort().join(',')}`;
 
 /**
- * Reminds the association that the platform asked for legal documents, with the deadline after which a request that
- * may suspend does so: a dialog once per sign-in, then a compact button in the top bar that opens the legal-documents
+ * Reminds the association that the platform asked for legal documents, with the deadline and what follows it: a dialog once per sign-in, then a compact button in the top bar that opens the legal-documents
  * page (its full text on hover) instead of a banner pushing every page down. Staff who cannot read the dossier simply
  * see nothing.
  */
@@ -34,15 +33,21 @@ export function LegalRequestNotice({ tenantId }: { tenantId: string }) {
     !request ||
     !item ||
     item.kind !== 'REVERIFICATION' ||
-    !(item.status === 'DRAFT' || item.status === 'NEED_MORE_INFO')
+    // The association's own optional documents are not a request of the platform.
+    request.selfSubmitted ||
+    !(item.status === 'DRAFT' || item.status === 'NEED_MORE_INFO') ||
+    // Optional documents past the deadline: the platform closes the request, nothing is left to do.
+    (request.overdue && item.severity !== 'SUSPEND')
   )
     return null;
-  const due = formatDateTime(item.dueAt);
+  const due = formatDeadline(item.dueAt);
   const deadline = due ? (request.overdue ? ` (đã quá hạn ${due})` : ` trước ${due}`) : '';
   const consequence =
-    item.severity === 'SUSPEND' && !request.overdue
-      ? ' Quá hạn mà chưa gửi, hiệp hội sẽ bị tạm đình chỉ.'
-      : '';
+    item.severity !== 'SUSPEND'
+      ? ' Không nộp sẽ không bị tạm đình chỉ.'
+      : request.overdue
+        ? ''
+        : ' Quá hạn hoặc bị từ chối, hiệp hội sẽ bị tạm đình chỉ.';
   // Once per sign-in: the key carries the IAM session, so the next sign-in shows it again.
   const key = seenKey(item.verificationId, item.requestedDocumentTypes);
   const popup = dismissed !== key && !tabSessionStore.get(key);

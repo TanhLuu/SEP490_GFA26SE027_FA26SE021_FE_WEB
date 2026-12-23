@@ -24,7 +24,9 @@ import {
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, DetailList, LoadingBlock, StatusBadge } from '@/shared/ui';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatVnd } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 
 const POLL_INTERVAL_MS = 5000;
 const POLL_LIMIT = 12;
@@ -247,13 +249,15 @@ export function TermPayment({
         </Alert>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <span className="font-mono text-caption text-fg-secondary">{invoice.invoiceNumber}</span>
+        <span className="font-mono text-caption text-fg-secondary" title={invoice.invoiceNumber}>
+          {shortInvoiceCode(invoice.invoiceNumber)}
+        </span>
         <StatusBadge {...meta} />
       </div>
       <DetailList
         items={[
-          { label: 'Tổng tiền', value: formatMoney(invoice.totalAmount) },
-          { label: 'Hạn thanh toán', value: formatDate(invoice.dueAt) },
+          { label: 'Tổng tiền', value: formatVnd(invoice.totalAmount) },
+          { label: 'Hạn thanh toán', value: formatDateTime(invoice.dueAt) },
         ]}
       />
       {status ? <PayOsFacts intent={status.intent} /> : null}

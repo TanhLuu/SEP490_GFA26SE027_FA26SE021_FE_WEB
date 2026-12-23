@@ -32,6 +32,7 @@ import { catalogApi } from '../api/companyApi';
 const fieldClass =
   'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 shadow-xs transition-all duration-150 disabled:bg-slate-50 disabled:text-slate-400';
 const errors: Record<string, string> = {
+  INDUSTRY_VERSION_CONFLICT: 'Ngành nghề đã thay đổi. Vui lòng kiểm tra lại trước khi thao tác.',
   INDUSTRY_CODE_EXISTS: 'Mã ngành đã tồn tại.',
   INDUSTRY_CODE_IMMUTABLE: 'Không thể đổi mã ngành đã tạo.',
   INDUSTRY_IN_USE: 'Ngành đã được doanh nghiệp sử dụng. Bạn có thể ngừng sử dụng ngành này.',
@@ -59,6 +60,11 @@ export function IndustryCatalogPage() {
     const result = await resource.mutate(operation);
     if (result.status === 'error') {
       const code = text(result.error as Row, 'code');
+      if (code === 'INDUSTRY_VERSION_CONFLICT' || code === 'INDUSTRY_NOT_FOUND') {
+        setEditing(undefined);
+        setDeleting(null);
+        resource.reload();
+      }
       setError(errors[code] ?? 'Chưa lưu được thay đổi. Tải lại danh sách rồi thử lại.');
     }
     return result;
@@ -140,11 +146,11 @@ export function IndustryCatalogPage() {
             onCancel={() => setDeleting(null)}
             onConfirm={() => {
               if (!deleting) return;
-              void write((context) => catalogApi.deleteIndustry(deleting.industryId, context)).then(
-                (result) => {
-                  if (result.status === 'success') setDeleting(null);
-                },
-              );
+              void write((context) =>
+                catalogApi.deleteIndustry(deleting.industryId, text(deleting, 'version'), context),
+              ).then((result) => {
+                if (result.status === 'success') setDeleting(null);
+              });
             }}
           />
         </>
@@ -262,6 +268,7 @@ export function IndustryCatalogPage() {
                                 {
                                   code: item.code,
                                   name: item.name,
+                                  version: item.version,
                                   status: isActive ? 'INACTIVE' : 'ACTIVE',
                                 },
                                 context,
@@ -337,6 +344,7 @@ function IndustryEditor({
           code,
           name,
           status: item?.status ?? 'ACTIVE',
+          version: item?.version,
         });
       }}
     >

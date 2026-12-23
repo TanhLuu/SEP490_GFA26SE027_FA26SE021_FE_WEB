@@ -1,7 +1,7 @@
 import { useTenantId } from '@/features/tenant';
 import { useCallback, useMemo, type ReactNode } from 'react';
 import { Outlet, useNavigate } from 'react-router';
-import { readEffectivePermissions } from '@/core/auth';
+import { readEffectivePermissions, useAuth } from '@/core/auth';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, ErrorBlock, LoadingBlock, StatusPanel } from '@/shared/ui';
 import { communityErrorMessage } from '../model/communityErrors';
@@ -14,6 +14,11 @@ import { CommunityAuthorityContext, useCommunityAuthority } from '../model/scope
  */
 export function CommunityAuthorityScope() {
   const tenantId = useTenantId();
+  const { accessContext } = useAuth();
+  const isAdmin =
+    accessContext.status === 'resolved' &&
+    accessContext.scopeType === 'TENANT' &&
+    accessContext.role === 'ASSOCIATION_ADMIN';
   const loader = useCallback(
     (signal: AbortSignal) =>
       tenantId
@@ -32,9 +37,10 @@ export function CommunityAuthorityScope() {
     return {
       tenantId,
       permissions,
+      isAdmin: proven && isAdmin,
       allows: (permission: string) => permissions.includes(permission),
     };
-  }, [authority.data, tenantId]);
+  }, [authority.data, tenantId, isAdmin]);
 
   if (authority.status === 'error' && !authority.data) {
     return (
@@ -58,14 +64,26 @@ export function CommunityAuthorityScope() {
 /** Route-level UX gate: explains a missing permission instead of rendering a page that would 403. */
 export function RequireCommunityPermission({
   permission,
+  changes = false,
   children,
 }: {
   permission: string;
+  /** A page that only creates or edits; a suspended association cannot use it. */
+  changes?: boolean;
   children: ReactNode;
 }) {
   const authority = useCommunityAuthority();
   const navigate = useNavigate();
-  if (authority.allows(permission)) return <>{children}</>;
+  if (authority.holds(permission) && changes && authority.suspended)
+    return (
+      <StatusPanel
+        icon="lock"
+        title="Hiệp hội đang tạm đình chỉ"
+        description="Chưa thể tạo hoặc sửa nội dung. Trong thời gian này bạn vẫn xem được dữ liệu, bổ sung hồ sơ pháp lý, gia hạn gói, hủy sự kiện, ghi nhận hoàn phí và điểm danh thủ công."
+        actions={<Button onClick={() => void navigate(-1)}>Quay lại</Button>}
+      />
+    );
+  if (authority.holds(permission)) return <>{children}</>;
   return (
     <StatusPanel
       icon="lock"

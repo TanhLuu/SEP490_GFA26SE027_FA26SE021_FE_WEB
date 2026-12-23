@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Button,
+  ConfirmDialog,
   DataTable,
   EmptyBlock,
   ErrorBlock,
@@ -12,7 +13,8 @@ import {
   FormDialog,
   DetailList,
 } from '@/shared/ui';
-import { formatMoney } from '@/shared/utils/formatMoney';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatVnd } from '@/shared/utils/formatMoney';
 import { ListPanel, ListToolbar, RowIconButton, StatusSwitch } from '@/shared/ui/ListToolbar';
 import {
   platformApi,
@@ -31,7 +33,13 @@ export function PlansPage() {
   const catalog = useAsyncResource(platformApi.catalogCapabilities);
   const action = useResourceAction(plans.reload);
   const [editing, setEditing] = useState<{ plan: AdminPlan | null } | null>(null);
+  const [stopping, setStopping] = useState<AdminPlan | null>(null);
   const [viewing, setViewing] = useState<AdminPlan | null>(null);
+
+  function openEditor(plan: AdminPlan | null) {
+    action.setFeedback(null);
+    setEditing({ plan });
+  }
 
   async function save(body: PlanRequest) {
     const result = await action.execute(
@@ -43,7 +51,7 @@ export function PlansPage() {
         success: 'Đã lưu gói dịch vụ.',
         errors: {
           conflict:
-            'Cấu hình đã thay đổi hoặc ngày áp dụng không hợp lệ. Hãy đóng form, tải lại gói và kiểm tra trước khi lưu.',
+            'Gói vừa được thay đổi ở nơi khác hoặc còn cấu hình hẹn ngày chưa tới. Đóng form, mở lại gói và kiểm tra trước khi lưu.',
         },
       },
     );
@@ -93,7 +101,7 @@ export function PlansPage() {
       }
       feedback={
         <>
-          <ActionFeedbackAlert feedback={action.feedback} />
+          {editing ? null : <ActionFeedbackAlert feedback={action.feedback} />}
           {catalog.status === 'error' ? (
             <ErrorBlock error={catalog.error} onRetry={catalog.reload} />
           ) : null}
@@ -106,7 +114,7 @@ export function PlansPage() {
             <span className="min-w-0 flex-1 text-sm">
               <strong className="font-semibold text-fg">Mọi gói đều có chức năng cơ bản:</strong>{' '}
               <span className="text-fg-secondary">
-                thông tin hiệp hội, nhân sự, hội viên, tin tức và thanh toán.
+                thông tin hiệp hội, nhân sự, hội viên, kết nối B2B, tin tức và thanh toán.
               </span>
             </span>
             <Icon
@@ -117,8 +125,8 @@ export function PlansPage() {
           <div className="mt-3 space-y-2 border-t border-border pt-3 text-[13px] leading-relaxed text-fg-secondary">
             <p>
               Bao gồm: Thông tin hiệp hội; nhân sự và phân quyền quản trị; tìm kiếm và mời doanh
-              nghiệp; xét duyệt và quản lý hội viên; phân loại nhóm/đơn vị; đăng bài tin tức & thông
-              báo; quản lý hóa đơn gói và thanh toán.
+              nghiệp; xét duyệt và quản lý hội viên; kết nối B2B giữa các hội viên; phân loại
+              nhóm/đơn vị; đăng bài tin tức & thông báo; quản lý hóa đơn gói và thanh toán.
             </p>
             <p className="text-fg-muted">
               Quyền lợi cơ bản được kích hoạt ngay khi hiệp hội thanh toán kỳ đầu. Nếu chưa đăng ký
@@ -134,10 +142,25 @@ export function PlansPage() {
               plan={editing.plan}
               catalog={catalog.data}
               busy={action.pending}
+              feedback={<ActionFeedbackAlert feedback={action.feedback} />}
               onSave={save}
-              onCancel={() => setEditing(null)}
+              onCancel={() => {
+                action.setFeedback(null);
+                setEditing(null);
+              }}
             />
           ) : null}
+          <ConfirmDialog
+            open={stopping !== null}
+            title={`Ngừng bán gói ${stopping?.name ?? ''}?`}
+            description="Hiệp hội mới sẽ không chọn được gói này. Hiệp hội đang dùng vẫn giữ quyền lợi đến hết kỳ đã mua, nhưng không gia hạn được mà phải chọn gói khác. Bạn có thể mở bán lại bất cứ lúc nào."
+            confirmLabel="Ngừng bán"
+            busy={action.pending}
+            onCancel={() => setStopping(null)}
+            onConfirm={() => {
+              if (stopping) void toggleSale(stopping).then(() => setStopping(null));
+            }}
+          />
           {viewing ? (
             <FormDialog
               open
@@ -157,7 +180,6 @@ export function PlansPage() {
                 <DetailList
                   items={[
                     { label: 'Tên gói', value: viewing.name },
-                    { label: 'Mã gói', value: viewing.code },
                     {
                       label: 'Trạng thái',
                       value: viewing.status === 'ACTIVE' ? 'Đang bán' : 'Ngừng bán',
@@ -166,13 +188,17 @@ export function PlansPage() {
                     {
                       label: 'Giá / chu kỳ',
                       value: viewing.configuration
-                        ? `${formatMoney(viewing.configuration.priceAmount)} / ${billingPeriodLabel(viewing.configuration.billingPeriod).toLowerCase()}`
+                        ? `${formatVnd(viewing.configuration.priceAmount)} / ${billingPeriodLabel(viewing.configuration.billingPeriod).toLowerCase()}`
                         : 'Chưa cấu hình',
                     },
                     {
-                      label: 'Thời gian áp dụng',
+                      label: 'Cấu hình áp dụng',
                       value: viewing.configuration
-                        ? `${viewing.configuration.effectiveFrom} – ${viewing.configuration.effectiveTo ?? 'Không thời hạn'}`
+                        ? `Từ ${formatDateTime(viewing.configuration.effectiveFrom)}${
+                            viewing.configuration.effectiveTo
+                              ? ` đến ${formatDateTime(viewing.configuration.effectiveTo)}`
+                              : ''
+                          }`
                         : '—',
                     },
                   ]}
@@ -226,11 +252,7 @@ export function PlansPage() {
           title="Chưa có gói dịch vụ nào"
           description="Bắt đầu tạo gói dịch vụ nền tảng và thiết lập đầy đủ tính năng trong một lần lưu."
           action={
-            <Button
-              variant="primary"
-              onClick={() => setEditing({ plan: null })}
-              disabled={!catalog.data}
-            >
+            <Button variant="primary" onClick={() => openEditor(null)} disabled={!catalog.data}>
               Thêm gói đầu tiên
             </Button>
           }
@@ -243,11 +265,7 @@ export function PlansPage() {
               đang bán · {stats.inactive} ngừng bán
             </p>
             <div className="ml-auto">
-              <Button
-                variant="primary"
-                onClick={() => setEditing({ plan: null })}
-                disabled={!catalog.data}
-              >
+              <Button variant="primary" onClick={() => openEditor(null)} disabled={!catalog.data}>
                 <Icon name="plus" className="h-4 w-4" />
                 Thêm gói
               </Button>
@@ -261,19 +279,14 @@ export function PlansPage() {
             columns={[
               {
                 header: 'Tên gói',
-                cell: (row) => (
-                  <>
-                    <span className="font-semibold text-fg">{row.name}</span>
-                    <span className="block font-mono text-xs text-fg-secondary">{row.code}</span>
-                  </>
-                ),
+                cell: (row) => <span className="font-semibold text-fg">{row.name}</span>,
               },
               {
                 header: 'Giá / chu kỳ',
                 cell: (row) =>
                   row.configuration ? (
                     <span className="font-semibold whitespace-nowrap text-fg tabular-nums">
-                      {formatMoney(row.configuration.priceAmount)} /{' '}
+                      {formatVnd(row.configuration.priceAmount)} /{' '}
                       {billingPeriodLabel(row.configuration.billingPeriod).toLowerCase()}
                     </span>
                   ) : (
@@ -311,7 +324,9 @@ export function PlansPage() {
                     checked={row.status === 'ACTIVE'}
                     label={`Đang bán: ${row.name}`}
                     disabled={action.pending}
-                    onChange={() => void toggleSale(row)}
+                    onChange={() =>
+                      row.status === 'ACTIVE' ? setStopping(row) : void toggleSale(row)
+                    }
                   />
                 ),
               },
@@ -329,7 +344,7 @@ export function PlansPage() {
                       icon="edit"
                       label={`Sửa gói ${row.name}`}
                       disabled={!catalog.data}
-                      onClick={() => setEditing({ plan: row })}
+                      onClick={() => openEditor(row)}
                     />
                   </div>
                 ),

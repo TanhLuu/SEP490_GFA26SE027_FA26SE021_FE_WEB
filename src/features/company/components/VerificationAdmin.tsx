@@ -3,18 +3,18 @@ import { Link } from 'react-router';
 import { normalizeError } from '@/core/errors';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
-import { Alert, Button, FormDialog } from '@/shared/ui';
+import { Alert, Button, FormDialog, ReviewWait } from '@/shared/ui';
 import { RecordFacts, ResourceFeedback } from '@/shared/ui/RecordView';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
+import { documentRequestStatus } from '@/shared/utils/documentRequest';
 import { adminCompanyApi } from '../api/companyApi';
 
 import {
   formatDate,
   isOpen,
   list,
-  kindLabels,
-  severityLabels,
+  caseLabel,
   verificationFailureMessage,
   verifiedFields,
   type VerificationKind,
@@ -25,7 +25,13 @@ import { CaseTimeline, ProposalTable } from './VerificationProposal';
 import { TaxRegistryCheck } from './TaxRegistryCheck';
 import { DecisionForm, ReverificationDialog } from './VerificationDecisionForms';
 import { CaseBadges, CaseSubject } from './VerificationCaseParts';
-import { awaitsDecision, decidedMessage, type Decision } from '../model/verificationCase';
+import {
+  awaitsDecision,
+  caseDates,
+  decidedMessage,
+  type CaseConsequences,
+  type Decision,
+} from '../model/verificationCase';
 
 /** One case for the platform: old → new, documents, timeline and decisions. */
 export function VerificationCaseReview({
@@ -46,6 +52,8 @@ export function VerificationCaseReview({
   const current = row(view?.current ?? {});
   const status = text(item, 'status') as VerificationStatus;
   const kind = text(item, 'kind') as VerificationKind;
+  const dates = caseDates(item);
+  const selfSubmitted = item.selfSubmitted === true;
   const busy = resource.busy || !resource.writable;
   async function act(target: string, body: Row) {
     const result = await resource.mutate((context) =>
@@ -55,7 +63,9 @@ export function VerificationCaseReview({
       setDecision(null);
       setFailure('');
       onChanged?.();
-      onDecided?.(decidedMessage(target as Decision, kind, text(current, 'displayName')));
+      onDecided?.(
+        decidedMessage(target as Decision, kind, text(current, 'displayName'), selfSubmitted),
+      );
     } else if (result.status === 'error') {
       // Keep the reason next to the form, then reload so the latest state can be decided on again.
       setFailure(verificationFailureMessage(normalizeError(result.error).code));
@@ -69,7 +79,7 @@ export function VerificationCaseReview({
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-caption text-fg-secondary">{kindLabels[kind]}</p>
+              <p className="text-caption text-fg-secondary">{caseLabel(item)}</p>
               <Link
                 className="text-h3 font-semibold text-primary hover:underline"
                 to={`/admin/companies/${text(item, 'companyId')}`}
@@ -80,22 +90,23 @@ export function VerificationCaseReview({
                 {text(current, 'legalName')} · MST {text(current, 'taxId')}
               </p>
             </div>
-            <CaseBadges item={item} overdue={view.overdue === true} />
+            <CaseBadges item={item} />
           </div>
+          {awaitsDecision(item) ? <ReviewWait submittedAt={text(item, 'submittedAt')} /> : null}
           <RecordFacts
             value={{
               reason: text(item, 'reason'),
-              severity: severityLabels[text(item, 'severity')] ?? '—',
-              dueAt: formatDate(item.dueAt),
+              group: dates.mandatory ? 'Giấy tờ bắt buộc' : 'Giấy tờ không bắt buộc',
+              progress: documentRequestStatus(dates)?.text ?? '—',
               submittedAt: formatDate(item.submittedAt),
               decisionReason: text(item, 'decisionReason') || '—',
             }}
             fields={
               kind === 'REVERIFICATION'
                 ? {
-                    reason: 'Lý do yêu cầu',
-                    severity: 'Mức độ',
-                    dueAt: 'Hạn nộp',
+                    reason: selfSubmitted ? 'Nội dung' : 'Lý do yêu cầu',
+                    group: 'Nhóm giấy tờ',
+                    progress: 'Tình trạng',
                     submittedAt: 'Nộp lúc',
                     decisionReason: 'Nội dung gửi doanh nghiệp',
                   }
@@ -125,7 +136,9 @@ export function VerificationCaseReview({
             </>
           ) : (
             <div>
-              <p className="mb-2 font-semibold">Giấy tờ được yêu cầu</p>
+              <p className="mb-2 font-semibold">
+                {selfSubmitted ? 'Giấy tờ doanh nghiệp tự bổ sung' : 'Giấy tờ được yêu cầu'}
+              </p>
               <ul className="list-disc space-y-1 pl-5 text-body">
                 {rows(view.requestedDocuments).map((doc) => (
                   <li key={text(doc, 'code')}>{text(doc, 'name')}</li>
@@ -167,7 +180,7 @@ export function VerificationCaseReview({
               </ul>
             )}
           </div>
-          <CaseTimeline history={rows(view.history)} />
+          <CaseTimeline history={rows(view.history)} dueAt={text(item, 'dueAt')} />
           {isOpen(status) ? (
             <div className="flex flex-wrap gap-3 border-t border-border pt-4">
               {status !== 'AWAITING_OWNER' ? (
@@ -190,10 +203,12 @@ export function VerificationCaseReview({
                 <Alert tone="info">
                   {kind === 'CHANGE_REQUEST'
                     ? 'Doanh nghiệp chưa gửi yêu cầu này để duyệt (đang soạn hoặc đang bổ sung theo yêu cầu). Nút duyệt sẽ xuất hiện khi doanh nghiệp bấm Gửi duyệt.'
-                    : 'Đang chờ doanh nghiệp nộp giấy tờ được yêu cầu.'}
+                    : selfSubmitted
+                      ? 'Doanh nghiệp đang tự bổ sung giấy tờ và chưa gửi duyệt.'
+                      : 'Đang chờ doanh nghiệp nộp giấy tờ được yêu cầu.'}
                 </Alert>
               )}
-              {kind === 'REVERIFICATION' ? (
+              {kind === 'REVERIFICATION' && !selfSubmitted ? (
                 <Button variant="ghost" disabled={busy} onClick={() => setDecision('withdraw')}>
                   Rút yêu cầu
                 </Button>
@@ -204,9 +219,13 @@ export function VerificationCaseReview({
             <DecisionForm
               decision={decision}
               kind={kind}
-              enforced={text(item, 'severity') === 'SUSPEND'}
+              consequences={view.consequences as CaseConsequences | null | undefined}
+              selfSubmitted={selfSubmitted}
+              requested={rows(view.requestedDocuments).map((doc) => text(doc, 'code'))}
               busy={busy}
+              loading={resource.loading}
               error={failure}
+              onRetry={resource.reload}
               onCancel={() => {
                 setDecision(null);
                 setFailure('');
@@ -245,7 +264,7 @@ export function CompanyVerificationTab({
   const [selected, setSelected] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const cases = list(resource.data?.items);
-  const openReverification = cases.some(
+  const openReverification = cases.find(
     (item) => text(item, 'kind') === 'REVERIFICATION' && isOpen(text(item, 'status')),
   );
   return (
@@ -254,7 +273,9 @@ export function CompanyVerificationTab({
         title="Hồ sơ đã nộp"
         description={
           openReverification
-            ? 'Đang có một yêu cầu xác minh lại chưa xử lý xong'
+            ? openReverification.selfSubmitted === true
+              ? 'Doanh nghiệp đang tự bổ sung giấy tờ, chưa xử lý xong nên chưa tạo được yêu cầu mới'
+              : 'Đang có một yêu cầu xác minh lại chưa xử lý xong'
             : 'Hồ sơ đăng ký lên nền tảng và các lần xác minh lại'
         }
         className="lg:h-full"
@@ -262,7 +283,7 @@ export function CompanyVerificationTab({
         actions={
           <Button
             variant="warning"
-            disabled={!verified || openReverification}
+            disabled={!verified || openReverification !== undefined}
             onClick={() => setRequesting(true)}
           >
             Yêu cầu xác minh lại
@@ -292,7 +313,7 @@ export function CompanyVerificationTab({
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <CaseBadges item={item} overdue={item.overdue === true} />
+                  <CaseBadges item={item} />
                   {awaitsDecision(item) ? (
                     <span className="text-xs font-semibold text-primary">Cần duyệt</span>
                   ) : null}

@@ -253,8 +253,8 @@ const SERVICE_GROUPS: readonly [match: string, label: string][] = [
   ['notification', 'Thông báo'],
   ['billing', 'Thanh toán'],
   ['payment', 'Thanh toán'],
-  ['insights', 'Báo cáo & nhật ký'],
-  ['audit', 'Báo cáo & nhật ký'],
+  ['insights', 'Phân tích & nhật ký'],
+  ['audit', 'Phân tích & nhật ký'],
 ];
 const serviceLabel = (name: string) =>
   SERVICE_GROUPS.find(([match]) => name.toLowerCase().includes(match))?.[1] ?? name;

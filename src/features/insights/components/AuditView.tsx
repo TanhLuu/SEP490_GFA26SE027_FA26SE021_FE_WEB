@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/core/auth';
 import { usePlatformAuthority } from '@/features/accessControl';
+import { EntityName } from '@/features/directory';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   Alert,
@@ -33,30 +34,16 @@ import { defaultPeriodDays, insightsErrorMessage, toPeriod } from '../model/insi
 import { AuditDetailModal } from './AuditDetailModal';
 import { AuditFilterBar, type AuditDraft } from './AuditFilterBar';
 import { TenantAuditFilterBar } from './TenantAuditFilterBar';
-import { ExportShelf } from './InsightsUi';
+import { ExportedFiles } from './InsightsUi';
 import { useExportRequests } from '../model/useExportRequests';
-import { ACTION_LABELS, RESOURCE_LABELS } from '../model/auditLabels';
-
-const CATEGORY_LABELS: Record<AuditCategory, string> = {
-  SECURITY: 'Bảo mật',
-  BUSINESS: 'Hoạt động nghiệp vụ',
-  ADMIN: 'Quản lý hệ thống và hiệp hội',
-  PAYMENT: 'Thanh toán',
-  PRIVILEGED_ACCESS: 'Truy cập bằng quyền quản trị',
-};
-
-const RESULT_TONE: Record<AuditResult, 'success' | 'danger' | 'warning'> = {
-  SUCCESS: 'success',
-  FAILURE: 'danger',
-  DENIED: 'warning',
-};
-
-const RESULT_LABELS: Record<AuditResult, string> = {
-  SUCCESS: 'Thành công',
-  FAILURE: 'Thất bại',
-  DENIED: 'Bị từ chối',
-};
-const ACTOR_LABELS = { ACCOUNT: 'Tài khoản', SYSTEM: 'Hệ thống', PROVIDER: 'Dịch vụ tích hợp' };
+import {
+  ACTOR_LABELS,
+  CATEGORY_LABELS,
+  RESULT_LABELS,
+  RESULT_TONE,
+  actionLabel,
+  resourceLabel,
+} from '../model/auditLabels';
 
 const PAGE_SIZE = 20;
 
@@ -197,6 +184,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                   Đồng bộ {formatDateTime(sync.lastSynchronizedAt) ?? '—'}
                 </span>
               ) : null}
+              <ExportedFiles scope={scope} latest={exports.latest} />
               {canExport && filter ? (
                 <Button
                   variant="outline"
@@ -211,9 +199,11 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
             </>
           }
         />
-        <div className="border-b border-border px-4 empty:hidden">
-          <ExportShelf scope={scope} latest={exports.latest} error={exports.error} />
-        </div>
+        {exports.error ? (
+          <div className="border-b border-border px-4 py-2.5">
+            <Alert tone="danger">{exports.error}</Alert>
+          </div>
+        ) : null}
         {sync && sync.status !== 'UPDATED' ? (
           <div className="border-b border-border px-4 py-2.5" role="status">
             <Alert tone="warning">
@@ -239,7 +229,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
         ) : (
           <>
             <DataTable<AuditEvent>
-              caption={scope.type === 'admin' ? 'Nhật ký hoạt động' : 'Lịch sử hoạt động'}
+              caption="Nhật ký hoạt động"
               rows={page.items}
               rowKey={(row) => row.auditEventId}
               onRowClick={(row) => setSelectedEvent(row)}
@@ -249,17 +239,28 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                   header: 'Hành động',
                   cell: (row) => (
                     <div>
-                      <p className="font-semibold text-fg">
-                        {ACTION_LABELS[row.action] ?? row.action}
-                      </p>
+                      <p className="font-semibold text-fg">{actionLabel(row.action)}</p>
                       <p className="text-caption text-fg-secondary">
                         {CATEGORY_LABELS[row.category] ?? row.category} ·{' '}
-                        {RESOURCE_LABELS[row.resourceType] ?? row.resourceType}
+                        {resourceLabel(row.resourceType)}
                         {scope.type === 'admin' && row.ipAddress ? ` · IP ${row.ipAddress}` : ''}
                       </p>
                     </div>
                   ),
                 },
+                ...(scope.type === 'admin'
+                  ? [
+                      {
+                        header: 'Hiệp hội',
+                        hideOnMobile: true,
+                        cell: (row: AuditEvent) => (
+                          <span className="text-caption">
+                            <AuditAssociation tenantId={row.tenantId} />
+                          </span>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   header: 'Người thực hiện',
                   hideOnMobile: true,
@@ -280,7 +281,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                   cell: (row) => (
                     <RowIconButton
                       icon="chevronRight"
-                      label={`Xem chi tiết: ${ACTION_LABELS[row.action] ?? row.action}`}
+                      label={`Xem chi tiết: ${actionLabel(row.action)}`}
                       onClick={() => setSelectedEvent(row)}
                     />
                   ),
@@ -313,15 +314,19 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
         event={selectedEvent}
         onClose={() => setSelectedEvent(null)}
         actorLabel={actorLabel}
-        categoryLabels={CATEGORY_LABELS}
-        resultLabels={RESULT_LABELS}
-        resultTones={RESULT_TONE}
-        actionLabels={ACTION_LABELS}
-        actorLabels={ACTOR_LABELS}
-        resourceLabels={RESOURCE_LABELS}
+        association={
+          scope.type === 'admin' && selectedEvent ? (
+            <AuditAssociation tenantId={selectedEvent.tenantId} />
+          ) : null
+        }
       />
     </div>
   );
+}
+
+/** The association an event belongs to, for the platform-wide log. */
+function AuditAssociation({ tenantId }: { tenantId: string | null }) {
+  return tenantId ? <EntityName kind="tenant" id={tenantId} /> : <>Toàn hệ thống</>;
 }
 
 function buildFilter(

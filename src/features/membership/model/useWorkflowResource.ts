@@ -2,15 +2,23 @@ import { useResource } from '@/shared/hooks/useResource';
 export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>>) {
   const resource = useResource<T>(...args);
   const messages: Record<string, string> = {
-    MEMBERSHIP_APPLICATION_ALREADY_EXISTS: 'Đã có yêu cầu gia nhập. Mở Yêu cầu đã gửi để theo dõi.',
+    MEMBERSHIP_APPLICATION_ALREADY_EXISTS:
+      'Doanh nghiệp đã gửi hồ sơ gia nhập. Vào Hồ sơ gia nhập để xét duyệt.',
+    INVALID_APPLICATION_TRANSITION:
+      'Hồ sơ này đã được xử lý hoặc doanh nghiệp đã rút. Tải lại để xem trạng thái mới nhất.',
+    COMPANY_NOT_ACTIVE: 'Doanh nghiệp đang bị nền tảng đình chỉ nên chưa thực hiện được.',
     APPLICATION_EXPIRED:
       'Yêu cầu đã quá hạn xét duyệt 30 ngày. Doanh nghiệp có thể gửi yêu cầu mới.',
-    MEMBERSHIP_ALREADY_EXISTS: 'Doanh nghiệp đã tham gia hiệp hội. Xem gói hiện tại để tiếp tục.',
+    MEMBERSHIP_ALREADY_EXISTS:
+      'Doanh nghiệp đã là hội viên của hiệp hội. Xem trong Danh sách hội viên.',
     MEMBERSHIP_PAYMENT_IN_PROGRESS:
-      'Còn khoản mua gói đang xử lý. Hoàn tất hoặc hủy thanh toán rồi tải lại trước khi thay đổi hội viên.',
+      'Doanh nghiệp còn khoản mua gói chưa thanh toán. Vào Lịch sử gói hủy khoản đó hoặc chờ doanh nghiệp thanh toán, rồi thử lại.',
     INVALID_MEMBERSHIP_TRANSITION:
       'Trạng thái hội viên đã thay đổi hoặc thao tác không còn phù hợp. Hãy tải lại.',
     PACKAGE_CYCLE_IMMUTABLE: 'Chu kỳ của gói đã được cố định. Hãy tạo gói mới nếu cần chu kỳ khác.',
+    PACKAGE_CODE_ALREADY_EXISTS: 'Mã gói này đã được dùng cho một gói khác. Hãy nhập mã khác.',
+    PAYOUT_ACCOUNT_REQUIRED:
+      'Chưa có tài khoản nhận tiền đang dùng nên chưa mở bán được gói. Vào Hóa đơn & Thanh toán → Tài khoản nhận tiền để thiết lập.',
     PACKAGE_OFFER_NOT_AVAILABLE:
       'Gói đã ngừng bán hoặc có phiên bản mới. Tải lại danh sách trước khi chọn.',
     PENDING_PACKAGE_PURCHASE_EXISTS:
@@ -26,7 +34,7 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
     BILLING_RULE_UNAVAILABLE:
       'Chưa xác minh được giao dịch với cổng thanh toán của hiệp hội. Kiểm tra cấu hình nhận tiền PayOS rồi thử lại.',
     PACKAGE_PAYMENT_ALREADY_COLLECTED:
-      'Đã có tiền thanh toán. Không thể hủy khoản mua hoặc rời hiệp hội; vui lòng liên hệ hiệp hội.',
+      'Doanh nghiệp đã thanh toán khoản này nên không hủy được. Tải lại để xem gói mới nhất.',
     INVALID_PACKAGE_PRICE: 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
     PACKAGE_PAYMENT_AMOUNT_UNSUPPORTED:
       'Số tiền sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng để thanh toán qua PayOS. Liên hệ hiệp hội điều chỉnh gói.',

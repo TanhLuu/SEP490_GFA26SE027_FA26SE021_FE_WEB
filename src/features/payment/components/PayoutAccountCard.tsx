@@ -220,7 +220,7 @@ export function PayoutAccountCard({ tenantId }: { tenantId?: string }) {
       {editing && setup ? (
         <FormDialog
           open
-          title={admin ? 'Tài khoản nhận tiền của nền tảng' : 'Gửi tài khoản nhận tiền để duyệt'}
+          title={admin ? 'Tài khoản nhận tiền của BizConnect' : 'Gửi tài khoản nhận tiền để duyệt'}
           description={
             admin
               ? undefined

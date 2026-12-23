@@ -25,6 +25,8 @@ export const documentTypeErrors: Record<string, string> = {
   REQUIRED_DOCUMENT_TYPE_MUST_BE_ACTIVE:
     'Loại giấy tờ bắt buộc phải ở trạng thái đang sử dụng. Bỏ bắt buộc trước khi ngừng sử dụng.',
   REQUIRED_DOCUMENT_TYPE_PROTECTED: 'Bỏ bắt buộc trước khi xóa loại giấy tờ này.',
+  MANDATORY_DOCUMENT_TYPE_LIMIT:
+    'Mỗi bên có tối đa 10 loại giấy tờ bắt buộc. Hãy chuyển một loại khác thành không bắt buộc trước.',
   DOCUMENT_TYPE_NAME_EXISTS: 'Tên loại giấy tờ đã tồn tại.',
   DOCUMENT_TYPE_NOT_ACTIVE: 'Loại giấy tờ đã ngừng sử dụng. Tải lại danh mục và chọn loại khác.',
   DOCUMENT_TYPE_NOT_FOUND: 'Loại giấy tờ không còn tồn tại. Tải lại danh sách.',

@@ -1,4 +1,3 @@
-import { invoiceStatus } from '@/features/platform';
 import { rows, text, type Row } from '@/shared/types/records';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatDate } from '@/shared/utils/formatMoney';
@@ -7,6 +6,7 @@ import { invoiceApi, type BillingQuery } from '../api/paymentApi';
 import {
   externalRefund,
   externalRefundLabel,
+  invoiceBadge,
   remainingAmount,
   sourceLabel,
 } from './invoicePresentation';
@@ -19,17 +19,6 @@ export class InvoiceExportTooLarge extends Error {
   constructor(readonly total: number) {
     super('INVOICE_EXPORT_TOO_LARGE');
   }
-}
-
-/** Status as the list shows it: an issued, unpaid invoice past its due date reads "Quá hạn". */
-function invoiceStatusLabel(invoice: Row, now: number) {
-  const due = text(invoice, 'dueAt');
-  return text(invoice, 'status') === 'ISSUED' &&
-    remainingAmount(invoice) > 0 &&
-    due &&
-    Date.parse(due) < now
-    ? 'Quá hạn'
-    : invoiceStatus(text(invoice, 'status')).label;
 }
 
 /**
@@ -95,7 +84,7 @@ export async function exportInvoices({
       Number(invoice.totalAmount ?? 0),
       Number(invoice.paidAmount ?? 0),
       remainingAmount(invoice),
-      invoiceStatusLabel(invoice, now),
+      invoiceBadge(invoice, now).label,
       formatDateTime(text(invoice, 'issuedAt')) ?? 'Chưa phát hành',
       formatDateTime(text(invoice, 'dueAt')) ?? '',
       formatDateTime(text(invoice, 'paidAt')) ?? '',

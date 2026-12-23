@@ -28,6 +28,11 @@ export function communityEventPath(tenantId: string, path: `/${string}`): string
   return `${COMMUNITY_EVENT_PREFIX}/api/tenants/${encodeURIComponent(tenantId)}${path}`;
 }
 
+/** Community & Event service Super Admin APIs about one association. */
+export function communityEventAdminPath(tenantId: string, path: `/${string}`): string {
+  return `${COMMUNITY_EVENT_PREFIX}/api/admin/tenants/${encodeURIComponent(tenantId)}${path}`;
+}
+
 /** B2B Networking public APIs (`/b2b-networking/{everything}`); `/api/internal/**` is never called. */
 export function b2bPath(path: `/api/${string}`): string {
   return `/b2b-networking${path}`;

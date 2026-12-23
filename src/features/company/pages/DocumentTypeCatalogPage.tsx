@@ -426,6 +426,13 @@ function EditForm({
             }}
             description="Doanh nghiệp phải tải ít nhất một tệp thuộc loại này trước khi gửi hồ sơ."
           />
+          {forBusiness && required && !item?.isRequired ? (
+            <Alert tone="warning">
+              Sau khi lưu, mọi doanh nghiệp đang hoạt động còn thiếu loại này sẽ tự động nhận yêu
+              cầu nộp trong 14 ngày. Quá hạn hoặc bị từ chối, doanh nghiệp bị tạm đình chỉ. Quy định
+              này cũng áp dụng cho các hồ sơ đăng ký mới và đang chờ duyệt.
+            </Alert>
+          ) : null}
         </fieldset>
         <fieldset className="flex flex-col gap-2 rounded-lg border border-border p-3">
           <legend className="px-1 text-body font-medium text-fg">Hiệp hội</legend>
@@ -449,6 +456,13 @@ function EditForm({
             }}
             description="Hiệp hội phải tải loại này trước khi gửi hồ sơ pháp lý; chưa được duyệt thì chưa chọn gói được."
           />
+          {forAssociation && requiredForAssociation && !item?.requiredForAssociation ? (
+            <Alert tone="warning">
+              Sau khi lưu, mọi hiệp hội đang hoạt động còn thiếu loại này sẽ tự động nhận yêu cầu
+              nộp trong 14 ngày. Quá hạn hoặc bị từ chối, hiệp hội bị tạm đình chỉ. Quy định này
+              cũng áp dụng cho các hồ sơ đăng ký mới và đang chờ duyệt.
+            </Alert>
+          ) : null}
         </fieldset>
         <SelectField
           label="Sử dụng"

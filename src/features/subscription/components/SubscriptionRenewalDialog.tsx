@@ -10,7 +10,7 @@ import {
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, Button, ConfirmDialog, DetailList, ErrorBlock, LoadingBlock } from '@/shared/ui';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
 
 function Benefits({ configuration }: { configuration: PlanVersionDetail }) {
   return (
@@ -117,13 +117,13 @@ export function SubscriptionRenewalDialog({
               },
               {
                 label: 'Giá kỳ gia hạn',
-                value: formatMoney(preview.data.renewalConfiguration.priceAmount),
+                value: formatVnd(preview.data.renewalConfiguration.priceAmount),
               },
               ...(preview.data.priceChanged
                 ? [
                     {
                       label: 'Giá kỳ trước',
-                      value: formatMoney(preview.data.currentConfiguration.priceAmount),
+                      value: formatVnd(preview.data.currentConfiguration.priceAmount),
                     },
                   ]
                 : []),

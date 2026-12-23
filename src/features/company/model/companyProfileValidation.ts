@@ -55,10 +55,14 @@ export function companyFailureMessage(code?: string): string | undefined {
     return 'Ảnh không hợp lệ hoặc vượt quá 20 triệu điểm ảnh.';
   if (code === 'REGISTRATION_DOCUMENTS_REQUIRED')
     return 'Hồ sơ chưa đủ giấy tờ bắt buộc. Tải lại hồ sơ để xem loại còn thiếu.';
+  if (code === 'INVALID_REGISTRATION_TRANSITION')
+    return 'Hồ sơ vừa được xử lý hoặc đã hủy. Tải lại để xem trạng thái mới nhất.';
   if (code === 'REGISTRATION_ACCOUNT_CONFLICT')
     return 'Tài khoản đang có nhiều hồ sơ doanh nghiệp. Liên hệ quản trị viên để đối soát trước khi nộp hoặc duyệt.';
   if (code === 'REGISTRATION_ALREADY_EXISTS')
     return 'Bạn đã có hồ sơ doanh nghiệp. Mở hồ sơ hiện có để theo dõi hoặc bổ sung.';
+  if (code === 'ACCOUNT_ADMINISTERS_ASSOCIATION')
+    return 'Tài khoản này đang quản trị một hiệp hội nên không đăng ký doanh nghiệp được. Dùng tài khoản khác.';
   if (code === 'COMPANY_TAX_ID_IN_USE') return 'Mã số thuế đã được đăng ký trên hệ thống.';
   if (code === 'COMPANY_TAX_ID_INVALID')
     return 'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456789-001 với chi nhánh, và phải đúng chữ số kiểm tra.';

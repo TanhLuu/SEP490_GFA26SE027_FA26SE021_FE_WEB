@@ -61,7 +61,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     section: 'Vận hành',
     items: [
       { to: '/association/community/content', label: 'Tin tức' },
-      { to: '/association/community/notices', label: 'Thông báo' },
+      { to: '/association/community/notices', label: 'Thông báo từ hiệp hội' },
       { to: '/association/community/surveys', label: 'Khảo sát' },
       { to: '/association/community/voting', label: 'Biểu quyết' },
       { to: '/association/community/events', label: 'Sự kiện' },
@@ -87,7 +87,11 @@ const NAVIGATION: readonly AreaNavGroup[] = [
         label: 'Vai trò & quyền',
         activePaths: ['/association/access/roles'],
       },
-      { to: '/association/subscription', label: 'Gói nền tảng' },
+      {
+        to: '/association/subscription',
+        label: 'Gói nền tảng',
+        activePaths: ['/association/billing/subscription-invoices'],
+      },
     ],
   },
   {
@@ -118,10 +122,10 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     ],
   },
   {
-    label: 'Nhật ký hệ thống',
+    label: 'Nhật ký hoạt động',
     icon: 'shield',
     section: 'Giám sát',
-    items: [{ to: '/association/insights/audit', label: 'Nhật ký hệ thống' }],
+    items: [{ to: '/association/insights/audit', label: 'Nhật ký hoạt động' }],
   },
 ];
 
@@ -144,10 +148,12 @@ export function AssociationLayout() {
   const availability = useAssociationAvailability(tenantId);
   const location = useLocation();
   const suspended = availability.data?.status === 'SUSPENDED';
-  // A suspended association can still ask for help and send the documents that would restore it.
+  // A suspended association can still ask for help, send the documents that would restore it and renew its package.
+  // Its event pages decide action by action (useCommunityAuthority).
   const supportOrAccount =
     location.pathname.startsWith('/association/support') ||
     location.pathname.startsWith('/association/legal-documents') ||
+    location.pathname.startsWith('/association/subscription') ||
     location.pathname === '/account' ||
     location.pathname.startsWith('/account/');
   const navigation =

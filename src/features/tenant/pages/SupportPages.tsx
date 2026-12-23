@@ -1,7 +1,12 @@
 import { useCallback, useMemo } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { Navigate, useParams, useSearchParams } from 'react-router';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { supportApi, SupportConversation, SupportRequestList, type SupportOwner } from '@/features/support';
+import {
+  supportApi,
+  SupportConversation,
+  SupportRequestList,
+  type SupportOwner,
+} from '@/features/support';
 import {
   DetailList,
   DetailHeader,
@@ -23,12 +28,14 @@ function SupportList({
   tenantId,
   received,
   showList,
-  detailsInModal,
+  openRequestId,
+  onOpenRequest,
 }: {
   tenantId: string;
   received: boolean;
   showList: boolean;
-  detailsInModal: boolean;
+  openRequestId?: string | null;
+  onOpenRequest?: (requestId: string | null) => void;
 }) {
   const canCreate = useTenantPermission('TENANT_SUPPORT_CREATE');
   const owner = useMemo<SupportOwner>(
@@ -41,7 +48,8 @@ function SupportList({
       canCreate={!received && !showList && canCreate}
       canReply={canCreate}
       showList={showList}
-      detailsInModal={detailsInModal}
+      openRequestId={openRequestId}
+      onOpenRequest={onOpenRequest}
       requestPath={
         received
           ? (id) => `/association/support/inbox/${encodeURIComponent(id)}`
@@ -53,7 +61,7 @@ function SupportList({
 
 /** `/association/support`: send, follow and answer support requests; each section is a sidebar entry. */
 export function TenantSupportPage() {
-  const [query] = useSearchParams();
+  const [query, setQuery] = useSearchParams();
   // The admin, or staff granted the support permission, answers requests from member businesses.
   const canReceive = useTenantPermission('TENANT_SUPPORT_READ');
   const tab = query.get('tab');
@@ -82,11 +90,27 @@ export function TenantSupportPage() {
             tenantId={tenantId}
             received={received}
             showList={showList}
-            detailsInModal={sent}
+            openRequestId={sent ? query.get('request') : null}
+            onOpenRequest={
+              sent
+                ? (id) => setQuery(id ? { tab: 'sent', request: id } : { tab: 'sent' })
+                : undefined
+            }
           />
         )}
       </WithTenant>
     </ManagementWorkspace>
+  );
+}
+
+/** `/association/support/:requestId` (notifications link here): opens that request on the sent list. */
+export function SentSupportRedirect() {
+  const { requestId = '' } = useParams();
+  return (
+    <Navigate
+      to={`${tenantPaths.support}?tab=sent&request=${encodeURIComponent(requestId)}`}
+      replace
+    />
   );
 }
 
@@ -154,6 +178,7 @@ function ReceivedSupportDetail({ tenantId, requestId }: { tenantId: string; requ
           data={data}
           inboxTenantId={tenantId}
           canWrite={canReply}
+          onRefresh={request.reload}
           onChange={(value) => request.setData(() => value)}
         />
       </div>

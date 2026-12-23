@@ -53,6 +53,9 @@ export function MemberDetailPage() {
   // The open tab lives in the address, so reloading or coming back opens the same section.
   const [searchParams, setSearchParams] = useSearchParams();
   const section = sectionOf(searchParams.get('section'));
+  // Everything else in the address is the list the member was opened from.
+  const list = new URLSearchParams(searchParams);
+  list.delete('section');
   function selectSection(next: Section) {
     setSearchParams(
       (current) => {
@@ -156,7 +159,10 @@ export function MemberDetailPage() {
     <TenantColorScope tenantId={null}>
       <div className="w-full space-y-6">
         <DetailHeader
-          back={{ to: '/association/memberships', label: 'Danh sách hội viên' }}
+          back={{
+            to: `/association/memberships${list.size ? `?${list.toString()}` : ''}`,
+            label: 'Danh sách hội viên',
+          }}
           title="Chi tiết hội viên"
         />
         <ResourceFeedback {...member} />
@@ -243,7 +249,7 @@ export function MemberDetailPage() {
               : action === 'restore'
                 ? 'Chỉ khôi phục quyền sử dụng khi còn kỳ gói đã thanh toán. Nếu hết hạn, doanh nghiệp cần mua gói tiếp.'
                 : action === 'suspend'
-                  ? 'Doanh nghiệp sẽ tạm mất quyền hội viên. Có thể khôi phục sau.'
+                  ? 'Doanh nghiệp tạm mất quyền hội viên cho đến khi hiệp hội khôi phục. Thời hạn gói vẫn tính tiếp trong lúc tạm ngưng và không được cộng bù.'
                   : 'Doanh nghiệp sẽ mất quyền lợi của gói đang dùng và cả kỳ đã trả trước. Hệ thống không tự hoàn phí. Muốn tham gia lại, doanh nghiệp cần xin gia nhập và mua gói mới.'
           }
         >

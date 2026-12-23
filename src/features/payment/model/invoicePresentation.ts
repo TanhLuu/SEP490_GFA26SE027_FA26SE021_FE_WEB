@@ -1,3 +1,4 @@
+import { invoiceStatus } from '@/features/platform';
 import { text, type Row } from '@/shared/types/records';
 
 export const SOURCE_FILTERS = [
@@ -40,11 +41,25 @@ export function remainingAmount(invoice: Row) {
   return Math.max(0, Number(invoice.totalAmount ?? 0) - Number(invoice.paidAmount ?? 0));
 }
 
+/** Status as every invoice screen shows it: issued, still owed and past its due date reads "Quá hạn". */
+export function invoiceBadge(
+  invoice: { status?: unknown; totalAmount?: unknown; paidAmount?: unknown; dueAt?: unknown },
+  now = Date.now(),
+) {
+  const overdue =
+    invoice.status === 'ISSUED' &&
+    Number(invoice.totalAmount ?? 0) > Number(invoice.paidAmount ?? 0) &&
+    typeof invoice.dueAt === 'string' &&
+    Date.parse(invoice.dueAt) < now;
+  return overdue
+    ? { label: 'Quá hạn', tone: 'danger' as const }
+    : invoiceStatus(String(invoice.status ?? ''));
+}
+
 export const INVOICE_STATUS_TABS = [
   { value: '', label: 'Tất cả' },
-  { value: 'ISSUED', label: 'Chưa thanh toán' },
+  { value: 'ISSUED', label: 'Chờ thanh toán' },
   { value: 'OVERDUE', label: 'Quá hạn' },
   { value: 'PAID', label: 'Đã thanh toán' },
-  { value: 'DRAFT', label: 'Bản nháp' },
   { value: 'VOID', label: 'Đã hủy' },
 ];

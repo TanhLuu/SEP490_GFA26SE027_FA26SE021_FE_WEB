@@ -2,7 +2,14 @@ import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { DataTable, ErrorBlock, LoadingBlock, PageHeader, StatusBadge } from '@/shared/ui';
+import {
+  DataTable,
+  ErrorBlock,
+  LoadingBlock,
+  PageHeader,
+  ReviewWait,
+  StatusBadge,
+} from '@/shared/ui';
 import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import {
@@ -15,7 +22,7 @@ import {
 import { platformPaths } from '../platformPaths';
 
 type Status = keyof typeof tenantChangeStatus;
-type Filter = 'SUBMITTED' | 'NEED_MORE_INFO' | 'APPROVED' | 'REJECTED' | 'ALL';
+type Filter = 'SUBMITTED' | 'REVIEW_OVERDUE' | 'NEED_MORE_INFO' | 'APPROVED' | 'REJECTED' | 'ALL';
 
 /** Sent back for more information: waiting on the association again, after it had submitted once. */
 const sentBack = (view: TenantChangeRequestView) =>
@@ -25,19 +32,24 @@ const ALL_GROUPS: readonly Status[] = ['SUBMITTED', 'AWAITING_TENANT', 'APPROVED
 
 /**
  * The platform queue filters one status at a time (none means "submitted"). An unsent draft is the
- * association's own and is never listed; "all" joins the groups, most recently updated first.
+ * association's own and is never listed; "all" joins the groups: waiting for the platform first, the longest wait on
+ * top, then the rest, most recently updated first.
  */
 async function loadQueue(filter: Filter, signal: AbortSignal) {
   if (filter === 'NEED_MORE_INFO')
     return (await tenantChangeApi.queue(null, 'AWAITING_TENANT', signal)).filter(sentBack);
+  if (filter === 'REVIEW_OVERDUE') return tenantChangeApi.queue(null, 'SUBMITTED', signal, true);
   if (filter !== 'ALL') return tenantChangeApi.queue(null, filter, signal);
   const groups = await Promise.all(
     ALL_GROUPS.map((status) => tenantChangeApi.queue(null, status, signal)),
   );
-  return groups
+  // The service already sorts what waits for the platform.
+  const [waiting = [], ...rest] = groups;
+  const others = rest
     .flat()
     .filter((view) => view.request.status !== 'AWAITING_TENANT' || sentBack(view))
     .sort((a, b) => b.request.updatedAt.localeCompare(a.request.updatedAt));
+  return [...waiting, ...others];
 }
 
 /** `/admin/association-change-requests`: changes to associations' verified information. */
@@ -66,6 +78,7 @@ export function TenantChangeRequestsPage() {
           value={filter}
           options={[
             ['SUBMITTED', 'Chờ duyệt'],
+            ['REVIEW_OVERDUE', 'Quá hạn duyệt'],
             ['NEED_MORE_INFO', 'Cần bổ sung'],
             ['APPROVED', 'Đã duyệt'],
             ['REJECTED', 'Bị từ chối'],
@@ -85,7 +98,9 @@ export function TenantChangeRequestsPage() {
           <p className="px-4 py-8 text-center text-sm text-fg-secondary">
             {filter === 'SUBMITTED'
               ? 'Không có yêu cầu nào đang chờ duyệt.'
-              : 'Không có yêu cầu nào.'}
+              : filter === 'REVIEW_OVERDUE'
+                ? 'Không có yêu cầu nào chờ trên 7 ngày.'
+                : 'Không có yêu cầu nào.'}
           </p>
         ) : (
           <DataTable<TenantChangeRequestView>
@@ -130,8 +145,14 @@ export function TenantChangeRequestsPage() {
               {
                 header: 'Gửi lúc',
                 hideOnMobile: true,
-                cell: (view) =>
-                  view.request.submittedAt ? formatDateTime(view.request.submittedAt) : '—',
+                cell: (view) => (
+                  <>
+                    {formatDateTime(view.request.submittedAt) ?? '—'}
+                    {view.request.status === 'SUBMITTED' ? (
+                      <ReviewWait submittedAt={view.request.submittedAt} />
+                    ) : null}
+                  </>
+                ),
               },
             ]}
           />

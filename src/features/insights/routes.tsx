@@ -2,17 +2,11 @@ import { Navigate, type RouteObject } from 'react-router';
 import { RequireCommunityPermission } from '@/features/community';
 import { INSIGHTS_PERMISSIONS } from './model/contracts';
 
-const reports = () => import('./pages/ReportPages');
-
 /**
  * Children of `/association` inside CommunityAuthorityScope: the IAM-resolved tenant and its live
  * permissions. Insights re-checks the same live authority (and MFA) on every request.
  */
 export const insightsAssociationRoutes: RouteObject[] = [
-  {
-    path: 'insights/reports/:code',
-    lazy: async () => ({ Component: (await reports()).InsightsReportPage }),
-  },
   {
     path: 'insights/engagement',
     lazy: async () => {

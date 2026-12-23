@@ -20,6 +20,7 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import { eventApi } from '../api/eventApi';
 import { communityErrorMessage } from '../model/communityErrors';
 import type {
@@ -95,7 +96,7 @@ export function EventFeeRefundPanel({
                     {
                       header: 'Hóa đơn',
                       hideOnMobile: true,
-                      cell: (row) => row.payment.invoiceNumber,
+                      cell: (row) => shortInvoiceCode(row.payment.invoiceNumber),
                     },
                     {
                       header: 'Đã thu',
@@ -246,7 +247,7 @@ function RefundDetailDialog({
         <DetailList
           items={[
             { label: 'Người tham dự', value: row.accountName ?? 'Chưa có tên người đăng ký' },
-            { label: 'Hóa đơn', value: payment.invoiceNumber },
+            { label: 'Hóa đơn', value: shortInvoiceCode(payment.invoiceNumber) },
             { label: 'Đã thu', value: `${formatMoney(payment.paidAmount) ?? '—'} đ` },
             { label: 'Trạng thái', value: <RefundState payment={payment} /> },
             ...(payment.refund

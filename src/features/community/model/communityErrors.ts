@@ -28,6 +28,8 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
   if (appError.code === 'TENANT_NOT_ACTIVE')
     return 'Hiệp hội đang tạm ngưng. Nội dung cộng đồng sẽ mở lại khi hiệp hội hoạt động trở lại.';
   const validationMessages: Record<string, string> = {
+    PAYOUT_ACCOUNT_REQUIRED:
+      'Chưa có tài khoản nhận tiền đang dùng nên chưa công bố được sự kiện có phí. Vào Hóa đơn & Thanh toán → Tài khoản nhận tiền để thiết lập; bản nháp vẫn được giữ.',
     INVALID_EVENT_FEE: 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng.',
     EVENT_ROLE_NOT_ALLOWED: 'Chỉ chủ doanh nghiệp mới có thể tham gia sự kiện.',
     EVENT_COMPANY_UNAVAILABLE: 'Doanh nghiệp chưa đủ điều kiện hoạt động để tham gia sự kiện.',
@@ -82,6 +84,8 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     VOTING_ELIGIBILITY_NOT_READY: 'Chưa chốt danh sách cử tri. Bạn chỉ có thể hủy phiên lúc này.',
     VOTING_VOTER_LIST_NOT_DUE:
       'Chỉ chốt được danh sách cử tri khi phiên đang mở, đã đến giờ bắt đầu và chưa đến giờ đóng.',
+    VOTING_INTERRUPTED:
+      'Hiệp hội bị tạm đình chỉ trong thời gian biểu quyết nên phiên này sẽ tự động bị hủy trong ít giây, không có kết quả.',
     VOTING_DISABLED:
       'Gói nền tảng của hiệp hội hiện không bao gồm biểu quyết. Bạn vẫn có thể hủy hoặc đóng sớm phiên đang mở.',
     VOTING_ROLE_NOT_ALLOWED: 'Chỉ chủ doanh nghiệp hội viên mới được bỏ phiếu.',
@@ -101,6 +105,13 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
       'Ghi nhận hoàn phí đã thay đổi ở nơi khác. Vui lòng đóng cửa sổ và kiểm tra lại.',
     EVENT_FEE_NOT_COLLECTED: 'Khoản phí này chưa được thu nên không cần hoàn.',
     EVENT_NOT_CANCELLED_PAID_EVENT: 'Chỉ ghi nhận hoàn phí cho sự kiện có phí đã bị hủy.',
+    EVENT_NOT_AWAITING_OUTCOME:
+      'Sự kiện này không còn chờ xác nhận. Tải lại để xem trạng thái mới nhất.',
+    EVENT_OUTCOME_ADMIN_ONLY: 'Chỉ quản trị hiệp hội được xác nhận sự kiện đã tổ chức.',
+    TENANT_NOT_SUSPENDED:
+      'Hiệp hội không còn tạm đình chỉ nên hiệp hội tự xử lý sự kiện của mình. Tải lại để xem trạng thái mới.',
+    PLATFORM_REASON_INVALID: 'Nhập lý do từ 5 đến 300 ký tự.',
+    EVENT_WITHOUT_OBLIGATION: 'Sự kiện này không còn khoản phí nào cần xử lý. Tải lại danh sách.',
     EVENT_FEE_REFUND_ADMIN_ONLY: 'Chỉ quản trị hiệp hội được ghi nhận hoàn phí.',
     VOTING_THRESHOLD_INVALID:
       'Ngưỡng biểu quyết phải lớn hơn 0, không quá 100 và tối đa 2 chữ số thập phân.',

@@ -49,7 +49,7 @@ export function MyRegistrationsPage() {
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Hiệp hội được cấp"
-        description="Hiệp hội do Super Admin tạo và cấp tài khoản quản trị. Chọn gói và thanh toán kỳ đầu để bắt đầu hoạt động."
+        description="Hiệp hội do Super Admin tạo và cấp tài khoản quản trị. Nộp hồ sơ pháp lý, sau khi được duyệt thì chọn gói và thanh toán để bắt đầu hoạt động."
         actions={
           <Link to={onboardingPaths.plans} className={buttonClassName('outline')}>
             Xem gói dịch vụ
@@ -57,7 +57,8 @@ export function MyRegistrationsPage() {
         }
       />
       <Alert tone="info">
-        Sau khi chọn gói và thanh toán, hệ thống sẽ kích hoạt hiệp hội và quyền quản trị của bạn.
+        Mỗi hiệp hội bên dưới cho biết đang ở bước nào. Sau khi thanh toán, hệ thống tự kích hoạt
+        hiệp hội và cấp quyền quản trị cho bạn.
       </Alert>
       <Panel title="Hiệp hội của tôi" flush>
         {registrations.status === 'error' && !data ? (

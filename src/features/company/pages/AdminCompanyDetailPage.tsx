@@ -110,7 +110,11 @@ export function AdminCompanyDetailPage() {
               </h1>
               {company ? (
                 <StatusBadge
-                  label={statuses[status] ?? 'Chờ xác minh'}
+                  label={
+                    company.registrationCancelledAt
+                      ? 'Đã hủy đăng ký'
+                      : (statuses[status] ?? 'Chờ xác minh')
+                  }
                   tone={statusTones[status] ?? 'neutral'}
                 />
               ) : null}

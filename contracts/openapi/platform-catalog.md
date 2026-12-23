@@ -16,7 +16,7 @@ GET `/api/admin/platform/plans/{planId}` returns all versions for reference, inc
   "name": "Gói hiệp hội", "description": null, "status": "ACTIVE",
   "configuration": {
     "priceAmount": 120000, "billingPeriod": "MONTHLY",
-    "effectiveFrom": null, "effectiveTo": null, "expectedPlanVersionId": null,
+    "expectedPlanVersionId": null,
     "features": [
       {"code": "MEMBERSHIP_ACTIVATION", "quotas": [{"code": "ACTIVE_MEMBERS", "limitValue": 100}]},
       {"code": "EVENT_CREATION", "quotas": [{"code": "EVENTS_PER_MONTH", "limitValue": 5}]},
@@ -41,11 +41,10 @@ Standalone `/admin/platform/features` and `/admin/platform/quotas` redirect to p
 
 Price is for the entire selected calendar MONTHLY/YEARLY cycle. Editing loads the current
 period, price, selected features and limits. The established billing period is fixed: the edit control is disabled and both unified save and legacy version publishing reject a different period with 400. Create a separate package for another period.
-EffectiveFrom defaults to save time when omitted. EffectiveTo is the end of the sale/selection
-window, not the association's paid expiry. A successor must start after the latest configuration's
-start. Metadata/status-only saves retain the existing version identity. If only the sale end changes,
-the server creates a new immutable configuration and closes the predecessor's sale window.
-ACTIVE allows new sales; INACTIVE stops new sales/renewals. Existing purchased subscriptions keep
+A sale window cannot be chosen: a saved configuration is on sale at once and the previous one stops being
+sold at that moment. `effectiveFrom`/`effectiveTo` remain in responses as the time a version was on sale.
+Metadata/status-only saves retain the existing version identity.
+ACTIVE allows new sales; INACTIVE stops new sales/renewals. Lists are ordered by price, lowest first. Existing purchased subscriptions keep
 their own PlanVersion, price, benefits and StartsAt/EndsAt until their cycle expires.
 
 ## Features and nested limits
@@ -57,7 +56,7 @@ their own PlanVersion, price, benefits and StartsAt/EndsAt until their cycle exp
 | AI_ACCESS | Member assistant chat | AI_QUESTIONS_PER_MEMBER_MONTH (required; 0 disables chat) |
 | VOTING | Community voting capability | none |
 | SURVEYS | Survey lifecycle, audience, responses and results | none |
-| B2B_NETWORKING | Needs, opportunities, introductions, connections, chat, meetings and AI matching | none; per-company frequency and shared model concurrency still apply |
+| B2B_NETWORKING (isCore=true) | Needs, opportunities, introductions, connections, chat, meetings and AI matching | none; per-company frequency and shared model concurrency still apply |
 | ADVANCED_ANALYTICS | Tenant engagement reports, risk projections and AI explanation | AI_ANALYSES_PER_MONTH (required; 0 disables explanation, not deterministic scoring) |
 | REPORT_EXPORT | Tenant report/audit Excel (XLSX) exports | none |
 
@@ -66,8 +65,8 @@ EVENTS_PER_MONTH counts all creations in the Vietnam calendar month (UTC+7), inc
 AI required allowances must be explicit; omission is rejected, not treated as unlimited. Other optional
 quotas may be omitted for unlimited access; zero blocks new increases. Deselecting a
 feature removes its quota entries and denies that feature's enforced operations in new terms.
-The catalog has one core feature and seven optional groups. Core membership is always selected
-and cannot be disabled; ACTIVE_MEMBERS is still configurable. Other basic association workflows
+The catalog has two core features and six optional groups. Membership and B2B networking are always
+selected and cannot be disabled, also in plans saved without them; ACTIVE_MEMBERS is still configurable. Other basic association workflows
 retain their existing role/scope/lifecycle checks. Community event and survey read/write paths,
 B2B workflows and tenant Insights engagement/exports enforce their groups in the executing service.
 Basic tenant MEMBERSHIP, EVENT_AND_COMMUNICATION, TRADE_PROMOTION and PAYMENT reports
@@ -106,7 +105,7 @@ GET `/api/tenants/{tenantId}/feature-settings` remains read-only and requires
 AA and custom staff cannot configure features, even with a stale tenant permission grant.
 
 These controls restrict purchased features for one association; they never grant rights outside
-its current paid plan. Core membership cannot be disabled. An absent selection defaults to enabled.
+its current paid plan. Core features (membership, B2B networking) cannot be disabled. An absent selection defaults to enabled.
 `tenantEnabled` retains its JSON name and now represents the SA selection; `platformEnabled`
 is the plan entitlement and `operationalEnabled` also checks tenant/subscription availability.
 The existing `tenant_settings` table is retained. A data-only IAM migration changes permission

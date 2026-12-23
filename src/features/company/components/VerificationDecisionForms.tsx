@@ -2,53 +2,87 @@ import { useState } from 'react';
 
 import { useResource } from '@/shared/hooks/useResource';
 import { type Row } from '@/shared/types/records';
-import {
-  Alert,
-  Button,
-  CheckboxField,
-  ConfirmDialog,
-  SelectField,
-  TextAreaField,
-  TextField,
-} from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, DocumentGroupPicker, TextAreaField } from '@/shared/ui';
+import { ConsequenceAlert } from '@/shared/ui/ConsequenceAlert';
+import { documentRequestTerms } from '@/shared/utils/documentRequest';
 
 import { adminCompanyApi, catalogApi } from '../api/companyApi';
 import type { RegistrationDocumentType } from '../model/documentTypes';
+import { verificationFailureMessage, type VerificationKind } from '../model/verification';
 import {
-  severityLabels,
-  verificationFailureMessage,
-  type VerificationKind,
-} from '../model/verification';
-import type { Decision } from '../model/verificationCase';
+  MAX_REQUESTED_TYPES,
+  type CaseConsequences,
+  type Decision,
+} from '../model/verificationCase';
 
 export function DecisionForm({
   decision,
   kind,
-  enforced = false,
+  consequences,
+  selfSubmitted = false,
+  requested = [],
   busy,
+  loading = false,
   error: failure,
+  onRetry,
   onCancel,
   onSubmit,
 }: {
   decision: Decision;
   kind: VerificationKind;
-  /** The request is enforced: rejecting it suspends the company and opens a new request. */
-  enforced?: boolean;
+  /** What each decision does now, computed by the service; null while the case takes no decision. */
+  consequences: CaseConsequences | null | undefined;
+  /** Optional documents the company added on its own: it never suspends and its list stays the company's. */
+  selfSubmitted?: boolean;
+  /** Codes of the documents the request asks for now. */
+  requested?: string[];
   busy: boolean;
+  loading?: boolean;
   error?: string;
+  onRetry: () => void;
   onCancel: () => void;
   onSubmit: (body: Row) => void;
 }) {
   const [reason, setReason] = useState('');
-  const [types, setTypes] = useState<string[]>([]);
+  const [edited, setEdited] = useState<string[] | null>(null);
   const [error, setError] = useState('');
-  const catalog = useActiveDocumentTypes(
-    decision === 'request-more-info' && kind === 'REVERIFICATION',
-  );
+  const picksDocuments =
+    decision === 'request-more-info' && kind === 'REVERIFICATION' && !selfSubmitted;
+  const catalog = useActiveDocumentTypes(picksDocuments);
+  // The list starts as what the request asks for now; its mandatory documents always stay in it.
+  const locked = catalog.types
+    .filter((type) => type.isRequired && requested.includes(type.code))
+    .map((type) => type.code);
+  // Kept to one group: an older request that mixes both goes on with its mandatory documents only.
+  const asked = locked.length > 0 ? locked : requested;
+  const types = edited ? [...new Set([...locked, ...edited])] : asked;
+  const changed = types.length !== asked.length || types.some((code) => !asked.includes(code));
+  const typesError = !changed
+    ? ''
+    : types.length === 0
+      ? 'Chọn ít nhất 1 loại giấy tờ.'
+      : types.length > MAX_REQUESTED_TYPES
+        ? `Mỗi yêu cầu tối đa ${MAX_REQUESTED_TYPES} loại giấy tờ. Đang chọn ${types.length} loại, hãy bỏ bớt ${types.length - MAX_REQUESTED_TYPES} loại.`
+        : '';
+  const mandatory = catalog.types.some((type) => type.isRequired && types.includes(type.code));
+  const consequence = {
+    approve: consequences?.approve,
+    reject: consequences?.reject,
+    withdraw: consequences?.withdraw,
+    'request-more-info': !changed
+      ? consequences?.requestMoreInfo
+      : mandatory
+        ? consequences?.requestMoreInfoMandatory
+        : consequences?.requestMoreInfoOptional,
+  }[decision];
   const reasonRequired = decision !== 'approve';
   const titles: Record<Decision, string> = {
     approve:
-      kind === 'CHANGE_REQUEST' ? 'Duyệt và áp dụng thông tin mới' : 'Chấp nhận hồ sơ xác minh lại',
+      kind === 'CHANGE_REQUEST'
+        ? 'Duyệt và áp dụng thông tin mới'
+        : selfSubmitted
+          ? 'Duyệt giấy tờ doanh nghiệp tự bổ sung'
+          : 'Chấp nhận hồ sơ xác minh lại',
     reject: 'Từ chối hồ sơ',
     withdraw: 'Rút yêu cầu xác minh lại',
     'request-more-info': 'Yêu cầu doanh nghiệp bổ sung',
@@ -63,11 +97,11 @@ export function DecisionForm({
           setError('Cần nhập nội dung (ít nhất 5 ký tự). Doanh nghiệp sẽ đọc được nội dung này.');
           return;
         }
+        if (typesError || !consequence) return;
         setError('');
-        const body: Row = { reason: reason.trim() || null };
-        if (decision === 'request-more-info' && kind === 'REVERIFICATION') {
-          if (types.length) body.documentTypes = types;
-        }
+        const body: Row = { reason: reason.trim() || null, consequence: consequence.code };
+        // An unchanged list is left out: the service then keeps what the request asks for.
+        if (picksDocuments && changed) body.documentTypes = types;
         onSubmit(body);
       }}
     >
@@ -85,33 +119,34 @@ export function DecisionForm({
         value={reason}
         onChange={(event) => setReason(event.target.value)}
       />
-      {decision === 'reject' && kind === 'REVERIFICATION' ? (
-        enforced ? (
-          <Alert tone="warning">
-            Doanh nghiệp bị tạm đình chỉ ngay và nhận một yêu cầu mới để nộp lại các giấy tờ này
-            (hạn 14 ngày). Khi hồ sơ mới được chấp nhận, doanh nghiệp tự hoạt động lại.
-          </Alert>
-        ) : (
-          <Alert tone="info">
-            Yêu cầu ở mức chỉ nhắc: hồ sơ được đóng, doanh nghiệp không bị tạm đình chỉ.
-          </Alert>
-        )
-      ) : null}
-      {decision === 'request-more-info' && kind === 'REVERIFICATION' ? (
+      <ConsequenceAlert
+        owner="Doanh nghiệp"
+        consequence={consequence}
+        selfSubmitted={selfSubmitted}
+        loading={loading}
+        onRetry={onRetry}
+      />
+      {picksDocuments ? (
         <>
-          <Alert tone="info">Doanh nghiệp có 14 ngày kể từ lúc yêu cầu bổ sung.</Alert>
           <DocumentTypePicker
             catalog={catalog}
             value={types}
-            onChange={setTypes}
-            hint="Để trống nếu giữ nguyên các loại đã yêu cầu."
+            onChange={setEdited}
+            locked={locked}
+            label="Giấy tờ yêu cầu xác minh"
+            hint={`Đây là toàn bộ giấy tờ doanh nghiệp phải có khi nộp lại, tối đa ${MAX_REQUESTED_TYPES} loại. Giấy tờ bắt buộc không bỏ được. Bỏ chọn một loại không xóa tệp đã nộp.`}
           />
+          {typesError ? <Alert tone="danger">{typesError}</Alert> : null}
         </>
       ) : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
       {failure && !error ? <Alert tone="danger">{failure}</Alert> : null}
       <div className="flex gap-3">
-        <Button type="submit" loading={busy}>
+        <Button
+          type="submit"
+          loading={busy}
+          disabled={typesError !== '' || !consequence || loading}
+        >
           Xác nhận
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>
@@ -127,7 +162,13 @@ function useActiveDocumentTypes(enabled: boolean) {
     enabled ? (signal) => catalogApi.activeDocumentTypes(signal) : null,
     [enabled],
   );
-  return (Array.isArray(resource.data) ? resource.data : []).filter((x) => x.status === 'ACTIVE');
+  const loaded = Array.isArray(resource.data) ? resource.data : null;
+  return {
+    types: (loaded ?? []).filter((x) => x.status === 'ACTIVE'),
+    /** A list that could not be read must not look like an empty catalog. */
+    state: loaded ? 'READY' : resource.error ? 'FAILED' : 'LOADING',
+    reload: resource.reload,
+  } as const;
 }
 
 function DocumentTypePicker({
@@ -136,33 +177,67 @@ function DocumentTypePicker({
   onChange,
   hint,
   label = 'Giấy tờ cần nộp',
+  locked = [],
 }: {
-  catalog: RegistrationDocumentType[];
+  catalog: ReturnType<typeof useActiveDocumentTypes>;
   value: string[];
   onChange: (value: string[]) => void;
   hint?: string;
   label?: string;
+  /** Codes that stay selected. */
+  locked?: string[];
 }) {
   return (
     <fieldset className="space-y-2">
       <legend className="text-body font-medium">{label}</legend>
       {hint ? <p className="text-caption text-fg-secondary">{hint}</p> : null}
-      {catalog.length === 0 ? (
+      {catalog.state === 'LOADING' ? (
+        <p role="status" className="text-caption text-fg-secondary">
+          Đang tải danh mục giấy tờ…
+        </p>
+      ) : null}
+      {catalog.state === 'FAILED' ? (
+        <Alert tone="danger">
+          <p>Chưa tải được danh mục giấy tờ.</p>
+          <Button variant="outline" className="mt-2" onClick={catalog.reload}>
+            Thử lại
+          </Button>
+        </Alert>
+      ) : null}
+      {catalog.state === 'READY' && catalog.types.length === 0 ? (
         <p className="text-caption text-fg-secondary">
           Chưa có loại giấy tờ đang dùng cho doanh nghiệp. Thêm trong danh mục Loại giấy tờ.
         </p>
       ) : null}
-      {catalog.map((type) => (
-        <CheckboxField
-          key={type.code}
-          label={type.name}
-          checked={value.includes(type.code)}
-          onChange={(checked) =>
-            onChange(checked ? [...value, type.code] : value.filter((code) => code !== type.code))
-          }
-        />
-      ))}
+      <DocumentGroupPicker
+        items={catalog.types.map((type) => ({
+          code: type.code,
+          name: type.name,
+          mandatory: type.isRequired,
+        }))}
+        value={value}
+        onChange={onChange}
+        locked={locked}
+      />
     </fieldset>
+  );
+}
+
+/** What the company risks with the documents chosen so far; nothing until one is chosen. */
+function RequestTerms({
+  catalog,
+  types,
+}: {
+  catalog: ReturnType<typeof useActiveDocumentTypes>;
+  types: string[];
+}) {
+  const chosen = catalog.types.filter((type) => types.includes(type.code));
+  if (chosen.length === 0) return null;
+  const mandatory = chosen.some((type) => type.isRequired);
+  return (
+    <Alert tone={mandatory ? 'warning' : 'info'}>
+      {documentRequestTerms('Doanh nghiệp', mandatory)}
+    </Alert>
   );
 }
 
@@ -185,36 +260,23 @@ export function ReverificationDialog({
   );
   const [reason, setReason] = useState('');
   const [types, setTypes] = useState<string[]>([]);
-  const [dueDays, setDueDays] = useState('14');
-  const [severity, setSeverity] = useState('NOTICE');
   const [error, setError] = useState('');
-  // A document every company must hold is always enforced.
-  const mandatory = catalog.some((type) => type.isRequired && types.includes(type.code));
   function close() {
     setReason('');
     setTypes([]);
-    setDueDays('14');
-    setSeverity('NOTICE');
     setError('');
     onClose();
   }
   function submit() {
-    const days = Number(dueDays);
-    if (types.length < 1 || types.length > 10) return setError('Chọn từ 1 đến 10 loại giấy tờ.');
-    if (!Number.isInteger(days) || days < 1 || days > 14)
-      return setError('Hạn nộp từ 1 đến 14 ngày.');
+    if (types.length < 1 || types.length > MAX_REQUESTED_TYPES)
+      return setError(`Chọn từ 1 đến ${MAX_REQUESTED_TYPES} loại giấy tờ.`);
     if (reason.trim().length < 10) return setError('Nhập lý do ít nhất 10 ký tự.');
     setError('');
     void resource
       .mutate((context) =>
         adminCompanyApi.requestReverification(
           companyId,
-          {
-            reason: reason.trim(),
-            documentTypes: types,
-            dueDays: days,
-            severity: mandatory ? 'SUSPEND' : severity,
-          },
+          { reason: reason.trim(), documentTypes: types },
           context,
         ),
       )
@@ -247,32 +309,7 @@ export function ReverificationDialog({
           value={types}
           onChange={setTypes}
         />
-        <TextField
-          label="Hạn nộp (ngày)"
-          type="number"
-          min={1}
-          max={14}
-          value={dueDays}
-          onChange={(event) => setDueDays(event.target.value)}
-        />
-        <SelectField
-          label="Mức độ"
-          value={mandatory ? 'SUSPEND' : severity}
-          disabled={mandatory}
-          hint={
-            mandatory
-              ? 'Có giấy tờ bắt buộc nên yêu cầu luôn ở mức tạm đình chỉ nếu quá hạn.'
-              : undefined
-          }
-          onChange={(event) => setSeverity(event.target.value)}
-          options={Object.entries(severityLabels).map(([value, label]) => ({ value, label }))}
-        />
-        {mandatory || severity === 'SUSPEND' ? (
-          <Alert tone="warning">
-            Doanh nghiệp bị tạm đình chỉ nếu quá hạn mà chưa nộp, hoặc nếu hồ sơ bị từ chối. Khi hồ
-            sơ được chấp nhận, hoạt động được khôi phục tự động.
-          </Alert>
-        ) : null}
+        <RequestTerms catalog={catalog} types={types} />
         <TextAreaField
           label="Lý do"
           rows={3}

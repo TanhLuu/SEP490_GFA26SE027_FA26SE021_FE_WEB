@@ -17,6 +17,7 @@ import {
 import { formatDate } from '@/shared/utils/formatMoney';
 import { FilterTabs, ListPanel, ListToolbar, SearchInput } from '@/shared/ui/ListToolbar';
 import {
+  onboardingStep,
   platformApi,
   subscriptionStatus,
   TENANT_STATUSES,
@@ -28,10 +29,13 @@ import type { TenantSummary } from '@/features/platform';
 import { platformPaths } from '../platformPaths';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
-// Tabs for the states an operator works with. Closed associations stay reachable under "Tất cả";
-// PROVISIONING is a transient step and CLOSING is no longer produced by the platform.
-const HIDDEN_FILTERS: readonly string[] = ['PROVISIONING', 'CLOSING', 'CLOSED'];
+// Tabs for the states an operator works with. "Đã đóng" also holds the cancelled setups;
+// "Chờ kích hoạt" also holds the paid ones still being activated (PROVISIONING), and CLOSING is no
+// longer produced by the platform.
+const HIDDEN_FILTERS: readonly string[] = ['PROVISIONING', 'CLOSING'];
 const FILTER_STATUSES = TENANT_STATUSES.filter((value) => !HIDDEN_FILTERS.includes(value));
+
+const NOT_ACTIVATED: readonly string[] = ['PENDING', 'PROVISIONING'];
 
 export function TenantsPage() {
   useBodyClass('sa-tenant-workspace-open');
@@ -49,7 +53,12 @@ export function TenantsPage() {
   const loader = useCallback(
     (signal: AbortSignal) =>
       platformApi.adminTenants(
-        { page, pageSize, status: status || undefined, search: term || undefined },
+        {
+          page,
+          pageSize,
+          status: status === 'PENDING' ? NOT_ACTIVATED : status || undefined,
+          search: term || undefined,
+        },
         signal,
       ),
     [page, pageSize, status, term],
@@ -177,7 +186,12 @@ export function TenantsPage() {
               },
               {
                 header: 'Trạng thái',
-                cell: (row) => <StatusBadge {...tenantStatus(row.status)} />,
+                cell: (row) => {
+                  const { label, tone } = row.onboarding
+                    ? onboardingStep(row.onboarding)
+                    : tenantStatus(row.status, row.activatedAt);
+                  return <StatusBadge label={label} tone={tone} />;
+                },
               },
               {
                 header: 'Kỳ đăng ký hiện tại',

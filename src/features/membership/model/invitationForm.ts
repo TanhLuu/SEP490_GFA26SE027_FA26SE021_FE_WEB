@@ -5,7 +5,7 @@ export interface CompanySuggestion {
   displayName: string;
   /** Masked unless the term is the exact address. */
   ownerEmail?: string | null;
-  relationship?: 'MEMBER' | 'INVITED' | null;
+  relationship?: 'MEMBER' | 'APPLIED' | 'INVITED' | null;
 }
 
 const ERRORS: Record<string, string> = {
@@ -15,9 +15,14 @@ const ERRORS: Record<string, string> = {
   INVITATION_EXPIRY_TOO_LONG: 'Hạn phản hồi tối đa 30 ngày kể từ hôm nay.',
   INVITATION_EXPIRED: 'Lời mời đã hết hạn.',
   INVITATION_NOT_FOUND: 'Không tìm thấy lời mời.',
+  INVITATION_ALREADY_PENDING:
+    'Doanh nghiệp đang có lời mời chưa phản hồi. Hủy lời mời đó nếu muốn mời lại.',
+  INVALID_INVITATION_TRANSITION:
+    'Lời mời này đã được phản hồi hoặc đã hủy. Tải lại để xem kết quả.',
   MEMBERSHIP_APPLICATION_ALREADY_EXISTS:
-    'Đã có yêu cầu gia nhập. Mở tab Yêu cầu đã gửi để theo dõi.',
-  MEMBERSHIP_ALREADY_EXISTS: 'Doanh nghiệp đã là hội viên của hiệp hội.',
+    'Doanh nghiệp đã gửi hồ sơ gia nhập. Vào Hồ sơ gia nhập để xét duyệt.',
+  MEMBERSHIP_ALREADY_EXISTS:
+    'Doanh nghiệp đã là hội viên của hiệp hội. Nếu gói đã hết hạn, doanh nghiệp chỉ cần mua gói mới.',
 };
 
 export const errorText = (error: AppError | undefined) =>
@@ -35,5 +40,6 @@ export function localDay(offset: number) {
 
 export const RELATION: Record<string, string> = {
   MEMBER: 'Đã là hội viên',
+  APPLIED: 'Đã gửi hồ sơ',
   INVITED: 'Đang có lời mời',
 };

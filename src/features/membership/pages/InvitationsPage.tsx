@@ -15,13 +15,15 @@ import {
   type Column,
   type StatusTone,
 } from '@/shared/ui';
-import { ConfirmAction } from '@/shared/ui/RecordView';
+import { ConfirmAction, ResourceFeedback } from '@/shared/ui/RecordView';
 import { Pagination } from '@/shared/ui';
 import { FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { invitationApi } from '../api/membershipApi';
+import { CompanyNameSearch } from '../components/CompanyNameSearch';
 import { InviteCompanyDialog } from '../components/InviteCompanyDialog';
 import { errorText } from '../model/invitationForm';
+import { useMembershipListState } from '../model/useMembershipListState';
 
 interface Invitation {
   invitation: {
@@ -44,6 +46,7 @@ const STATUS: Record<string, { label: string; tone: StatusTone }> = {
   CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
   EXPIRED: { label: 'Hết hạn', tone: 'neutral' },
 };
+const STATUSES = Object.keys(STATUS);
 const FILTERS = [
   { value: '', label: 'Tất cả' },
   ...Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label })),
@@ -59,9 +62,7 @@ export function InvitationsPanel({
 }) {
   const { accessContext } = useAuth();
   const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
-  const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const { status, search, page, pageSize, ...filters } = useMembershipListState(STATUSES);
   const [notice, setNotice] = useState<string>();
   const scope = { association: true, scopeId: scopeId ?? '' };
   const list = useResource<ServerPage<Invitation>>(
@@ -69,16 +70,17 @@ export function InvitationsPanel({
       ? (signal) =>
           invitationApi.list<ServerPage<Invitation>>(
             scope,
-            { status: status || null, page, pageSize },
+            { status: status || null, search: search || null, page, pageSize },
             signal,
           )
       : null,
-    [scopeId, status, page, pageSize],
+    [scopeId, status, search, page, pageSize],
   );
   const items = list.data?.items ?? [];
 
   async function cancel(id: string) {
     if (!scopeId) return;
+    setNotice(undefined);
     const result = await list.mutate((context) =>
       invitationApi.respond(scope, id, 'cancel', context),
     );
@@ -146,21 +148,16 @@ export function InvitationsPanel({
   return (
     <div className="flex flex-col gap-4">
       {notice ? <Alert tone="success">{notice}</Alert> : null}
-      {list.error ? <Alert tone="danger">{errorText(list.error)}</Alert> : null}
+      {list.error ? <ResourceFeedback {...list} message={errorText(list.error)} /> : null}
       <ListPanel label="Lời mời hội viên">
         <FilterTabs
           label="Trạng thái lời mời"
           value={status}
           options={FILTERS.map((item) => [item.value, item.label] as const)}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
+          onChange={filters.setStatus}
         />
         <ListToolbar>
-          <p className="text-[13.5px] text-fg-secondary">
-            Mời doanh nghiệp đang hoạt động gia nhập hiệp hội.
-          </p>
+          <CompanyNameSearch label="Tìm lời mời" value={search} onSearch={filters.setSearch} />
           <div className="ml-auto">
             <Button variant="primary" onClick={() => onInvitingChange?.(true)}>
               <Icon name="plus" className="h-4 w-4" />
@@ -171,7 +168,7 @@ export function InvitationsPanel({
         {list.data && items.length === 0 ? (
           <EmptyBlock
             icon="members"
-            title={status ? 'Không có lời mời ở trạng thái này.' : 'Chưa có lời mời nào.'}
+            title={status || search ? 'Không có lời mời phù hợp.' : 'Chưa có lời mời nào.'}
           />
         ) : !list.data ? (
           <p role="status" className="px-4 py-6 text-body text-fg-muted">
@@ -191,12 +188,9 @@ export function InvitationsPanel({
                 totalPages={Math.ceil(list.data.total / pageSize)}
                 totalCount={list.data.total}
                 disabled={list.loading || list.busy}
-                onPageChange={setPage}
+                onPageChange={filters.setPage}
                 pageSize={pageSize}
-                onPageSizeChange={(size) => {
-                  setPageSize(size);
-                  setPage(1);
-                }}
+                onPageSizeChange={filters.setPageSize}
               />
             </div>
           </>

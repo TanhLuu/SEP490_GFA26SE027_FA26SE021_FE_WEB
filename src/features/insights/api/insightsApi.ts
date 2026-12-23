@@ -9,13 +9,9 @@ import type {
   EngagementRefreshResult,
   EngagementSettings,
   EngagementSort,
-  ExportInput,
   ExportStatus,
   InsightsScope,
   PageResult,
-  PeriodFilter,
-  ReportCode,
-  ReportResult,
 } from '../model/contracts';
 
 const e = encodeURIComponent;
@@ -61,10 +57,6 @@ function auditQuery(filter: AuditFilter) {
   };
 }
 
-export type ExportKind = 'report' | 'audit';
-const exportSegment = (kind: ExportKind) =>
-  kind === 'report' ? 'report-exports' : 'audit-exports';
-
 export const insightsApi = {
   queueNarrative: (
     tenant: string,
@@ -82,11 +74,6 @@ export const insightsApi = {
       `/api/insights/tenants/${e(tenant)}/engagement/ai-analysis/jobs/${e(jobId)}`,
       signal,
     ),
-  report: (scope: InsightsScope, code: ReportCode, period: PeriodFilter, signal?: AbortSignal) =>
-    get<ReportResult>(`${base(scope)}/reports/${e(code)}`, signal, {
-      Start: period.start,
-      End: period.end,
-    }),
   audit: (scope: InsightsScope, filter: AuditFilter, signal?: AbortSignal) =>
     get<PageResult<AuditEvent>>(`${base(scope)}/audit`, signal, auditQuery(filter)),
   /** Tenant only: there is no admin/global engagement route. */
@@ -137,17 +124,15 @@ export const insightsApi = {
         signal,
       },
     ),
-  queueReportExport: (scope: InsightsScope, input: ExportInput, signal?: AbortSignal) =>
-    post<ExportStatus>(`${base(scope)}/report-exports`, input, signal),
   queueAuditExport: (scope: InsightsScope, filter: AuditFilter, signal?: AbortSignal) =>
     post<ExportStatus>(`${base(scope)}/audit-exports`, filter, signal),
   /** The caller's own exports in this scope, newest first (files stay downloadable until they expire). */
   exports: (scope: InsightsScope, signal?: AbortSignal) =>
     get<ExportStatus[]>(`${base(scope)}/exports`, signal),
-  exportStatus: (scope: InsightsScope, kind: ExportKind, id: string, signal?: AbortSignal) =>
-    get<ExportStatus>(`${base(scope)}/${exportSegment(kind)}/${e(id)}`, signal),
-  download: (scope: InsightsScope, kind: ExportKind, id: string, signal?: AbortSignal) =>
-    apiDownload(insightsPath(`${base(scope)}/${exportSegment(kind)}/${e(id)}/download`), {
+  exportStatus: (scope: InsightsScope, id: string, signal?: AbortSignal) =>
+    get<ExportStatus>(`${base(scope)}/audit-exports/${e(id)}`, signal),
+  download: (scope: InsightsScope, id: string, signal?: AbortSignal) =>
+    apiDownload(insightsPath(`${base(scope)}/audit-exports/${e(id)}/download`), {
       authenticated: true,
       signal,
     }),

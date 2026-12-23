@@ -1,9 +1,11 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { DocumentPage, DownloadedFile } from '@/core/api';
+import { AppError } from '@/core/errors';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import {
   Alert,
   Button,
+  ConfirmDialog,
   DataTable,
   Icon,
   Panel,
@@ -14,16 +16,23 @@ import {
 import { issuableTaxId, TAX_ID_RULE } from '@/shared/validation/taxId';
 import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
 import { SideSheet } from '@/shared/ui/SideSheet';
+import {
+  documentRequestStatus,
+  documentRequestTerms,
+  formatDeadline,
+} from '@/shared/utils/documentRequest';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { legalApi } from '../api/legalApi';
 import {
   isEditable,
-  legalKind,
-  legalStatus,
+  legalBadge,
+  legalDates,
+  legalTitle,
+  legalStepTitle,
   submittedSource,
   type AssociationLegalView,
-  type LegalChecklistItem,
   type LegalDocument,
+  type LegalDossierRef,
   type LegalScope,
   type LegalVerificationView,
   type SubmittedDocument,
@@ -31,6 +40,7 @@ import {
 import { tenantChangeApi } from '../api/tenantChangeApi';
 import { useResourceAction } from '../model/useResourceAction';
 import { ActionFeedbackAlert } from './ActionFeedbackAlert';
+import { LegalDocumentTable } from './LegalDocumentTable';
 
 const ACCEPTED = ['application/pdf', 'image/png', 'image/jpeg'];
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -49,10 +59,14 @@ function nextStep(view: AssociationLegalView): string {
   const v = view.current?.verification;
   if (v?.status === 'SUBMITTED')
     return 'Không cần làm gì. Hồ sơ đang chờ nền tảng duyệt; bạn sẽ nhận thông báo khi có kết quả.';
+  if (v && view.current?.selfSubmitted && isEditable(v.status) && !view.current.overdue)
+    return `Kiểm tra lại tệp rồi bấm “Gửi hồ sơ” trước ${formatDeadline(v.dueAt)}, hoặc hủy nếu không cần nữa.`;
   if (v && isEditable(v.status)) {
-    const due = v.dueAt ? ` trước ${formatDateTime(v.dueAt)}` : '';
+    const due = v.dueAt && !view.current?.overdue ? ` trước ${formatDeadline(v.dueAt)}` : '';
     if (v.status === 'NEED_MORE_INFO')
       return `Tải thêm giấy tờ theo yêu cầu bổ sung rồi bấm “Gửi hồ sơ”${due}.`;
+    if (v.kind === 'REVERIFICATION' && v.severity !== 'SUSPEND')
+      return `Tải những giấy tờ bạn có ở mục “Giấy tờ cần nộp” (ít nhất 1 tệp) rồi bấm “Gửi hồ sơ”${due}.`;
     return `Tải đủ giấy tờ bắt buộc ở mục “Giấy tờ cần nộp” rồi bấm “Gửi hồ sơ”${due}.`;
   }
   if (view.verifiedAt)
@@ -64,6 +78,7 @@ function nextStep(view: AssociationLegalView): string {
 function LegalStanding({ view }: { view: AssociationLegalView }) {
   const current = view.current;
   const v = current?.verification;
+  const dates = v ? documentRequestStatus(legalDates(v)) : null;
   const onboarding = view.tenantStatus === 'PENDING';
   const row = 'grid gap-1 px-5 py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4';
   const term = 'text-[13px] font-medium text-fg-secondary';
@@ -91,29 +106,28 @@ function LegalStanding({ view }: { view: AssociationLegalView }) {
         </div>
         {current && v && (isEditable(v.status) || v.status === 'SUBMITTED') ? (
           <div className={row}>
-            <dt className={term}>Yêu cầu hiện tại</dt>
+            <dt className={term}>{current.selfSubmitted ? 'Hồ sơ đang mở' : 'Yêu cầu hiện tại'}</dt>
             <dd className="flex flex-col gap-1 text-sm">
               <span className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-fg">{legalKind[v.kind]}</span>
-                <StatusBadge {...legalStatus[v.status]} />
-                {current.overdue && isEditable(v.status) ? (
-                  <StatusBadge tone="danger" label="Quá hạn" />
-                ) : null}
-              </span>
-              {v.kind === 'REVERIFICATION' && v.reason ? (
-                <span className="text-fg-secondary">Nền tảng yêu cầu vì: {v.reason}</span>
-              ) : null}
-              {v.status === 'SUBMITTED' && v.submittedAt ? (
-                <span className="text-fg-secondary">
-                  Đã gửi lúc {formatDateTime(v.submittedAt)}.
+                <span className="font-medium text-fg">
+                  {legalTitle(v.kind, current.selfSubmitted)}
                 </span>
+                <StatusBadge {...legalBadge(v)} />
+              </span>
+              {dates ? (
+                <span className={dates.late ? 'font-semibold text-danger' : 'text-fg-secondary'}>
+                  {dates.text}
+                </span>
+              ) : null}
+              {v.kind === 'REVERIFICATION' && v.reason && !current.selfSubmitted ? (
+                <span className="text-fg-secondary">Nền tảng yêu cầu vì: {v.reason}</span>
               ) : null}
               {v.decisionReason ? (
                 <span className="text-fg-secondary">Nền tảng cần bổ sung: {v.decisionReason}</span>
               ) : null}
-              {isEditable(v.status) && v.severity === 'SUSPEND' ? (
-                <span className="text-danger">
-                  Quá hạn nộp, hiệp hội có thể bị tạm đình chỉ cho tới khi hồ sơ được duyệt.
+              {v.kind === 'REVERIFICATION' && isEditable(v.status) && !current.overdue ? (
+                <span className={v.severity === 'SUSPEND' ? 'text-danger' : 'text-fg-secondary'}>
+                  {documentRequestTerms('Hiệp hội', v.severity === 'SUSPEND')}
                 </span>
               ) : null}
             </dd>
@@ -271,7 +285,7 @@ function LegalRoundsTable({
                 className="text-left font-medium text-fg hover:text-primary"
                 onClick={() => onOpen(round.verification.verificationId)}
               >
-                {legalKind[round.verification.kind]}
+                {legalTitle(round.verification.kind, round.selfSubmitted)}
               </button>
               <p className="text-xs text-fg-secondary">{formatDateTime(roundDate(round))}</p>
             </div>
@@ -279,7 +293,7 @@ function LegalRoundsTable({
         },
         {
           header: 'Trạng thái',
-          cell: (round) => <StatusBadge {...legalStatus[round.verification.status]} />,
+          cell: (round) => <StatusBadge {...legalBadge(round.verification)} />,
         },
         {
           header: 'Ghi chú',
@@ -321,22 +335,33 @@ function LegalRoundSheet({
   const facts = (
     [
       ['Bắt đầu', v?.createdAt],
-      ['Hạn nộp', v?.dueAt],
       ['Gửi duyệt', v?.submittedAt],
       ['Nền tảng xử lý', v?.decidedAt],
     ] as const
   ).flatMap(([label, at]) => (at ? [[label, formatDateTime(at) ?? '']] : [])) as [string, string][];
+  const progress = v ? documentRequestStatus(legalDates(v)) : null;
   return (
     <SideSheet
       open={round !== null}
       onClose={onClose}
       eyebrow="Lần xác minh pháp lý"
-      title={v ? legalKind[v.kind] : ''}
-      subtitle={v ? <StatusBadge {...legalStatus[v.status]} /> : undefined}
+      title={v ? legalTitle(v.kind, round.selfSubmitted) : ''}
+      subtitle={
+        v ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusBadge {...legalBadge(v)} />
+            {progress ? (
+              <span className={progress.late ? 'font-semibold text-danger' : undefined}>
+                {progress.text}
+              </span>
+            ) : null}
+          </span>
+        ) : undefined
+      }
     >
       {round && v ? (
         <div className="flex flex-col gap-6">
-          {v.kind === 'REVERIFICATION' && v.reason ? (
+          {v.kind === 'REVERIFICATION' && v.reason && !round.selfSubmitted ? (
             <section className="flex flex-col gap-1">
               <h3 className="text-[12px] font-semibold! tracking-[0.06em] text-fg-muted uppercase">
                 Nền tảng yêu cầu vì
@@ -394,11 +419,16 @@ function LegalRoundSheet({
               <h3 className="text-[12px] font-semibold! tracking-[0.06em] text-fg-muted uppercase">
                 Diễn biến
               </h3>
+              {v.dueAt ? (
+                <p className="text-caption text-fg-secondary">
+                  Hạn nộp của yêu cầu: {formatDeadline(v.dueAt)}
+                </p>
+              ) : null}
               <Timeline
                 label="Diễn biến lần xác minh"
                 entries={[...round.history].reverse().map((entry, index) => ({
                   id: `${entry.changedAt}-${index}`,
-                  title: legalStatus[entry.toStatus].label,
+                  title: legalStepTitle(entry),
                   meta: formatDateTime(entry.changedAt),
                   description: entry.reason ?? undefined,
                 }))}
@@ -421,15 +451,19 @@ export function LegalDossierPanel({
   view,
   reload,
   canWrite,
+  hideStanding = false,
 }: {
   scope: LegalScope;
   view: AssociationLegalView;
   reload: () => void;
   canWrite: boolean;
+  /** When the page already shows the standing and the next step (the setup progress). */
+  hideStanding?: boolean;
 }) {
   const action = useResourceAction(reload);
   const input = useRef<HTMLInputElement>(null);
-  const [target, setTarget] = useState<LegalChecklistItem | null>(null);
+  const [target, setTarget] = useState<{ code: string; name: string } | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const current = view.current;
   const status = current?.verification.status;
@@ -461,7 +495,13 @@ export function LegalDossierPanel({
     openDocuments.length > 0 &&
     !taxError;
 
-  const showChecklist = editable || openDocuments.length > 0;
+  // The association's own optional documents: it can stop them any time before the platform decides.
+  const ownOpen =
+    canWrite &&
+    current?.selfSubmitted === true &&
+    status !== undefined &&
+    (isEditable(status) || status === 'SUBMITTED');
+  const showChecklist = editable || ownOpen || openDocuments.length > 0;
   const rounds = [...(current ? [current] : []), ...view.previous]
     .filter(
       (round, index, all) =>
@@ -475,7 +515,7 @@ export function LegalDossierPanel({
   const shownRound =
     rounds.find((round) => round.verification.verificationId === openRound) ?? null;
 
-  function choose(item: LegalChecklistItem) {
+  function choose(item: { code: string; name: string }) {
     setFileError(null);
     setTarget(item);
     input.current?.click();
@@ -505,42 +545,69 @@ export function LegalDossierPanel({
         `Hồ sơ nhận tối đa ${MAX_DOCUMENTS} tệp, mỗi loại tối đa ${MAX_FILES_PER_TYPE} tệp; chỉ tải ${files.length} tệp đầu tiên.`,
       );
     }
-    let version = current && status && isEditable(status) ? current.verification.version : null;
+    let dossier: LegalDossierRef | null =
+      current && status && isEditable(status) ? current.verification : null;
+    let uploaded = 0;
     await action.execute(
       async () => {
-        // Each upload advances the dossier version; send the files one after another.
+        // Each upload advances the dossier version; send the files one after another, all to the same dossier.
         for (const file of files) {
-          const next = await legalApi.upload(scope, version, target.code, file);
-          version = next.current?.verification.version ?? version;
+          const next = await legalApi.upload(scope, dossier, target.code, file);
+          uploaded += 1;
+          const open = next.current?.verification;
+          dossier =
+            open && open.verificationId === next.savedVerificationId && isEditable(open.status)
+              ? open
+              : null;
+          // Closed or replaced meanwhile: the other files must not start or join another dossier.
+          if (!dossier && uploaded < files.length)
+            throw new AppError({ category: 'conflict', status: 409, code: 'CONCURRENCY_CONFLICT' });
         }
       },
       { success: `Đã tải ${files.length} tệp cho ${target.name}.` },
     );
+    if (uploaded > 0 && uploaded < files.length) {
+      action.setFeedback(
+        (shown) =>
+          shown && {
+            ...shown,
+            message: `Đã tải ${uploaded}/${files.length} tệp. ${shown.message}`,
+          },
+      );
+      // The files before the refused one are saved: show them and take the dossier's new version.
+      reload();
+    }
   }
 
   return (
     <div className="flex flex-col gap-5">
       <ActionFeedbackAlert feedback={action.feedback} />
-      <LegalStanding view={view} />
+      {hideStanding ? null : <LegalStanding view={view} />}
+      <input
+        ref={input}
+        type="file"
+        className="hidden"
+        aria-label="Chọn tệp giấy tờ"
+        multiple
+        accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+        onChange={(event) => void upload(event)}
+      />
+      {fileError ? <Alert tone="danger">{fileError}</Alert> : null}
       {showChecklist ? (
         <Panel
-          title={status === 'SUBMITTED' ? 'Giấy tờ đã gửi duyệt' : 'Giấy tờ cần nộp'}
+          title={
+            status === 'SUBMITTED'
+              ? 'Giấy tờ đã gửi duyệt'
+              : current?.selfSubmitted
+                ? 'Giấy tờ đang tự bổ sung'
+                : 'Giấy tờ cần nộp'
+          }
           description={
             editable
               ? `PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp. Mỗi loại tối đa ${MAX_FILES_PER_TYPE} tệp, cả hồ sơ tối đa 20 tệp; có thể chọn nhiều tệp cùng lúc. Tệp đã gửi vẫn xóa hoặc thay được, nền tảng vẫn xem lại được trong lịch sử.`
               : undefined
           }
         >
-          <input
-            ref={input}
-            type="file"
-            className="hidden"
-            aria-label="Chọn tệp giấy tờ"
-            multiple
-            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-            onChange={(event) => void upload(event)}
-          />
-          {fileError ? <Alert tone="danger">{fileError}</Alert> : null}
           {view.checklist.length === 0 ? (
             <Alert tone="warning">
               Nền tảng chưa cấu hình loại giấy tờ cho hiệp hội. Liên hệ quản trị nền tảng.
@@ -645,36 +712,73 @@ export function LegalDossierPanel({
               Mã số thuế: <span className="font-medium text-fg">{view.taxId}</span>
             </p>
           ) : null}
-          {editable && current && status && isEditable(status) ? (
+          {(editable && current && status && isEditable(status)) || ownOpen ? (
             <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
               {missing.length > 0 ? (
                 <p className="text-caption text-fg-secondary">
                   Còn thiếu: {missing.map((item) => item.name).join(', ')}
                 </p>
               ) : null}
-              <Button
-                loading={action.pending}
-                disabled={!canSubmit}
-                onClick={() =>
-                  void action.execute(
-                    () =>
-                      legalApi.submit(
-                        scope,
-                        current.verification.version,
-                        declaresTaxId ? taxValue : null,
-                      ),
-                    {
-                      success: 'Đã gửi hồ sơ pháp lý cho nền tảng duyệt.',
-                    },
-                  )
-                }
-              >
-                Gửi hồ sơ
-              </Button>
+              {ownOpen ? (
+                <Button
+                  variant="ghost"
+                  disabled={action.pending}
+                  onClick={() => setCancelling(true)}
+                >
+                  Hủy bổ sung
+                </Button>
+              ) : null}
+              {editable && current && status && isEditable(status) ? (
+                <Button
+                  loading={action.pending}
+                  disabled={!canSubmit}
+                  onClick={() =>
+                    void action.execute(
+                      () =>
+                        legalApi.submit(
+                          scope,
+                          current.verification,
+                          declaresTaxId ? taxValue : null,
+                        ),
+                      {
+                        success: 'Đã gửi hồ sơ pháp lý cho nền tảng duyệt.',
+                      },
+                    )
+                  }
+                >
+                  Gửi hồ sơ
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </Panel>
       ) : null}
+      {scope.kind === 'tenant' && view.verifiedAt && view.documents ? (
+        <LegalDocumentTable
+          scope={scope}
+          view={view}
+          canWrite={canWrite}
+          busy={action.pending}
+          onAdd={choose}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={cancelling && ownOpen}
+        title="Hủy bổ sung giấy tờ?"
+        description="Hồ sơ đang mở được đóng. Giấy tờ đã duyệt trước đó vẫn có hiệu lực; tệp đã tải vẫn xem được trong lịch sử. Hiệp hội có thể bổ sung lại bất cứ lúc nào."
+        confirmLabel="Hủy bổ sung"
+        cancelLabel="Giữ lại"
+        busy={action.pending}
+        onCancel={() => setCancelling(false)}
+        onConfirm={() => {
+          if (!current) return;
+          void action
+            .execute(() => legalApi.cancelOwn(scope, current.verification), {
+              success: 'Đã hủy hồ sơ tự bổ sung giấy tờ.',
+            })
+            .then(() => setCancelling(false));
+        }}
+      />
       <ListPanel label="Lịch sử hồ sơ pháp lý">
         <FilterTabs
           label="Xem"

@@ -102,7 +102,7 @@ export const registrationApi = {
     page?: DocumentPage,
   ) =>
     file(`${registration(registrationId, admin)}/documents/${id(documentId)}/view`, signal, page),
-  /** submit / resubmit (owner) or approve / request-more-info (admin). */
+  /** submit / resubmit / cancel (owner) or approve / request-more-info / cancel (admin). */
   act: (
     registrationId: string,
     admin: boolean,
@@ -143,6 +143,11 @@ export const catalogApi = {
     industryId
       ? send(`${INDUSTRIES}/${String(industryId)}`, 'PUT', body, context)
       : send(INDUSTRIES, 'POST', body, context),
-  deleteIndustry: (industryId: unknown, context?: RequestContext) =>
-    send(`${INDUSTRIES}/${String(industryId)}`, 'DELETE', undefined, context),
+  deleteIndustry: (industryId: unknown, version: string, context?: RequestContext) =>
+    send(
+      `${INDUSTRIES}/${String(industryId)}?version=${encodeURIComponent(version)}`,
+      'DELETE',
+      undefined,
+      context,
+    ),
 };

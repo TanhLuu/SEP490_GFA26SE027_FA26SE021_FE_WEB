@@ -1,4 +1,11 @@
+import {
+  closedByDeadline,
+  type DocumentRequestDates,
+  type DocumentRequestStage,
+} from '@/shared/utils/documentRequest';
+import type { DecisionConsequence } from '@/shared/utils/decisionConsequence';
 import { TAX_ID_RULE } from '@/shared/validation/taxId';
+
 /**
  * Association legal dossier. The association uploads the document types the Super Admin shows to
  * associations and submits; the platform approves, rejects or asks for more. A plan can be bought
@@ -7,6 +14,7 @@ import { TAX_ID_RULE } from '@/shared/validation/taxId';
 export type LegalVerificationKind = 'INITIAL' | 'REVERIFICATION';
 export type LegalVerificationStatus =
   'DRAFT' | 'SUBMITTED' | 'NEED_MORE_INFO' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+/** Set by the service: SUSPEND when the request holds mandatory documents, NOTICE when it holds optional ones. */
 export type LegalSeverity = 'NOTICE' | 'SUSPEND';
 
 interface LegalVerification {
@@ -54,6 +62,28 @@ export interface LegalVerificationView {
   documents: LegalDocument[];
   history: LegalHistoryEntry[];
   overdue: boolean;
+  /** The association opened it to add optional documents: it never suspends and only the association cancels it. */
+  selfSubmitted?: boolean;
+  /** Super Admin only, on the open round: what each decision does now. */
+  consequences?: {
+    approve: DecisionConsequence | null;
+    requestMoreInfo: DecisionConsequence | null;
+    reject: DecisionConsequence | null;
+    cancel: DecisionConsequence | null;
+  } | null;
+}
+
+/** One document type with its approved version and what the open round does with it. */
+export interface LegalDocumentItem {
+  code: string;
+  name: string;
+  description: string | null;
+  required: boolean;
+  approvedAt: string | null;
+  approvedFiles: LegalDocument[];
+  progress: 'REQUESTED' | 'DRAFT' | 'NEEDS_MORE' | 'IN_REVIEW' | null;
+  /** The administrator can upload a file of this type on their own now. */
+  canAdd: boolean;
 }
 
 export interface LegalChecklistItem {
@@ -65,7 +95,7 @@ export interface LegalChecklistItem {
 }
 
 export interface SubmittedDocument {
-  source: 'INITIAL' | 'REVERIFICATION' | 'CHANGE_REQUEST';
+  source: 'INITIAL' | 'REVERIFICATION' | 'SELF_SUBMITTED' | 'CHANGE_REQUEST';
   sourceId: string;
   sourceStatus: string;
   fileId: string;
@@ -91,6 +121,17 @@ export interface AssociationLegalView {
   submittedDocuments: SubmittedDocument[];
   /** Declared by the association with its first dossier; changes later only through a change request. */
   taxId?: string | null;
+  documents?: LegalDocumentItem[] | null;
+  /** Why optional documents cannot be added on their own now; null when they can. */
+  selfSubmissionBlocked?: string | null;
+  /** Answer to an upload only: the dossier that took the file, even when another one is open by now. */
+  savedVerificationId?: string | null;
+}
+
+/** The dossier an action is for. The version alone is not enough: every dossier starts again at 1. */
+export interface LegalDossierRef {
+  verificationId: string;
+  version: number;
 }
 
 export interface LegalQueueItem {
@@ -105,6 +146,9 @@ export interface LegalQueueItem {
   overdue: boolean;
   documentCount: number;
   updatedAt: string;
+  severity?: LegalSeverity | null;
+  decidedAt?: string | null;
+  selfSubmitted?: boolean;
 }
 
 export interface LegalBadge {
@@ -136,19 +180,75 @@ export const legalKind: Record<LegalVerificationKind, string> = {
   REVERIFICATION: 'Xác minh lại',
 };
 
+/** Documents the association added on its own share the reverification flow but are not a platform request. */
+export const legalTitle = (kind: LegalVerificationKind, selfSubmitted?: boolean) =>
+  selfSubmitted ? 'Tự bổ sung giấy tờ' : legalKind[kind];
+
 export const submittedSource: Record<SubmittedDocument['source'], string> = {
   INITIAL: 'Hồ sơ pháp lý',
   REVERIFICATION: 'Xác minh lại',
+  SELF_SUBMITTED: 'Tự bổ sung giấy tờ',
   CHANGE_REQUEST: 'Yêu cầu thay đổi hồ sơ',
 };
+
+const STAGES: Record<LegalVerificationStatus, DocumentRequestStage> = {
+  DRAFT: 'AWAITING',
+  NEED_MORE_INFO: 'SUPPLEMENT',
+  SUBMITTED: 'SUBMITTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+};
+
+type LegalFacts = Pick<LegalVerification, 'status' | 'dueAt' | 'submittedAt'> & {
+  severity?: LegalSeverity | null;
+  decidedAt?: string | null;
+};
+
+/** A round as a request for documents, for the one date that matters now. */
+export const legalDates = (item: LegalFacts): DocumentRequestDates => ({
+  stage: STAGES[item.status],
+  mandatory: item.severity === 'SUSPEND',
+  dueAt: item.dueAt,
+  submittedAt: item.submittedAt,
+  decidedAt: item.decidedAt,
+});
+
+/** The badge of a round; a request the platform closed at its deadline says so. */
+export const legalBadge = (item: LegalFacts) =>
+  closedByDeadline(legalDates(item))
+    ? { ...legalStatus.CANCELLED, label: 'Đã tự đóng' }
+    : legalStatus[item.status];
+
+/** Title of a history line: one that keeps the status is the platform's own update, e.g. a new deadline. */
+export const legalStepTitle = (entry: LegalHistoryEntry) =>
+  entry.fromStatus === entry.toStatus
+    ? 'Hệ thống cập nhật yêu cầu'
+    : legalStatus[entry.toStatus].label;
 
 export const isEditable = (status: LegalVerificationStatus) =>
   status === 'DRAFT' || status === 'NEED_MORE_INFO';
 export const isOpenLegal = (status: LegalVerificationStatus) =>
   isEditable(status) || status === 'SUBMITTED';
 
+/** Why the association cannot add optional documents on its own now. */
+export const SELF_SUBMISSION_BLOCKS: Record<string, string> = {
+  LEGAL_NOT_VERIFIED:
+    'Hiệp hội cần được duyệt hồ sơ pháp lý trước khi tự bổ sung giấy tờ không bắt buộc.',
+  TENANT_NOT_ACTIVE: 'Hiệp hội không đang hoạt động nên chưa thể tự bổ sung giấy tờ.',
+  MANDATORY_DOCUMENTS_MISSING:
+    'Hiệp hội đang thiếu giấy tờ bắt buộc. Hãy nộp giấy tờ bắt buộc trước, sau đó mới tự bổ sung giấy tờ không bắt buộc.',
+  LEGAL_VERIFICATION_ALREADY_OPEN:
+    'Đang có một hồ sơ chưa xử lý xong. Khi hồ sơ đó có kết quả, hiệp hội có thể bổ sung tiếp.',
+  LEGAL_REQUEST_EXPIRED:
+    'Hồ sơ tự bổ sung đã quá 14 ngày và đang được đóng. Tải lại trang sau ít phút để bắt đầu lại.',
+  SELF_SUBMISSION_OWNER_UNKNOWN:
+    'Chỉ tài khoản quản trị viên đã đăng ký hiệp hội mới tự bổ sung được giấy tờ.',
+};
+
 /** Service error codes, in Vietnamese. */
 export const LEGAL_ERRORS: Record<string, string> = {
+  ...SELF_SUBMISSION_BLOCKS,
   TENANT_TAX_ID_REQUIRED: 'Nhập mã số thuế của hiệp hội trước khi gửi hồ sơ.',
   TENANT_TAX_ID_INVALID: TAX_ID_RULE,
   TENANT_TAX_ID_IN_USE: 'Mã số thuế đã thuộc một hiệp hội khác trên hệ thống.',
@@ -157,7 +257,7 @@ export const LEGAL_ERRORS: Record<string, string> = {
   LEGAL_VERIFICATION_REQUIRED:
     'Hồ sơ pháp lý của hiệp hội cần được nền tảng duyệt trước khi chọn gói và thanh toán.',
   LEGAL_VERIFICATION_NOT_OPEN:
-    'Hồ sơ pháp lý đã được duyệt. Muốn cập nhật giấy tờ, hãy gửi yêu cầu thay đổi hồ sơ.',
+    'Hồ sơ pháp lý đã được duyệt. Giấy tờ bắt buộc chỉ nộp lại khi nền tảng yêu cầu hoặc qua yêu cầu thay đổi hồ sơ.',
   LEGAL_VERIFICATION_NOT_EDITABLE: 'Hồ sơ đang chờ duyệt hoặc đã xử lý nên không sửa được.',
   LEGAL_VERIFICATION_ALREADY_OPEN: 'Hiệp hội đang có một hồ sơ pháp lý chưa xử lý xong.',
   INVALID_LEGAL_VERIFICATION_TRANSITION: 'Trạng thái hồ sơ đã thay đổi. Dữ liệu đã được tải lại.',
@@ -172,10 +272,18 @@ export const LEGAL_ERRORS: Record<string, string> = {
   DOCUMENT_TYPE_NOT_ACTIVE: 'Loại giấy tờ này không còn dùng cho hiệp hội. Tải lại trang.',
   DOCUMENT_TYPE_NOT_REQUESTED: 'Lần xác minh lại này không yêu cầu loại giấy tờ đó.',
   LEGAL_DOCUMENT_TYPES_INVALID: 'Chọn từ 1 đến 10 loại giấy tờ khác nhau.',
-  LEGAL_DUE_DAYS_INVALID: 'Hạn nộp từ 1 đến 14 ngày.',
+  LEGAL_DOCUMENT_GROUPS_MIXED:
+    'Mỗi yêu cầu chỉ gồm giấy tờ bắt buộc hoặc giấy tờ không bắt buộc. Danh mục có thể vừa thay đổi; hãy chọn lại.',
+  LEGAL_REQUEST_EXPIRED:
+    'Hồ sơ giấy tờ không bắt buộc đã quá hạn nên không nhận nữa. Hiệp hội không bị tạm đình chỉ.',
+  LEGAL_DOCUMENT_TYPES_LIMIT: 'Mỗi hồ sơ tối đa 10 loại giấy tờ. Hãy gửi hồ sơ này trước.',
+  LEGAL_VERIFICATION_NOT_OWN: 'Hồ sơ này do nền tảng yêu cầu nên hiệp hội không tự hủy được.',
+  LEGAL_VERIFICATION_SELF_SUBMITTED:
+    'Đây là giấy tờ hiệp hội tự bổ sung: chỉ duyệt, yêu cầu bổ sung hoặc từ chối.',
+  LEGAL_CONSEQUENCE_CHANGED:
+    'Hậu quả của thao tác vừa thay đổi nên chưa thực hiện. Hãy đọc lại nội dung mới rồi xác nhận lại.',
   LEGAL_REASON_REQUIRED: 'Nhập lý do ít nhất 5 ký tự.',
-  LEGAL_VERIFICATION_NOT_OVERDUE:
-    'Chỉ tạm đình chỉ khi yêu cầu có mức "Tạm đình chỉ khi quá hạn" và đã quá hạn.',
+  LEGAL_VERIFICATION_NOT_OVERDUE: 'Chỉ tạm đình chỉ khi yêu cầu có giấy tờ bắt buộc và đã quá hạn.',
   TENANT_NOT_ACTIVE: 'Hiệp hội không ở trạng thái phù hợp cho thao tác này.',
   TENANT_NOT_OPERATIONAL: 'Hiệp hội đã đóng nên không nộp hồ sơ được.',
   ASSOCIATION_NOT_ESTABLISHED: 'Hiệp hội chưa được Super Admin tạo.',

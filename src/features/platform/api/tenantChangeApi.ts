@@ -118,11 +118,21 @@ export const tenantChangeApi = {
   },
 
   // ---- Super Admin ----
-  queue(tenantId: string | null, status: TenantChangeStatus | null, signal?: AbortSignal) {
+  queue(
+    tenantId: string | null,
+    status: TenantChangeStatus | null,
+    signal?: AbortSignal,
+    /** Only submissions the platform has kept waiting for more than 7 days. */
+    reviewOverdue?: boolean,
+  ) {
     return apiRequest<TenantChangeRequestView[]>(
       platformTenantPath('/api/admin/tenant-change-requests'),
       {
-        query: { tenantId: tenantId ?? undefined, status: status ?? undefined },
+        query: {
+          tenantId: tenantId ?? undefined,
+          status: status ?? undefined,
+          reviewOverdue: reviewOverdue ? 'true' : undefined,
+        },
         signal,
         authenticated: true,
       },
