@@ -21,13 +21,14 @@ import {
   modelSourceLabel,
   percent,
   pointAt,
-  testMetrics,
+  qualityItems,
   type EngagementModel,
   type EngagementSchedule,
 } from '../model/engagementModels';
 import { TrainPanel, HistoryPanel } from './EngagementTraining';
 import { when } from '../model/engagementLabels';
 import { EngagementMetricStrip } from './EngagementMetricStrip';
+import { EngagementTechnicalDetails } from './EngagementTechnicalDetails';
 
 type EngagementView = 'current' | 'train' | 'history';
 
@@ -39,6 +40,12 @@ export function EngagementModelsPanel() {
   const models = useAsyncResource(engagementApi.models);
   const active = models.data?.find((model) => model.isActive) ?? null;
   const [view, setView] = useState<EngagementView>('current');
+  const [notice, setNotice] = useState<string | null>(null);
+
+  function changed(text: string) {
+    setNotice(text);
+    models.reload();
+  }
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -46,15 +53,19 @@ export function EngagementModelsPanel() {
           label="Phân loại hội viên"
           idPrefix="engagement"
           active={view}
-          onSelect={setView}
+          onSelect={(next) => {
+            setNotice(null);
+            setView(next);
+          }}
           tabs={[
             { id: 'current', label: 'Mô hình đang dùng' },
             { id: 'train', label: 'Huấn luyện mới' },
             { id: 'history', label: 'Lịch sử huấn luyện', count: models.data?.length },
           ]}
         />
-        <ScheduleSummary />
+        <ScheduleSummary onSaved={() => setNotice('Đã lưu lịch tự phân loại.')} />
       </div>
+      {notice ? <Alert tone="success">{notice}</Alert> : null}
       {/* ResourceStatus always renders a wrapper; only mount it with an error so the gap stays even. */}
       {models.error ? <ResourceStatus {...models} errorMessage={engagementError} /> : null}
       <div id="engagement-tab-panel" role="tabpanel" aria-labelledby={`engagement-${view}-tab`}>
@@ -64,7 +75,7 @@ export function EngagementModelsPanel() {
               <ActiveModelPanel
                 key={`${active.id}:${active.threshold}`}
                 model={active}
-                onChanged={models.reload}
+                onChanged={changed}
               />
             ) : (
               <Panel title="Mô hình đang dùng">
@@ -80,7 +91,7 @@ export function EngagementModelsPanel() {
         ) : view === 'train' ? (
           <TrainPanel onTrained={models.reload} />
         ) : models.data ? (
-          <HistoryPanel models={models.data} onChanged={models.reload} />
+          <HistoryPanel models={models.data} onChanged={changed} />
         ) : models.status === 'loading' ? (
           <LoadingBlock />
         ) : null}
@@ -101,7 +112,7 @@ function scheduleText(data: EngagementSchedule) {
   return `Đang bật · ${every} · lần tới ${when(data.nextRunAt)}`;
 }
 
-function ScheduleSummary() {
+function ScheduleSummary({ onSaved }: { onSaved: () => void }) {
   const schedule = useAsyncResource(engagementApi.schedule);
   const [open, setOpen] = useState(false);
   const data = schedule.data;
@@ -137,6 +148,7 @@ function ScheduleSummary() {
             onSaved={() => {
               schedule.reload();
               setOpen(false);
+              onSaved();
             }}
           />
         </FormDialog>
@@ -149,7 +161,7 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
   const [enabled, setEnabled] = useState(data.enabled);
   const [interval, setInterval] = useState(String(data.intervalHours));
   const [hour, setHour] = useState(String(data.runAtHour));
-  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const save = useSubmitAction((signal, body: Parameters<typeof engagementApi.updateSchedule>[0]) =>
     engagementApi.updateSchedule(body, signal),
   );
@@ -167,18 +179,12 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
       runAtHour < 0 ||
       runAtHour > 23
     ) {
-      setMessage({
-        tone: 'danger',
-        text: 'Khoảng cách chạy từ 1 đến 168 giờ, giờ chạy từ 0 đến 23.',
-      });
+      setError('Khoảng cách chạy từ 1 đến 168 giờ, giờ chạy từ 0 đến 23.');
       return;
     }
     const outcome = await save.run({ enabled, intervalHours, runAtHour, version: data.version });
-    if (outcome.status === 'success') {
-      setMessage({ tone: 'success', text: 'Đã lưu lịch chạy.' });
-      onSaved();
-    } else if (outcome.status === 'error')
-      setMessage({ tone: 'danger', text: engagementError(outcome.error) });
+    if (outcome.status === 'success') onSaved();
+    else if (outcome.status === 'error') setError(engagementError(outcome.error));
   }
 
   return (
@@ -214,7 +220,7 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
           onChange={(event) => setHour(event.target.value)}
         />
       </div>
-      {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
+      {error ? <Alert tone="danger">{error}</Alert> : null}
       <div className="flex justify-end">
         <Button type="submit" loading={save.pending}>
           Lưu lịch chạy
@@ -224,26 +230,33 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
   );
 }
 
-function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChanged: () => void }) {
+function ActiveModelPanel({
+  model,
+  onChanged,
+}: {
+  model: EngagementModel;
+  onChanged: (notice: string) => void;
+}) {
   const [threshold, setThreshold] = useState(model.threshold);
   const [error, setError] = useState<string | null>(null);
   const save = useSubmitAction((signal, value: number | null) =>
     engagementApi.threshold(model.id, value, signal),
   );
   const point = pointAt(model.thresholdCurve, threshold);
-  const metrics = testMetrics(model);
-  const checks = model.metrics.quality?.validation;
 
   async function apply(value: number | null) {
     setError(null);
     const outcome = await save.run(value);
-    if (outcome.status === 'success') onChanged();
+    if (outcome.status === 'success')
+      onChanged(
+        `Đã lưu ngưỡng ${percent(outcome.value.threshold)}. Áp dụng từ lần phân loại tiếp theo.`,
+      );
     else if (outcome.status === 'error') setError(engagementError(outcome.error));
   }
 
   return (
     <Panel
-      title="Hồi quy logistic (LR)"
+      title="Mô hình đang dùng"
       description={
         <span className="text-caption">
           {modelSourceLabel(model)} · huấn luyện {when(model.trainedAt)} ·{' '}
@@ -257,46 +270,14 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
           thật, hãy huấn luyện lại từ các hiệp hội đồng ý chia sẻ.
         </Alert>
       ) : null}
-      {/* Test-set quality on the left, the threshold the SA tunes on the right. */}
+      {/* Test quality on the left, the threshold the SA tunes on the right. */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="engagement-metrics" className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 id="engagement-metrics" className="text-body font-semibold text-fg">
-              Chất lượng trên nhóm kiểm tra
-            </h3>
-            <span className="text-caption text-fg-muted">
-              tại ngưỡng huấn luyện {percent(model.trainedThreshold)}
-            </span>
-          </div>
-          <EngagementMetricStrip
-            label="Chất lượng trên nhóm kiểm tra"
-            items={[
-              { label: 'AUC', value: metrics.auc?.toFixed(2) ?? '—' },
-              { label: 'F1', value: metrics.f1?.toFixed(2) ?? '—' },
-              { label: 'Cảnh báo đúng', value: percent(metrics.precision), hint: 'Precision' },
-              { label: 'Phát hiện', value: percent(metrics.recall), hint: 'Recall' },
-            ]}
-          />
-          <p className="text-caption text-fg-muted">
-            Đối chứng (theo tỷ lệ gia hạn chung): AUC{' '}
-            {model.metrics.baseline?.test?.auc?.toFixed(2) ?? '—'}, AP{' '}
-            {model.metrics.baseline?.test?.average_precision?.toFixed(2) ?? '—'} · AP mô hình{' '}
-            {metrics.average_precision?.toFixed(2) ?? '—'} · Mẫu học / kiểm định / kiểm tra:{' '}
-            {model.metrics.data?.train?.rows ?? '—'} / {model.metrics.data?.validation?.rows ?? '—'}{' '}
-            / {model.metrics.data?.test?.rows ?? '—'}.
-          </p>
-          {checks?.precision_at_10pct != null && (
-            <p className="text-sm text-fg-secondary">
-              Ước tính từ tập kiểm định ở ngưỡng huấn luyện. Nếu 10% hội viên không gia hạn, khoảng{' '}
-              {percent(checks.precision_at_10pct)} cảnh báo sẽ đúng. Đây là tình huống giả định.
-            </p>
-          )}
-          {checks?.b2b_recall != null && (
-            <p className="text-sm text-fg-secondary">
-              Khi chỉ có dữ liệu B2B, mô hình phát hiện {percent(checks.b2b_recall)} số hội viên
-              không gia hạn trên tập kiểm định ở ngưỡng huấn luyện.
-            </p>
-          )}
+          <h3 id="engagement-metrics" className="text-body font-semibold text-fg">
+            Mô hình đoán đúng đến đâu?
+          </h3>
+          <EngagementMetricStrip label="Kết quả kiểm tra" items={qualityItems(model)} />
+          <EngagementTechnicalDetails model={model} />
         </section>
         <section className="min-w-0 space-y-3 lg:border-l lg:border-border lg:pl-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -327,20 +308,18 @@ function ActiveModelPanel({ model, onChanged }: { model: EngagementModel; onChan
             </div>
           </div>
           {point ? (
-            <>
-              <EngagementMetricStrip
-                label="Kết quả tại ngưỡng đang chọn"
-                items={[
-                  { label: 'Hội viên bị gắn cờ', value: percent(point.flaggedShare) },
-                  { label: 'Phát hiện', value: percent(point.recall), hint: 'Recall' },
-                  { label: 'Cảnh báo đúng', value: percent(point.precision), hint: 'Precision' },
-                ]}
-              />
-            </>
+            <EngagementMetricStrip
+              label="Kết quả tại ngưỡng đang chọn"
+              items={[
+                { label: 'Hội viên bị gắn cờ', value: percent(point.flaggedShare) },
+                { label: 'Phát hiện', value: percent(point.recall) },
+                { label: 'Cảnh báo đúng', value: percent(point.precision) },
+              ]}
+            />
           ) : null}
           <p className="text-caption text-fg-muted">
-            Tính trên nhóm kiểm định; ngưỡng thấp bắt được nhiều hơn nhưng báo nhầm nhiều hơn.
-            Ngưỡng máy đề xuất: {percent(model.trainedThreshold)}
+            Ngưỡng thấp thì phát hiện được nhiều hơn nhưng cũng báo nhầm nhiều hơn. Ngưỡng máy đề
+            xuất: {percent(model.trainedThreshold)}
             {model.thresholdSource === 'MANUAL'
               ? ` · đang dùng ngưỡng chỉnh tay ${percent(model.threshold)}`
               : ''}

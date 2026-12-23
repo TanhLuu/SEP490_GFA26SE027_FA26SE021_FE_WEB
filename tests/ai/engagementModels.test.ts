@@ -27,7 +27,6 @@ test('activation protects observed models and compares validation within a sourc
     parameters: {},
     trainingRows: 150,
     positiveRows: 50,
-    createdByAccountId: null,
     trainedAt: '2026-11-18T03:00:00Z',
     metrics: {
       data: { validation: part, test: part },
@@ -84,10 +83,8 @@ test('WEB-AI-007 [B] pooled real data below the training minimum is explained be
     companies: 40,
     nonRenewals: 20,
     associations: 2,
-    csv: '',
     excludedDemoObservations: 0,
     pendingObservations: 0,
-    outcomeSource: 'PAID_MEMBERSHIP_TERMS_V1',
     observationDates: 3,
   };
   expect(trainingDataShortfall(base)).toBeNull();

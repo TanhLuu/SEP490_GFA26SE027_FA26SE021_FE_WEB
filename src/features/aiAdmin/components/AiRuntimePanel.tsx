@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
-import {
-  Alert,
-  Button,
-  ConfirmDialog,
-  LoadingBlock,
-  Panel,
-  SelectField,
-  StatusBadge,
-} from '@/shared/ui';
+import { Alert, Button, ConfirmDialog, Panel, SelectField, StatusBadge } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { aiApi } from '../api/aiAdminApi';
 import { aiError, type AiModel, type AiProvider, type AiRuntimeStatus } from '../model/contracts';
@@ -33,7 +25,7 @@ export function AiRuntimePanel({
   return (
     <Panel
       title="Mô hình AI dùng chung"
-      description="Dùng cho trợ lý tài liệu, gợi ý đối tác B2B và AI phân tích; không phụ thuộc gói dịch vụ."
+      description="Mọi hiệp hội dùng chung hai mô hình này để hỏi đáp tài liệu, gợi ý đối tác B2B và phân tích hội viên."
       actions={
         resource.data ? (
           <StatusBadge
@@ -45,10 +37,10 @@ export function AiRuntimePanel({
     >
       <ResourceStatus
         {...resource}
+        status={resource.data ? 'success' : resource.status}
         errorMessage={aiError}
         showReload={Boolean(resource.error || resource.mutationError)}
       />
-      {resource.status === 'loading' && !resource.data ? <LoadingBlock /> : null}
       {resource.data ? (
         <RuntimeForm
           key={`${resource.data.version}:${models.map((model) => model.id).join(',')}`}
@@ -69,7 +61,9 @@ export function AiRuntimePanel({
                   },
                   context,
                 ),
-              'Đã chọn mô hình dùng chung.',
+              confirmed
+                ? 'Đã đổi mô hình tìm kiếm. Hệ thống đang xử lý lại tài liệu trong nền.'
+                : 'Đã đổi mô hình dùng chung.',
             );
             return result.status === 'success';
           }}
@@ -85,12 +79,12 @@ type Kind = 'chat' | 'embedding';
 const SLOTS: Record<Kind, { purpose: string; label: string; modelKind: string }> = {
   chat: {
     purpose: 'Đọc tài liệu, soạn câu trả lời và giải thích gợi ý.',
-    label: 'Model trả lời (Chat)',
+    label: 'Mô hình trả lời',
     modelKind: 'CHAT',
   },
   embedding: {
     purpose: 'Tìm đoạn tài liệu và hồ sơ doanh nghiệp liên quan.',
-    label: 'Model tìm kiếm (Embedding)',
+    label: 'Mô hình tìm kiếm',
     modelKind: 'EMBEDDING',
   },
 };
@@ -153,6 +147,8 @@ function RuntimeForm({
         {(['chat', 'embedding'] as const).map((kind) => {
           const slot = SLOTS[kind];
           const current = data[kind];
+          // The model chosen in the list, so it can be tried before it is put to use.
+          const checked = reference(selected[kind]) ?? current;
           return (
             <div key={kind} className="flex min-w-0 flex-col gap-2">
               <SelectField
@@ -171,12 +167,13 @@ function RuntimeForm({
                       : `${slot.purpose} Chưa chọn mô hình.`
                 }
               />
-              {current ? (
+              {checked ? (
                 <div>
                   <ConnectionCheck
+                    key={`${checked.providerCode}:${checked.modelCode}`}
                     kind="models"
-                    code={current.modelCode}
-                    providerCode={current.providerCode}
+                    code={checked.modelCode}
+                    providerCode={checked.providerCode}
                     compact
                   />
                 </div>
@@ -189,8 +186,8 @@ function RuntimeForm({
         <div className="space-y-3">
           {embeddingChanged ? (
             <Alert tone="warning">
-              Đổi embedding sẽ lập lại chỉ mục tài liệu và dữ liệu B2B trong nền. Trong lúc chờ, tìm
-              kiếm từ khóa và đọc tài liệu vẫn hoạt động.
+              Đổi mô hình tìm kiếm thì hệ thống phải xử lý lại toàn bộ tài liệu và dữ liệu B2B.
+              Trong lúc chờ vẫn hỏi đáp được, nhưng có thể tìm thiếu.
             </Alert>
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">
@@ -215,9 +212,9 @@ function RuntimeForm({
       ) : null}
       <ConfirmDialog
         open={confirm}
-        title="Đổi mô hình embedding"
-        description="Hệ thống cần lập lại chỉ mục tài liệu và dữ liệu B2B trong nền. Tìm kiếm ngữ nghĩa có thể chưa đầy đủ trong thời gian này. Bạn muốn tiếp tục?"
-        confirmLabel="Xác nhận đổi embedding"
+        title="Đổi mô hình tìm kiếm?"
+        description="Hệ thống sẽ tự xử lý lại tài liệu và dữ liệu B2B trong nền. Trong lúc đó câu trả lời và gợi ý đối tác có thể còn thiếu."
+        confirmLabel="Đổi mô hình"
         confirmVariant="primary"
         busy={busy}
         confirmDisabled={!writable}

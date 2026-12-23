@@ -59,8 +59,8 @@ export function ProviderModal({
     >
       <form className="space-y-4" onSubmit={submit}>
         <p className="text-body text-fg-secondary">
-          Mặc định dùng Ollama. Có thể kết nối vLLM, LM Studio hoặc máy chủ tự host có API tương
-          thích OpenAI.
+          Là máy chủ chạy AI của bạn, thường dùng Ollama. Cũng dùng được vLLM, LM Studio hoặc máy
+          chủ có API kiểu OpenAI.
         </p>
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <fieldset disabled={busy || disabled} className="space-y-4">
@@ -78,7 +78,7 @@ export function ProviderModal({
             maxLength={512}
             value={draft.baseUrl}
             onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })}
-            hint="Địa chỉ mà backend AI truy cập được, kết thúc bằng /v1; không phải địa chỉ trình duyệt của bạn."
+            hint="Địa chỉ mà máy chủ BizConnect kết nối tới được, kết thúc bằng /v1."
           />
           <CheckboxField
             label="Bật nhà cung cấp"
@@ -97,7 +97,7 @@ export function ProviderModal({
                 required
                 value={draft.maxConcurrency}
                 onChange={(e) => setDraft({ ...draft, maxConcurrency: e.target.valueAsNumber })}
-                hint="Mặc định 1. Chỉ tăng khi khớp OLLAMA_NUM_PARALLEL hoặc năng lực máy chủ; các provider cùng địa chỉ dùng chung số suất."
+                hint="Mặc định 1. Chỉ tăng khi máy chủ chạy được nhiều yêu cầu cùng lúc (OLLAMA_NUM_PARALLEL)."
               />
             </div>
           </details>
@@ -143,7 +143,7 @@ export function ModelModal({
     isEnabled: editing?.isEnabled ?? true,
   });
   const [available, setAvailable] = useState<string[]>([]);
-  const [discovery, setDiscovery] = useState('Đang lấy danh sách model…');
+  const [discovery, setDiscovery] = useState('Đang lấy danh sách mô hình…');
   useEffect(() => {
     const controller = new AbortController();
     void aiApi
@@ -153,13 +153,13 @@ export function ModelModal({
         setAvailable(result.success ? (result.models ?? []) : []);
         setDiscovery(
           result.success
-            ? 'Danh sách lấy từ máy chủ; có thể nhập tên model khác.'
-            : 'Chưa lấy được danh sách. Nhập tên model chính xác trên máy chủ.',
+            ? 'Chọn trong danh sách bên dưới hoặc nhập đúng tên trên máy chủ.'
+            : 'Chưa lấy được danh sách. Hãy nhập đúng tên trên máy chủ.',
         );
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setDiscovery('Chưa lấy được danh sách. Nhập tên model chính xác trên máy chủ.');
+          setDiscovery('Chưa lấy được danh sách. Hãy nhập đúng tên trên máy chủ.');
       });
     return () => controller.abort();
   }, [owner.code]);
@@ -182,7 +182,7 @@ export function ModelModal({
     >
       <form className="space-y-4" onSubmit={submit}>
         <p className="text-body text-fg-secondary">
-          Nhà cung cấp: {owner.displayName}. Thêm vào danh mục chưa thay đổi model đang phục vụ.
+          Nhà cung cấp: {owner.displayName}. Lưu ở đây chưa làm đổi mô hình đang dùng chung.
         </p>
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <fieldset disabled={busy || disabled} className="space-y-4">
@@ -203,12 +203,12 @@ export function ModelModal({
               })
             }
             options={[
-              { value: 'CHAT', label: 'Trả lời và giải thích (Chat)' },
-              { value: 'EMBEDDING', label: 'Tìm nội dung (Embedding)' },
+              { value: 'CHAT', label: 'Trả lời câu hỏi (Chat)' },
+              { value: 'EMBEDDING', label: 'Tìm kiếm nội dung (Embedding)' },
             ]}
           />
           <TextField
-            label="Tên model trên máy chủ"
+            label="Tên mô hình trên máy chủ"
             required
             maxLength={128}
             value={draft.providerModelName}
@@ -217,7 +217,7 @@ export function ModelModal({
           />
           {available.length ? (
             <SelectField
-              label="Chọn nhanh model đã tải"
+              label="Mô hình đã tải trên máy chủ"
               value={available.includes(draft.providerModelName) ? draft.providerModelName : ''}
               placeholder="Chọn từ máy chủ"
               onChange={(e) =>
@@ -251,7 +251,7 @@ export function ModelModal({
                       contextWindow: e.target.value ? e.target.valueAsNumber : null,
                     })
                   }
-                  hint="Để trống dùng mức mặc định máy chủ. Không vượt ngữ cảnh máy chủ đã nạp."
+                  hint="Độ dài tối đa mô hình đọc được mỗi lần. Để trống sẽ dùng mức mặc định của máy chủ."
                 />
                 <TextField
                   label="Token đầu ra tối đa"
@@ -265,7 +265,7 @@ export function ModelModal({
                       maxOutputTokens: e.target.value ? e.target.valueAsNumber : null,
                     })
                   }
-                  hint="Để trống vẫn áp dụng ngân sách sinh văn bản của hệ thống; đây không phải số lượt trong gói."
+                  hint="Độ dài tối đa của mỗi câu trả lời. Để trống sẽ dùng mức của hệ thống."
                 />
               </div>
             </details>

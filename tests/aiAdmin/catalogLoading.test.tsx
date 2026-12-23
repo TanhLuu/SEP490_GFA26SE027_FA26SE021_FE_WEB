@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { AiProviderWorkspace } from '@/features/aiAdmin/pages/AiMetadataPages';
+import { AiEngagementModelsPage, AiProvidersPage, AiStatisticsPage } from '@/features/aiAdmin';
 const api = vi.hoisted(() => ({
   providers: vi.fn().mockResolvedValue([]),
   models: vi.fn().mockResolvedValue([]),
@@ -18,18 +18,18 @@ vi.mock('@/features/aiAdmin/components/EngagementModelsPanel', () => ({
   EngagementModelsPanel: () => <p>Engagement panel</p>,
 }));
 test.each([
-  ['providers', 'Runtime panel'],
-  ['statistics', 'Statistics panel'],
-  ['engagement-models', 'Engagement panel'],
-])('the %s page loads its independent panel', async (path, panel) => {
+  ['Cấu hình AI', AiProvidersPage, 'Runtime panel'],
+  ['Thống kê sử dụng', AiStatisticsPage, 'Statistics panel'],
+  ['Phân loại hội viên', AiEngagementModelsPage, 'Engagement panel'],
+])('the %s page loads its independent panel', async (title, Page, panel) => {
   render(
-    <MemoryRouter initialEntries={[`/admin/ai/${path}`]}>
-      <AiProviderWorkspace />
+    <MemoryRouter>
+      <Page />
     </MemoryRouter>,
   );
   expect(await screen.findByText(panel)).toBeInTheDocument();
-  expect(screen.queryByText(/Nâng cao: cách trả lời/)).not.toBeInTheDocument();
-  if (path === 'statistics' || path === 'engagement-models') {
+  expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+  if (Page !== AiProvidersPage) {
     expect(api.providers).not.toHaveBeenCalled();
     expect(api.models).not.toHaveBeenCalled();
   }

@@ -17,7 +17,9 @@ export function EngagementMetricStrip({
         <div key={item.label} className="min-w-0 px-3.5 py-2.5">
           <dt className="text-caption leading-snug text-fg-secondary">{item.label}</dt>
           <dd className="mt-0.5 text-title font-semibold text-fg tabular-nums">{item.value}</dd>
-          {item.hint ? <p className="truncate text-caption text-fg-muted">{item.hint}</p> : null}
+          {item.hint ? (
+            <p className="text-caption leading-snug text-fg-muted">{item.hint}</p>
+          ) : null}
         </div>
       ))}
     </dl>

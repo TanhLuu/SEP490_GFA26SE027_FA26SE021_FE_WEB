@@ -15,17 +15,12 @@ beforeEach(() => vi.clearAllMocks());
 it('shows runtime models and checks their connection with two focused model selectors', async () => {
   api.runtime.mockResolvedValue({
     configured: true,
-    configurationSource: 'DEPLOYMENT',
     chat: { providerCode: 'local', modelCode: 'chat', displayName: 'Qwen' },
     embedding: { providerCode: 'local', modelCode: 'embed', displayName: 'Nomic' },
   });
   api.testConnection.mockResolvedValue({
     success: true,
     code: 'AI_CONNECTION_OK',
-    providerCode: 'local',
-    modelCode: 'chat',
-    modelAvailable: true,
-    checkedAt: '2026-12-12T00:00:00Z',
   });
   render(<AiRuntimePanel />);
 
@@ -52,7 +47,6 @@ it('shows runtime models and checks their connection with two focused model sele
 it('does not report an unconfigured server as ready', async () => {
   api.runtime.mockResolvedValue({
     configured: false,
-    configurationSource: 'DEPLOYMENT',
     chat: null,
     embedding: null,
   });
@@ -70,8 +64,6 @@ const provider: AiProvider = {
   baseUrl: 'http://localhost:11434/v1',
   isEnabled: true,
   maxConcurrency: 1,
-  createdAt: '',
-  updatedAt: '',
 };
 const models: AiModel[] = ['chat', 'chat-v2', 'embed', 'embed-v2'].map((code) => ({
   id: code,
@@ -83,12 +75,9 @@ const models: AiModel[] = ['chat', 'chat-v2', 'embed', 'embed-v2'].map((code) =>
   contextWindow: 8192,
   maxOutputTokens: null,
   isEnabled: true,
-  createdAt: '',
-  updatedAt: '',
 }));
 const current = {
   configured: true,
-  configurationSource: 'ADMIN_CONFIGURATION',
   version: 'a'.repeat(64),
   chat: { providerCode: 'local', modelCode: 'chat', displayName: 'Current chat' },
   embedding: { providerCode: 'local', modelCode: 'embed', displayName: 'Current embedding' },
@@ -98,8 +87,8 @@ it('SA switches chat with the current version and without changing the embedding
   api.runtime.mockResolvedValue(current);
   api.updateRuntime.mockResolvedValue(current);
   render(<AiRuntimePanel providers={[provider]} models={models} />);
-  await waitFor(() => expect(screen.getByLabelText('Model trả lời (Chat)')).toHaveValue('chat'));
-  fireEvent.change(screen.getByLabelText('Model trả lời (Chat)'), { target: { value: 'chat-v2' } });
+  await waitFor(() => expect(screen.getByLabelText('Mô hình trả lời')).toHaveValue('chat'));
+  fireEvent.change(screen.getByLabelText('Mô hình trả lời'), { target: { value: 'chat-v2' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sử dụng mô hình đã chọn' }));
   await waitFor(() =>
     expect(api.updateRuntime).toHaveBeenCalledWith(
@@ -118,15 +107,13 @@ it('requires explicit confirmation before changing embedding', async () => {
   api.runtime.mockResolvedValue(current);
   api.updateRuntime.mockResolvedValue(current);
   render(<AiRuntimePanel providers={[provider]} models={models} />);
-  await waitFor(() =>
-    expect(screen.getByLabelText('Model tìm kiếm (Embedding)')).toHaveValue('embed'),
-  );
-  fireEvent.change(screen.getByLabelText('Model tìm kiếm (Embedding)'), {
+  await waitFor(() => expect(screen.getByLabelText('Mô hình tìm kiếm')).toHaveValue('embed'));
+  fireEvent.change(screen.getByLabelText('Mô hình tìm kiếm'), {
     target: { value: 'embed-v2' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Sử dụng mô hình đã chọn' }));
   expect(api.updateRuntime).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đổi embedding' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Đổi mô hình' }));
   await waitFor(() =>
     expect(api.updateRuntime).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -144,8 +131,8 @@ it('blocks stale writes after 409 and never retries the change automatically', a
     new AppError({ category: 'conflict', status: 409, code: 'AI_ADMIN_CONFIGURATION_CONFLICT' }),
   );
   render(<AiRuntimePanel providers={[provider]} models={models} />);
-  await waitFor(() => expect(screen.getByLabelText('Model trả lời (Chat)')).toHaveValue('chat'));
-  fireEvent.change(screen.getByLabelText('Model trả lời (Chat)'), { target: { value: 'chat-v2' } });
+  await waitFor(() => expect(screen.getByLabelText('Mô hình trả lời')).toHaveValue('chat'));
+  fireEvent.change(screen.getByLabelText('Mô hình trả lời'), { target: { value: 'chat-v2' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sử dụng mô hình đã chọn' }));
   expect(await screen.findByText(/Cấu hình bị trùng hoặc vừa thay đổi/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Sử dụng mô hình đã chọn' })).toBeDisabled();
@@ -157,28 +144,28 @@ it('keeps the current pair selected when the catalog arrives after runtime metad
   const view = render(<AiRuntimePanel />);
   await screen.findByText(/Đang dùng: Current chat/);
   view.rerender(<AiRuntimePanel providers={[provider]} models={models} />);
-  expect(screen.getByLabelText('Model trả lời (Chat)')).toHaveValue('chat');
-  expect(screen.getByLabelText('Model tìm kiếm (Embedding)')).toHaveValue('embed');
+  expect(screen.getByLabelText('Mô hình trả lời')).toHaveValue('chat');
+  expect(screen.getByLabelText('Mô hình tìm kiếm')).toHaveValue('embed');
   // The list now names the model in use, so the fallback line disappears.
   expect(screen.queryByText(/Đang dùng: Current chat/)).not.toBeInTheDocument();
   // Nothing changed yet: no save action and no re-indexing warning.
   expect(screen.queryByRole('button', { name: 'Sử dụng mô hình đã chọn' })).not.toBeInTheDocument();
-  expect(screen.queryByText(/lập lại chỉ mục/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/xử lý lại toàn bộ tài liệu/)).not.toBeInTheDocument();
 });
 
 it('warns about re-indexing only for an embedding change and can undo the selection', async () => {
   api.runtime.mockResolvedValue(current);
   render(<AiRuntimePanel providers={[provider]} models={models} />);
-  await waitFor(() => expect(screen.getByLabelText('Model trả lời (Chat)')).toHaveValue('chat'));
-  fireEvent.change(screen.getByLabelText('Model trả lời (Chat)'), { target: { value: 'chat-v2' } });
-  expect(screen.queryByText(/lập lại chỉ mục/)).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Model tìm kiếm (Embedding)'), {
+  await waitFor(() => expect(screen.getByLabelText('Mô hình trả lời')).toHaveValue('chat'));
+  fireEvent.change(screen.getByLabelText('Mô hình trả lời'), { target: { value: 'chat-v2' } });
+  expect(screen.queryByText(/xử lý lại toàn bộ tài liệu/)).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Mô hình tìm kiếm'), {
     target: { value: 'embed-v2' },
   });
-  expect(screen.getByText(/lập lại chỉ mục tài liệu/)).toBeInTheDocument();
+  expect(screen.getByText(/xử lý lại toàn bộ tài liệu/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Hủy thay đổi' }));
-  expect(screen.getByLabelText('Model trả lời (Chat)')).toHaveValue('chat');
-  expect(screen.getByLabelText('Model tìm kiếm (Embedding)')).toHaveValue('embed');
+  expect(screen.getByLabelText('Mô hình trả lời')).toHaveValue('chat');
+  expect(screen.getByLabelText('Mô hình tìm kiếm')).toHaveValue('embed');
   expect(screen.queryByRole('button', { name: 'Sử dụng mô hình đã chọn' })).not.toBeInTheDocument();
   expect(api.updateRuntime).not.toHaveBeenCalled();
 });

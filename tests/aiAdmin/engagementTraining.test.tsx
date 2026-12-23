@@ -16,10 +16,8 @@ test('real training explains excluded demo history and prevents training with no
     companies: 0,
     nonRenewals: 0,
     associations: 30,
-    csv: '',
     excludedDemoObservations: 985,
     pendingObservations: 785,
-    outcomeSource: 'PAID_MEMBERSHIP_TERMS_V1',
     observationDates: 0,
   });
   const train = vi.spyOn(engagementApi, 'train');
@@ -46,7 +44,6 @@ test('historical models remain selectable and open their metrics in a separate d
     trainedThreshold: 0.2,
     thresholdSource: 'TRAINED',
     thresholdCurve: [],
-    createdByAccountId: null,
     trainedAt: '2026-11-18T03:00:00Z',
     metrics: {},
     parameters: { unscorable_rows: 3 },
@@ -63,7 +60,7 @@ test('historical models remain selectable and open their metrics in a separate d
   await user.click(screen.getByRole('button', { name: 'legacy' }));
   expect(screen.getByRole('dialog', { name: 'Chi tiết mô hình' })).toBeVisible();
   expect(screen.getByText(/Đã loại 3 dòng/)).toBeVisible();
-  expect(screen.getByText(/chưa có kiểm định chéo/)).toBeVisible();
+  expect(screen.getByText(/chưa được kiểm định chéo/)).toBeVisible();
   expect(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Kích hoạt' }),
   ).toBeDisabled();
@@ -83,7 +80,6 @@ const historyModel = (overrides: Partial<EngagementModel> = {}): EngagementModel
   parameters: {},
   trainingRows: 1000,
   positiveRows: 300,
-  createdByAccountId: null,
   trainedAt: '2026-11-18T03:00:00Z',
   ...overrides,
 });
@@ -150,10 +146,8 @@ test('advanced settings edited in their dialog are kept and any source can activ
     companies: 0,
     nonRenewals: 0,
     associations: 0,
-    csv: '',
     excludedDemoObservations: 0,
     pendingObservations: 0,
-    outcomeSource: 'PAID_MEMBERSHIP_TERMS_V1',
     observationDates: 0,
   });
   const train = vi.spyOn(engagementApi, 'train').mockResolvedValue({
@@ -175,7 +169,10 @@ test('advanced settings edited in their dialog are kept and any source can activ
   await user.type(within(advanced).getByLabelText('LR: hệ số C'), '25');
   await user.click(within(advanced).getByRole('button', { name: 'Xong' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(screen.getByText(/LR C 25/)).toBeVisible();
+  expect(screen.getByText('Đã chỉnh khác mặc định')).toBeVisible();
+  expect(screen.getByLabelText('Cảnh báo đúng tối thiểu (%)')).toHaveValue(60);
+  await user.clear(screen.getByLabelText('Phát hiện tối thiểu (%)'));
+  await user.type(screen.getByLabelText('Phát hiện tối thiểu (%)'), '57');
   await user.click(
     screen.getByRole('checkbox', { name: 'Dùng mô hình này ngay sau khi huấn luyện' }),
   );
@@ -184,7 +181,7 @@ test('advanced settings edited in their dialog are kept and any source can activ
     expect.objectContaining({
       source: 'SYNTHETIC',
       activate: true,
-      parameters: expect.objectContaining({ lrC: 25, targetPrecision: 0.6 }),
+      parameters: expect.objectContaining({ lrC: 25, targetPrecision: 0.6, minimumRecall: 0.57 }),
     }),
     expect.any(AbortSignal),
   );
