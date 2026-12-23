@@ -69,6 +69,8 @@ export function notificationTarget(
   }
   if (areaRoot === '/association' && objectType === 'MEMBER_ENGAGEMENT')
     return '/association/insights/engagement?classification=NEEDS_ATTENTION';
+  if (areaRoot === '/association' && objectType === 'MEMBERSHIP_APPLICATION')
+    return `/association/membership-applications/${id}`;
   if (areaRoot === '/association' && objectType === 'MEMBERSHIP')
     return `/association/memberships/${id}`;
   return null;

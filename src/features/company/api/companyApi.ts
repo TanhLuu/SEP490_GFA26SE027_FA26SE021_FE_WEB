@@ -143,6 +143,11 @@ export const catalogApi = {
     industryId
       ? send(`${INDUSTRIES}/${String(industryId)}`, 'PUT', body, context)
       : send(INDUSTRIES, 'POST', body, context),
-  deleteIndustry: (industryId: unknown, context?: RequestContext) =>
-    send(`${INDUSTRIES}/${String(industryId)}`, 'DELETE', undefined, context),
+  deleteIndustry: (industryId: unknown, version: string, context?: RequestContext) =>
+    send(
+      `${INDUSTRIES}/${String(industryId)}?version=${encodeURIComponent(version)}`,
+      'DELETE',
+      undefined,
+      context,
+    ),
 };

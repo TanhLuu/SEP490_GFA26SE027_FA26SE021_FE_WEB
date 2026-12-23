@@ -8,6 +8,7 @@ import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { staffApi } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
+import { accountIssue } from '../model/roleLabels';
 
 const PAGE_SIZE = 50;
 
@@ -94,6 +95,10 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
                     label: assignment.status,
                     tone: 'neutral' as const,
                   };
+                  const issue =
+                    assignment.status === 'ACTIVE'
+                      ? accountIssue(assignment.accountStatus)
+                      : undefined;
                   return (
                     <TableRow
                       key={assignment.assignmentId}
@@ -109,7 +114,10 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
                       </td>
                       <td className={LIST_TD}>{assignment.roleName ?? 'Vai trò'}</td>
                       <td className={LIST_TD}>
-                        <StatusBadge label={state.label} tone={state.tone} />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge label={state.label} tone={state.tone} />
+                          {issue ? <StatusBadge label={issue} tone="warning" /> : null}
+                        </div>
                       </td>
                       <td className={`${LIST_TD} tabular-nums`}>
                         {formatDateTime(assignment.effectiveFrom)}

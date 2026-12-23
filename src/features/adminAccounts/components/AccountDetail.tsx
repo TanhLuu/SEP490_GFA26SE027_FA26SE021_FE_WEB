@@ -49,7 +49,11 @@ export function AccountDetail({ id }: { id: string }) {
   const canManage = authority.permissions.includes('iam.accounts.manage');
   const statusActions = a && canManage ? accountActions(a, actor?.id ?? '') : [];
   const canHandover =
-    !!a && canManage && actor?.id !== id && !detail?.effectiveSystemRoles.includes('SUPER_ADMIN');
+    !!a &&
+    canManage &&
+    actor?.id !== id &&
+    !detail?.isStaff &&
+    !detail?.effectiveSystemRoles.includes('SUPER_ADMIN');
   const canRevoke =
     !!a && authority.permissions.includes('iam.sessions.force_revoke') && a.activeSessionCount > 0;
   const soleAdmin = detail?.soleAdministratorOfTenants?.length

@@ -4,6 +4,7 @@ import { useAuth } from '@/core/auth';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { rows, text, type Row } from '@/shared/types/records';
 import {
+  Alert,
   Button,
   ConfirmDialog,
   DataTable,
@@ -38,6 +39,7 @@ export function PackagesPanel() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [editing, setEditing] = useState<Row | null | undefined>(); // null = create new, Row = edit, undefined = closed
+  const [savedOffSale, setSavedOffSale] = useState(false);
   const [viewing, setViewing] = useState<Row | null>(null);
   const [confirmToggle, setConfirmToggle] = useState<{ pkg: Row; active: boolean } | null>(null);
 
@@ -75,6 +77,8 @@ export function PackagesPanel() {
       packageApi.save(tenantId ?? '', id, fields, context),
     );
     if (result.status === 'success') {
+      // A new package is on sale at once, unless the association has no payout account in use.
+      setSavedOffSale(id === null && (result.value as Row).status === 'INACTIVE');
       setEditing(undefined);
     }
   }
@@ -96,6 +100,12 @@ export function PackagesPanel() {
     <div className="flex flex-col gap-4">
       {editing === undefined ? <ResourceFeedback {...resource} /> : null}
       <ResourceFeedback {...fields} />
+      {savedOffSale ? (
+        <Alert tone="warning">
+          Đã lưu gói ở trạng thái Ngừng bán vì chưa có tài khoản nhận tiền đang dùng. Vào Hóa đơn
+          &amp; Thanh toán → Tài khoản nhận tiền để thiết lập, rồi mở bán gói.
+        </Alert>
+      ) : null}
       <ListPanel label="Danh sách gói hội viên">
         <FilterTabs
           label="Trạng thái bán"
@@ -339,7 +349,7 @@ export function PackagesPanel() {
         }
         description={
           confirmToggle?.active
-            ? 'Khi ngừng bán, các doanh nghiệp mới sẽ không thể lựa chọn gói này. Các hội viên đang sử dụng gói vẫn tiếp tục được duy trì quyền lợi đến hết kỳ thanh toán.'
+            ? 'Doanh nghiệp mới sẽ không chọn được gói này. Hội viên đang dùng vẫn giữ quyền lợi đến hết kỳ đã trả, nhưng không gia hạn được mà phải chọn gói khác. Bạn có thể mở bán lại bất cứ lúc nào.'
             : 'Gói hội viên này sẽ được hiển thị công khai để các doanh nghiệp mới có thể đăng ký gia nhập hiệp hội.'
         }
         confirmLabel={confirmToggle?.active ? 'Ngừng bán' : 'Mở bán lại'}

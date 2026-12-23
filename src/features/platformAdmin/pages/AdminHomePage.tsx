@@ -12,7 +12,8 @@ import {
   type OverviewDated,
   type OverviewTodo,
 } from '@/shared/ui/Overview';
-import { formatCompactMoney, formatMoney } from '@/shared/utils/formatMoney';
+import { formatCompactMoney, formatVnd } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import { overviewToday } from '@/shared/utils/overviewToday';
 import { REVIEW_DAYS } from '@/shared/utils/reviewWait';
 import { DAY, activityTime, addDays, isoDay, useOverviewSource } from '../model/overviewSources';
@@ -287,8 +288,9 @@ export function AdminHomePage() {
             {
               key: `invoice-${i.invoiceId}`,
               at: new Date(i.dueAt),
-              title: `Hóa đơn ${i.invoiceNumber} đến hạn`,
-              detail: `${tenantNames.get(i.tenantId) ?? 'Hiệp hội'} · ${formatMoney(i.totalAmount)}`,
+              withTime: true,
+              title: `Hóa đơn ${shortInvoiceCode(i.invoiceNumber)} đến hạn`,
+              detail: `${tenantNames.get(i.tenantId) ?? 'Hiệp hội'} · ${formatVnd(i.totalAmount)}`,
               to: `/admin/finance/invoices/${encodeURIComponent(i.invoiceId)}`,
             },
           ]
@@ -343,7 +345,7 @@ export function AdminHomePage() {
   const lastMonth = revenue ? monthTotal(revenue.labels.length - 2) : null;
   const loadingValue = (value: number | null | undefined, show: (v: number) => string) =>
     value === undefined ? '—' : value === null ? '…' : show(value);
-  const money = (value: number) => `${formatCompactMoney(value) ?? '0'} ₫`;
+  const money = (value: number) => `${formatCompactMoney(value) ?? '0'} đ`;
   const healthIssues = health.filter((h) => !h.ok);
 
   return (
@@ -413,7 +415,7 @@ export function AdminHomePage() {
 
       <ChartCard
         title="Doanh thu của các hiệp hội"
-        subtitle="Tiền hội phí và phí sự kiện đã thu, 6 tháng gần nhất"
+        subtitle="Tiền hội phí và phí sự kiện đã thu, chưa trừ khoản đã ghi nhận hoàn, 6 tháng gần nhất"
         action={
           <Link
             to="/admin/finance/invoices?tab=associations"
@@ -431,7 +433,7 @@ export function AdminHomePage() {
               { key: 'membership', label: 'Hội phí', values: revenue.membership },
               { key: 'events', label: 'Phí sự kiện', values: revenue.events },
             ]}
-            format={(value) => `${formatMoney(value) ?? '0'} ₫`}
+            format={formatVnd}
             formatAxis={(value) => formatCompactMoney(value) ?? '0'}
           />
         ) : (

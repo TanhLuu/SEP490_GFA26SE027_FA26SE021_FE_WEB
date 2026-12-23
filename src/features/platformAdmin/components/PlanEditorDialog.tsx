@@ -1,8 +1,6 @@
-import { toLocalInput, fromLocalInput } from '@/shared/utils/dateTimeInput';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { ManagementFormSection } from '@/shared/ui/ManagementWorkspace';
 import { isSupportedPaymentAmount } from '@/features/platform';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { PlanFeatureFields } from './PlanFeatureFields';
 
 import { Alert, ConfirmDialog, SelectField, TextAreaField, TextField } from '@/shared/ui';
@@ -14,21 +12,19 @@ import type {
   PlanRequest,
 } from '@/features/platform';
 
-function localDate(iso: string | null | undefined) {
-  if (!iso) return '';
-  return toLocalInput(iso);
-}
-
 export function PlanEditorDialog({
   plan,
   catalog,
   busy,
+  feedback,
   onSave,
   onCancel,
 }: {
   plan: AdminPlan | null;
   catalog: ImplementedCatalog;
   busy: boolean;
+  /** Why the last save failed; shown here because the page is behind the dialog. */
+  feedback?: ReactNode;
   onSave: (body: PlanRequest) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -41,8 +37,6 @@ export function PlanEditorDialog({
     price: baseline ? String(baseline.priceAmount) : '',
     period:
       baseline?.billingPeriod ?? catalog.billingPeriods[0]?.code ?? ('MONTHLY' as BillingPeriod),
-    from: '',
-    to: localDate(baseline?.effectiveTo),
     features: Object.fromEntries(
       catalog.features.map((f) => [
         f.code,
@@ -67,12 +61,6 @@ export function PlanEditorDialog({
       next.name = 'Nhập tên gói, tối đa 150 ký tự.';
     if (!form.price.trim() || !isSupportedPaymentAmount(price))
       next.price = 'Giá phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
-    const from = fromLocalInput(form.from);
-    const to = fromLocalInput(form.to);
-    if (to && Date.parse(to) <= (from ? Date.parse(from) : Date.now()))
-      next.to = 'Ngày kết thúc phải sau ngày áp dụng.';
-    if (from && baseline && Date.parse(from) <= Date.parse(baseline.effectiveFrom))
-      next.from = 'Ngày áp dụng mới phải sau ngày áp dụng cấu hình hiện tại.';
     for (const quota of catalog.quotas) {
       if (
         quota.required &&
@@ -105,8 +93,6 @@ export function PlanEditorDialog({
       configuration: {
         priceAmount: price,
         billingPeriod: baseline?.billingPeriod ?? form.period,
-        effectiveFrom: from,
-        effectiveTo: to,
         features,
         expectedPlanVersionId: baseline?.planVersionId ?? null,
       },
@@ -123,12 +109,12 @@ export function PlanEditorDialog({
       busy={busy}
       onConfirm={() => void save()}
       onCancel={onCancel}
-      description="Cấu hình giá, thời gian, tính năng và hạn mức ngay trong gói."
+      description="Cấu hình giá, chu kỳ, tính năng và hạn mức ngay trong gói."
     >
       <div className="sa-plan-editor">
         <Alert tone="info">
-          Thay đổi áp dụng cho đăng ký/gia hạn mới. Hiệp hội đang dùng giữ nguyên quyền lợi đến hết
-          kỳ đã mua. Ngừng bán gói không hủy kỳ đang sử dụng.
+          Thay đổi áp dụng ngay khi lưu cho đăng ký/gia hạn mới. Hiệp hội đang dùng giữ nguyên quyền
+          lợi đến hết kỳ đã mua. Khi ngừng bán, hiệp hội đang dùng không gia hạn được gói này.
         </Alert>
         {unknown.length ? (
           <Alert tone="warning">
@@ -177,28 +163,6 @@ export function PlanEditorDialog({
             </p>
           ) : null}
         </ManagementFormSection>
-        <ManagementFormSection title="Thời gian nhận đăng ký">
-          <TextField
-            label="Áp dụng từ"
-            type="datetime-local"
-            value={form.from}
-            hint={
-              baseline
-                ? `Cấu hình hiện tại bắt đầu ${formatDateTime(baseline.effectiveFrom)}. Để trống: thay đổi áp dụng khi lưu; chỉ sửa tên/trạng thái sẽ giữ ngày cũ.`
-                : 'Để trống: bắt đầu nhận đăng ký khi lưu.'
-            }
-            onChange={(e) => setForm((prev) => ({ ...prev, from: e.target.value }))}
-            error={errors.from}
-          />
-          <TextField
-            label="Ngừng bán cấu hình từ"
-            type="datetime-local"
-            value={form.to}
-            hint="Không bắt buộc. Đây là ngày ngừng đăng ký cấu hình này; thời gian sử dụng của hiệp hội tính theo chu kỳ đã mua."
-            onChange={(e) => setForm((prev) => ({ ...prev, to: e.target.value }))}
-            error={errors.to}
-          />
-        </ManagementFormSection>
         <PlanFeatureFields
           catalog={catalog}
           features={form.features}
@@ -224,6 +188,7 @@ export function PlanEditorDialog({
             }
           />
         </ManagementFormSection>
+        {feedback}
       </div>
     </ConfirmDialog>
   );

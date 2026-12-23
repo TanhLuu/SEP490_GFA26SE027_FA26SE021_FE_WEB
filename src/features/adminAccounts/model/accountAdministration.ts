@@ -27,6 +27,8 @@ export interface AdminAccountDetail {
   effectiveSystemRoles: string[];
   /** Associations this account administers alone; locking it leaves them without an administrator. */
   soleAdministratorOfTenants?: string[];
+  /** Association staff: their association removes and adds them, so the account is not handed over here. */
+  isStaff?: boolean;
 }
 export type AccountAction = 'suspend' | 'reactivate';
 export function accountActions(account: AdminAccount, actorId: string): AccountAction[] {

@@ -91,15 +91,3 @@ export interface BillingPage<T> {
   pageSize: number;
   total: number;
 }
-
-/** A confirmed payment that no invoice accounts for, for example a late bank transfer. */
-export interface UnreconciledPayment {
-  paymentIntentId: string;
-  invoiceId: string;
-  invoiceNumber: string;
-  sourceType: string;
-  invoiceStatus: string;
-  receivedAmount: number;
-  providerReference: string | null;
-  observedAt: string | null;
-}

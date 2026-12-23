@@ -9,14 +9,12 @@ import {
   type RefundObligation,
 } from '@/features/community';
 import {
-  billingApi,
   platformApi,
   platformErrorMessage,
   tenantStatus,
   type TenantDetail,
   type TenantLifecycleView,
   type UnappliedPayment,
-  type UnreconciledPayment,
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -25,6 +23,7 @@ import { InfoGroup, type InfoItem } from '@/shared/ui/InfoGroup';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import { LIFECYCLE_SECTIONS, suspensionCause, unavailableText } from '../model/tenantLifecycle';
 import { LifecycleBlockers, LifecycleItems } from './TenantLifecycleDialog';
 import {
@@ -35,18 +34,11 @@ import {
 
 type Pending =
   | { kind: 'settle'; payment: UnappliedPayment }
-  | { kind: 'reconcile'; payment: UnreconciledPayment }
   | { kind: 'cancel-event'; event: EventObligation }
   | { kind: 'refund'; event: EventObligation; refund: RefundObligation };
 
 const money = (value: number) => `${formatMoney(value) ?? '—'} đ`;
 const when = (value: string | null) => formatDateTime(value) ?? '—';
-
-const SOURCE_LABELS: Record<string, string> = {
-  PLATFORM_SUBSCRIPTION: 'Gói nền tảng',
-  MEMBERSHIP_FEE: 'Phí hội viên',
-  EVENT_FEE: 'Phí sự kiện',
-};
 
 function administratorText(lifecycle: TenantLifecycleView): string {
   const { administrator } = lifecycle;
@@ -96,11 +88,6 @@ export function TenantLifecycleTab({
   const { tenantId } = tenant;
   const { hash, key: navigationKey } = useLocation();
   const suspended = lifecycle?.status === 'SUSPENDED';
-  const paymentsLoader = useCallback(
-    (signal: AbortSignal) => billingApi.unreconciledPayments(tenantId, signal),
-    [tenantId],
-  );
-  const unreconciled = useAsyncResource(paymentsLoader);
   const eventsLoader = useCallback(
     (signal: AbortSignal) =>
       suspended ? associationObligationApi.list(tenantId, signal) : Promise.resolve([]),
@@ -108,7 +95,7 @@ export function TenantLifecycleTab({
   );
   const events = useAsyncResource(eventsLoader);
   // A blocker links to the panel that settles it. The lists above it load first, or they push it away.
-  const ready = !!lifecycle && events.status !== 'loading' && unreconciled.status !== 'loading';
+  const ready = !!lifecycle && events.status !== 'loading';
   useEffect(() => {
     if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, navigationKey, ready]);
@@ -121,7 +108,6 @@ export function TenantLifecycleTab({
 
   function reload() {
     onReload();
-    unreconciled.reload();
     events.reload();
   }
 
@@ -280,7 +266,7 @@ export function TenantLifecycleTab({
                   <Row
                     key={refund.registrationId}
                     title={refund.companyName ?? 'Doanh nghiệp không còn trong danh bạ'}
-                    detail={`Đã thu ${money(refund.paidAmount)} · ${refund.invoiceNumber}`}
+                    detail={`Đã thu ${money(refund.paidAmount)} · ${shortInvoiceCode(refund.invoiceNumber)}`}
                     actions={
                       <Button
                         variant="outline"
@@ -350,52 +336,6 @@ export function TenantLifecycleTab({
         )}
       </ScrollPanel>
 
-      <ScrollPanel
-        id={LIFECYCLE_SECTIONS.lateMoney}
-        title="Tiền nhận ngoài hóa đơn"
-        description="Cổng thanh toán báo đã nhận tiền sau khi hóa đơn đã hủy hoặc đã thu đủ."
-        className="shrink-0"
-        bodyClassName="p-0"
-      >
-        {unreconciled.status === 'error' && !unreconciled.data ? (
-          <ErrorBlock
-            error={unreconciled.error}
-            message={platformErrorMessage(unreconciled.error)}
-            onRetry={unreconciled.reload}
-          />
-        ) : !unreconciled.data ? (
-          <LoadingBlock rows={1} />
-        ) : unreconciled.data.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-fg-secondary">Không có khoản nào.</p>
-        ) : (
-          <ul>
-            {unreconciled.data.map((payment) => (
-              <Row
-                key={payment.paymentIntentId}
-                title={`${money(payment.receivedAmount)} · ${SOURCE_LABELS[payment.sourceType] ?? payment.sourceType}`}
-                detail={
-                  <>
-                    <Link
-                      className="text-primary underline"
-                      to={`/admin/finance/invoices/${payment.invoiceId}`}
-                    >
-                      {payment.invoiceNumber}
-                    </Link>
-                    {payment.providerReference ? ` · Mã đơn ${payment.providerReference}` : ''}
-                    {payment.observedAt ? ` · ${when(payment.observedAt)}` : ''}
-                  </>
-                }
-                actions={
-                  <Button variant="outline" onClick={() => open({ kind: 'reconcile', payment })}>
-                    Đánh dấu đã xử lý
-                  </Button>
-                }
-              />
-            ))}
-          </ul>
-        )}
-      </ScrollPanel>
-
       {pending?.kind === 'settle' ? (
         <SettleNoteDialog
           {...dialog}
@@ -405,26 +345,6 @@ export function TenantLifecycleTab({
             void run(
               (signal) =>
                 platformApi.settleUnappliedPayment(tenantId, pending.payment.eventId, note, signal),
-              'Đã đánh dấu khoản tiền đã xử lý.',
-              platformErrorMessage,
-            )
-          }
-        />
-      ) : null}
-      {pending?.kind === 'reconcile' ? (
-        <SettleNoteDialog
-          {...dialog}
-          title="Đánh dấu khoản tiền đã xử lý?"
-          description={`${money(pending.payment.receivedAmount)} · ${pending.payment.invoiceNumber}. Trạng thái hóa đơn giữ nguyên. BizConnect chỉ lưu ghi chú, không chuyển tiền.`}
-          onConfirm={(note) =>
-            void run(
-              (signal) =>
-                billingApi.reconcilePayment(
-                  tenantId,
-                  pending.payment.paymentIntentId,
-                  note,
-                  signal,
-                ),
               'Đã đánh dấu khoản tiền đã xử lý.',
               platformErrorMessage,
             )

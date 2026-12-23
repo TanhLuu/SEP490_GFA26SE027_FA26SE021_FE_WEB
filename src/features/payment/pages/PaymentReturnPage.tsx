@@ -174,15 +174,17 @@ function Result({
                 : 'Thanh toán đang chờ xác nhận';
   const description = paid
     ? 'Đã thanh toán.'
-    : voided
-      ? 'Bạn không cần thanh toán hóa đơn này. Quay lại để chọn gói hoặc xem yêu cầu của mình.'
-      : collected
-        ? 'PayOS đã ghi nhận tiền. Yêu cầu được giữ lại để kiểm tra và chưa thể hủy.'
-        : ended
-          ? 'Yêu cầu thanh toán vẫn được giữ vì chưa xác nhận có thể hủy an toàn. Quay lại để kiểm tra các giao dịch còn mở.'
-          : fromCancellation
-            ? 'Hóa đơn chưa được xác nhận thanh toán đủ. Bạn có thể quay lại để tiếp tục hoặc hủy yêu cầu mua gói.'
-            : 'Chưa xác nhận thanh toán đủ. Hãy kiểm tra lại sau ít phút.';
+    : voided && collected
+      ? 'Hóa đơn đã hủy nhưng PayOS đã nhận tiền. Liên hệ bên nhận tiền để được chuyển trả bên ngoài hệ thống.'
+      : voided
+        ? 'Bạn không cần thanh toán hóa đơn này. Quay lại để chọn gói hoặc xem yêu cầu của mình.'
+        : collected
+          ? 'PayOS đã ghi nhận tiền. Yêu cầu được giữ lại để kiểm tra và chưa thể hủy.'
+          : ended
+            ? 'Yêu cầu thanh toán vẫn được giữ vì chưa xác nhận có thể hủy an toàn. Quay lại để kiểm tra các giao dịch còn mở.'
+            : fromCancellation
+              ? 'Hóa đơn chưa được xác nhận thanh toán đủ. Bạn có thể quay lại để tiếp tục hoặc hủy yêu cầu mua gói.'
+              : 'Chưa xác nhận thanh toán đủ. Hãy kiểm tra lại sau ít phút.';
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <PageHeader

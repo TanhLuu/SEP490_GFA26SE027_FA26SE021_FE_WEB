@@ -5,6 +5,7 @@ import { Alert, StatusBadge } from '@/shared/ui';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { membershipStatus } from '../model/businessMembershipPresentation';
 import { membershipStatusTone } from '../model/memberRecordCards';
+import { CompanyStandingBadges } from './CompanyStandingBadges';
 
 /**
  * The member at a glance: the company and its status with the association's actions on the same
@@ -12,6 +13,7 @@ import { membershipStatusTone } from '../model/memberRecordCards';
  */
 export function MemberSummary({ member, actions }: { member: Row; actions: ReactNode }) {
   const status = text(member, 'status');
+  const suspended = member.companySuspended === true;
   const starts = formatDate(text(member, 'currentTermStartsAt') || text(member, 'startsAt'));
   const ends = formatDate(text(member, 'currentTermEndsAt') || text(member, 'endsAt'));
   const facts: [string, ReactNode][] = [
@@ -36,10 +38,16 @@ export function MemberSummary({ member, actions }: { member: Row; actions: React
               name={text(member, 'companyName')}
             />
           </h2>
-          <StatusBadge
-            label={membershipStatus[status] ?? status}
-            tone={membershipStatusTone[status] ?? 'neutral'}
-          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusBadge
+              label={membershipStatus[status] ?? status}
+              tone={membershipStatusTone[status] ?? 'neutral'}
+            />
+            <CompanyStandingBadges
+              suspended={suspended}
+              underReverification={member.underReverification === true}
+            />
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">{actions}</div>
       </div>
@@ -51,6 +59,12 @@ export function MemberSummary({ member, actions }: { member: Row; actions: React
           </div>
         ))}
       </dl>
+      {suspended ? (
+        <Alert tone="warning">
+          Quản trị nền tảng đang đình chỉ doanh nghiệp này nên doanh nghiệp chưa hoạt động được. Tư
+          cách hội viên và thời hạn gói ở hiệp hội không thay đổi.
+        </Alert>
+      ) : null}
       {status === 'PENDING_FEE' ? (
         <Alert>
           Hồ sơ đã được duyệt. Doanh nghiệp cần chọn gói và thanh toán để sử dụng quyền hội viên.

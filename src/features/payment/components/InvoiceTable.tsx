@@ -1,14 +1,14 @@
 import { Link } from 'react-router';
 import { EntityName } from '@/features/directory';
-import { invoiceStatus } from '@/features/platform';
 import { text, type Row } from '@/shared/types/records';
 import { DataTable, Icon, StatusBadge, type Column } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import {
   externalRefund,
   externalRefundLabel,
-  remainingAmount,
+  invoiceBadge,
   sourceLabel,
 } from '../model/invoicePresentation';
 
@@ -33,9 +33,10 @@ export function InvoiceTable({
         <div className="space-y-1 [overflow-wrap:normal]">
           <Link
             className="font-semibold text-primary hover:underline"
+            title={text(i, 'invoiceNumber')}
             to={detailHref(text(i, 'invoiceId'))}
           >
-            {text(i, 'invoiceNumber')}
+            {shortInvoiceCode(text(i, 'invoiceNumber'))}
           </Link>
           <p className="text-caption text-fg-muted">{sourceLabel(text(i, 'sourceType'))}</p>
           {showPayee ? (
@@ -66,11 +67,9 @@ export function InvoiceTable({
       align: 'right',
       cell: (i) => (
         <div className="space-y-1 [overflow-wrap:normal]">
-          <p className="font-semibold">{formatMoney(Number(i.totalAmount))}</p>
+          <p className="font-semibold">{formatVnd(Number(i.totalAmount))}</p>
           {Number(i.paidAmount) > 0 ? (
-            <p className="text-caption text-fg-muted">
-              Đã nhận {formatMoney(Number(i.paidAmount))}
-            </p>
+            <p className="text-caption text-fg-muted">Đã nhận {formatVnd(Number(i.paidAmount))}</p>
           ) : null}
         </div>
       ),
@@ -87,14 +86,7 @@ export function InvoiceTable({
         const refund = externalRefund(i);
         return (
           <span className="flex flex-col items-start gap-1">
-            <StatusBadge
-              {...(text(i, 'status') === 'ISSUED' &&
-              remainingAmount(i) > 0 &&
-              text(i, 'dueAt') &&
-              Date.parse(text(i, 'dueAt')) < now
-                ? { label: 'Quá hạn', tone: 'danger' as const }
-                : invoiceStatus(text(i, 'status')))}
-            />
+            <StatusBadge {...invoiceBadge(i, now)} />
             {refund ? (
               <StatusBadge tone="info" label={externalRefundLabel(refund, formatDate)} />
             ) : null}
@@ -109,7 +101,7 @@ export function InvoiceTable({
         <Link
           className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
           to={detailHref(text(i, 'invoiceId'))}
-          aria-label={`Xem hóa đơn ${text(i, 'invoiceNumber')}`}
+          aria-label={`Xem hóa đơn ${shortInvoiceCode(text(i, 'invoiceNumber'))}`}
           title="Xem hóa đơn"
         >
           <Icon name="chevronRight" className="h-[18px] w-[18px]" />

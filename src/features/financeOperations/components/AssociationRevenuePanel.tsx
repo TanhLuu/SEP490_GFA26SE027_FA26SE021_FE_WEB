@@ -15,15 +15,17 @@ import {
   type Column,
 } from '@/shared/ui';
 import { ListPanel } from '@/shared/ui/ListToolbar';
-import { formatMoney } from '@/shared/utils/formatMoney';
-import { revenuePage, revenuePeriod, todayInVietnam } from '../model/associationRevenueNavigation';
+import { formatVnd } from '@/shared/utils/formatMoney';
+import { pageParam } from '@/shared/utils/pageParam';
+import { todayInVietnam } from '@/shared/utils/vietnamDate';
+import { revenuePeriod } from '../model/associationRevenueNavigation';
 
 const PAGE_SIZE = 20;
 export function AssociationRevenuePanel() {
   const today = todayInVietnam();
   const [search, setSearch] = useSearchParams();
   const { fromDate, toDate, valid } = revenuePeriod(search);
-  const page = revenuePage(search.get('page'));
+  const page = pageParam(search.get('page'));
   const setPage = (next: number) => {
     const params = new URLSearchParams(search);
     params.set('page', String(next));
@@ -54,13 +56,23 @@ export function AssociationRevenuePanel() {
     {
       header: 'Phí hội viên',
       align: 'right',
-      cell: (r) => formatMoney(Number(r.membershipRevenue)),
+      cell: (r) => formatVnd(Number(r.membershipRevenue)),
     },
-    { header: 'Phí sự kiện', align: 'right', cell: (r) => formatMoney(Number(r.eventRevenue)) },
+    { header: 'Phí sự kiện', align: 'right', cell: (r) => formatVnd(Number(r.eventRevenue)) },
     {
       header: 'Tổng đã thu',
       align: 'right',
-      cell: (r) => <strong>{formatMoney(Number(r.totalRevenue))}</strong>,
+      cell: (r) => <strong>{formatVnd(Number(r.totalRevenue))}</strong>,
+    },
+    {
+      header: 'Đã ghi nhận hoàn',
+      align: 'right',
+      cell: (r) => formatVnd(Number(r.recordedRefunds)),
+    },
+    {
+      header: 'Thu sau khi trừ hoàn',
+      align: 'right',
+      cell: (r) => <strong>{formatVnd(Number(r.revenueAfterRefunds))}</strong>,
     },
     { header: 'Hóa đơn', align: 'right', cell: (r) => Number(r.invoiceCount) },
   ];
@@ -68,7 +80,7 @@ export function AssociationRevenuePanel() {
     <div className="flex flex-col gap-4">
       <Panel
         title="Tổng thu của hiệp hội"
-        description="Chỉ tính hóa đơn đã xác minh thanh toán đủ. Khoản thu nền tảng được thống kê riêng; thời gian theo giờ Việt Nam."
+        description="Chỉ tính hóa đơn đã xác minh thanh toán đủ. Khoản đã ghi nhận hoàn là phí sự kiện hiệp hội tự chuyển trả bên ngoài, tính theo hóa đơn trong kỳ. Khoản thu nền tảng được thống kê riêng; thời gian theo giờ Việt Nam."
       >
         <div className="flex flex-wrap items-end gap-4">
           <label className="text-body text-fg-secondary">
@@ -119,15 +131,17 @@ export function AssociationRevenuePanel() {
         ) : !report.data ? (
           <LoadingBlock />
         ) : (
-          <div className="sa-summary-cards grid gap-4 sm:grid-cols-3">
+          <div className="sa-summary-cards grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {[
               ['Phí hội viên', totals.membershipRevenue],
               ['Phí sự kiện', totals.eventRevenue],
               ['Tổng đã thu', totals.totalRevenue],
+              ['Đã ghi nhận hoàn', totals.recordedRefunds],
+              ['Thu sau khi trừ khoản đã ghi nhận hoàn', totals.revenueAfterRefunds],
             ].map(([label, amount]) => (
               <div key={String(label)} className="rounded-lg bg-subtle p-4">
                 <p className="text-caption text-fg-muted">{String(label)}</p>
-                <p className="text-h3 font-semibold">{formatMoney(Number(amount))}</p>
+                <p className="text-h3 font-semibold">{formatVnd(Number(amount))}</p>
               </div>
             ))}
           </div>

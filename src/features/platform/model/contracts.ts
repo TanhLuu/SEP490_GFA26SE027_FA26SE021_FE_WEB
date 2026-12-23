@@ -103,8 +103,6 @@ export interface AdminPlan {
 interface PlanConfigurationRequest {
   priceAmount: number;
   billingPeriod: BillingPeriod;
-  effectiveFrom: string | null;
-  effectiveTo: string | null;
   features: { code: string; quotas: { code: string; limitValue: number }[] }[];
   expectedPlanVersionId: string | null;
 }
@@ -349,6 +347,7 @@ export interface Subscription {
     versionNo: number;
     priceAmount: number;
     billingPeriod: BillingPeriod;
+    planName?: string | null;
   };
   status: TenantSubscriptionStatus;
   startsAt: string;
@@ -453,7 +452,7 @@ export interface SupportRequestListItem {
   status: SupportRequestStatus;
   createdAt: string;
   resolvedAt: string | null;
-  /** Author of the newest reply (system lines left out); null before any reply, absent from the AA inbox. */
+  /** Author of the newest reply (system lines left out); null before any reply. */
   lastAuthorRole?: 'AA' | 'SA' | 'BUSINESS' | null;
   lastMessageAt?: string | null;
 }

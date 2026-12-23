@@ -43,6 +43,7 @@ export function SupportConversation({
   tenantId,
   inboxTenantId,
   onChange,
+  onRefresh,
   canWrite = true,
   replyFormId,
   onBusyChange,
@@ -52,6 +53,8 @@ export function SupportConversation({
   tenantId?: string;
   inboxTenantId?: string;
   onChange: (value: SupportRequest) => void;
+  /** Reads the request again after it changed on the other side. */
+  onRefresh: () => void;
   canWrite?: boolean;
   replyFormId?: string;
   onBusyChange?: (busy: boolean) => void;
@@ -140,11 +143,16 @@ export function SupportConversation({
     } catch (cause) {
       const failure = normalizeError(cause);
       setUncertain(failure.category === 'network' || failure.category === 'server');
-      setError(
-        failure.status === 409
-          ? 'Yêu cầu đã thay đổi. Bấm cập nhật, kiểm tra nội dung rồi gửi lại.'
-          : getErrorMessage(failure),
-      );
+      if (failure.status === 409) {
+        // The other side wrote or resolved meanwhile: show the newest version and keep the unsent text.
+        requestKey.current = { id: crypto.randomUUID(), fingerprint: '' };
+        setError(
+          'Yêu cầu vừa có thay đổi và đã được tải lại, nội dung của bạn chưa được gửi. Đọc phần mới rồi gửi lại nếu cần.',
+        );
+        setPage(1);
+        messages.reload();
+        onRefresh();
+      } else setError(getErrorMessage(failure));
     } finally {
       sending.current = false;
       setBusy(false);
@@ -349,6 +357,11 @@ export function SupportConversation({
         </>
       ) : null}
       {composer}
+      {!showComposer && body.trim() ? (
+        <Alert tone="info" title="Nội dung bạn chưa gửi">
+          <span className="whitespace-pre-wrap break-words">{body}</span>
+        </Alert>
+      ) : null}
     </Panel>
   );
 }

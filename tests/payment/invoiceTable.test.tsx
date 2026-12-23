@@ -34,7 +34,7 @@ test('AA invoice rows open details from the amount and use a compact accessible 
     'href',
     '/association/billing/invoices/invoice-a',
   );
-  await userEvent.click(screen.getByText('2.000'));
+  await userEvent.click(screen.getByText('2.000 đ'));
   expect(screen.getByLabelText('Location')).toHaveTextContent(
     '/association/billing/invoices/invoice-a',
   );

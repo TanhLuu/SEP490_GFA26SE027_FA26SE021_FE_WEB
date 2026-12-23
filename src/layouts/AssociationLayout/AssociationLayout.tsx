@@ -87,7 +87,11 @@ const NAVIGATION: readonly AreaNavGroup[] = [
         label: 'Vai trò & quyền',
         activePaths: ['/association/access/roles'],
       },
-      { to: '/association/subscription', label: 'Gói nền tảng' },
+      {
+        to: '/association/subscription',
+        label: 'Gói nền tảng',
+        activePaths: ['/association/billing/subscription-invoices'],
+      },
     ],
   },
   {
@@ -118,10 +122,10 @@ const NAVIGATION: readonly AreaNavGroup[] = [
     ],
   },
   {
-    label: 'Nhật ký hệ thống',
+    label: 'Nhật ký hoạt động',
     icon: 'shield',
     section: 'Giám sát',
-    items: [{ to: '/association/insights/audit', label: 'Nhật ký hệ thống' }],
+    items: [{ to: '/association/insights/audit', label: 'Nhật ký hoạt động' }],
   },
 ];
 

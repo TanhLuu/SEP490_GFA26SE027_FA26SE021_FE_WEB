@@ -48,9 +48,6 @@ export function PlatformPlansPage() {
                 className="bizconnect-card flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card"
               >
                 <div>
-                  <p className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
-                    {plan.code}
-                  </p>
                   <h2 className="text-title text-fg">{plan.name}</h2>
                   {plan.description ? (
                     <p className="mt-1 text-body text-fg-secondary">{plan.description}</p>

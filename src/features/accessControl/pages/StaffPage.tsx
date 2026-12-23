@@ -24,6 +24,7 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { useScopedAuthority } from '../model/useScopedAuthority';
 import { listRoles, staffApi, type Scope } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
+import { accountIssue } from '../model/roleLabels';
 import { StaffDetailDialog, type ReinstateTarget } from '../components/StaffDetailDialog';
 import {
   ReinstateDialog,
@@ -112,9 +113,12 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
     if (!canManage || !custom) return [];
     return a.status === 'ACTIVE'
       ? [
-          { key: 'role', label: 'Đổi vai trò', onSelect: () => setChanging(a) },
+          // IAM changes the role or e-mail of a usable account only; a locked one can still lose its role.
+          ...(accountIssue(a.accountStatus)
+            ? []
+            : [{ key: 'role', label: 'Đổi vai trò', onSelect: () => setChanging(a) }]),
           // IAM refuses a new temporary password or e-mail once the owner has set their own password.
-          ...(a.awaitingFirstPassword
+          ...(a.awaitingFirstPassword && !accountIssue(a.accountStatus)
             ? [
                 {
                   key: 'password',
@@ -221,6 +225,7 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
                       tone: 'neutral' as StatusTone,
                     };
                     const active = a.status === 'ACTIVE';
+                    const issue = active ? accountIssue(a.accountStatus) : undefined;
                     const menu = menuFor(a, custom);
                     return (
                       <TableRow
@@ -242,8 +247,11 @@ function Staff({ scope, embedded }: { scope: Scope; embedded: boolean }) {
                         </td>
                         <td className={LIST_TD}>
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <StatusBadge label={state.label} tone={state.tone} />
-                            {active && a.awaitingFirstPassword ? (
+                            <StatusBadge
+                              label={issue ?? state.label}
+                              tone={issue ? 'warning' : state.tone}
+                            />
+                            {active && !issue && a.awaitingFirstPassword ? (
                               <span title="Nhân sự chưa đổi mật khẩu tạm.">
                                 <StatusBadge label="Chưa kích hoạt" tone="warning" />
                               </span>

@@ -40,8 +40,6 @@ const LIFECYCLE_ERRORS: Record<string, string> = {
   SUBSCRIPTION_PAYMENT_NOT_APPLICABLE:
     'Không ghi được khoản tiền vào gói vì kỳ gói đã hủy hoặc không còn khớp. Xử lý bên ngoài rồi đánh dấu đã xử lý.',
   SETTLEMENT_NOTE_INVALID: 'Nhập ghi chú xử lý từ 5 đến 500 ký tự.',
-  RECONCILIATION_NOTE_INVALID: 'Nhập ghi chú xử lý từ 5 đến 500 ký tự.',
-  PAYMENT_ALREADY_RECONCILED: 'Khoản tiền này đã được đánh dấu xử lý.',
 };
 
 const DEFAULT_CONFLICT =

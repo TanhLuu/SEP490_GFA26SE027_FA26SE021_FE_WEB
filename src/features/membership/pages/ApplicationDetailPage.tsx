@@ -4,11 +4,11 @@ import { formatDate } from '@/shared/utils/formatMoney';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { TenantColorScope } from '@/features/tenant';
 import { useState, type ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { row, rows, text, version, type Row } from '@/shared/types/records';
-import { Button, Alert, DetailHeader, FormDialog, StatusBadge } from '@/shared/ui';
+import { Button, Alert, ConfirmDialog, DetailHeader, FormDialog, StatusBadge } from '@/shared/ui';
 import { RecordForm } from '@/shared/ui/RecordForm';
 import { RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
 import { applicationApi } from '../api/membershipApi';
@@ -46,6 +46,12 @@ export function ApplicationDetailPage() {
     [scopeId, id],
   );
   const [rejecting, setRejecting] = useState(false);
+  const [approving, setApproving] = useState(false);
+  // The address keeps the filters of the list this request was opened from.
+  const [searchParams] = useSearchParams();
+  const list = new URLSearchParams(searchParams);
+  list.set('tab', 'applications');
+  const listPath = `/association/memberships?${list.toString()}`;
   const app = resource.data ? row(resource.data.application) : null;
   const company = row(resource.data?.company ?? {});
   const approved = row(resource.data?.approvedBusinessRegistration ?? {});
@@ -66,11 +72,19 @@ export function ApplicationDetailPage() {
     />
   ) : null;
   const decide = status === 'SUBMITTED' && app;
+  const name = companyName || 'Doanh nghiệp';
+  async function decideAs(action: 'approve' | 'reject', input: Row, notice: string) {
+    const outcome = await resource.mutate((context) =>
+      applicationApi.act(scope, id, action, { ...input, version: version(app ?? {}) }, context),
+    );
+    setApproving(false);
+    if (outcome.status === 'success') void navigate(listPath, { replace: true, state: { notice } });
+  }
   return (
     <TenantColorScope tenantId={null}>
       <div className="flex w-full flex-col gap-5">
         <DetailHeader
-          back={{ to: '/association/memberships?tab=applications', label: 'Hồ sơ gia nhập' }}
+          back={{ to: listPath, label: 'Hồ sơ gia nhập' }}
           title={companyName || 'Yêu cầu gia nhập hiệp hội'}
           status={statusBadge}
           meta="Yêu cầu gia nhập hiệp hội"
@@ -86,22 +100,7 @@ export function ApplicationDetailPage() {
                 </Button>
                 <Button
                   disabled={!resource.writable || !verified}
-                  onClick={() =>
-                    void resource
-                      .mutate((context) =>
-                        applicationApi.act(
-                          scope,
-                          id,
-                          'approve',
-                          { version: version(app) },
-                          context,
-                        ),
-                      )
-                      .then((outcome) => {
-                        if (outcome.status === 'success')
-                          navigate('/association/memberships?tab=applications', { replace: true });
-                      })
-                  }
+                  onClick={() => setApproving(true)}
                 >
                   Chấp nhận gia nhập
                 </Button>
@@ -271,6 +270,23 @@ export function ApplicationDetailPage() {
             </RecordPanel>
           </div>
         ) : null}
+        <ConfirmDialog
+          open={approving}
+          title={`Chấp nhận ${name} gia nhập?`}
+          description="Doanh nghiệp sẽ được báo để chọn gói và thanh toán. Khi thanh toán xong, doanh nghiệp mới có quyền hội viên."
+          confirmLabel="Chấp nhận gia nhập"
+          confirmVariant="primary"
+          busy={resource.busy}
+          confirmDisabled={!resource.writable || !verified}
+          onConfirm={() =>
+            void decideAs(
+              'approve',
+              {},
+              `Đã chấp nhận ${name}. Doanh nghiệp cần chọn gói và thanh toán để có quyền hội viên.`,
+            )
+          }
+          onCancel={() => setApproving(false)}
+        />
         <FormDialog
           open={rejecting}
           title="Từ chối gia nhập"
@@ -290,22 +306,9 @@ export function ApplicationDetailPage() {
             ]}
             busy={!resource.writable}
             label="Xác nhận từ chối"
-            onSave={async (input) => {
-              const outcome = await resource.mutate((context) =>
-                applicationApi.act(
-                  scope,
-                  id,
-                  'reject',
-                  { ...input, version: version(app ?? {}) },
-                  context,
-                ),
-              );
-              if (outcome.status === 'success') {
-                setRejecting(false);
-                navigate('/association/memberships', { replace: true });
-              }
-            }}
+            onSave={(input) => decideAs('reject', input, `Đã từ chối ${name}.`)}
           />
+          {resource.error ? <ResourceFeedback {...resource} /> : null}
         </FormDialog>
       </div>
     </TenantColorScope>

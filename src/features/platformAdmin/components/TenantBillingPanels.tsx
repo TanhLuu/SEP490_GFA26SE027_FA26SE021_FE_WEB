@@ -1,6 +1,6 @@
 import { loadAllPages } from '@/shared/loadAllPages';
 import { TableRow } from '@/shared/ui/TableRow';
-import { InvoicePaymentAttempts, TenantPayoutPanel } from '@/features/payment';
+import { InvoicePaymentAttempts, TenantPayoutPanel, invoiceBadge } from '@/features/payment';
 import { SupportSubscriptionDetail } from '@/features/support';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -20,11 +20,11 @@ import {
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { LIST_TD, LIST_TH } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import {
   billingApi,
   platformApi,
-  invoiceStatus,
   billingPeriodLabel,
   subscriptionStatus,
   platformErrorMessage,
@@ -39,7 +39,7 @@ const OPERATION: Record<SubscriptionOperation, string> = {
 };
 
 const price = (term: Subscription) =>
-  `${formatMoney(term.planVersion.priceAmount)} / ${billingPeriodLabel(term.planVersion.billingPeriod).toLowerCase().replace('theo ', '')}`;
+  `${formatVnd(term.planVersion.priceAmount)} / ${billingPeriodLabel(term.planVersion.billingPeriod).toLowerCase().replace('theo ', '')}`;
 
 /** Label/value tiles at the top of the term dialog. */
 function Facts({ items }: { items: readonly [string, ReactNode][] }) {
@@ -170,13 +170,13 @@ function TermDialog({
                     className="block truncate font-mono text-xs"
                     title={invoice.invoiceNumber}
                   >
-                    {invoice.invoiceNumber}
+                    {shortInvoiceCode(invoice.invoiceNumber)}
                   </span>,
                 ],
-                ['Số tiền', formatMoney(invoice.totalAmount)],
-                ['Đã thu', formatMoney(invoice.paidAmount)],
-                ['Hạn thanh toán', formatDate(invoice.dueAt) ?? '—'],
-                ['Trạng thái', <StatusBadge key="invoice" {...invoiceStatus(invoice.status)} />],
+                ['Số tiền', formatVnd(invoice.totalAmount)],
+                ['Đã thu', formatVnd(invoice.paidAmount)],
+                ['Hạn thanh toán', formatDateTime(invoice.dueAt) ?? '—'],
+                ['Trạng thái', <StatusBadge key="invoice" {...invoiceBadge(invoice)} />],
               ]}
             />
           ) : !invoiceId ? (
@@ -399,7 +399,7 @@ export function TenantBillingTab({
                         {!invoices.data ? (
                           '…'
                         ) : invoice ? (
-                          <StatusBadge {...invoiceStatus(invoice.status)} />
+                          <StatusBadge {...invoiceBadge(invoice)} />
                         ) : (
                           <span className="text-fg-muted">Chưa có</span>
                         )}

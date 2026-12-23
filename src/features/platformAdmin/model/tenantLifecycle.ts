@@ -111,7 +111,6 @@ export function warningsFor(action: TenantLifecycleAction, lifecycle: TenantLife
 export const LIFECYCLE_SECTIONS = {
   events: 'lifecycle-events',
   packageMoney: 'lifecycle-package-money',
-  lateMoney: 'lifecycle-late-money',
 } as const;
 
 /** Where the Super Admin settles a blocker; null when only time or the association itself can. */
@@ -130,8 +129,6 @@ export function blockerLink(
         : null;
     case 'UNAPPLIED_SUBSCRIPTION_PAYMENTS':
       return { to: section(LIFECYCLE_SECTIONS.packageMoney), label: 'Đối soát' };
-    case 'UNRECONCILED_PAYMENTS':
-      return { to: section(LIFECYCLE_SECTIONS.lateMoney), label: 'Đối soát' };
     case 'UNPAID_SUBSCRIPTION':
       return { to: { search: '?tab=billing' }, label: 'Xem gói' };
     default:

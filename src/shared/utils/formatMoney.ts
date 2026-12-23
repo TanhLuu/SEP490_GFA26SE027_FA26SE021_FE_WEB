@@ -11,6 +11,12 @@ export function formatMoney(amount: number | null | undefined): string | null {
   return MONEY_FORMAT.format(amount);
 }
 
+/** Amount with its currency, as shown on finance screens: 1.500.000 đ. */
+export function formatVnd(amount: number | null | undefined): string {
+  const value = formatMoney(amount);
+  return value === null ? '—' : `${value} đ`;
+}
+
 /** Date without time; null for missing or unparsable input. */
 export function formatDate(value: string | null | undefined): string | null {
   if (!value) return null;

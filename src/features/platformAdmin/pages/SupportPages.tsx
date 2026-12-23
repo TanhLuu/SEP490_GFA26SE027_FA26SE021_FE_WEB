@@ -1,4 +1,4 @@
-import { supportApi, SupportConversation } from '@/features/support';
+import { LatestReply, supportApi, SupportConversation } from '@/features/support';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -181,6 +181,11 @@ export function SupportQueuePage() {
                   ),
                 },
                 {
+                  header: 'Phản hồi gần nhất',
+                  hideOnMobile: true,
+                  cell: (row) => <LatestReply row={row} received />,
+                },
+                {
                   header: 'Trạng thái',
                   cell: (row) => <StatusBadge {...supportStatus(row.status)} />,
                 },
@@ -297,6 +302,7 @@ export function SupportDetailPage() {
         <SupportConversation
           key={id}
           data={data}
+          onRefresh={request.reload}
           onChange={(value) => request.setData(() => value)}
         />
       </div>

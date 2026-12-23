@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { EventObligation, RefundObligation } from '@/features/community';
 import { Alert, ConfirmDialog, TextAreaField, TextField } from '@/shared/ui';
 import { formatMoney } from '@/shared/utils/formatMoney';
+import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import { oneLine } from '../model/tenantLifecycle';
 
 interface DialogProps<T> {
@@ -106,7 +107,7 @@ export function RecordRefundForAssociationDialog({
     <ConfirmDialog
       open
       title="Ghi nhận hoàn phí thay hiệp hội?"
-      description={`${refund.companyName ?? 'Doanh nghiệp'} · ${formatMoney(refund.paidAmount) ?? '—'} đ · ${refund.invoiceNumber}. BizConnect chỉ ghi nhận, không chuyển tiền. Chỉ ghi nhận khi đã có bằng chứng tiền được trả cho doanh nghiệp.`}
+      description={`${refund.companyName ?? 'Doanh nghiệp'} · ${formatMoney(refund.paidAmount) ?? '—'} đ · ${shortInvoiceCode(refund.invoiceNumber)}. BizConnect chỉ ghi nhận, không chuyển tiền. Chỉ ghi nhận khi đã có bằng chứng tiền được trả cho doanh nghiệp.`}
       confirmLabel="Ghi nhận đã hoàn"
       confirmVariant="primary"
       confirmDisabled={!refundedOn || !reference.trim() || !lengthBetween(reason, 5, 300)}

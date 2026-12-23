@@ -46,6 +46,8 @@ export interface Assignment {
   version: number;
   /** Staff list only: still on the emailed temporary password (never activated by the owner). */
   awaitingFirstPassword?: boolean | null;
+  /** Staff lists only: the sign-in account itself; the platform can lock it while the role stays. */
+  accountStatus?: string | null;
 }
 const iam = (path: string) => iamPath(`/api/${path}`);
 const readIam = <T>(

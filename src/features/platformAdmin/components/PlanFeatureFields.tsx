@@ -21,8 +21,8 @@ export function PlanFeatureFields({
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-2 text-body font-semibold">Tính năng và hạn mức của gói</legend>
       <p className="text-caption text-fg-secondary">
-        Quản lý hội viên cơ bản luôn có trong gói còn hiệu lực. Chọn thêm các nhóm quyền lợi bên
-        dưới; mỗi nhóm bao gồm các chức năng liên quan và vẫn áp dụng phân quyền người dùng.
+        Quản lý hội viên cơ bản và kết nối B2B luôn có trong mọi gói. Chọn thêm các nhóm quyền lợi
+        bên dưới; mỗi nhóm bao gồm các chức năng liên quan và vẫn áp dụng phân quyền người dùng.
       </p>
       {catalog.features.map((feature) => (
         <div
@@ -38,7 +38,9 @@ export function PlanFeatureFields({
           />
           {feature.isCore ? (
             <p className="mt-2 text-caption text-fg-secondary">
-              Có sẵn trong mọi gói; cấu hình hạn mức hội viên bên dưới.
+              {catalog.quotas.some((q) => q.featureCode === feature.code)
+                ? 'Có sẵn trong mọi gói; cấu hình hạn mức bên dưới.'
+                : 'Có sẵn trong mọi gói.'}
             </p>
           ) : null}
           {feature.isCore || features[feature.code]

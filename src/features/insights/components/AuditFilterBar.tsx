@@ -80,7 +80,7 @@ export function AuditFilterBar({
       <ListToolbar>
         <SearchInput
           label="Tìm kiếm nhật ký"
-          placeholder="Mã hành động, loại tài nguyên, IP…"
+          placeholder="Tên hành động, đối tượng, IP…"
           maxLength={200}
           value={searchQuery}
           onChange={onSearchChange}
