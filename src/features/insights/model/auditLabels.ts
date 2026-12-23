@@ -146,6 +146,7 @@ const ACTION_LABELS: Record<string, string> = {
   EngagementModel_TRAINED: 'Huấn luyện mô hình phân loại hội viên',
   EngagementModel_ACTIVATED: 'Kích hoạt mô hình phân loại hội viên',
   EngagementModel_THRESHOLD_CHANGED: 'Đổi ngưỡng mô hình phân loại hội viên',
+  EngagementModel_DELETED: 'Xóa mô hình phân loại hội viên',
   // Business: companies, memberships, B2B and community
   BUSINESS_REGISTRATION_APPROVED: 'Duyệt đăng ký doanh nghiệp',
   MEMBERSHIP_APPROVED: 'Duyệt hội viên',

@@ -8,7 +8,7 @@ import { tenantStatus } from '@/features/platform';
 import { aiApi } from '../api/aiAdminApi';
 import { aiError, type AiTenantUsageRow } from '../model/contracts';
 
-const count = (n: number | null) => (n === null ? '—' : n.toLocaleString('vi-VN'));
+const count = (n: number) => n.toLocaleString('vi-VN');
 /** "11/2026": the Vietnam calendar month that starts at this instant. */
 const monthLabel = (start: string) => {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -34,11 +34,12 @@ export function AiStatisticsContent() {
       aiApi.tenantUsage({ page, pageSize: PAGE_SIZE, search: term || undefined }, signal),
     [page, term],
   );
-  const usage = useAsyncResource(usageLoader);
+  // Rows stay on screen while another page or search loads.
+  const usage = useAsyncResource(usageLoader, null, { keepPreviousData: true });
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <ResourceStatus {...usage} errorMessage={aiError} />
+      {usage.error ? <ResourceStatus {...usage} errorMessage={aiError} /> : null}
       <ListPanel label="Sử dụng AI theo hiệp hội">
         <ListToolbar>
           <SearchInput
@@ -105,7 +106,12 @@ export function AiStatisticsContent() {
                 {
                   header: 'Câu hỏi của hội viên',
                   align: 'right',
-                  cell: (r) => <span className="tabular-nums">{count(r.chatQuestionsUsed)}</span>,
+                  cell: (r) =>
+                    r.chatQuestionsUsed === null ? (
+                      <span className="text-fg-muted">Chưa lấy được số liệu</span>
+                    ) : (
+                      <span className="tabular-nums">{count(r.chatQuestionsUsed)}</span>
+                    ),
                 },
                 {
                   header: 'Phân tích hội viên (đã dùng / hạn mức)',
@@ -115,7 +121,7 @@ export function AiStatisticsContent() {
                       {count(r.analysesUsed)}
                       <span className="text-fg-muted">
                         {' / '}
-                        {r.analysesLimit === null ? 'chưa cấu hình' : count(r.analysesLimit)}
+                        {r.analysesLimit === null ? 'chưa đặt hạn mức' : count(r.analysesLimit)}
                       </span>
                     </span>
                   ),

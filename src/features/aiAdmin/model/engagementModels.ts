@@ -34,14 +34,13 @@ export interface EngagementModel {
   parameters: Record<string, number>;
   trainingRows: number;
   positiveRows: number;
-  createdByAccountId: string | null;
   trainedAt: string;
 }
 
 export function activationIssue(model: EngagementModel, active?: EngagementModel): string | null {
   const metrics = model.metrics;
   const cv = metrics?.cross_validation;
-  if (!cv) return 'Bản cũ chưa có kiểm định chéo. Hãy huấn luyện lại để kích hoạt.';
+  if (!cv) return 'Bản cũ chưa được kiểm định chéo nên không dùng được. Hãy huấn luyện bản mới.';
   const data = model.metrics.data;
   for (const part of [data?.validation, data?.test]) {
     const rows = part?.rows ?? 0;
@@ -58,7 +57,7 @@ export function activationIssue(model: EngagementModel, active?: EngagementModel
     auc <= 0.5 ||
     model.metrics.quality?.validation?.targets_met !== 1
   )
-    return 'Chưa đạt tiêu chí kiểm định để kích hoạt.';
+    return 'Mô hình chưa đạt mục tiêu cảnh báo đã đặt khi huấn luyện.';
   if (!active) return null;
   if (active.synthetic !== model.synthetic)
     return model.synthetic
@@ -66,7 +65,7 @@ export function activationIssue(model: EngagementModel, active?: EngagementModel
       : null;
   const previous = active.metrics?.validation?.auc;
   return previous !== undefined && auc < previous - 0.05
-    ? 'AUC kiểm định thấp hơn mô hình đang dùng quá 0,05.'
+    ? 'Khả năng phân biệt (AUC) kém mô hình đang dùng quá 0,05.'
     : null;
 }
 
@@ -89,6 +88,8 @@ export const PARAMETER_FIELDS: readonly {
   max: number;
   step: number;
   syntheticOnly?: boolean;
+  /** Typed and shown as a percentage, sent as a fraction. */
+  percent?: boolean;
 }[] = [
   {
     key: 'companies',
@@ -126,27 +127,30 @@ export const PARAMETER_FIELDS: readonly {
   },
   {
     key: 'targetPrecision',
-    label: 'Tỷ lệ cảnh báo đúng tối thiểu',
-    hint: '0,05–0,95; 0,60 = 60%',
+    label: 'Cảnh báo đúng tối thiểu (%)',
+    hint: '5–95%',
     min: 0.05,
     max: 0.95,
     step: 0.01,
+    percent: true,
   },
   {
     key: 'minimumRecall',
-    label: 'Tỷ lệ phát hiện tối thiểu',
-    hint: '0,05–0,95; 0,50 = 50%',
+    label: 'Phát hiện tối thiểu (%)',
+    hint: '5–95%',
     min: 0.05,
     max: 0.95,
     step: 0.01,
+    percent: true,
   },
   {
     key: 'maximumFlaggedShare',
-    label: 'Tỷ lệ hội viên được gắn cờ tối đa',
-    hint: '0,05–0,95; 0,40 = 40%',
+    label: 'Hội viên bị gắn cờ tối đa (%)',
+    hint: '5–95%',
     min: 0.05,
     max: 0.95,
     step: 0.01,
+    percent: true,
   },
 ];
 
@@ -206,16 +210,31 @@ export const percent = (value: number | undefined) =>
 
 export const testMetrics = (model: EngagementModel) => model.metrics?.test ?? {};
 
+/** The two figures a non-technical reader needs; the statistics behind them stay in the technical part. */
+export function qualityItems(model: EngagementModel) {
+  const metrics = testMetrics(model);
+  return [
+    {
+      label: 'Cảnh báo đúng',
+      value: percent(metrics.precision),
+      hint: 'Trong số bị gắn cờ, thật sự không gia hạn',
+    },
+    {
+      label: 'Phát hiện',
+      value: percent(metrics.recall),
+      hint: 'Trong số không gia hạn, đã được gắn cờ trước',
+    },
+  ];
+}
+
 /** Anonymised, labelled outcomes of the associations that agreed to share (Insights). */
 export interface TrainingData {
   rows: number;
   companies: number;
   nonRenewals: number;
   associations: number;
-  csv: string;
   excludedDemoObservations: number;
   pendingObservations: number;
-  outcomeSource: string;
   observationDates: number;
 }
 
@@ -240,8 +259,6 @@ export interface EngagementSchedule {
   runAtHour: number;
   lastRunAt: string | null;
   nextRunAt: string | null;
-  updatedAt: string;
-  updatedByAccountId: string | null;
   version: number;
 }
 
@@ -249,9 +266,9 @@ const MESSAGES: Record<string, string> = {
   AI_ENGAGEMENT_MODEL_IN_USE:
     'Mô hình đang được dùng để phân loại. Kích hoạt một bản đủ điều kiện khác trước khi xóa.',
   AI_TRAINING_DATA_UNAVAILABLE:
-    'Không tải được nguồn học đã đối chiếu từ Insights. Vui lòng thử lại.',
+    'Không tải được dữ liệu huấn luyện từ các hiệp hội. Vui lòng thử lại.',
   AI_TRAINING_DATA_UNVERIFIED:
-    'Nguồn học chưa xác minh kết quả từ kỳ hội viên đã thanh toán. Không gửi dữ liệu cũ để huấn luyện.',
+    'Dữ liệu huấn luyện chưa được đối chiếu với kỳ hội viên đã thanh toán nên chưa dùng được.',
   AI_ENGAGEMENT_INVALID_INPUT:
     'Kiểm tra dữ liệu huấn luyện (ít nhất 100 dòng, 30 doanh nghiệp, mỗi kết quả có ít nhất 10 dòng) và điều kiện kích hoạt mô hình.',
   AI_ENGAGEMENT_MODEL_NOT_FOUND: 'Mô hình không còn tồn tại. Hãy tải lại danh sách.',

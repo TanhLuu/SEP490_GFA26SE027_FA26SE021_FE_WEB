@@ -133,15 +133,19 @@ function ProviderSection({
           <RowIconButton
             icon="trash"
             tone="danger"
-            label={`Xóa nhà cung cấp ${provider.displayName}`}
-            disabled={!writable}
+            label={
+              models.length
+                ? `${provider.displayName} còn mô hình; xóa các mô hình trước`
+                : `Xóa nhà cung cấp ${provider.displayName}`
+            }
+            disabled={!writable || models.length > 0}
             onClick={onDelete}
           />
         </div>
       </div>
       {models.length === 0 ? (
         <p className="px-5 py-4 text-caption text-fg-muted">
-          Chưa có mô hình nào. Bấm “Thêm mô hình” để thêm model đã tải trên máy chủ này.
+          Chưa có mô hình nào. Bấm “Thêm mô hình” để thêm mô hình đã tải trên máy chủ này.
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -205,12 +209,12 @@ function ModelRow({
         <div className="text-caption text-fg-muted">
           {model.providerModelName}
           {model.modelKind === 'CHAT'
-            ? ` · ngữ cảnh ${model.contextWindow == null ? 'mặc định' : formatMoney(model.contextWindow)} · đầu ra ${model.maxOutputTokens == null ? 'mặc định' : formatMoney(model.maxOutputTokens)} token`
+            ? ` · đọc tối đa ${model.contextWindow == null ? 'theo máy chủ' : `${formatMoney(model.contextWindow)} token`} · trả lời tối đa ${model.maxOutputTokens == null ? 'theo hệ thống' : `${formatMoney(model.maxOutputTokens)} token`}`
             : ''}
         </div>
       </td>
       <td className={`${LIST_TD} whitespace-nowrap`}>
-        {model.modelKind === 'EMBEDDING' ? 'Tìm kiếm (Embedding)' : 'Trả lời (Chat)'}
+        {model.modelKind === 'EMBEDDING' ? 'Tìm kiếm' : 'Trả lời'}
       </td>
       <td className={LIST_TD}>
         <StatusBadge

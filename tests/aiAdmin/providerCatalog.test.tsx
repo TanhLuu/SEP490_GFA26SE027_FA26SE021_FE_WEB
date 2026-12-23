@@ -13,8 +13,6 @@ const provider: AiProvider = {
   baseUrl: 'http://127.0.0.1:11434/v1',
   isEnabled: true,
   maxConcurrency: 2,
-  createdAt: '',
-  updatedAt: '',
 };
 const model = (code: string, kind: AiModel['modelKind']): AiModel => ({
   id: code,
@@ -26,8 +24,6 @@ const model = (code: string, kind: AiModel['modelKind']): AiModel => ({
   contextWindow: kind === 'CHAT' ? 8192 : null,
   maxOutputTokens: null,
   isEnabled: true,
-  createdAt: '',
-  updatedAt: '',
 });
 
 test('each provider lists its models on the same page, without a detail page', () => {
@@ -51,8 +47,8 @@ test('each provider lists its models on the same page, without a detail page', (
 
   const section = within(screen.getByRole('region', { name: 'Nhà cung cấp Ollama nội bộ' }));
   expect(section.getByText(/2 yêu cầu chạy cùng lúc/)).toBeInTheDocument();
-  expect(section.getByText('Trả lời (Chat)')).toBeInTheDocument();
-  expect(section.getByText('Tìm kiếm (Embedding)')).toBeInTheDocument();
+  expect(section.getByText('Trả lời')).toBeInTheDocument();
+  expect(section.getByText('Tìm kiếm')).toBeInTheDocument();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
 
   fireEvent.click(section.getByRole('button', { name: 'Thêm mô hình' }));
@@ -69,7 +65,6 @@ test('the model serving the shared pair is marked and cannot be deleted from the
         models={[model('qwen', 'CHAT'), model('old-chat', 'CHAT')]}
         runtime={{
           configured: true,
-          configurationSource: 'ADMIN_CONFIGURATION',
           version: 'v',
           code: 'AI_RUNTIME_CONFIGURED',
           chat: { providerCode: provider.code, modelCode: 'qwen', displayName: 'qwen' },

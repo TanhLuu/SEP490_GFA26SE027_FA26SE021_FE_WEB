@@ -1,5 +1,4 @@
 // Public API of the aiAdmin feature: other features, layouts and the app import only from here.
 export { aiApi } from './api/aiAdminApi';
-export { AiProvidersPage } from './pages/AiMetadataPages';
-export { AiEngagementModelsPage, AiStatisticsPage } from './pages/AiTenantPages';
+export { AiEngagementModelsPage, AiProvidersPage, AiStatisticsPage } from './pages/AiMetadataPages';
 export { engagementApi } from './api/aiAdminApi';

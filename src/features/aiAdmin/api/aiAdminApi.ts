@@ -133,6 +133,7 @@ export const engagementApi = {
   trainingData: (signal: AbortSignal) =>
     apiRequest<TrainingData>(insightsPath('/api/admin/insights/engagement-training-data'), {
       authenticated: true,
+      query: { countsOnly: 'true' },
       signal,
     }),
   schedule: (signal: AbortSignal) =>

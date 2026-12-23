@@ -13,7 +13,7 @@ export function EngagementTrainingData({ data }: { data: TrainingData }) {
         label="Dữ liệu huấn luyện"
         items={[
           { label: 'Hiệp hội', value: count(data.associations) },
-          { label: 'Quan sát', value: count(data.rows) },
+          { label: 'Dòng dữ liệu', value: count(data.rows) },
           { label: 'Doanh nghiệp', value: count(data.companies) },
           { label: 'Không gia hạn', value: count(data.nonRenewals) },
         ]}
@@ -22,7 +22,7 @@ export function EngagementTrainingData({ data }: { data: TrainingData }) {
       {shortfall ? (
         <Alert tone="warning">{shortfall}</Alert>
       ) : (
-        <StatusBadge label="Đủ dữ liệu sơ bộ" tone="success" />
+        <StatusBadge label="Đủ dữ liệu để huấn luyện" tone="success" />
       )}
       <details className="text-caption text-fg-secondary">
         <summary className="cursor-pointer font-medium text-fg focus-visible:outline-primary">

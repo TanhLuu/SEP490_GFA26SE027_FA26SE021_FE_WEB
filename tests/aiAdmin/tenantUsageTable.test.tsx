@@ -8,7 +8,6 @@ vi.mock('@/features/aiAdmin/api/aiAdminApi', () => ({ aiApi: api }));
 
 const row = (overrides: Record<string, unknown> = {}) => ({
   tenantId: 't-1',
-  tenantCode: 'HHYD',
   legalName: 'Hiệp hội Y Dược',
   status: 'ACTIVE',
   chatQuestionsUsed: 1250,
@@ -25,7 +24,6 @@ function renderTable(items: unknown[]) {
     totalCount: items.length,
     totalPages: 1,
     periodStart: '2026-10-31T17:00:00Z',
-    periodEnd: '2026-11-30T17:00:00Z',
   });
   render(
     <MemoryRouter>
@@ -58,6 +56,6 @@ test('unknown questions and an unconfigured analysis limit are shown as such', a
   renderTable([row({ chatQuestionsUsed: null, analysesLimit: null })]);
 
   const cells = within(await screen.findByRole('row', { name: /Hiệp hội Y Dược/ }));
-  expect(cells.getByText('—')).toBeInTheDocument();
-  expect(cells.getByText('chưa cấu hình', { exact: false })).toBeInTheDocument();
+  expect(cells.getByText('Chưa lấy được số liệu')).toBeInTheDocument();
+  expect(cells.getByText('chưa đặt hạn mức', { exact: false })).toBeInTheDocument();
 });
