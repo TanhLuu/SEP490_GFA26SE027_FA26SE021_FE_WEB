@@ -1,7 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
-import { useAuth } from '@/core/auth';
 import { useCommunityAuthority, When } from '@/features/community';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
@@ -26,7 +25,6 @@ import {
   type EngagementClassification,
   type EngagementDashboardRow,
   type EngagementFlag,
-  type EngagementModel,
   type EngagementSort,
 } from '../model/contracts';
 import {
@@ -40,7 +38,6 @@ import {
 } from '../model/engagementFlags';
 import { insightsErrorMessage } from '../model/insightsModel';
 import { MemberSupportActions } from '../components/MemberSupportActions';
-import { EngagementSettingsPanel } from '../components/EngagementSettingsPanel';
 
 type Filter = EngagementClassification | 'ALL';
 type Notice = { tone: 'success' | 'warning' | 'danger'; text: string };
@@ -352,98 +349,6 @@ function MemberSheet({
   );
 }
 
-/** How members are classified (the model) and the association's own choices. */
-function SettingsSheet({
-  open,
-  tenantId,
-  model,
-  onSaved,
-  onClose,
-}: {
-  open: boolean;
-  tenantId: string;
-  model: EngagementModel | null;
-  onSaved: () => void;
-  onClose: () => void;
-}) {
-  const metrics = model?.testMetrics ?? {};
-  const rows: [string, ReactNode][] = model
-    ? [
-        ['Thuật toán', 'Hồi quy logistic (LR)'],
-        ['Phiên bản', model.modelVersion],
-        ['Nguồn huấn luyện', model.synthetic ? 'Dữ liệu mô phỏng' : 'Dữ liệu lịch sử'],
-        [
-          'Huấn luyện',
-          <>
-            <When value={model.trainedAt} /> · {model.trainingRows.toLocaleString('vi-VN')} quan sát
-          </>,
-        ],
-        ['Ngưỡng đang áp dụng', percent(model.appliedThreshold ?? model.threshold)],
-      ]
-    : [];
-  return (
-    <SideSheet
-      open={open}
-      onClose={onClose}
-      eyebrow="Thiết lập"
-      title="Phân loại hội viên"
-      subtitle="Mô hình học máy đang dùng và lựa chọn riêng của hiệp hội."
-    >
-      <div className="flex flex-col gap-6">
-        <SheetSection title="Mô hình đang dùng">
-          {model ? (
-            <>
-              <dl className="divide-y divide-border rounded-xl border border-border">
-                {rows.map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-4 px-4 py-2.5 text-sm">
-                    <dt className="text-fg-secondary">{label}</dt>
-                    <dd className="text-right font-medium text-fg">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="grid grid-cols-4 gap-2">
-                {(
-                  [
-                    ['AUC', metrics.auc?.toFixed(2) ?? '—'],
-                    ['F1', metrics.f1?.toFixed(2) ?? '—'],
-                    ['Cảnh báo đúng', percent(metrics.precision)],
-                    ['Độ phủ', percent(metrics.recall)],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label} className="rounded-xl bg-subtle/60 px-3 py-2.5 text-center">
-                    <p className="text-base font-semibold text-fg tabular-nums">{value}</p>
-                    <p className="text-[11px] text-fg-secondary">{label}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-fg-muted">
-                Chỉ số đo trên tập kiểm tra của mô hình. Cảnh báo giúp ưu tiên liên hệ hội viên. Khi
-                ít hội viên ngừng gia hạn, tỷ lệ cảnh báo nhầm có thể tăng.
-              </p>
-              {model.synthetic ? (
-                <Alert tone="warning">
-                  Mô hình được huấn luyện trên dữ liệu mô phỏng. Các chỉ số kiểm tra phản ánh tập dữ
-                  liệu mô phỏng.
-                </Alert>
-              ) : null}
-            </>
-          ) : (
-            <p className="text-sm text-fg-secondary">Chưa có mô hình phân loại.</p>
-          )}
-        </SheetSection>
-        <SheetSection title="Cài đặt của hiệp hội">
-          <EngagementSettingsPanel
-            tenantId={tenantId}
-            sharedThreshold={model?.threshold ?? null}
-            onSaved={onSaved}
-          />
-        </SheetSection>
-        <p className="text-xs text-fg-muted">{PURPOSE}</p>
-      </div>
-    </SideSheet>
-  );
-}
-
 function EngagementWorkspace({ tenantId }: { tenantId: string }) {
   const [params] = useSearchParams();
   const requested = params.get('classification');
@@ -456,10 +361,6 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [selected, setSelected] = useState<string | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const { accessContext } = useAuth();
-  // Sharing data with the common model and the flag threshold are decided by the Association Admin.
-  const admin = accessContext.status === 'resolved' && accessContext.role === 'ASSOCIATION_ADMIN';
   const [notice, setNotice] = useState<Notice | null>(null);
   const resource = useAsyncResource(
     useCallback(
@@ -579,19 +480,13 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
                 <Icon name="refresh" className="h-4 w-4" />
                 Đánh giá lại
               </Button>
-              {admin ? (
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  aria-label="Thiết lập phân loại"
-                  title="Thiết lập phân loại"
-                  className="inline-grid size-10 place-items-center rounded-lg border border-border text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-                >
-                  <Icon name="layout" className="h-[18px] w-[18px]" />
-                </button>
-              ) : null}
             </div>
           </ListToolbar>
+          {data.model?.synthetic ? (
+            <p className="border-b border-border px-4 py-2 text-xs text-fg-muted">
+              Mô hình học từ dữ liệu mô phỏng, kết quả chỉ để tham khảo khi chăm sóc hội viên.
+            </p>
+          ) : null}
           {data.items.length === 0 ? (
             <p role="status" className="p-8 text-center text-fg-secondary">
               {filter === 'ALL'
@@ -687,15 +582,6 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
         onUpdated={resource.reload}
         onClose={() => setSelected(null)}
       />
-      {data && admin ? (
-        <SettingsSheet
-          open={settingsOpen}
-          tenantId={tenantId}
-          model={data.model ?? null}
-          onSaved={() => void runEvaluation()}
-          onClose={() => setSettingsOpen(false)}
-        />
-      ) : null}
     </ManagementWorkspace>
   );
 }

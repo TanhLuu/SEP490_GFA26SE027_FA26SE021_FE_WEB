@@ -6,13 +6,11 @@ import {
   Button,
   CheckboxField,
   DetailList,
-  EmptyBlock,
   FormDialog,
   LoadingBlock,
   Panel,
   TextField,
 } from '@/shared/ui';
-import { DetailTabs } from '@/shared/ui/DetailTabs';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 
 import { engagementApi } from '../api/aiAdminApi';
@@ -24,78 +22,37 @@ import {
   qualityItems,
   type EngagementModel,
   type EngagementSchedule,
+  type EngagementScheduleChange,
 } from '../model/engagementModels';
-import { TrainPanel, HistoryPanel } from './EngagementTraining';
 import { when } from '../model/engagementLabels';
 import { EngagementMetricStrip } from './EngagementMetricStrip';
 import { EngagementTechnicalDetails } from './EngagementTechnicalDetails';
 
-type EngagementView = 'current' | 'train' | 'history';
-
 /**
- * Super Admin page body: the serving model, training and model history as tabs, each sized to fit
- * one screen. The schedule is a one-line summary beside the tabs; it is edited in a dialog.
+ * Super Admin page body: the shipped model with its test results, the alert threshold shared by every
+ * association, and the schedule as a one-line summary edited in a dialog.
  */
 export function EngagementModelsPanel() {
-  const models = useAsyncResource(engagementApi.models);
-  const active = models.data?.find((model) => model.isActive) ?? null;
-  const [view, setView] = useState<EngagementView>('current');
+  const model = useAsyncResource(engagementApi.model);
+  const schedule = useAsyncResource(engagementApi.schedule);
   const [notice, setNotice] = useState<string | null>(null);
 
-  function changed(text: string) {
+  function saved(text: string) {
     setNotice(text);
-    models.reload();
+    schedule.reload();
   }
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <DetailTabs
-          label="Phân loại hội viên"
-          idPrefix="engagement"
-          active={view}
-          onSelect={(next) => {
-            setNotice(null);
-            setView(next);
-          }}
-          tabs={[
-            { id: 'current', label: 'Mô hình đang dùng' },
-            { id: 'train', label: 'Huấn luyện mới' },
-            { id: 'history', label: 'Lịch sử huấn luyện', count: models.data?.length },
-          ]}
-        />
-        <ScheduleSummary onSaved={() => setNotice('Đã lưu lịch tự phân loại.')} />
-      </div>
+      {schedule.data ? <ScheduleSummary data={schedule.data} onSaved={saved} /> : null}
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {/* ResourceStatus always renders a wrapper; only mount it with an error so the gap stays even. */}
-      {models.error ? <ResourceStatus {...models} errorMessage={engagementError} /> : null}
-      <div id="engagement-tab-panel" role="tabpanel" aria-labelledby={`engagement-${view}-tab`}>
-        {view === 'current' ? (
-          models.data ? (
-            active ? (
-              <ActiveModelPanel
-                key={`${active.id}:${active.threshold}`}
-                model={active}
-                onChanged={changed}
-              />
-            ) : (
-              <Panel title="Mô hình đang dùng">
-                <EmptyBlock
-                  title="Chưa chọn mô hình"
-                  description="Mở “Lịch sử huấn luyện”, chọn một bản và bấm “Kích hoạt” để dùng cho lần phân loại tiếp theo."
-                />
-              </Panel>
-            )
-          ) : models.status === 'loading' ? (
-            <LoadingBlock />
-          ) : null
-        ) : view === 'train' ? (
-          <TrainPanel onTrained={models.reload} />
-        ) : models.data ? (
-          <HistoryPanel models={models.data} onChanged={changed} />
-        ) : models.status === 'loading' ? (
-          <LoadingBlock />
-        ) : null}
-      </div>
+      {model.error ? <ResourceStatus {...model} errorMessage={engagementError} /> : null}
+      {schedule.error ? <ResourceStatus {...schedule} errorMessage={engagementError} /> : null}
+      {model.data ? (
+        <ModelPanel model={model.data} schedule={schedule.data} onSaved={saved} />
+      ) : model.status === 'loading' ? (
+        <LoadingBlock />
+      ) : null}
     </div>
   );
 }
@@ -112,29 +69,27 @@ function scheduleText(data: EngagementSchedule) {
   return `Đang bật · ${every} · lần tới ${when(data.nextRunAt)}`;
 }
 
-function ScheduleSummary({ onSaved }: { onSaved: () => void }) {
-  const schedule = useAsyncResource(engagementApi.schedule);
+function ScheduleSummary({
+  data,
+  onSaved,
+}: {
+  data: EngagementSchedule;
+  onSaved: (notice: string) => void;
+}) {
   const [open, setOpen] = useState(false);
-  const data = schedule.data;
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <p className="min-w-0 truncate text-caption text-fg-secondary">
-        <span className="font-semibold text-fg">Tự phân loại:</span>{' '}
-        {data
-          ? scheduleText(data)
-          : schedule.error
-            ? engagementError(schedule.error)
-            : 'Đang tải lịch…'}
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+      <p className="min-w-0 text-caption text-fg-secondary">
+        <span className="font-semibold text-fg">Tự phân loại:</span> {scheduleText(data)}
       </p>
       <Button
         variant="outline"
         className="min-h-9! shrink-0 px-3! py-1!"
-        disabled={!data && !schedule.error}
-        onClick={() => (data ? setOpen(true) : schedule.reload())}
+        onClick={() => setOpen(true)}
       >
-        {data ? 'Chỉnh lịch' : 'Tải lại'}
+        Chỉnh lịch
       </Button>
-      {data && open ? (
+      {open ? (
         <FormDialog
           open
           title="Lịch tự phân loại"
@@ -146,9 +101,8 @@ function ScheduleSummary({ onSaved }: { onSaved: () => void }) {
             key={data.version}
             data={data}
             onSaved={() => {
-              schedule.reload();
               setOpen(false);
-              onSaved();
+              onSaved('Đã lưu lịch tự phân loại.');
             }}
           />
         </FormDialog>
@@ -162,7 +116,7 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
   const [interval, setInterval] = useState(String(data.intervalHours));
   const [hour, setHour] = useState(String(data.runAtHour));
   const [error, setError] = useState<string | null>(null);
-  const save = useSubmitAction((signal, body: Parameters<typeof engagementApi.updateSchedule>[0]) =>
+  const save = useSubmitAction((signal, body: EngagementScheduleChange) =>
     engagementApi.updateSchedule(body, signal),
   );
   const daily = Number(interval) % 24 === 0;
@@ -182,7 +136,13 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
       setError('Khoảng cách chạy từ 1 đến 168 giờ, giờ chạy từ 0 đến 23.');
       return;
     }
-    const outcome = await save.run({ enabled, intervalHours, runAtHour, version: data.version });
+    const outcome = await save.run({
+      enabled,
+      intervalHours,
+      runAtHour,
+      threshold: data.threshold,
+      version: data.version,
+    });
     if (outcome.status === 'success') onSaved();
     else if (outcome.status === 'error') setError(engagementError(outcome.error));
   }
@@ -230,30 +190,15 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
   );
 }
 
-function ActiveModelPanel({
+function ModelPanel({
   model,
-  onChanged,
+  schedule,
+  onSaved,
 }: {
   model: EngagementModel;
-  onChanged: (notice: string) => void;
+  schedule: EngagementSchedule | null | undefined;
+  onSaved: (notice: string) => void;
 }) {
-  const [threshold, setThreshold] = useState(model.threshold);
-  const [error, setError] = useState<string | null>(null);
-  const save = useSubmitAction((signal, value: number | null) =>
-    engagementApi.threshold(model.id, value, signal),
-  );
-  const point = pointAt(model.thresholdCurve, threshold);
-
-  async function apply(value: number | null) {
-    setError(null);
-    const outcome = await save.run(value);
-    if (outcome.status === 'success')
-      onChanged(
-        `Đã lưu ngưỡng ${percent(outcome.value.threshold)}. Áp dụng từ lần phân loại tiếp theo.`,
-      );
-    else if (outcome.status === 'error') setError(engagementError(outcome.error));
-  }
-
   return (
     <Panel
       title="Mô hình đang dùng"
@@ -266,8 +211,8 @@ function ActiveModelPanel({
     >
       {model.synthetic ? (
         <Alert tone="warning">
-          Mô hình học trên dữ liệu mô phỏng: chỉ để minh họa cách phân loại. Khi có lịch sử gia hạn
-          thật, hãy huấn luyện lại từ các hiệp hội đồng ý chia sẻ.
+          Mô hình học từ dữ liệu mô phỏng. Các con số dưới đây đo trên dữ liệu mô phỏng, chưa phải
+          kết quả với hội viên thật.
         </Alert>
       ) : null}
       {/* Test quality on the left, the threshold the SA tunes on the right. */}
@@ -279,71 +224,111 @@ function ActiveModelPanel({
           <EngagementMetricStrip label="Kết quả kiểm tra" items={qualityItems(model)} />
           <EngagementTechnicalDetails model={model} />
         </section>
-        <section className="min-w-0 space-y-3 lg:border-l lg:border-border lg:pl-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <label className="text-body font-semibold text-fg" htmlFor="engagement-threshold">
-              Ngưỡng gắn cờ “Cần quan tâm”
-            </label>
-            <span className="text-caption text-fg-secondary">
-              xác suất không gia hạn từ{' '}
-              <strong className="text-title font-semibold text-fg tabular-nums">
-                {percent(threshold)}
-              </strong>
-            </span>
-          </div>
-          <div>
-            <input
-              id="engagement-threshold"
-              type="range"
-              min={0.05}
-              max={0.95}
-              step={0.01}
-              value={threshold}
-              className="w-full accent-primary"
-              onChange={(event) => setThreshold(Number(event.target.value))}
-            />
-            <div className="flex justify-between text-caption text-fg-muted tabular-nums">
-              <span>5%</span>
-              <span>95%</span>
-            </div>
-          </div>
-          {point ? (
-            <EngagementMetricStrip
-              label="Kết quả tại ngưỡng đang chọn"
-              items={[
-                { label: 'Hội viên bị gắn cờ', value: percent(point.flaggedShare) },
-                { label: 'Phát hiện', value: percent(point.recall) },
-                { label: 'Cảnh báo đúng', value: percent(point.precision) },
-              ]}
-            />
-          ) : null}
-          <p className="text-caption text-fg-muted">
-            Ngưỡng thấp thì phát hiện được nhiều hơn nhưng cũng báo nhầm nhiều hơn. Ngưỡng máy đề
-            xuất: {percent(model.trainedThreshold)}
-            {model.thresholdSource === 'MANUAL'
-              ? ` · đang dùng ngưỡng chỉnh tay ${percent(model.threshold)}`
-              : ''}
-            .
-          </p>
-          {error ? <Alert tone="danger">{error}</Alert> : null}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              variant="outline"
-              disabled={save.pending || model.thresholdSource === 'TRAINED'}
-              onClick={() => void apply(null)}
-            >
-              Dùng ngưỡng máy đề xuất
-            </Button>
-            <Button
-              loading={save.pending}
-              disabled={Math.abs(threshold - model.threshold) < 0.001}
-              onClick={() => void apply(Math.round(threshold * 100) / 100)}
-            >
-              Lưu ngưỡng
-            </Button>
-          </div>
-        </section>
+        {schedule ? (
+          <ThresholdForm
+            key={schedule.version}
+            model={model}
+            schedule={schedule}
+            onSaved={onSaved}
+          />
+        ) : null}
       </div>
     </Panel>
+  );
+}
+
+function ThresholdForm({
+  model,
+  schedule,
+  onSaved,
+}: {
+  model: EngagementModel;
+  schedule: EngagementSchedule;
+  onSaved: (notice: string) => void;
+}) {
+  const applied = schedule.threshold ?? model.threshold;
+  const [threshold, setThreshold] = useState(applied);
+  const [error, setError] = useState<string | null>(null);
+  const save = useSubmitAction((signal, value: number | null) => {
+    const { enabled, intervalHours, runAtHour, version } = schedule;
+    return engagementApi.updateSchedule(
+      { enabled, intervalHours, runAtHour, version, threshold: value },
+      signal,
+    );
+  });
+  const point = pointAt(model.thresholdCurve, threshold);
+
+  async function apply(value: number | null) {
+    setError(null);
+    const outcome = await save.run(value);
+    if (outcome.status === 'success')
+      onSaved(
+        `Đã lưu ngưỡng ${percent(outcome.value.threshold ?? model.threshold)} cho mọi hiệp hội. Áp dụng từ lần phân loại tiếp theo.`,
+      );
+    else if (outcome.status === 'error') setError(engagementError(outcome.error));
+  }
+
+  return (
+    <section className="min-w-0 space-y-3 lg:border-l lg:border-border lg:pl-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <label className="text-body font-semibold text-fg" htmlFor="engagement-threshold">
+          Ngưỡng gắn cờ “Cần quan tâm”
+        </label>
+        <span className="text-caption text-fg-secondary">
+          xác suất không gia hạn từ{' '}
+          <strong className="text-title font-semibold text-fg tabular-nums">
+            {percent(threshold)}
+          </strong>
+        </span>
+      </div>
+      <div>
+        <input
+          id="engagement-threshold"
+          type="range"
+          min={0.05}
+          max={0.95}
+          step={0.01}
+          value={threshold}
+          className="w-full accent-primary"
+          onChange={(event) => setThreshold(Number(event.target.value))}
+        />
+        <div className="flex justify-between text-caption text-fg-muted tabular-nums">
+          <span>5%</span>
+          <span>95%</span>
+        </div>
+      </div>
+      {point ? (
+        <EngagementMetricStrip
+          label="Kết quả tại ngưỡng đang chọn"
+          items={[
+            { label: 'Hội viên bị gắn cờ', value: percent(point.flaggedShare) },
+            { label: 'Phát hiện', value: percent(point.recall) },
+            { label: 'Cảnh báo đúng', value: percent(point.precision) },
+          ]}
+        />
+      ) : null}
+      <p className="text-caption text-fg-muted">
+        Ngưỡng thấp thì phát hiện được nhiều hơn nhưng cũng báo nhầm nhiều hơn. Ngưỡng này dùng
+        chung cho mọi hiệp hội. Mức đề xuất: {percent(model.threshold)}. Số ở mục này là ước tính
+        trên nhóm dữ liệu dùng để chọn ngưỡng, nên lệch vài phần trăm so với kết quả kiểm tra.
+      </p>
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          variant="outline"
+          disabled={save.pending || schedule.threshold === null}
+          onClick={() => void apply(null)}
+        >
+          Dùng mức đề xuất
+        </Button>
+        <Button
+          loading={save.pending}
+          disabled={Math.abs(threshold - applied) < 0.001}
+          onClick={() => void apply(Math.round(threshold * 100) / 100)}
+        >
+          Lưu ngưỡng
+        </Button>
+      </div>
+    </section>
   );
 }

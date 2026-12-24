@@ -7,7 +7,6 @@ import type {
   EngagementClassification,
   EngagementEvaluationResult,
   EngagementRefreshResult,
-  EngagementSettings,
   EngagementSort,
   ExportStatus,
   InsightsScope,
@@ -106,23 +105,6 @@ export const insightsApi = {
       `/api/insights/tenants/${e(tenantId)}/engagement/${e(companyId)}/refresh`,
       {},
       signal,
-    ),
-  engagementSettings: (tenantId: string, signal?: AbortSignal) =>
-    get<EngagementSettings>(`/api/insights/tenants/${e(tenantId)}/engagement/settings`, signal),
-  updateEngagementSettings: (
-    tenantId: string,
-    body: { shareForTraining: boolean; threshold: number | null; version: number },
-    signal?: AbortSignal,
-  ) =>
-    apiRequest<EngagementSettings>(
-      insightsPath(`/api/insights/tenants/${e(tenantId)}/engagement/settings`),
-      {
-        method: 'PUT',
-        authenticated: true,
-        replayOnUnauthorized: false,
-        body,
-        signal,
-      },
     ),
   queueAuditExport: (scope: InsightsScope, filter: AuditFilter, signal?: AbortSignal) =>
     post<ExportStatus>(`${base(scope)}/audit-exports`, filter, signal),

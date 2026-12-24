@@ -2,7 +2,7 @@ import { percent, testMetrics, type EngagementModel } from '../model/engagementM
 
 const score = (value: number | undefined, digits = 2) => value?.toFixed(digits) ?? '—';
 
-/** Statistics behind a trained version, folded away: they are for a report, not for daily decisions. */
+/** Statistics behind the model, folded away: they are for a report, not for daily decisions. */
 export function EngagementTechnicalDetails({ model }: { model: EngagementModel }) {
   const metrics = testMetrics(model);
   const { baseline, cross_validation: cv, data, quality } = model.metrics;
@@ -15,7 +15,7 @@ export function EngagementTechnicalDetails({ model }: { model: EngagementModel }
       <div className="mt-2 space-y-2 leading-relaxed tabular-nums">
         <p>
           Thuật toán: hồi quy logistic (LR). Cảnh báo đúng = Precision, phát hiện = Recall, tính tại
-          ngưỡng khi huấn luyện {percent(model.trainedThreshold)}.
+          mức đề xuất {percent(model.threshold)}.
         </p>
         <p>
           Trên nhóm kiểm tra: AUC {score(metrics.auc)} · F1 {score(metrics.f1)} · AP{' '}
