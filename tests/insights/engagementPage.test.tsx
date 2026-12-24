@@ -132,6 +132,8 @@ test('the four member cases show the server classification and the source of mod
   mountPage();
 
   const table = within(await screen.findByRole('table'));
+  expect(screen.getByText(/Mô hình học từ dữ liệu mô phỏng/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Thiết lập phân loại' })).toBeNull();
   expect(table.getByRole('columnheader', { name: riskTitle })).toBeVisible();
   expect(
     within(table.getByRole('row', { name: /Công ty Ít hoạt động/ })).getByText('Cần quan tâm'),

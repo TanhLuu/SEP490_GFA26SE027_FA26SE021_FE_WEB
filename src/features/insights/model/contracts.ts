@@ -114,17 +114,8 @@ export interface EngagementModel {
   trainedAt: string;
   trainingRows: number;
   testMetrics: Record<string, number>;
-  /** Threshold used for this association (its own, or the model's). */
+  /** The Super Admin's shared threshold used by that evaluation. */
   appliedThreshold?: number | null;
-}
-
-/** The association's own classification choices (only its administrator can change them). */
-export interface EngagementSettings {
-  shareForTraining: boolean;
-  /** null follows the shared model's threshold. */
-  threshold: number | null;
-  updatedAt: string | null;
-  version: number;
 }
 
 export interface EngagementEvaluationResult {
