@@ -72,7 +72,7 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title={association?.legalName ?? 'Hiệp hội được cấp'}
-        description="Hiệp hội do Super Admin tạo. Nộp hồ sơ pháp lý để nền tảng duyệt, sau đó chọn gói và thanh toán để hiệp hội hoạt động."
+        description="Hiệp hội do quản trị nền tảng tạo. Nộp hồ sơ pháp lý để nền tảng duyệt, sau đó chọn gói và thanh toán để hiệp hội hoạt động."
       />
       {onboarding ? (
         <OnboardingProgressPanel
@@ -124,7 +124,7 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
         <LoadingBlock />
       ) : association.status !== 'ESTABLISHED' || !association.approvedTenantId ? (
         <Alert>
-          Chỉ hiệp hội đã được Super Admin tạo mới được đăng ký gói. Liên hệ quản trị nền tảng.
+          Chỉ hiệp hội do quản trị nền tảng tạo mới được đăng ký gói. Liên hệ quản trị nền tảng.
         </Alert>
       ) : !association.activation ? (
         <Alert>Chưa tải được trạng thái kích hoạt. Vui lòng tải lại trước khi tiếp tục.</Alert>
@@ -141,7 +141,7 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
         </Panel>
       ) : association.activation.tenantStatus !== 'PENDING' ? (
         <Alert tone="warning">
-          Hiệp hội đang đóng hoặc đã đóng. Liên hệ Super Admin để mở lại.
+          Hiệp hội đang đóng hoặc đã đóng. Liên hệ quản trị nền tảng để mở lại.
         </Alert>
       ) : association.requestedPlanVersion?.planVersionId ? (
         <Panel title="Gói đã chọn">

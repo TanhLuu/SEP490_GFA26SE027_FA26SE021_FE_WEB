@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { AppError } from '@/core/errors';
-import { RoleListEditor } from '@/features/accessControl/components/RoleListEditor';
+import { EditRoleDialog } from '@/features/accessControl/components/EditRoleDialog';
 import {
   liveAuthority,
   permissionsFor,
@@ -53,6 +53,7 @@ const authority = {
 let role: Role;
 let assigned: Permission[];
 const onClose = vi.fn();
+const onSaved = vi.fn();
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -91,9 +92,9 @@ beforeEach(() => {
 function Page() {
   const [open, setOpen] = useState(true);
   return open ? (
-    <RoleListEditor
+    <EditRoleDialog
       role={role}
-      actor="ASSOCIATION_ADMIN"
+      onSaved={onSaved}
       onClose={() => {
         onClose();
         setOpen(false);
@@ -110,7 +111,7 @@ async function editor() {
   return dialog;
 }
 
-test('Late IAM authority initializes the form with the existing name and description', async () => {
+test('Late IAM authority keeps saving off until the permissions of the role are shown', async () => {
   let authorize!: (value: typeof authority) => void;
   vi.mocked(liveAuthority).mockImplementationOnce(
     () =>
@@ -120,14 +121,16 @@ test('Late IAM authority initializes the form with the existing name and descrip
   );
   render(<Page />);
   await waitFor(() => expect(liveAuthority).toHaveBeenCalled());
-  expect(screen.queryByRole('textbox', { name: 'Tên vai trò' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Lưu thay đổi' })).not.toBeInTheDocument();
+  expect(await screen.findByRole('textbox', { name: 'Tên vai trò' })).toHaveValue(role.name);
+  expect(screen.getByRole('textbox', { name: 'Mô tả' })).toHaveValue(role.description);
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
   await act(async () => {
     authorize(authority);
   });
-  expect(await screen.findByRole('textbox', { name: 'Tên vai trò' })).toHaveValue(role.name);
-  expect(screen.getByRole('textbox', { name: 'Mô tả' })).toHaveValue(role.description);
-  expect(await screen.findByTitle('Đọc tin tức của hiệp hội.')).toHaveTextContent('Xem tin tức');
+  expect(await screen.findByRole('checkbox', { name: /Xem tin tức/ })).toBeChecked();
+  expect(screen.getByText('Đọc tin tức của hiệp hội.')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
 });
 
 test('Changing only permissions leaves role metadata untouched', async () => {

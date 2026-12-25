@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import { CreateRoleDialog } from '@/features/accessControl/components/CreateRoleDialog';
-import { RoleEditor } from '@/features/accessControl/components/RoleEditor';
+import { EditRoleDialog } from '@/features/accessControl/components/EditRoleDialog';
 import {
   customDelegable,
   permissionsFor,
@@ -10,7 +10,6 @@ import {
   type Permission,
   type Role,
 } from '@/features/accessControl/api/governanceApi';
-import { useManagedResource } from '@/shared/hooks/useManagedResource';
 
 const reserved = [
   'iam.permissions.read',
@@ -30,7 +29,8 @@ const permission = (code: string): Permission => ({
   status: 'ACTIVE',
 });
 const content = permission('COMMUNITY_CONTENT_READ');
-const catalogue = [...reserved.map(permission), content];
+const events = permission('COMMUNITY_EVENT_READ');
+const catalogue = [...reserved.map(permission), content, events];
 const role: Role = {
   roleId: 'role-a',
   code: 'EDITOR',
@@ -50,7 +50,7 @@ vi.mock('@/features/accessControl/model/useScopedAuthority', () => ({
     error: null,
     reload: vi.fn(),
     data: {
-      permissions: [...reserved, 'COMMUNITY_CONTENT_READ'],
+      permissions: [...reserved, 'COMMUNITY_CONTENT_READ', 'COMMUNITY_EVENT_READ'],
     },
     allows: (code: string) => code === 'iam.role_permissions.manage',
   }),
@@ -60,7 +60,13 @@ vi.mock('@/features/accessControl/api/governanceApi', async (original) => {
   return {
     ...actual,
     permissionsFor: vi.fn(),
-    roleApi: { ...actual.roleApi, create: vi.fn(), setPermissions: vi.fn() },
+    roleApi: {
+      ...actual.roleApi,
+      get: vi.fn(),
+      permissions: vi.fn(),
+      create: vi.fn(),
+      setPermissions: vi.fn(),
+    },
   };
 });
 
@@ -81,7 +87,6 @@ test('Create role only offers business permissions from a legacy catalogue', asy
   vi.mocked(roleApi.setPermissions).mockResolvedValue({ ...role, version: 2 });
   render(
     <CreateRoleDialog
-      open
       scope={{ type: 'TENANT', id: 'tenant-a' }}
       onClose={vi.fn()}
       onCreated={vi.fn()}
@@ -89,7 +94,7 @@ test('Create role only offers business permissions from a legacy catalogue', asy
   );
   const dialog = await screen.findByRole('dialog');
   await userEvent.click(await within(dialog).findByRole('checkbox', { name: content.code }));
-  expect(within(dialog).getAllByRole('checkbox')).toHaveLength(1);
+  expect(within(dialog).getAllByRole('checkbox')).toHaveLength(2);
   for (const code of reserved)
     expect(within(dialog).queryByRole('checkbox', { name: code })).not.toBeInTheDocument();
   await userEvent.type(within(dialog).getByRole('textbox', { name: /Tên vai trò/ }), 'Biên tập');
@@ -106,30 +111,21 @@ test('Create role only offers business permissions from a legacy catalogue', asy
 
 test('Edit role hides already assigned reserved grants and never resubmits them', async () => {
   vi.mocked(permissionsFor).mockResolvedValue(catalogue);
+  vi.mocked(roleApi.get).mockResolvedValue(role);
+  vi.mocked(roleApi.permissions).mockResolvedValue([...reserved.map(permission), content]);
   vi.mocked(roleApi.setPermissions).mockResolvedValue({ ...role, version: 2 });
-  function Editor() {
-    const resource = useManagedResource(async () => ({ role, permissions: catalogue }));
-    return resource.data ? (
-      <RoleEditor
-        role={role}
-        actor="ASSOCIATION_ADMIN"
-        assigned={catalogue}
-        resource={resource}
-        openOnMount
-      />
-    ) : null;
-  }
-  render(<Editor />);
+  render(<EditRoleDialog role={role} onSaved={vi.fn()} onClose={vi.fn()} />);
   const dialog = await screen.findByRole('dialog');
   expect(await within(dialog).findByRole('checkbox', { name: content.code })).toBeChecked();
-  expect(within(dialog).getAllByRole('checkbox')).toHaveLength(1);
+  expect(within(dialog).getAllByRole('checkbox')).toHaveLength(2);
   for (const code of reserved)
     expect(within(dialog).queryByRole('checkbox', { name: code })).not.toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: events.code }));
   await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
   await waitFor(() =>
     expect(roleApi.setPermissions).toHaveBeenCalledWith(
       role.roleId,
-      [content.code],
+      [content.code, events.code],
       1,
       expect.objectContaining({ replayOnUnauthorized: false }),
     ),

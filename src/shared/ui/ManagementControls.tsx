@@ -461,6 +461,7 @@ export function ConfirmOperation({
   disabled,
   busy,
   reason = false,
+  error,
   onConfirm,
   open: openProp,
   onOpenChange,
@@ -470,6 +471,8 @@ export function ConfirmOperation({
   disabled: boolean;
   busy?: boolean;
   reason?: boolean;
+  /** Why the last attempt failed; the page behind the dialog is covered. */
+  error?: string;
   variant?: ButtonVariant;
   onConfirm: (reason: string) => Promise<boolean>;
   /** Opened from elsewhere (for example an action menu): no trigger button is rendered. */
@@ -485,7 +488,8 @@ export function ConfirmOperation({
     if (controlled) onOpenChange?.(next);
     else setOwnOpen(next);
   };
-  const valid = !reason || (!!value.trim() && value.length <= 500 && !hasControlCharacters(value));
+  const unreadable = hasControlCharacters(value);
+  const valid = !reason || (!!value.trim() && value.length <= 500 && !unreadable);
   return (
     <>
       {controlled ? null : (
@@ -515,15 +519,21 @@ export function ConfirmOperation({
           });
         }}
       >
-        {reason ? (
-          <TextField
-            label={`Lý do ${title.toLocaleLowerCase('vi-VN')}`}
-            required
-            maxLength={500}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            hint="Tối đa 500 ký tự, không có ký tự xuống dòng/điều khiển."
-          />
+        {error || reason ? (
+          <>
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+            {reason ? (
+              <TextField
+                label={`Lý do ${title.toLocaleLowerCase('vi-VN')}`}
+                required
+                maxLength={500}
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                hint="Tối đa 500 ký tự."
+                error={unreadable ? 'Có ký tự không hợp lệ, ví dụ dấu tab. Hãy gõ lại.' : undefined}
+              />
+            ) : null}
+          </>
         ) : null}
       </ConfirmDialog>
     </>

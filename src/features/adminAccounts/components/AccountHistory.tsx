@@ -19,6 +19,7 @@ const ADMIN_ACTIONS: Record<string, string> = {
   AccountDeactivated: 'Vô hiệu hóa',
   AccountHandedOver: 'Bàn giao cho người khác',
   AccountSessionsForceRevoked: 'Thu hồi mọi phiên',
+  MfaResetByAdministrator: 'Quản trị viên đặt lại xác thực hai lớp',
 };
 
 const STATUS: Record<string, string> = {

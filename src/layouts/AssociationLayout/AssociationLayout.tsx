@@ -82,11 +82,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       { to: tenantPaths.legalDocuments, label: 'Hồ sơ pháp lý' },
       { to: tenantPaths.settings, label: 'Tính năng & tài liệu AI' },
       { to: '/association/access/staff', label: 'Nhân sự' },
-      {
-        to: '/association/access/staff?tab=roles',
-        label: 'Vai trò & quyền',
-        activePaths: ['/association/access/roles'],
-      },
+      { to: '/association/access/staff?tab=roles', label: 'Vai trò & quyền' },
       {
         to: '/association/subscription',
         label: 'Gói nền tảng',
@@ -102,7 +98,7 @@ const NAVIGATION: readonly AreaNavGroup[] = [
       {
         to: '/association/billing',
         label: 'Hóa đơn thu phí',
-        activePaths: ['/association/billing/invoices', '/association/usage'],
+        activePaths: ['/association/billing/invoices'],
       },
       { to: '/association/billing?tab=receiving', label: 'Tài khoản nhận tiền' },
     ],

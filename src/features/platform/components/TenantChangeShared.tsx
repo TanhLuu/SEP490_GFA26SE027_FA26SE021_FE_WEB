@@ -9,9 +9,19 @@ import {
   tenantHistoryFieldLabels,
   type TenantChangeAttachment,
   type TenantChangeRequestView,
+  type TenantProfileChange,
 } from '../model/tenantChangeRequests';
 
 const shown = (value: string | null | undefined) => (value?.trim() ? value : 'Không có');
+
+/** What one history entry says; long text and stored image names are not shown. */
+function changeText({ field, oldValue, newValue }: TenantProfileChange): string {
+  if (field === 'DESCRIPTION') return 'Nội dung giới thiệu đã được cập nhật.';
+  if (field === 'LOGO') return newValue ? 'Đã đổi logo.' : 'Đã xóa logo.';
+  if (field === 'FAVICON')
+    return newValue ? 'Đã đổi biểu tượng trang.' : 'Đã xóa biểu tượng trang.';
+  return `${shown(oldValue)} → ${shown(newValue)}`;
+}
 
 /** Current → proposed values of one request. */
 export function TenantProposalTable({ view }: { view: TenantChangeRequestView }) {
@@ -127,11 +137,7 @@ export function TenantProfileHistory({ tenantId, admin }: { tenantId: string; ad
                 : 'Hiệp hội tự cập nhật'}
             </span>
           </p>
-          <p className="text-caption break-words text-fg-secondary">
-            {change.field === 'DESCRIPTION'
-              ? 'Nội dung giới thiệu đã được cập nhật.'
-              : `${shown(change.oldValue)} → ${shown(change.newValue)}`}
-          </p>
+          <p className="text-caption break-words text-fg-secondary">{changeText(change)}</p>
         </li>
       ))}
     </ul>

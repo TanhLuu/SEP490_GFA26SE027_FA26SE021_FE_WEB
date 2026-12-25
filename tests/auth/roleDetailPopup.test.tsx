@@ -63,13 +63,11 @@ test('An association role opens as a popup and editing shows no stray status but
     <MemoryRouter>
       <RolesTable
         scope={{ type: 'TENANT', id: 'tenant-a' }}
-        base="/association/access"
         page={1}
         size={20}
         onPage={vi.fn()}
         onSize={vi.fn()}
         canCreate
-        onReload={vi.fn()}
       />
     </MemoryRouter>,
   );

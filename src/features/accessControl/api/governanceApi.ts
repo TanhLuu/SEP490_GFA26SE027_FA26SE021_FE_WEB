@@ -29,7 +29,10 @@ export interface Permission {
 }
 export interface Assignment {
   accountName?: string | null;
+  accountEmail?: string | null;
   roleName?: string | null;
+  /** Staff lists only: SYSTEM is the association administrator. */
+  roleType?: Role['roleType'] | null;
   revokedByAccountName?: string | null;
   assignmentId: string;
   accountId: string;
@@ -44,8 +47,9 @@ export interface Assignment {
   revokeReason: string | null;
   grantSourceType: string;
   version: number;
-  /** Staff list only: still on the emailed temporary password (never activated by the owner). */
+  /** Includes a temporary password issued after MFA recovery. */
   awaitingFirstPassword?: boolean | null;
+  canUpdateStaffEmail?: boolean;
   /** Staff lists only: the sign-in account itself; the platform can lock it while the role stays. */
   accountStatus?: string | null;
 }
@@ -87,21 +91,24 @@ export function provenAuthority(
     dto.roles.some((r) => r.type === 'SYSTEM' && r.code === requiredRole)
   );
 }
+/** Kept for the association administrator: managing Staff, the audit log, the platform plan and live usage. */
+const ADMIN_ONLY = [
+  'iam.permissions.read',
+  'iam.roles.read',
+  'iam.roles.manage',
+  'iam.role_permissions.manage',
+  'iam.role_assignments.read',
+  'iam.role_assignments.manage',
+  'INSIGHTS_AUDIT_READ',
+  'INSIGHTS_EXPORT',
+  'TENANT_SUBSCRIPTION_MANAGE',
+  'TENANT_USAGE_READ',
+];
 export const customDelegable = (p: Permission, scope: ScopeType) =>
   p.status === 'ACTIVE' &&
   p.isCustomAssignable &&
   p.allowedScopes.includes(scope) &&
-  ![
-    'iam.permissions.read',
-    'iam.roles.read',
-    'iam.roles.manage',
-    'iam.role_permissions.manage',
-    'iam.role_assignments.read',
-    'iam.role_assignments.manage',
-    'INSIGHTS_AUDIT_READ',
-    'INSIGHTS_EXPORT',
-    'TENANT_SUBSCRIPTION_MANAGE',
-  ].includes(p.code);
+  !ADMIN_ONLY.includes(p.code);
 
 export interface StaffAccountResult {
   accountId: string;
@@ -156,6 +163,14 @@ export const staffApi = {
       `staff-accounts/${accountId}/temporary-password`,
       'POST',
       targetScope(scope),
+      context,
+    ),
+  /** Removes a lost second factor; a temporary password goes to the Staff member's current email. */
+  resetMfa: (accountId: string, reason: string, scope: Scope, context?: RequestContext) =>
+    writeIam<StaffAccountResult>(
+      `staff-accounts/${accountId}/mfa/reset`,
+      'POST',
+      { reason, ...targetScope(scope) },
       context,
     ),
   reinstate: (accountId: string, roleId: string, scope: Scope, context?: RequestContext) =>
