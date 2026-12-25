@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 
 import { normalizeError } from '@/core/errors';
 
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
-import { Alert, Button, FormDialog, SelectField, TextField } from '@/shared/ui';
+import { Alert, Button, FormDialog, SelectField, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
 
 import {
   staffApi,
@@ -12,6 +13,7 @@ import {
   type Scope,
   type StaffAccountResult,
 } from '../api/governanceApi';
+import { ROLES_PATH } from '../model/accessPaths';
 import { governanceError } from '../model/governanceErrors';
 import { type ReinstateTarget } from './StaffDetailDialog';
 
@@ -96,14 +98,24 @@ function ReinstateForm({
       }}
     >
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <SelectField
-        label="Vai trò"
-        required
-        placeholder="Chọn vai trò"
-        options={roles.map((role) => ({ value: role.roleId, label: role.name }))}
-        value={roleId}
-        onChange={(e) => setRoleId(e.target.value)}
-      />
+      {roles.length === 0 ? (
+        <Alert>
+          Không còn vai trò nào đang sử dụng để chọn. Hãy{' '}
+          <Link to={ROLES_PATH} className={TEXT_LINK_CLASS}>
+            tạo vai trò mới
+          </Link>{' '}
+          trước.
+        </Alert>
+      ) : (
+        <SelectField
+          label="Vai trò"
+          required
+          placeholder="Chọn vai trò"
+          options={roles.map((role) => ({ value: role.roleId, label: role.name }))}
+          value={roleId}
+          onChange={(e) => setRoleId(e.target.value)}
+        />
+      )}
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="ghost" disabled={pending} onClick={onCancel}>
           Hủy
@@ -214,11 +226,7 @@ export function AddStaffDialog({
           <Button variant="ghost" disabled={action.pending} onClick={close}>
             Hủy
           </Button>
-          <Button
-            type="submit"
-            loading={action.pending}
-            disabled={action.pending || roles.length === 0}
-          >
+          <Button type="submit" loading={action.pending} disabled={action.pending}>
             Tạo tài khoản
           </Button>
         </div>

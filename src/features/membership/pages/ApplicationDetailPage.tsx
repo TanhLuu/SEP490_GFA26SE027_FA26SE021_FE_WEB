@@ -157,7 +157,7 @@ export function ApplicationDetailPage() {
                       </section>
                     ) : null}
                   </RecordPanel>
-                  <RecordPanel title="Giấy tờ đã được Super Admin duyệt">
+                  <RecordPanel title="Giấy tờ đã được quản trị nền tảng duyệt">
                     {approved.status === 'APPROVED' ? (
                       <div className="flex flex-col gap-3">
                         <p className="text-body text-fg-secondary">
@@ -201,8 +201,8 @@ export function ApplicationDetailPage() {
                       </div>
                     ) : (
                       <Alert tone="warning">
-                        Chưa có hồ sơ doanh nghiệp đã duyệt. Hồ sơ phải được Super Admin duyệt trước
-                        khi gửi yêu cầu gia nhập.
+                        Chưa có hồ sơ doanh nghiệp đã duyệt. Hồ sơ phải được quản trị nền tảng duyệt
+                        trước khi gửi yêu cầu gia nhập.
                       </Alert>
                     )}
                   </RecordPanel>
@@ -254,8 +254,8 @@ export function ApplicationDetailPage() {
                 ) : null}
                 {decide && !verified ? (
                   <Alert tone="warning">
-                    Chỉ chấp nhận được khi hồ sơ doanh nghiệp đã được Super Admin duyệt và doanh
-                    nghiệp đang hoạt động.
+                    Chỉ chấp nhận được khi hồ sơ doanh nghiệp đã được quản trị nền tảng duyệt và
+                    doanh nghiệp đang hoạt động.
                   </Alert>
                 ) : null}
                 {decide && verified ? (

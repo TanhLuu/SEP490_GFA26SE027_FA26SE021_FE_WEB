@@ -286,7 +286,7 @@ export const LEGAL_ERRORS: Record<string, string> = {
   LEGAL_VERIFICATION_NOT_OVERDUE: 'Chỉ tạm đình chỉ khi yêu cầu có giấy tờ bắt buộc và đã quá hạn.',
   TENANT_NOT_ACTIVE: 'Hiệp hội không ở trạng thái phù hợp cho thao tác này.',
   TENANT_NOT_OPERATIONAL: 'Hiệp hội đã đóng nên không nộp hồ sơ được.',
-  ASSOCIATION_NOT_ESTABLISHED: 'Hiệp hội chưa được Super Admin tạo.',
+  ASSOCIATION_NOT_ESTABLISHED: 'Hiệp hội chưa được quản trị nền tảng tạo.',
   DECISION_REASON_REQUIRED: 'Nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.',
   DECISION_REASON_INVALID: 'Lý do tối đa 1.000 ký tự.',
   CONCURRENCY_CONFLICT: 'Hồ sơ vừa được cập nhật ở nơi khác. Dữ liệu đã được tải lại.',

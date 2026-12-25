@@ -127,6 +127,21 @@ export function MfaVerifyForm({ challenge, onRestart }: MfaVerifyFormProps) {
           {method === 'totp' ? 'Dùng mã khôi phục' : 'Dùng mã từ ứng dụng xác thực'}
         </Button>
       ) : null}
+      <details className="text-caption text-fg-secondary">
+        <summary className="cursor-pointer text-center hover:text-fg">
+          Mất cả điện thoại và mã khôi phục?
+        </summary>
+        <div className="mt-2 rounded-md border border-border bg-subtle p-3">
+          <p>Hãy nhờ người quản trị đặt lại xác thực hai lớp cho bạn:</p>
+          <ul className="mt-1 list-disc pl-5">
+            <li>Nhân sự hiệp hội: liên hệ quản trị hiệp hội của bạn.</li>
+            <li>Quản trị hiệp hội: liên hệ quản trị viên BizConnect.</li>
+          </ul>
+          <p className="mt-1">
+            Sau đó bạn nhận mật khẩu tạm qua email, đặt mật khẩu mới và quét mã QR mới.
+          </p>
+        </div>
+      </details>
     </form>
   );
 }

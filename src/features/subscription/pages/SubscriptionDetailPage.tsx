@@ -20,7 +20,7 @@ function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId
       <PageHeader
         title="Chi tiết kỳ đăng ký"
         breadcrumbs={[
-          { label: 'Gói & thanh toán', to: tenantPaths.subscription },
+          { label: 'Gói nền tảng', to: tenantPaths.subscription },
           { label: 'Chi tiết kỳ' },
         ]}
       />

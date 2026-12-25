@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { SearchInput } from '@/shared/ui/ListToolbar';
+import { SearchInput } from './ListToolbar';
 
-/** Company name search: typing stays immediate, the list follows once typing pauses. */
-export function CompanyNameSearch({
+/** Search text kept in the address: typing stays immediate, the list follows once typing pauses. */
+export function SearchBox({
   label,
+  placeholder,
   value,
   onSearch,
 }: {
   label: string;
+  placeholder: string;
   value: string;
   onSearch: (value: string) => void;
 }) {
@@ -32,7 +34,7 @@ export function CompanyNameSearch({
   return (
     <SearchInput
       label={label}
-      placeholder="Tên doanh nghiệp"
+      placeholder={placeholder}
       maxLength={200}
       value={text}
       onChange={(next) => {

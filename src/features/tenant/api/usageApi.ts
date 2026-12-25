@@ -18,6 +18,17 @@ export interface EventQuotaUsage {
   periodEnd: string;
 }
 
+/** AI use of the whole association this month; a figure is null when its service could not be read. */
+export interface AiUsage {
+  tenantId: string;
+  /** Questions of every member; the plan limits questions per member. */
+  questionsUsed: number | null;
+  analysesUsed: number | null;
+  analysesLimit: number | null;
+  periodStart: string;
+  periodEnd: string;
+}
+
 const id = encodeURIComponent;
 
 /** Current consumption of the association's quotas, as counted by each owning service. */
@@ -29,6 +40,11 @@ export const usageApi = {
     ),
   eventsThisMonth: (tenantId: string, signal?: AbortSignal) =>
     apiRequest<EventQuotaUsage>(communityEventPath(tenantId, '/events/quota-usage'), {
+      authenticated: true,
+      signal,
+    }),
+  aiThisMonth: (tenantId: string, signal?: AbortSignal) =>
+    apiRequest<AiUsage>(`/platform-tenant/api/tenants/${id(tenantId)}/ai-usage`, {
       authenticated: true,
       signal,
     }),

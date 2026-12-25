@@ -29,6 +29,7 @@ const events = role('events', 'Nhân sự sự kiện');
 const staff = (awaitingFirstPassword: boolean): Assignment => ({
   accountName: 'Lan',
   roleName: care.name,
+  roleType: 'CUSTOM',
   assignmentId: 'as-lan',
   accountId: 'acc-lan',
   roleId: care.roleId,
@@ -43,6 +44,7 @@ const staff = (awaitingFirstPassword: boolean): Assignment => ({
   grantSourceType: 'MANUAL',
   version: 4,
   awaitingFirstPassword,
+  canUpdateStaffEmail: awaitingFirstPassword,
 });
 
 vi.mock('@/core/auth', async (original) => ({
@@ -89,7 +91,7 @@ function mountStaff(awaitingFirstPassword: boolean) {
   } as Awaited<ReturnType<typeof staffApi.list>>);
   render(
     <MemoryRouter>
-      <StaffPage embedded />
+      <StaffPage />
     </MemoryRouter>,
   );
 }
@@ -160,13 +162,11 @@ test('WEB-STAFF-04 a role still held by Staff shows its holders and cannot be st
     <MemoryRouter>
       <RolesTable
         scope={{ type: 'TENANT', id: 'tenant-a' }}
-        base="/association/access"
         page={1}
         size={20}
         onPage={vi.fn()}
         onSize={vi.fn()}
         canCreate
-        onReload={vi.fn()}
       />
     </MemoryRouter>,
   );

@@ -30,11 +30,11 @@ const SOURCE_LABELS: Record<string, string> = {
   BOOTSTRAP: 'Hệ thống khởi tạo',
 };
 
-type Pending = AccountAction | 'handover' | 'revoke';
+type Pending = AccountAction | 'handover' | 'mfa' | 'revoke';
 
 export function AccountDetail({ id }: { id: string }) {
   useBodyClass('sa-account-detail-open');
-  const [handoverNotice, setHandoverNotice] = useState('');
+  const [notice, setNotice] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
   const { account: actor } = useAuth();
   const session = useAuthSession();
@@ -54,6 +54,7 @@ export function AccountDetail({ id }: { id: string }) {
     actor?.id !== id &&
     !detail?.isStaff &&
     !detail?.effectiveSystemRoles.includes('SUPER_ADMIN');
+  const canResetMfa = canHandover && a.mfaEnabled && a.status === 'ACTIVE' && a.emailVerified;
   const canRevoke =
     !!a && authority.permissions.includes('iam.sessions.force_revoke') && a.activeSessionCount > 0;
   const soleAdmin = detail?.soleAdministratorOfTenants?.length
@@ -78,6 +79,17 @@ export function AccountDetail({ id }: { id: string }) {
             label: 'Bàn giao cho người khác',
             disabled: !resource.writable,
             onSelect: () => setPending('handover'),
+          },
+        ]
+      : []),
+    ...(canResetMfa
+      ? [
+          {
+            key: 'mfa',
+            label: 'Đặt lại xác thực hai lớp',
+            tone: 'warning' as const,
+            disabled: !resource.writable,
+            onSelect: () => setPending('mfa'),
           },
         ]
       : []),
@@ -175,7 +187,7 @@ export function AccountDetail({ id }: { id: string }) {
       }
       feedback={
         <>
-          {handoverNotice ? <Alert tone="info">{handoverNotice}</Alert> : null}
+          {notice ? <Alert tone="info">{notice}</Alert> : null}
           <ResourceStatus
             {...resource}
             showReload={Boolean(resource.error)}
@@ -284,10 +296,37 @@ export function AccountDetail({ id }: { id: string }) {
             if (result.status !== 'success') return false;
             const accepted =
               (result.value as { emailAccepted?: boolean } | undefined)?.emailAccepted === true;
-            setHandoverNotice(
+            setNotice(
               accepted
                 ? 'Đã bàn giao tài khoản. Người nhận cần xác minh email mới và đổi mật khẩu tạm trước khi sử dụng.'
                 : 'Đã cập nhật người nhận, nhưng chưa gửi được mật khẩu tạm. Kiểm tra cấu hình email rồi thực hiện bàn giao lại. Tài khoản chưa được xác minh email.',
+            );
+            return true;
+          }}
+        />
+      ) : null}
+      {a && canResetMfa ? (
+        <ConfirmOperation
+          open={pending === 'mfa'}
+          onOpenChange={close}
+          title="Đặt lại xác thực hai lớp"
+          variant="warning"
+          reason
+          busy={resource.busy}
+          disabled={!resource.writable}
+          description={`Chỉ dùng khi chủ tài khoản đã mất cả ứng dụng xác thực và mã khôi phục. Hãy gọi điện xác nhận đúng người trước. Mật khẩu cũ ngừng dùng được, mọi thiết bị bị đăng xuất, mật khẩu tạm được gửi tới ${a.email}.`}
+          onConfirm={async (reason) => {
+            const result = await resource.mutate(
+              (context) => adminAccountsApi.resetMfa(id, reason, a.version, context),
+              '',
+            );
+            if (result.status !== 'success') return false;
+            const accepted =
+              (result.value as { emailAccepted?: boolean } | undefined)?.emailAccepted === true;
+            setNotice(
+              accepted
+                ? `Đã đặt lại xác thực hai lớp và gửi mật khẩu tạm tới ${a.email}.`
+                : `Đã đặt lại xác thực hai lớp nhưng chưa gửi được email. Chủ tài khoản hãy bấm “Quên mật khẩu” ở trang đăng nhập với email ${a.email} để đặt mật khẩu mới.`,
             );
             return true;
           }}

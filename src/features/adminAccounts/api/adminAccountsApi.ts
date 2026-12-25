@@ -78,6 +78,9 @@ export const adminAccountsApi = {
   ) => write(`/${id}/${action}`, { reason, version }, context),
   handover: (id: string, input: HandoverInput, version: number, context?: RequestContext) =>
     write<{ emailAccepted?: boolean }>(`/${id}/handover`, { ...input, version }, context),
+  /** For a holder who lost the authenticator app and the recovery codes; a temporary password goes to the current email. */
+  resetMfa: (id: string, reason: string, version: number, context?: RequestContext) =>
+    write<{ emailAccepted?: boolean }>(`/${id}/mfa/reset`, { reason, version }, context),
   revokeSessions: (id: string, reason: string, version: number, context?: RequestContext) =>
     write(`/${id}/sessions/revoke`, { reason, version }, context),
 };

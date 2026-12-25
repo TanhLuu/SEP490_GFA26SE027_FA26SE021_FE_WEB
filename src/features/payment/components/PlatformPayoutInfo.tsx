@@ -14,7 +14,7 @@ export function PlatformPayoutInfo({
   if (!resource.data.available)
     return (
       <Alert tone="warning">
-        Nền tảng chưa bật kênh nhận tiền. Liên hệ Super Admin để tiếp tục thanh toán gói.
+        Nền tảng chưa bật kênh nhận tiền. Liên hệ quản trị nền tảng để tiếp tục thanh toán gói.
       </Alert>
     );
   return (

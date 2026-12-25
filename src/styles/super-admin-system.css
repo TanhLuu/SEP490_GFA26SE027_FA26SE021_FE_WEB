@@ -212,6 +212,9 @@ body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sid
     background: #fff;
     box-shadow: none;
   }
+  & :is(textarea:disabled, div:has(> input.flex-1:disabled)) {
+    background: var(--bc-color-bg-subtle);
+  }
   & div:has(> input.flex-1):focus-within {
     border-color: var(--color-accent);
     outline: 2px solid var(--color-accent);

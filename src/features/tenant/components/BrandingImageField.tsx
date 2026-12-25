@@ -20,7 +20,7 @@ export function BrandingImageField({
   onInvalid: (message: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const label = favicon ? 'Biểu tượng trang (favicon)' : 'Logo';
+  const label = favicon ? 'Biểu tượng trang' : 'Logo';
   const maximum = favicon ? 512 * 1024 : 2 * 1024 * 1024;
   async function select(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
@@ -29,8 +29,8 @@ export function BrandingImageField({
     if (file.size === 0 || file.size > maximum) {
       onInvalid(
         favicon
-          ? 'Favicon phải có dung lượng từ 1 byte đến 512 KB.'
-          : 'Logo phải có dung lượng từ 1 byte đến 2 MB.',
+          ? 'Biểu tượng trang tối đa 512 KB và không được là tệp trống.'
+          : 'Logo tối đa 2 MB và không được là tệp trống.',
       );
       return;
     }
@@ -63,12 +63,16 @@ export function BrandingImageField({
           alt={label}
           className="max-h-full max-w-full object-contain"
           fallback={
-            <span className="text-caption text-fg-muted">Chưa có ảnh hoặc ảnh không khả dụng</span>
+            <span className="text-caption text-fg-muted">
+              {url ? 'Chưa tải được ảnh' : 'Chưa có ảnh'}
+            </span>
           }
         />
       </div>
       <p className="text-caption text-fg-muted">
-        {favicon ? 'PNG hoặc ICO, tối đa 512 KB.' : 'PNG, JPEG hoặc WebP, tối đa 2 MB.'}
+        {favicon
+          ? 'Ảnh nhỏ hiện trên thẻ trình duyệt. PNG hoặc ICO, tối đa 512 KB.'
+          : 'PNG, JPEG hoặc WebP, tối đa 2 MB.'}
       </p>
       <input
         ref={input}
@@ -96,9 +100,11 @@ export function BrandingImageField({
         >
           {url ? 'Đổi ảnh' : 'Tải lên'}
         </Button>
-        <Button type="button" variant="danger" disabled={disabled || !url} onClick={onDelete}>
-          Xóa
-        </Button>
+        {url ? (
+          <Button type="button" variant="danger" disabled={disabled} onClick={onDelete}>
+            Xóa
+          </Button>
+        ) : null}
       </div>
     </section>
   );

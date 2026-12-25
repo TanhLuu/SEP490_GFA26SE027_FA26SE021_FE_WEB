@@ -1,128 +1,70 @@
-import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { EntityName } from '@/features/directory';
-import { useAuth } from '@/core/auth';
-import { useScopedAuthority } from '../model/useScopedAuthority';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Alert, Icon, PageHeader } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
-import { ResourceStatus } from '@/shared/ui/ManagementControls';
-import { ScopeAuthorityStatus } from '../components/ScopeAuthorityStatus';
-
-import { roleApi, type Permission, type Scope, type GovernanceRole } from '../api/governanceApi';
-import { FillPageArea, ScrollPanel } from '@/shared/ui/ScrollPanel';
+import { Alert, Icon, PageHeader } from '@/shared/ui';
 import { SearchInput } from '@/shared/ui/ListToolbar';
-import { governanceError } from '../model/governanceErrors';
+import { ResourceStatus } from '@/shared/ui/ManagementControls';
+import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
+import { FillPageArea, ScrollPanel } from '@/shared/ui/ScrollPanel';
+import { roleApi, type GovernanceRole, type Permission, type Scope } from '../api/governanceApi';
 import { RoleHelpTooltip, RolesTable } from '../components/RolesTable';
-import { RoleEditor, PermissionTable } from '../components/RoleEditor';
 import { RoleStatusBadge } from '../components/RoleStatusBadge';
+import { ScopeAuthorityStatus } from '../components/ScopeAuthorityStatus';
+import { governanceError } from '../model/governanceErrors';
+import { useScopedAuthority } from '../model/useScopedAuthority';
 
-/** SYSTEM definitions belong to Super Admin; CUSTOM definitions belong to the current AA tenant. */
-function useRoleArea() {
-  const { accessContext } = useAuth();
-  if (accessContext.status !== 'resolved') return null;
-  if (accessContext.role === 'SUPER_ADMIN')
-    return {
-      scope: { type: 'PLATFORM', id: null } as Scope,
-      actor: 'SUPER_ADMIN' as const,
-      base: '/admin/access',
-    };
-  if (
-    accessContext.role === 'ASSOCIATION_ADMIN' &&
-    accessContext.scopeType === 'TENANT' &&
-    accessContext.scopeId
-  )
-    return {
-      scope: { type: 'TENANT', id: accessContext.scopeId } as Scope,
-      actor: 'ASSOCIATION_ADMIN' as const,
-      base: '/association/access',
-    };
-  return null;
-}
-
-export function RoleListPage({ embedded = false }: { embedded?: boolean } = {}) {
-  const area = useRoleArea();
-  if (embedded)
-    return area ? (
-      <RoleList key={`${area.scope.type}.${area.scope.id}`} {...area} />
-    ) : (
-      <Alert>Chưa xác nhận quyền quản trị vai trò.</Alert>
-    );
+/** `/admin/access/roles`: the platform's own roles, read only. */
+export function RoleListPage() {
   return (
     <ManagementWorkspace
       category="Vai trò & quyền hệ thống"
       icon="shield"
       header={
-        <>
-          <PageHeader
-            title={area?.actor === 'SUPER_ADMIN' ? 'Vai trò hệ thống' : 'Vai trò nhân sự'}
-            meta={<RoleHelpTooltip system={area?.actor === 'SUPER_ADMIN'} />}
-            description={
-              area?.actor === 'SUPER_ADMIN'
-                ? 'Vai trò cốt lõi do BizConnect quản lý, dùng để phân quyền truy cập.'
-                : 'Mỗi vai trò là một nhóm quyền hạn nhất định. Bạn có thể định nghĩa và gán vai trò tương ứng khi phân công nhân sự hiệp hội.'
-            }
-          />
-        </>
+        <PageHeader
+          title="Vai trò hệ thống"
+          meta={<RoleHelpTooltip />}
+          description="Vai trò cốt lõi do BizConnect quản lý, dùng để phân quyền truy cập."
+        />
       }
     >
-      {area ? (
-        <RoleList key={`${area.scope.type}.${area.scope.id}`} {...area} />
-      ) : (
-        <Alert>Chưa xác nhận quyền quản trị vai trò.</Alert>
-      )}
+      <RoleList scope={{ type: 'PLATFORM', id: null }} actor="SUPER_ADMIN" />
     </ManagementWorkspace>
   );
 }
 
-function RoleList({ scope, actor, base }: { scope: Scope; actor: GovernanceRole; base: string }) {
+/** Roles tab of `/association/access/staff`: the roles the association made for its Staff. */
+export function AssociationRoles({ tenantId }: { tenantId: string }) {
+  return <RoleList scope={{ type: 'TENANT', id: tenantId }} actor="ASSOCIATION_ADMIN" />;
+}
+
+function RoleList({ scope, actor }: { scope: Scope; actor: GovernanceRole }) {
   const authority = useScopedAuthority(scope, actor);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
+  if (!authority.allows('iam.roles.read')) return <ScopeAuthorityStatus authority={authority} />;
   return (
-    <div className="flex flex-col gap-4">
-      {!authority.allows('iam.roles.read') ? (
-        <ScopeAuthorityStatus authority={authority} showReload={scope.type !== 'TENANT'} />
-      ) : null}
-      {authority.allows('iam.roles.read') ? (
-        <RolesTable
-          key={`${page}.${size}`}
-          scope={scope}
-          base={base}
-          page={page}
-          size={size}
-          onPage={setPage}
-          onSize={(n) => {
-            setSize(n);
-            setPage(1);
-          }}
-          canCreate={scope.type === 'TENANT' && authority.allows('iam.roles.manage')}
-          onReload={authority.reload}
-        />
-      ) : (
-        <Alert>Danh sách cần quyền đọc vai trò trong phạm vi đã chọn.</Alert>
-      )}
-    </div>
+    <RolesTable
+      key={`${page}.${size}`}
+      scope={scope}
+      page={page}
+      size={size}
+      onPage={setPage}
+      onSize={(n) => {
+        setSize(n);
+        setPage(1);
+      }}
+      canCreate={scope.type === 'TENANT' && authority.allows('iam.roles.manage')}
+    />
   );
 }
 
+/** `/admin/access/roles/:roleId`: one platform role and everything it allows. */
 export function RoleDetailPage() {
   const { roleId = '' } = useParams();
-  const area = useRoleArea();
-  return area ? (
-    <RoleDetail key={`${area.base}.${roleId}`} id={roleId} area={area} />
-  ) : (
-    <Alert>Chưa xác nhận quyền quản trị vai trò.</Alert>
-  );
+  return <RoleDetail key={roleId} id={roleId} />;
 }
 
-function RoleDetail({
-  id,
-  area,
-}: {
-  id: string;
-  area: NonNullable<ReturnType<typeof useRoleArea>>;
-}) {
+function RoleDetail({ id }: { id: string }) {
   const resource = useManagedResource(async (signal) => {
     const [role, permissions] = await Promise.all([
       roleApi.get(id, signal),
@@ -131,17 +73,12 @@ function RoleDetail({
     return { role, permissions };
   });
   const candidate = resource.data?.role;
-  const belongsToArea =
-    candidate &&
-    (area.actor === 'SUPER_ADMIN'
-      ? candidate.roleType === 'SYSTEM' && candidate.ownerScopeType === 'PLATFORM'
-      : candidate.roleType === 'CUSTOM' &&
-        candidate.ownerScopeType === 'TENANT' &&
-        candidate.ownerScopeId?.toLowerCase() === area.scope.id?.toLowerCase());
-  const r = belongsToArea ? candidate : undefined;
-
+  // A role made by an association is managed there, not here.
+  const r =
+    candidate?.roleType === 'SYSTEM' && candidate.ownerScopeType === 'PLATFORM'
+      ? candidate
+      : undefined;
   const permissions = resource.data?.permissions ?? [];
-  const editable = !!r && r.roleType === 'CUSTOM' && r.ownerScopeType === 'TENANT';
 
   return (
     <ManagementWorkspace
@@ -154,7 +91,7 @@ function RoleDetail({
           className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-surface px-4 py-3"
         >
           <Link
-            to={`${area.base}/roles`}
+            to="/admin/access/roles"
             aria-label="Quay lại danh sách vai trò"
             title="Danh sách vai trò"
             className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
@@ -179,21 +116,11 @@ function RoleDetail({
             </div>
             {r ? (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-fg-secondary">
-                <span>{r.roleType === 'SYSTEM' ? 'Vai trò hệ thống' : 'Vai trò của hiệp hội'}</span>
-                {r.ownerScopeId ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <EntityName kind="tenant" id={r.ownerScopeId} />
-                  </>
-                ) : null}
+                <span>Vai trò hệ thống</span>
                 <span aria-hidden="true">·</span>
                 <span>{permissions.length} quyền</span>
-                {!editable ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>Do BizConnect quản lý, không sửa được</span>
-                  </>
-                ) : null}
+                <span aria-hidden="true">·</span>
+                <span>Do BizConnect quản lý, không sửa được</span>
               </p>
             ) : null}
             {r ? (
@@ -209,31 +136,17 @@ function RoleDetail({
         <>
           <ResourceStatus
             {...resource}
-            showReload={area.scope.type !== 'TENANT' && Boolean(resource.error)}
+            showReload={Boolean(resource.error)}
             errorMessage={governanceError}
           />
-          {candidate && !belongsToArea ? (
-            <Alert tone="danger">Vai trò không thuộc khu vực quản trị hiện tại.</Alert>
-          ) : null}
+          {candidate && !r ? <Alert tone="danger">Đây không phải vai trò hệ thống.</Alert> : null}
         </>
       }
     >
-      {r && !editable ? (
+      {r ? (
         <FillPageArea className="flex flex-col">
           <PermissionBrowser permissions={permissions} />
         </FillPageArea>
-      ) : null}
-      {r && editable ? (
-        <div className="sa-role-record flex flex-col gap-4">
-          <PermissionTable permissions={permissions} />
-          <RoleEditor
-            key={`${r.roleId}.${r.version}`}
-            role={r}
-            actor={area.actor}
-            assigned={permissions}
-            resource={resource}
-          />
-        </div>
       ) : null}
     </ManagementWorkspace>
   );

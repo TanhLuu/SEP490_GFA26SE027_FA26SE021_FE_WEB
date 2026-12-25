@@ -15,14 +15,15 @@ export function useTenantId(): string | null {
 }
 
 /**
- * Normal workspace operations need Tenant ACTIVE (409 otherwise) and a current ACTIVE subscription
- * plus live permission (403 otherwise). Subscription and support stay reachable.
+ * Changes need the association ACTIVE (409 otherwise). Reads and changes need a current package and
+ * live permission (403 otherwise). A suspended association still reads, and the package, legal
+ * documents and support stay reachable.
  */
 export const WORKSPACE_ERRORS: PlatformErrorContext = {
   conflict:
     'Hiệp hội chưa ở trạng thái hoạt động hoặc dữ liệu vừa thay đổi. Dữ liệu mới nhất đã được tải lại.',
   forbidden:
-    'Không gian làm việc tạm khóa: hiệp hội không có kỳ đăng ký đang hiệu lực, hoặc tài khoản không có quyền với mục này.',
+    'Hiệp hội chưa có gói nền tảng đang hiệu lực, hoặc tài khoản không có quyền với mục này.',
 };
 
 export function workspaceErrorMessage(error: unknown): string {

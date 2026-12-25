@@ -41,7 +41,7 @@ export function consequenceLines(owner: Owner, consequence: DecisionConsequence)
     SUSPENDED: `${owner} bị tạm đình chỉ ngay. Khi hồ sơ mới được duyệt, ${name} tự hoạt động lại.`,
     RESTORED: `${owner} đang bị đình chỉ vì yêu cầu này và sẽ hoạt động lại ngay.`,
     STILL_SUSPENDED: `${owner} tiếp tục bị đình chỉ cho đến khi giấy tờ bắt buộc được duyệt.`,
-    SUSPENDED_BY_ADMIN: `${owner} đang bị quản trị nền tảng đình chỉ riêng. Thao tác này không mở lại hoạt động; chỉ Super Admin bấm Khôi phục mới mở lại.`,
+    SUSPENDED_BY_ADMIN: `${owner} đang bị quản trị nền tảng đình chỉ riêng. Thao tác này không mở lại hoạt động; muốn mở lại phải bấm “Khôi phục”.`,
     SUSPENDED_BY_REQUEST: `${owner} đang bị đình chỉ vì một yêu cầu khác. Thao tác này không mở lại hoạt động.`,
   };
   const days = `${DOCUMENT_REQUEST_DAYS} ngày`;

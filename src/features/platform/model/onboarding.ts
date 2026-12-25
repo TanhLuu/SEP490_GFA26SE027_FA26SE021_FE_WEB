@@ -59,7 +59,7 @@ const STEPS: Record<OnboardingStep, StepCopy> = {
     label: 'Chờ duyệt hồ sơ',
     tone: 'info',
     stage: 1,
-    waitingFor: 'Super Admin',
+    waitingFor: 'Quản trị nền tảng',
     text: {
       admin: 'Hiệp hội đã gửi hồ sơ pháp lý. Xem giấy tờ và quyết định để hiệp hội đi tiếp.',
       association: 'Bạn chưa cần làm gì. Nền tảng đang xem hồ sơ và sẽ thông báo khi có kết quả.',

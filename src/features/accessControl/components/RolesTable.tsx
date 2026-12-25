@@ -1,20 +1,28 @@
-import { TableRow } from '@/shared/ui/TableRow';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Button, EmptyBlock, Icon } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
-import { ConfirmOperation, Pagination, ResourceStatus } from '@/shared/ui/ManagementControls';
+import {
+  Alert,
+  Button,
+  EmptyBlock,
+  ErrorBlock,
+  Icon,
+  LoadingBlock,
+  TEXT_LINK_CLASS,
+} from '@/shared/ui';
 import { LIST_TD, LIST_TH, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
-
-import { CreateRoleDialog } from './CreateRoleDialog';
+import { ConfirmOperation, Pagination } from '@/shared/ui/ManagementControls';
+import { TableRow } from '@/shared/ui/TableRow';
 import { listRoles, roleApi, type Role, type Scope } from '../api/governanceApi';
+import { roleHoldersPath } from '../model/accessPaths';
 import { governanceError } from '../model/governanceErrors';
-import { RoleListEditor } from './RoleListEditor';
+import { statusDescription, stopBlocked } from '../model/roleStatus';
+import { CreateRoleDialog } from './CreateRoleDialog';
+import { EditRoleDialog } from './EditRoleDialog';
 import { RoleDetailDialog } from './RoleDetailDialog';
 import { RoleStatusBadge } from './RoleStatusBadge';
-import { statusDescription, stopBlocked } from '../model/roleStatus';
 
-export function RoleHelpTooltip({ system }: { system: boolean }) {
+export function RoleHelpTooltip() {
   return (
     <span className="group relative inline-flex shrink-0">
       <button
@@ -30,23 +38,23 @@ export function RoleHelpTooltip({ system }: { system: boolean }) {
         role="tooltip"
         className="pointer-events-none absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-border bg-surface p-4 text-left text-sm font-normal leading-relaxed text-fg-secondary opacity-0 shadow-overlay transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
       >
-        {system
-          ? 'Các vai trò hệ thống được cấu hình sẵn. Mở từng vai trò để đối chiếu danh sách quyền và phạm vi được phép sử dụng.'
-          : 'Mở từng vai trò để đối chiếu danh sách quyền và phạm vi được phép sử dụng. Bạn có thể tạo vai trò nhân sự theo quyền quản trị được cấp.'}
+        Các vai trò hệ thống được cấu hình sẵn. Mở từng vai trò để đối chiếu danh sách quyền và phạm
+        vi được phép sử dụng.
       </span>
     </span>
   );
 }
 
+/** Address of a platform role; association roles open as a popup. */
+const rolePath = (role: Role) => `/admin/access/roles/${role.roleId}`;
+
 export function RolesTable({
   scope,
-  base,
   page,
   size,
   onPage,
   onSize,
   canCreate,
-  onReload,
 }: {
   scope: Scope;
   page: number;
@@ -54,10 +62,9 @@ export function RolesTable({
   onPage: (p: number) => void;
   onSize: (n: number) => void;
   canCreate: boolean;
-  base: string;
-  onReload: () => void;
 }) {
   const resource = useManagedResource((signal) => listRoles(scope, page, size, signal));
+  const [notice, setNotice] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [viewingRole, setViewingRole] = useState<Role | null>(null);
@@ -67,19 +74,28 @@ export function RolesTable({
   const items = resource.data?.items ?? [];
 
   return (
-    <>
-      <ResourceStatus
-        {...resource}
-        reload={onReload}
-        showReload={scope.type !== 'TENANT' && Boolean(resource.error)}
-        errorMessage={governanceError}
-      />
-      {canCreate ? (
+    <div className="flex flex-col gap-4">
+      {notice ? <Alert tone="success">{notice}</Alert> : null}
+      {resource.error ? (
+        <ErrorBlock
+          error={resource.error}
+          message={governanceError(resource.error)}
+          onRetry={resource.reload}
+        />
+      ) : null}
+      {!resource.data && !resource.error ? <LoadingBlock /> : null}
+      {creating ? (
         <CreateRoleDialog
-          open={creating}
           scope={scope}
           onClose={() => setCreating(false)}
-          onCreated={resource.reload}
+          onCreated={(role) => {
+            setNotice(
+              role.codes?.length
+                ? `Đã tạo vai trò ${role.name}.`
+                : `Đã tạo vai trò ${role.name}. Vai trò này chưa có quyền nào nên chưa gán được cho nhân sự.`,
+            );
+            resource.reload();
+          }}
         />
       ) : null}
       {viewingRole ? (
@@ -101,11 +117,24 @@ export function RolesTable({
         <ConfirmOperation
           open={statusRole !== null}
           onOpenChange={(open) => {
-            if (!open) setStatusRole(null);
+            if (open) return;
+            setStatusRole(null);
+            // A failed attempt was explained in the dialog; show the current list again.
+            if (resource.mutationError) resource.reload();
           }}
           title={statusRole?.status === 'ACTIVE' ? 'Ngừng sử dụng vai trò' : 'Sử dụng lại vai trò'}
           variant={statusRole?.status === 'ACTIVE' ? 'danger' : 'outline'}
-          description={statusDescription(statusRole)}
+          description={
+            <>
+              {statusDescription(statusRole)}{' '}
+              {statusRole && stopBlocked(statusRole) ? (
+                <Link to={roleHoldersPath(statusRole.roleId)} className={TEXT_LINK_CLASS}>
+                  Xem những nhân sự này
+                </Link>
+              ) : null}
+            </>
+          }
+          error={resource.mutationError ? governanceError(resource.mutationError) : undefined}
           busy={resource.busy}
           disabled={!resource.writable || stopBlocked(statusRole)}
           onConfirm={async () => {
@@ -114,18 +143,18 @@ export function RolesTable({
             const active = target.status !== 'ACTIVE';
             const outcome = await resource.mutate(
               (context) => roleApi.setActive(target.roleId, active, target.version, context),
-              active
-                ? `Đã sử dụng lại vai trò ${target.name}.`
-                : `Đã ngừng sử dụng vai trò ${target.name}.`,
+              null,
             );
-            return outcome.status === 'success';
+            if (outcome.status !== 'success') return false;
+            setNotice(`Đã ${active ? 'sử dụng lại' : 'ngừng sử dụng'} vai trò ${target.name}.`);
+            return true;
           }}
         />
       ) : null}
       {editingRole ? (
-        <RoleListEditor
+        <EditRoleDialog
           role={editingRole}
-          actor={scope.type === 'TENANT' ? 'ASSOCIATION_ADMIN' : 'SUPER_ADMIN'}
+          onSaved={(name) => setNotice(`Đã lưu vai trò ${name}.`)}
           onClose={() => {
             setEditingRole(null);
             resource.reload();
@@ -161,7 +190,7 @@ export function RolesTable({
               <EmptyBlock
                 icon="shield"
                 title="Chưa có vai trò nào"
-                description="Không tìm thấy vai trò nào trong phạm vi quản trị đã chọn."
+                description={canCreate ? 'Tạo vai trò trước khi thêm nhân sự.' : undefined}
               />
             </div>
           ) : (
@@ -170,7 +199,7 @@ export function RolesTable({
                 <caption className="sr-only">Danh sách vai trò</caption>
                 <thead>
                   <tr>
-                    <th scope="col" className={LIST_TH}>
+                    <th scope="col" className={`${LIST_TH} w-[32%]`}>
                       Vai trò
                     </th>
                     <th scope="col" className={LIST_TH}>
@@ -191,9 +220,7 @@ export function RolesTable({
                   {items.map((r) => (
                     <TableRow
                       key={r.roleId}
-                      {...(popup
-                        ? { onOpen: () => setViewingRole(r) }
-                        : { href: `${base}/roles/${r.roleId}` })}
+                      {...(popup ? { onOpen: () => setViewingRole(r) } : { href: rolePath(r) })}
                     >
                       <td className={LIST_TD}>
                         <div className="flex items-center gap-3">
@@ -203,19 +230,19 @@ export function RolesTable({
                           >
                             <Icon name="shield" className="h-4 w-4" />
                           </span>
-                          <div>
+                          <div className="min-w-0 [overflow-wrap:anywhere]">
                             {popup ? (
                               <button
                                 type="button"
                                 onClick={() => setViewingRole(r)}
-                                className="text-left font-semibold text-fg hover:text-primary transition-colors"
+                                className="text-left font-semibold whitespace-normal! text-fg hover:text-primary transition-colors"
                               >
                                 {r.name}
                               </button>
                             ) : (
                               <Link
-                                to={`${base}/roles/${r.roleId}`}
-                                className="font-semibold text-fg hover:text-primary transition-colors"
+                                to={rolePath(r)}
+                                className="font-semibold whitespace-normal! text-fg hover:text-primary transition-colors"
                               >
                                 {r.name}
                               </Link>
@@ -227,7 +254,17 @@ export function RolesTable({
                         <p className="line-clamp-2 text-[13px]">{r.description ?? '—'}</p>
                       </td>
                       <td className={`${LIST_TD} tabular-nums text-fg-secondary`}>
-                        {r.activeHolders ?? '—'}
+                        {popup && r.activeHolders ? (
+                          <Link
+                            to={roleHoldersPath(r.roleId)}
+                            aria-label={`Xem ${r.activeHolders} nhân sự đang giữ ${r.name}`}
+                            className={TEXT_LINK_CLASS}
+                          >
+                            {r.activeHolders}
+                          </Link>
+                        ) : (
+                          (r.activeHolders ?? '—')
+                        )}
                       </td>
                       <td className={LIST_TD}>
                         <RoleStatusBadge status={r.status} />
@@ -249,7 +286,7 @@ export function RolesTable({
                             />
                           ) : (
                             <Link
-                              to={`${base}/roles/${r.roleId}`}
+                              to={rolePath(r)}
                               aria-label={`Xem chi tiết ${r.name}`}
                               title="Xem chi tiết"
                               className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
@@ -277,6 +314,6 @@ export function RolesTable({
           </div>
         </section>
       ) : null}
-    </>
+    </div>
   );
 }

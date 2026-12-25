@@ -12,7 +12,7 @@ import {
 export const tenantWorkspaceRoutes: RouteObject[] = [
   { path: 'profile', element: <TenantProfilePage /> },
   { path: 'legal-documents', element: <LegalDocumentsPage /> },
-  { path: 'branding', element: <Navigate to="/association/profile" replace /> },
+  { path: 'branding', element: <Navigate to="/association/profile?tab=branding" replace /> },
   { path: 'settings', element: <TenantSettingsPage /> },
   // Quotas and usage live in each granted feature's "Xem chi tiết" sheet.
   { path: 'usage', element: <Navigate to="/association/settings" replace /> },

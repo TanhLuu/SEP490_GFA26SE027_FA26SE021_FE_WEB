@@ -25,6 +25,27 @@ export function RecoveryCodesPanel({ codes, onContinue, continuing }: RecoveryCo
     }
   }
 
+  function downloadCodes() {
+    const text = [
+      'Mã khôi phục BizConnect',
+      'Mỗi mã chỉ dùng được một lần. Cất tệp ở nơi riêng tư, không gửi cho người khác.',
+      '',
+      ...codes,
+      '',
+    ].join('\r\n');
+    // The byte order mark lets Windows Notepad read the Vietnamese text.
+    const url = URL.createObjectURL(
+      new Blob(['\uFEFF', text], { type: 'text/plain;charset=utf-8' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'bizconnect-ma-khoi-phuc.txt';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <Alert tone="warning" title="Lưu mã khôi phục ngay bây giờ">
@@ -45,6 +66,9 @@ export function RecoveryCodesPanel({ codes, onContinue, continuing }: RecoveryCo
         ))}
       </ol>
       <div className="flex flex-wrap items-center gap-3">
+        <Button variant="outline" onClick={downloadCodes}>
+          Tải tệp mã
+        </Button>
         <Button variant="outline" onClick={() => void copyCodes()}>
           Sao chép mã
         </Button>

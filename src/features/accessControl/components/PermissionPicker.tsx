@@ -1,61 +1,52 @@
-import { Icon } from '@/shared/ui';
+import { useId } from 'react';
 import type { Permission } from '../api/governanceApi';
 import { groupPermissions, requiredRead } from '../model/permissionGroups';
 
 /**
- * Permissions as one row per object (Tin tức, Sự kiện…) with toggle chips. Choosing a "Quản lý"/"Cập nhật"
+ * Permissions grouped by object (Tin tức, Sự kiện…), each with what it allows. Choosing a "Quản lý"/"Cập nhật"
  * permission also chooses the matching "Xem" one; clearing that "Xem" clears the permissions that need it.
  */
 export function PermissionPicker({
   permissions,
   selected,
   onChange,
-  canToggle = () => true,
   disabled = false,
 }: {
   permissions: readonly Permission[];
   selected: readonly string[];
   onChange: (next: string[]) => void;
-  /** Whether this actor may change the permission (it can always be unchecked when already chosen). */
-  canToggle?: (code: string) => boolean;
   disabled?: boolean;
 }) {
-  const shown = new Set(permissions.map((p) => p.code));
-  const needed = new Set(
-    selected.map(requiredRead).filter((code): code is string => !!code && shown.has(code)),
-  );
-  const editable = (code: string) => !disabled && (selected.includes(code) || canToggle(code));
-  const options = permissions.filter((p) => editable(p.code));
+  const id = useId();
+  const codes = permissions.map((p) => p.code);
+  const needed = new Set(selected.map(requiredRead));
 
-  function add(codes: Iterable<string>) {
+  function add(added: readonly string[]) {
     const next = new Set(selected);
-    for (const code of codes) {
+    for (const code of added) {
       next.add(code);
       const read = requiredRead(code);
-      if (read && shown.has(read) && (next.has(read) || canToggle(read))) next.add(read);
+      if (read && codes.includes(read)) next.add(read);
     }
     return [...next];
   }
-  function remove(codes: readonly string[]) {
-    return selected.filter((code) => {
-      if (codes.includes(code)) return false;
-      const read = requiredRead(code);
-      return !read || !codes.includes(read);
-    });
-  }
+  const remove = (removed: readonly string[]) =>
+    selected.filter(
+      (code) => !removed.includes(code) && !removed.includes(requiredRead(code) ?? ''),
+    );
 
   return (
     <div className="@container overflow-hidden rounded-lg border border-border">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-subtle/50 px-4 py-2 text-sm">
         <span className="text-fg-secondary">
           Đã chọn <strong className="text-fg tabular-nums">{selected.length}</strong> /{' '}
-          {permissions.length} quyền · rê chuột vào quyền để xem mô tả
+          {permissions.length} quyền
         </span>
         <div className="flex gap-1">
           <button
             type="button"
-            disabled={options.length === 0}
-            onClick={() => onChange(add(options.map((p) => p.code)))}
+            disabled={disabled || permissions.length === 0}
+            onClick={() => onChange(add(codes))}
             className="rounded-md px-2.5 py-1 font-medium text-primary hover:bg-primary-subtle disabled:opacity-50"
           >
             Chọn tất cả
@@ -63,7 +54,7 @@ export function PermissionPicker({
           <button
             type="button"
             disabled={disabled || selected.length === 0}
-            onClick={() => onChange(remove(options.map((p) => p.code)))}
+            onClick={() => onChange([])}
             className="rounded-md px-2.5 py-1 font-medium text-fg-secondary hover:bg-subtle disabled:opacity-50"
           >
             Bỏ chọn
@@ -72,10 +63,9 @@ export function PermissionPicker({
       </div>
       <div className="divide-y divide-border">
         {groupPermissions(permissions).map((group) => {
-          const groupOptions = group.permissions.filter((p) => editable(p.code));
-          const chosen = group.permissions.filter((p) => selected.includes(p.code)).length;
-          const all =
-            groupOptions.length > 0 && groupOptions.every((p) => selected.includes(p.code));
+          const groupCodes = group.permissions.map((p) => p.code);
+          const chosen = groupCodes.filter((code) => selected.includes(code)).length;
+          const all = chosen === groupCodes.length;
           return (
             <fieldset
               key={group.label}
@@ -83,23 +73,17 @@ export function PermissionPicker({
             >
               <legend className="sr-only">{group.label}</legend>
               <div className="flex items-center gap-2.5 self-start pt-1.5">
-                {group.permissions.length > 1 ? (
+                {groupCodes.length > 1 ? (
                   <input
                     type="checkbox"
                     className="size-4 shrink-0 accent-primary"
                     aria-label={`Chọn tất cả quyền ${group.label}`}
                     checked={all}
-                    disabled={groupOptions.length === 0}
+                    disabled={disabled}
                     ref={(input) => {
                       if (input) input.indeterminate = chosen > 0 && !all;
                     }}
-                    onChange={() =>
-                      onChange(
-                        all
-                          ? remove(groupOptions.map((p) => p.code))
-                          : add(groupOptions.map((p) => p.code)),
-                      )
-                    }
+                    onChange={() => onChange(all ? remove(groupCodes) : add(groupCodes))}
                   />
                 ) : (
                   <span className="size-4 shrink-0" aria-hidden="true" />
@@ -110,38 +94,49 @@ export function PermissionPicker({
                     chosen > 0 ? 'bg-primary-subtle text-primary' : 'bg-subtle text-fg-muted'
                   }`}
                 >
-                  {chosen}/{group.permissions.length}
+                  {chosen}/{groupCodes.length}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid gap-2 @2xl:grid-cols-2">
                 {group.permissions.map((p) => {
                   const checked = selected.includes(p.code);
-                  const enabled = editable(p.code);
-                  const companion = checked && needed.has(p.code);
+                  const field = `${id}-${p.code}`;
                   return (
                     <label
                       key={p.code}
-                      title={p.description ?? undefined}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40 ${
+                      className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40 ${
                         checked
-                          ? 'border-primary bg-primary-subtle text-primary'
-                          : 'border-border bg-surface text-fg hover:border-fg-muted'
-                      } ${enabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
+                          ? 'border-primary bg-primary-subtle'
+                          : 'border-border bg-surface hover:border-fg-muted'
+                      } ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
                     >
                       <input
                         type="checkbox"
-                        className="sr-only"
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                        aria-labelledby={`${field}-name`}
+                        aria-describedby={p.description ? `${field}-about` : undefined}
                         checked={checked}
-                        disabled={!enabled}
+                        disabled={disabled}
                         onChange={(event) =>
                           onChange(event.target.checked ? add([p.code]) : remove([p.code]))
                         }
                       />
-                      {checked ? <Icon name="check" className="-ml-0.5 size-3.5 shrink-0" /> : null}
-                      {p.name}
-                      {companion ? (
-                        <span className="text-[11px] font-normal opacity-80">· đi kèm</span>
-                      ) : null}
+                      <span className="min-w-0 text-[13px] leading-snug">
+                        <span
+                          id={`${field}-name`}
+                          className={`block text-sm font-medium ${checked ? 'text-primary' : 'text-fg'}`}
+                        >
+                          {p.name}
+                          {checked && needed.has(p.code) ? (
+                            <span className="text-[11px] font-normal"> · đi kèm</span>
+                          ) : null}
+                        </span>
+                        {p.description ? (
+                          <span id={`${field}-about`} className="block text-fg-secondary">
+                            {p.description}
+                          </span>
+                        ) : null}
+                      </span>
                     </label>
                   );
                 })}
@@ -164,20 +159,19 @@ export function GroupedPermissionList({ permissions }: { permissions: readonly P
           aria-label={group.label}
           className="grid gap-x-4 gap-y-2 px-4 py-3 @xl:grid-cols-[12rem_minmax(0,1fr)]"
         >
-          <h3 className="pt-1 text-sm font-semibold text-fg">
+          <h3 className="text-sm font-semibold text-fg">
             {group.label}{' '}
             <span className="font-medium text-fg-muted tabular-nums">
               ({group.permissions.length})
             </span>
           </h3>
-          <ul className="flex flex-wrap gap-2">
+          <ul className="grid gap-x-6 gap-y-2.5 @2xl:grid-cols-2">
             {group.permissions.map((p) => (
-              <li
-                key={p.code}
-                title={p.description ?? undefined}
-                className="rounded-full border border-border bg-subtle/50 px-3 py-1.5 text-sm font-medium text-fg"
-              >
-                {p.name}
+              <li key={p.code} className="min-w-0 text-[13px] leading-snug">
+                <span className="block text-sm font-medium text-fg">{p.name}</span>
+                {p.description ? (
+                  <span className="block text-fg-secondary">{p.description}</span>
+                ) : null}
               </li>
             ))}
           </ul>

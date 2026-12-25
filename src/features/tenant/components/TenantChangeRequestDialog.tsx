@@ -17,7 +17,7 @@ import {
   TextField,
 } from '@/shared/ui';
 import { issuableTaxId, TAX_ID_RULE } from '@/shared/validation/taxId';
-import { ACCEPTED, MAX_BYTES, typeOptions } from '../model/tenantChangeFiles';
+import { ACCEPTED, MAX_BYTES, MAX_FILES, typeOptions } from '../model/tenantChangeFiles';
 
 export type FieldKey = TenantVerifiedField['key'];
 
@@ -76,7 +76,7 @@ export function ChangeRequestDialog({
   current: Record<FieldKey, string | null>;
   editing: TenantChangeRequestView | null;
   busy: boolean;
-  /** Document types the Super Admin shows to associations. */
+  /** Document types the platform shows to associations. */
   types: readonly AssociationDocumentType[];
   onClose: () => void;
   /** Creating takes files right away and can send the request in the same step. */
@@ -112,17 +112,22 @@ export function ChangeRequestDialog({
     const chosen = Array.from(event.target.files ?? []);
     event.target.value = '';
     const valid = chosen.filter((file) => ACCEPTED.includes(file.type) && file.size <= MAX_BYTES);
-    setFileError(
-      valid.length < chosen.length ? 'Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.' : null,
-    );
-    setFiles((list) => [...list, ...valid.map((file) => ({ file, documentType: '' }))].slice(0, 5));
+    const added = valid.slice(0, MAX_FILES - files.length);
+    const refused = [
+      valid.length < chosen.length ? 'Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.' : '',
+      added.length < valid.length
+        ? `Mỗi yêu cầu tối đa ${MAX_FILES} tệp nên ${valid.length - added.length} tệp chưa được thêm.`
+        : '',
+    ];
+    setFileError(refused.filter(Boolean).join(' ') || null);
+    setFiles([...files, ...added.map((file) => ({ file, documentType: '' }))]);
   }
 
   return (
     <FormDialog
       open
       title={editing ? 'Sửa yêu cầu thay đổi' : 'Đề nghị thay đổi thông tin hiệp hội'}
-      description="Chỉ nhập những thông tin muốn đổi; để trống là giữ nguyên. Giá trị mới chỉ áp dụng khi Super Admin duyệt."
+      description="Chỉ nhập những thông tin muốn đổi; để trống là giữ nguyên. Giá trị mới chỉ áp dụng khi nền tảng duyệt."
       busy={busy}
       dismissOnBackdrop={false}
       onClose={onClose}
@@ -185,8 +190,8 @@ export function ChangeRequestDialog({
             <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
               <p className="font-semibold">Tệp chứng minh</p>
               <p className="text-caption text-fg-secondary">
-                PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp, tối đa 5 tệp.
-                {legalChange ? ' Bắt buộc khi đổi tên pháp lý.' : ''}
+                PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp, tối đa {MAX_FILES} tệp.
+                {legalChange ? ' Bắt buộc khi đổi tên pháp lý hoặc mã số thuế.' : ''}
               </p>
               {files.length > 0 ? (
                 <ul className="divide-y divide-border rounded-md border border-border">
@@ -220,7 +225,7 @@ export function ChangeRequestDialog({
               ) : null}
               <label
                 className={`inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-border-strong px-4 py-2 text-sm font-semibold ${
-                  files.length >= 5 ? 'pointer-events-none opacity-50' : 'hover:bg-subtle'
+                  files.length >= MAX_FILES ? 'pointer-events-none opacity-50' : 'hover:bg-subtle'
                 }`}
               >
                 <Icon name="upload" className="h-4 w-4" />
