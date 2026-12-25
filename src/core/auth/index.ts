@@ -18,5 +18,6 @@ export type {
   EffectivePermissionsDto,
   MfaChallenge,
   ScopeType,
+  SignedOutReason,
   TokenPairDto,
 } from './types';

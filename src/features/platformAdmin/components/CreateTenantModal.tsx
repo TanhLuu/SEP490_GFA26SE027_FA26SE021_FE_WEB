@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, FormDialog } from '@/shared/ui';
 import { DataForm } from '@/shared/ui/ManagementControls';
+import { normalizePhone, PHONE_INPUT_MAX_LENGTH, validatePhone } from '@/shared/validation/phone';
 import { platformApi, platformErrorMessage } from '@/features/platform';
 
 export interface CreateTenantModalProps {
@@ -87,7 +88,7 @@ function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, '
                 required: true,
                 max: 320,
               },
-              { key: 'contactPhone', label: 'Số điện thoại', max: 10 },
+              { key: 'contactPhone', label: 'Số điện thoại', max: PHONE_INPUT_MAX_LENGTH },
               { key: 'addressText', label: 'Địa chỉ', max: 500 },
               {
                 section: 'Quản trị viên ban đầu',
@@ -106,9 +107,10 @@ function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, '
             ]}
             onSave={async (values) => {
               setError('');
-              const phone = String(values.contactPhone ?? '').trim();
-              if (phone && !/^0[0-9]{9}$/.test(phone)) {
-                setError('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.');
+              const phone = String(values.contactPhone ?? '');
+              const invalidPhone = validatePhone(phone);
+              if (invalidPhone) {
+                setError(invalidPhone);
                 return false;
               }
               const result = await run({
@@ -116,7 +118,7 @@ function CreateTenantForm({ onClose, onSuccess }: Omit<CreateTenantModalProps, '
                 legalName: String(values.legalName),
                 shortName: values.shortName ? String(values.shortName) : null,
                 contactEmail: String(values.contactEmail),
-                contactPhone: values.contactPhone ? String(values.contactPhone) : null,
+                contactPhone: normalizePhone(phone) || null,
                 addressText: values.addressText ? String(values.addressText) : null,
                 administratorName: String(values.administratorName),
                 administratorEmail: String(values.administratorEmail),

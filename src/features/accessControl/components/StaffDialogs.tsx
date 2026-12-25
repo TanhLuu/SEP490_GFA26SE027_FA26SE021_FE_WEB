@@ -5,6 +5,7 @@ import { normalizeError } from '@/core/errors';
 
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, FormDialog, SelectField, TEXT_LINK_CLASS, TextField } from '@/shared/ui';
+import { normalizePhone, PHONE_INPUT_MAX_LENGTH, validatePhone } from '@/shared/validation/phone';
 
 import {
   staffApi,
@@ -161,12 +162,12 @@ export function AddStaffDialog({
     event.preventDefault();
     if (!name.trim() || !email.trim() || !roleId)
       return setError('Nhập họ tên, email và chọn vai trò.');
-    if (phone.trim() && !/^0[0-9]{9}$/.test(phone.trim()))
-      return setError('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.');
+    const invalidPhone = validatePhone(phone);
+    if (invalidPhone) return setError(invalidPhone);
     const outcome = await action.run({
       displayName: name.trim(),
       email: email.trim(),
-      phone: phone.trim() || null,
+      phone: normalizePhone(phone) || null,
       roleId,
       targetScopeType: scope.type,
       targetScopeId: scope.id,
@@ -209,7 +210,8 @@ export function AddStaffDialog({
           />
           <TextField
             label="Số điện thoại"
-            maxLength={10}
+            type="tel"
+            maxLength={PHONE_INPUT_MAX_LENGTH}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />

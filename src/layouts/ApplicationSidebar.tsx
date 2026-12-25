@@ -5,6 +5,7 @@ import { accountPaths } from '@/features/account';
 import { useTenantHomeHref } from '@/features/tenant';
 import { APP_ENTRY_PATH } from '@/shared/constants/appEntry';
 import { BrandMark, Button, Icon, Spinner } from '@/shared/ui';
+import { initials } from '@/shared/utils/initials';
 import { type ToneClasses, LIGHT, BRAND, ADMIN, ADMIN_FOCUS, FOCUS } from './applicationShellTheme';
 import type { AreaNavGroup } from './ApplicationShell';
 import { matchLength } from './shellNavigation';
@@ -221,15 +222,6 @@ export function SidebarFooter({
 
   if (admin && !compact) {
     const displayName = account?.displayName || 'Tài khoản';
-    const words = displayName.split(/\s+/).filter(Boolean);
-    // One word ("SA") keeps its first two letters; otherwise the first letter of two words.
-    const initials = (
-      words.length > 1
-        ? words.slice(0, 2).map((word) => word[0])
-        : [...(words[0] ?? '')].slice(0, 2)
-    )
-      .join('')
-      .toUpperCase();
     // One account card: profile link plus icon actions for home and sign-out.
     return (
       <div
@@ -253,7 +245,7 @@ export function SidebarFooter({
                     : 'inline-flex size-[34px] shrink-0 items-center justify-center rounded-full bg-black/30 text-[13px] font-bold text-white'
                 }
               >
-                {accountAvatar ?? initials}
+                {accountAvatar ?? (initials(displayName) || '?')}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm leading-5 font-semibold text-white">

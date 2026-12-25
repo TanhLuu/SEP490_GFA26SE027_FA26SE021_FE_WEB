@@ -25,8 +25,8 @@ export function AccountLayout() {
 
   return (
     <div className="mx-auto grid w-full max-w-[1280px] items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
-      {/* The top bar already names the page ("Cài đặt tài khoản"). */}
-      <h1 className="sr-only">Tài khoản của tôi</h1>
+      {/* The top bar already shows this name. */}
+      <h1 className="sr-only">Cài đặt tài khoản</h1>
       <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-0">
         <AccountSummary account={account} />
         <nav
@@ -41,7 +41,7 @@ export function AccountLayout() {
                   end={tab.end}
                   className={({ isActive }) =>
                     [
-                      'flex min-h-10 items-center gap-2.5 rounded-[10px] px-3 text-sm transition-colors',
+                      'flex min-h-10 items-center gap-1.5 rounded-[10px] px-2 text-sm transition-colors sm:gap-2.5 sm:px-3',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
                       isActive
                         ? 'bg-primary-subtle font-semibold text-primary'
@@ -80,8 +80,8 @@ export function AccountLayout() {
           </Alert>
         ) : accessContext.status === 'unresolved' && closed.status !== 'loading' ? (
           <Alert tone="info" title="Chưa xác định được quyền truy cập">
-            Thử đăng nhập lại hoặc liên hệ quản trị viên. Thông tin tài khoản không tự cấp quyền
-            nghiệp vụ.
+            Tài khoản chưa được giao vai trò, hoặc hệ thống chưa tải được vai trò. Thử đăng nhập
+            lại; nếu vẫn vậy, hãy liên hệ quản trị viên.
           </Alert>
         ) : null}
 

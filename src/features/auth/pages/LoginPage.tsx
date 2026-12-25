@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowUpRight } from 'lucide-react';
-import { useAuth, useAuthSession } from '@/core/auth';
+import { useAuth, useAuthSession, type SignedOutReason } from '@/core/auth';
 import type { AppError } from '@/core/errors';
 import { useTenantSite } from '@/core/tenantSite';
 import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
@@ -24,6 +24,15 @@ import {
 } from '../model/validation';
 
 type LoginField = 'email' | 'password';
+
+const SIGNED_OUT_MESSAGES: Record<SignedOutReason, string | null> = {
+  signed_out: null,
+  session_expired: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  security_changed:
+    'Thiết lập bảo mật đã thay đổi và mọi phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.',
+  device_revoked:
+    'Bạn đã thu hồi thiết bị này nên đã được đăng xuất. Đăng nhập lại nếu muốn dùng tiếp.',
+};
 
 const NOTICE_MESSAGES: Record<LoginNotice, string> = {
   email_verified: 'Email đã được xác thực. Bạn có thể đăng nhập.',
@@ -80,11 +89,9 @@ export function LoginPage() {
   const notice =
     navigationState.notice !== undefined
       ? NOTICE_MESSAGES[navigationState.notice]
-      : signedOutReason === 'session_expired'
-        ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-        : signedOutReason === 'security_changed'
-          ? 'Thiết lập bảo mật đã thay đổi và mọi phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.'
-          : null;
+      : signedOutReason
+        ? SIGNED_OUT_MESSAGES[signedOutReason]
+        : null;
 
   return (
     <AuthCard

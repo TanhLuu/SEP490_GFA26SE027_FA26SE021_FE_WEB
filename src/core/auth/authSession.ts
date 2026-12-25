@@ -269,11 +269,11 @@ export class AuthSession implements AuthBridge {
   }
 
   /**
-   * IAM already revoked every session of the account (password change, MFA enable/reset/disable,
-   * revoking this device). Nothing is left to revoke remotely, so only local state is cleared.
+   * IAM already revoked this session: with every other one after a password change or MFA
+   * enable/reset/disable, or alone with its device. Only local state is left to clear.
    */
-  endAfterSecurityChange(): void {
-    void this.clearLocal('security_changed');
+  endAfterSecurityChange(reason: 'security_changed' | 'device_revoked' = 'security_changed'): void {
+    void this.clearLocal(reason);
   }
 
   private clearLocal(reason: SignedOutReason | null): Promise<void> {

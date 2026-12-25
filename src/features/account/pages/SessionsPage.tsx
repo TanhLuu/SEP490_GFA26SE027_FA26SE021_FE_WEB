@@ -65,6 +65,19 @@ type PendingRevoke =
   | { kind: 'session'; item: SessionDto }
   | { kind: 'device'; item: DeviceDto; isCurrentDevice: boolean };
 
+const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: 'nearest' });
+
+/** Outcome inside the card that was used; on a phone the pressed button can be far from its top. */
+function RevokeResult({ error, done }: { error: AppError | null; done: string }) {
+  return (
+    <div ref={reveal}>
+      <Alert tone={error ? 'danger' : 'success'}>
+        {error ? getAccountErrorMessage(error) : done}
+      </Alert>
+    </div>
+  );
+}
+
 /** `/account/sessions`: active sessions, known devices and sign-out actions. */
 export function SessionsPage() {
   const session = useAuthSession();
@@ -95,8 +108,10 @@ export function SessionsPage() {
     };
   }, [reloadSessions, reloadDevices]);
   const [pending, setPending] = useState<PendingRevoke | null>(null);
-  const [actionError, setActionError] = useState<AppError | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [result, setResult] = useState<{
+    kind: PendingRevoke['kind'];
+    error: AppError | null;
+  } | null>(null);
   const [signOutAll, setSignOutAll] = useState(false);
   const [signingOut, setSigningOut] = useState<'current' | 'all' | null>(null);
 
@@ -112,24 +127,20 @@ export function SessionsPage() {
 
   async function confirmRevoke() {
     if (!pending) return;
-    setActionError(null);
-    const result = await revoke.run(pending);
-    if (result.status === 'skipped') return;
+    const outcome = await revoke.run(pending);
+    if (outcome.status === 'skipped') return;
     const target = pending;
     setPending(null);
-    if (result.status === 'success') {
-      if (target.kind === 'device' && target.isCurrentDevice) {
-        // This browser's session used the revoked device, so IAM ended it too.
-        session.endAfterSecurityChange();
-        navigate('/', { replace: true });
-        return;
-      }
-      setNotice(
-        target.kind === 'session' ? 'Đã kết thúc phiên đăng nhập.' : 'Đã thu hồi thiết bị.',
-      );
-    } else {
-      setActionError(normalizeError(result.error));
+    if (outcome.status === 'success' && target.kind === 'device' && target.isCurrentDevice) {
+      // This browser's session used the revoked device, so IAM ended it too. The route guard
+      // then opens the login page, which says why.
+      session.endAfterSecurityChange('device_revoked');
+      return;
     }
+    setResult({
+      kind: target.kind,
+      error: outcome.status === 'error' ? normalizeError(outcome.error) : null,
+    });
     sessions.reload();
     if (target.kind === 'device') devices.reload();
   }
@@ -143,14 +154,14 @@ export function SessionsPage() {
 
   return (
     <div className="management-account-sessions flex flex-col gap-6">
-      {notice ? <Alert tone="success">{notice}</Alert> : null}
-      {actionError ? <Alert tone="danger">{getAccountErrorMessage(actionError)}</Alert> : null}
-
       <SettingsCard
         icon="device"
         title="Phiên đăng nhập đang hoạt động"
-        description="Các phiên đã đăng nhập, chưa bị thu hồi và chưa hết hạn. Đây không phải trạng thái đang online; hoạt động gần nhất được IAM cập nhật theo chu kỳ."
+        description="Những nơi tài khoản này đang đăng nhập. Thấy nơi lạ, hãy kết thúc phiên đó rồi đổi mật khẩu."
       >
+        {result?.kind === 'session' ? (
+          <RevokeResult error={result.error} done="Đã kết thúc phiên đăng nhập." />
+        ) : null}
         {sessions.status === 'error' ? (
           <LoadError error={sessions.error} onRetry={sessions.reload} />
         ) : null}
@@ -190,11 +201,11 @@ export function SessionsPage() {
                     className="shrink-0"
                     aria-label={`Kết thúc phiên ${describeClient(item)}`}
                     onClick={() => {
-                      setNotice(null);
+                      setResult(null);
                       setPending({ kind: 'session', item });
                     }}
                   >
-                    Kết thúc
+                    Kết thúc phiên
                   </Button>
                 )}
               </li>
@@ -205,9 +216,12 @@ export function SessionsPage() {
 
       <SettingsCard
         icon="smartphone"
-        title="Thiết bị đã ghi nhận"
-        description="Các trình duyệt/ứng dụng đã ghi nhận và chưa bị thu hồi, kể cả khi đã đăng xuất. Mỗi hồ sơ trình duyệt được tính riêng; đây không phải danh sách thiết bị đang online. Những lần đăng nhập Web cũ chưa gửi định danh sẽ không có thiết bị."
+        title="Thiết bị đã từng đăng nhập"
+        description="Gồm cả thiết bị đã đăng xuất; mỗi trình duyệt tính là một thiết bị. Thu hồi một thiết bị sẽ kết thúc mọi phiên trên thiết bị đó."
       >
+        {result?.kind === 'device' ? (
+          <RevokeResult error={result.error} done="Đã thu hồi thiết bị." />
+        ) : null}
         {devices.status === 'error' ? (
           <LoadError error={devices.error} onRetry={devices.reload} />
         ) : null}
@@ -243,11 +257,11 @@ export function SessionsPage() {
                     className="shrink-0"
                     aria-label={`Thu hồi thiết bị ${describeClient(item)}`}
                     onClick={() => {
-                      setNotice(null);
+                      setResult(null);
                       setPending({ kind: 'device', item, isCurrentDevice });
                     }}
                   >
-                    Thu hồi
+                    Thu hồi thiết bị
                   </Button>
                 </li>
               );
@@ -292,7 +306,7 @@ export function SessionsPage() {
               ? `Phiên trên “${describeClient(pending.item)}” sẽ bị đăng xuất.`
               : undefined
         }
-        confirmLabel={pending?.kind === 'device' ? 'Thu hồi' : 'Kết thúc phiên'}
+        confirmLabel={pending?.kind === 'device' ? 'Thu hồi thiết bị' : 'Kết thúc phiên'}
         busy={revoke.pending}
         onCancel={() => setPending(null)}
         onConfirm={() => void confirmRevoke()}
