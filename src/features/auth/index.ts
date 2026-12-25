@@ -10,7 +10,6 @@ export {
   validateDisplayName,
   validateNewPassword,
   validatePasswordConfirmation,
-  validatePhone,
   validateTotpCode,
   type FieldErrors,
 } from './model/validation';

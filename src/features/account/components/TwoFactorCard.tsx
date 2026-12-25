@@ -20,6 +20,12 @@ const EMPTY_STATUS: MfaStatusDto = {
   requiredByPolicy: false,
 };
 
+/** IAM refuses the setup for good after these; the user closes it and starts again. */
+const SETUP_ENDED_CODES: ReadonlySet<string> = new Set([
+  'MFA_SETUP_NOT_FOUND',
+  'MFA_REAUTHENTICATION_REQUIRED',
+]);
+
 /** At this many unused codes or fewer the card asks for a new set. */
 const FEW_RECOVERY_CODES = 2;
 
@@ -29,9 +35,7 @@ type PasswordAction = 'enable' | 'reset' | 'regenerate' | 'disable';
 type Flow =
   | { step: 'idle' }
   | { step: 'scan'; mode: 'enable' | 'reset'; setup: MfaSetupDto }
-  | { step: 'codes'; result: MfaRecoveryDto }
-  /** IAM answered MFA_REAUTHENTICATION_REQUIRED: confirm a fresh code, then the user retries. */
-  | { step: 'reverify' };
+  | { step: 'codes'; result: MfaRecoveryDto };
 
 const DIALOG_COPY: Record<
   PasswordAction,
@@ -101,7 +105,7 @@ function ScanStep({
     }
   }
 
-  const expired = error?.code === 'MFA_SETUP_NOT_FOUND';
+  const expired = SETUP_ENDED_CODES.has(error?.code ?? '');
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       {error ? <Alert tone="danger">{getAccountErrorMessage(error)}</Alert> : null}
@@ -156,57 +160,6 @@ function ScanStep({
   );
 }
 
-function ReverifyStep({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
-  const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState<string | undefined>();
-  const [error, setError] = useState<AppError | null>(null);
-  const reverify = useSubmitAction((signal, value: string) => accountApi.reverify(value, signal));
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const validation = validateTotpCode(code);
-    setCodeError(validation);
-    if (validation) return;
-    setError(null);
-    const result = await reverify.run(code);
-    if (result.status === 'success') onDone();
-    if (result.status === 'error') {
-      setError(normalizeError(result.error));
-      setCode('');
-    }
-  }
-
-  return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <Alert tone="warning" title="Cần xác minh lại">
-        Thao tác này yêu cầu bạn xác thực hai lớp trong vòng 10 phút gần đây. Nhập mã mới từ ứng
-        dụng xác thực, sau đó thực hiện lại thao tác.
-      </Alert>
-      {error ? <Alert tone="danger">{getAccountErrorMessage(error)}</Alert> : null}
-      <TextField
-        label="Mã xác thực 6 số"
-        name="reverifyCode"
-        autoComplete="one-time-code"
-        inputMode="numeric"
-        pattern="[0-9]*"
-        maxLength={6}
-        required
-        value={code}
-        onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
-        error={codeError}
-      />
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="outline" disabled={reverify.pending} onClick={onCancel}>
-          Hủy
-        </Button>
-        <Button type="submit" loading={reverify.pending}>
-          Xác minh
-        </Button>
-      </div>
-    </form>
-  );
-}
-
 /**
  * Self-service TOTP management. Status is loaded once per visit (MFA endpoints share a strict rate
  * limit). Secrets, codes and the password stay in component memory only.
@@ -219,9 +172,20 @@ export function TwoFactorCard() {
   const [dialog, setDialog] = useState<PasswordAction | null>(null);
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | undefined>();
+  /** IAM wants a two-factor check from the last 10 minutes: the same dialog also asks for a code. */
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string | undefined>();
+  const [error, setError] = useState<AppError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const submit = useSubmitAction(async (signal, action: PasswordAction, value: string) => {
+    if (needsCode) {
+      await accountApi.reverify(code, signal);
+      // The code counts for 10 minutes and works once, so a retry must not send it again.
+      setNeedsCode(false);
+      setCode('');
+    }
     switch (action) {
       case 'enable':
         return { action, setup: await accountApi.setupTotp(value, signal) } as const;
@@ -237,23 +201,27 @@ export function TwoFactorCard() {
 
   function openDialog(action: PasswordAction) {
     setNotice(null);
-    setPassword('');
-    setPasswordError(undefined);
     setDialog(action);
   }
 
   function closeDialog() {
-    setPassword('');
     setDialog(null);
+    setPassword('');
+    setPasswordError(undefined);
+    setNeedsCode(false);
+    setCode('');
+    setCodeError(undefined);
+    setError(null);
   }
 
   async function confirmDialog() {
     if (!dialog) return;
-    if (!password) {
-      setPasswordError('Vui lòng nhập mật khẩu hiện tại.');
-      return;
-    }
-    setPasswordError(undefined);
+    const missingPassword = password ? undefined : 'Vui lòng nhập mật khẩu hiện tại.';
+    const invalidCode = needsCode ? validateTotpCode(code) : undefined;
+    setPasswordError(missingPassword);
+    setCodeError(invalidCode);
+    if (missingPassword || invalidCode) return;
+    setError(null);
     const result = await submit.run(dialog, password);
     if (result.status === 'success') {
       closeDialog();
@@ -268,17 +236,17 @@ export function TwoFactorCard() {
       return;
     }
     if (result.status !== 'error') return;
-    const error = normalizeError(result.error);
-    if (error.code === 'CURRENT_PASSWORD_INVALID') {
-      setPasswordError(getAccountErrorMessage(error));
+    const failure = normalizeError(result.error);
+    if (failure.code === 'MFA_REAUTHENTICATION_REQUIRED') {
+      setNeedsCode(true);
+    } else if (failure.code === 'CURRENT_PASSWORD_INVALID') {
+      setPasswordError(getAccountErrorMessage(failure));
       setPassword('');
-      return;
-    }
-    closeDialog();
-    if (error.code === 'MFA_REAUTHENTICATION_REQUIRED') {
-      setFlow({ step: 'reverify' });
+    } else if (failure.code === 'MFA_INVALID_CODE' || failure.code === 'MFA_CODE_REPLAYED') {
+      setCodeError(getAccountErrorMessage(failure));
+      setCode('');
     } else {
-      setNotice(getAccountErrorMessage(error));
+      setError(failure);
     }
   }
 
@@ -328,20 +296,10 @@ export function TwoFactorCard() {
     body = (
       <p className="text-body text-fg-secondary">Hãy lưu các mã khôi phục mới trong hộp thoại.</p>
     );
-  } else if (flow.step === 'reverify') {
-    body = (
-      <ReverifyStep
-        onDone={() => {
-          setFlow({ step: 'idle' });
-          setNotice('Đã xác minh. Vui lòng thực hiện lại thao tác.');
-        }}
-        onCancel={() => setFlow({ step: 'idle' })}
-      />
-    );
   } else {
     body = (
       <div className="flex flex-col gap-4">
-        {notice ? <Alert tone="info">{notice}</Alert> : null}
+        {notice ? <Alert tone="success">{notice}</Alert> : null}
         {status.enabled && status.recoveryCodesRemaining <= FEW_RECOVERY_CODES ? (
           <Alert tone="warning">
             {status.recoveryCodesRemaining === 0
@@ -409,7 +367,7 @@ export function TwoFactorCard() {
     <SettingsCard
       icon="shield"
       title="Xác thực hai lớp"
-      description="Bảo vệ tài khoản bằng mã 6 số từ ứng dụng xác thực (TOTP) mỗi khi đăng nhập."
+      description="Mỗi lần đăng nhập cần thêm mã 6 số từ ứng dụng xác thực, ví dụ Google Authenticator."
     >
       {body}
       {flow.step === 'codes' ? (
@@ -425,6 +383,7 @@ export function TwoFactorCard() {
         onCancel={closeDialog}
         onConfirm={() => void confirmDialog()}
       >
+        {error ? <Alert tone="danger">{getAccountErrorMessage(error)}</Alert> : null}
         <PasswordField
           label="Mật khẩu hiện tại"
           name="mfaCurrentPassword"
@@ -434,6 +393,22 @@ export function TwoFactorCard() {
           onChange={(event) => setPassword(event.target.value)}
           error={passwordError}
         />
+        {needsCode ? (
+          <TextField
+            label="Mã xác thực 6 số"
+            name="mfaCode"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={6}
+            required
+            autoFocus
+            value={code}
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
+            error={codeError}
+            hint="Lần xác thực hai lớp gần nhất đã quá 10 phút nên cần thêm mã đang hiện trong ứng dụng xác thực. Không còn ứng dụng? Hãy đăng xuất, đăng nhập lại bằng mã khôi phục rồi làm lại."
+          />
+        ) : null}
       </ConfirmDialog>
     </SettingsCard>
   );
