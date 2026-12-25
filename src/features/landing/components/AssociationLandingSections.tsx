@@ -3,7 +3,7 @@ import type { TenantSite } from '@/core/tenantSite';
 import { Button, Icon } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { PublicCommunityLanding, PublicMembershipLanding } from '../api/portalApi';
-import { initials } from '../model/portalIdentity';
+import { initials } from '@/shared/utils/initials';
 import { PublicPackageBenefits } from './PublicPackageDetails';
 import { PublicPackagePrice } from './PublicPackagePrice';
 import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';

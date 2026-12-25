@@ -1,4 +1,5 @@
 import type { AuthAccount } from '@/core/auth';
+import { initials } from '@/shared/utils/initials';
 import {
   getAccountStatusLabel,
   getAccountStatusTone,
@@ -20,17 +21,6 @@ const DOT_CLASSES: Record<AccountStatusTone, string> = {
   neutral: 'bg-fg-muted',
 };
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
-  return (
-    letters
-      .map((part) => part?.[0] ?? '')
-      .join('')
-      .toUpperCase() || '?'
-  );
-}
-
 /** Identity card of the account page: initials avatar, name, email and status badge. */
 export function AccountSummary({ account }: { account: AuthAccount }) {
   const tone = getAccountStatusTone(account.status);
@@ -43,7 +33,7 @@ export function AccountSummary({ account }: { account: AuthAccount }) {
         aria-hidden="true"
         className="inline-flex size-12 shrink-0 items-center justify-center rounded-pill bg-primary-subtle text-base font-semibold text-primary"
       >
-        {initials(account.displayName)}
+        {initials(account.displayName) || '?'}
       </span>
       {/* In the stacked (desktop) card the text spans the card width so long names wrap instead of overflowing. */}
       <div className="min-w-0 flex-1 lg:w-full lg:flex-none">

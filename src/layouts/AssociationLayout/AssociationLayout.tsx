@@ -23,6 +23,7 @@ import { ApplicationTreeNavigation } from '../ApplicationTreeNavigation';
 import { useNavCounts, withNavCounts } from '../navCounts';
 import type { ReactNode } from 'react';
 import { BrandImage } from '@/shared/ui/BrandImage';
+import { initials } from '@/shared/utils/initials';
 
 /** ASSOCIATION_ADMIN area navigation (presentation only; services authorize every request). */
 const NAVIGATION: readonly AreaNavGroup[] = [
@@ -220,12 +221,6 @@ function AssociationShell({
   const logoUrl = useTenantLogoUrl();
   const homeHref = useTenantHomeHref();
   const status = suspended ? 'Hiệp hội tạm đình chỉ' : 'Hiệp hội đang hoạt động';
-  const initials = (name ?? 'Hiệp hội')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(-2)
-    .map((word) => word[0]?.toUpperCase())
-    .join('');
   return (
     <PageTitleShownContext value={titleShown}>
       <div className="aa-theme admin-console" data-theme="light">
@@ -247,7 +242,7 @@ function AssociationShell({
               className="h-full w-full object-contain"
               fallback={
                 <span className="text-sm font-bold text-(--bc-color-sidebar-brand)">
-                  {initials}
+                  {initials(name ?? 'Hiệp hội') || 'HH'}
                 </span>
               }
             />

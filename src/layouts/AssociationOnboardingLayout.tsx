@@ -1,5 +1,6 @@
 import { useAuth } from '@/core/auth';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
+import { initials } from '@/shared/utils/initials';
 import { ApplicationShell, type AreaNavGroup } from './ApplicationShell';
 import { AssociationLayout } from './AssociationLayout';
 import { ApplicationTreeNavigation } from './ApplicationTreeNavigation';
@@ -27,12 +28,6 @@ function OnboardingShell() {
 function OnboardingFrame() {
   const { account } = useAuth();
   const displayName = account?.displayName || 'Tài khoản';
-  const initials = displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
   return (
     <ApplicationShell
       areaLabel="Quản trị hiệp hội"
@@ -42,7 +37,7 @@ function OnboardingFrame() {
       homeLinkHref="/"
       accountAvatar={
         <span className="text-sm font-bold text-(--bc-color-sidebar-brand)">
-          {initials || 'BC'}
+          {initials(displayName) || 'BC'}
         </span>
       }
       renderSidebarNavigation={({ compact, onExpand, onNavigate }) => (
