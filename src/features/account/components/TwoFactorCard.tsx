@@ -20,6 +20,9 @@ const EMPTY_STATUS: MfaStatusDto = {
   requiredByPolicy: false,
 };
 
+/** At this many unused codes or fewer the card asks for a new set. */
+const FEW_RECOVERY_CODES = 2;
+
 /** Actions that start with the current password. */
 type PasswordAction = 'enable' | 'reset' | 'regenerate' | 'disable';
 
@@ -339,6 +342,14 @@ export function TwoFactorCard() {
     body = (
       <div className="flex flex-col gap-4">
         {notice ? <Alert tone="info">{notice}</Alert> : null}
+        {status.enabled && status.recoveryCodesRemaining <= FEW_RECOVERY_CODES ? (
+          <Alert tone="warning">
+            {status.recoveryCodesRemaining === 0
+              ? 'Bạn không còn mã khôi phục nào.'
+              : `Bạn chỉ còn ${status.recoveryCodesRemaining} mã khôi phục.`}{' '}
+            Hãy bấm “Tạo lại mã khôi phục” và lưu mã mới, để vẫn đăng nhập được khi mất điện thoại.
+          </Alert>
+        ) : null}
         <dl className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-md border border-border bg-subtle p-3">
             <dt className="text-caption text-fg-muted">Trạng thái</dt>

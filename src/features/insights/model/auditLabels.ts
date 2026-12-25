@@ -99,6 +99,7 @@ const ACTION_LABELS: Record<string, string> = {
   RolePermissionsChanged: 'Đổi quyền của vai trò',
   AccountHandedOver: 'Bàn giao tài khoản',
   AccountSessionsForceRevoked: 'Buộc đăng xuất tài khoản',
+  MfaResetByAdministrator: 'Quản trị viên đặt lại xác thực hai lớp',
   SuperAdminBootstrapped: 'Khởi tạo tài khoản quản trị nền tảng',
   // Associations and administration
   TENANT_CREATED: 'Tạo hiệp hội',
