@@ -1,3 +1,5 @@
+import { PHONE_INPUT_MAX_LENGTH } from '@/shared/validation/phone';
+
 /**
  * Association change requests: identity and contact values change only when Super Admin approves.
  * The association drafts (AWAITING_TENANT), attaches evidence and submits; the platform approves,
@@ -94,7 +96,12 @@ export const tenantVerifiedFields = [
   { key: 'displayName', proposed: 'proposedDisplayName', label: 'Tên hiển thị', max: 255 },
   { key: 'shortName', proposed: 'proposedShortName', label: 'Tên viết tắt', max: 100 },
   { key: 'contactEmail', proposed: 'proposedContactEmail', label: 'Email liên hệ', max: 320 },
-  { key: 'contactPhone', proposed: 'proposedContactPhone', label: 'Số điện thoại', max: 10 },
+  {
+    key: 'contactPhone',
+    proposed: 'proposedContactPhone',
+    label: 'Số điện thoại',
+    max: PHONE_INPUT_MAX_LENGTH,
+  },
   { key: 'addressText', proposed: 'proposedAddressText', label: 'Địa chỉ', max: 500 },
 ] as const;
 

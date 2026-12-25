@@ -16,6 +16,7 @@ import {
   TextAreaField,
   TextField,
 } from '@/shared/ui';
+import { normalizePhone, validatePhone } from '@/shared/validation/phone';
 import { issuableTaxId, TAX_ID_RULE } from '@/shared/validation/taxId';
 import { ACCEPTED, MAX_BYTES, MAX_FILES, typeOptions } from '../model/tenantChangeFiles';
 
@@ -31,24 +32,29 @@ export interface TypedFile {
   documentType: string;
 }
 
+/** The value as it is sent: trimmed, and a phone as its ten digits. */
+function sentValue(values: DraftValues, key: FieldKey) {
+  const value = values[key].trim();
+  return key === 'contactPhone' ? normalizePhone(value) : value;
+}
+
 function validateDraft(values: DraftValues, current: Record<FieldKey, string | null>) {
   const errors: Partial<Record<FieldKey | 'reason' | 'form', string>> = {};
   const reason = values.reason.trim();
   if (reason.length < 10) errors.reason = 'Vui lòng nêu lý do thay đổi (ít nhất 10 ký tự).';
   else if (reason.length > 2000) errors.reason = 'Lý do tối đa 2.000 ký tự.';
   for (const field of tenantVerifiedFields) {
-    const value = values[field.key].trim();
+    const value = sentValue(values, field.key);
     if (value.length > field.max) errors[field.key] = `${field.label} tối đa ${field.max} ký tự.`;
   }
   const email = values.contactEmail.trim();
   if (email && !EMAIL.test(email)) errors.contactEmail = 'Email không hợp lệ.';
   const taxId = values.taxId.trim();
   if (taxId && taxId !== (current.taxId ?? '') && !issuableTaxId(taxId)) errors.taxId = TAX_ID_RULE;
-  const phone = values.contactPhone.trim();
-  if (phone && !/^0[0-9]{9}$/.test(phone))
-    errors.contactPhone = 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.';
+  const invalidPhone = validatePhone(values.contactPhone);
+  if (invalidPhone) errors.contactPhone = invalidPhone;
   const changed = tenantVerifiedFields.some((field) => {
-    const value = values[field.key].trim();
+    const value = sentValue(values, field.key);
     return value !== '' && value !== (current[field.key] ?? '');
   });
   if (!changed) errors.form = 'Hãy đề nghị ít nhất một thông tin khác với giá trị hiện tại.';
@@ -59,7 +65,7 @@ function validateDraft(values: DraftValues, current: Record<FieldKey, string | n
 function toInput(values: DraftValues): TenantChangeInput {
   const input: TenantChangeInput = { reason: values.reason.trim() };
   for (const field of tenantVerifiedFields) {
-    const value = values[field.key].trim();
+    const value = sentValue(values, field.key);
     input[field.key] = value || null;
   }
   return input;
