@@ -705,7 +705,7 @@ export function LegalDossierPanel({
               value={taxId}
               onChange={(event) => setTaxId(event.target.value)}
               error={taxValue ? taxError : undefined}
-              hint="10 chữ số, hoặc 13 chữ số dạng 0123456789-001. Nền tảng đối chiếu với dữ liệu của cơ quan thuế."
+              hint="10 chữ số, hoặc 13 chữ số dạng 0123456787-001. Nền tảng đối chiếu với dữ liệu của cơ quan thuế."
             />
           ) : view.taxId ? (
             <p className="mt-3 text-caption text-fg-secondary">

@@ -114,6 +114,8 @@ function mountPage() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  // Opening a member refreshes it; by default it was just updated, so nothing changes.
+  api.refreshMemberEngagement.mockResolvedValue({ refreshed: false, evaluatedAt: firstRun });
 });
 
 test('the four member cases show the server classification and the source of model reasons', async () => {
@@ -360,5 +362,4 @@ test('AI analysis shows the member figures the server refreshed before queuing i
 
   expect(await detail.findByText('70%')).toBeVisible();
   expect(api.queueNarrative).toHaveBeenCalledTimes(1);
-  expect(api.refreshMemberEngagement).not.toHaveBeenCalled();
 });
