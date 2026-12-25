@@ -55,5 +55,5 @@ Initial payment is available only after plan selection. IAM must still confirm t
 AA grant before workspace entry. Routes and payment authority are unchanged. Apply RetireAssociationReviewArtifacts before deploying this contract.
 
 The association declares its own `taxId` when it submits its first legal dossier
-(`POST .../legal-verification/submit` with `{ version, taxId }`): 10 digits or `0123456789-001`, valid check digit,
+(`POST .../legal-verification/submit` with `{ version, taxId }`): 10 digits or `0123456787-001`, valid check digit,
 unique among associations. Later changes go through an association change request.
