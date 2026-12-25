@@ -2,7 +2,7 @@ import { useEffect, useRef, type MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { tenantHomeHref, type TenantSite } from '@/core/tenantSite';
 import { BrandImage } from '@/shared/ui/BrandImage';
-import { initials } from '../model/portalIdentity';
+import { initials } from '@/shared/utils/initials';
 import { publicNewsPaths } from '@/core/tenantSite';
 import { usePortalSection } from '../model/usePortalSection';
 

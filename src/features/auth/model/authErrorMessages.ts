@@ -8,7 +8,6 @@ const AUTH_CODE_MESSAGES: Record<string, string> = {
   ACCOUNT_TEMPORARILY_LOCKED:
     'Tài khoản tạm thời bị khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.',
   ACCOUNT_SUSPENDED: 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.',
-  DEVICE_REVOKED: 'Thiết bị này đã bị thu hồi quyền truy cập.',
   EMAIL_ALREADY_REGISTERED: 'Email này đã được sử dụng để đăng ký.',
   INVALID_EMAIL: 'Email không hợp lệ.',
   INVALID_DISPLAY_NAME: 'Họ và tên không hợp lệ.',

@@ -8,7 +8,6 @@ const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 16;
 const EMAIL_MAX_LENGTH = 320;
 const DISPLAY_NAME_MAX_LENGTH = 150;
-const PHONE_MAX_LENGTH = 10;
 const TOTP_DIGITS = 6;
 
 /** IAM trims and lower-cases emails before lookup and storage. */
@@ -33,14 +32,6 @@ export function validateDisplayName(value: string): string | undefined {
     return `Họ và tên tối đa ${DISPLAY_NAME_MAX_LENGTH} ký tự.`;
   }
   return undefined;
-}
-
-/** Phone stays optional; supplied values follow the same domestic format as IAM. */
-export function validatePhone(value: string): string | undefined {
-  const phone = value.trim();
-  return phone && (phone.length !== PHONE_MAX_LENGTH || !/^0[0-9]{9}$/.test(phone))
-    ? 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng 0.'
-    : undefined;
 }
 
 export interface PasswordRule {

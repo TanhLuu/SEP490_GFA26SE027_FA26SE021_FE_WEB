@@ -63,8 +63,10 @@ type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 /**
  * Why the user is currently signed out; drives informational notices on the login page.
  * `security_changed`: IAM revoked every session after a password/MFA change made by the user.
+ * `device_revoked`: the user revoked the device this browser runs on; other devices stay signed in.
  */
-export type SignedOutReason = 'signed_out' | 'session_expired' | 'security_changed';
+export type SignedOutReason =
+  'signed_out' | 'session_expired' | 'security_changed' | 'device_revoked';
 
 export interface AuthSnapshot {
   status: AuthStatus;

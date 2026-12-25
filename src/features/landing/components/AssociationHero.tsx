@@ -1,6 +1,6 @@
 import type { TenantSite } from '@/core/tenantSite';
 import { BrandImage } from '@/shared/ui/BrandImage';
-import { initials } from '../model/portalIdentity';
+import { initials } from '@/shared/utils/initials';
 import { LegalVerifiedBadge } from './LegalVerifiedBadge';
 
 export function AssociationHero({
