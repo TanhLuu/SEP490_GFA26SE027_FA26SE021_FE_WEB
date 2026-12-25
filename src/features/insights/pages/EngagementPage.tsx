@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { useCommunityAuthority, When } from '@/features/community';
@@ -46,25 +46,70 @@ const PURPOSE = 'Dùng kết quả phân loại để ưu tiên chăm sóc hội
 /** The server answers "not refreshed" when this member was updated under 30 seconds ago. */
 const ALREADY_FRESH =
   'Số liệu vừa được làm mới cách đây chưa tới 30 giây. Trang đang hiển thị số liệu mới nhất.';
+const STALE_NOTICE: Notice = {
+  tone: 'warning',
+  text: 'Chưa lấy được số liệu mới. Đang hiển thị số liệu của lần đánh giá trước.',
+};
+const LOOKUP_SIZE = 100;
 
-/** Reclassifies this one member from its current activity (no AI text, no quota); the rest of the list is untouched. */
+/** A refreshed member can leave the filtered page; its row is then read from the unfiltered list. */
+async function findMember(tenantId: string, companyId: string, signal: AbortSignal) {
+  for (let page = 1; ; page += 1) {
+    const result = await insightsApi.engagement(tenantId, { page, size: LOOKUP_SIZE }, signal);
+    const row = result.items.find((item) => item.companyId === companyId);
+    if (row || page * LOOKUP_SIZE >= result.total) return row ?? null;
+  }
+}
+
+/**
+ * Reclassifies this one member from its current activity (no AI text, no quota); the rest of the list is untouched.
+ * Runs once when the member is opened, showing the stored figures meanwhile, and again on demand.
+ */
 function MemberRefresh({
   tenantId,
   companyId,
+  evaluated,
+  outdated,
   onUpdated,
 }: {
   tenantId: string;
   companyId: string;
+  evaluated: boolean;
+  /** The refreshed figures could not be read back, so the sheet still shows the earlier ones. */
+  outdated: boolean;
   onUpdated: () => void;
 }) {
   const [notice, setNotice] = useState<Notice | null>(null);
-  const refresh = useSubmitAction((signal) =>
+  const [evaluatedOnOpen] = useState(evaluated);
+  const { run: refresh, pending } = useSubmitAction((signal) =>
     insightsApi.refreshMemberEngagement(tenantId, companyId, signal),
   );
 
+  useEffect(() => {
+    let closed = false;
+    async function refreshOnOpen() {
+      // StrictMode can clean up the first effect before any IO needs to start.
+      await Promise.resolve();
+      if (closed) return;
+      const outcome = await refresh();
+      if (closed) return;
+      if (outcome.status === 'success') onUpdated();
+      else if (outcome.status === 'error')
+        setNotice(
+          evaluatedOnOpen
+            ? STALE_NOTICE
+            : { tone: 'warning', text: insightsErrorMessage(outcome.error) },
+        );
+    }
+    void refreshOnOpen();
+    return () => {
+      closed = true;
+    };
+  }, [refresh, onUpdated, evaluatedOnOpen]);
+
   async function run() {
     setNotice(null);
-    const outcome = await refresh.run();
+    const outcome = await refresh();
     if (outcome.status === 'success') {
       setNotice({
         tone: 'success',
@@ -78,18 +123,19 @@ function MemberRefresh({
     }
   }
 
+  const shown = outdated && !pending ? STALE_NOTICE : notice;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-3">
         <p className="text-xs text-fg-secondary">
           Cập nhật hoạt động mới nhất của hội viên này. Không dùng AI.
         </p>
-        <Button variant="outline" loading={refresh.pending} onClick={() => void run()}>
+        <Button variant="outline" loading={pending} onClick={() => void run()}>
           <Icon name="refresh" className="h-4 w-4" />
           Làm mới dữ liệu
         </Button>
       </div>
-      {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
+      {shown ? <Alert tone={shown.tone}>{shown.text}</Alert> : null}
     </div>
   );
 }
@@ -150,6 +196,7 @@ function MemberSheet({
   item,
   threshold,
   previousResult,
+  outdated,
   onUpdated,
   onClose,
 }: {
@@ -157,6 +204,7 @@ function MemberSheet({
   item: EngagementDashboardRow | null;
   threshold: number | null;
   previousResult: boolean;
+  outdated: boolean;
   onUpdated: () => void;
   onClose: () => void;
 }) {
@@ -200,6 +248,8 @@ function MemberSheet({
             key={item.companyId}
             tenantId={tenantId}
             companyId={item.companyId}
+            evaluated={flag != null}
+            outdated={outdated}
             onUpdated={onUpdated}
           />
           <div className="grid grid-cols-2 gap-3">
@@ -360,7 +410,9 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
   const [sort, setSort] = useState<EngagementSort>(requested ? 'attention' : 'name');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [selected, setSelected] = useState<string | null>(null);
+  /** The member shown in the sheet, kept as last read so the sheet stays open when its row leaves the list. */
+  const [opened, setOpened] = useState<EngagementDashboardRow | null>(null);
+  const [lookupFailed, setLookupFailed] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const resource = useAsyncResource(
     useCallback(
@@ -392,6 +444,11 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
     }
   }
 
+  function open(item: EngagementDashboardRow | null) {
+    setLookupFailed(false);
+    setOpened(item);
+  }
+
   function changeFilter(next: Filter) {
     setPage(1);
     setFilter(next);
@@ -400,7 +457,28 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
   const data = resource.data;
   const summary = data?.summary ?? null;
   const threshold = data?.model?.appliedThreshold ?? data?.model?.threshold ?? null;
-  const current = data?.items.find((item) => item.companyId === selected) ?? null;
+  const selected = opened?.companyId ?? null;
+  const listed = data?.items.find((item) => item.companyId === selected) ?? null;
+  if (listed && listed !== opened) setOpened(listed);
+  const current = listed ?? opened;
+  const leftList = selected !== null && data !== null && listed === null;
+  useEffect(() => {
+    if (!leftList || !selected) return;
+    const controller = new AbortController();
+    async function lookUp(companyId: string) {
+      try {
+        const row = await findMember(tenantId, companyId, controller.signal);
+        if (controller.signal.aborted) return;
+        if (row) setOpened(row);
+        setLookupFailed(row === null);
+      } catch {
+        if (!controller.signal.aborted) setLookupFailed(true);
+      }
+    }
+    void lookUp(selected);
+    return () => controller.abort();
+    // `data` changes on every reload: the member is read again even while it stays outside the list.
+  }, [tenantId, selected, leftList, data]);
   const isPreviousResult = (flag: EngagementFlag | null | undefined) =>
     Boolean(
       flag &&
@@ -499,7 +577,7 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
               rows={data.items}
               rowKey={(item) => item.companyId}
               selectedRowKey={selected}
-              onRowClick={(item) => setSelected(item.companyId)}
+              onRowClick={(item) => open(item)}
               columns={[
                 {
                   header: 'Hội viên',
@@ -507,7 +585,7 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
                     <button
                       type="button"
                       className="line-clamp-1 text-left font-medium text-fg hover:text-primary"
-                      onClick={() => setSelected(item.companyId)}
+                      onClick={() => open(item)}
                     >
                       <EntityName kind="company" id={item.companyId} name={item.companyName} />
                     </button>
@@ -579,8 +657,9 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
         item={current}
         threshold={currentIsPrevious ? null : threshold}
         previousResult={currentIsPrevious}
+        outdated={resource.status === 'error' || (leftList && lookupFailed)}
         onUpdated={resource.reload}
-        onClose={() => setSelected(null)}
+        onClose={() => open(null)}
       />
     </ManagementWorkspace>
   );

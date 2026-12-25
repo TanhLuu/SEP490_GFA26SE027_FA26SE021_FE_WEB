@@ -38,7 +38,7 @@ export function careLabel(flag?: EngagementFlag | null) {
 }
 
 export const ACTIVITY_LABELS: Record<string, string> = {
-  EVENTS_ATTENDED: 'Sự kiện',
+  EVENTS_ATTENDED: 'Sự kiện đã điểm danh',
   COMMUNITY_PARTICIPATIONS: 'Khảo sát/biểu quyết',
   B2B_POSTS_PUBLISHED: 'Bài giao thương',
   B2B_CONNECTIONS_MADE: 'Kết nối',
