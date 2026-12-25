@@ -4,11 +4,11 @@ import { normalizeError } from '@/core/errors';
 
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, FormDialog, Panel, TextAreaField, TextField } from '@/shared/ui';
+import { UnsavedChangesGuard } from '@/shared/ui/UnsavedChangesGuard';
 import { articleFileApi } from '../api/articleFileApi';
 import { contentApi } from '../api/contentApi';
 import { communityAdminPaths } from '../communityPaths';
 import { ArticleBody } from './ArticleBody';
-import { ArticleUnsavedGuard } from './ArticleUnsavedGuard';
 
 import { ArticleRichEditor } from './ArticleRichEditor';
 import type { UploadedArticleFile } from './ArticleUploads';
@@ -176,8 +176,9 @@ export function ArticleForm({
       onSubmit={(event) => void submit(event)}
       className="flex flex-col gap-5"
     >
-      <ArticleUnsavedGuard
+      <UnsavedChangesGuard
         saved={saved}
+        description="Những thay đổi của bài viết chưa được lưu."
         dirty={JSON.stringify({ ...draft, media: kept }) !== JSON.stringify(draftFrom(article))}
       />
       <EditorLayout

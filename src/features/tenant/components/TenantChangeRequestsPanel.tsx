@@ -11,7 +11,7 @@ import {
 import { Alert, Button, ConfirmDialog, SelectField, StatusBadge } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 
-import { ACCEPTED, MAX_BYTES, typeOptions } from '../model/tenantChangeFiles';
+import { ACCEPTED, MAX_BYTES, MAX_FILES, typeOptions } from '../model/tenantChangeFiles';
 
 export function OpenRequestCard({
   tenantId,
@@ -41,10 +41,6 @@ export function OpenRequestCard({
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (!documentType) {
-      setFileError('Chọn loại giấy tờ trước khi đính kèm tệp.');
-      return;
-    }
     if (!ACCEPTED.includes(file.type) || file.size > MAX_BYTES) {
       setFileError('Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.');
       return;
@@ -55,6 +51,17 @@ export function OpenRequestCard({
         tenantChangeApi.upload(tenantId, request.requestId, request.version, file, documentType),
       'Đã đính kèm tệp.',
     );
+  }
+
+  function chooseFile() {
+    const blocked =
+      view.attachments.filter((file) => !file.removedAt).length >= MAX_FILES
+        ? `Mỗi yêu cầu tối đa ${MAX_FILES} tệp. Xóa bớt một tệp trước khi đính kèm thêm.`
+        : documentType
+          ? null
+          : 'Chọn loại giấy tờ trước khi đính kèm tệp.';
+    setFileError(blocked);
+    if (!blocked) fileInput.current?.click();
   }
 
   return (
@@ -71,7 +78,7 @@ export function OpenRequestCard({
       </div>
       {drafting && !request.decisionReason ? (
         <Alert tone="warning" title="Yêu cầu chưa được gửi">
-          Super Admin chỉ thấy và duyệt yêu cầu sau khi bạn bấm “Gửi duyệt”.
+          Nền tảng chỉ thấy và duyệt yêu cầu sau khi bạn bấm “Gửi duyệt”.
         </Alert>
       ) : null}
       {drafting && request.decisionReason ? (
@@ -81,8 +88,8 @@ export function OpenRequestCard({
       ) : null}
       {request.status === 'SUBMITTED' ? (
         <Alert tone="info">
-          Yêu cầu đang chờ Super Admin duyệt. Thông tin hiệp hội giữ nguyên cho tới khi được duyệt.
-          Nếu cần sửa, hãy hủy yêu cầu này rồi tạo yêu cầu mới.
+          Yêu cầu đang chờ nền tảng duyệt. Thông tin hiệp hội giữ nguyên cho tới khi được duyệt. Nếu
+          cần sửa, hãy hủy yêu cầu này rồi tạo yêu cầu mới.
         </Alert>
       ) : null}
       <TenantProposalTable view={view} />
@@ -133,15 +140,7 @@ export function OpenRequestCard({
           <Button variant="outline" disabled={busy} onClick={() => setConfirmCancel(true)}>
             Hủy yêu cầu
           </Button>
-          <Button
-            variant="outline"
-            disabled={
-              busy ||
-              view.attachments.filter((file) => !file.removedAt).length >= 5 ||
-              !documentType
-            }
-            onClick={() => fileInput.current?.click()}
-          >
+          <Button variant="outline" disabled={busy} onClick={chooseFile}>
             Đính kèm tệp
           </Button>
           <Button variant="secondary" disabled={busy} onClick={onEdit}>
@@ -158,7 +157,7 @@ export function OpenRequestCard({
                     'submit',
                     request.version,
                   ),
-                'Đã gửi yêu cầu cho Super Admin duyệt.',
+                'Đã gửi yêu cầu cho nền tảng duyệt.',
               )
             }
           >

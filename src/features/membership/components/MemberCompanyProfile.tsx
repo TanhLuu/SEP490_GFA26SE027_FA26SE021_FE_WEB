@@ -91,7 +91,7 @@ export function MemberCompanyProfile({
             <RecordPanel title="Hồ sơ doanh nghiệp">
               {registration.status === 'APPROVED' ? (
                 <>
-                  <p className="mb-3 font-semibold text-fg">Đã được Super Admin duyệt</p>
+                  <p className="mb-3 font-semibold text-fg">Đã được quản trị nền tảng duyệt</p>
                   <RecordFacts
                     value={{
                       reviewedAt: registration.reviewedAt

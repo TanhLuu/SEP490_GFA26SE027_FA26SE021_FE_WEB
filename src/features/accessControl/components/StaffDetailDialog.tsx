@@ -5,7 +5,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, Button, FormDialog, LoadingBlock, StatusBadge, Timeline } from '@/shared/ui';
 import { FilterTabs } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { staffApi, type Scope } from '../api/governanceApi';
+import { customDelegable, staffApi, type Scope } from '../api/governanceApi';
 import { governanceError } from '../model/governanceErrors';
 import { GroupedPermissionList } from './PermissionPicker';
 
@@ -86,6 +86,11 @@ function StaffDetail({
     a.revokedAt !== null && staff.assignments.some((n) => n.effectiveFrom === a.revokedAt);
   const current = newestFirst.find((a) => a.status === 'ACTIVE') ?? newestFirst[0];
   const withoutRole = current?.status !== 'ACTIVE';
+  // The same list as the role itself shows: old roles can hold permissions that staff no longer get.
+  const permissions =
+    current?.roleType === 'CUSTOM'
+      ? staff.permissions.filter((p) => customDelegable(p, 'TENANT'))
+      : staff.permissions;
   const facts: [label: string, value: string][] = [
     ['Email', staff.email],
     ['Số điện thoại', staff.phone || '—'],
@@ -111,8 +116,10 @@ function StaffDetail({
           {staff.displayName.trim().split(/\s+/).at(-1)?.charAt(0).toUpperCase() ?? '?'}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold text-fg">{staff.displayName}</p>
-          <p className="truncate text-sm text-fg-secondary">
+          <p className="text-base font-semibold [overflow-wrap:anywhere] text-fg">
+            {staff.displayName}
+          </p>
+          <p className="text-sm [overflow-wrap:anywhere] text-fg-secondary">
             {current?.roleName ?? 'Chưa có vai trò'}
           </p>
         </div>
@@ -122,7 +129,10 @@ function StaffDetail({
             tone={getAccountStatusTone(staff.accountStatus)}
           />
           {staff.awaitingFirstPassword && !withoutRole ? (
-            <StatusBadge label="Chưa kích hoạt" tone="warning" />
+            <StatusBadge
+              label={current?.canUpdateStaffEmail ? 'Chưa kích hoạt' : 'Chờ đổi mật khẩu'}
+              tone="warning"
+            />
           ) : null}
         </div>
       </div>
@@ -159,7 +169,7 @@ function StaffDetail({
           onChange={setTab}
           options={[
             ['info', 'Thông tin'],
-            ['permissions', `Quyền (${staff.permissions.length})`],
+            ['permissions', `Quyền (${permissions.length})`],
             ['history', `Lịch sử vai trò (${newestFirst.length})`],
           ]}
         />
@@ -170,19 +180,17 @@ function StaffDetail({
           {facts.map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-xs text-fg-muted">{label}</dt>
-              <dd className="truncate text-sm font-medium text-fg" title={value}>
-                {value}
-              </dd>
+              <dd className="text-sm font-medium [overflow-wrap:anywhere] text-fg">{value}</dd>
             </div>
           ))}
         </dl>
       ) : null}
 
       {tab === 'permissions' ? (
-        staff.permissions.length === 0 ? (
+        permissions.length === 0 ? (
           <p className="text-sm text-fg-secondary">Vai trò này chưa được cấp quyền nào.</p>
         ) : (
-          <GroupedPermissionList permissions={staff.permissions} />
+          <GroupedPermissionList permissions={permissions} />
         )
       ) : null}
 

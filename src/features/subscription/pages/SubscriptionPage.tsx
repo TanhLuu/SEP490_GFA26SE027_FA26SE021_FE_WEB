@@ -26,7 +26,6 @@ import {
   DataTable,
   ErrorBlock,
   LoadingBlock,
-  PageHeader,
   Pagination,
   Panel,
   StatusBadge,
@@ -277,9 +276,8 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
           />
         ) : null}
         <p className="text-caption text-fg-muted">
-          Gói không tự động gia hạn hoặc thu tiền. Kỳ gia hạn giữ ngày bắt đầu và kết thúc đã đăng
-          ký. Thanh toán trễ không dời thời hạn sử dụng; yêu cầu mới có hạn thanh toán 1 giờ khi hệ
-          thống xác nhận chưa thu tiền.
+          Gói không tự gia hạn và không tự trừ tiền. Thanh toán gia hạn trễ không kéo dài thêm ngày
+          hết hạn. Yêu cầu mua gói chưa thanh toán sẽ tự hủy sau 1 giờ.
         </p>
         {pendingTerm ? (
           <p className="text-caption text-fg-muted">
@@ -448,18 +446,10 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
 }
 
 /** `/association/subscription`: Platform subscription terms of the tenant and their payment. */
-export function SubscriptionPage({ embedded = false }: { embedded?: boolean } = {}) {
+export function SubscriptionPage() {
   const tenantId = useTenantId();
   return (
     <div className="flex w-full flex-col gap-6">
-      {!embedded ? (
-        <PageHeader
-          title="Gói dịch vụ & thanh toán"
-          description="Theo dõi gói nền tảng đang sử dụng và lịch sử đăng ký của hiệp hội."
-        />
-      ) : (
-        <h2 className="text-h3 font-semibold text-fg">Gói nền tảng đang sử dụng</h2>
-      )}
       {tenantId ? (
         <SubscriptionWorkspace tenantId={tenantId} />
       ) : (

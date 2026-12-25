@@ -211,7 +211,9 @@ test('WEB-TENANT-FEATURE-008 [N] AA document management remains available', asyn
   );
   expect(await screen.findByText('AI document manager')).toBeVisible();
   expect(platformApi.adminFeatureSettings).not.toHaveBeenCalled();
-  expect(platformApi.featureSettings).not.toHaveBeenCalled();
+  // The assistant works, so there is nothing to warn about.
+  await waitFor(() => expect(platformApi.featureSettings).toHaveBeenCalledOnce());
+  expect(screen.queryByText(/Hội viên chưa hỏi được trợ lý AI/)).toBeNull();
 });
 
 test('WEB-TENANT-FEATURE-009 [N] SA association detail mounts the feature tab for its route tenant', async () => {
@@ -318,7 +320,7 @@ test('WEB-TENANT-FEATURE-010 [N] AA opens a feature detail with its quota and cu
   );
 });
 
-test('WEB-TENANT-FEATURE-011 [A] a feature without its own quota says so', async () => {
+test('WEB-TENANT-FEATURE-011 [A] a feature without its own quota has no detail to open', async () => {
   context = {
     status: 'resolved',
     role: 'ASSOCIATION_ADMIN',
@@ -334,6 +336,6 @@ test('WEB-TENANT-FEATURE-011 [A] a feature without its own quota says so', async
       <TenantSettingsPage />
     </MemoryRouter>,
   );
-  await userEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết Biểu quyết' }));
-  expect(await screen.findByText(/Gói không đặt hạn mức riêng cho tính năng này/)).toBeVisible();
+  expect(await screen.findByText('Biểu quyết')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Xem chi tiết Biểu quyết' })).toBeNull();
 });

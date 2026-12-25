@@ -59,7 +59,7 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
       'Chỉ đổi ngay khi có kỳ hội viên đang hoạt động. Tải lại trạng thái mới nhất.',
     USE_RENEWAL_OR_CHANGE_PLAN: 'Chọn Gia hạn hoặc Đổi gói ngay cho kỳ đang sử dụng.',
     BUSINESS_REGISTRATION_NOT_APPROVED:
-      'Doanh nghiệp cần được Super Admin duyệt hồ sơ trước khi gia nhập hiệp hội.',
+      'Doanh nghiệp cần được quản trị nền tảng duyệt hồ sơ trước khi gia nhập hiệp hội.',
     MEMBERSHIP_FEE_CONFIGURATION_REQUIRED:
       'Hiệp hội chưa có cấu hình phí hiệu lực. Hồ sơ chưa được duyệt.',
     DOCUMENT_BINARY_MISSING: 'Tệp tài liệu không còn khả dụng. Vui lòng tải lại.',

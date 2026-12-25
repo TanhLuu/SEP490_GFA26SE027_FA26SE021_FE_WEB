@@ -1,4 +1,5 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
@@ -9,6 +10,8 @@ import {
   LoadingBlock,
   Panel,
   StatusBadge,
+  TEXT_LINK_CLASS,
+  buttonClassName,
 } from '@/shared/ui';
 import { StatusSwitch } from '@/shared/ui/ListToolbar';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
@@ -67,15 +70,20 @@ function CurrentPackage({ tenantId }: { tenantId: string }) {
 }
 
 /** SA manages one association; tenant accounts use the same table strictly as a read-only view.
- * `detail` renders the body of a feature's "Xem chi tiết" sheet in the read-only view. */
+ * Read-only view: `detail` is the body of a feature's "Xem chi tiết" sheet, or null when there is nothing
+ * more to show; the links lead to what the association can do about a feature it does not have. */
 export function TenantFeatureSettingsPanel({
   tenantId,
   manage = false,
   detail,
+  packageHref,
+  supportHref,
 }: {
   tenantId: string;
   manage?: boolean;
   detail?: (feature: EffectiveFeature) => ReactNode;
+  packageHref?: string;
+  supportHref?: string;
 }) {
   const [opened, setOpened] = useState<EffectiveFeature | null>(null);
   const { accessContext } = useAuth();
@@ -126,12 +134,24 @@ export function TenantFeatureSettingsPanel({
 
   if (!allowed) return <Alert tone="warning">Bạn không có quyền truy cập phần này.</Alert>;
   if (resource.status === 'error')
-    return (
+    // 409 means only one thing here: no package is in effect. Trying again cannot help the association.
+    return resource.error.status === 409 && packageHref ? (
+      <Alert
+        tone="warning"
+        title="Hiệp hội chưa có gói nền tảng đang hiệu lực"
+        action={
+          <Link to={packageHref} className={buttonClassName('primary')}>
+            Xem gói nền tảng
+          </Link>
+        }
+      >
+        Các tính năng dùng lại được khi hiệp hội có gói.
+      </Alert>
+    ) : (
       <ErrorBlock
         error={resource.error}
         message={platformErrorMessage(resource.error, {
-          conflict:
-            'Hiệp hội chưa có gói đang có hiệu lực. Vui lòng kiểm tra mục Gói dịch vụ & Hóa đơn.',
+          conflict: 'Hiệp hội chưa có gói nền tảng đang hiệu lực. Vui lòng kiểm tra gói.',
         })}
         onRetry={resource.reload}
       />
@@ -144,7 +164,7 @@ export function TenantFeatureSettingsPanel({
       : !row.platformEnabled
         ? 'Không thuộc gói'
         : !row.tenantEnabled
-          ? 'SA đã tắt'
+          ? 'Nền tảng đã tắt'
           : 'Tạm ngừng';
 
   // Super Admin: the package on the left, one switch per feature on the right; each side scrolls.
@@ -153,7 +173,7 @@ export function TenantFeatureSettingsPanel({
       <div className="grid gap-4 lg:h-full lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         <ScrollPanel
           title="Gói hiện tại"
-          description={`Đánh giá lúc ${formatDateTime(settings.evaluatedAt)}`}
+          description={`Cập nhật lúc ${formatDateTime(settings.evaluatedAt)}`}
         >
           {settings.tenantOperational ? (
             <CurrentPackage key={tenantId} tenantId={tenantId} />
@@ -210,18 +230,56 @@ export function TenantFeatureSettingsPanel({
       </div>
     );
 
+  const help = [
+    ...(packageHref ? [{ to: packageHref, label: 'xem gói nền tảng' }] : []),
+    ...(supportHref ? [{ to: supportHref, label: 'liên hệ hỗ trợ' }] : []),
+  ];
+  // Next step of a feature the association cannot use, otherwise its detail when there is one.
+  const nextStep = (row: EffectiveFeature) => {
+    const link = !row.platformEnabled
+      ? { to: packageHref, label: 'Xem gói nền tảng' }
+      : !row.tenantEnabled
+        ? { to: supportHref, label: 'Liên hệ hỗ trợ' }
+        : null;
+    if (link)
+      return link.to ? (
+        <Link
+          to={link.to}
+          aria-label={`${link.label} để dùng ${row.name}`}
+          className={buttonClassName('outline')}
+        >
+          {link.label}
+        </Link>
+      ) : null;
+    return detail?.(row) ? (
+      <Button
+        variant="outline"
+        aria-label={`Xem chi tiết ${row.name}`}
+        onClick={() => setOpened(row)}
+      >
+        Xem chi tiết
+      </Button>
+    ) : null;
+  };
   return (
     <Panel title="Tính năng được cấp">
       <div className="space-y-5">
         <p className="text-body text-fg-secondary">
-          Quyền sử dụng do gói dịch vụ và quản trị nền tảng quyết định. Liên hệ hỗ trợ khi cần thay
-          đổi.
+          Tính năng được dùng do gói nền tảng và quản trị nền tảng quyết định.
+          {help.length > 0 ? ' Cần thay đổi, hãy ' : null}
+          {help.map((link, index) => (
+            <Fragment key={link.to}>
+              {index > 0 ? ' hoặc ' : null}
+              <Link to={link.to} className={TEXT_LINK_CLASS}>
+                {link.label}
+              </Link>
+            </Fragment>
+          ))}
+          {help.length > 0 ? '.' : null}
         </p>
         <ActionFeedbackAlert feedback={action.feedback} />
         {!settings.tenantOperational ? (
-          <Alert tone="warning">
-            Hiệp hội chưa hoạt động. Các tính năng tạm ngừng và chưa thể thay đổi.
-          </Alert>
+          <Alert tone="warning">Hiệp hội đang tạm đình chỉ nên các tính năng tạm ngừng.</Alert>
         ) : null}
         <DataTable<EffectiveFeature>
           caption="Tính năng của hiệp hội"
@@ -247,27 +305,11 @@ export function TenantFeatureSettingsPanel({
                 />
               ),
             },
-            ...(detail
-              ? [
-                  {
-                    header: '',
-                    align: 'right' as const,
-                    cell: (row: EffectiveFeature) => (
-                      <Button
-                        variant="outline"
-                        aria-label={`Xem chi tiết ${row.name}`}
-                        onClick={() => setOpened(row)}
-                      >
-                        Xem chi tiết
-                      </Button>
-                    ),
-                  },
-                ]
-              : []),
+            { header: '', align: 'right', cell: nextStep },
           ]}
         />
         <p className="text-caption text-fg-muted">
-          Đánh giá lúc {formatDateTime(settings.evaluatedAt)}
+          Cập nhật lúc {formatDateTime(settings.evaluatedAt)}
         </p>
       </div>
       {detail ? (

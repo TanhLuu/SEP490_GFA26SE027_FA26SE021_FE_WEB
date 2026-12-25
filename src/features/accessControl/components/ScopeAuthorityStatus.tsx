@@ -2,19 +2,15 @@ import { Alert } from '@/shared/ui';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import type { useScopedAuthority } from '../model/useScopedAuthority';
 
+/** Why an access page has nothing to show yet: the right is being checked, the check failed, or it is missing. */
 export function ScopeAuthorityStatus({
   authority,
-  showReload = true,
 }: {
   authority: ReturnType<typeof useScopedAuthority>;
-  showReload?: boolean;
 }) {
-  return (
-    <>
-      <ResourceStatus {...authority} showReload={showReload} />
-      {authority.status === 'success' && !authority.verified ? (
-        <Alert tone="danger">IAM không xác nhận quyền quản trị tại phạm vi này.</Alert>
-      ) : null}
-    </>
+  return authority.status === 'success' ? (
+    <Alert tone="warning">Tài khoản này không có quyền dùng phần này.</Alert>
+  ) : (
+    <ResourceStatus {...authority} showReload={Boolean(authority.error)} />
   );
 }

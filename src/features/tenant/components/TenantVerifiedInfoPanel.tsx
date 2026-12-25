@@ -91,7 +91,7 @@ function ProfileHistorySheet({
       width="lg"
       eyebrow="Hồ sơ hiệp hội"
       title="Lịch sử"
-      subtitle="Các đề nghị đã được Super Admin xử lý và mọi thay đổi đã ghi nhận."
+      subtitle="Các đề nghị đã được nền tảng xử lý và mọi thay đổi đã ghi nhận."
     >
       <div className="flex flex-col gap-4">
         <DetailTabs
@@ -118,7 +118,7 @@ function ProfileHistorySheet({
 
 /**
  * Verified identity and contact values of the association. They are read-only here: a change is a
- * request that Super Admin approves (with evidence for a legal name change), and every applied
+ * request that the platform approves (with evidence for a legal name or tax ID change), and every applied
  * change is kept in an append-only history.
  */
 export function TenantVerifiedInfoPanel({
@@ -200,7 +200,7 @@ export function TenantVerifiedInfoPanel({
       },
       {
         success: send
-          ? 'Đã gửi yêu cầu cho Super Admin duyệt.'
+          ? 'Đã gửi yêu cầu cho nền tảng duyệt.'
           : 'Đã lưu nháp. Yêu cầu chỉ được xem xét sau khi bạn bấm “Gửi duyệt”.',
       },
     );
@@ -214,10 +214,10 @@ export function TenantVerifiedInfoPanel({
       className="flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-card"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_16rem]">
           <h2 className="text-title text-fg">Thông tin đã xác minh</h2>
           <p className="mt-0.5 text-[13px] text-fg-secondary">
-            Muốn thay đổi, gửi đề nghị để Super Admin duyệt; mã hiệp hội không đổi được.
+            Muốn thay đổi, gửi đề nghị để nền tảng duyệt; mã hiệp hội không đổi được.
           </p>
         </div>
         <div className="flex items-center gap-2">

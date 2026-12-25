@@ -49,7 +49,7 @@ export function MyRegistrationsPage() {
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Hiệp hội được cấp"
-        description="Hiệp hội do Super Admin tạo và cấp tài khoản quản trị. Nộp hồ sơ pháp lý, sau khi được duyệt thì chọn gói và thanh toán để bắt đầu hoạt động."
+        description="Hiệp hội do quản trị nền tảng tạo và cấp tài khoản quản trị. Nộp hồ sơ pháp lý, sau khi được duyệt thì chọn gói và thanh toán để bắt đầu hoạt động."
         actions={
           <Link to={onboardingPaths.plans} className={buttonClassName('outline')}>
             Xem gói dịch vụ
@@ -73,7 +73,7 @@ export function MyRegistrationsPage() {
           <EmptyBlock
             icon="association"
             title="Bạn chưa được cấp hiệp hội"
-            description="Liên hệ Super Admin để được tạo hiệp hội và cấp tài khoản quản trị."
+            description="Liên hệ quản trị nền tảng để được tạo hiệp hội và cấp tài khoản quản trị."
           />
         ) : (
           <>

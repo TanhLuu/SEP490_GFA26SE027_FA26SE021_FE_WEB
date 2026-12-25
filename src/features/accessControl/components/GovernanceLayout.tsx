@@ -22,13 +22,15 @@ function LiveLayout() {
   )
     return (
       <div className="w-full max-w-4xl space-y-4">
-        <ResourceStatus {...resource} />
-        <Alert>
-          Quyền Super Admin ở PLATFORM chưa được IAM xác nhận.{' '}
-          <NavLink className="text-primary underline" to="/account">
-            Về tài khoản
-          </NavLink>
-        </Alert>
+        <ResourceStatus {...resource} showReload={Boolean(resource.error)} />
+        {resource.status === 'success' ? (
+          <Alert>
+            Tài khoản này không có quyền quản trị nền tảng.{' '}
+            <NavLink className="text-primary underline" to="/account">
+              Về tài khoản
+            </NavLink>
+          </Alert>
+        ) : null}
       </div>
     );
   // Section navigation is provided by the SUPER_ADMIN area shell; each governance page still checks

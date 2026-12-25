@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '@/core/auth';
 
 import { EntityName } from '@/features/directory';
+import { useListState } from '@/shared/hooks/useListState';
 import { useResource } from '@/shared/hooks/useResource';
 
 import type { ServerPage } from '@/shared/types/serverRecords';
@@ -16,14 +17,13 @@ import {
   type StatusTone,
 } from '@/shared/ui';
 import { ConfirmAction, ResourceFeedback } from '@/shared/ui/RecordView';
+import { SearchBox } from '@/shared/ui/SearchBox';
 import { Pagination } from '@/shared/ui';
 import { FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { invitationApi } from '../api/membershipApi';
-import { CompanyNameSearch } from '../components/CompanyNameSearch';
 import { InviteCompanyDialog } from '../components/InviteCompanyDialog';
 import { errorText } from '../model/invitationForm';
-import { useMembershipListState } from '../model/useMembershipListState';
 
 interface Invitation {
   invitation: {
@@ -62,7 +62,7 @@ export function InvitationsPanel({
 }) {
   const { accessContext } = useAuth();
   const scopeId = accessContext.status === 'resolved' ? accessContext.scopeId : null;
-  const { status, search, page, pageSize, ...filters } = useMembershipListState(STATUSES);
+  const { status, search, page, pageSize, ...filters } = useListState(STATUSES);
   const [notice, setNotice] = useState<string>();
   const scope = { association: true, scopeId: scopeId ?? '' };
   const list = useResource<ServerPage<Invitation>>(
@@ -157,7 +157,12 @@ export function InvitationsPanel({
           onChange={filters.setStatus}
         />
         <ListToolbar>
-          <CompanyNameSearch label="Tìm lời mời" value={search} onSearch={filters.setSearch} />
+          <SearchBox
+            label="Tìm lời mời"
+            placeholder="Tên doanh nghiệp"
+            value={search}
+            onSearch={filters.setSearch}
+          />
           <div className="ml-auto">
             <Button variant="primary" onClick={() => onInvitingChange?.(true)}>
               <Icon name="plus" className="h-4 w-4" />

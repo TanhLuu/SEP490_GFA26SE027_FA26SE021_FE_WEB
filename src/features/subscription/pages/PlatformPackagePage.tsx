@@ -5,7 +5,7 @@ import { SubscriptionPage } from './SubscriptionPage';
 export function PlatformPackagePage() {
   const canRead = useTenantPermission('TENANT_SUBSCRIPTION_READ');
   return canRead ? (
-    <SubscriptionPage embedded />
+    <SubscriptionPage />
   ) : (
     <Alert>Tài khoản chưa được cấp quyền xem gói nền tảng của hiệp hội.</Alert>
   );

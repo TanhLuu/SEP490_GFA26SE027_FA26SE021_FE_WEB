@@ -1,23 +1,35 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { normalizeError } from '@/core/errors';
+import { useMutationsBlocked } from '@/core/permissions/mutationAvailabilityState';
 import { Alert, buttonClassName } from '@/shared/ui';
 import { useTenantId, workspaceErrorMessage } from '../model/tenantScope';
+import { useTenantPermission } from '../model/useTenantPermission';
 import { tenantPaths } from '../tenantPaths';
 
-/** Load error of a workspace section with a recovery path to the subscription page. */
+/** Load error of a workspace section: the real reason, and the way out when there is one. */
 export function WorkspaceError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const suspended = useMutationsBlocked();
+  const canReadSubscription = useTenantPermission('TENANT_SUBSCRIPTION_READ');
   const status = normalizeError(error).status;
   const gated = status === 403 || status === 409;
+  // While suspended the package is not the reason, so it is not offered as the way out.
+  const paused = gated && suspended;
   return (
     <Alert
       tone={gated ? 'warning' : 'danger'}
-      title={gated ? 'Không gian làm việc chưa khả dụng' : undefined}
+      title={
+        paused
+          ? 'Hiệp hội đang tạm đình chỉ'
+          : gated
+            ? 'Không gian làm việc chưa khả dụng'
+            : undefined
+      }
       action={
         <span className="flex flex-wrap gap-2">
-          {gated ? (
+          {gated && !paused && canReadSubscription ? (
             <Link to={tenantPaths.subscription} className={buttonClassName('primary')}>
-              Xem gói & thanh toán
+              Xem gói nền tảng
             </Link>
           ) : null}
           <button type="button" className={buttonClassName('outline')} onClick={onRetry}>
@@ -26,7 +38,9 @@ export function WorkspaceError({ error, onRetry }: { error: unknown; onRetry: ()
         </span>
       }
     >
-      {workspaceErrorMessage(error)}
+      {paused
+        ? 'Phần này tạm chưa xem được cho đến khi hiệp hội hoạt động trở lại.'
+        : workspaceErrorMessage(error)}
     </Alert>
   );
 }

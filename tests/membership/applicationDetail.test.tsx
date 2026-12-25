@@ -70,7 +70,7 @@ test('a withdrawn request shows who asked but no dossier and no decision', async
   expect(await screen.findByRole('heading', { name: 'Biz1710' })).toBeInTheDocument();
   expect(screen.getByText(/không còn được chia sẻ với hiệp hội/)).toBeInTheDocument();
   expect(screen.getByText('Ngày rút')).toBeInTheDocument();
-  expect(screen.queryByText('Giấy tờ đã được Super Admin duyệt')).not.toBeInTheDocument();
+  expect(screen.queryByText('Giấy tờ đã được quản trị nền tảng duyệt')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Chấp nhận gia nhập' })).not.toBeInTheDocument();
 });
 

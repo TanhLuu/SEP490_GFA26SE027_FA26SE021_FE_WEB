@@ -396,7 +396,7 @@ export function RegistrationPaymentPage() {
             </Link>
           }
         >
-          Thanh toán kỳ đầu chỉ mở sau khi Super Admin tạo hiệp hội và bạn chọn gói.
+          Thanh toán kỳ đầu chỉ mở sau khi quản trị nền tảng tạo hiệp hội và bạn chọn gói.
         </Alert>
       ) : (
         <InitialPayment key={data.associationRegistrationId} registration={data} />

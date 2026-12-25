@@ -48,9 +48,9 @@ const DEFAULT_CONFLICT =
 export function platformErrorMessage(error: unknown, context: PlatformErrorContext = {}): string {
   const appError: AppError = normalizeError(error);
   if (appError.code === 'BRANDING_IMAGE_SIZE_INVALID')
-    return 'Ảnh vượt dung lượng cho phép hoặc không có nội dung. Logo tối đa 2 MB, favicon tối đa 512 KB.';
+    return 'Ảnh vượt dung lượng cho phép hoặc không có nội dung. Logo tối đa 2 MB, biểu tượng trang tối đa 512 KB.';
   if (appError.code === 'BRANDING_IMAGE_TYPE_INVALID')
-    return 'Ảnh không hợp lệ. Logo nhận PNG/JPEG/WebP; favicon nhận PNG/ICO. Không hỗ trợ SVG.';
+    return 'Ảnh không hợp lệ. Logo nhận PNG, JPEG hoặc WebP; biểu tượng trang nhận PNG hoặc ICO. Không hỗ trợ SVG.';
   if (appError.code === 'BRANDING_VERSION_CONFLICT') return context.conflict ?? DEFAULT_CONFLICT;
   if (appError.code === 'BRANDING_VERSION_REQUIRED')
     return 'Vui lòng tải lại nhận diện hiệp hội trước khi lưu ảnh.';

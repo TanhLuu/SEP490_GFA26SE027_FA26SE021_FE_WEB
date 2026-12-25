@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
+import { useListState } from '@/shared/hooks/useListState';
 import { useResource } from '@/shared/hooks/useResource';
 import {
   Alert,
@@ -17,14 +18,13 @@ import {
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
+import { SearchBox } from '@/shared/ui/SearchBox';
 import { formatDate } from '@/shared/utils/formatMoney';
 import { applicationApi, membershipApi } from '../api/membershipApi';
-import { CompanyNameSearch } from '../components/CompanyNameSearch';
 import { CompanyStandingBadges } from '../components/CompanyStandingBadges';
 import { applicationStatus, membershipStatus } from '../model/businessMembershipPresentation';
 import { EXPIRING, expiringMembersQuery } from '../model/memberListFilters';
 import { membershipStatusTone } from '../model/memberRecordCards';
-import { useMembershipListState } from '../model/useMembershipListState';
 import { InvitationsPanel } from './InvitationsPage';
 
 type Tab = 'members' | 'applications' | 'invitations';
@@ -120,8 +120,7 @@ export function AssociationMembersPage() {
 
 function MembersTab({ tenantId }: { tenantId: string }) {
   const navigate = useNavigate();
-  const { status, search, page, pageSize, back, ...filters } =
-    useMembershipListState(MEMBER_STATUSES);
+  const { status, search, page, pageSize, back, ...filters } = useListState(MEMBER_STATUSES);
   const memberPath = (m: MemberRow) =>
     `/association/memberships/${encodeURIComponent(m.membershipId)}${back}`;
   const list = useResource<Page<MemberRow>>(
@@ -206,7 +205,12 @@ function MembersTab({ tenantId }: { tenantId: string }) {
           onChange={filters.setStatus}
         />
         <ListToolbar>
-          <CompanyNameSearch label="Tìm hội viên" value={search} onSearch={filters.setSearch} />
+          <SearchBox
+            label="Tìm hội viên"
+            placeholder="Tên doanh nghiệp"
+            value={search}
+            onSearch={filters.setSearch}
+          />
         </ListToolbar>
         {!list.data ? (
           list.error ? null : (
@@ -245,7 +249,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
 }
 
 function ApplicationsTab({ tenantId }: { tenantId: string }) {
-  const { status, search, page, pageSize, back, ...filters } = useMembershipListState(
+  const { status, search, page, pageSize, back, ...filters } = useListState(
     APPLICATION_STATUSES,
     'SUBMITTED',
   );
@@ -331,7 +335,12 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
           onChange={filters.setStatus}
         />
         <ListToolbar>
-          <CompanyNameSearch label="Tìm doanh nghiệp" value={search} onSearch={filters.setSearch} />
+          <SearchBox
+            label="Tìm doanh nghiệp"
+            placeholder="Tên doanh nghiệp"
+            value={search}
+            onSearch={filters.setSearch}
+          />
         </ListToolbar>
         {!list.data ? (
           list.error ? null : (
