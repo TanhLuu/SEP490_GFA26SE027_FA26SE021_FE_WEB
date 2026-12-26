@@ -6,7 +6,7 @@ import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { LoadingBlock } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { usageApi } from '../api/usageApi';
-import type { QuotaCode } from '../model/featureQuotas';
+import type { QuotaCode, UsageCode } from '../model/featureQuotas';
 import { useTenantPermission } from '../model/useTenantPermission';
 import { WorkspaceError } from './WorkspaceStates';
 
@@ -61,8 +61,8 @@ interface UsageView {
 /** The platform answered, but the service that counts this figure could not be read. */
 const unavailable = () => new AppError({ category: 'server', status: 503 });
 
-/** How each quota is counted: the figure and what it includes. */
-const USAGE: Record<QuotaCode, (tenantId: string, signal: AbortSignal) => Promise<UsageView>> = {
+/** How each feature is counted: the figure and what it includes. */
+const USAGE: Record<UsageCode, (tenantId: string, signal: AbortSignal) => Promise<UsageView>> = {
   ACTIVE_MEMBERS: async (tenantId, signal) => {
     const usage = await usageApi.activeMembers(tenantId, signal);
     return {
@@ -77,12 +77,12 @@ const USAGE: Record<QuotaCode, (tenantId: string, signal: AbortSignal) => Promis
       note: `Tính mọi sự kiện tạo ${period(usage)}, kể cả nháp và đã hủy.`,
     };
   },
-  AI_QUESTIONS_PER_MEMBER_MONTH: async (tenantId, signal) => {
+  AI_ACCESS: async (tenantId, signal) => {
     const usage = await usageApi.aiThisMonth(tenantId, signal);
     if (usage.questionsUsed === null) throw unavailable();
     return {
       figure: `${number(usage.questionsUsed)} lượt hỏi tháng này`,
-      note: `Cộng của tất cả hội viên ${period(usage)}. Hạn mức ở trên tính riêng cho từng hội viên.`,
+      note: `Cộng của tất cả hội viên ${period(usage)}.`,
     };
   },
   AI_ANALYSES_PER_MONTH: async (tenantId, signal) => {
@@ -95,7 +95,7 @@ const USAGE: Record<QuotaCode, (tenantId: string, signal: AbortSignal) => Promis
   },
 };
 
-function CurrentUsage({ tenantId, code }: { tenantId: string; code: QuotaCode }) {
+function CurrentUsage({ tenantId, code }: { tenantId: string; code: UsageCode }) {
   const load = useCallback(
     (signal: AbortSignal) => USAGE[code](tenantId, signal),
     [tenantId, code],
@@ -112,8 +112,8 @@ function CurrentUsage({ tenantId, code }: { tenantId: string; code: QuotaCode })
   );
 }
 
-/** Body of a granted feature's "Xem chi tiết" sheet: the plan quota that limits it and current usage. */
-export function FeatureQuotaDetail({ tenantId, code }: { tenantId: string; code: QuotaCode }) {
+/** Body of a granted feature's "Xem chi tiết" sheet: what limits it and current usage. */
+export function FeatureQuotaDetail({ tenantId, code }: { tenantId: string; code: UsageCode }) {
   const canReadQuotas = useTenantPermission('TENANT_QUOTA_READ');
   const { accessContext } = useAuth();
   // Live counters are read from the owning services, which serve the association admin.
@@ -121,7 +121,11 @@ export function FeatureQuotaDetail({ tenantId, code }: { tenantId: string; code:
   return (
     <div className="flex flex-col gap-6">
       <Section title="Hạn mức hiệu lực">
-        {canReadQuotas ? (
+        {code === 'AI_ACCESS' ? (
+          <p className="text-body text-fg-secondary">
+            Số câu hỏi của mỗi hội viên do hiệp hội đặt trong từng gói hội viên.
+          </p>
+        ) : canReadQuotas ? (
           <PlanQuota tenantId={tenantId} code={code} />
         ) : (
           <p className="text-body text-fg-secondary">Tài khoản chưa được cấp quyền xem hạn mức.</p>

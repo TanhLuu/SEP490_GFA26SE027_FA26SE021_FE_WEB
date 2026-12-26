@@ -8,10 +8,10 @@
 
 ## Gói và chu kỳ
 
-- `AI_QUESTIONS_PER_MEMBER_MONTH` do Company thực thi: lượt hỏi tối đa mỗi hội viên/tháng.
+- Số câu hỏi AI mỗi tháng do AA đặt trong từng gói hội viên (`aiQuestionsPerMonth`, bắt buộc; 0 là không cho dùng) và do Company thực thi. Gói nền tảng chỉ bật/tắt Trợ lý AI bằng `AI_ACCESS`, không có số lượt.
 - `AI_ANALYSES_PER_MONTH` do AI thực thi: lượt **AI giải thích** mức độ tham gia của hiệp hội/tháng. Thao tác Tính điểm bằng quy tắc/ML không tính lượt.
-- `AI_ACCESS` chỉ yêu cầu lượt hỏi chatbox; `ADVANCED_ANALYTICS` chỉ yêu cầu lượt AI giải thích. Mỗi mức là số nguyên không âm; 0 tắt phần AI tương ứng, vẫn cho tính điểm quy tắc/ML trong Phân tích nâng cao. Thiếu cấu hình không có nghĩa là không giới hạn. SA phải cấu hình đủ hạn mức cho các tính năng được chọn; migration không gán số lượt cho phiên bản đã bán.
-- Tháng dương lịch theo Việt Nam UTC+7, bắt đầu 00:00 ngày 1; hội viên tham gia giữa tháng được đủ hạn mức. Quyền lợi `AI_ASSISTANT_QUESTION` áp dụng min(gói hội viên, trần SaaS hiện tại). Hạ trần SaaS không thay đổi phiên bản hội viên đã mua.
+- `AI_ACCESS` không kèm hạn mức; `ADVANCED_ANALYTICS` yêu cầu lượt AI giải thích là số nguyên không âm, 0 tắt phần giải thích và vẫn cho tính điểm quy tắc/ML. Thiếu cấu hình không có nghĩa là không giới hạn. SA phải cấu hình đủ hạn mức cho các tính năng được chọn.
+- Lượt theo tháng tính lại từ 00:00 ngày 1 (giờ Việt Nam) và khi một kỳ gói đã thanh toán bắt đầu: mua, đổi gói hoặc tham gia lại thì tính lại ngay; gia hạn sớm chỉ tính lại khi kỳ mới bắt đầu. Quyền lợi `AI_ASSISTANT_QUESTION` dùng số của phiên bản gói hội viên đã mua; hiệp hội không có `AI_ACCESS` thì hạn mức là 0.
 - Company giữ ledger câu hỏi chống lặp và hoàn lại lượt khi lỗi, hủy hoặc không có bằng chứng. Quá dài bị chặn trước khi giữ lượt.
 - AI đếm execution `engagement.analysis` thành công với `resolution_kind=PROVIDER`; đang chạy chỉ chiếm chỗ chống vượt hạn mức đồng thời. Thất bại/hủy/cache không tính lượt. Không tạo bảng đếm mới.
 

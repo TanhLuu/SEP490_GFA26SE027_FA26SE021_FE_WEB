@@ -100,26 +100,20 @@ export function MembershipPackageDetailDialog({
                 value === 0
                   ? 'Không cho dùng'
                   : value == null
-                    ? field.fieldName === 'aiQuestionsPerMonth'
-                      ? 'Theo hạn mức gói hiệp hội'
-                      : 'Không giới hạn'
+                    ? 'Không giới hạn'
                     : `${value} ${field.unit}`;
-              // The association's platform plan caps every package: show what a member really gets.
-              const effective = pkg.effectiveAiQuestionsPerMonth;
-              const capped =
+              // The association's platform plan only switches the assistant on or off.
+              const assistantOff =
                 field.fieldName === 'aiQuestionsPerMonth' &&
-                typeof effective === 'number' &&
-                effective !== value;
+                pkg.effectiveAiQuestionsPerMonth === 0 &&
+                value !== 0;
               return (
                 <div key={field.fieldName} className="rounded-lg border border-border p-3">
                   <p className="text-caption text-fg-muted">{field.name}</p>
-                  <p className="mt-1 text-body font-medium text-fg">
-                    {capped ? `${effective} ${field.unit}` : limit}
-                  </p>
-                  {capped ? (
+                  <p className="mt-1 text-body font-medium text-fg">{limit}</p>
+                  {assistantOff ? (
                     <p className="mt-1 text-caption text-fg-muted">
-                      {value == null ? 'Gói không đặt riêng' : `Gói đặt ${value} ${field.unit}`};
-                      hội viên nhận theo hạn mức gói nền tảng của hiệp hội.
+                      Hội viên chưa dùng được vì hiệp hội hiện không có Trợ lý AI.
                     </p>
                   ) : null}
                 </div>

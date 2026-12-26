@@ -1,5 +1,3 @@
-import { useResource } from '@/shared/hooks/useResource';
-import { packageApi } from '../api/membershipApi';
 import { isSupportedPaymentAmount } from '@/features/platform';
 import { useState, useId, type ReactNode } from 'react';
 import { Alert, Button, FormDialog, TextField, TextAreaField, Icon } from '@/shared/ui';
@@ -8,7 +6,6 @@ import { text, type Row } from '@/shared/types/records';
 import type { AllowanceField } from '../model/allowanceContracts';
 
 export interface MembershipPackageEditorDialogProps {
-  tenantId: string;
   open: boolean;
   editing: Row | null | undefined; // null = new, Row = edit, undefined = closed
   fields: AllowanceField[];
@@ -29,8 +26,10 @@ function slugifyCode(str: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** Only this package limits AI questions, so the association must decide the number. */
+const isRequired = (fieldName: string) => fieldName === 'aiQuestionsPerMonth';
+
 export function MembershipPackageEditorDialog({
-  tenantId,
   open,
   editing,
   fields,
@@ -39,8 +38,6 @@ export function MembershipPackageEditorDialog({
   onClose,
   onSave,
 }: MembershipPackageEditorDialogProps) {
-  const cap = useResource((signal) => packageApi.aiQuestionLimit(tenantId, signal), [tenantId]);
-  const maximum = cap.data?.maxQuestionsPerMemberMonth;
   const isEdit = Boolean(editing);
   const formId = useId();
 
@@ -102,7 +99,7 @@ export function MembershipPackageEditorDialog({
       return;
     }
 
-    if (!fields.length || maximum === undefined) {
+    if (!fields.length) {
       setValidationError('Chưa tải được cấu hình hạn mức. Vui lòng thử lại trước khi lưu.');
       return;
     }
@@ -114,8 +111,8 @@ export function MembershipPackageEditorDialog({
         setValidationError(`${field.name}: nhập số nguyên không âm hoặc để trống.`);
         return;
       }
-      if (field.fieldName === 'aiQuestionsPerMonth' && value !== null && value > maximum) {
-        setValidationError(`Lượt hỏi AI không được vượt ${maximum} theo gói của hiệp hội.`);
+      if (value === null && isRequired(field.fieldName)) {
+        setValidationError(`${field.name}: vui lòng nhập số. Nhập 0 nếu không cho dùng.`);
         return;
       }
       allowances[field.fieldName] = value;
@@ -271,9 +268,10 @@ export function MembershipPackageEditorDialog({
                 type="number"
                 min={0}
                 step={1}
+                required={isRequired(field.fieldName)}
                 value={limitText(field.fieldName)}
                 disabled={busy}
-                hint={`${field.description} ${field.hint}${field.fieldName === 'aiQuestionsPerMonth' ? (maximum === undefined ? ' Đang kiểm tra hạn mức SaaS…' : ` Tối đa ${maximum} theo gói của hiệp hội.`) : ''}`}
+                hint={`${field.description} ${field.hint}`}
                 onChange={(event) =>
                   setLimits((previous) => ({ ...previous, [field.fieldName]: event.target.value }))
                 }
@@ -287,11 +285,7 @@ export function MembershipPackageEditorDialog({
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             Hủy
           </Button>
-          <Button
-            type="submit"
-            loading={busy}
-            disabled={busy || !fields.length || maximum === undefined}
-          >
+          <Button type="submit" loading={busy} disabled={busy || !fields.length}>
             {isEdit ? 'Lưu thay đổi' : 'Tạo gói hội viên'}
           </Button>
         </div>
