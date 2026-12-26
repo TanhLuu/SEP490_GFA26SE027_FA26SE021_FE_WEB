@@ -92,15 +92,7 @@ function page(
       needsAttentionPrevious: null,
       lastEvaluatedAt,
     },
-    model: {
-      modelVersion: 'renewal-test',
-      threshold: 0.4,
-      appliedThreshold: threshold,
-      synthetic: true,
-      trainedAt: firstRun,
-      trainingRows: 600,
-      testMetrics: {},
-    },
+    model: { threshold, synthetic: true },
   };
 }
 

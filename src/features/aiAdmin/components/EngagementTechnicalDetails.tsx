@@ -15,7 +15,7 @@ export function EngagementTechnicalDetails({ model }: { model: EngagementModel }
       <div className="mt-2 space-y-2 leading-relaxed tabular-nums">
         <p>
           Thuật toán: hồi quy logistic (LR). Cảnh báo đúng = Precision, phát hiện = Recall, tính tại
-          mức đề xuất {percent(model.threshold)}.
+          ngưỡng gắn cờ {percent(model.threshold)}.
         </p>
         <p>
           Trên nhóm kiểm tra: AUC {score(metrics.auc)} · F1 {score(metrics.f1)} · AP{' '}
