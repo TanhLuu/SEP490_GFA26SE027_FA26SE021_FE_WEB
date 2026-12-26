@@ -25,9 +25,7 @@ export function PublicPackageBenefits({
             </span>
             {limit.name}:{' '}
             {limit.limit === null
-              ? limit.fieldName === 'aiQuestionsPerMonth'
-                ? 'theo hạn mức gói hiệp hội'
-                : 'không giới hạn'
+              ? 'không giới hạn'
               : `${limit.limit.toLocaleString('vi-VN')} ${limit.unit} ${limit.periodLabel}`}
           </li>
         ))}

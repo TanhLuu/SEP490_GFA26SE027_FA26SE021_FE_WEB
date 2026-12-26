@@ -27,7 +27,7 @@ Kỳ trả trước tự bắt đầu khi kỳ hiện tại hết hạn.
 Các kỳ trả trước được xếp nối tiếp và giữ đủ thời lượng.
 Subscription thêm `operation: PURCHASE|RENEW|CHANGE_PLAN`, `replacedAt?`; summary thêm `currentTermStartsAt,currentTermEndsAt`.
 Hạn thanh toán yêu cầu mới Business–AA và AA–SA: **1 ngày**; hóa đơn/yêu cầu cũ giữ hạn đã phát hành.
-Kết quả mua thêm `warnings[]: {fieldName,name,used,targetLimit}`. Không reset lượt đã dùng khi đổi gói.
+Kết quả mua thêm `warnings[]: {fieldName,name,used,targetLimit}`. Chỉ cảnh báo số bài B2B đang mở vượt gói mới; bài đang mở giữ nguyên, lượt theo tháng tính lại từ đầu.
 `reconcile` đối soát cả PAID và VOID từ Billing hiện tại.
 
 BO nộp hồ sơ doanh nghiệp → SA duyệt → Company ACTIVE → BO gửi yêu cầu gia nhập dùng hồ sơ đã duyệt → AA chấp nhận → Membership `PENDING_FEE` chưa có gói/hóa đơn → BO chọn phiên bản gói → Billing tạo hóa đơn riêng → sự kiện PAID đã xác minh → Membership ACTIVE trong kỳ tháng/năm.
@@ -44,7 +44,7 @@ Phê duyệt chỉ gửi `{version}`; không gửi approvedPackageId hoặc memb
 - POST `/{packageId}/activate` và `/deactivate`: không có body nghiệp vụ.
 
 Chu kỳ MONTHLY/YEARLY không đổi sau khi đã cấu hình; sửa giá/tên/mô tả/quyền lợi tạo phiên bản mới. Catalog trả `packageId,tenantId,code,name,description,price,billingCycle,aiQuestionsPerMonth,connectionRequestsPerMonth,meetingRequestsPerMonth,maxOpenBusinessNeeds,currentVersion,currentVersionId,status,createdAt,updatedAt`.
-Giá và quyền lợi nằm trong gói, không chỉnh phí ở ChargeRule riêng. Mô tả gói chỉ dùng `description`; đã bỏ trường văn bản `benefits`. Bốn hạn mức thuộc phiên bản gói; 0 tắt, null B2B không giới hạn, null AI theo trần SaaS, không tự tạo permission IAM.
+Giá và quyền lợi nằm trong gói, không chỉnh phí ở ChargeRule riêng. Mô tả gói chỉ dùng `description`; đã bỏ trường văn bản `benefits`. Bốn hạn mức thuộc phiên bản gói; 0 tắt, null là không giới hạn, số câu hỏi AI bắt buộc nhập, không tự tạo permission IAM.
 Gói INACTIVE không được mua mới nhưng kỳ đã thanh toán vẫn có hiệu lực đến hết hạn.
 
 ## Mua gói (Web và Mobile BO sở hữu đúng Company)

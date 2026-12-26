@@ -20,7 +20,7 @@ GET `/api/admin/platform/plans/{planId}` returns all versions for reference, inc
     "features": [
       {"code": "MEMBERSHIP_ACTIVATION", "quotas": [{"code": "ACTIVE_MEMBERS", "limitValue": 100}]},
       {"code": "EVENT_CREATION", "quotas": [{"code": "EVENTS_PER_MONTH", "limitValue": 5}]},
-      {"code": "AI_ACCESS", "quotas": [{"code": "AI_QUESTIONS_PER_MEMBER_MONTH", "limitValue": 0}]},
+      {"code": "AI_ACCESS", "quotas": []},
       {"code": "ADVANCED_ANALYTICS", "quotas": [{"code": "AI_ANALYSES_PER_MONTH", "limitValue": 0}]}
     ]
   }
@@ -53,7 +53,7 @@ their own PlanVersion, price, benefits and StartsAt/EndsAt until their cycle exp
 | --- | --- | --- |
 | MEMBERSHIP_ACTIVATION (isCore=true) | Basic membership in every operational subscription | ACTIVE_MEMBERS |
 | EVENT_CREATION | Events, registrations, attendance, QR/offline check-in | EVENTS_PER_MONTH |
-| AI_ACCESS | Member assistant chat | AI_QUESTIONS_PER_MEMBER_MONTH (required; 0 disables chat) |
+| AI_ACCESS | Member assistant chat | None: on/off only; associations set questions per membership package |
 | VOTING | Community voting capability | none |
 | SURVEYS | Survey lifecycle, audience, responses and results | none |
 | B2B_NETWORKING (isCore=true) | Needs, opportunities, introductions, connections, chat, meetings and AI matching | none; per-company frequency and shared model concurrency still apply |

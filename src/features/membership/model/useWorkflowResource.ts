@@ -40,9 +40,9 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
       'Số tiền sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng để thanh toán qua PayOS. Liên hệ hiệp hội điều chỉnh gói.',
     INVALID_PACKAGE_CYCLE: 'Chọn chu kỳ theo tháng hoặc theo năm.',
     INVALID_PACKAGE_ALLOWANCE:
-      'Hạn mức phải là số nguyên không âm. Để trống để dùng giá trị mặc định của gói.',
-    AI_QUESTIONS_EXCEED_SAAS_LIMIT:
-      'Số câu hỏi AI vượt hạn mức gói dịch vụ của hiệp hội. Giảm hạn mức rồi lưu lại.',
+      'Hạn mức phải là số nguyên không âm. Số câu hỏi AI bắt buộc nhập, nhập 0 nếu không cho dùng.',
+    AI_ASSISTANT_NOT_INCLUDED:
+      'Gói dịch vụ của hiệp hội không có Trợ lý AI. Nhập 0 cho số câu hỏi AI rồi lưu lại.',
     PAID_MEMBERSHIP_TERM_REQUIRED:
       'Chưa xác minh được kỳ gói đã thanh toán còn hiệu lực. Kiểm tra lại thanh toán trước khi khôi phục.',
 

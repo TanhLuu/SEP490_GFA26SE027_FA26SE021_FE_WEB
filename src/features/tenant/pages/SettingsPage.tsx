@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { useTenantPermission } from '../model/useTenantPermission';
-import { quotaOf } from '../model/featureQuotas';
+import { usageOf } from '../model/featureQuotas';
 import { useTenantId } from '../model/tenantScope';
 import { TenantFeatureSettingsPanel } from '@/features/platform';
 import { Alert, LoadingBlock, PageHeader } from '@/shared/ui';
@@ -69,7 +69,7 @@ export function TenantSettingsPage() {
               key={tenantId}
               tenantId={tenantId}
               detail={(feature) => {
-                const code = quotaOf(feature.code);
+                const code = usageOf(feature.code);
                 return code ? <FeatureQuotaDetail tenantId={tenantId} code={code} /> : null;
               }}
               packageHref={canReadPackage ? tenantPaths.subscription : undefined}
