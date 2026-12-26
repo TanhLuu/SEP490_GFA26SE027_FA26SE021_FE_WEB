@@ -456,7 +456,7 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
 
   const data = resource.data;
   const summary = data?.summary ?? null;
-  const threshold = data?.model?.appliedThreshold ?? data?.model?.threshold ?? null;
+  const threshold = data?.model?.threshold ?? null;
   const selected = opened?.companyId ?? null;
   const listed = data?.items.find((item) => item.companyId === selected) ?? null;
   if (listed && listed !== opened) setOpened(listed);
