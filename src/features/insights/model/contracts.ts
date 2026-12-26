@@ -107,15 +107,10 @@ interface EngagementSummary {
   lastEvaluatedAt: string | null;
 }
 
+/** What the page shows of the model behind the latest evaluation. */
 export interface EngagementModel {
-  modelVersion: string;
   threshold: number;
   synthetic: boolean;
-  trainedAt: string;
-  trainingRows: number;
-  testMetrics: Record<string, number>;
-  /** The Super Admin's shared threshold used by that evaluation. */
-  appliedThreshold?: number | null;
 }
 
 export interface EngagementEvaluationResult {

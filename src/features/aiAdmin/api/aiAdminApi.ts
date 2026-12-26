@@ -92,7 +92,6 @@ export const engagementApi = {
       authenticated: true,
       signal,
     }),
-  /** The schedule and the shared threshold are one record: always send both. */
   updateSchedule: (body: EngagementScheduleChange, signal?: AbortSignal) =>
     apiRequest<EngagementSchedule>(insightsPath('/api/admin/insights/engagement-schedule'), {
       authenticated: true,
