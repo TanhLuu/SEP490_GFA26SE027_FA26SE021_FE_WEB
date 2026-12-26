@@ -21,7 +21,7 @@ export interface EventQuotaUsage {
 /** AI use of the whole association this month; a figure is null when its service could not be read. */
 export interface AiUsage {
   tenantId: string;
-  /** Questions of every member; the plan limits questions per member. */
+  /** Questions of every member; each membership package limits its own members. */
   questionsUsed: number | null;
   analysesUsed: number | null;
   analysesLimit: number | null;

@@ -315,7 +315,6 @@ export function PackagesPanel() {
       {/* CREATE / EDIT DIALOG */}
       {editing !== undefined ? (
         <MembershipPackageEditorDialog
-          tenantId={tenantId ?? ''}
           open
           editing={editing}
           fields={fields.data ?? []}

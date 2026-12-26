@@ -195,10 +195,4 @@ export const packageApi = {
       { daysBefore, version },
       context,
     ),
-  aiQuestionLimit: (tenantId: string, signal?: AbortSignal) =>
-    get<{ maxQuestionsPerMemberMonth: number }>(
-      `${MEMBERSHIP}/association/tenants/${id(tenantId)}/ai-question-limit`,
-      undefined,
-      signal,
-    ),
 };
