@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { buttonClassName, PageHeader, Panel } from '@/shared/ui';
 import { isGuid } from '@/shared/types/serverRecords';
@@ -14,6 +15,21 @@ export function MobilePaymentReturnPage() {
   const target = isGuid(intentId)
     ? `intent://bizsep490.xyz${path}?${query}#Intent;scheme=https;package=vn.bizconnect.bizconnect_mobile;end`
     : null;
+
+  // The browser ends up here when it could not jump into the app, usually because the person was in the
+  // banking app when PayOS confirmed. Try once more as soon as this page is looked at.
+  useEffect(() => {
+    if (!target || !/Android/i.test(navigator.userAgent)) return;
+    const openApp = () => {
+      if (document.visibilityState !== 'visible') return;
+      document.removeEventListener('visibilitychange', openApp);
+      window.location.assign(target);
+    };
+    document.addEventListener('visibilitychange', openApp);
+    openApp();
+    return () => document.removeEventListener('visibilitychange', openApp);
+  }, [target]);
+
   return (
     <div className="mx-auto w-full max-w-xl space-y-6">
       <PageHeader

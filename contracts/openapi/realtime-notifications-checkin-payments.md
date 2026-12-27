@@ -3,7 +3,7 @@
 ## Callback dành cho Mobile (08/12/2026)
 
 - Mobile tạo payment intent với `returnToMobile: true`; Billing giữ origin đã được cấu hình/cho phép, đổi đường dẫn callback thành `/payment/mobile/return` và `/payment/mobile/cancel`, kèm `paymentIntentId`. Web checkout mặc định không đổi. Các liên kết PayOS đã tạo giữ callback cũ.
-- Hai route Mobile là trang công khai `noindex`, không cần phiên Web, không gọi API và không tự công bố thanh toán thành công. Android App Links sẽ đưa về app khi OS đã xác minh domain; trang Web cung cấp nút mở đúng package làm dự phòng. Không truyền trạng thái thanh toán hoặc URL điều hướng tùy ý vào intent.
+- Hai route Mobile là trang công khai `noindex`, không cần phiên Web, không gọi API và không tự công bố thanh toán thành công. Android App Links sẽ đưa về app khi OS đã xác minh domain; trang Web thử mở đúng package một lần khi người dùng nhìn vào trang (chỉ trên Android) và có nút mở làm dự phòng. Không truyền trạng thái thanh toán hoặc URL điều hướng tùy ý vào intent.
 - Nginx phục vụ `/.well-known/assetlinks.json` đúng JSON, không fallback HTML/redirect/auth. Package `vn.bizconnect.bizconnect_mobile`; fingerprint SHA-256 lấy từ chứng thư ký APK phát hành `mobile-92`. Khi đổi khóa ký phải cập nhật danh sách fingerprint. Cần triển khai Web + Billing và cài APK mới để kiểm tra trên thiết bị thật.
 
 Đối chiếu trực tiếp controller, hub và service Backend ngày 2026-10-13. Không dùng FCM: thông báo đến qua SignalR khi ứng dụng đang mở, HTTP polling là đường dự phòng.
