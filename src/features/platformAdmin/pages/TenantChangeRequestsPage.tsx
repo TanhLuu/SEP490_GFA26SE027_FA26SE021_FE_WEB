@@ -119,7 +119,6 @@ export function TenantChangeRequestsPage() {
               },
               {
                 header: 'Nội dung thay đổi',
-                hideOnMobile: true,
                 cell: (view) => (
                   <span className="flex flex-wrap gap-1.5">
                     {proposedFields(view.request).map((field) => (
@@ -144,7 +143,6 @@ export function TenantChangeRequestsPage() {
               },
               {
                 header: 'Gửi lúc',
-                hideOnMobile: true,
                 cell: (view) => (
                   <>
                     {formatDateTime(view.request.submittedAt) ?? '—'}

@@ -103,7 +103,7 @@ test('WEB-TENANT-FEATURE-001 [N] SA updates the selected association through the
       expect.objectContaining({ method: 'PUT', body: { enabled: false }, authenticated: true }),
     ),
   );
-  expect(await screen.findByText('Business · Phiên bản 1')).toBeVisible();
+  expect(await screen.findByText('Business')).toBeVisible();
 });
 
 test('WEB-TENANT-FEATURE-002 [A] core and unpurchased features have no switch', async () => {

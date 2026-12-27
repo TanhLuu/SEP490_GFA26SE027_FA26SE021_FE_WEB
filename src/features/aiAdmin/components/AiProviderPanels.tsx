@@ -149,7 +149,7 @@ function ProviderSection({
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] border-collapse text-left">
+          <table className="stack-table w-full min-w-[600px] border-collapse text-left">
             <caption className="sr-only">Mô hình của {provider.displayName}</caption>
             <thead>
               <tr>
@@ -162,8 +162,8 @@ function ProviderSection({
                 <th scope="col" className={LIST_TH}>
                   Trạng thái
                 </th>
-                <th scope="col" className={`${LIST_TH} text-right`}>
-                  Thao tác
+                <th scope="col" className={LIST_TH}>
+                  <span className="sr-only">Thao tác</span>
                 </th>
               </tr>
             </thead>
@@ -213,10 +213,10 @@ function ModelRow({
             : ''}
         </div>
       </td>
-      <td className={`${LIST_TD} whitespace-nowrap`}>
+      <td data-label="Chức năng" className={`${LIST_TD} whitespace-nowrap`}>
         {model.modelKind === 'EMBEDDING' ? 'Tìm kiếm' : 'Trả lời'}
       </td>
-      <td className={LIST_TD}>
+      <td data-label="Trạng thái" className={LIST_TD}>
         <StatusBadge
           label={model.isEnabled ? 'Đang bật' : 'Đang tắt'}
           tone={model.isEnabled ? 'success' : 'neutral'}

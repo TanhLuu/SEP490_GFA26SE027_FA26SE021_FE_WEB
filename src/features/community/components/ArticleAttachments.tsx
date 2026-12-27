@@ -204,7 +204,7 @@ export function ArticleAttachments({
                   {videoError}
                 </p>
               ) : null}
-              <div className="flex justify-end gap-2">
+              <div className="management-form-actions">
                 <Button variant="outline" onClick={() => setVideo(null)}>
                   Hủy
                 </Button>

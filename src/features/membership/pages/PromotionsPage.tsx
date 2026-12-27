@@ -133,7 +133,6 @@ export function PromotionsPanel() {
     },
     {
       header: 'Áp dụng',
-      hideOnMobile: true,
       cell: (v) =>
         [
           v.promotion.appliesToNewPurchase ? 'Mua mới' : null,
@@ -144,12 +143,10 @@ export function PromotionsPanel() {
     },
     {
       header: 'Thời gian',
-      hideOnMobile: true,
       cell: (v) => describePeriod(v.promotion.startsAt, v.promotion.endedAt ?? v.promotion.endsAt),
     },
     {
       header: 'Lượt dùng',
-      hideOnMobile: true,
       cell: (v) =>
         v.promotion.redemptionLimit
           ? `${v.redemptions}/${v.promotion.redemptionLimit}`
@@ -162,7 +159,7 @@ export function PromotionsPanel() {
       ),
     },
     {
-      header: 'Thao tác',
+      header: '',
       align: 'right',
       cell: (v) =>
         v.state === 'ENDED' ? null : (

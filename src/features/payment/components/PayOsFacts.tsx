@@ -1,18 +1,11 @@
 import { payOsStatus } from '../model/payOsStatus';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 
 import type { PayOsIntentFacts } from '@/features/platform';
 export type { PayOsIntentFacts };
-const dateTime = new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'medium',
-  timeStyle: 'medium',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
-function time(value?: string | null) {
-  return value && Number.isFinite(Date.parse(value))
-    ? dateTime.format(new Date(value))
-    : 'Chưa có dữ liệu';
-}
+const time = (value?: string | null) => formatDateTime(value) ?? 'Chưa có dữ liệu';
+
 /** Provider references are separate from the invoice number; timestamps use verified provider facts. */
 export function PayOsFacts({
   intent,

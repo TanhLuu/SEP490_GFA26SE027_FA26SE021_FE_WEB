@@ -261,11 +261,11 @@ body.admin-console-active
 .admin-console .application-topbar > div {
   font-size: 13.5px;
 }
-.admin-console .application-topbar > div:first-child > span {
+.admin-console .application-topbar > div:first-child > :is(span, a) {
   font-weight: 400;
   color: var(--sa-ink-3);
 }
-.admin-console .application-topbar > div:first-child > span:last-child {
+.admin-console .application-topbar > div:first-child > :is(span, a):last-child {
   font-weight: 600;
   color: var(--sa-ink);
 }
@@ -677,7 +677,8 @@ body.admin-console-active
   & td:last-child .flex-wrap.justify-end {
     flex-wrap: nowrap;
   }
-  & td :is(a, button) {
+  & td:last-child a,
+  & td button {
     white-space: nowrap;
   }
   &
@@ -702,13 +703,114 @@ body.admin-console-active
   }
 }
 
-/* On a phone a list scrolls sideways instead of breaking amounts and names into slivers. */
+/* On a phone a wide table scrolls sideways instead of breaking amounts and names into slivers. */
 @media (max-width: 639px) {
   .admin-console
     main
     :is(.list-scroll, .overflow-x-auto)
-    > table:is(:not([class*='min-w-[']), [class*='min-w-[36rem]']) {
+    > table:not(.stack-table, [class*='min-w-[']) {
     min-width: 720px;
+  }
+}
+/* A list needs no sideways scroll: each row is a card, its name first, then one labelled line per column. */
+@media (max-width: 767px) {
+  :is(.admin-console main, [role='dialog']) table.stack-table {
+    display: block;
+    min-width: 0;
+
+    & :is(thead, colgroup) {
+      display: none;
+    }
+    & tbody {
+      display: block;
+    }
+    & tbody > tr {
+      position: relative;
+      display: block;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--bc-color-border);
+    }
+    & tbody > tr:last-child {
+      border-bottom: 0;
+    }
+    & td {
+      display: grid;
+      grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr);
+      gap: 2px 16px;
+      align-items: baseline;
+      justify-items: end;
+      width: auto;
+      max-width: none;
+      padding: 4px 0;
+      border: 0;
+      text-align: right;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    & td[data-label] :is(p, span, small)[class*='whitespace-nowrap'] {
+      white-space: normal;
+    }
+    & td[data-label]:not(:first-child) > :is(.flex, .inline-flex) {
+      justify-content: flex-end;
+    }
+    & td[data-label]:not(:first-child) > .flex-col {
+      align-items: flex-end;
+    }
+    /* The name of the record is read in full. */
+    & td:first-child :is(.line-clamp-1, .truncate):is(.font-semibold, .font-medium) {
+      display: block;
+      overflow: visible;
+      white-space: normal;
+      -webkit-line-clamp: none;
+    }
+    & td[data-label]::before {
+      content: attr(data-label);
+      justify-self: start;
+      color: var(--bc-color-text-muted);
+      font-size: 13px;
+      font-weight: 400;
+      text-align: left;
+    }
+    & td[data-label] > * {
+      grid-column: 2;
+      max-width: 100%;
+    }
+    & td:first-child {
+      display: block;
+      justify-items: normal;
+      padding: 0 0 6px;
+      font-size: 15px;
+      text-align: left;
+    }
+    & td:first-child::before {
+      content: none;
+    }
+    & td:last-child {
+      padding-right: 0;
+    }
+    /* The actions of the row have no label; a lone arrow sits beside the name. */
+    & td:not([data-label], :first-child) {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    & tr:has(
+        > td:not([data-label]) > .inline-grid:only-child,
+        > td:not([data-label]) > .flex:only-child > .inline-grid:only-child
+      ) {
+      & > td:first-child {
+        padding-right: 40px;
+      }
+      & > td:not([data-label], :first-child) {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        padding: 0;
+      }
+    }
+    & td:empty {
+      display: none;
+    }
   }
 }
 .admin-console
@@ -790,8 +892,9 @@ body.admin-console-active
   /* The actions stay in view while the form scrolls, with room under the buttons. */
   & .management-form-dialog-body form > .management-form-actions {
     position: sticky;
+    z-index: 1;
     bottom: -20px;
-    margin-bottom: -20px;
+    margin-block: 0 -20px;
     padding-block: 14px 16px;
   }
   & :is(.sa-plan-editor fieldset, .sa-plan-editor .management-form-section) {

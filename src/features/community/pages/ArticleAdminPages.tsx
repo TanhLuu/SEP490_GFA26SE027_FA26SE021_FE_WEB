@@ -207,16 +207,14 @@ export function ArticleListPage() {
                     },
                     {
                       header: 'Hiển thị',
-                      hideOnMobile: true,
                       cell: (row) => visibilityLabel(row.visibility),
                     },
                     {
                       header: 'Ngày công bố',
-                      hideOnMobile: true,
                       cell: (row) => <When value={row.publishedAt} />,
                     },
                     {
-                      header: 'Thao tác',
+                      header: '',
                       align: 'right',
                       cell: (row) => (
                         <div className="flex items-center justify-end gap-1">
@@ -267,7 +265,6 @@ export function ArticleDetailPage() {
               <DetailHeader
                 back={{ to: communityAdminPaths.content, label: 'Quay lại danh sách tin tức' }}
                 title={data.title}
-                wrapTitle
                 status={<StatusBadge {...articleStatus(data.status)} />}
                 meta={visibilityLabel(data.visibility)}
                 actions={

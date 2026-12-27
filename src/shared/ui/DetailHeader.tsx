@@ -1,15 +1,12 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router';
-import { Icon } from './Icon';
+import { BackLink } from './BackLink';
 import { PageActionBar } from './PageActionBar';
 
 export interface DetailHeaderProps {
   /** List page the record belongs to; shown as a Back button before the title. */
   back: { to: string; label: string };
   title: string;
-  /** Long article titles remain readable on narrow screens. */
-  wrapTitle?: boolean;
   /** Status badge shown next to the title. */
   status?: ReactNode;
   /** One quiet line under the title: code, key facts. */
@@ -33,31 +30,15 @@ export function DetailHeaderNotice({ children }: { children: ReactNode }) {
 }
 
 /** Header of a record page: Back, title with status, a meta line and the record's actions. */
-export function DetailHeader({
-  back,
-  title,
-  wrapTitle = false,
-  status,
-  meta,
-  actions,
-}: DetailHeaderProps) {
+export function DetailHeader({ back, title, status, meta, actions }: DetailHeaderProps) {
   const [noticeSlot, setNoticeSlot] = useState<HTMLDivElement | null>(null);
   return (
     <PageActionBar>
       <header className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
-        <Link
-          to={back.to}
-          aria-label={back.label}
-          title={back.label}
-          className="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-        >
-          <Icon name="arrowLeft" className="h-[18px] w-[18px]" />
-        </Link>
+        <BackLink to={back.to} label={back.label} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h1 className={`${wrapTitle ? 'min-w-0 break-words' : 'truncate'} text-title text-fg`}>
-              {title}
-            </h1>
+            <h1 className="min-w-0 text-title break-words text-fg">{title}</h1>
             {status}
           </div>
           {meta ? (
@@ -67,9 +48,7 @@ export function DetailHeader({
           ) : null}
         </div>
         {actions ? (
-          <div
-            className={`flex flex-wrap items-start gap-2${wrapTitle ? ' w-full justify-end sm:w-auto' : ''}`}
-          >
+          <div className="flex w-full flex-wrap items-start justify-end gap-2 sm:w-auto">
             <NoticeSlot value={noticeSlot}>{actions}</NoticeSlot>
           </div>
         ) : null}

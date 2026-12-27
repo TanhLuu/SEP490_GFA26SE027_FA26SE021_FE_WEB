@@ -1,8 +1,5 @@
-import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatDate, formatDateTime, formatTime } from '@/shared/utils/formatDateTime';
 import type { EventScheduleDto } from '../model/eventContracts';
-
-const TIME = new Intl.DateTimeFormat('vi-VN', { timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
-const DAY = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 
 /**
  * Agenda ordered as the Backend returns it (sort order, then start time). `compact` shows only the
@@ -18,11 +15,11 @@ export function EventScheduleList({
   if (schedule.length === 0) {
     return <p className="text-body text-fg-muted">Chưa có chương trình chi tiết.</p>;
   }
-  const oneDay = new Set(schedule.map((item) => DAY.format(Date.parse(item.startsAt)))).size === 1;
+  const oneDay = new Set(schedule.map((item) => formatDate(item.startsAt))).size === 1;
   const when = (item: EventScheduleDto) =>
     compact && oneDay
-      ? `${TIME.format(Date.parse(item.startsAt))} – ${TIME.format(Date.parse(item.endsAt))}`
-      : `${formatDateTime(item.startsAt)} – ${TIME.format(Date.parse(item.endsAt))}`;
+      ? `${formatTime(item.startsAt)} – ${formatTime(item.endsAt)}`
+      : `${formatDateTime(item.startsAt)} – ${formatTime(item.endsAt)}`;
   return (
     <ol className="flex flex-col divide-y divide-border">
       {schedule.map((item) => (

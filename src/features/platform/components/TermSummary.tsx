@@ -1,7 +1,8 @@
-import { billingPeriodLabel, subscriptionStatus } from '../model/labels';
+import { billingPeriodUnit, subscriptionStatus } from '../model/labels';
 import type { Subscription } from '../model/contracts';
 import { DetailList, StatusBadge } from '@/shared/ui';
-import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
+import { formatVnd } from '@/shared/utils/formatMoney';
 
 export function TermSummary({ term }: { term: Subscription }) {
   return (
@@ -9,7 +10,7 @@ export function TermSummary({ term }: { term: Subscription }) {
       items={[
         {
           label: 'Gói',
-          value: `${term.planVersion.planName ?? 'Gói nền tảng'} (phiên bản ${term.planVersion.versionNo})`,
+          value: term.planVersion.planName ?? 'Gói nền tảng',
         },
         {
           label: 'Trạng thái',
@@ -21,7 +22,7 @@ export function TermSummary({ term }: { term: Subscription }) {
         },
         {
           label: 'Giá',
-          value: `${formatVnd(term.planVersion.priceAmount)} / ${billingPeriodLabel(term.planVersion.billingPeriod).toLowerCase()}`,
+          value: `${formatVnd(term.planVersion.priceAmount)} / ${billingPeriodUnit(term.planVersion.billingPeriod)}`,
         },
         {
           label: 'Thời gian',

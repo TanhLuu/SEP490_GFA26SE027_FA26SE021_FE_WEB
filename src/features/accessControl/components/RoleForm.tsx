@@ -107,22 +107,24 @@ export function RoleForm({
         )}
       </fieldset>
       {/* Stays in view while the permissions scroll, so the reason is always next to the button. */}
-      <div className="management-form-actions flex flex-col gap-3">
-        {emptied ? (
-          <Alert tone="warning">
-            Vai trò đang có {holders} nhân sự giữ nên phải còn ít nhất 1 quyền. Muốn họ ngừng làm
-            việc, hãy thu hồi quyền ở trang Nhân sự.
-          </Alert>
+      <div className="management-form-actions">
+        {emptied || failure ? (
+          <div className="flex w-full flex-col gap-3">
+            {emptied ? (
+              <Alert tone="warning">
+                Vai trò đang có {holders} nhân sự giữ nên phải còn ít nhất 1 quyền. Muốn họ ngừng
+                làm việc, hãy thu hồi quyền ở trang Nhân sự.
+              </Alert>
+            ) : null}
+            {failure}
+          </div>
         ) : null}
-        {failure}
-        <div className="flex flex-wrap justify-end gap-3">
-          <Button variant="ghost" disabled={pending} onClick={onCancel}>
-            Hủy
-          </Button>
-          <Button type="submit" loading={pending} disabled={pending || loading || emptied}>
-            {submitLabel}
-          </Button>
-        </div>
+        <Button variant="outline" disabled={pending} onClick={onCancel}>
+          Hủy
+        </Button>
+        <Button type="submit" loading={pending} disabled={pending || loading || emptied}>
+          {submitLabel}
+        </Button>
       </div>
     </form>
   );

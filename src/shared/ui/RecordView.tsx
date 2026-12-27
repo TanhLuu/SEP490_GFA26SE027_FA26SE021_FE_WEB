@@ -5,7 +5,7 @@ import { getErrorMessage, type AppError } from '@/core/errors';
 import { text, type Row } from '@/shared/types/records';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SmartText } from './ExpandableText';
-import { PageSizeSelect, PageStepButton, RowIconButton } from './ListToolbar';
+import { RowIconButton } from './ListToolbar';
 
 export function RecordPanel({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
@@ -134,51 +134,5 @@ export function ConfirmAction({
         }}
       />
     </>
-  );
-}
-export function PageControls({
-  page,
-  total,
-  pageSize = 20,
-  onPage,
-  onPageSize,
-  disabled = false,
-}: {
-  page: number;
-  total: number;
-  pageSize?: number;
-  onPage: (page: number) => void;
-  /** Offers 20–50 rows per page; the caller returns to page 1. */
-  onPageSize?: (size: number) => void;
-  disabled?: boolean;
-}) {
-  const from = total ? (page - 1) * pageSize + 1 : 0;
-  const to = Math.min(page * pageSize, total);
-  return (
-    <nav
-      aria-label="Phân trang"
-      className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-[13.5px] text-fg-secondary"
-    >
-      <span className="tabular-nums">
-        Hiển thị {from.toLocaleString('vi-VN')}–{to.toLocaleString('vi-VN')} trong{' '}
-        {total.toLocaleString('vi-VN')}
-      </span>
-      <div className="flex flex-wrap items-center gap-2">
-        {onPageSize ? <PageSizeSelect value={pageSize} onChange={onPageSize} /> : null}
-        <PageStepButton
-          direction="previous"
-          disabled={disabled || page <= 1}
-          onClick={() => onPage(page - 1)}
-        />
-        <span className="min-w-16 text-center tabular-nums">
-          Trang {page}/{Math.max(1, Math.ceil(total / pageSize))}
-        </span>
-        <PageStepButton
-          direction="next"
-          disabled={disabled || page * pageSize >= total}
-          onClick={() => onPage(page + 1)}
-        />
-      </div>
-    </nav>
   );
 }

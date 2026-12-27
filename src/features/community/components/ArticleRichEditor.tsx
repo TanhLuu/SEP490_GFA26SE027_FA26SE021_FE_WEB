@@ -397,7 +397,7 @@ export function ArticleRichEditor({
                 {linkError}
               </p>
             ) : null}
-            <div className="flex justify-end gap-2">
+            <div className="management-form-actions">
               <Button variant="outline" onClick={() => setLink(null)}>
                 Hủy
               </Button>

@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import { EntityName } from '@/features/directory';
 import { text, type Row } from '@/shared/types/records';
 import { Alert, StatusBadge } from '@/shared/ui';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { membershipStatus } from '../model/businessMembershipPresentation';
 import { membershipStatusTone } from '../model/memberRecordCards';
 import { CompanyStandingBadges } from './CompanyStandingBadges';
 
 /**
  * The member at a glance: the company and its status with the association's actions on the same
- * line, then the package and the current term as four short facts.
+ * line, then the package and the current term as three short facts.
  */
 export function MemberSummary({ member, actions }: { member: Row; actions: ReactNode }) {
   const status = text(member, 'status');
@@ -20,12 +20,6 @@ export function MemberSummary({ member, actions }: { member: Row; actions: React
     ['Gói hội viên', text(member, 'packageName') || 'Chưa có gói'],
     ['Ngày gia nhập', formatDate(text(member, 'createdAt')) ?? '—'],
     ['Kỳ hiện tại', starts || ends ? `${starts ?? '…'} → ${ends ?? '…'}` : 'Chưa bắt đầu'],
-    [
-      'Mã hội viên',
-      <span key="id" className="break-all font-mono text-caption">
-        {text(member, 'membershipId')}
-      </span>,
-    ],
   ];
   return (
     <section className="bizconnect-card space-y-4 rounded-lg border border-border bg-surface p-4 shadow-card md:p-6">
@@ -51,7 +45,7 @@ export function MemberSummary({ member, actions }: { member: Row; actions: React
         </div>
         <div className="flex flex-wrap gap-2">{actions}</div>
       </div>
-      <dl className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
         {facts.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className="text-caption text-fg-secondary">{label}</dt>

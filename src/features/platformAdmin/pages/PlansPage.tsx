@@ -19,7 +19,7 @@ import { ListPanel, ListToolbar, RowIconButton, StatusSwitch } from '@/shared/ui
 import {
   platformApi,
   ActionFeedbackAlert,
-  billingPeriodLabel,
+  billingPeriodUnit,
   platformErrorMessage,
   useResourceAction,
 } from '@/features/platform';
@@ -188,7 +188,7 @@ export function PlansPage() {
                     {
                       label: 'Giá / chu kỳ',
                       value: viewing.configuration
-                        ? `${formatVnd(viewing.configuration.priceAmount)} / ${billingPeriodLabel(viewing.configuration.billingPeriod).toLowerCase()}`
+                        ? `${formatVnd(viewing.configuration.priceAmount)} / ${billingPeriodUnit(viewing.configuration.billingPeriod)}`
                         : 'Chưa cấu hình',
                     },
                     {
@@ -287,7 +287,7 @@ export function PlansPage() {
                   row.configuration ? (
                     <span className="font-semibold whitespace-nowrap text-fg tabular-nums">
                       {formatVnd(row.configuration.priceAmount)} /{' '}
-                      {billingPeriodLabel(row.configuration.billingPeriod).toLowerCase()}
+                      {billingPeriodUnit(row.configuration.billingPeriod)}
                     </span>
                   ) : (
                     <span className="text-fg-muted italic">Chưa cấu hình</span>
@@ -295,7 +295,6 @@ export function PlansPage() {
               },
               {
                 header: 'Quyền lợi & tính năng',
-                hideOnMobile: true,
                 cell: (row) => (
                   <p className="line-clamp-2 max-w-md text-[13px] text-fg-secondary">
                     {(row.configuration
@@ -331,7 +330,7 @@ export function PlansPage() {
                 ),
               },
               {
-                header: 'Thao tác',
+                header: '',
                 align: 'right',
                 cell: (row) => (
                   <div className="flex items-center justify-end gap-1 whitespace-nowrap">

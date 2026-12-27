@@ -1,4 +1,5 @@
 import { type StatusTone } from '@/shared/ui';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 
 export const statuses: Record<string, string> = {
   ACTIVE: 'Đang hoạt động',
@@ -31,5 +32,4 @@ export const statusErrors: Record<string, string> = {
     'Chưa kiểm tra được hóa đơn đã thanh toán. Doanh nghiệp chưa được khôi phục, vui lòng thử lại.',
 };
 
-export const date = (value: unknown) =>
-  value ? new Date(String(value)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—';
+export const date = (value: unknown) => formatDateTime(value ? String(value) : null) ?? '—';

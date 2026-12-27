@@ -30,7 +30,8 @@ import {
   Panel,
   StatusBadge,
 } from '@/shared/ui';
-import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
+import { formatVnd } from '@/shared/utils/formatMoney';
 import { ChangePlanDialog } from '../components/ChangePlanDialog';
 import { TermPayment } from '../components/TermPayment';
 import { SubscriptionRenewalDialog } from '../components/SubscriptionRenewalDialog';
@@ -373,7 +374,6 @@ function SubscriptionWorkspace({ tenantId }: { tenantId: string }) {
                 },
                 {
                   header: 'Giá',
-                  hideOnMobile: true,
                   cell: (row) => formatVnd(row.planVersion.priceAmount),
                 },
                 {

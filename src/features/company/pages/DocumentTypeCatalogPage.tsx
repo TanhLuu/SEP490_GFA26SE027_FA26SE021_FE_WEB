@@ -15,8 +15,9 @@ import {
   StatusBadge,
   TextAreaField,
   TextField,
+  Pagination,
 } from '@/shared/ui';
-import { PageControls, ResourceFeedback } from '@/shared/ui/RecordView';
+import { ResourceFeedback } from '@/shared/ui/RecordView';
 import {
   ClearFiltersButton,
   FilterSelect,
@@ -199,7 +200,7 @@ export function DocumentTypeCatalogPage() {
           </p>
         ) : resource.data ? (
           <div className={LIST_SCROLL}>
-            <table className="w-full min-w-[760px] border-collapse text-left">
+            <table className="stack-table w-full min-w-[760px] border-collapse text-left">
               <caption className="sr-only">Danh sách loại giấy tờ</caption>
               <thead>
                 <tr>
@@ -230,7 +231,7 @@ export function DocumentTypeCatalogPage() {
                         : undefined
                     }
                   >
-                    <td className={`${LIST_TD} max-w-md`}>
+                    <td data-label="Loại giấy tờ" className={`${LIST_TD} max-w-md`}>
                       <p className="font-semibold break-words">{item.name}</p>
                       {item.description ? (
                         <p className="mt-0.5 line-clamp-2 text-[13px] text-fg-secondary">
@@ -238,7 +239,7 @@ export function DocumentTypeCatalogPage() {
                         </p>
                       ) : null}
                     </td>
-                    <td className={LIST_TD}>
+                    <td data-label="Hiện cho" className={LIST_TD}>
                       <div className="flex flex-wrap gap-1.5">
                         {item.forBusiness ? (
                           <StatusBadge
@@ -254,7 +255,7 @@ export function DocumentTypeCatalogPage() {
                         ) : null}
                       </div>
                     </td>
-                    <td className={LIST_TD}>
+                    <td data-label="Trạng thái" className={LIST_TD}>
                       <StatusBadge
                         tone={item.status === 'ACTIVE' ? 'success' : 'neutral'}
                         label={item.status === 'ACTIVE' ? 'Đang sử dụng' : 'Ngừng sử dụng'}
@@ -290,19 +291,18 @@ export function DocumentTypeCatalogPage() {
           </div>
         ) : null}
         {resource.data && resource.data.total > 20 ? (
-          <div className="px-4">
-            <PageControls
-              page={page}
-              pageSize={pageSize}
-              onPageSize={(size) => {
-                setPageSize(size);
-                setPage(1);
-              }}
-              total={resource.data.total}
-              disabled={resource.loading}
-              onPage={setPage}
-            />
-          </div>
+          <Pagination
+            page={page}
+            totalPages={Math.ceil(resource.data.total / pageSize)}
+            totalCount={resource.data.total}
+            disabled={resource.loading}
+            onPageChange={setPage}
+            pageSize={pageSize}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
         ) : null}
       </ListPanel>
     </ManagementWorkspace>
@@ -388,7 +388,7 @@ function EditForm({
       onCancel={onCancel}
     >
       {error || invalid ? <Alert tone="danger">{error || invalid}</Alert> : null}
-      <div className="management-content">
+      <div className="flex flex-col gap-4">
         <TextField
           label="Tên loại giấy tờ"
           required

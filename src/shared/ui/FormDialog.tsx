@@ -156,7 +156,9 @@ export function FormDialog({
           {children}
         </div>
         {footer ? (
-          <div className="shrink-0 border-t border-border bg-surface px-6 py-4">{footer}</div>
+          <div className="management-form-dialog-footer shrink-0 border-t border-border bg-surface px-6 py-4">
+            {footer}
+          </div>
         ) : null}
       </div>
     </div>,

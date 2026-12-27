@@ -18,8 +18,8 @@ import {
   Timeline,
   type TimelineEntry,
 } from '@/shared/ui';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatMoney } from '@/shared/utils/formatMoney';
 import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import { eventApi } from '../api/eventApi';
 import { communityErrorMessage } from '../model/communityErrors';
@@ -73,7 +73,6 @@ export function EventFeeRefundPanel({
           return (
             <PagedList
               page={{ ...data, items: paid }}
-              controlsBesideSummary
               loading={registrations.status === 'loading'}
               onPage={setPage}
               empty={{ icon: 'payments', title: 'Không có khoản phí đã thu cần hoàn' }}
@@ -90,12 +89,10 @@ export function EventFeeRefundPanel({
                     },
                     {
                       header: 'Doanh nghiệp',
-                      hideOnMobile: true,
                       cell: (row) => row.companyName ?? 'Không còn trong danh bạ',
                     },
                     {
                       header: 'Hóa đơn',
-                      hideOnMobile: true,
                       cell: (row) => shortInvoiceCode(row.payment.invoiceNumber),
                     },
                     {
@@ -108,7 +105,7 @@ export function EventFeeRefundPanel({
                       cell: (row) => <RefundState payment={row.payment} />,
                     },
                     {
-                      header: 'Thao tác',
+                      header: '',
                       align: 'right',
                       cell: (row) => (
                         <span className="flex flex-wrap justify-end gap-2">
@@ -271,7 +268,7 @@ function RefundDetailDialog({
           </ResourceView>
         </section>
         <div className="flex justify-end">
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose}>
             Đóng
           </Button>
         </div>
@@ -344,8 +341,8 @@ function RecordRefundDialog({
           onChange={(changeEvent) => setNote(changeEvent.target.value)}
         />
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" disabled={submit.pending} onClick={onClose}>
+        <div className="management-form-actions">
+          <Button type="button" variant="outline" disabled={submit.pending} onClick={onClose}>
             Hủy
           </Button>
           <Button type="submit" loading={submit.pending} disabled={!refundedOn || !note.trim()}>
@@ -413,8 +410,8 @@ function RevokeRefundDialog({
           onChange={(changeEvent) => setReason(changeEvent.target.value)}
         />
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" disabled={submit.pending} onClick={onClose}>
+        <div className="management-form-actions">
+          <Button type="button" variant="outline" disabled={submit.pending} onClick={onClose}>
             Hủy
           </Button>
           <Button

@@ -37,8 +37,8 @@ export function useTenantCatalog(tenantId: string) {
 }
 
 export function packageLabel(membershipPackage: PackageOption): string {
-  const label = `${membershipPackage.name} (${membershipPackage.code})`;
-  return membershipPackage.status === 'INACTIVE' ? `${label} – ngừng bán` : label;
+  const { name, status } = membershipPackage;
+  return status === 'INACTIVE' ? `${name} – ngừng bán` : name;
 }
 
 /** Human-readable label of a stored audience/eligibility reference. */

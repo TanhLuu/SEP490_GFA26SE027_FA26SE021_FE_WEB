@@ -291,3 +291,21 @@ export const LEGAL_ERRORS: Record<string, string> = {
   DECISION_REASON_INVALID: 'Lý do tối đa 1.000 ký tự.',
   CONCURRENCY_CONFLICT: 'Hồ sơ vừa được cập nhật ở nơi khác. Dữ liệu đã được tải lại.',
 };
+
+/** The platform's request for documents the association still has to answer; null when nothing is asked. */
+export function openLegalRequest(
+  legal: AssociationLegalView | null | undefined,
+): LegalVerificationView | null {
+  const request = legal?.current;
+  if (
+    !request ||
+    request.verification.kind !== 'REVERIFICATION' ||
+    // The association's own optional documents are not a request of the platform.
+    request.selfSubmitted ||
+    !['DRAFT', 'NEED_MORE_INFO'].includes(request.verification.status) ||
+    // Optional documents past the deadline: the platform closes the request, nothing is left to do.
+    (request.overdue && request.verification.severity !== 'SUSPEND')
+  )
+    return null;
+  return request;
+}

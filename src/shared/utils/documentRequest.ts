@@ -1,3 +1,5 @@
+import { formatDate, formatDateTime } from './formatDateTime';
+
 /** Days a company or an association has to answer a request for documents; the service sets it. */
 export const DOCUMENT_REQUEST_DAYS = 14;
 
@@ -13,43 +15,12 @@ export interface DocumentRequestDates {
   decidedAt?: string | null;
 }
 
-const PARTS = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-function parts(value: string | null | undefined) {
-  const time = value ? Date.parse(value) : NaN;
-  if (Number.isNaN(time)) return null;
-  const found = Object.fromEntries(PARTS.formatToParts(time).map((x) => [x.type, x.value]));
-  return {
-    time,
-    day: `${found.day}/${found.month}/${found.year}`,
-    clock: `${found.hour}:${found.minute}`,
-  };
-}
-
-/** `dd/MM/yyyy HH:mm`: a deadline ends at an exact time, not at the end of the day. */
-export function formatDeadline(value: string | null | undefined): string | null {
-  const at = parts(value);
-  return at ? `${at.day} ${at.clock}` : null;
-}
-
 /** The platform closed an unanswered request for optional documents by itself. */
 export function closedByDeadline(request: DocumentRequestDates): boolean {
-  const due = parts(request.dueAt);
-  const decided = parts(request.decidedAt);
   return (
     request.stage === 'CANCELLED' &&
     !request.mandatory &&
-    due !== null &&
-    decided !== null &&
-    decided.time >= due.time
+    Date.parse(request.decidedAt ?? '') >= Date.parse(request.dueAt ?? '')
   );
 }
 
@@ -60,32 +31,30 @@ export function closedByDeadline(request: DocumentRequestDates): boolean {
 export function documentRequestStatus(
   request: DocumentRequestDates,
 ): { text: string; late: boolean } | null {
-  const due = parts(request.dueAt);
-  const submitted = parts(request.submittedAt);
-  const decided = parts(request.decidedAt);
+  const due = formatDateTime(request.dueAt);
+  const submitted = formatDate(request.submittedAt);
+  const decided = formatDate(request.decidedAt);
   switch (request.stage) {
     case 'AWAITING':
     case 'SUPPLEMENT':
       if (!due) return null;
-      if (due.time <= Date.now())
+      if (Date.parse(request.dueAt ?? '') <= Date.now())
         return request.mandatory
           ? { text: 'Đã quá hạn – Tạm đình chỉ', late: true }
           : { text: 'Đã tự đóng – Không bị đình chỉ', late: false };
       return {
-        text: `${request.stage === 'AWAITING' ? 'Hạn nộp' : 'Hạn bổ sung'}: ${due.day} ${due.clock}`,
+        text: `${request.stage === 'AWAITING' ? 'Hạn nộp' : 'Hạn bổ sung'}: ${due}`,
         late: false,
       };
     case 'SUBMITTED':
-      return submitted
-        ? { text: `Đã nộp: ${submitted.day} – Đang chờ xét duyệt`, late: false }
-        : null;
+      return submitted ? { text: `Đã nộp: ${submitted} – Đang chờ xét duyệt`, late: false } : null;
     case 'APPROVED':
-      return decided ? { text: `Đã duyệt: ${decided.day}`, late: false } : null;
+      return decided ? { text: `Đã duyệt: ${decided}`, late: false } : null;
     case 'REJECTED':
-      return decided ? { text: `Bị từ chối: ${decided.day}`, late: false } : null;
+      return decided ? { text: `Bị từ chối: ${decided}`, late: false } : null;
     case 'CANCELLED':
       if (closedByDeadline(request)) return { text: 'Đã tự đóng – Không bị đình chỉ', late: false };
-      return decided ? { text: `Đã đóng: ${decided.day}`, late: false } : null;
+      return decided ? { text: `Đã đóng: ${decided}`, late: false } : null;
   }
 }
 

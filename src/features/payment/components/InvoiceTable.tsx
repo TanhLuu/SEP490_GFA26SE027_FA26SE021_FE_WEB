@@ -2,8 +2,8 @@ import { Link } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { text, type Row } from '@/shared/types/records';
 import { DataTable, Icon, StatusBadge, type Column } from '@/shared/ui';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatVnd } from '@/shared/utils/formatMoney';
 import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import {
   externalRefund,
@@ -32,7 +32,7 @@ export function InvoiceTable({
       cell: (i) => (
         <div className="space-y-1 [overflow-wrap:normal]">
           <Link
-            className="font-semibold text-primary hover:underline"
+            className="text-[13.5px] font-semibold whitespace-nowrap text-primary hover:underline"
             title={text(i, 'invoiceNumber')}
             to={detailHref(text(i, 'invoiceId'))}
           >
@@ -76,7 +76,6 @@ export function InvoiceTable({
     },
     {
       header: 'Phát hành',
-      hideOnMobile: true,
       cell: (i) => formatDateTime(text(i, 'issuedAt')) ?? 'Chưa phát hành',
     },
     { header: 'Hạn thanh toán', cell: (i) => formatDateTime(text(i, 'dueAt')) ?? '—' },

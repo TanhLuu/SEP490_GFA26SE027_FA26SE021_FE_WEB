@@ -12,8 +12,10 @@ import {
   FormDialog,
   Icon,
   PageHeader,
+  Pagination,
+  TextField,
 } from '@/shared/ui';
-import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
+import { ResourceFeedback } from '@/shared/ui/RecordView';
 import {
   ClearFiltersButton,
   FilterSelect,
@@ -29,8 +31,6 @@ import {
 import type { RequestContext } from '@/core/api';
 import { catalogApi } from '../api/companyApi';
 
-const fieldClass =
-  'min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 shadow-xs transition-all duration-150 disabled:bg-slate-50 disabled:text-slate-400';
 const errors: Record<string, string> = {
   INDUSTRY_VERSION_CONFLICT: 'Ngành nghề đã thay đổi. Vui lòng kiểm tra lại trước khi thao tác.',
   INDUSTRY_CODE_EXISTS: 'Mã ngành đã tồn tại.',
@@ -107,6 +107,7 @@ export function IndustryCatalogPage() {
               <IndustryEditor
                 item={editing}
                 busy={!resource.writable}
+                onCancel={() => setEditing(undefined)}
                 onSave={async (body) => {
                   const result = await write((context) =>
                     catalogApi.saveIndustry(editing?.industryId, body, context),
@@ -215,7 +216,7 @@ export function IndustryCatalogPage() {
           </div>
         ) : (
           <div className={LIST_SCROLL}>
-            <table className="w-full min-w-[640px] border-collapse text-left">
+            <table className="stack-table w-full min-w-[640px] border-collapse text-left">
               <caption className="sr-only">Danh sách ngành nghề</caption>
               <thead>
                 <tr>
@@ -252,11 +253,16 @@ export function IndustryCatalogPage() {
                           : undefined
                       }
                     >
-                      <td className={`${LIST_TD} font-semibold`}>
+                      <td data-label="Ngành nghề" className={`${LIST_TD} font-semibold`}>
                         <span className={isActive ? '' : 'text-fg-muted'}>{iName}</span>
                       </td>
-                      <td className={`${LIST_TD} font-mono text-xs text-fg-secondary`}>{iCode}</td>
-                      <td className={LIST_TD}>
+                      <td
+                        data-label="Mã ngành"
+                        className={`${LIST_TD} font-mono text-xs text-fg-secondary`}
+                      >
+                        {iCode}
+                      </td>
+                      <td data-label="Đang dùng" className={LIST_TD}>
                         <StatusSwitch
                           checked={isActive}
                           label={`Đang dùng: ${iName}`}
@@ -306,19 +312,18 @@ export function IndustryCatalogPage() {
           </div>
         )}
 
-        <div className="px-4">
-          <PageControls
-            page={page}
-            pageSize={pageSize}
-            onPageSize={(size) => {
-              setPageSize(size);
-              setPage(1);
-            }}
-            total={totalCount}
-            onPage={setPage}
-            disabled={resource.loading || resource.busy}
-          />
-        </div>
+        <Pagination
+          page={page}
+          totalPages={Math.ceil(totalCount / pageSize)}
+          totalCount={totalCount}
+          disabled={resource.loading || resource.busy}
+          onPageChange={setPage}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       </ListPanel>
     </ManagementWorkspace>
   );
@@ -327,10 +332,12 @@ export function IndustryCatalogPage() {
 function IndustryEditor({
   item,
   busy,
+  onCancel,
   onSave,
 }: {
   item: Row | null;
   busy: boolean;
+  onCancel: () => void;
   onSave: (body: Row) => Promise<void>;
 }) {
   const [code, setCode] = useState(text(item ?? {}, 'code'));
@@ -348,32 +355,32 @@ function IndustryEditor({
         });
       }}
     >
-      <label className="block text-xs font-semibold text-slate-700 space-y-1.5">
-        <span>Mã ngành</span>
-        <input
-          className={fieldClass}
-          required
-          pattern="[A-Za-z0-9_.\-]+"
-          maxLength={80}
-          value={code}
-          disabled={busy || !!item}
-          onChange={(e) => setCode(e.target.value)}
-        />
-      </label>
-      <label className="block text-xs font-semibold text-slate-700 space-y-1.5">
-        <span>Tên ngành nghề</span>
-        <input
-          className={fieldClass}
-          required
-          maxLength={200}
-          value={name}
-          disabled={busy}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-      <Button type="submit" disabled={busy || !name.trim() || !code.trim()}>
-        Lưu ngành nghề
-      </Button>
+      <TextField
+        label="Mã ngành"
+        required
+        pattern="[A-Za-z0-9_.\-]+"
+        title="Chỉ dùng chữ không dấu, số và các dấu _ . -"
+        maxLength={80}
+        value={code}
+        disabled={busy || !!item}
+        onChange={(e) => setCode(e.target.value)}
+      />
+      <TextField
+        label="Tên ngành nghề"
+        required
+        maxLength={200}
+        value={name}
+        disabled={busy}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <div className="management-form-actions">
+        <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
+          Hủy
+        </Button>
+        <Button type="submit" disabled={busy || !name.trim() || !code.trim()}>
+          Lưu ngành nghề
+        </Button>
+      </div>
     </form>
   );
 }

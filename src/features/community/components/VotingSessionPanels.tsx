@@ -66,7 +66,6 @@ export function VotingParticipants({
         {(data) => (
           <PagedList
             page={data}
-            controlsBesideSummary
             loading={participants.status === 'loading'}
             onPage={setPage}
             empty={{ icon: 'members', title: 'Không có doanh nghiệp khớp bộ lọc' }}

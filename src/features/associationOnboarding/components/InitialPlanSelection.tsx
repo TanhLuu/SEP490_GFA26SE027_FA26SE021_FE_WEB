@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Check } from 'lucide-react';
 import {
-  billingPeriodLabel,
+  billingPeriodUnit,
   platformApi,
   platformErrorMessage,
   type PlanVersionDetail,
@@ -11,7 +11,8 @@ import {
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, EmptyBlock, ErrorBlock, LoadingBlock } from '@/shared/ui';
-import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
+import { formatVnd } from '@/shared/utils/formatMoney';
 import { onboardingPaths } from '../onboardingPaths';
 import { PlanDetailsButton } from './PlanDetailsButton';
 
@@ -36,12 +37,10 @@ function PlanVersionCard({
         <p className="text-h3 text-fg">
           {formatVnd(version.priceAmount)}
           <span className="ml-1 text-body font-normal text-fg-secondary">
-            / {billingPeriodLabel(version.billingPeriod).toLowerCase()}
+            / {billingPeriodUnit(version.billingPeriod)}
           </span>
         </p>
-        <p className="text-caption text-fg-muted">
-          Phiên bản {version.versionNo} · hiệu lực từ {formatDate(version.effectiveFrom)}
-        </p>
+        <p className="text-caption text-fg-muted">Áp dụng từ {formatDate(version.effectiveFrom)}</p>
       </div>
       <ul className="space-y-1 text-caption text-fg-secondary">
         <li className="flex items-center gap-1.5">
@@ -112,9 +111,7 @@ function PlanChoice({
     >
       <h3 className="text-title text-fg">{plan.name}</h3>
       {plan.description ? (
-        <p className="mt-0.5 line-clamp-1 text-caption text-fg-secondary" title={plan.description}>
-          {plan.description}
-        </p>
+        <p className="mt-0.5 text-caption text-fg-secondary">{plan.description}</p>
       ) : null}
       <div className="mt-3 flex flex-1 flex-col gap-3 border-t border-border pt-3">
         {details.status === 'error' ? (

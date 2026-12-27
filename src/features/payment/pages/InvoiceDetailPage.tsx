@@ -13,7 +13,7 @@ import { Alert, Button, ConfirmDialog, DetailHeader, ErrorBlock, LoadingBlock } 
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { invoiceApi } from '../api/paymentApi';
 import { externalRefund, externalRefundLabel } from '../model/invoicePresentation';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { billingScope } from '../api/paymentExperience';
 
 export function InvoiceDetailPage({ payer = false }: { payer?: boolean }) {

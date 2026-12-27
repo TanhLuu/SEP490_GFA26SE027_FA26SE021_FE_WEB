@@ -87,11 +87,11 @@ export function MyRegistrationsPage() {
                       className="flex flex-col gap-2 px-5 py-4 transition-colors hover:bg-subtle sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-body font-semibold text-fg">{item.legalName}</p>
+                        <p className="text-body font-semibold break-words text-fg">
+                          {item.legalName}
+                        </p>
                         <p className="text-caption text-fg-secondary">
-                          {item.requestedPlanVersion
-                            ? `${item.requestedPlanVersion.planName} · phiên bản ${item.requestedPlanVersion.versionNo}`
-                            : 'Chưa chọn gói'}
+                          {item.requestedPlanVersion?.planName ?? 'Chưa chọn gói'}
                           {' · '}
                           {`Tạo ${formatDateTime(item.createdAt)}`}
                         </p>

@@ -77,7 +77,7 @@ export function PayoutRequestQueue() {
             description="Yêu cầu xuất hiện khi hiệp hội thiết lập hoặc đổi tài khoản nhận tiền."
           />
         ) : (
-          <table className="w-full min-w-[56rem] border-separate border-spacing-0">
+          <table className="stack-table w-full min-w-[56rem] border-separate border-spacing-0">
             <thead>
               <tr>
                 <th className={LIST_TH}>Hiệp hội</th>
@@ -95,7 +95,7 @@ export function PayoutRequestQueue() {
                 const review = REVIEW_STATUS[row.reviewStatus ?? 'APPROVED'];
                 return (
                   <TableRow key={row.payoutAccountId} onOpen={() => setOpen(row)}>
-                    <td className={`${LIST_TD} font-medium`}>
+                    <td data-label="Hiệp hội" className={`${LIST_TD} font-medium`}>
                       <button
                         type="button"
                         className="text-left font-semibold hover:text-primary"
@@ -104,7 +104,7 @@ export function PayoutRequestQueue() {
                         <EntityName kind="tenant" id={row.tenantId ?? ''} />
                       </button>
                     </td>
-                    <td className={LIST_TD}>
+                    <td data-label="Ngân hàng · Số tài khoản" className={LIST_TD}>
                       {row.accountNumber ? (
                         <>
                           {bankLabel(row.bankBin, row.bankName)} ·{' '}
@@ -114,7 +114,7 @@ export function PayoutRequestQueue() {
                         <span className="text-fg-muted">Client ID {row.merchantId}</span>
                       )}
                     </td>
-                    <td className={LIST_TD}>
+                    <td data-label="Chủ tài khoản (PayOS)" className={LIST_TD}>
                       {row.providerAccountName ?? row.accountHolder ?? '—'}
                       {row.holderMatches === false ? (
                         <span className="ml-1.5 text-xs font-semibold text-warning">
@@ -122,10 +122,10 @@ export function PayoutRequestQueue() {
                         </span>
                       ) : null}
                     </td>
-                    <td className={`${LIST_TD} tabular-nums`}>
+                    <td data-label="Gửi lúc" className={`${LIST_TD} tabular-nums`}>
                       {formatDateTime(row.submittedAt ?? row.createdAt)}
                     </td>
-                    <td className={LIST_TD}>
+                    <td data-label="Trạng thái" className={LIST_TD}>
                       <div className="flex items-center gap-2">
                         <StatusBadge label={review.label} tone={review.tone} />
                         {row.lockedAt ? (
@@ -135,7 +135,7 @@ export function PayoutRequestQueue() {
                         ) : null}
                       </div>
                     </td>
-                    <td className={`${LIST_TD} w-10 text-fg-muted`}>
+                    <td data-label="Mở" className={`${LIST_TD} w-10 text-fg-muted`}>
                       <Icon name="chevronRight" className="h-4 w-4" />
                     </td>
                   </TableRow>

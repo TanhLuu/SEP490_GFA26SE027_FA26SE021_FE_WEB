@@ -168,7 +168,6 @@ function SurveyTextAnswers({
       {(data) => (
         <PagedList
           page={data}
-          controlsBesideSummary
           loading={answers.status === 'loading'}
           onPage={setPage}
           empty={{

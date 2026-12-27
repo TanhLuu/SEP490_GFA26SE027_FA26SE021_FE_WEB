@@ -2,13 +2,9 @@ import { useState } from 'react';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, text, type Row } from '@/shared/types/records';
 import { Alert, Button, StatusBadge } from '@/shared/ui';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { adminCompanyApi } from '../api/companyApi';
 import { sameLegalName, taxRegistryFailure } from '../model/taxRegistry';
-
-const syncedOn = (value: unknown) =>
-  value
-    ? new Date(String(value)).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-    : null;
 
 /**
  * Compares a declared identity with the tax authority's public record, on demand. Advisory only:
@@ -31,7 +27,7 @@ export function TaxRegistryCheck({
   const record = lookup.data?.record ? row(lookup.data.record) : null;
   const registeredName = record ? text(record, 'name') : '';
   const matches = record ? sameLegalName(legalName, registeredName) : false;
-  const synced = record ? syncedOn(record.updatedAt) : null;
+  const synced = record?.updatedAt ? formatDate(String(record.updatedAt)) : null;
   if (!taxId) return null;
   return (
     <section

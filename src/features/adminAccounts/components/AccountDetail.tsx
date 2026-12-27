@@ -1,9 +1,8 @@
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useState } from 'react';
-import { Link } from 'react-router';
 
-import { useAuth, useAuthSession } from '@/core/auth';
-import { Alert, Icon } from '@/shared/ui';
+import { useAuth, useAuthSession, systemRoleLabel } from '@/core/auth';
+import { BackLink, Alert } from '@/shared/ui';
 import { ActionMenu, type ActionMenuItem } from '@/shared/ui/ActionMenu';
 import { InfoGroup } from '@/shared/ui/InfoGroup';
 import { FillPageArea, ScrollPanel } from '@/shared/ui/ScrollPanel';
@@ -118,14 +117,7 @@ export function AccountDetail({ id }: { id: string }) {
           aria-labelledby="account-detail-title"
           className="flex min-w-0 flex-wrap items-center gap-3"
         >
-          <Link
-            to="/admin/accounts"
-            aria-label="Quay lại danh sách tài khoản"
-            title="Danh sách tài khoản"
-            className="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-          >
-            <Icon name="arrowLeft" className="h-[18px] w-[18px]" />
-          </Link>
+          <BackLink to="/admin/accounts" label="Quay lại danh sách tài khoản" />
           <span
             aria-hidden="true"
             className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-sm font-bold text-primary"
@@ -136,7 +128,7 @@ export function AccountDetail({ id }: { id: string }) {
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               <h1
                 id="account-detail-title"
-                className="truncate text-lg leading-6 font-semibold text-fg"
+                className="min-w-0 text-lg leading-6 font-semibold break-words text-fg"
               >
                 {a?.displayName || 'Chi tiết tài khoản'}
               </h1>
@@ -153,9 +145,7 @@ export function AccountDetail({ id }: { id: string }) {
                 {detail?.effectiveSystemRoles.length ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono text-xs">
-                      {detail.effectiveSystemRoles.join(', ')}
-                    </span>
+                    <span>{detail.effectiveSystemRoles.map(systemRoleLabel).join(', ')}</span>
                   </>
                 ) : null}
               </p>
@@ -218,12 +208,6 @@ export function AccountDetail({ id }: { id: string }) {
                 title="Hồ sơ"
                 items={[
                   ['Điện thoại', a.phone],
-                  [
-                    'Mã tài khoản',
-                    <span key="id" className="font-mono text-xs">
-                      {a.accountId}
-                    </span>,
-                  ],
                   ['Tạo lúc', formatDateTime(a.createdAt)],
                   ['Cập nhật', formatDateTime(a.updatedAt)],
                 ]}

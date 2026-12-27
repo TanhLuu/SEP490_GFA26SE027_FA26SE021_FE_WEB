@@ -104,6 +104,7 @@ export interface OverviewDated {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
+const dayMonth = (at: Date) => `${pad(at.getDate())}/${pad(at.getMonth() + 1)}`;
 function sameDay(a: Date, b: Date) {
   return (
     a.getFullYear() === b.getFullYear() &&
@@ -140,11 +141,7 @@ export function OverviewTimeline({
           {sorted.map((item) => {
             const today = sameDay(item.at, now);
             const past = item.at.getTime() < now.getTime() && !today;
-            const day = today
-              ? 'HÔM NAY'
-              : past
-                ? 'QUÁ HẠN'
-                : `${pad(item.at.getDate())}/${pad(item.at.getMonth() + 1)}`;
+            const day = today ? 'HÔM NAY' : past ? 'QUÁ HẠN' : dayMonth(item.at);
             const tone = today || past ? 'bg-danger/10 text-danger' : 'bg-subtle text-fg-secondary';
             const content = (
               <>
@@ -152,7 +149,9 @@ export function OverviewTimeline({
                   className={`w-16 shrink-0 rounded-lg py-1.5 text-center text-caption leading-tight font-semibold ${tone}`}
                 >
                   {day}
-                  {item.withTime ? (
+                  {past ? (
+                    <span className="block">{dayMonth(item.at)}</span>
+                  ) : item.withTime ? (
                     <span className="block">
                       {pad(item.at.getHours())}:{pad(item.at.getMinutes())}
                     </span>

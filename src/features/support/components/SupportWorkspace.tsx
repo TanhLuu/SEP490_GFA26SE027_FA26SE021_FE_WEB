@@ -118,7 +118,6 @@ export function SupportRequestList({
                     : []),
                   {
                     header: 'Gửi lúc',
-                    hideOnMobile: true,
                     cell: (row) => formatDateTime(row.createdAt),
                   },
                   {

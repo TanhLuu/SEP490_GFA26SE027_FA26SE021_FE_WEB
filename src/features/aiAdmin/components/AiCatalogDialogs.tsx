@@ -102,7 +102,7 @@ export function ProviderModal({
             </div>
           </details>
         </fieldset>
-        <div className="flex justify-end gap-3">
+        <div className="management-form-actions">
           <Button variant="outline" disabled={busy} onClick={onClose}>
             Hủy
           </Button>
@@ -271,7 +271,7 @@ export function ModelModal({
             </details>
           ) : null}
         </fieldset>
-        <div className="flex justify-end gap-3">
+        <div className="management-form-actions">
           <Button variant="outline" disabled={busy} onClick={onClose}>
             Hủy
           </Button>

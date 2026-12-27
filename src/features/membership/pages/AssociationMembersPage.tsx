@@ -19,7 +19,7 @@ import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
 import { SearchBox } from '@/shared/ui/SearchBox';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { applicationApi, membershipApi } from '../api/membershipApi';
 import { CompanyStandingBadges } from '../components/CompanyStandingBadges';
 import { applicationStatus, membershipStatus } from '../model/businessMembershipPresentation';
@@ -149,12 +149,10 @@ function MembersTab({ tenantId }: { tenantId: string }) {
     },
     {
       header: 'Gói',
-      hideOnMobile: true,
       cell: (m) => m.packageName ?? <span className="text-fg-muted">Chưa chọn</span>,
     },
     {
       header: 'Kỳ hội viên',
-      hideOnMobile: true,
       cell: (m) =>
         m.startsAt && m.endsAt ? (
           <span className="text-fg-secondary tabular-nums">
@@ -180,7 +178,7 @@ function MembersTab({ tenantId }: { tenantId: string }) {
       ),
     },
     {
-      header: 'Thao tác',
+      header: '',
       align: 'right',
       cell: (m) => (
         <Link
@@ -277,17 +275,14 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
     },
     {
       header: 'Nguồn',
-      hideOnMobile: true,
       cell: (a) => (a.invitationId ? 'Từ lời mời' : 'Tự đăng ký'),
     },
     {
       header: 'Ngày nộp',
-      hideOnMobile: true,
       cell: (a) => <span className="tabular-nums">{formatDate(a.submittedAt) ?? '—'}</span>,
     },
     {
       header: 'Hạn xét duyệt',
-      hideOnMobile: true,
       cell: (a) => (
         <span className="tabular-nums">
           {a.status === 'SUBMITTED' ? (formatDate(a.expiresAt) ?? '—') : '—'}
@@ -304,7 +299,7 @@ function ApplicationsTab({ tenantId }: { tenantId: string }) {
       ),
     },
     {
-      header: 'Thao tác',
+      header: '',
       align: 'right',
       cell: (a) =>
         a.status === 'SUBMITTED' ? (

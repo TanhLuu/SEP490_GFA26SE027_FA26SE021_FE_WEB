@@ -10,7 +10,8 @@ import {
 } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Alert, Button, ConfirmDialog, DetailList, ErrorBlock, LoadingBlock } from '@/shared/ui';
-import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
+import { formatVnd } from '@/shared/utils/formatMoney';
 
 function Benefits({ configuration }: { configuration: PlanVersionDetail }) {
   return (

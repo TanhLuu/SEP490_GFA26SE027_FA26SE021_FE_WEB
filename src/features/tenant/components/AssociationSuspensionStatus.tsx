@@ -14,6 +14,7 @@ export function AssociationSuspensionStatus({ reason }: { reason?: string | null
     <>
       <Button
         variant="warning"
+        className="shrink-0 whitespace-nowrap"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}

@@ -1,4 +1,5 @@
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
+import { formatMoney } from '@/shared/utils/formatMoney';
 import type { StatusTone } from '@/shared/ui';
 
 export type PromotionDiscountType = 'PERCENT' | 'AMOUNT';

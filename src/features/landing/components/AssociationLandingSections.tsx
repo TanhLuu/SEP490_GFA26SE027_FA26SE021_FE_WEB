@@ -76,7 +76,9 @@ export function LandingPackageList({
   onSelect: (packageId: string) => void;
 }) {
   return (
-    <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+    <ul
+      className={`grid gap-5 md:grid-cols-2 ${packages.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
+    >
       {packages.map((p) => (
         <li key={p.packageId} className="portal-package-card group flex flex-col gap-4 p-6">
           <h3 className="text-[1.5rem] leading-snug text-fg">{p.name}</h3>

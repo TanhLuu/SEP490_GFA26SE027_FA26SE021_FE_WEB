@@ -4,8 +4,8 @@ import { useSearchParams } from 'react-router';
 
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { text } from '@/shared/types/records';
-import { Alert, EmptyBlock, FormDialog, ReviewWait } from '@/shared/ui';
-import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
+import { Alert, EmptyBlock, FormDialog, ReviewWait, Pagination } from '@/shared/ui';
+import { ResourceFeedback } from '@/shared/ui/RecordView';
 import {
   FilterSelect,
   LIST_TD,
@@ -143,7 +143,7 @@ export function VerificationQueue() {
           </div>
         ) : (
           <div className={LIST_SCROLL} aria-busy={loading}>
-            <table className="w-full min-w-[760px] border-collapse text-left">
+            <table className="stack-table w-full min-w-[760px] border-collapse text-left">
               <caption className="sr-only">Hồ sơ xác minh doanh nghiệp</caption>
               <thead>
                 <tr>
@@ -172,17 +172,20 @@ export function VerificationQueue() {
                       loading || resource.error ? undefined : () => open(text(item, 'caseId'))
                     }
                   >
-                    <td className={LIST_TD}>
+                    <td data-label="Doanh nghiệp" className={LIST_TD}>
                       <p className="font-semibold">{text(item, 'companyDisplayName')}</p>
                       <p className="text-xs text-fg-secondary">{text(item, 'companyLegalName')}</p>
                     </td>
-                    <td className={LIST_TD}>
+                    <td data-label="Nội dung cần duyệt" className={LIST_TD}>
                       <CaseSubject item={item} />
                     </td>
-                    <td className={LIST_TD}>
+                    <td data-label="Trạng thái" className={LIST_TD}>
                       <CaseBadges item={item} />
                     </td>
-                    <td className={`${LIST_TD} whitespace-nowrap text-fg-secondary tabular-nums`}>
+                    <td
+                      data-label="Gửi lúc"
+                      className={`${LIST_TD} whitespace-nowrap text-fg-secondary tabular-nums`}
+                    >
                       {formatDate(item.submittedAt ?? item.updatedAt)}
                       {awaitsDecision(item) ? (
                         <ReviewWait submittedAt={text(item, 'submittedAt')} />
@@ -202,19 +205,18 @@ export function VerificationQueue() {
             </table>
           </div>
         )}
-        <div className="px-4">
-          <PageControls
-            disabled={loading || !!resource.error}
-            page={page}
-            pageSize={pageSize}
-            onPageSize={(size) => {
-              setPageSize(size);
-              setPage(1);
-            }}
-            total={Number(resource.data?.total ?? 0)}
-            onPage={setPage}
-          />
-        </div>
+        <Pagination
+          page={page}
+          totalPages={Math.ceil(Number(resource.data?.total ?? 0) / pageSize)}
+          totalCount={Number(resource.data?.total ?? 0)}
+          disabled={loading || !!resource.error}
+          onPageChange={setPage}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       </ListPanel>
       {selected ? (
         <FormDialog open title="Xem xét hồ sơ xác minh" size="xl" onClose={() => open(null)}>

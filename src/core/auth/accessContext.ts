@@ -14,6 +14,11 @@ const SYSTEM_ROLE_LABELS = {
   BUSINESS_OWNER: 'Chủ doanh nghiệp',
 } as const;
 
+/** Name of a system role as people read it. */
+export function systemRoleLabel(role: string): string {
+  return (SYSTEM_ROLE_LABELS as Record<string, string | undefined>)[role] ?? role;
+}
+
 /** The signed-in account's role as people read it; staff see the name their association gave the role. */
 export function accessRoleLabel(accessContext: AccessContext): string | null {
   if (accessContext.status !== 'resolved') return null;

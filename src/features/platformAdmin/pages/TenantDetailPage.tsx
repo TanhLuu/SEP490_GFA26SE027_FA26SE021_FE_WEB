@@ -6,21 +6,21 @@ import { InfoGroup, type InfoItem } from '@/shared/ui/InfoGroup';
 
 import { useCallback, useState } from 'react';
 import { TenantStaffPanel } from '@/features/accessControl';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import { useLocation, useParams, useSearchParams } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
+  BackLink,
   Alert,
   Button,
   ConfirmDialog,
   ErrorBlock,
-  Icon,
   LoadingBlock,
   Panel,
   StatusBadge,
   Timeline,
 } from '@/shared/ui';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { shortTenantCode } from '@/shared/utils/invoiceCode';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
 
 import {
   platformApi,
@@ -239,14 +239,7 @@ export function TenantDetailPage() {
           aria-labelledby="tenant-detail-title"
           className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-surface px-4 py-3"
         >
-          <Link
-            to={platformPaths.tenants}
-            aria-label="Quay lại danh sách hiệp hội"
-            title="Danh sách hiệp hội"
-            className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-          >
-            <Icon name="chevronLeft" className="h-5 w-5" />
-          </Link>
+          <BackLink to={platformPaths.tenants} label="Quay lại danh sách hiệp hội" />
           {data.branding?.logoUrl ? (
             <BrandImage
               src={data.branding.logoUrl}
@@ -266,7 +259,7 @@ export function TenantDetailPage() {
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               <h1
                 id="tenant-detail-title"
-                className="truncate text-lg leading-6 font-semibold text-fg"
+                className="min-w-0 text-lg leading-6 font-semibold break-words text-fg"
               >
                 {data.legalName}
               </h1>
@@ -279,7 +272,7 @@ export function TenantDetailPage() {
                   <span aria-hidden="true">·</span>
                 </>
               ) : null}
-              <span className="font-mono text-xs">{data.tenantCode}</span>
+              <span className="font-mono text-xs">{shortTenantCode(data.tenantCode)}</span>
               <span aria-hidden="true">·</span>
               <span>
                 {subscription
@@ -365,7 +358,7 @@ export function TenantDetailPage() {
           { id: 'legal', label: 'Hồ sơ pháp lý' },
           { id: 'lifecycle', label: 'Vòng đời & đối soát', count: attention || undefined },
           { id: 'changes', label: 'Yêu cầu thay đổi', count: changeRequests.data?.length },
-          { id: 'history', label: 'Lịch sử trạng thái', count: history.length },
+          { id: 'history', label: 'Lịch sử', count: history.length },
         ]}
       />
       {/* Each tab fills the rest of the screen; long content scrolls inside its own panel. */}
@@ -387,7 +380,7 @@ export function TenantDetailPage() {
                     ['Mã số thuế', data.taxId || 'Chưa cập nhật'],
                     ['Tên hiển thị', data.profile?.displayName],
                     ['Tên viết tắt', data.profile?.shortName],
-                    ['Mã hiệp hội', data.tenantCode],
+                    ['Mã hiệp hội', shortTenantCode(data.tenantCode)],
                   ]}
                 />
                 {data.taxId ? (

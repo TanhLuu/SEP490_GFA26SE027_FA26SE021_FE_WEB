@@ -16,8 +16,7 @@ import {
 import { StatusSwitch } from '@/shared/ui/ListToolbar';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { SideSheet } from '@/shared/ui/SideSheet';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
 import { platformApi } from '../api/platformApi';
 import type { EffectiveFeature } from '../model/contracts';
 import { platformErrorMessage } from '../model/platformErrors';
@@ -44,9 +43,7 @@ function CurrentPackage({ tenantId }: { tenantId: string }) {
   return (
     <div className="space-y-3">
       <div>
-        <p className="font-semibold text-fg">
-          {plan.name} · Phiên bản {term.planVersion.versionNo}
-        </p>
+        <p className="font-semibold text-fg">{plan.name}</p>
         <p className="mt-0.5 text-[13px] text-fg-secondary tabular-nums">
           Hiệu lực {formatDate(term.startsAt)} – {formatDate(term.endsAt)}
         </p>

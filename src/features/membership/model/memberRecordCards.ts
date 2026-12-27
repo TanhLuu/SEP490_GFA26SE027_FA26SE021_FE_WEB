@@ -70,15 +70,3 @@ export const membershipStatusTone: Record<string, StatusTone> = {
   SUSPENDED: 'danger',
   CANCELLED: 'neutral',
 };
-
-const DATE = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-});
-
-export function formatTermDate(value: string): string | null {
-  const parsed = Date.parse(value);
-  return Number.isNaN(parsed) ? null : DATE.format(parsed);
-}
