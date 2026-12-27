@@ -17,9 +17,20 @@ export interface KnowledgeLimits {
   maxFileBytes: number;
   maxDocumentsPerTenant: number;
   allowedFileTypes: string[];
-  /** Page budget enforced by the AI service (TXT/DOCX pages are estimated from length). */
-  maxPages?: number;
-  charactersPerPage?: number;
+  /** Counted and enforced by the AI service (pages are estimated from length); null while it is off. */
+  maxPages: number | null;
+  charactersPerPage: number | null;
+}
+
+/** File size in MB, rounded up so that a file just over the limit never shows the limit itself. */
+export function megabytes(bytes: number): string {
+  return (Math.ceil((bytes / 1024 / 1024) * 10) / 10).toLocaleString('vi-VN');
+}
+
+/** The one sentence about accepted files, the same on the page and in both upload dialogs. */
+export function limitsText(limits: KnowledgeLimits): string {
+  const pages = limits.maxPages ? ` và ${limits.maxPages} trang` : '';
+  return `Nhận tệp ${limits.allowedFileTypes.join(', ')}; mỗi tệp tối đa ${megabytes(limits.maxFileBytes)} MB${pages}.`;
 }
 
 /** A document whose permanent deletion started; it no longer answers questions and can only be deleted again. */

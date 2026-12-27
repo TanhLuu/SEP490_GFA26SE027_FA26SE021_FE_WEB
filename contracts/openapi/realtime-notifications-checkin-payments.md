@@ -13,10 +13,11 @@
 | Hub              | Đường dẫn Gateway                   | Sự kiện                                                            | Đăng ký nhóm                                                                                                      |
 | ---------------- | ----------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | Chat B2B / gợi ý | `/b2b-networking/hubs/b2b-messages` | `MessageSent {conversationId,messageId}`, `RecommendationsUpdated` | `Subscribe(conversationId)` / `Unsubscribe`, `SubscribeRecommendations(companyId)` / `UnsubscribeRecommendations` |
-| Thông báo        | `/notification/hubs/notifications`  | `NotificationCreated {notificationId,topicCode,title,createdAt}`   | Không cần: server tự đưa kết nối vào nhóm của tài khoản                                                           |
+| Thông báo        | `/notification/hubs/notifications`  | `NotificationCreated {notificationId,createdAt}`                   | Không cần: server tự đưa kết nối vào nhóm của tài khoản                                                           |
 
 - Client bỏ qua negotiate (`skipNegotiation`, transport WebSockets); access token đi trong query `access_token`.
-- Sự kiện chỉ mang metadata: client đọc lại dữ liệu qua REST. Khi mất kết nối, bật lại polling và đọc lại ngay khi kết nối lại.
+- Sự kiện chỉ mang metadata, không có tiêu đề hay nội dung: client đọc lại dữ liệu qua REST. Khi mất kết nối, bật lại polling và đọc lại ngay khi kết nối lại.
+- `Subscribe` và `SubscribeRecommendations` trả `true` khi đã vào nhóm, `false` khi chưa vào được (không đủ quyền hoặc dịch vụ liên quan đang gián đoạn). Khi `false`, client giữ polling và gọi lại sau.
 
 ## Thông báo trong ứng dụng (mọi vai trò đã đăng nhập)
 

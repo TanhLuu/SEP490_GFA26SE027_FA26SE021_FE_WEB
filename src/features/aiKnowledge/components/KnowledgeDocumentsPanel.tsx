@@ -21,7 +21,13 @@ import { ActionMenu, type ActionMenuItem } from '@/shared/ui/ActionMenu';
 import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { knowledgeApi } from '../api/knowledgeApi';
-import { isDeleting, isStuck, type KnowledgeDocument } from '../model/knowledgeContracts';
+import {
+  isDeleting,
+  isStuck,
+  limitsText,
+  type KnowledgeDocument,
+  type KnowledgeLimits,
+} from '../model/knowledgeContracts';
 import {
   documentErrorMessage,
   failedDocumentReason,
@@ -44,12 +50,12 @@ const STATUSES: Record<string, { label: string; tone: StatusTone }> = {
 };
 
 /** The one sentence that explains the current state of a document, when it needs explaining. */
-function stateNote(item: KnowledgeRow): string | null {
+function stateNote(item: KnowledgeRow, limits: KnowledgeLimits | null): string | null {
   if (isDeleting(item))
     return 'Việc xóa chưa hoàn tất. Tài liệu không còn được dùng để trả lời; chọn “Thử xóa lại” để xóa hẳn.';
   if (item.stuck) return 'AI xử lý đã lâu mà chưa xong. Hãy thay thế tệp hoặc xóa tài liệu.';
   if (item.status === 'PROCESSING') return 'AI đang đọc tài liệu, vui lòng chờ ít phút.';
-  if (item.status === 'FAILED') return failedDocumentReason(item.failureCode);
+  if (item.status === 'FAILED') return failedDocumentReason(item.failureCode, limits);
   if (item.failureCode) return 'Lần bật hoặc ngừng dùng trước chưa thực hiện được. Hãy thử lại.';
   return null;
 }
@@ -136,7 +142,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
     );
     if (result.status === 'skipped') return null;
     documents.reload();
-    if (result.status === 'error') return uploadFailure(result.error).message;
+    if (result.status === 'error') return uploadFailure(result.error, limits).message;
     setDialog(null);
     setNotice({ tone: 'success', message: `Đã thay thế “${item.title}”.` });
     return null;
@@ -270,9 +276,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
               {documents.data
                 ? `Đang lưu ${rows.length}/${limits.maxDocumentsPerTenant} tài liệu. `
                 : `Tối đa ${limits.maxDocumentsPerTenant} tài liệu. `}
-              Mỗi tệp tối đa {(limits.maxFileBytes / 1024 / 1024).toLocaleString('vi-VN')} MB
-              {limits.maxPages ? `, ${limits.maxPages} trang` : ''}; nhận{' '}
-              {limits.allowedFileTypes.join(', ')}.
+              {limitsText(limits)}
             </p>
           ) : null}
         </div>
@@ -330,7 +334,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
                 {
                   header: 'Tài liệu',
                   cell: (item) => {
-                    const note = stateNote(item);
+                    const note = stateNote(item, limits);
                     return (
                       <div className="min-w-56 space-y-1 [overflow-wrap:anywhere]">
                         <p className="font-medium">{item.title}</p>
@@ -388,6 +392,10 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
           <li>Xóa vĩnh viễn: giải phóng chỗ lưu và không thể khôi phục.</li>
           <li>Tài liệu đang xử lý, đã ngừng dùng hoặc bị lỗi vẫn tính vào số tài liệu đã lưu.</li>
           <li>Tệp chỉ có ảnh chụp hoặc bản quét thì AI không đọc được chữ.</li>
+          <li>
+            Tệp có mật khẩu, có macro, có tệp khác nhúng bên trong hoặc còn chỉnh sửa đang theo dõi
+            (Track Changes) sẽ bị từ chối.
+          </li>
           {limits?.charactersPerPage ? (
             <li>
               Cách tính trang: khoảng {limits.charactersPerPage.toLocaleString('vi-VN')} ký tự là

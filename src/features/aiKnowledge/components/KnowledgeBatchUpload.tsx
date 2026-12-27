@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, ConfirmDialog } from '@/shared/ui';
-import type { KnowledgeLimits } from '../model/knowledgeContracts';
+import { limitsText, type KnowledgeLimits } from '../model/knowledgeContracts';
 import { fileProblem, uploadFailure } from '../model/knowledgeErrors';
 
 interface UploadItem {
@@ -109,7 +109,7 @@ export function KnowledgeBatchUpload({
           });
           break;
         }
-        const failure = uploadFailure(caught);
+        const failure = uploadFailure(caught, limits);
         if (failure.kind === 'retry') {
           mark(index, { status: 'queued' });
           setError(failure.message);
@@ -161,9 +161,7 @@ export function KnowledgeBatchUpload({
           <Button variant="outline" disabled={busy} onClick={() => fileInputRef.current?.click()}>
             {items.length ? 'Chọn tệp khác' : 'Chọn tệp'}
           </Button>
-          <span className="text-sm text-fg-secondary">
-            Định dạng cho phép: {limits.allowedFileTypes.join(', ')}
-          </span>
+          <span className="text-sm text-fg-secondary">{limitsText(limits)}</span>
         </div>
       </label>
       {items.length ? (
