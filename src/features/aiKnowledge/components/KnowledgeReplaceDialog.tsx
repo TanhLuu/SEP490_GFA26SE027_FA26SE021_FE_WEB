@@ -1,6 +1,10 @@
 import { useRef, useState } from 'react';
 import { Alert, Button, ConfirmDialog } from '@/shared/ui';
-import type { KnowledgeDocument, KnowledgeLimits } from '../model/knowledgeContracts';
+import {
+  limitsText,
+  type KnowledgeDocument,
+  type KnowledgeLimits,
+} from '../model/knowledgeContracts';
 import { fileProblem } from '../model/knowledgeErrors';
 
 /** New file for a stored document. A refused file leaves the current content untouched. */
@@ -87,7 +91,7 @@ export function KnowledgeReplaceDialog({
             Chọn tệp
           </Button>
           <span className="min-w-0 break-words text-sm text-fg-secondary">
-            {file?.name ?? `Định dạng cho phép: ${limits.allowedFileTypes.join(', ')}`}
+            {file?.name ?? limitsText(limits)}
           </span>
         </div>
       </label>

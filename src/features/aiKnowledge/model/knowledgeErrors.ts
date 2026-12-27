@@ -1,24 +1,55 @@
 import { getErrorMessage, normalizeError } from '@/core/errors';
-import type { KnowledgeLimits } from './knowledgeContracts';
+import { megabytes, type KnowledgeLimits } from './knowledgeContracts';
 
-const TOO_LONG =
-  'Tài liệu dài hơn số trang cho phép. Hãy rút gọn hoặc tách thành nhiều tệp rồi chọn lại.';
-const TOO_LARGE = 'Tệp vượt dung lượng cho phép.';
-const UNSUPPORTED = 'Loại tệp này chưa được hỗ trợ. Hãy lưu thành tệp Word (.docx) rồi chọn lại.';
 const UNREADABLE =
-  'Tệp bị hỏng, có mật khẩu hoặc nội dung không khớp với đuôi tệp. Hãy mở lại, lưu thành tệp mới rồi chọn lại.';
+  'Không mở được tệp. Tệp có thể bị hỏng, có mật khẩu hoặc bị đổi đuôi. Hãy bỏ mật khẩu, lưu thành tệp Word (.docx) mới rồi chọn lại.';
 const AI_OFFLINE = 'Chưa kết nối được với AI. Vui lòng thử lại sau ít phút.';
 const NOT_PROCESSED =
   'Tệp đã được lưu nhưng AI chưa xử lý xong. Chọn “Thay thế” ở tài liệu này để tải lại.';
 
-/** The file itself was refused before anything was saved. The reason says how to fix it. */
+/** `limits` is null only when the server limits could not be loaded. */
+type Limits = KnowledgeLimits | null;
+
+function tooLong(limits: Limits): string {
+  const fix = 'Hãy rút gọn hoặc tách thành nhiều tệp rồi chọn lại.';
+  if (!limits?.maxPages) return `Tài liệu dài hơn số trang AI nhận được. ${fix}`;
+  // The AI counts pages by length, so Word may show fewer pages than the AI does.
+  const rule = limits.charactersPerPage
+    ? ` AI tính khoảng ${limits.charactersPerPage.toLocaleString('vi-VN')} ký tự là một trang, nên số trang có thể nhiều hơn số bạn thấy trong Word.`
+    : '';
+  return `Tài liệu dài hơn ${limits.maxPages} trang nên AI không nhận.${rule} ${fix}`;
+}
+
+function tooLarge(limits: Limits, bytes?: number): string {
+  const size = bytes ? `Tệp nặng ${megabytes(bytes)} MB, vượt mức` : 'Tệp vượt mức';
+  const maximum = limits ? `tối đa ${megabytes(limits.maxFileBytes)} MB` : 'dung lượng cho phép';
+  return `${size} ${maximum}. Hãy bớt ảnh trong tệp hoặc tách thành nhiều tệp rồi chọn lại.`;
+}
+
+function unsupported(limits: Limits): string {
+  const accepted = limits ? ` AI chỉ nhận tệp ${limits.allowedFileTypes.join(', ')}.` : '';
+  return `Loại tệp này không dùng được.${accepted} Hãy lưu nội dung thành tệp Word (.docx) rồi chọn lại.`;
+}
+
+/** Why the file itself was refused before anything was saved, and how to fix it. */
+function fileError(code: string, limits: Limits): string | undefined {
+  switch (code) {
+    case 'AI_DOCUMENT_TOO_MANY_PAGES':
+    case 'AI_CONTEXT_DOCUMENT_TOO_LARGE':
+      return tooLong(limits);
+    case 'AI_DOCUMENT_FILE_TOO_LARGE':
+    case 'KNOWLEDGE_DOCUMENT_FILE_TOO_LARGE':
+    case 'REQUEST_TOO_LARGE':
+      return tooLarge(limits);
+    case 'AI_DOCUMENT_UNSUPPORTED_TYPE':
+    case 'KNOWLEDGE_DOCUMENT_TYPE_NOT_ALLOWED':
+      return unsupported(limits);
+    default:
+      return FILE_ERRORS[code];
+  }
+}
+
 const FILE_ERRORS: Record<string, string> = {
-  AI_DOCUMENT_TOO_MANY_PAGES: TOO_LONG,
-  AI_CONTEXT_DOCUMENT_TOO_LARGE: TOO_LONG,
-  AI_DOCUMENT_FILE_TOO_LARGE: TOO_LARGE,
-  KNOWLEDGE_DOCUMENT_FILE_TOO_LARGE: TOO_LARGE,
-  AI_DOCUMENT_UNSUPPORTED_TYPE: UNSUPPORTED,
-  KNOWLEDGE_DOCUMENT_TYPE_NOT_ALLOWED: UNSUPPORTED,
   AI_DOCUMENT_INVALID_FILE: UNREADABLE,
   KNOWLEDGE_DOCUMENT_INVALID: UNREADABLE,
   AI_DOCUMENT_EXTRACTION_FAILED:
@@ -28,7 +59,7 @@ const FILE_ERRORS: Record<string, string> = {
   AI_DOCUMENT_INVALID_ENCODING:
     'Tệp TXT bị lỗi chữ. Hãy mở bằng Notepad, chọn “Save as”, ở ô Encoding chọn UTF-8, lưu rồi chọn lại tệp.',
   AI_DOCUMENT_UNSUPPORTED_STRUCTURE:
-    'Chưa đọc được cách trình bày của tệp Word này. Hãy chấp nhận hết các chỉnh sửa đang theo dõi (Track Changes), chuyển số thứ tự và chú thích thành chữ thường, lưu rồi chọn lại tệp.',
+    'AI chưa đọc được cách trình bày của tệp Word này. Hãy chấp nhận hết các chỉnh sửa đang theo dõi (Track Changes), đổi số thứ tự tự động, chú thích và công thức thành chữ thường, lưu rồi chọn lại tệp.',
   AI_DOCUMENT_ARCHIVE_UNSAFE:
     'Tệp Word có macro hoặc tệp khác được nhúng bên trong nên bị từ chối. Hãy bỏ phần đó, lưu thành .docx rồi chọn lại.',
 };
@@ -75,16 +106,16 @@ export interface UploadFailure {
 /** Checks the browser can do before sending; null when the file can be sent. */
 export function fileProblem(file: File, limits: KnowledgeLimits): string | null {
   if (!file.size) return 'Tệp không có nội dung.';
-  if (file.size > limits.maxFileBytes) return TOO_LARGE;
+  if (file.size > limits.maxFileBytes) return tooLarge(limits, file.size);
   const extension = '.' + (file.name.split('.').pop() ?? '').toLowerCase();
-  return limits.allowedFileTypes.includes(extension) ? null : UNSUPPORTED;
+  return limits.allowedFileTypes.includes(extension) ? null : unsupported(limits);
 }
 
 /** What went wrong with one uploaded file, and whether the remaining files can still be sent. */
-export function uploadFailure(failure: unknown): UploadFailure {
+export function uploadFailure(failure: unknown, limits: Limits): UploadFailure {
   const error = normalizeError(failure);
   const code = error.code ?? '';
-  const refused = FILE_ERRORS[code];
+  const refused = fileError(code, limits);
   if (refused) return { kind: 'file', message: refused };
   if (NOTHING_SAVED.has(code))
     return error.status === 400
@@ -112,6 +143,6 @@ export function documentErrorMessage(failure: unknown): string {
 }
 
 /** Why a stored document failed; it can only be replaced or deleted. */
-export function failedDocumentReason(code: string | null | undefined): string {
-  return FILE_ERRORS[code ?? ''] ?? NOT_PROCESSED;
+export function failedDocumentReason(code: string | null | undefined, limits: Limits): string {
+  return fileError(code ?? '', limits) ?? NOT_PROCESSED;
 }

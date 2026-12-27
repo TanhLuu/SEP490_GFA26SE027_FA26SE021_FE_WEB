@@ -21,7 +21,13 @@ describe('Knowledge upload', () => {
     const close = vi.fn();
     render(
       <KnowledgeBatchUpload
-        limits={{ maxFileBytes: 10000, maxDocumentsPerTenant: 5, allowedFileTypes: ['.txt'] }}
+        limits={{
+          maxFileBytes: 10000,
+          maxDocumentsPerTenant: 5,
+          allowedFileTypes: ['.txt'],
+          maxPages: 25,
+          charactersPerPage: 2500,
+        }}
         remaining={5}
         blocked={false}
         upload={upload}
