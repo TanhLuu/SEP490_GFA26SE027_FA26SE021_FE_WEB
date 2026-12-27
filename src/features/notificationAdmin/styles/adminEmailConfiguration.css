@@ -83,12 +83,6 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 40rem) {
-  .sa-theme .sa-email-configuration .management-form-actions > button {
-    width: 100%;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   :is(
       .sa-theme .sa-email-configuration,

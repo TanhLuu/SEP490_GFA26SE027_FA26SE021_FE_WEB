@@ -19,8 +19,8 @@ function Fact({ label, value, hint }: { label: string; value: ReactNode; hint?: 
   return (
     <div className="min-w-0 border-0! py-0!">
       <dt className="mb-0.5! text-[12.5px] text-fg-secondary">{label}</dt>
-      <dd className="truncate text-sm font-semibold text-fg">{value}</dd>
-      {hint ? <dd className="truncate text-xs text-fg-muted">{hint}</dd> : null}
+      <dd className="text-sm font-semibold break-words text-fg">{value}</dd>
+      {hint ? <dd className="text-xs break-words text-fg-muted">{hint}</dd> : null}
     </div>
   );
 }
@@ -59,7 +59,7 @@ export function EmailConfigurationPage() {
           aria-label="Cấu hình đang lưu"
           className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-[14px] border border-border bg-surface px-5 py-4"
         >
-          <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-8 gap-y-3 lg:grid-cols-4">
+          <dl className="grid w-full min-w-0 grid-cols-1 gap-x-8 gap-y-3 min-[420px]:grid-cols-2 lg:w-auto lg:flex-1 lg:grid-cols-4">
             <Fact
               label="Trạng thái"
               value={
@@ -169,7 +169,6 @@ export function EmailConfigurationPage() {
               fromEmail: 'Người gửi',
             })}
             fieldLayout="columns"
-            actionsAlign="end"
             preservePasswordsOnFailure
             onDirtyChange={setFormDirty}
             initial={

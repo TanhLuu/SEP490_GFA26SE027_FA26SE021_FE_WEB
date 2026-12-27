@@ -16,11 +16,7 @@ import {
 import { issuableTaxId, TAX_ID_RULE } from '@/shared/validation/taxId';
 import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
 import { SideSheet } from '@/shared/ui/SideSheet';
-import {
-  documentRequestStatus,
-  documentRequestTerms,
-  formatDeadline,
-} from '@/shared/utils/documentRequest';
+import { documentRequestStatus, documentRequestTerms } from '@/shared/utils/documentRequest';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { legalApi } from '../api/legalApi';
 import {
@@ -60,9 +56,9 @@ function nextStep(view: AssociationLegalView): string {
   if (v?.status === 'SUBMITTED')
     return 'Không cần làm gì. Hồ sơ đang chờ nền tảng duyệt; bạn sẽ nhận thông báo khi có kết quả.';
   if (v && view.current?.selfSubmitted && isEditable(v.status) && !view.current.overdue)
-    return `Kiểm tra lại tệp rồi bấm “Gửi hồ sơ” trước ${formatDeadline(v.dueAt)}, hoặc hủy nếu không cần nữa.`;
+    return `Kiểm tra lại tệp rồi bấm “Gửi hồ sơ” trước ${formatDateTime(v.dueAt)}, hoặc hủy nếu không cần nữa.`;
   if (v && isEditable(v.status)) {
-    const due = v.dueAt && !view.current?.overdue ? ` trước ${formatDeadline(v.dueAt)}` : '';
+    const due = v.dueAt && !view.current?.overdue ? ` trước ${formatDateTime(v.dueAt)}` : '';
     if (v.status === 'NEED_MORE_INFO')
       return `Tải thêm giấy tờ theo yêu cầu bổ sung rồi bấm “Gửi hồ sơ”${due}.`;
     if (v.kind === 'REVERIFICATION' && v.severity !== 'SUSPEND')
@@ -206,12 +202,10 @@ export function SubmittedDocumentsTable({
         },
         {
           header: 'Nộp trong',
-          hideOnMobile: true,
           cell: (row) => submittedSource[row.source],
         },
         {
           header: 'Thời điểm',
-          hideOnMobile: true,
           cell: (row) => formatDateTime(row.uploadedAt),
         },
         {
@@ -297,14 +291,12 @@ function LegalRoundsTable({
         },
         {
           header: 'Ghi chú',
-          hideOnMobile: true,
           cell: (round) => (
-            <span className="line-clamp-1 text-fg-secondary">{roundNote(round)}</span>
+            <span className="text-fg-secondary md:line-clamp-1">{roundNote(round)}</span>
           ),
         },
         {
           header: 'Giấy tờ',
-          hideOnMobile: true,
           cell: (round) => (
             <span className="whitespace-nowrap text-fg-secondary tabular-nums">
               {round.documents.length} tệp
@@ -314,7 +306,11 @@ function LegalRoundsTable({
         {
           header: '',
           align: 'right',
-          cell: () => <Icon name="chevronRight" className="h-[18px] w-[18px] text-fg-muted" />,
+          cell: () => (
+            <span className="inline-grid size-9 place-items-center text-fg-muted">
+              <Icon name="chevronRight" className="h-[18px] w-[18px]" />
+            </span>
+          ),
         },
       ]}
     />
@@ -396,7 +392,7 @@ function LegalRoundSheet({
                 {round.documents.map((doc) => (
                   <li key={doc.documentId} className="flex items-center gap-3 px-4 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-fg">{doc.documentTypeName}</p>
+                      <p className="text-sm font-medium text-fg">{doc.documentTypeName}</p>
                       <p className="truncate text-xs text-fg-secondary" title={doc.fileName}>
                         {doc.fileName} · {size(doc.size)}
                         {doc.removedAt ? ' · Đã gỡ khỏi hồ sơ hiện tại' : ''}
@@ -421,7 +417,7 @@ function LegalRoundSheet({
               </h3>
               {v.dueAt ? (
                 <p className="text-caption text-fg-secondary">
-                  Hạn nộp của yêu cầu: {formatDeadline(v.dueAt)}
+                  Hạn nộp của yêu cầu: {formatDateTime(v.dueAt)}
                 </p>
               ) : null}
               <Timeline
@@ -619,7 +615,7 @@ export function LegalDossierPanel({
                 return (
                   <li key={item.code} className="flex flex-col gap-2 px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="min-w-0 flex-1 font-medium">
+                      <p className="w-full min-w-0 font-medium sm:w-auto sm:flex-1">
                         {item.name}
                         {item.required ? (
                           <span className="ml-2 text-xs font-normal text-fg-secondary">
@@ -640,6 +636,7 @@ export function LegalDossierPanel({
                       {editable ? (
                         <Button
                           variant="outline"
+                          className="ml-auto"
                           disabled={action.pending || roomFor(item.code) === 0}
                           onClick={() => choose(item)}
                         >
@@ -652,7 +649,7 @@ export function LegalDossierPanel({
                     ) : null}
                     {files.map((doc) => (
                       <div key={doc.documentId} className="flex flex-wrap items-center gap-3 pl-1">
-                        <span className="min-w-0 flex-1 truncate text-body">
+                        <span className="w-full min-w-0 text-body break-words sm:w-auto sm:flex-1">
                           {doc.fileName}{' '}
                           <span className="text-caption text-fg-secondary">
                             · {size(doc.size)} · {formatDateTime(doc.uploadedAt)}

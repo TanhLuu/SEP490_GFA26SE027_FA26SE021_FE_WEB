@@ -149,7 +149,7 @@ export function DecisionForm({
         >
           Xác nhận
         </Button>
-        <Button variant="ghost" onClick={onCancel} disabled={busy}>
+        <Button variant="outline" onClick={onCancel} disabled={busy}>
           Hủy
         </Button>
       </div>

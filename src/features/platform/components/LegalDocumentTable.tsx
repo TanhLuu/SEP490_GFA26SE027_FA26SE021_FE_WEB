@@ -96,7 +96,7 @@ export function LegalDocumentTable({
             },
             { header: 'Trạng thái', cell: (item) => <DocumentStatus item={item} /> },
             {
-              header: 'Thao tác',
+              header: '',
               cell: (item) => (
                 <div className="flex flex-wrap gap-2">
                   {item.approvedFiles.length > 0 ? (

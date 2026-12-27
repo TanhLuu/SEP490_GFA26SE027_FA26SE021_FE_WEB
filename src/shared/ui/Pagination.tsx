@@ -4,23 +4,19 @@ export interface PaginationProps {
   page: number;
   totalPages: number;
   totalCount?: number;
-  /** Accepted for newer callers; the restored presentation keeps the original summary. */
-  displayedCount?: number;
   disabled?: boolean;
-  controlsBesideSummary?: boolean;
   onPageChange: (page: number) => void;
   /** Rows per page; with `onPageSizeChange` the footer offers 20–50 rows. */
   pageSize?: number;
   onPageSizeChange?: (size: number) => void;
 }
 
-/** Server-driven pagination: previous/next with current page and total records. */
+/** The one footer of a paged list: total records, rows per page and previous/next. */
 export function Pagination({
   page,
   totalPages,
   totalCount,
   disabled,
-  controlsBesideSummary = false,
   onPageChange,
   pageSize,
   onPageSizeChange,
@@ -29,7 +25,7 @@ export function Pagination({
   return (
     <nav
       aria-label="Phân trang"
-      className={`flex flex-wrap items-center gap-3 px-4 py-3 text-[13.5px] text-fg-secondary ${controlsBesideSummary ? 'justify-start' : 'justify-between'}`}
+      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13.5px] text-fg-secondary"
     >
       <p className="tabular-nums">
         {totalCount !== undefined ? `${totalCount.toLocaleString('vi-VN')} bản ghi` : null}

@@ -1,7 +1,6 @@
 import { ReloadButton } from '@/shared/ui/ReloadButton';
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import { Alert, Button, ConfirmDialog, TextField } from '@/shared/ui';
-import { PageSizeSelect, PageStepButton } from './ListToolbar';
 import { getErrorMessage, type AppError } from '@/core/errors';
 import { isGuid, isInstant } from '@/shared/types/serverRecords';
 import type { ButtonVariant } from './buttonStyles';
@@ -80,50 +79,6 @@ export function ResourceStatus({
     </div>
   );
 }
-export function Pagination({
-  page,
-  size,
-  total,
-  onPage,
-  onSize,
-}: {
-  page: number;
-  size: number;
-  total: number;
-  onPage: (page: number) => void;
-  onSize?: (size: number) => void;
-}) {
-  const from = total ? (page - 1) * size + 1 : 0;
-  const to = Math.min(page * size, total);
-  return (
-    <nav
-      aria-label="Phân trang"
-      className="flex w-full flex-wrap items-center justify-between gap-3 text-[13.5px] text-fg-secondary"
-    >
-      <span className="tabular-nums">
-        Hiển thị {from.toLocaleString('vi-VN')}–{to.toLocaleString('vi-VN')} trong{' '}
-        {total.toLocaleString('vi-VN')}
-      </span>
-      <div className="flex flex-wrap items-center gap-2">
-        {onSize ? <PageSizeSelect value={size} onChange={onSize} /> : null}
-        <PageStepButton
-          direction="previous"
-          disabled={page <= 1}
-          onClick={() => onPage(page - 1)}
-        />
-        <span className="min-w-16 text-center tabular-nums">
-          Trang {page}/{Math.max(1, Math.ceil(total / size))}
-        </span>
-        <PageStepButton
-          direction="next"
-          disabled={page * size >= total}
-          onClick={() => onPage(page + 1)}
-        />
-      </div>
-    </nav>
-  );
-}
-
 export interface FormField {
   /** Optional visual grouping; not included in the submitted values. */
   section?: string;
@@ -167,8 +122,6 @@ export function DataForm({
   fieldLayout = 'two-column',
   sectionDescriptions,
   fieldsPanelTitle,
-  actionsClassName = '',
-  actionsAlign = 'start',
 }: {
   fields: FormField[];
   initial?: Record<string, unknown>;
@@ -190,8 +143,6 @@ export function DataForm({
   fieldLayout?: 'two-column' | 'single-column' | 'sections' | 'columns';
   sectionDescriptions?: Record<string, string>;
   fieldsPanelTitle?: string;
-  actionsClassName?: string;
-  actionsAlign?: 'start' | 'center' | 'end';
 }) {
   const id = useId();
   const [submitting, setSubmitting] = useState(false);
@@ -427,20 +378,7 @@ export function DataForm({
       </section>
 
       {children}
-      <div
-        className={`management-form-actions ${actionsClassName}`}
-        style={{
-          display: 'flex',
-          flexDirection: 'row',
-          justifyContent:
-            actionsAlign === 'end'
-              ? 'flex-end'
-              : actionsAlign === 'center'
-                ? 'center'
-                : 'flex-start',
-          alignItems: 'center',
-        }}
-      >
+      <div className="management-form-actions">
         {onCancel ? (
           <Button type="button" variant="outline" disabled={isFormBusy} onClick={onCancel}>
             Hủy

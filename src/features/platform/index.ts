@@ -34,6 +34,7 @@ export {
   legalKind,
   legalTitle,
   legalStepTitle,
+  openLegalRequest,
   type LegalQueueItem,
   type LegalScope,
   type LegalVerificationStatus,

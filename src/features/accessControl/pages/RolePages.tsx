@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
-import { Alert, Icon, PageHeader } from '@/shared/ui';
+import { BackLink, Alert, Icon, PageHeader } from '@/shared/ui';
 import { SearchInput } from '@/shared/ui/ListToolbar';
 import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
@@ -90,14 +90,7 @@ function RoleDetail({ id }: { id: string }) {
           aria-labelledby="role-detail-title"
           className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-surface px-4 py-3"
         >
-          <Link
-            to="/admin/access/roles"
-            aria-label="Quay lại danh sách vai trò"
-            title="Danh sách vai trò"
-            className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-          >
-            <Icon name="chevronLeft" className="h-5 w-5" />
-          </Link>
+          <BackLink to="/admin/access/roles" label="Quay lại danh sách vai trò" />
           <span
             aria-hidden="true"
             className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-primary"
@@ -108,7 +101,7 @@ function RoleDetail({ id }: { id: string }) {
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               <h1
                 id="role-detail-title"
-                className="truncate text-lg leading-6 font-semibold text-fg"
+                className="min-w-0 text-lg leading-6 font-semibold break-words text-fg"
               >
                 {r?.name ?? 'Chi tiết vai trò'}
               </h1>
@@ -218,10 +211,10 @@ function PermissionBrowser({ permissions }: { permissions: readonly Permission[]
                   <li
                     key={p.code}
                     title={p.description ?? undefined}
-                    className="flex min-w-0 items-center gap-2 text-sm text-fg"
+                    className="flex min-w-0 items-start gap-2 text-sm text-fg"
                   >
-                    <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-primary" />
-                    <span className="truncate">{p.name}</span>
+                    <Icon name="check" className="mt-[3px] h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span className="min-w-0 break-words">{p.name}</span>
                     {p.description ? <span className="sr-only">: {p.description}</span> : null}
                   </li>
                 ))}

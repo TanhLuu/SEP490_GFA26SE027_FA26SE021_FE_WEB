@@ -12,7 +12,7 @@ export function LegalVerifiedBadge({ tenantId }: { tenantId: string }) {
   if (!data?.verified || !data.verifiedAt) return null;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-pill border border-success/30 bg-success/10 px-3 py-1 text-caption font-semibold text-success"
+      className="inline-flex items-center gap-1.5 rounded-pill border border-success/30 bg-success/10 px-3 py-1 text-caption font-semibold text-emerald-800"
       title={`Nền tảng BizConnect đã duyệt hồ sơ pháp lý ngày ${formatDateTime(data.verifiedAt)}`}
     >
       <Icon name="shield" className="h-3.5 w-3.5" />

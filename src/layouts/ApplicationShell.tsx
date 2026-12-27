@@ -12,6 +12,7 @@ import {
   type IconName,
 } from '@/shared/ui';
 import { LIGHT, BRAND, ADMIN, ADMIN_FOCUS, FOCUS } from './applicationShellTheme';
+import { ApplicationBreadcrumb } from './ApplicationBreadcrumb';
 import { SidebarNav, SidebarFooter, SidebarHeader } from './ApplicationSidebar';
 import { ApplicationSidebarToggle } from './ApplicationSidebarToggle';
 import { activeSelection } from './shellNavigation';
@@ -122,6 +123,7 @@ export function ApplicationShell({
 }: ApplicationShellProps) {
   const { pathname, search } = useLocation();
   const active = activeSelection(navigation, pathname, search);
+  const accountPage = pathname.startsWith(accountPaths.home) ? 'Cài đặt tài khoản' : null;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [localSidebarCollapsed, setLocalSidebarCollapsed] = useState(false);
   const isSidebarCollapsed = desktopSidebarCollapsed || localSidebarCollapsed;
@@ -337,7 +339,7 @@ export function ApplicationShell({
         >
           {/* Mobile Top Header */}
           <header className="sa-mobile-header relative z-30 flex h-16 shrink-0 w-full items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={menuTrigger}
                 type="button"
@@ -352,9 +354,9 @@ export function ApplicationShell({
               <Link to={APP_ENTRY_PATH} aria-label={`BizConnect — ${areaLabel}`}>
                 {compactBrandMark ?? <BrandMark compact />}
               </Link>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-                <span>{areaLabel}</span>
+              {/* The menu is closed here, so the bar itself says which page is open. */}
+              <span className="min-w-0 truncate text-body font-semibold text-fg">
+                {active?.item.label ?? accountPage ?? areaLabel}
               </span>
             </div>
             {headerActions}
@@ -365,35 +367,13 @@ export function ApplicationShell({
           <header
             className={`application-topbar relative z-30 hidden shrink-0 items-center gap-4 border-b border-border bg-surface/90 backdrop-blur lg:flex ${brand ? 'h-[4.25rem] px-8' : 'h-14 px-6'}`}
           >
-            <div className="flex min-w-0 items-center gap-2 text-body">
-              <span className={brand ? 'text-fg-secondary' : 'font-semibold text-fg'}>
-                {areaLabel}
-              </span>
-              {/* A group named like the area (association "Hiệp hội") is not repeated. */}
-              {active?.group ? (
-                active.group.label === areaLabel ? null : (
-                  <>
-                    <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
-                    <span className="text-fg-secondary">{active.group.label}</span>
-                  </>
-                )
-              ) : pathname.startsWith(accountPaths.home) ? (
-                <>
-                  <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
-                  <span className="font-semibold text-primary">Cài đặt tài khoản</span>
-                </>
-              ) : null}
-              {active?.item &&
-              active.group.items.length > 1 &&
-              active.item.label !== active.group.label ? (
-                <>
-                  <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90 text-fg-muted" />
-                  <span className={`font-semibold ${brand ? 'text-fg' : 'text-primary'}`}>
-                    {active.item.label}
-                  </span>
-                </>
-              ) : null}
-            </div>
+            <ApplicationBreadcrumb
+              areaLabel={areaLabel}
+              active={active}
+              fallback={accountPage}
+              pathname={pathname}
+              brand={brand}
+            />
             {showHeaderActions ? (
               <div className="application-topbar-actions ml-auto flex items-center gap-2">
                 {publicAnchor}
@@ -414,7 +394,7 @@ export function ApplicationShell({
           >
             <div ref={page} className="w-full max-w-7xl">
               <DisplayNamesProvider>
-                {notice ? <div className="mb-4 empty:hidden">{notice}</div> : null}
+                {notice ? <div className="mb-6 empty:hidden">{notice}</div> : null}
                 <Outlet />
               </DisplayNamesProvider>
             </div>

@@ -252,7 +252,6 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                   ? [
                       {
                         header: 'Hiệp hội',
-                        hideOnMobile: true,
                         cell: (row: AuditEvent) => (
                           <span className="text-caption">
                             <AuditAssociation tenantId={row.tenantId} />
@@ -263,7 +262,6 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                   : []),
                 {
                   header: 'Người thực hiện',
-                  hideOnMobile: true,
                   cell: (row) => <span className="break-all text-caption">{actorLabel(row)}</span>,
                 },
                 {
@@ -276,7 +274,7 @@ export function AuditView({ scope, canExport }: { scope: InsightsScope; canExpor
                   ),
                 },
                 {
-                  header: 'Thao tác',
+                  header: '',
                   align: 'right',
                   cell: (row) => (
                     <RowIconButton

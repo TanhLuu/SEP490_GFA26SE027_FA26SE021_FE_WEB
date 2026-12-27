@@ -154,12 +154,10 @@ export function EventListPage() {
                     },
                     {
                       header: 'Bắt đầu',
-                      hideOnMobile: true,
                       cell: (item) => <When value={item.startsAt} />,
                     },
                     {
                       header: 'Đăng ký',
-                      hideOnMobile: true,
                       cell: (item) =>
                         item.registeredCount === undefined ? (
                           '—'
@@ -172,7 +170,6 @@ export function EventListPage() {
                     },
                     {
                       header: 'Đối tượng & phí',
-                      hideOnMobile: true,
                       cell: (item) => (
                         <span className="text-fg-secondary">
                           {EVENT_VISIBILITY_LABELS[item.visibility]} ·{' '}
@@ -287,7 +284,6 @@ export function EventDetailPage() {
               <DetailHeader
                 back={{ to: communityAdminPaths.events, label: 'Quay lại danh sách sự kiện' }}
                 title={data.title}
-                wrapTitle
                 status={
                   <CommunityStatus
                     status={eventDisplayStatus(data)}
@@ -631,7 +627,6 @@ export function EventAttendeesPage() {
                   label: `Quay lại ${data.title}`,
                 }}
                 title="Đăng ký & điểm danh"
-                wrapTitle
                 status={<StatusBadge {...eventDisplayStatus(data)} />}
                 meta={data.title}
                 actions={

@@ -4,9 +4,9 @@ import { platformApi, platformErrorMessage, type PlanVersionDetail } from '@/fea
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import {
   buttonClassName,
+  DetailHeader,
   ErrorBlock,
   LoadingBlock,
-  PageHeader,
   Panel,
   StatusBadge,
 } from '@/shared/ui';
@@ -62,13 +62,10 @@ export function PlanDetailPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader
+      <DetailHeader
+        back={{ to: onboardingPaths.plans, label: 'Quay lại danh sách gói dịch vụ' }}
         title={plan.data?.name ?? 'Chi tiết gói dịch vụ'}
-        description={plan.data?.description ?? undefined}
-        breadcrumbs={[
-          { label: 'Gói dịch vụ', to: onboardingPaths.plans },
-          { label: plan.data?.name ?? 'Chi tiết' },
-        ]}
+        meta={plan.data?.description}
       />
       {plan.status === 'error' && !plan.data ? (
         <Panel flush>

@@ -41,7 +41,7 @@
   overflow-wrap: anywhere;
 }
 .portal-container {
-  width: min(100% - 3rem, 72rem);
+  width: min(100% - 3rem, 69rem);
   margin-inline: auto;
 }
 .portal-header {

@@ -248,7 +248,10 @@ export function SidebarFooter({
                 {accountAvatar ?? (initials(displayName) || '?')}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm leading-5 font-semibold text-white">
+                <span
+                  title={displayName}
+                  className="block truncate text-sm leading-5 font-semibold text-white"
+                >
                   {displayName}
                 </span>
                 <span className="block truncate text-xs leading-4 text-(--bc-color-sidebar-foreground)">
@@ -333,6 +336,7 @@ export function SidebarFooter({
           </span>
           <div className={compact ? 'sr-only' : 'min-w-0 flex-1'}>
             <p
+              title={account?.displayName ?? undefined}
               className={`truncate text-body ${admin ? 'font-medium' : 'font-semibold'} leading-tight ${admin || !isAccountActive ? tone.name : ''}`}
             >
               {account?.displayName || 'Tài khoản'}

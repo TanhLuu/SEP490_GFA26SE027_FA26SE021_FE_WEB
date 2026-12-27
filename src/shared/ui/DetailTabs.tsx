@@ -62,7 +62,7 @@ export function DetailTabs<T extends string>({
             tabIndex={selected ? 0 : -1}
             aria-selected={selected}
             onClick={() => onSelect(tab.id)}
-            className={`flex min-h-9! shrink-0 items-center gap-1.5 rounded-[var(--detail-tab-radius,9px)]! border-0! px-3.5! py-0! text-sm whitespace-nowrap transition-colors ${
+            className={`flex min-h-9! shrink-0 items-center gap-1.5 rounded-[var(--detail-tab-radius,9px)]! border-0! px-3! py-0! text-sm whitespace-nowrap transition-colors ${
               selected
                 ? 'bg-[var(--detail-tab-selected,var(--surface))]! font-semibold text-fg! shadow-[0_1px_2px_rgb(15_29_48/0.08),0_0_0_1px_var(--color-border)]'
                 : 'bg-transparent! font-medium text-fg-secondary! hover:text-fg!'

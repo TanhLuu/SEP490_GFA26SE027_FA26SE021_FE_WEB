@@ -14,7 +14,8 @@ import {
   Pagination,
   StatusBadge,
 } from '@/shared/ui';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { shortTenantCode } from '@/shared/utils/invoiceCode';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { FilterTabs, ListPanel, ListToolbar, SearchInput } from '@/shared/ui/ListToolbar';
 import {
   onboardingStep,
@@ -179,7 +180,9 @@ export function TenantsPage() {
                       >
                         {row.legalName}
                       </Link>
-                      <span className="font-mono text-xs text-fg-secondary">{row.tenantCode}</span>
+                      <span className="font-mono text-xs text-fg-secondary">
+                        {shortTenantCode(row.tenantCode)}
+                      </span>
                     </div>
                   </div>
                 ),
@@ -195,7 +198,6 @@ export function TenantsPage() {
               },
               {
                 header: 'Kỳ đăng ký hiện tại',
-                hideOnMobile: true,
                 cell: (row) =>
                   row.currentSubscription ? (
                     <div className="flex flex-col items-start gap-1">
@@ -217,7 +219,6 @@ export function TenantsPage() {
               },
               {
                 header: 'Ngày tạo',
-                hideOnMobile: true,
                 cell: (row) => (
                   <span className="text-sm text-fg-secondary tabular-nums">
                     {formatDate(row.createdAt)}
@@ -225,7 +226,7 @@ export function TenantsPage() {
                 ),
               },
               {
-                header: 'Thao tác',
+                header: '',
                 align: 'right',
                 cell: (row) => (
                   <Link

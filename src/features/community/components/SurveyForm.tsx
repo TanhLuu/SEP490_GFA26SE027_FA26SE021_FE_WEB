@@ -308,8 +308,8 @@ export function SurveyForm({ tenantId, survey }: { tenantId: string; survey: Sur
                 checked={draft.anonymousResponse}
                 description={
                   draft.anonymousResponse
-                    ? 'Hệ thống không lưu tài khoản hay doanh nghiệp cùng câu trả lời.'
-                    : 'Ban quản trị có quyền đọc sẽ xem được người gửi, doanh nghiệp và nội dung trả lời.'
+                    ? 'Đang bật: câu trả lời không kèm tên người gửi hay doanh nghiệp.'
+                    : 'Đang tắt: ban quản trị xem được ai đã trả lời và trả lời gì.'
                 }
                 onChange={(checked) => set('anonymousResponse', checked)}
               />

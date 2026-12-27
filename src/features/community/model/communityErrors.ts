@@ -28,6 +28,8 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
   if (appError.code === 'TENANT_NOT_ACTIVE')
     return 'Hiệp hội đang tạm ngưng. Nội dung cộng đồng sẽ mở lại khi hiệp hội hoạt động trở lại.';
   const validationMessages: Record<string, string> = {
+    PLATFORM_OPERATIONAL_ACCESS_DENIED:
+      'Gói nền tảng của hiệp hội đã hết hạn nên chưa làm được việc này. Vào Hiệp hội → Gói nền tảng để gia hạn rồi thử lại.',
     PAYOUT_ACCOUNT_REQUIRED:
       'Chưa có tài khoản nhận tiền đang dùng nên chưa công bố được sự kiện có phí. Vào Hóa đơn & Thanh toán → Tài khoản nhận tiền để thiết lập; bản nháp vẫn được giữ.',
     INVALID_EVENT_FEE: 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng.',

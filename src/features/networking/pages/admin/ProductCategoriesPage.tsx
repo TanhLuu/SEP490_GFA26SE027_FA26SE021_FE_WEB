@@ -193,7 +193,7 @@ export function ProductCategoriesPage() {
                 </p>
               ) : (
                 <div className={LIST_SCROLL}>
-                  <table className="w-full min-w-[760px] table-fixed border-collapse text-left">
+                  <table className="stack-table w-full min-w-[760px] table-fixed border-collapse text-left">
                     <caption className="sr-only">Danh mục sản phẩm</caption>
                     {/* Fixed widths: switching a group on or off never moves the columns. */}
                     <colgroup>
@@ -238,6 +238,7 @@ export function ProductCategoriesPage() {
                             className={item.parentId ? '' : 'bg-subtle/40'}
                           >
                             <td
+                              data-label="Danh mục"
                               className={`${LIST_TD} ${item.parentId ? 'pl-10' : 'font-semibold'}`}
                             >
                               {item.parentName ? (
@@ -247,13 +248,19 @@ export function ProductCategoriesPage() {
                               ) : null}
                               <span className={available ? '' : 'text-fg-muted'}>{item.name}</span>
                             </td>
-                            <td className={`${LIST_TD} font-mono text-xs text-fg-secondary`}>
+                            <td
+                              data-label="Mã"
+                              className={`${LIST_TD} font-mono text-xs text-fg-secondary`}
+                            >
                               {item.code}
                             </td>
-                            <td className={`${LIST_TD} text-right tabular-nums text-fg-secondary`}>
+                            <td
+                              data-label="Thứ tự hiển thị"
+                              className={`${LIST_TD} text-right tabular-nums text-fg-secondary`}
+                            >
                               {item.parentId ? '—' : item.sortOrder}
                             </td>
-                            <td className={LIST_TD}>
+                            <td data-label="Đang dùng" className={LIST_TD}>
                               <div className="flex items-center gap-2">
                                 {/* A group that is off turns its categories off; switch the group on first. */}
                                 <StatusSwitch
@@ -472,8 +479,8 @@ function CategoryEditor({
           checked={draft.isActive}
           onChange={(checked) => setDraft({ ...draft, isActive: checked })}
         />
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" type="button" onClick={onClose} disabled={save.pending}>
+        <div className="management-form-actions">
+          <Button variant="outline" type="button" onClick={onClose} disabled={save.pending}>
             Hủy
           </Button>
           <Button type="submit" loading={save.pending} disabled={rootsLoading || !!rootsError}>

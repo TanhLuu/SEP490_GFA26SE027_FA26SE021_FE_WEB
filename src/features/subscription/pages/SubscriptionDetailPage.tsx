@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router';
 import { platformApi, platformErrorMessage, TermSummary } from '@/features/platform';
 import { tenantPaths, useTenantId } from '@/features/tenant';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { Alert, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
+import { Alert, DetailHeader, ErrorBlock, LoadingBlock, Panel } from '@/shared/ui';
 import { TermPayment } from '../components/TermPayment';
 
 function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId: string }) {
@@ -17,12 +17,9 @@ function Detail({ tenantId, subscriptionId }: { tenantId: string; subscriptionId
   const { accessContext } = useAuth();
   return (
     <>
-      <PageHeader
+      <DetailHeader
+        back={{ to: tenantPaths.subscription, label: 'Quay lại gói nền tảng' }}
         title="Chi tiết kỳ đăng ký"
-        breadcrumbs={[
-          { label: 'Gói nền tảng', to: tenantPaths.subscription },
-          { label: 'Chi tiết kỳ' },
-        ]}
       />
       <Panel title="Thông tin kỳ đăng ký">
         {term.status === 'error' ? (

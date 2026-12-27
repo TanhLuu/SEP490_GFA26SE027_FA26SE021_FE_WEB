@@ -5,3 +5,8 @@
 export function shortInvoiceCode(code: string | null | undefined): string {
   return (code ?? '').replace(/^(INV-\d{8}-[0-9a-f]{8})[0-9a-f]{24}$/i, '$1');
 }
+
+/** Same rule for the generated code of an association: TEN- and the first 8 characters. */
+export function shortTenantCode(code: string): string {
+  return code.replace(/^(TEN-[0-9a-f]{8})[0-9a-f]{24}$/i, '$1');
+}

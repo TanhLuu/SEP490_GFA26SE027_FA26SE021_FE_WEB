@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
 import { normalizeError } from '@/core/errors';
+import { useMutationsBlocked } from '@/core/permissions/mutationAvailabilityState';
 import { eventApi, surveyApi, votingApi } from '@/features/community';
 import {
   applicationApi,
@@ -12,7 +13,9 @@ import {
 } from '@/features/membership';
 import {
   billingApi,
-  billingPeriodLabel,
+  billingPeriodUnit,
+  legalApi,
+  openLegalRequest,
   platformApi,
   subscriptionStatus,
 } from '@/features/platform';
@@ -39,8 +42,8 @@ import {
   type OverviewDated,
   type OverviewTodo,
 } from '@/shared/ui/Overview';
-import { formatCompactMoney, formatDate, formatMoney } from '@/shared/utils/formatMoney';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatCompactMoney, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
 import { overviewToday } from '@/shared/utils/overviewToday';
 import { staffCanOpen, tenantPaths, useTenantHomeHref, useTenantId } from '@/features/tenant';
 
@@ -73,10 +76,6 @@ function PeriodBar({ startsAt, endsAt }: { startsAt?: string | null; endsAt?: st
           className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
           style={{ width: `${used}%` }}
         />
-      </div>
-      <div className="flex items-center justify-between text-caption text-fg-muted">
-        <span>Bắt đầu: {formatDate(startsAt)}</span>
-        <span>Kết thúc: {formatDate(endsAt)}</span>
       </div>
     </div>
   );
@@ -130,7 +129,7 @@ function TermPanel({ tenantId }: { tenantId: string }) {
               },
               {
                 label: 'Giá',
-                value: `${formatMoney(current.data.planVersion.priceAmount) ?? ''} đ / ${billingPeriodLabel(current.data.planVersion.billingPeriod).toLowerCase()}`,
+                value: `${formatMoney(current.data.planVersion.priceAmount) ?? ''} đ / ${billingPeriodUnit(current.data.planVersion.billingPeriod)}`,
               },
               { label: 'Bắt đầu', value: formatDate(current.data.startsAt) },
               { label: 'Kết thúc', value: formatDate(current.data.endsAt) },
@@ -263,6 +262,17 @@ function AssociationOverview({
     admin,
   );
 
+  // The documents the platform asked for are the Association Admin's; they matter most while suspended.
+  const legal = useSource(
+    useCallback(
+      (signal: AbortSignal) => legalApi.get({ kind: 'tenant', tenantId }, signal),
+      [tenantId],
+    ),
+    admin,
+  );
+  const legalRequest = openLegalRequest(legal);
+  const legalDue = formatDateTime(legalRequest?.verification.dueAt);
+
   const activeMembers = useSource(
     useCallback(
       (signal: AbortSignal) =>
@@ -316,6 +326,17 @@ function AssociationOverview({
   const unpaid = (invoices?.items ?? []).filter((i) => i.status === 'ISSUED');
 
   const todos: OverviewTodo[] = [
+    {
+      key: 'legal',
+      count: legal === null ? null : legalRequest ? 1 : 0,
+      title: 'Bổ sung hồ sơ pháp lý nền tảng yêu cầu',
+      meta: legalDue
+        ? `${legalRequest?.overdue ? 'Đã quá hạn' : 'Hạn'} ${legalDue}`
+        : 'Nền tảng đang chờ giấy tờ của hiệp hội',
+      to: tenantPaths.legalDocuments,
+      action: 'Nộp giấy tờ',
+      tone: 'urgent',
+    },
     {
       key: 'applications',
       count: totalOf(applications),
@@ -413,15 +434,15 @@ function AssociationOverview({
 
   return (
     <>
-      <p className="-mt-3 text-body text-fg-secondary">
-        Hôm nay có <strong className="text-fg">{todayEvents.length} sự kiện</strong>
-        {waiting > 0 ? (
+      <p className="-mt-2 text-body text-fg-secondary">
+        Hôm nay có {/* Events that could not be read are not reported as zero. */}
+        {upcoming ? (
           <>
-            {' '}
-            và <strong className="text-warning">{waiting} việc</strong> cần bạn xử lý
+            <strong className="text-fg">{todayEvents.length} sự kiện</strong> và{' '}
           </>
         ) : null}
-        .
+        <strong className={waiting > 0 ? 'text-warning' : 'text-fg'}>{waiting} việc</strong> cần bạn
+        xử lý.
       </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {members ? (
@@ -456,9 +477,11 @@ function AssociationOverview({
               (v) => v.toLocaleString('vi-VN'),
             )}
             hint={
-              todayEvents.length
-                ? `${todayEvents.length} sự kiện hôm nay`
-                : 'Không có sự kiện hôm nay'
+              upcoming === undefined
+                ? 'Chưa xem được'
+                : todayEvents.length
+                  ? `${todayEvents.length} sự kiện hôm nay`
+                  : 'Không có sự kiện hôm nay'
             }
             to="/association/community/events"
           />
@@ -505,7 +528,11 @@ function AssociationOverview({
               <h2 className="text-title text-fg">Hôm nay</h2>
               {todayEvents.length === 0 ? (
                 <p className="mt-3 text-body text-fg-secondary">
-                  {upcoming === null ? 'Đang tải sự kiện…' : 'Không có sự kiện nào hôm nay.'}
+                  {upcoming === null
+                    ? 'Đang tải sự kiện…'
+                    : upcoming === undefined
+                      ? 'Chưa xem được sự kiện.'
+                      : 'Không có sự kiện nào hôm nay.'}
                 </p>
               ) : (
                 todayEvents.map((e) => (
@@ -563,6 +590,7 @@ export function AssociationHomePage() {
   const tenantId = useTenantId();
   const { accessContext, account } = useAuth();
   const homeHref = useTenantHomeHref();
+  const suspended = useMutationsBlocked();
   const canOpen = (path: string) =>
     accessContext.status === 'resolved' &&
     (accessContext.role === 'ASSOCIATION_ADMIN' ||
@@ -579,16 +607,17 @@ export function AssociationHomePage() {
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
+            {/* On a wide screen the top bar already carries this link. */}
             <a
               href={homeHref}
               target="_blank"
               rel="noreferrer"
-              className={buttonClassName('outline')}
+              className={`${buttonClassName('outline')} lg:hidden`}
             >
               Xem trang giới thiệu
               <Icon name="arrowRight" className="h-4 w-4 -rotate-45" />
             </a>
-            {canOpen('/association/community/events') ? (
+            {canOpen('/association/community/events') && !suspended ? (
               <Link to="/association/community/events/new" className={buttonClassName('primary')}>
                 Tạo sự kiện
               </Link>

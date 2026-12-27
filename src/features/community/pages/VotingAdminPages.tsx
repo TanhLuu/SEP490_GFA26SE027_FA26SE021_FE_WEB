@@ -189,12 +189,10 @@ export function VotingListPage() {
                       },
                       {
                         header: 'Mở',
-                        hideOnMobile: true,
                         cell: (item) => <When value={item.opensAt} />,
                       },
                       {
                         header: 'Đóng',
-                        hideOnMobile: true,
                         cell: (item) => <When value={item.closesAt} />,
                       },
                       {
@@ -321,7 +319,6 @@ export function VotingDetailPage() {
               <DetailHeader
                 back={{ to: communityAdminPaths.voting, label: 'Quay lại danh sách biểu quyết' }}
                 title={data.title}
-                wrapTitle
                 status={
                   <CommunityStatus
                     status={votingBadge(data, now)}

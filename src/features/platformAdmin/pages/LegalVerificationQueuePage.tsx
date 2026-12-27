@@ -102,13 +102,11 @@ export function LegalVerificationQueuePage() {
               },
               {
                 header: 'Loại',
-                hideOnMobile: true,
                 cell: (row) => legalTitle(row.kind, row.selfSubmitted),
               },
               { header: 'Trạng thái', cell: (row) => <StatusBadge {...legalBadge(row)} /> },
               {
                 header: 'Thời hạn',
-                hideOnMobile: true,
                 cell: (row) => {
                   // An overdue mandatory request stays open on purpose: the association is suspended until it sends
                   // the documents and the platform approves them.
@@ -127,7 +125,6 @@ export function LegalVerificationQueuePage() {
               },
               {
                 header: 'Tệp',
-                hideOnMobile: true,
                 align: 'right',
                 cell: (row) => row.documentCount,
               },

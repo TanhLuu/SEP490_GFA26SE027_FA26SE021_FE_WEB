@@ -370,7 +370,7 @@ function KnowledgeDocuments({ tenant }: { tenant: string }) {
                     </span>
                   ),
                 },
-                { header: 'Thao tác', align: 'right', cell: actions },
+                { header: '', align: 'right', cell: actions },
               ]}
             />
           )}

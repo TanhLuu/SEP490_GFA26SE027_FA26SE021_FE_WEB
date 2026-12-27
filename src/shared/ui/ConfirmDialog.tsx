@@ -149,7 +149,7 @@ export function ConfirmDialog({
               {children}
             </div>
           ) : null}
-          <div className="management-dialog-footer mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <div className="management-dialog-footer mt-2 flex flex-wrap justify-end gap-3">
             <Button ref={cancelRef} variant="outline" disabled={busy} onClick={onCancel}>
               {cancelLabel}
             </Button>

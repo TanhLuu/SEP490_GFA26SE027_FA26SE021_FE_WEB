@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import {
-  billingPeriodLabel,
+  billingPeriodUnit,
   platformApi,
   platformErrorMessage,
   type PlatformPlanListItem,
@@ -126,7 +126,7 @@ export function ChangePlanDialog({
       .map((version) => ({
         planId: plan.planId,
         value: version.planVersionId,
-        label: `${plan.name} · ${formatVnd(version.priceAmount)} / ${billingPeriodLabel(version.billingPeriod).toLowerCase()}`,
+        label: `${plan.name} · ${formatVnd(version.priceAmount)} / ${billingPeriodUnit(version.billingPeriod)}`,
       })),
   );
   const load = useCallback(

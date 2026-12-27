@@ -19,13 +19,13 @@ import {
 } from '@/shared/ui';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { LIST_TD, LIST_TH } from '@/shared/ui/ListToolbar';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatVnd } from '@/shared/utils/formatMoney';
 import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import {
   billingApi,
   platformApi,
-  billingPeriodLabel,
+  billingPeriodUnit,
   subscriptionStatus,
   platformErrorMessage,
   useResourceAction,
@@ -39,7 +39,7 @@ const OPERATION: Record<SubscriptionOperation, string> = {
 };
 
 const price = (term: Subscription) =>
-  `${formatVnd(term.planVersion.priceAmount)} / ${billingPeriodLabel(term.planVersion.billingPeriod).toLowerCase().replace('theo ', '')}`;
+  `${formatVnd(term.planVersion.priceAmount)} / ${billingPeriodUnit(term.planVersion.billingPeriod)}`;
 
 /** Label/value tiles at the top of the term dialog. */
 function Facts({ items }: { items: readonly [string, ReactNode][] }) {
@@ -343,13 +343,13 @@ export function TenantBillingTab({
                 Hệ thống thanh toán tạm thời không khả dụng; chưa hiện được hóa đơn.
               </p>
             ) : null}
-            <table className="w-full table-fixed border-collapse text-left">
+            <table className="stack-table w-full table-fixed border-collapse text-left">
               <caption className="sr-only">Các kỳ đăng ký và hóa đơn</caption>
               <colgroup>
-                <col className="w-[40%]" />
-                <col className="w-[18%]" />
-                <col className="w-[18%]" />
-                <col className="w-[18%]" />
+                <col className="w-[36%]" />
+                <col className="w-[21%]" />
+                <col className="w-[20%]" />
+                <col className="w-[17%]" />
                 <col className="w-[6%]" />
               </colgroup>
               <thead>
@@ -394,8 +394,10 @@ export function TenantBillingTab({
                           {formatDate(term.startsAt)} – {formatDate(term.endsAt)}
                         </p>
                       </td>
-                      <td className={`${LIST_TD} tabular-nums`}>{price(term)}</td>
-                      <td className={LIST_TD}>
+                      <td data-label="Giá" className={`${LIST_TD} tabular-nums`}>
+                        {price(term)}
+                      </td>
+                      <td data-label="Hóa đơn" className={LIST_TD}>
                         {!invoices.data ? (
                           '…'
                         ) : invoice ? (
@@ -404,7 +406,7 @@ export function TenantBillingTab({
                           <span className="text-fg-muted">Chưa có</span>
                         )}
                       </td>
-                      <td className={LIST_TD}>
+                      <td data-label="Trạng thái" className={LIST_TD}>
                         <StatusBadge
                           {...subscriptionStatus(term.status, term.paymentVerified, term.operation)}
                         />

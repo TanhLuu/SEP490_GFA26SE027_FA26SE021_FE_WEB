@@ -3,6 +3,7 @@ export {
   type ScopeCandidateSource,
   accessRoleLabel,
   isBusinessAccess,
+  systemRoleLabel,
 } from './accessContext';
 export { AuthSession } from './authSession';
 export { currentSessionId } from './tokenStore';

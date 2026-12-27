@@ -29,7 +29,8 @@ import { membershipApi, packageApi } from '../api/membershipApi';
 import type { AllowanceField } from '../model/allowanceContracts';
 import { MembershipPackageEditorDialog } from '../components/MembershipPackageEditorDialog';
 import { MembershipPackageDetailDialog } from '../components/MembershipPackageDetailDialog';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
+import { formatMoney } from '@/shared/utils/formatMoney';
 import { describeDiscount, type PackagePromotionOffer } from '../model/promotionContracts';
 
 export function PackagesPanel() {
@@ -189,7 +190,6 @@ export function PackagesPanel() {
                 cell: (pkg) => (
                   <div className="min-w-44">
                     <p className="font-semibold text-fg">{text(pkg, 'name')}</p>
-                    <p className="text-caption text-fg-muted">{text(pkg, 'code')}</p>
                     {pkg.description ? (
                       <p
                         className="mt-1 max-w-sm truncate text-caption text-fg-secondary"
@@ -267,7 +267,7 @@ export function PackagesPanel() {
                 ),
               },
               {
-                header: 'Thao tác',
+                header: '',
                 align: 'right',
                 cell: (pkg) => (
                   <div className="flex items-center justify-end gap-1">

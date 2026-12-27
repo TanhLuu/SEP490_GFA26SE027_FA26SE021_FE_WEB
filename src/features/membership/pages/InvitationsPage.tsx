@@ -20,7 +20,7 @@ import { ConfirmAction, ResourceFeedback } from '@/shared/ui/RecordView';
 import { SearchBox } from '@/shared/ui/SearchBox';
 import { Pagination } from '@/shared/ui';
 import { FilterTabs, ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { invitationApi } from '../api/membershipApi';
 import { InviteCompanyDialog } from '../components/InviteCompanyDialog';
 import { errorText } from '../model/invitationForm';
@@ -112,12 +112,10 @@ export function InvitationsPanel({
     {
       header: 'Ngày mời',
       cell: (r) => formatDate(r.invitation.createdAt),
-      hideOnMobile: true,
     },
     {
       header: 'Hạn phản hồi',
       cell: (r) => formatDate(r.invitation.expiresAt) ?? '—',
-      hideOnMobile: true,
     },
     {
       header: 'Trạng thái',
@@ -127,7 +125,7 @@ export function InvitationsPanel({
       },
     },
     {
-      header: 'Thao tác',
+      header: '',
       align: 'right',
       cell: actionsFor,
     },

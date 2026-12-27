@@ -117,8 +117,8 @@ function ReinstateForm({
           onChange={(e) => setRoleId(e.target.value)}
         />
       )}
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="ghost" disabled={pending} onClick={onCancel}>
+      <div className="management-form-actions">
+        <Button variant="outline" disabled={pending} onClick={onCancel}>
           Hủy
         </Button>
         <Button type="submit" loading={pending} disabled={pending || roles.length === 0}>
@@ -224,8 +224,8 @@ export function AddStaffDialog({
           value={roleId}
           onChange={(e) => setRoleId(e.target.value)}
         />
-        <div className="flex flex-wrap justify-end gap-3">
-          <Button variant="ghost" disabled={action.pending} onClick={close}>
+        <div className="management-form-actions">
+          <Button variant="outline" disabled={action.pending} onClick={close}>
             Hủy
           </Button>
           <Button type="submit" loading={action.pending} disabled={action.pending}>
@@ -376,8 +376,8 @@ function EmailForm({
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="ghost" disabled={pending} onClick={onCancel}>
+      <div className="management-form-actions">
+        <Button variant="outline" disabled={pending} onClick={onCancel}>
           Hủy
         </Button>
         <Button type="submit" loading={pending} disabled={pending}>

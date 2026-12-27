@@ -110,7 +110,7 @@ export function ManagedAssociationContent({ registrationId }: { registrationId: 
             ].map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-caption text-fg-muted">{label}</dt>
-                <dd className="truncate text-body font-medium text-fg" title={value || undefined}>
+                <dd className="text-body font-medium break-words text-fg">
                   {value || 'Chưa cập nhật'}
                 </dd>
               </div>

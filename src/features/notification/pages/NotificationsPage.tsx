@@ -88,7 +88,7 @@ export function NotificationsPage() {
         <>
           <PageHeader
             title="Thông báo"
-            description="Thông báo về hội viên, gia hạn và sự kiện. Thông báo mới hiển thị ngay khi có kết nối realtime."
+            description="Thông báo về hội viên, gia hạn và sự kiện. Thông báo mới tự hiện, không cần tải lại trang."
             actions={
               <div className="flex flex-wrap gap-2">
                 <Button

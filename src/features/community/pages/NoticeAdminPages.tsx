@@ -154,7 +154,6 @@ export function NoticeListPage() {
                     },
                     {
                       header: 'Người nhận',
-                      hideOnMobile: true,
                       cell: (row) => NOTICE_AUDIENCE_LABELS[row.audienceType],
                     },
                     {
@@ -381,7 +380,6 @@ export function NoticeDetailPage() {
               <DetailHeader
                 back={{ to: communityAdminPaths.notices, label: 'Quay lại danh sách thông báo' }}
                 title={data.title}
-                wrapTitle
                 status={
                   <span className="flex flex-wrap items-center gap-2">
                     <StatusBadge {...noticeStatus(data.status)} />
@@ -567,7 +565,6 @@ function NoticeRecipientsPanel({
         {(data) => (
           <PagedList
             page={data}
-            controlsBesideSummary
             loading={recipients.status === 'loading'}
             onPage={setPage}
             empty={{

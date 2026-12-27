@@ -17,6 +17,7 @@ import {
   StatusBadge,
   TEXT_LINK_CLASS,
   type StatusTone,
+  Pagination,
 } from '@/shared/ui';
 import { ActionMenu, type ActionMenuItem } from '@/shared/ui/ActionMenu';
 import {
@@ -30,10 +31,10 @@ import {
   ListToolbar,
   type FilterOption,
 } from '@/shared/ui/ListToolbar';
-import { ConfirmOperation, Pagination } from '@/shared/ui/ManagementControls';
+import { ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { SearchBox } from '@/shared/ui/SearchBox';
 import { TableRow } from '@/shared/ui/TableRow';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { listRoles, staffApi, type Assignment, type Scope } from '../api/governanceApi';
 import { ROLES_PATH } from '../model/accessPaths';
 import { governanceError } from '../model/governanceErrors';
@@ -297,7 +298,7 @@ function Staff({ scope }: { scope: Scope }) {
               aria-busy={staff.status === 'loading'}
               className={`${LIST_SCROLL} ${staff.status === 'loading' ? 'opacity-60' : ''}`}
             >
-              <table className="w-full min-w-[880px] border-collapse">
+              <table className="stack-table w-full min-w-[880px] border-collapse">
                 <caption className="sr-only">Nhân sự hiệp hội</caption>
                 <thead>
                   <tr>
@@ -305,7 +306,9 @@ function Staff({ scope }: { scope: Scope }) {
                     <th className={`${LIST_TH} w-1/4`}>Vai trò</th>
                     <th className={LIST_TH}>Trạng thái</th>
                     <th className={LIST_TH}>Thời gian</th>
-                    <th className={`${LIST_TH} text-right`}>Thao tác</th>
+                    <th className={LIST_TH}>
+                      <span className="sr-only">Thao tác</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -323,11 +326,11 @@ function Staff({ scope }: { scope: Scope }) {
                         onOpen={() => setViewing(a.accountId)}
                         className={active ? undefined : 'bg-subtle/40'}
                       >
-                        <td className={LIST_TD}>
+                        <td data-label="Nhân sự" className={LIST_TD}>
                           <div className="min-w-52 [overflow-wrap:anywhere]">
                             <button
                               type="button"
-                              className="text-left font-semibold whitespace-normal! text-fg hover:text-primary"
+                              className="min-h-0! text-left font-semibold whitespace-normal! text-fg hover:text-primary"
                               onClick={() => setViewing(a.accountId)}
                             >
                               {a.accountName || 'Nhân sự chưa có tên'}
@@ -337,10 +340,10 @@ function Staff({ scope }: { scope: Scope }) {
                             ) : null}
                           </div>
                         </td>
-                        <td className={`${LIST_TD} [overflow-wrap:anywhere]`}>
+                        <td data-label="Vai trò" className={`${LIST_TD} [overflow-wrap:anywhere]`}>
                           {a.roleName || 'Vai trò nhân sự'}
                         </td>
-                        <td className={LIST_TD}>
+                        <td data-label="Trạng thái" className={LIST_TD}>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <StatusBadge
                               label={issue ?? state.label}
@@ -359,6 +362,7 @@ function Staff({ scope }: { scope: Scope }) {
                           </div>
                         </td>
                         <td
+                          data-label="Thời gian"
                           className={`${LIST_TD} whitespace-nowrap text-fg-secondary tabular-nums`}
                         >
                           {active
@@ -397,15 +401,14 @@ function Staff({ scope }: { scope: Scope }) {
             </div>
           )}
           {staff.data ? (
-            <div className="border-t border-border px-4 py-2">
-              <Pagination
-                page={page}
-                size={pageSize}
-                total={staff.data.total}
-                onPage={list.setPage}
-                onSize={list.setPageSize}
-              />
-            </div>
+            <Pagination
+              page={page}
+              totalPages={Math.ceil(staff.data.total / pageSize)}
+              totalCount={staff.data.total}
+              onPageChange={list.setPage}
+              pageSize={pageSize}
+              onPageSizeChange={list.setPageSize}
+            />
           ) : null}
         </ListPanel>
       )}

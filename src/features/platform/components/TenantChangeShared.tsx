@@ -1,3 +1,4 @@
+import { ComparisonTable } from '@/shared/ui/ComparisonTable';
 import { useCallback } from 'react';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -25,29 +26,15 @@ function changeText({ field, oldValue, newValue }: TenantProfileChange): string 
 
 /** Current → proposed values of one request. */
 export function TenantProposalTable({ view }: { view: TenantChangeRequestView }) {
-  const fields = proposedFields(view.request);
-  if (fields.length === 0) return null;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-body">
-        <thead className="text-caption text-fg-secondary">
-          <tr>
-            <th className="py-2 pr-4 font-medium">Thông tin</th>
-            <th className="py-2 pr-4 font-medium">Hiện tại</th>
-            <th className="py-2 font-medium">Đề nghị</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {fields.map((field) => (
-            <tr key={field.key}>
-              <td className="py-2 pr-4 font-medium">{field.label}</td>
-              <td className="py-2 pr-4 text-fg-secondary">{shown(view.current[field.key])}</td>
-              <td className="py-2 font-semibold">{shown(view.request[field.proposed])}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ComparisonTable
+      rows={proposedFields(view.request).map((field) => ({
+        key: field.key,
+        label: field.label,
+        current: shown(view.current[field.key]),
+        proposed: shown(view.request[field.proposed]),
+      }))}
+    />
   );
 }
 
