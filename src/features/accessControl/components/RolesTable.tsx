@@ -9,9 +9,10 @@ import {
   Icon,
   LoadingBlock,
   TEXT_LINK_CLASS,
+  Pagination,
 } from '@/shared/ui';
 import { LIST_TD, LIST_TH, ListToolbar, RowIconButton } from '@/shared/ui/ListToolbar';
-import { ConfirmOperation, Pagination } from '@/shared/ui/ManagementControls';
+import { ConfirmOperation } from '@/shared/ui/ManagementControls';
 import { TableRow } from '@/shared/ui/TableRow';
 import { listRoles, roleApi, type Role, type Scope } from '../api/governanceApi';
 import { roleHoldersPath } from '../model/accessPaths';
@@ -195,7 +196,7 @@ export function RolesTable({
             </div>
           ) : (
             <div className="list-scroll overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse text-left">
+              <table className="stack-table w-full min-w-[640px] border-collapse text-left">
                 <caption className="sr-only">Danh sách vai trò</caption>
                 <thead>
                   <tr>
@@ -222,7 +223,7 @@ export function RolesTable({
                       key={r.roleId}
                       {...(popup ? { onOpen: () => setViewingRole(r) } : { href: rolePath(r) })}
                     >
-                      <td className={LIST_TD}>
+                      <td data-label="Vai trò" className={LIST_TD}>
                         <div className="flex items-center gap-3">
                           <span
                             aria-hidden="true"
@@ -250,10 +251,13 @@ export function RolesTable({
                           </div>
                         </div>
                       </td>
-                      <td className={`${LIST_TD} max-w-md text-fg-secondary`}>
+                      <td data-label="Mô tả" className={`${LIST_TD} max-w-md text-fg-secondary`}>
                         <p className="line-clamp-2 text-[13px]">{r.description ?? '—'}</p>
                       </td>
-                      <td className={`${LIST_TD} tabular-nums text-fg-secondary`}>
+                      <td
+                        data-label="Nhân sự"
+                        className={`${LIST_TD} tabular-nums text-fg-secondary`}
+                      >
                         {popup && r.activeHolders ? (
                           <Link
                             to={roleHoldersPath(r.roleId)}
@@ -266,7 +270,7 @@ export function RolesTable({
                           (r.activeHolders ?? '—')
                         )}
                       </td>
-                      <td className={LIST_TD}>
+                      <td data-label="Trạng thái" className={LIST_TD}>
                         <RoleStatusBadge status={r.status} />
                       </td>
                       <td className={`${LIST_TD} py-1.5 text-right`}>
@@ -303,15 +307,14 @@ export function RolesTable({
             </div>
           )}
 
-          <div className="border-t border-border px-4 py-3">
-            <Pagination
-              page={page}
-              size={size}
-              total={resource.data.total}
-              onPage={onPage}
-              onSize={onSize}
-            />
-          </div>
+          <Pagination
+            page={page}
+            totalPages={Math.ceil(resource.data.total / size)}
+            totalCount={resource.data.total}
+            onPageChange={onPage}
+            pageSize={size}
+            onPageSizeChange={onSize}
+          />
         </section>
       ) : null}
     </div>

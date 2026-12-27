@@ -179,7 +179,7 @@ function ScheduleForm({ data, onSaved }: { data: EngagementSchedule; onSaved: ()
         />
       </div>
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      <div className="flex justify-end">
+      <div className="management-form-actions">
         <Button type="submit" loading={save.pending}>
           Lưu lịch chạy
         </Button>

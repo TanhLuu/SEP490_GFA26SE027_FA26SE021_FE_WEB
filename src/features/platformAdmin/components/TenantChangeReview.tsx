@@ -107,7 +107,7 @@ function DecisionDialog({
           onChange={(event) => setReason(event.target.value)}
         />
         {failure && !error ? <Alert tone="danger">{failure}</Alert> : null}
-        <div className="flex justify-end gap-2">
+        <div className="management-form-actions">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
             Đóng
           </Button>

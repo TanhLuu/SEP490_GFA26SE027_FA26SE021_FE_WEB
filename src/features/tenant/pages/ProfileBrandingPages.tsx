@@ -351,7 +351,7 @@ function AddressLine({ url }: { url: string | null | undefined }) {
   const text = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
   return (
     <p className="mt-1 flex min-w-0 flex-wrap items-center gap-2 text-sm">
-      <span className="text-white/70">Địa chỉ trang:</span>
+      <span className="text-white/85">Địa chỉ trang:</span>
       <a
         href={url}
         target="_blank"

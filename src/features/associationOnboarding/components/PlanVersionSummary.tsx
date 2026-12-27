@@ -1,5 +1,6 @@
-import { billingPeriodLabel, type PlanVersionSummary as PlanVersion } from '@/features/platform';
-import { formatDate, formatVnd } from '@/shared/utils/formatMoney';
+import { billingPeriodUnit, type PlanVersionSummary as PlanVersion } from '@/features/platform';
+import { formatDate } from '@/shared/utils/formatDateTime';
+import { formatVnd } from '@/shared/utils/formatMoney';
 
 /** Price and validity of one immutable plan version. */
 export function PlanVersionPrice({ version }: { version: PlanVersion }) {
@@ -8,11 +9,11 @@ export function PlanVersionPrice({ version }: { version: PlanVersion }) {
       <p className="text-h3 text-fg">
         {formatVnd(version.priceAmount)}
         <span className="ml-1 text-body font-normal text-fg-secondary">
-          / {billingPeriodLabel(version.billingPeriod).toLowerCase()}
+          / {billingPeriodUnit(version.billingPeriod)}
         </span>
       </p>
       <p className="text-caption text-fg-muted">
-        Phiên bản {version.versionNo} · hiệu lực từ {formatDate(version.effectiveFrom)}
+        Áp dụng từ {formatDate(version.effectiveFrom)}
         {version.effectiveTo ? ` đến ${formatDate(version.effectiveTo)}` : ''}
       </p>
     </div>

@@ -134,8 +134,8 @@ export function InviteForm({
           onChange={(e) => setExpiresOn(e.target.value)}
         />
       </div>
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="ghost" disabled={pending} onClick={onCancel}>
+      <div className="management-form-actions">
+        <Button variant="outline" disabled={pending} onClick={onCancel}>
           Hủy
         </Button>
         <Button type="submit" loading={pending} disabled={pending || !company}>

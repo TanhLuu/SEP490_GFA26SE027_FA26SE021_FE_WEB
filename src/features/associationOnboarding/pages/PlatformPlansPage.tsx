@@ -1,6 +1,6 @@
 import { platformApi, platformErrorMessage } from '@/features/platform';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/shared/ui';
+import { DetailHeader, EmptyBlock, ErrorBlock, LoadingBlock, Panel } from '@/shared/ui';
 import { PlanVersionPrice } from '../components/PlanVersionSummary';
 import { PlanDetailsButton } from '../components/PlanDetailsButton';
 import { onboardingPaths } from '../onboardingPaths';
@@ -11,13 +11,10 @@ export function PlatformPlansPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader
+      <DetailHeader
+        back={{ to: onboardingPaths.registrations, label: 'Quay lại hiệp hội và gói dịch vụ' }}
         title="Gói dịch vụ nền tảng"
-        description="Các gói BizConnect dành cho hiệp hội. Giá và quyền lợi của mỗi phiên bản gói được cố định khi phát hành."
-        breadcrumbs={[
-          { label: 'Hiệp hội được cấp', to: onboardingPaths.registrations },
-          { label: 'Gói dịch vụ' },
-        ]}
+        meta="Giá và quyền lợi của gói bạn đã mua không đổi cho đến hết kỳ."
       />
       {plans.status === 'error' && !plans.data ? (
         <Panel flush>

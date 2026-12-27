@@ -139,12 +139,10 @@ export function SurveyListPage() {
                     },
                     {
                       header: 'Mở',
-                      hideOnMobile: true,
                       cell: (item) => <When value={item.opensAt} />,
                     },
                     {
                       header: 'Đóng',
-                      hideOnMobile: true,
                       cell: (item) => <When value={item.closesAt} />,
                     },
                     {
@@ -263,7 +261,6 @@ export function SurveyDetailPage() {
               <DetailHeader
                 back={{ to: communityAdminPaths.surveys, label: 'Quay lại danh sách khảo sát' }}
                 title={data.title}
-                wrapTitle
                 status={
                   <CommunityStatus
                     status={surveyStatus(data.status)}
@@ -434,7 +431,6 @@ function SurveyQuestions({ survey }: { survey: SurveyDto }) {
             page={current}
             totalPages={pages}
             totalCount={survey.questions.length}
-            controlsBesideSummary
             onPageChange={setPage}
           />
         </div>

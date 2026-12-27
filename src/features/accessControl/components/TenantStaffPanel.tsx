@@ -2,8 +2,8 @@ import { TableRow } from '@/shared/ui/TableRow';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
-import { ErrorBlock, LoadingBlock, StatusBadge, type StatusTone } from '@/shared/ui';
-import { FilterTabs, LIST_SCROLL, LIST_TD, LIST_TH, PageStepButton } from '@/shared/ui/ListToolbar';
+import { ErrorBlock, LoadingBlock, Pagination, StatusBadge, type StatusTone } from '@/shared/ui';
+import { FilterTabs, LIST_SCROLL, LIST_TD, LIST_TH } from '@/shared/ui/ListToolbar';
 import { ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { staffApi } from '../api/governanceApi';
@@ -80,7 +80,7 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
       ) : (
         <div className="flex h-full flex-col">
           <div className={LIST_SCROLL}>
-            <table className="w-full border-collapse">
+            <table className="stack-table w-full border-collapse">
               <thead>
                 <tr>
                   <th className={LIST_TH}>Người</th>
@@ -104,7 +104,7 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
                       key={assignment.assignmentId}
                       href={`/admin/accounts/${assignment.accountId}`}
                     >
-                      <td className={`${LIST_TD} font-medium`}>
+                      <td data-label="Người" className={`${LIST_TD} font-medium`}>
                         <Link
                           to={`/admin/accounts/${assignment.accountId}`}
                           className="font-semibold hover:text-primary"
@@ -112,14 +112,16 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
                           {assignment.accountName || 'Chưa có tên'}
                         </Link>
                       </td>
-                      <td className={LIST_TD}>{assignment.roleName ?? 'Vai trò'}</td>
-                      <td className={LIST_TD}>
+                      <td data-label="Vai trò" className={LIST_TD}>
+                        {assignment.roleName ?? 'Vai trò'}
+                      </td>
+                      <td data-label="Trạng thái" className={LIST_TD}>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge label={state.label} tone={state.tone} />
                           {issue ? <StatusBadge label={issue} tone="warning" /> : null}
                         </div>
                       </td>
-                      <td className={`${LIST_TD} tabular-nums`}>
+                      <td data-label="Cấp từ" className={`${LIST_TD} tabular-nums`}>
                         {formatDateTime(assignment.effectiveFrom)}
                       </td>
                     </TableRow>
@@ -129,21 +131,13 @@ export function TenantStaffPanel({ tenantId }: { tenantId: string }) {
             </table>
           </div>
           {pages > 1 ? (
-            <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-2 text-sm text-fg-secondary">
-              <span className="tabular-nums">
-                Trang {page}/{pages}
-              </span>
-              <PageStepButton
-                direction="previous"
-                disabled={page <= 1 || staff.status === 'loading'}
-                onClick={() => setPage((current) => current - 1)}
-              />
-              <PageStepButton
-                direction="next"
-                disabled={page >= pages || staff.status === 'loading'}
-                onClick={() => setPage((current) => current + 1)}
-              />
-            </div>
+            <Pagination
+              page={page}
+              totalPages={pages}
+              totalCount={total}
+              disabled={staff.status === 'loading'}
+              onPageChange={setPage}
+            />
           ) : null}
         </div>
       )}

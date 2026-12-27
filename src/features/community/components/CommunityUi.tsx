@@ -93,7 +93,6 @@ export function PagedList<T>({
   page,
   loading,
   onPage,
-  controlsBesideSummary = false,
   pageSize,
   onPageSize,
   empty,
@@ -102,7 +101,6 @@ export function PagedList<T>({
   page: CommunityPage<T>;
   loading: boolean;
   onPage: (page: number) => void;
-  controlsBesideSummary?: boolean;
   /** Inside a list card (administration): rows per page 20–50 and a divider above the controls. */
   pageSize?: number;
   onPageSize?: (size: number) => void;
@@ -119,7 +117,6 @@ export function PagedList<T>({
           totalPages={Math.ceil(page.totalCount / Math.max(page.pageSize, 1))}
           totalCount={page.totalCount}
           disabled={loading}
-          controlsBesideSummary={controlsBesideSummary}
           onPageChange={onPage}
           pageSize={pageSize}
           onPageSizeChange={onPageSize}
@@ -181,7 +178,7 @@ export function LifecycleActions({
   if (actions.length === 0) return null;
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {actions.map((action) => (
           <Button
             key={action.key}

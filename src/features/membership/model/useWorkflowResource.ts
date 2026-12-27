@@ -49,7 +49,8 @@ export function useWorkflowResource<T>(...args: Parameters<typeof useResource<T>
     MEMBERSHIP_QUOTA_EXCEEDED:
       'Đã đạt hạn mức hội viên của gói, kể cả chỗ giữ cho hồ sơ chờ thanh toán.',
     PLATFORM_QUOTA_UNAVAILABLE: 'Chưa xác minh được hạn mức từ Platform. Vui lòng thử lại sau.',
-    PLATFORM_OPERATIONAL_ACCESS_DENIED: 'Hiệp hội hoặc gói dịch vụ chưa hoạt động.',
+    PLATFORM_OPERATIONAL_ACCESS_DENIED:
+      'Hiệp hội đang tạm đình chỉ hoặc gói nền tảng đã hết hạn nên chưa làm được việc này.',
     SCHEDULED_PACKAGE_PURCHASE_EXISTS:
       'Đã có kỳ trả trước. Kỳ này tự bắt đầu khi kỳ hiện tại kết thúc; bạn có thể mua thêm sau đó.',
     RENEWAL_PREVIEW_CHANGED:

@@ -5,6 +5,7 @@ import { LifecycleActions, PagedList, ResourceView, When } from './CommunityUi';
 
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { DataTable, Panel, SelectField, StatusBadge } from '@/shared/ui';
+import { FilterSelect } from '@/shared/ui/ListToolbar';
 import { checkInApi, eventApi } from '../api/eventApi';
 
 import {
@@ -62,7 +63,6 @@ export function RegistrationList({ tenantId, eventId }: { tenantId: string; even
         {(data) => (
           <PagedList
             page={data}
-            controlsBesideSummary
             loading={registrations.status === 'loading'}
             onPage={setPage}
             empty={{
@@ -82,7 +82,6 @@ export function RegistrationList({ tenantId, eventId }: { tenantId: string; even
                   },
                   {
                     header: 'Doanh nghiệp',
-                    hideOnMobile: true,
                     cell: (row) => row.companyName ?? 'Không còn trong danh bạ',
                   },
                   {
@@ -91,7 +90,6 @@ export function RegistrationList({ tenantId, eventId }: { tenantId: string; even
                   },
                   {
                     header: 'Đăng ký lúc',
-                    hideOnMobile: true,
                     cell: (row) => <When value={row.registeredAt} />,
                   },
                 ]}
@@ -140,37 +138,34 @@ export function CheckInRegistrations({
       description={SEAT_RULE}
       flush
       actions={
-        <div className="flex flex-wrap gap-3">
-          <div className="w-44">
-            <SelectField
-              label="Đăng ký"
-              placeholder="Tất cả"
-              value={status}
-              options={REGISTRATION_STATUSES.map((value) => ({
-                value,
-                label: registrationStatus(value).label,
-              }))}
-              onChange={(changeEvent) => {
-                setPage(1);
-                setStatus(changeEvent.target.value as RegistrationStatus | '');
-              }}
-            />
-          </div>
-          <div className="w-44">
-            <SelectField
-              label="Điểm danh"
-              placeholder="Tất cả"
-              value={checkedIn}
-              options={[
-                { value: 'true', label: 'Đã điểm danh' },
-                { value: 'false', label: 'Chưa điểm danh' },
-              ]}
-              onChange={(changeEvent) => {
-                setPage(1);
-                setCheckedIn(changeEvent.target.value as '' | 'true' | 'false');
-              }}
-            />
-          </div>
+        <div className="flex flex-wrap gap-2">
+          <FilterSelect
+            label="Đăng ký"
+            value={status}
+            options={[
+              ['', 'Tất cả'],
+              ...REGISTRATION_STATUSES.map(
+                (value) => [value, registrationStatus(value).label] as const,
+              ),
+            ]}
+            onChange={(value) => {
+              setPage(1);
+              setStatus(value as RegistrationStatus | '');
+            }}
+          />
+          <FilterSelect
+            label="Điểm danh"
+            value={checkedIn}
+            options={[
+              ['', 'Tất cả'],
+              ['true', 'Đã điểm danh'],
+              ['false', 'Chưa điểm danh'],
+            ]}
+            onChange={(value) => {
+              setPage(1);
+              setCheckedIn(value as '' | 'true' | 'false');
+            }}
+          />
         </div>
       }
     >
@@ -178,7 +173,6 @@ export function CheckInRegistrations({
         {(data) => (
           <PagedList
             page={data}
-            controlsBesideSummary
             loading={registrations.status === 'loading'}
             onPage={setPage}
             empty={{
@@ -198,7 +192,6 @@ export function CheckInRegistrations({
                   },
                   {
                     header: 'Doanh nghiệp',
-                    hideOnMobile: true,
                     cell: (row) => row.companyName ?? 'Không còn trong danh bạ',
                   },
                   {
@@ -239,7 +232,7 @@ export function CheckInRegistrations({
                     ),
                   },
                   {
-                    header: 'Thao tác',
+                    header: '',
                     align: 'right',
                     cell: (row) =>
                       !canCheckIn ||

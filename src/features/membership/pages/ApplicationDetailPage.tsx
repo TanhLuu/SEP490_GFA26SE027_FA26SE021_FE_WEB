@@ -1,6 +1,6 @@
 import { applicationStatus } from '../model/businessMembershipPresentation';
 import { NamedRecordFacts as RecordFacts } from '@/features/directory';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { FilePreviewButton } from '@/shared/ui/FilePreview';
 import { TenantColorScope } from '@/features/tenant';
 import { useState, type ReactNode } from 'react';
@@ -260,7 +260,8 @@ export function ApplicationDetailPage() {
                 ) : null}
                 {decide && verified ? (
                   <p className="text-sm text-fg-secondary">
-                    Đối chiếu thông tin và giấy tờ bên trái rồi chấp nhận hoặc từ chối ở đầu trang.
+                    Đối chiếu thông tin và giấy tờ của doanh nghiệp, rồi chấp nhận hoặc từ chối bằng
+                    nút ở đầu trang.
                   </p>
                 ) : null}
                 {status === 'APPROVED' ? (

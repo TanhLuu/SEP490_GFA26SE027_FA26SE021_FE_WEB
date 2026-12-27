@@ -32,8 +32,8 @@ type FinancePage = {
 };
 type VerificationCase = {
   caseId: string;
-  displayName?: string;
-  legalName?: string;
+  companyDisplayName?: string;
+  companyLegalName?: string;
   dueAt: string | null;
   severity?: string | null;
 };
@@ -309,7 +309,7 @@ export function AdminHomePage() {
       at: new Date(row.dueAt ?? 0),
       withTime: true,
       title: 'Hạn bổ sung giấy tờ doanh nghiệp',
-      detail: row.displayName ?? row.legalName,
+      detail: row.companyDisplayName || row.companyLegalName,
       to: '/admin/companies?tab=verification',
     })),
   ];

@@ -15,13 +15,8 @@ import {
   TextAreaField,
   Timeline,
 } from '@/shared/ui';
-import {
-  documentRequestStatus,
-  documentRequestTerms,
-  formatDeadline,
-} from '@/shared/utils/documentRequest';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { documentRequestStatus, documentRequestTerms } from '@/shared/utils/documentRequest';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
 import { TaxRegistryCheck } from '@/features/company';
 import {
   legalApi,
@@ -423,7 +418,7 @@ export function AdminLegalPanel({
                   <h3 className="text-sm font-semibold! text-fg">Diễn biến</h3>
                   {shown.verification.dueAt ? (
                     <p className="text-caption text-fg-secondary">
-                      Hạn nộp của yêu cầu: {formatDeadline(shown.verification.dueAt)}
+                      Hạn nộp của yêu cầu: {formatDateTime(shown.verification.dueAt)}
                     </p>
                   ) : null}
                   <Timeline

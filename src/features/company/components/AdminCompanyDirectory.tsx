@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
-import { Button, EmptyBlock, Icon, StatusBadge } from '@/shared/ui';
-import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
+import { Button, EmptyBlock, Icon, StatusBadge, Pagination } from '@/shared/ui';
+import { ResourceFeedback } from '@/shared/ui/RecordView';
 import {
   ClearFiltersButton,
   FilterSelect,
@@ -101,7 +101,7 @@ export function CompanyDirectory() {
               </div>
             ) : (
               <div className={LIST_SCROLL}>
-                <table className="w-full min-w-[760px] border-collapse text-left">
+                <table className="stack-table w-full min-w-[760px] border-collapse text-left">
                   <caption className="sr-only">Danh sách doanh nghiệp đã duyệt</caption>
                   <thead>
                     <tr>
@@ -140,7 +140,7 @@ export function CompanyDirectory() {
 
                       return (
                         <TableRow key={cId} href={to}>
-                          <td className={`${LIST_TD} min-w-60`}>
+                          <td data-label="Doanh nghiệp" className={`${LIST_TD} min-w-60`}>
                             <div className="flex min-w-0 items-center gap-3">
                               <span
                                 aria-hidden="true"
@@ -168,22 +168,29 @@ export function CompanyDirectory() {
                             </div>
                           </td>
                           <td
+                            data-label="Mã số thuế"
                             className={`${LIST_TD} font-mono text-xs whitespace-nowrap text-fg-secondary`}
                           >
                             {cTax || '—'}
                           </td>
-                          <td className={`${LIST_TD} whitespace-nowrap`}>
+                          <td data-label="Trạng thái" className={`${LIST_TD} whitespace-nowrap`}>
                             <StatusBadge
                               label={statuses[cStatus] ?? 'Chưa xác định'}
                               tone={statusTones[cStatus] ?? 'neutral'}
                             />
                           </td>
                           <td
+                            data-label="Ngày duyệt"
                             className={`${LIST_TD} whitespace-nowrap text-fg-secondary tabular-nums`}
                           >
                             {date(company.verifiedAt)}
                           </td>
-                          <td className={`${LIST_TD} text-right tabular-nums`}>{memberships}</td>
+                          <td
+                            data-label="Hiệp hội"
+                            className={`${LIST_TD} text-right tabular-nums`}
+                          >
+                            {memberships}
+                          </td>
                           <td className={`${LIST_TD} py-1.5 text-right`}>
                             <Link
                               to={to}
@@ -202,19 +209,18 @@ export function CompanyDirectory() {
               </div>
             )}
 
-            <div className="px-4">
-              <PageControls
-                page={page}
-                pageSize={pageSize}
-                onPageSize={(size) => {
-                  setPageSize(size);
-                  setPage(1);
-                }}
-                total={totalCount}
-                onPage={setPage}
-                disabled={resource.loading || !!resource.error}
-              />
-            </div>
+            <Pagination
+              page={page}
+              totalPages={Math.ceil(totalCount / pageSize)}
+              totalCount={totalCount}
+              disabled={resource.loading || !!resource.error}
+              onPageChange={setPage}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
           </>
         ) : null}
       </ListPanel>

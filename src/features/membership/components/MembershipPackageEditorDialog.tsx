@@ -166,7 +166,7 @@ export function MembershipPackageEditorDialog({
 
             <div>
               <TextField
-                label="Mã gói (Code)"
+                label="Mã gói"
                 required
                 placeholder="Ví dụ: HOIVIEN-GOLD"
                 value={code}
@@ -281,8 +281,8 @@ export function MembershipPackageEditorDialog({
         </div>
 
         {/* DIALOG FOOTER */}
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-          <Button variant="ghost" disabled={busy} onClick={onClose}>
+        <div className="management-form-actions">
+          <Button variant="outline" disabled={busy} onClick={onClose}>
             Hủy
           </Button>
           <Button type="submit" loading={busy} disabled={busy || !fields.length}>

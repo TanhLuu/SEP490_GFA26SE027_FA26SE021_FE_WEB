@@ -1,9 +1,9 @@
 import { TableRow } from '@/shared/ui/TableRow';
 import { Link } from 'react-router';
 
-import { EmptyBlock, Icon } from '@/shared/ui';
+import { EmptyBlock, Icon, Pagination } from '@/shared/ui';
 import { useManagedResource } from '@/shared/hooks/useManagedResource';
-import { Pagination, ResourceStatus } from '@/shared/ui/ManagementControls';
+import { ResourceStatus } from '@/shared/ui/ManagementControls';
 import { LIST_TD, LIST_TH, LIST_SCROLL } from '@/shared/ui/ListToolbar';
 import { governanceError } from '@/features/accessControl';
 
@@ -56,7 +56,7 @@ export function AccountTable({
             </div>
           ) : (
             <div className={LIST_SCROLL}>
-              <table className="w-full min-w-[820px] border-collapse text-left">
+              <table className="stack-table w-full min-w-[820px] border-collapse text-left">
                 <caption className="sr-only">Danh sách tài khoản người dùng</caption>
                 <thead>
                   <tr>
@@ -83,7 +83,7 @@ export function AccountTable({
                 <tbody>
                   {resource.data.items.map((a) => (
                     <TableRow key={a.accountId} href={`/admin/accounts/${a.accountId}`}>
-                      <td className={LIST_TD}>
+                      <td data-label="Tài khoản" className={LIST_TD}>
                         <div className="flex min-w-0 items-center gap-3">
                           <span
                             aria-hidden="true"
@@ -104,7 +104,7 @@ export function AccountTable({
                           </div>
                         </div>
                       </td>
-                      <td className={`${LIST_TD} text-fg-secondary`}>
+                      <td data-label="Email" className={`${LIST_TD} text-fg-secondary`}>
                         <div className="flex min-w-0 items-center gap-1.5">
                           <span className="block max-w-72 min-w-0 truncate" title={a.email}>
                             {a.email}
@@ -117,10 +117,13 @@ export function AccountTable({
                           ) : null}
                         </div>
                       </td>
-                      <td className={LIST_TD}>
+                      <td data-label="Trạng thái" className={LIST_TD}>
                         <AccountStatusBadge value={a.status} />
                       </td>
-                      <td className={`${LIST_TD} whitespace-nowrap text-fg-secondary`}>
+                      <td
+                        data-label="MFA"
+                        className={`${LIST_TD} whitespace-nowrap text-fg-secondary`}
+                      >
                         {a.mfaEnabled ? (
                           <span className="inline-flex items-center gap-1 text-fg">
                             <Icon name="lock" className="h-3.5 w-3.5 text-primary" />
@@ -130,7 +133,10 @@ export function AccountTable({
                           'Tắt'
                         )}
                       </td>
-                      <td className={`${LIST_TD} text-right tabular-nums`}>
+                      <td
+                        data-label="Phiên hoạt động"
+                        className={`${LIST_TD} text-right tabular-nums`}
+                      >
                         {a.activeSessionCount}
                       </td>
                       <td className={`${LIST_TD} py-1.5 text-right`}>
@@ -149,15 +155,14 @@ export function AccountTable({
               </table>
             </div>
           )}
-          <div className="px-4 py-3">
-            <Pagination
-              page={page}
-              size={size}
-              total={resource.data.total}
-              onPage={onPage}
-              onSize={onSize}
-            />
-          </div>
+          <Pagination
+            page={page}
+            totalPages={Math.ceil(resource.data.total / size)}
+            totalCount={resource.data.total}
+            onPageChange={onPage}
+            pageSize={size}
+            onPageSizeChange={onSize}
+          />
         </>
       ) : null}
     </>

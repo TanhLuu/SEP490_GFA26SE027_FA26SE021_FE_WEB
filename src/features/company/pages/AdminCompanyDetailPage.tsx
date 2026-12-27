@@ -7,12 +7,13 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { Alert, Icon, StatusBadge } from '@/shared/ui';
+import { BackLink, Alert, StatusBadge } from '@/shared/ui';
 import { DetailTabs } from '@/shared/ui/DetailTabs';
 import { InfoGroup } from '@/shared/ui/InfoGroup';
 import { LIST_SCROLL, LIST_TD, LIST_TH } from '@/shared/ui/ListToolbar';
 import { FillPageArea, ScrollPanel } from '@/shared/ui/ScrollPanel';
 import { ResourceFeedback } from '@/shared/ui/RecordView';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { adminCompanyApi, registrationApi } from '../api/companyApi';
 import { CompanyVerificationTab } from '../components/VerificationAdmin';
 import { TaxRegistryCheck } from '../components/TaxRegistryCheck';
@@ -26,11 +27,6 @@ import { statuses, statusTones, date } from '../model/adminCompanyLabels';
 import { useBodyClass } from '@/shared/hooks/useBodyClass';
 
 type CompanyTab = 'overview' | 'memberships' | 'registration' | 'dossier';
-
-const foundedOn = (value: unknown) =>
-  value
-    ? new Date(String(value)).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-    : null;
 
 export function AdminCompanyDetailPage() {
   useBodyClass('sa-company-detail-open');
@@ -86,14 +82,10 @@ export function AdminCompanyDetailPage() {
           aria-labelledby="company-detail-title"
           className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-surface px-4 py-3"
         >
-          <Link
+          <BackLink
             to={companyId ? '/admin/companies' : '/admin/companies?tab=registrations'}
-            aria-label={companyId ? 'Quay lại danh sách doanh nghiệp' : 'Quay lại hồ sơ đăng ký'}
-            title={companyId ? 'Danh sách doanh nghiệp' : 'Hồ sơ đăng ký'}
-            className="inline-grid size-9 shrink-0 place-items-center rounded-[10px] text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-          >
-            <Icon name="chevronLeft" className="h-5 w-5" />
-          </Link>
+            label={companyId ? 'Quay lại danh sách doanh nghiệp' : 'Quay lại hồ sơ đăng ký'}
+          />
           <span
             aria-hidden="true"
             className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-primary-subtle text-sm font-bold text-primary"
@@ -104,7 +96,7 @@ export function AdminCompanyDetailPage() {
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               <h1
                 id="company-detail-title"
-                className="truncate text-lg leading-6 font-semibold text-fg"
+                className="min-w-0 text-lg leading-6 font-semibold break-words text-fg"
               >
                 {displayName || 'Chi tiết doanh nghiệp'}
               </h1>
@@ -183,7 +175,7 @@ export function AdminCompanyDetailPage() {
                       ['Tên pháp lý', legalName],
                       ['Tên hiển thị', text(company, 'displayName')],
                       ['Mã số thuế', text(company, 'taxId')],
-                      ['Ngày thành lập', foundedOn(company.foundedDate)],
+                      ['Ngày thành lập', formatDate(text(company, 'foundedDate'))],
                     ]}
                   />
                   <TaxRegistryCheck
@@ -254,7 +246,7 @@ export function AdminCompanyDetailPage() {
                   </p>
                 ) : (
                   <div className={LIST_SCROLL}>
-                    <table className="w-full border-collapse">
+                    <table className="stack-table w-full border-collapse">
                       <thead>
                         <tr>
                           <th className={LIST_TH}>Hiệp hội</th>
@@ -269,7 +261,7 @@ export function AdminCompanyDetailPage() {
                             key={text(member, 'membershipId')}
                             href={`/admin/tenants/${text(member, 'tenantId')}`}
                           >
-                            <td className={LIST_TD}>
+                            <td data-label="Hiệp hội" className={LIST_TD}>
                               <Link
                                 className="font-medium text-primary hover:underline"
                                 to={`/admin/tenants/${text(member, 'tenantId')}`}
@@ -277,13 +269,15 @@ export function AdminCompanyDetailPage() {
                                 <EntityName kind="tenant" id={text(member, 'tenantId')} />
                               </Link>
                             </td>
-                            <td className={LIST_TD}>
+                            <td data-label="Trạng thái" className={LIST_TD}>
                               {statuses[text(member, 'status')] ?? text(member, 'status')}
                             </td>
-                            <td className={`${LIST_TD} tabular-nums`}>
+                            <td data-label="Hiệu lực" className={`${LIST_TD} tabular-nums`}>
                               {date(member.startsAt)} – {date(member.endsAt)}
                             </td>
-                            <td className={`${LIST_TD} tabular-nums`}>{date(member.createdAt)}</td>
+                            <td data-label="Gia nhập" className={`${LIST_TD} tabular-nums`}>
+                              {date(member.createdAt)}
+                            </td>
                           </TableRow>
                         ))}
                       </tbody>

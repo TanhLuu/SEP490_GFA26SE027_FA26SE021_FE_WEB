@@ -35,7 +35,7 @@ export function StaffDetailDialog({
       onClose={onClose}
       footer={
         <div className="flex justify-end">
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             Đóng
           </Button>
         </div>

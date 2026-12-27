@@ -1,4 +1,5 @@
 export { Alert, type AlertTone } from './Alert';
+export { BackLink } from './BackLink';
 export { BrandMark } from './BrandMark';
 export { Icon, type IconName } from './Icon';
 export { Button } from './Button';

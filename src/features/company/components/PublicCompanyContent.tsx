@@ -2,6 +2,7 @@ import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
 import { Icon, StatusBadge, Panel } from '@/shared/ui';
 import { RecordFacts, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
+import { formatDate } from '@/shared/utils/formatDateTime';
 import { MOBILE_APP_DOWNLOAD_URL } from '@/shared/constants/mobileApp';
 import { PageSeo } from '@/core/seo/PageSeo';
 
@@ -67,9 +68,7 @@ export function PublicCompanyContent({ companyId }: { companyId: string }) {
             }}
             renderValue={(key) =>
               key === 'foundedDate' ? (
-                new Date(`${text(company, key)}T00:00:00+07:00`).toLocaleDateString('vi-VN', {
-                  timeZone: 'Asia/Ho_Chi_Minh',
-                })
+                formatDate(text(company, key))
               ) : key === 'email' ? (
                 <a
                   className="text-primary underline"

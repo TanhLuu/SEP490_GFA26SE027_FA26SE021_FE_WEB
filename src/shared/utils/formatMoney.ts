@@ -1,8 +1,3 @@
-const DATE_FORMAT = new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'medium',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
-
 const MONEY_FORMAT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 
 /** Formats a monetary amount without a currency label. Returns null for missing input. */
@@ -15,13 +10,6 @@ export function formatMoney(amount: number | null | undefined): string | null {
 export function formatVnd(amount: number | null | undefined): string {
   const value = formatMoney(amount);
   return value === null ? '—' : `${value} đ`;
-}
-
-/** Date without time; null for missing or unparsable input. */
-export function formatDate(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? null : DATE_FORMAT.format(time);
 }
 
 /** Short Vietnamese amount for chart axes and tiles: 950 nghìn, 12,5 tr, 1,2 tỷ. */

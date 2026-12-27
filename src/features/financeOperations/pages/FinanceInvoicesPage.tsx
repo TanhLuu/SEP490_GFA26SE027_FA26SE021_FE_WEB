@@ -12,9 +12,16 @@ import {
   usePaymentAutoRefresh,
 } from '@/features/payment';
 import { useResource } from '@/shared/hooks/useResource';
-import { Alert, EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, StatusBadge } from '@/shared/ui';
+import {
+  Alert,
+  EmptyBlock,
+  ErrorBlock,
+  LoadingBlock,
+  PageHeader,
+  StatusBadge,
+  Pagination,
+} from '@/shared/ui';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
-import { PageControls } from '@/shared/ui/RecordView';
 import { FilterSelect, LIST_TD, LIST_TH, ListPanel, LIST_SCROLL } from '@/shared/ui/ListToolbar';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatVnd } from '@/shared/utils/formatMoney';
@@ -121,16 +128,15 @@ function InvoiceList() {
                 description="Thử đổi từ khóa, ngày phát hành, trạng thái hoặc bấm Xóa lọc."
               />
             )}
-            <div className="px-4">
-              <PageControls
-                page={page}
-                pageSize={pageSize}
-                onPageSize={list.setPageSize}
-                total={data.data.total}
-                disabled={data.loading}
-                onPage={list.setPage}
-              />
-            </div>
+            <Pagination
+              page={page}
+              totalPages={Math.ceil(data.data.total / pageSize)}
+              totalCount={data.data.total}
+              disabled={data.loading}
+              onPageChange={list.setPage}
+              pageSize={pageSize}
+              onPageSizeChange={list.setPageSize}
+            />
           </>
         )}
       </ListPanel>
@@ -148,14 +154,14 @@ const InvoiceRows = memo(function InvoiceRows({
 }) {
   return (
     <div className={LIST_SCROLL}>
-      <table className="w-full min-w-[980px] table-fixed border-collapse text-left">
+      <table className="stack-table w-full min-w-[980px] table-fixed border-collapse text-left">
         <caption className="sr-only">Hóa đơn gói nền tảng</caption>
         <colgroup>
           <col className="w-[23%]" />
           <col />
-          <col className="w-[14%]" />
-          <col className="w-[15%]" />
-          <col className="w-[15%]" />
+          <col className="w-[12.5%]" />
+          <col className="w-[16.5%]" />
+          <col className="w-[16.5%]" />
           <col className="w-[14%]" />
         </colgroup>
         <thead>
@@ -188,7 +194,7 @@ const InvoiceRows = memo(function InvoiceRows({
                 key={invoice.invoiceId}
                 href={`/admin/finance/invoices/${encodeURIComponent(invoice.invoiceId)}${back ? `?${back}` : ''}`}
               >
-                <td className={LIST_TD}>
+                <td data-label="Hóa đơn" className={LIST_TD}>
                   <Link
                     className="block truncate font-semibold text-primary tabular-nums hover:underline"
                     title={invoice.invoiceNumber}
@@ -203,10 +209,13 @@ const InvoiceRows = memo(function InvoiceRows({
                     {invoice.description}
                   </small>
                 </td>
-                <td className={LIST_TD}>
+                <td data-label="Hiệp hội" className={LIST_TD}>
                   <EntityName kind="tenant" id={invoice.tenantId} />
                 </td>
-                <td className={`${LIST_TD} text-right font-semibold tabular-nums`}>
+                <td
+                  data-label="Tổng tiền"
+                  className={`${LIST_TD} text-right font-semibold tabular-nums`}
+                >
                   {formatVnd(invoice.totalAmount)}
                   {invoice.paidAmount > 0 ? (
                     <small className="mt-0.5 block text-xs font-normal text-fg-secondary">
@@ -214,13 +223,16 @@ const InvoiceRows = memo(function InvoiceRows({
                     </small>
                   ) : null}
                 </td>
-                <td className={`${LIST_TD} text-fg-secondary tabular-nums`}>
+                <td data-label="Phát hành" className={`${LIST_TD} text-fg-secondary tabular-nums`}>
                   {formatDateTime(invoice.issuedAt) ?? '—'}
                 </td>
-                <td className={`${LIST_TD} text-fg-secondary tabular-nums`}>
+                <td
+                  data-label="Hạn thanh toán"
+                  className={`${LIST_TD} text-fg-secondary tabular-nums`}
+                >
                   {formatDateTime(invoice.dueAt) ?? '—'}
                 </td>
-                <td className={LIST_TD}>
+                <td data-label="Trạng thái" className={LIST_TD}>
                   <StatusBadge label={status.label} tone={status.tone} />
                 </td>
               </TableRow>

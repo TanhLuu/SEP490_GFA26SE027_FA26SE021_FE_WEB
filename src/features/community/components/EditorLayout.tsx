@@ -6,8 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Link } from 'react-router';
-import { Icon, PageActionBar } from '@/shared/ui';
+import { BackLink, PageActionBar } from '@/shared/ui';
 
 interface Heading {
   title: string;
@@ -28,20 +27,13 @@ function EditorBar({ heading, actions }: { heading: Heading; actions?: ReactNode
   return (
     <PageActionBar>
       <header className="flex min-w-0 flex-wrap items-center gap-3">
-        <Link
-          to={heading.backTo}
-          aria-label={`Quay lại ${heading.backLabel}`}
-          title={`Quay lại ${heading.backLabel}`}
-          className="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-fg-secondary transition-colors hover:bg-subtle hover:text-fg"
-        >
-          <Icon name="arrowLeft" className="h-[18px] w-[18px]" />
-        </Link>
+        <BackLink to={heading.backTo} label={`Quay lại ${heading.backLabel}`} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[18px] leading-6 font-semibold text-fg">{heading.title}</h1>
+          <h1 className="text-[18px] leading-6 font-semibold break-words text-fg">
+            {heading.title}
+          </h1>
           {heading.description ? (
-            <p className="truncate text-[13px] text-fg-secondary" title={heading.description}>
-              {heading.description}
-            </p>
+            <p className="text-[13px] text-fg-secondary">{heading.description}</p>
           ) : null}
         </div>
         {actions ? (

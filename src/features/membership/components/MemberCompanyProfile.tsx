@@ -3,6 +3,7 @@ import { CompanyLogoImage } from '@/features/company';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
 import { Button } from '@/shared/ui';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { FilePreview } from '@/shared/ui/FilePreview';
 import { membershipApi, type MembershipScope } from '../api/membershipApi';
 import { RecordFacts, RecordPanel, ResourceFeedback } from '@/shared/ui/RecordView';
@@ -94,11 +95,7 @@ export function MemberCompanyProfile({
                   <p className="mb-3 font-semibold text-fg">Đã được quản trị nền tảng duyệt</p>
                   <RecordFacts
                     value={{
-                      reviewedAt: registration.reviewedAt
-                        ? new Date(String(registration.reviewedAt)).toLocaleString('vi-VN', {
-                            timeZone: 'Asia/Ho_Chi_Minh',
-                          })
-                        : '',
+                      reviewedAt: formatDateTime(text(registration, 'reviewedAt')) ?? '',
                     }}
                     fields={{ reviewedAt: 'Ngày duyệt' }}
                   />

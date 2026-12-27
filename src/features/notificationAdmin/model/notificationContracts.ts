@@ -51,6 +51,23 @@ export interface EmailTemplate {
   requiredPlaceholders: string[];
   versions: TemplateVersion[];
 }
+/** The service keeps short English names; the Super Admin reads what each email is for. */
+const TEMPLATE_NAMES: Record<string, string> = {
+  ACCOUNT_HANDOVER_EMAIL: 'Bàn giao tài khoản',
+  ASSOCIATION_ADMIN_WELCOME_EMAIL: 'Chào mừng quản trị viên hiệp hội',
+  ASSOCIATION_STAFF_WELCOME_EMAIL: 'Chào mừng nhân sự hiệp hội',
+  BUSINESS_REGISTRATION_APPROVED_EMAIL: 'Đăng ký doanh nghiệp được duyệt',
+  BUSINESS_REGISTRATION_CANCELLED_EMAIL: 'Đăng ký doanh nghiệp bị hủy',
+  BUSINESS_REGISTRATION_MORE_INFO_EMAIL: 'Đăng ký doanh nghiệp cần bổ sung',
+  EMAIL_VERIFICATION_EMAIL: 'Xác minh email',
+  MEMBERSHIP_INVITATION_EMAIL: 'Mời doanh nghiệp gia nhập hiệp hội',
+  MEMBERSHIP_RENEWAL_REMINDER_EMAIL: 'Nhắc gia hạn gói hội viên',
+  MFA_RESET_EMAIL: 'Đặt lại xác thực hai lớp',
+  PASSWORD_RESET_EMAIL: 'Đặt lại mật khẩu',
+};
+export const templateName = (template: Pick<EmailTemplate, 'code' | 'name'>) =>
+  TEMPLATE_NAMES[template.code] ?? template.name;
+
 export const smtpFields: FormField[] = [
   { key: 'smtpHost', label: 'SMTP Host', required: true, max: 255 },
   { key: 'smtpPort', label: 'SMTP Port', kind: 'number', required: true, min: 1, maxValue: 65535 },

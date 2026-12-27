@@ -13,7 +13,6 @@ export function AuditPage() {
       <PageHeader
         title="Nhật ký hoạt động"
         description="Xem ai đã thực hiện thao tác gì, vào lúc nào và kết quả trong hiệp hội."
-        breadcrumbs={[{ label: 'Giám sát' }, { label: 'Nhật ký hoạt động' }]}
       />
       <AuditView scope={scope} canExport={allows(INSIGHTS_PERMISSIONS.export)} />
     </div>

@@ -158,7 +158,7 @@ export function MeasurementUnitsPage() {
                 </p>
               ) : (
                 <div className={LIST_SCROLL}>
-                  <table className="w-full min-w-[720px] border-collapse text-left">
+                  <table className="stack-table w-full min-w-[720px] border-collapse text-left">
                     <caption className="sr-only">Danh sách đơn vị tính</caption>
                     <thead>
                       <tr>
@@ -182,19 +182,20 @@ export function MeasurementUnitsPage() {
                     <tbody>
                       {data.items.map((item) => (
                         <TableRow key={item.measurementUnitId} onOpen={() => setEditing(item)}>
-                          <td className={`${LIST_TD} font-semibold`}>
+                          <td data-label="Đơn vị" className={`${LIST_TD} font-semibold`}>
                             {superscriptPowers(item.name)}
                           </td>
                           <td
+                            data-label="Mã"
                             className={`${LIST_TD} font-mono text-xs break-all text-fg-secondary`}
                           >
                             {item.code}
                           </td>
-                          <td className={`${LIST_TD} text-fg-secondary`}>
+                          <td data-label="Quy đổi" className={`${LIST_TD} text-fg-secondary`}>
                             {conversionText(item) ??
                               (item.isStandard ? 'Đơn vị gốc của quy đổi' : '—')}
                           </td>
-                          <td className={LIST_TD}>
+                          <td data-label="Trạng thái" className={LIST_TD}>
                             <StatusBadge
                               label={item.isActive ? 'Đang sử dụng' : 'Ngừng sử dụng'}
                               tone={item.isActive ? 'success' : 'neutral'}
@@ -426,8 +427,8 @@ function UnitEditor({
           disabled={save.pending}
           onChange={(isActive) => setDraft({ ...draft, isActive })}
         />
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" disabled={save.pending} onClick={onClose}>
+        <div className="management-form-actions">
+          <Button type="button" variant="outline" disabled={save.pending} onClick={onClose}>
             Hủy
           </Button>
           <Button type="submit" loading={save.pending}>

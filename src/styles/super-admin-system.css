@@ -716,9 +716,6 @@ body:is(.sa-theme-active, .aa-theme-active).sa-tenant-workspace-open
   }
 }
 @media (max-width: 63.999rem) {
-  :is(.sa-theme, .aa-theme) .sa-mobile-header > div:first-child > span {
-    display: none;
-  }
   :is(.sa-theme, .aa-theme) .sa-header-account-trigger > :is(.sa-header-account-name, svg) {
     display: none;
   }
@@ -839,6 +836,10 @@ body:is(.sa-theme-active, .aa-theme-active).sa-tenant-workspace-open
   min-width: 0;
   gap: 0 24px;
 }
+/* Facts without divider lines need the space between rows instead. */
+:is(.sa-theme, .aa-theme) main dl:has(> [class~='border-0!']) {
+  row-gap: 12px;
+}
 :is(.sa-theme, .aa-theme) main dl > div {
   min-width: 0;
   padding-block: 12px;
@@ -858,8 +859,12 @@ body:is(.sa-theme-active, .aa-theme-active).sa-tenant-workspace-open
   font-size: 14px;
   line-height: 22px;
 }
-:is(.sa-theme, .aa-theme) main :is(code, .font-mono, pre, td, th, label) {
+:is(.sa-theme, .aa-theme) main :is(code, .font-mono, pre, label) {
   overflow-wrap: anywhere;
+}
+/* Unlike `anywhere`, this keeps whole words in the column width: a date or an amount is never cut in two. */
+:is(.sa-theme, .aa-theme) main :is(td, th) {
+  overflow-wrap: break-word;
 }
 :is(.sa-theme, .aa-theme) main .rounded-pill.border.inline-flex {
   max-width: 100%;
@@ -1343,17 +1348,9 @@ body:is(.sa-theme-active, .aa-theme-active) .management-dialog-footer {
       :is(.sa-theme, .aa-theme) main,
       body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
     )
-    .management-form-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  :is(
-      :is(.sa-theme, .aa-theme) main,
-      body:is(.sa-theme-active, .aa-theme-active) [role='dialog']:not(.application-sidebar, .admin-sidebar, .notification-popover)
-    )
-    .management-form-actions
+    :is(.management-form-actions, .management-dialog-footer, .management-form-dialog-footer > .flex)
     > button {
-    width: 100%;
+    flex: 1 1 auto;
     max-width: 100%;
   }
 }
@@ -1370,22 +1367,6 @@ body:is(.sa-theme-active, .aa-theme-active) .management-dialog-footer {
     .bc-system-button,
   :is(.sa-theme, .aa-theme) main table :is(a, button).inline-flex {
     min-height: 44px;
-  }
-}
-
-/* Shared SA guidance for horizontally scrolling operational tables. */
-:is(.sa-theme, .aa-theme) .sa-table-scroll-hint {
-  display: none;
-  margin: 0;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--bc-color-border);
-  color: var(--bc-color-text-secondary);
-  font-size: 12px;
-  line-height: 20px;
-}
-@container sa-workspace (max-width: 960px) {
-  :is(.sa-theme, .aa-theme) .sa-table-scroll-hint {
-    display: block;
   }
 }
 

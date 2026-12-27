@@ -74,6 +74,11 @@ export function billingPeriodLabel(value: string): string {
   return (BILLING_PERIOD as Record<string, string | undefined>)[value] ?? value;
 }
 
+/** After a price: `7.000 đ / năm`. */
+export function billingPeriodUnit(value: string): string {
+  return billingPeriodLabel(value).replace('Theo ', '');
+}
+
 /** Entitlements come from the subscription plan or basic platform access. */
 export function entitlementSourceLabel(source: string): string {
   if (source === 'BASIC') return 'Quyền cơ bản';

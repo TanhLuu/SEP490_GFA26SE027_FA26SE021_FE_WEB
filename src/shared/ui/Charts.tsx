@@ -140,9 +140,12 @@ export function StackedColumnChart({
   const totals = categories.map((_, index) =>
     series.reduce((sum, item) => sum + (item.values[index] ?? 0), 0),
   );
+  if (totals.every((total) => total === 0))
+    return (
+      <p className="text-body text-fg-secondary">Chưa có khoản thu nào trong giai đoạn này.</p>
+    );
   const top = niceMax(Math.max(0, ...totals));
   const ticks = [1, 0.75, 0.5, 0.25, 0].map((share) => share * top);
-  const empty = totals.every((total) => total === 0);
   return (
     <figure className="flex flex-col gap-3">
       {series.length > 1 ? (
@@ -155,7 +158,7 @@ export function StackedColumnChart({
           ))}
         </ul>
       ) : null}
-      <div className="flex gap-2" aria-hidden={empty}>
+      <div className="flex gap-2">
         <div
           className="flex shrink-0 flex-col justify-between text-right text-[11px] leading-none text-fg-muted"
           style={{ height }}
@@ -241,9 +244,6 @@ export function StackedColumnChart({
           </ol>
         </div>
       </div>
-      {empty ? (
-        <p className="text-caption text-fg-secondary">Chưa có khoản thu nào trong giai đoạn này.</p>
-      ) : null}
       <details className="text-caption text-fg-secondary">
         <summary className="cursor-pointer select-none hover:text-fg">Xem dạng bảng</summary>
         <table className="mt-2 w-full text-left">

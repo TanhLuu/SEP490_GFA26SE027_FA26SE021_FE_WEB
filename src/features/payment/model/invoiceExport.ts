@@ -1,6 +1,5 @@
 import { rows, text, type Row } from '@/shared/types/records';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
 import { buildXlsx } from '@/shared/utils/xlsxWorkbook';
 import { invoiceApi, type BillingQuery } from '../api/paymentApi';
 import {

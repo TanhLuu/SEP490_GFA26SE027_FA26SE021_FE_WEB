@@ -2,11 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { text, type Row } from '@/shared/types/records';
 import { Button, DataTable, StatusBadge } from '@/shared/ui';
-import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
 import { membershipStatus } from '../model/businessMembershipPresentation';
 import { historicalReason, historyNames } from '../model/membershipHistory';
 import {
-  formatTermDate,
   orderHistory,
   orderPackageTerms,
   packageTermView,
@@ -76,8 +75,8 @@ function Card({
 }
 
 function termRange(row: Row): string {
-  const starts = formatTermDate(text(row, 'startsAt'));
-  const ends = formatTermDate(text(row, 'endsAt'));
+  const starts = formatDate(text(row, 'startsAt'));
+  const ends = formatDate(text(row, 'endsAt'));
   if (!starts && !ends) return 'Bắt đầu sau khi thanh toán';
   return `${starts ?? '…'} → ${ends ?? 'chưa xác định'}`;
 }

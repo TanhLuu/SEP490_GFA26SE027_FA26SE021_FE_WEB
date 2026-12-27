@@ -51,7 +51,7 @@ export function RoleDetailDialog({
             </Button>
           ) : null}
           <div className="ml-auto flex gap-2">
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="outline" onClick={onClose}>
               Đóng
             </Button>
             {canManage && resource.data ? (

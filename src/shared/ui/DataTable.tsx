@@ -2,10 +2,9 @@ import type { ReactNode } from 'react';
 import { TableRow } from './TableRow';
 
 export interface Column<T> {
+  /** Label of the column; empty for the row's own actions. */
   header: string;
   cell: (row: T) => ReactNode;
-  /** Hidden below the `md` breakpoint to keep narrow screens readable. */
-  hideOnMobile?: boolean;
   align?: 'left' | 'center' | 'right';
 }
 
@@ -24,7 +23,7 @@ export interface DataTableProps<T> {
   onRowClick?: (row: T) => void;
 }
 
-/** Server-paged data table; scrolls horizontally instead of overflowing the page on small screens. */
+/** Server-paged data table; on a phone each row becomes a card with labelled lines (`stack-table`). */
 export function DataTable<T>({
   caption,
   columns,
@@ -36,7 +35,7 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   return (
     <div className="list-scroll min-h-0 flex-1 overflow-auto [scrollbar-width:thin]">
-      <table className="w-full min-w-[36rem] border-collapse text-left text-body">
+      <table className="stack-table w-full border-collapse text-left text-body md:min-w-[36rem]">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b border-border bg-subtle">
@@ -48,7 +47,6 @@ export function DataTable<T>({
                   'sticky top-0 z-[1] bg-subtle px-4 py-2.5 text-[12.5px] font-semibold whitespace-nowrap text-fg-secondary shadow-[inset_0_-1px_0_var(--color-border)]',
                   column.align === 'center' ? 'text-center' : '',
                   column.align === 'right' ? 'text-right' : '',
-                  column.hideOnMobile ? 'hidden md:table-cell' : '',
                 ].join(' ')}
               >
                 {column.header || <span className="sr-only">Thao tác</span>}
@@ -70,11 +68,11 @@ export function DataTable<T>({
               {columns.map((column) => (
                 <td
                   key={column.header}
+                  data-label={column.header || undefined}
                   className={[
                     'px-4 py-3 align-middle text-sm text-fg',
                     column.align === 'center' ? 'text-center' : '',
                     column.align === 'right' ? 'text-right' : '',
-                    column.hideOnMobile ? 'hidden md:table-cell' : '',
                   ].join(' ')}
                 >
                   {column.cell(row)}

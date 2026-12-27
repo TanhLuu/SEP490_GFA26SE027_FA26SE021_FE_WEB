@@ -132,7 +132,12 @@ test('mobile drawer opens, closes on Escape and releases the page', () => {
 });
 test('alias route selects its existing menu item', () => {
   mount('/admin/ai/models');
-  expect(screen.getByRole('link', { name: 'Quản trị AI' })).toHaveAttribute('aria-current', 'page');
+  // The breadcrumb links to the same page; only the menu item is checked here.
+  const menu = screen.getByRole('navigation', { name: /^Điều hướng/ });
+  expect(within(menu).getByRole('link', { name: 'Quản trị AI' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
 });
 test('association sidebar retains its default brand presentation and navigation', () => {
   render(

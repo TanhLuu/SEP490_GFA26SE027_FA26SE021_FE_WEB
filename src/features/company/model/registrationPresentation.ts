@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/shared/utils/formatDateTime';
+
 export const registrationStatusLabels: Record<string, string> = {
   DRAFT: 'Bản nháp',
   SUBMITTED: 'Đã gửi hồ sơ',
@@ -7,8 +9,6 @@ export const registrationStatusLabels: Record<string, string> = {
   CANCELLED: 'Đã hủy',
 };
 export const registrationDate = (value: unknown) =>
-  value
-    ? new Date(String(value)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-    : 'Không có';
+  formatDateTime(value ? String(value) : null) ?? 'Không có';
 
 /** Card frame of each registration step. */

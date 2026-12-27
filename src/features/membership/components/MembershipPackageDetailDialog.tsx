@@ -1,6 +1,7 @@
 import { text, type Row } from '@/shared/types/records';
 import { Button, DetailList, FormDialog } from '@/shared/ui';
-import { formatDate, formatMoney } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
+import { formatMoney } from '@/shared/utils/formatMoney';
 import type { AllowanceField } from '../model/allowanceContracts';
 import { describeDiscount, type PackagePromotionOffer } from '../model/promotionContracts';
 

@@ -1,5 +1,5 @@
 import { text, type Row } from '@/shared/types/records';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
 
 const DAY = 24 * 60 * 60 * 1000;
 

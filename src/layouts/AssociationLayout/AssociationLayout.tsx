@@ -11,6 +11,7 @@ import {
   TenantColorScope,
   AssociationWorkspace,
   AssociationSuspensionStatus,
+  ExpiredPackageNotice,
   useTenantLogoUrl,
 } from '@/features/tenant';
 import { accessRoleLabel, useAuth } from '@/core/auth';
@@ -177,6 +178,14 @@ export function AssociationLayout() {
             navigation={withNavCounts(navigation, counts)}
             suspended={suspended}
             suspensionReason={availability.data?.reason}
+            notice={
+              tenantId ? (
+                <ExpiredPackageNotice
+                  tenantId={tenantId}
+                  onPackagePage={location.pathname.startsWith(tenantPaths.subscription)}
+                />
+              ) : null
+            }
             // The legal request sits in the top bar next to the public-page link; not on the page where it is answered,
             // nor while suspended (that status already leads to the legal documents).
             legalRequest={
@@ -203,11 +212,13 @@ function AssociationShell({
   legalRequest,
   suspended,
   suspensionReason,
+  notice,
 }: {
   navigation: readonly AreaNavGroup[];
   legalRequest: ReactNode;
   suspended: boolean;
   suspensionReason?: string | null;
+  notice: ReactNode;
 }) {
   // Same presentation as the Super Admin area: surfaces, type, controls, tables and colours.
   useBodyClass('aa-theme-active');
@@ -228,6 +239,7 @@ function AssociationShell({
           areaLabel="Hiệp hội"
           tone="admin"
           navigation={navigation}
+          notice={notice}
           headerActions={
             suspended ? <AssociationSuspensionStatus reason={suspensionReason} /> : legalRequest
           }

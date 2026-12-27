@@ -1,5 +1,6 @@
 import type { StatusTone } from '@/shared/ui';
 import type { Row } from '@/shared/types/records';
+import { formatDate as formatCalendarDate, formatDateTime } from '@/shared/utils/formatDateTime';
 import { companyFailureMessage } from './companyProfileValidation';
 
 export type VerificationKind = 'CHANGE_REQUEST' | 'REVERIFICATION';
@@ -134,15 +135,10 @@ export function verificationFailureMessage(code?: string): string {
 
 export const isOpen = (status: string) => OPEN_STATUSES.includes(status as VerificationStatus);
 
-export const formatDate = (value: unknown) =>
-  value ? new Date(String(value)).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—';
+export const formatDate = (value: unknown) => formatDateTime(value ? String(value) : null) ?? '—';
 
 export const formatDay = (value: unknown) =>
-  value
-    ? new Date(`${String(value)}T00:00:00+07:00`).toLocaleDateString('vi-VN', {
-        timeZone: 'Asia/Ho_Chi_Minh',
-      })
-    : '—';
+  formatCalendarDate(value ? String(value) : null) ?? '—';
 
 /** Rows of a value that may still be loading (rows() requires an array). */
 export const list = (value: unknown): Row[] => (Array.isArray(value) ? (value as Row[]) : []);

@@ -248,7 +248,7 @@ export function ChangeRequestDialog({
             </div>
           ) : null}
         </fieldset>
-        <div className="flex justify-end gap-2">
+        <div className="management-form-actions">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
             Đóng
           </Button>

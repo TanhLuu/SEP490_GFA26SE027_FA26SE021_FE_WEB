@@ -66,7 +66,6 @@ function IdentifiedResponses({ tenantId, survey }: { tenantId: string; survey: S
         {(data) => (
           <PagedList
             page={data}
-            controlsBesideSummary
             loading={responses.status === 'loading'}
             onPage={setPage}
             empty={{

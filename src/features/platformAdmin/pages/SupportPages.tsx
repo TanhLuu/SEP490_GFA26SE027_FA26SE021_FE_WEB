@@ -166,14 +166,12 @@ export function SupportQueuePage() {
                 },
                 {
                   header: 'Người gửi',
-                  hideOnMobile: true,
                   cell: (row) => (
                     <Requester tenantId={row.tenantId} companyId={row.requesterCompanyId} />
                   ),
                 },
                 {
                   header: 'Gửi lúc',
-                  hideOnMobile: true,
                   cell: (row) => (
                     <span className="text-sm whitespace-nowrap text-fg-secondary tabular-nums">
                       {formatDateTime(row.createdAt)}
@@ -182,7 +180,6 @@ export function SupportQueuePage() {
                 },
                 {
                   header: 'Phản hồi gần nhất',
-                  hideOnMobile: true,
                   cell: (row) => <LatestReply row={row} received />,
                 },
                 {
@@ -190,7 +187,7 @@ export function SupportQueuePage() {
                   cell: (row) => <StatusBadge {...supportStatus(row.status)} />,
                 },
                 {
-                  header: 'Thao tác',
+                  header: '',
                   align: 'right',
                   cell: (row) => (
                     <Link

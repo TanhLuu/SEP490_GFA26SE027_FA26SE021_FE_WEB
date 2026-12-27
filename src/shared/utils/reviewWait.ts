@@ -1,4 +1,4 @@
-import { formatDeadline } from './documentRequest';
+import { formatDateTime } from './formatDateTime';
 
 /** Days the platform has to review a submission before the queue calls it late. A warning only. */
 export const REVIEW_DAYS = 7;
@@ -19,7 +19,7 @@ export function reviewWait(
   if (Number.isNaN(from)) return null;
   const due = from + REVIEW_DAYS * DAY;
   const left = due - Date.now();
-  const deadline = `Hạn duyệt: ${formatDeadline(new Date(due).toISOString())}`;
+  const deadline = `Hạn duyệt: ${formatDateTime(new Date(due).toISOString())}`;
   if (left < 0) return { text: `${deadline} · quá hạn ${span(-left)}`, tone: 'late' };
   return { text: `${deadline} · còn ${span(left)}`, tone: left <= 2 * DAY ? 'soon' : 'normal' };
 }

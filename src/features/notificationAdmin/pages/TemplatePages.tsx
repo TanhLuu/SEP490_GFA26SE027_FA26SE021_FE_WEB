@@ -19,6 +19,7 @@ import { LIST_TD, LIST_TH, ListPanel, LIST_SCROLL } from '@/shared/ui/ListToolba
 import { DataForm, ResourceStatus, ConfirmOperation } from '@/shared/ui/ManagementControls';
 import {
   templateFields,
+  templateName,
   validateTemplate,
   notificationError,
   type EmailTemplate,
@@ -59,7 +60,7 @@ export function TemplateListPage() {
       ) : resource.data ? (
         <ListPanel label="Danh sách mẫu email">
           <div className={LIST_SCROLL}>
-            <table className="w-full min-w-[720px] border-collapse text-left">
+            <table className="stack-table w-full min-w-[720px] border-collapse text-left">
               <caption className="sr-only">Danh sách mẫu email</caption>
               <thead>
                 <tr>
@@ -83,26 +84,30 @@ export function TemplateListPage() {
                   const to = `/admin/notifications/templates/${t.notificationTemplateId}`;
                   return (
                     <TableRow key={t.notificationTemplateId} href={to}>
-                      <td className={LIST_TD}>
+                      <td data-label="Mẫu email" className={LIST_TD}>
                         <Link to={to} className="font-semibold text-fg hover:text-primary">
-                          {t.name}
+                          {templateName(t)}
                         </Link>
-                        <span className="block font-mono text-xs text-fg-secondary">{t.code}</span>
                       </td>
-                      <td className={LIST_TD}>
+                      <td data-label="Trạng thái" className={LIST_TD}>
                         <StatusBadge
                           label={t.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm dừng'}
                           tone={t.status === 'ACTIVE' ? 'success' : 'neutral'}
                         />
                       </td>
-                      <td className={`${LIST_TD} text-fg-secondary`}>
-                        {activeVersion ? `v${activeVersion.versionNo}` : 'Chưa kích hoạt'}
-                        <span className="text-fg-muted"> · {t.versions.length} phiên bản</span>
+                      <td
+                        data-label="Phiên bản đang chạy"
+                        className={`${LIST_TD} text-fg-secondary`}
+                      >
+                        <span>
+                          {activeVersion ? `v${activeVersion.versionNo}` : 'Chưa kích hoạt'}
+                          <span className="text-fg-muted"> · {t.versions.length} phiên bản</span>
+                        </span>
                       </td>
                       <td className={`${LIST_TD} py-1.5 text-right`}>
                         <Link
                           to={to}
-                          aria-label={`Xem chi tiết ${t.name}`}
+                          aria-label={`Xem chi tiết ${templateName(t)}`}
                           title="Xem chi tiết"
                           className="inline-grid size-8 place-items-center rounded-lg text-fg-secondary hover:bg-subtle hover:text-fg"
                         >
@@ -172,7 +177,7 @@ function TemplateDetail({ id }: { id: string }) {
       header={
         <DetailHeader
           back={{ to: '/admin/notifications/templates', label: 'Quay lại danh sách mẫu email' }}
-          title={t?.name ?? 'Chi tiết mẫu email'}
+          title={t ? templateName(t) : 'Chi tiết mẫu email'}
           status={
             t ? (
               <StatusBadge
@@ -184,8 +189,6 @@ function TemplateDetail({ id }: { id: string }) {
           meta={
             t ? (
               <>
-                <span className="font-mono">{t.code}</span>
-                <span aria-hidden="true">·</span>
                 <span>
                   {active ? `Đang dùng phiên bản ${active.versionNo}` : 'Chưa kích hoạt phiên bản'}
                 </span>
@@ -308,7 +311,7 @@ function TemplateDetail({ id }: { id: string }) {
                                     active?.templateVersionId ?? null,
                                     context,
                                   ),
-                                'Backend đã kích hoạt phiên bản được chọn.',
+                                'Đã kích hoạt phiên bản được chọn.',
                               )
                             ).status === 'success'
                           }
@@ -323,7 +326,7 @@ function TemplateDetail({ id }: { id: string }) {
               <EmptyBlock
                 icon="mail"
                 title="Chưa có phiên bản"
-                description="Tạo phiên bản đầu tiên ở khung bên trái."
+                description="Tạo phiên bản đầu tiên ở khung “Tạo phiên bản mới”."
               />
             ) : null}
           </ScrollPanel>

@@ -5,7 +5,7 @@ import { Alert, buttonClassName, Icon, PageLoader, type IconName } from '@/share
 import { accountPaths } from '../accountPaths';
 import { AccountSummary } from '../components/AccountSummary';
 import { useClosedAssociation } from '../model/useClosedAssociation';
-import { formatDate } from '@/shared/utils/formatMoney';
+import { formatDate } from '@/shared/utils/formatDateTime';
 
 const TABS: readonly { to: string; label: string; icon: IconName; end: boolean }[] = [
   { to: accountPaths.home, label: 'Hồ sơ', icon: 'user', end: true },

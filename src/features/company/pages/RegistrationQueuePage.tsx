@@ -7,8 +7,15 @@ import { Link } from 'react-router';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useResource } from '@/shared/hooks/useResource';
 import { rows, text, type Row } from '@/shared/types/records';
-import { EmptyBlock, Icon, ReviewWait, StatusBadge, type StatusTone } from '@/shared/ui';
-import { ResourceFeedback, PageControls } from '@/shared/ui/RecordView';
+import {
+  EmptyBlock,
+  Icon,
+  ReviewWait,
+  StatusBadge,
+  type StatusTone,
+  Pagination,
+} from '@/shared/ui';
+import { ResourceFeedback } from '@/shared/ui/RecordView';
 import {
   ClearFiltersButton,
   FilterSelect,
@@ -117,7 +124,7 @@ export function RegistrationQueuePage() {
               </div>
             ) : (
               <div className={LIST_SCROLL}>
-                <table className="w-full min-w-[700px] border-collapse text-left">
+                <table className="stack-table w-full min-w-[700px] border-collapse text-left">
                   <caption className="sr-only">Hồ sơ đăng ký doanh nghiệp chờ xử lý</caption>
                   <thead>
                     <tr>
@@ -150,7 +157,7 @@ export function RegistrationQueuePage() {
 
                       return (
                         <TableRow key={rId} href={to}>
-                          <td className={`${LIST_TD} min-w-60`}>
+                          <td data-label="Doanh nghiệp" className={`${LIST_TD} min-w-60`}>
                             <Link
                               to={to}
                               title={rName}
@@ -165,17 +172,19 @@ export function RegistrationQueuePage() {
                             ) : null}
                           </td>
                           <td
+                            data-label="Mã số thuế"
                             className={`${LIST_TD} font-mono text-xs whitespace-nowrap text-fg-secondary`}
                           >
                             {rTax || '—'}
                           </td>
-                          <td className={`${LIST_TD} whitespace-nowrap`}>
+                          <td data-label="Trạng thái" className={`${LIST_TD} whitespace-nowrap`}>
                             <StatusBadge
                               label={registrationStatusLabels[rStatus] ?? 'Chưa xác định'}
                               tone={queueStatusTones[rStatus] ?? 'neutral'}
                             />
                           </td>
                           <td
+                            data-label="Ngày gửi"
                             className={`${LIST_TD} whitespace-nowrap text-fg-secondary tabular-nums`}
                           >
                             {/* The wait counts from the latest submission, not the first one. */}
@@ -202,19 +211,18 @@ export function RegistrationQueuePage() {
               </div>
             )}
 
-            <div className="px-4">
-              <PageControls
-                page={page}
-                pageSize={pageSize}
-                onPageSize={(size) => {
-                  setPageSize(size);
-                  setPage(1);
-                }}
-                total={total}
-                onPage={setPage}
-                disabled={resource.loading || resource.busy}
-              />
-            </div>
+            <Pagination
+              page={page}
+              totalPages={Math.ceil(total / pageSize)}
+              totalCount={total}
+              disabled={resource.loading || resource.busy}
+              onPageChange={setPage}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
           </>
         ) : null}
       </ListPanel>

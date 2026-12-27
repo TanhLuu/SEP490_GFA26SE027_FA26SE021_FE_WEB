@@ -4,8 +4,9 @@ import { currentSessionId } from '@/core/auth';
 import { tabSessionStore } from '@/core/storage';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
 import { Button, ConfirmDialog } from '@/shared/ui';
-import { formatDeadline } from '@/shared/utils/documentRequest';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
 import { legalApi } from '../api/legalApi';
+import { openLegalRequest } from '../model/legalVerification';
 
 const LEGAL_PAGE = '/association/legal-documents';
 // The requested types are part of the key: a type the platform adds to the same request shows the dialog again.
@@ -27,20 +28,10 @@ export function LegalRequestNotice({ tenantId }: { tenantId: string }) {
   // Read again on every page change, so a request raised or extended while signed in shows up without a reload.
   const legal = useAsyncResource(loader, pathname);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const request = legal.data?.current;
-  const item = request?.verification;
-  if (
-    !request ||
-    !item ||
-    item.kind !== 'REVERIFICATION' ||
-    // The association's own optional documents are not a request of the platform.
-    request.selfSubmitted ||
-    !(item.status === 'DRAFT' || item.status === 'NEED_MORE_INFO') ||
-    // Optional documents past the deadline: the platform closes the request, nothing is left to do.
-    (request.overdue && item.severity !== 'SUSPEND')
-  )
-    return null;
-  const due = formatDeadline(item.dueAt);
+  const request = openLegalRequest(legal.data);
+  if (!request) return null;
+  const item = request.verification;
+  const due = formatDateTime(item.dueAt);
   const deadline = due ? (request.overdue ? ` (đã quá hạn ${due})` : ` trước ${due}`) : '';
   const consequence =
     item.severity !== 'SUSPEND'
@@ -52,9 +43,7 @@ export function LegalRequestNotice({ tenantId }: { tenantId: string }) {
   const key = seenKey(item.verificationId, item.requestedDocumentTypes);
   const popup = dismissed !== key && !tabSessionStore.get(key);
   const message = `Nền tảng yêu cầu hiệp hội bổ sung hồ sơ pháp lý${deadline}.${consequence}`;
-  const shortDue = item.dueAt
-    ? new Date(item.dueAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
-    : null;
+  const shortDue = formatDate(item.dueAt)?.slice(0, 5);
   const close = (open: boolean) => {
     tabSessionStore.set(key, '1');
     setDismissed(key);

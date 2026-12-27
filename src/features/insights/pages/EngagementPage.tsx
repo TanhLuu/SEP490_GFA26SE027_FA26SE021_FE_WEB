@@ -604,7 +604,6 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
                 },
                 {
                   header: RISK_LABEL,
-                  hideOnMobile: true,
                   cell: (item) => (
                     <RiskBar
                       flag={item.flag}
@@ -614,7 +613,6 @@ function EngagementWorkspace({ tenantId }: { tenantId: string }) {
                 },
                 {
                   header: 'Kỳ hội viên',
-                  hideOnMobile: true,
                   cell: (item) =>
                     item.flag?.alreadyRenewed || item.flag?.daysToTermEnd != null ? (
                       <span className="whitespace-nowrap text-fg-secondary tabular-nums">
