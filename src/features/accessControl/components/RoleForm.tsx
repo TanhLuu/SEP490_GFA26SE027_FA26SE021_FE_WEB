@@ -58,7 +58,7 @@ export function RoleForm({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) {
-      setNameError('Nhập tên vai trò.');
+      setNameError('Vui lòng nhập tên vai trò.');
       nameField.current?.focus();
       return;
     }

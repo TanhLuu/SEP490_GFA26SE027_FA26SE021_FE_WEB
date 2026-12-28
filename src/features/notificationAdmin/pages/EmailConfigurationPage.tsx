@@ -185,12 +185,12 @@ export function EmailConfigurationPage() {
             validate={(v) => {
               if (v.authType !== 'NONE') {
                 if (!v.username || !String(v.username).trim()) {
-                  return 'Nhập username cho cấu hình xác thực.';
+                  return 'Vui lòng nhập username cho cấu hình xác thực.';
                 }
                 const hasPassword = typeof v.credential === 'string' && v.credential.length > 0;
                 const isConfigured = !!c?.credentialConfigured;
                 if (!isConfigured && !hasPassword) {
-                  return 'Nhập mật khẩu / App Password cho cấu hình mới.';
+                  return 'Vui lòng nhập mật khẩu / App Password cho cấu hình mới.';
                 }
               }
               return undefined;

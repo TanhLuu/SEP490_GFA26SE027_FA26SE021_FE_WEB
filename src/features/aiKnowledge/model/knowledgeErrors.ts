@@ -1,9 +1,10 @@
-import { getErrorMessage, normalizeError } from '@/core/errors';
+import { changedMessage, getErrorMessage, normalizeError } from '@/core/errors';
+import { fileSizeMessage, fileTypeMessage } from '@/shared/utils/fileMessages';
 import { megabytes, type KnowledgeLimits } from './knowledgeContracts';
 
 const UNREADABLE =
-  'Không mở được tệp. Tệp có thể bị hỏng, có mật khẩu hoặc bị đổi đuôi. Hãy bỏ mật khẩu, lưu thành tệp Word (.docx) mới rồi chọn lại.';
-const AI_OFFLINE = 'Chưa kết nối được với AI. Vui lòng thử lại sau ít phút.';
+  'AI không đọc được tệp này. Tệp có thể bị hỏng, có mật khẩu hoặc chỉ có ảnh chụp. Vui lòng lưu thành tệp Word (.docx) có chữ rồi chọn lại.';
+const AI_OFFLINE = 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.';
 const NOT_PROCESSED =
   'Tệp đã được lưu nhưng AI chưa xử lý xong. Chọn “Thay thế” ở tài liệu này để tải lại.';
 
@@ -20,15 +21,12 @@ function tooLong(limits: Limits): string {
   return `Tài liệu dài hơn ${limits.maxPages} trang nên AI không nhận.${rule} ${fix}`;
 }
 
-function tooLarge(limits: Limits, bytes?: number): string {
-  const size = bytes ? `Tệp nặng ${megabytes(bytes)} MB, vượt mức` : 'Tệp vượt mức';
-  const maximum = limits ? `tối đa ${megabytes(limits.maxFileBytes)} MB` : 'dung lượng cho phép';
-  return `${size} ${maximum}. Hãy bớt ảnh trong tệp hoặc tách thành nhiều tệp rồi chọn lại.`;
+function badSize(limits: Limits): string {
+  return fileSizeMessage(limits ? `${megabytes(limits.maxFileBytes)} MB` : 'dung lượng cho phép');
 }
 
 function unsupported(limits: Limits): string {
-  const accepted = limits ? ` AI chỉ nhận tệp ${limits.allowedFileTypes.join(', ')}.` : '';
-  return `Loại tệp này không dùng được.${accepted} Hãy lưu nội dung thành tệp Word (.docx) rồi chọn lại.`;
+  return fileTypeMessage(limits ? limits.allowedFileTypes.join(', ') : 'tệp Word (.docx)');
 }
 
 /** Why the file itself was refused before anything was saved, and how to fix it. */
@@ -40,7 +38,7 @@ function fileError(code: string, limits: Limits): string | undefined {
     case 'AI_DOCUMENT_FILE_TOO_LARGE':
     case 'KNOWLEDGE_DOCUMENT_FILE_TOO_LARGE':
     case 'REQUEST_TOO_LARGE':
-      return tooLarge(limits);
+      return badSize(limits);
     case 'AI_DOCUMENT_UNSUPPORTED_TYPE':
     case 'KNOWLEDGE_DOCUMENT_TYPE_NOT_ALLOWED':
       return unsupported(limits);
@@ -52,10 +50,8 @@ function fileError(code: string, limits: Limits): string | undefined {
 const FILE_ERRORS: Record<string, string> = {
   AI_DOCUMENT_INVALID_FILE: UNREADABLE,
   KNOWLEDGE_DOCUMENT_INVALID: UNREADABLE,
-  AI_DOCUMENT_EXTRACTION_FAILED:
-    'Chưa đọc được nội dung tệp. Hãy lưu thành tệp Word (.docx) mới rồi chọn lại.',
-  AI_DOCUMENT_TEXT_NOT_FOUND:
-    'Không tìm thấy chữ trong tệp. Tệp chỉ có ảnh chụp hoặc bản quét thì AI không đọc được.',
+  AI_DOCUMENT_EXTRACTION_FAILED: UNREADABLE,
+  AI_DOCUMENT_TEXT_NOT_FOUND: UNREADABLE,
   AI_DOCUMENT_INVALID_ENCODING:
     'Tệp TXT bị lỗi chữ. Hãy mở bằng Notepad, chọn “Save as”, ở ô Encoding chọn UTF-8, lưu rồi chọn lại tệp.',
   AI_DOCUMENT_UNSUPPORTED_STRUCTURE:
@@ -77,8 +73,7 @@ const DOCUMENT_ERRORS: Record<string, string> = {
   KNOWLEDGE_DOCUMENT_PROCESSING: 'Tài liệu đang được xử lý. Vui lòng chờ ít phút.',
   KNOWLEDGE_DOCUMENT_NOT_READY: 'Tài liệu chưa sẵn sàng. Hãy thay thế bằng tệp khác.',
   KNOWLEDGE_DOCUMENT_NOT_FOUND: 'Tài liệu không còn trong danh sách.',
-  CONCURRENCY_CONFLICT:
-    'Tài liệu vừa được thay đổi ở nơi khác. Danh sách đã được tải lại, hãy kiểm tra rồi thực hiện lại.',
+  CONCURRENCY_CONFLICT: changedMessage('Tài liệu'),
 };
 
 /** The AI could not read the file yet, so no document was created and the same file can be sent again. */
@@ -105,8 +100,7 @@ export interface UploadFailure {
 
 /** Checks the browser can do before sending; null when the file can be sent. */
 export function fileProblem(file: File, limits: KnowledgeLimits): string | null {
-  if (!file.size) return 'Tệp không có nội dung.';
-  if (file.size > limits.maxFileBytes) return tooLarge(limits, file.size);
+  if (!file.size || file.size > limits.maxFileBytes) return badSize(limits);
   const extension = '.' + (file.name.split('.').pop() ?? '').toLowerCase();
   return limits.allowedFileTypes.includes(extension) ? null : unsupported(limits);
 }

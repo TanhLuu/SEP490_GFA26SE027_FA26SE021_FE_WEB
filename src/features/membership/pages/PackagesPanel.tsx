@@ -1,6 +1,7 @@
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useState } from 'react';
 import { useAuth } from '@/core/auth';
+import { payoutAccountMissing } from '@/features/platform';
 import { useWorkflowResource as useResource } from '../model/useWorkflowResource';
 import { rows, text, type Row } from '@/shared/types/records';
 import {
@@ -102,10 +103,7 @@ export function PackagesPanel() {
       {editing === undefined ? <ResourceFeedback {...resource} /> : null}
       <ResourceFeedback {...fields} />
       {savedOffSale ? (
-        <Alert tone="warning">
-          Đã lưu gói ở trạng thái Ngừng bán vì chưa có tài khoản nhận tiền đang dùng. Vào Hóa đơn
-          &amp; Thanh toán → Tài khoản nhận tiền để thiết lập, rồi mở bán gói.
-        </Alert>
+        <Alert tone="warning">{payoutAccountMissing('gói chưa được bán')}</Alert>
       ) : null}
       <ListPanel label="Danh sách gói hội viên">
         <FilterTabs

@@ -1,4 +1,6 @@
+import { changedMessage } from '@/core/errors';
 import type { Field } from '@/shared/ui/RecordForm';
+import { fileSizeMessage } from '@/shared/utils/fileMessages';
 import { issuableTaxId } from '@/shared/validation/taxId';
 
 export function companyFieldError(field: Field, value: string): string | undefined {
@@ -47,7 +49,7 @@ export function companyFailureMessage(code?: string): string | undefined {
   if (code === 'REGISTRATION_DOCUMENT_COUNT_LIMIT')
     return 'Mỗi hồ sơ được tải tối đa 20 tệp. Hãy xóa tệp không còn sử dụng trước khi tải thêm.';
   if (code === 'REGISTRATION_DOCUMENT_TOTAL_LIMIT')
-    return 'Tổng dung lượng hồ sơ không được vượt quá 50 MB.';
+    return fileSizeMessage('50 MB', 'Toàn bộ tệp trong hồ sơ');
   if (code === 'DOCUMENT_CONTENT_INVALID')
     return 'Tệp bị lỗi hoặc không đọc được. Vui lòng chọn PDF hoặc ảnh hợp lệ.';
   if (code === 'DOCUMENT_PAGE_LIMIT') return 'PDF được có từ 1 đến 200 trang.';
@@ -55,15 +57,15 @@ export function companyFailureMessage(code?: string): string | undefined {
     return 'Ảnh không hợp lệ hoặc vượt quá 20 triệu điểm ảnh.';
   if (code === 'REGISTRATION_DOCUMENTS_REQUIRED')
     return 'Hồ sơ chưa đủ giấy tờ bắt buộc. Tải lại hồ sơ để xem loại còn thiếu.';
-  if (code === 'INVALID_REGISTRATION_TRANSITION')
-    return 'Hồ sơ vừa được xử lý hoặc đã hủy. Tải lại để xem trạng thái mới nhất.';
+  if (code === 'INVALID_REGISTRATION_TRANSITION') return changedMessage('Hồ sơ');
   if (code === 'REGISTRATION_ACCOUNT_CONFLICT')
     return 'Tài khoản đang có nhiều hồ sơ doanh nghiệp. Liên hệ quản trị viên để đối soát trước khi nộp hoặc duyệt.';
   if (code === 'REGISTRATION_ALREADY_EXISTS')
     return 'Bạn đã có hồ sơ doanh nghiệp. Mở hồ sơ hiện có để theo dõi hoặc bổ sung.';
   if (code === 'ACCOUNT_ADMINISTERS_ASSOCIATION')
     return 'Tài khoản này đang quản trị một hiệp hội nên không đăng ký doanh nghiệp được. Dùng tài khoản khác.';
-  if (code === 'COMPANY_TAX_ID_IN_USE') return 'Mã số thuế đã được đăng ký trên hệ thống.';
+  if (code === 'COMPANY_TAX_ID_IN_USE')
+    return 'Mã số thuế này đã có trên hệ thống. Vui lòng kiểm tra lại hoặc liên hệ hỗ trợ.';
   if (code === 'COMPANY_TAX_ID_INVALID')
     return 'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456787-001 với chi nhánh, và phải đúng chữ số kiểm tra.';
   const labels: Record<string, string> = {

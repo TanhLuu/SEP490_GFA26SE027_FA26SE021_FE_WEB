@@ -29,13 +29,15 @@ import {
   LIST_SCROLL,
 } from '@/shared/ui/ListToolbar';
 import type { RequestContext } from '@/core/api';
+import { changedMessage } from '@/core/errors';
 import { catalogApi } from '../api/companyApi';
 
 const errors: Record<string, string> = {
-  INDUSTRY_VERSION_CONFLICT: 'Ngành nghề đã thay đổi. Vui lòng kiểm tra lại trước khi thao tác.',
+  INDUSTRY_VERSION_CONFLICT: changedMessage('Ngành nghề'),
   INDUSTRY_CODE_EXISTS: 'Mã ngành đã tồn tại.',
   INDUSTRY_CODE_IMMUTABLE: 'Không thể đổi mã ngành đã tạo.',
-  INDUSTRY_IN_USE: 'Ngành đã được doanh nghiệp sử dụng. Bạn có thể ngừng sử dụng ngành này.',
+  INDUSTRY_IN_USE:
+    'Ngành nghề này đang được sử dụng nên chưa thể xóa. Vui lòng ngừng sử dụng thay vì xóa.',
   INDUSTRY_NOT_FOUND: 'Ngành nghề không còn tồn tại.',
   INVALID_INDUSTRY: 'Kiểm tra mã ngành và tên ngành.',
 };

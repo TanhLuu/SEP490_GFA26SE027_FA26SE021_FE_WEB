@@ -60,16 +60,16 @@ export type SurveyErrors = Record<string, string>;
 
 export function validateSurveyDraft(draft: SurveyDraft): SurveyErrors {
   const errors: SurveyErrors = {};
-  if (!draft.title.trim()) errors.title = 'Nhập tên khảo sát.';
+  if (!draft.title.trim()) errors.title = 'Vui lòng nhập tên khảo sát.';
   else if (draft.title.length > 250) errors.title = 'Tên khảo sát tối đa 250 ký tự.';
   if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
   const opensAt = fromLocalInput(draft.opensAt);
   const closesAt = fromLocalInput(draft.closesAt);
-  if (!closesAt) errors.closesAt = 'Nhập thời điểm đóng khảo sát.';
+  if (!closesAt) errors.closesAt = 'Vui lòng nhập thời điểm đóng khảo sát.';
   else if (opensAt && !isBefore(opensAt, closesAt))
     errors.closesAt = 'Thời điểm đóng phải sau thời điểm mở.';
   draft.questions.forEach((question, index) => {
-    if (!question.questionText.trim()) errors[`q${index}`] = 'Nhập nội dung câu hỏi.';
+    if (!question.questionText.trim()) errors[`q${index}`] = 'Vui lòng nhập nội dung câu hỏi.';
     if (CHOICE_TYPES.includes(question.questionType)) {
       if (question.options.some((option) => !option.optionText.trim()))
         errors[`q${index}`] = 'Phương án không được để trống.';
@@ -113,7 +113,7 @@ export function surveyRequest(draft: SurveyDraft): SurveyWriteRequest {
 /** Readiness the Backend checks when opening; shown as guidance while the draft is saved. */
 export function openReadiness(draft: SurveyDraft): string[] {
   const notes: string[] = [];
-  if (draft.audiences.length === 0) notes.push('Chọn ít nhất một đối tượng.');
+  if (draft.audiences.length === 0) notes.push('Vui lòng chọn ít nhất một đối tượng.');
   if (draft.questions.length === 0) notes.push('Thêm ít nhất một câu hỏi.');
   if (
     draft.questions.some(

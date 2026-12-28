@@ -95,7 +95,7 @@ test('WEB-LEGAL-002 [A] submit stays disabled while a required type is missing',
     }),
   );
   expect(screen.getByRole('button', { name: 'Gửi hồ sơ' })).toBeDisabled();
-  expect(screen.getByText(/Còn thiếu: Quyết định thành lập/)).toBeInTheDocument();
+  expect(screen.getByText(/Còn thiếu giấy tờ bắt buộc: Quyết định thành lập/)).toBeInTheDocument();
 });
 
 test('WEB-LEGAL-006 [B] the first dossier is sent with the association tax ID', async () => {

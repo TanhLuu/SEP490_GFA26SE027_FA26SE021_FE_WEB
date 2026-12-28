@@ -1,4 +1,4 @@
-import { getErrorMessage, normalizeError } from '@/core/errors';
+import { changedMessage, getErrorMessage, normalizeError } from '@/core/errors';
 
 type Scores = Record<string, number>;
 
@@ -64,8 +64,8 @@ export interface EngagementSchedule {
 export type EngagementScheduleChange = Omit<EngagementSchedule, 'lastRunAt' | 'nextRunAt'>;
 
 const MESSAGES: Record<string, string> = {
-  AI_ADMIN_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại.',
-  SCHEDULE_VERSION_CONFLICT: 'Cài đặt vừa được thay đổi ở nơi khác. Tải lại trang rồi lưu tiếp.',
+  AI_ADMIN_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
+  SCHEDULE_VERSION_CONFLICT: changedMessage('Cài đặt'),
   INVALID_SCHEDULE: 'Khoảng cách chạy từ 1 đến 168 giờ, giờ chạy từ 0 đến 23.',
 };
 

@@ -87,5 +87,5 @@ test('a schedule changed elsewhere is explained', async () => {
 
   await saveSchedule();
 
-  expect(await screen.findByText(/vừa được thay đổi ở nơi khác/)).toBeVisible();
+  expect(await screen.findByText(/Cài đặt đã thay đổi hoặc không còn phù hợp/)).toBeVisible();
 });

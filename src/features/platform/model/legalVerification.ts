@@ -3,6 +3,8 @@ import {
   type DocumentRequestDates,
   type DocumentRequestStage,
 } from '@/shared/utils/documentRequest';
+import { fileSizeMessage, fileTypeMessage, PROOF_FILE_TYPES } from '@/shared/utils/fileMessages';
+import { changedMessage } from '@/core/errors';
 import type { DecisionConsequence } from '@/shared/utils/decisionConsequence';
 import { TAX_ID_RULE } from '@/shared/validation/taxId';
 
@@ -168,7 +170,7 @@ type Tone = 'neutral' | 'info' | 'warning' | 'success' | 'danger';
 
 export const legalStatus: Record<LegalVerificationStatus, { label: string; tone: Tone }> = {
   DRAFT: { label: 'Chờ hiệp hội nộp', tone: 'warning' },
-  SUBMITTED: { label: 'Chờ nền tảng duyệt', tone: 'info' },
+  SUBMITTED: { label: 'Đang chờ nền tảng duyệt', tone: 'info' },
   NEED_MORE_INFO: { label: 'Cần bổ sung', tone: 'warning' },
   APPROVED: { label: 'Đã duyệt', tone: 'success' },
   REJECTED: { label: 'Bị từ chối', tone: 'danger' },
@@ -249,9 +251,10 @@ export const SELF_SUBMISSION_BLOCKS: Record<string, string> = {
 /** Service error codes, in Vietnamese. */
 export const LEGAL_ERRORS: Record<string, string> = {
   ...SELF_SUBMISSION_BLOCKS,
-  TENANT_TAX_ID_REQUIRED: 'Nhập mã số thuế của hiệp hội trước khi gửi hồ sơ.',
+  TENANT_TAX_ID_REQUIRED: 'Vui lòng nhập mã số thuế của hiệp hội trước khi gửi hồ sơ.',
   TENANT_TAX_ID_INVALID: TAX_ID_RULE,
-  TENANT_TAX_ID_IN_USE: 'Mã số thuế đã thuộc một hiệp hội khác trên hệ thống.',
+  TENANT_TAX_ID_IN_USE:
+    'Mã số thuế này đã có trên hệ thống. Vui lòng kiểm tra lại hoặc liên hệ hỗ trợ.',
   TENANT_TAX_ID_LOCKED:
     'Mã số thuế đã khai khi tham gia nền tảng. Muốn đổi, hãy gửi đề nghị thay đổi thông tin hiệp hội.',
   LEGAL_VERIFICATION_REQUIRED:
@@ -260,18 +263,18 @@ export const LEGAL_ERRORS: Record<string, string> = {
     'Hồ sơ pháp lý đã được duyệt. Giấy tờ bắt buộc chỉ nộp lại khi nền tảng yêu cầu hoặc qua yêu cầu thay đổi hồ sơ.',
   LEGAL_VERIFICATION_NOT_EDITABLE: 'Hồ sơ đang chờ duyệt hoặc đã xử lý nên không sửa được.',
   LEGAL_VERIFICATION_ALREADY_OPEN: 'Hiệp hội đang có một hồ sơ pháp lý chưa xử lý xong.',
-  INVALID_LEGAL_VERIFICATION_TRANSITION: 'Trạng thái hồ sơ đã thay đổi. Dữ liệu đã được tải lại.',
+  INVALID_LEGAL_VERIFICATION_TRANSITION: changedMessage('Hồ sơ'),
   LEGAL_DOCUMENTS_REQUIRED: 'Hãy tải đủ các loại giấy tờ bắt buộc trước khi gửi.',
   LEGAL_SUPPLEMENT_REQUIRED:
-    'Hồ sơ chưa thay đổi kể từ khi nền tảng trả lại. Hãy thay hoặc bổ sung giấy tờ theo lý do được nêu rồi gửi lại.',
-  LEGAL_DOCUMENT_INVALID: 'Chỉ nhận PDF, PNG hoặc JPEG đúng định dạng, tối đa 5 MB mỗi tệp.',
+    'Chưa có thay đổi nào. Vui lòng sửa giấy tờ theo lý do nền tảng nêu trước khi gửi.',
+  LEGAL_DOCUMENT_INVALID: `${fileTypeMessage(PROOF_FILE_TYPES)} ${fileSizeMessage('5 MB')}`,
   DOCUMENT_TYPE_FILE_LIMIT_REACHED:
     'Loại giấy tờ này đã đủ 5 tệp trong hồ sơ. Xóa bớt một tệp trước khi tải thêm.',
   LEGAL_DOCUMENT_LIMIT_REACHED:
     'Hồ sơ tối đa 20 tệp. Xóa bớt tệp cũ (nền tảng vẫn xem được trong lịch sử) trước khi tải thêm.',
   DOCUMENT_TYPE_NOT_ACTIVE: 'Loại giấy tờ này không còn dùng cho hiệp hội. Tải lại trang.',
   DOCUMENT_TYPE_NOT_REQUESTED: 'Lần xác minh lại này không yêu cầu loại giấy tờ đó.',
-  LEGAL_DOCUMENT_TYPES_INVALID: 'Chọn từ 1 đến 10 loại giấy tờ khác nhau.',
+  LEGAL_DOCUMENT_TYPES_INVALID: 'Vui lòng chọn từ 1 đến 10 loại giấy tờ.',
   LEGAL_DOCUMENT_GROUPS_MIXED:
     'Mỗi yêu cầu chỉ gồm giấy tờ bắt buộc hoặc giấy tờ không bắt buộc. Danh mục có thể vừa thay đổi; hãy chọn lại.',
   LEGAL_REQUEST_EXPIRED:
@@ -282,14 +285,13 @@ export const LEGAL_ERRORS: Record<string, string> = {
     'Đây là giấy tờ hiệp hội tự bổ sung: chỉ duyệt, yêu cầu bổ sung hoặc từ chối.',
   LEGAL_CONSEQUENCE_CHANGED:
     'Hậu quả của thao tác vừa thay đổi nên chưa thực hiện. Hãy đọc lại nội dung mới rồi xác nhận lại.',
-  LEGAL_REASON_REQUIRED: 'Nhập lý do ít nhất 5 ký tự.',
+  LEGAL_REASON_REQUIRED: 'Vui lòng nhập lý do ít nhất 5 ký tự.',
   LEGAL_VERIFICATION_NOT_OVERDUE: 'Chỉ tạm đình chỉ khi yêu cầu có giấy tờ bắt buộc và đã quá hạn.',
   TENANT_NOT_ACTIVE: 'Hiệp hội không ở trạng thái phù hợp cho thao tác này.',
   TENANT_NOT_OPERATIONAL: 'Hiệp hội đã đóng nên không nộp hồ sơ được.',
   ASSOCIATION_NOT_ESTABLISHED: 'Hiệp hội chưa được quản trị nền tảng tạo.',
-  DECISION_REASON_REQUIRED: 'Nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.',
+  DECISION_REASON_REQUIRED: 'Vui lòng nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.',
   DECISION_REASON_INVALID: 'Lý do tối đa 1.000 ký tự.',
-  CONCURRENCY_CONFLICT: 'Hồ sơ vừa được cập nhật ở nơi khác. Dữ liệu đã được tải lại.',
 };
 
 /** The platform's request for documents the association still has to answer; null when nothing is asked. */

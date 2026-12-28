@@ -1,3 +1,4 @@
+import { changedMessage } from '@/core/errors';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { useMemo, useState } from 'react';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
@@ -73,7 +74,7 @@ export function PlansPage() {
       {
         success: plan.status === 'ACTIVE' ? 'Đã ngừng bán gói.' : 'Đã mở bán lại gói.',
         errors: {
-          conflict: 'Gói đã thay đổi. Hãy tải lại danh sách rồi thử lại.',
+          conflict: changedMessage('Gói'),
         },
       },
     );

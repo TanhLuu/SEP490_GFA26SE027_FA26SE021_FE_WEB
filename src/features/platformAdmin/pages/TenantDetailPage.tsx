@@ -159,7 +159,7 @@ export function TenantDetailPage() {
         <Panel flush>
           <ErrorBlock
             error={tenant.error}
-            message={platformErrorMessage(tenant.error, { notFound: 'Không tìm thấy hiệp hội.' })}
+            message={platformErrorMessage(tenant.error)}
             onRetry={tenant.reload}
           />
         </Panel>

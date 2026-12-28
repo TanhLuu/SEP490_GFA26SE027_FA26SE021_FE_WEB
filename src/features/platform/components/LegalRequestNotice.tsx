@@ -42,7 +42,7 @@ export function LegalRequestNotice({ tenantId }: { tenantId: string }) {
   // Once per sign-in: the key carries the IAM session, so the next sign-in shows it again.
   const key = seenKey(item.verificationId, item.requestedDocumentTypes);
   const popup = dismissed !== key && !tabSessionStore.get(key);
-  const message = `Nền tảng yêu cầu hiệp hội bổ sung hồ sơ pháp lý${deadline}.${consequence}`;
+  const message = `Nền tảng yêu cầu hiệp hội nộp giấy tờ${deadline}.${consequence}`;
   const shortDue = formatDate(item.dueAt)?.slice(0, 5);
   const close = (open: boolean) => {
     tabSessionStore.set(key, '1');

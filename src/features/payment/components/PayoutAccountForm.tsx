@@ -68,18 +68,20 @@ export function PayoutAccountForm({
   async function submit(event: FormEvent) {
     event.preventDefault();
     const next: typeof problems = {};
-    if (!values.bankBin) next.bankBin = 'Chọn ngân hàng.';
+    if (!values.bankBin) next.bankBin = 'Vui lòng chọn ngân hàng.';
     if (!/^[0-9A-Za-z\s.-]{4,48}$/.test(values.accountNumber.trim()))
       next.accountNumber = 'Số tài khoản chỉ gồm chữ số (4–40 ký tự).';
-    if (values.accountHolder.trim().length < 2) next.accountHolder = 'Nhập tên chủ tài khoản.';
+    if (values.accountHolder.trim().length < 2)
+      next.accountHolder = 'Vui lòng nhập tên chủ tài khoản.';
     if (!/^[A-Za-z0-9_-]{1,100}$/.test(values.merchantId.trim()))
       next.merchantId = 'Client ID gồm chữ, số, dấu gạch.';
-    if (!sameMerchant && !values.apiKey) next.apiKey = 'Nhập API Key cho Client ID mới.';
+    if (!sameMerchant && !values.apiKey) next.apiKey = 'Vui lòng nhập API Key cho Client ID mới.';
     if (!sameMerchant && !values.checksumKey)
-      next.checksumKey = 'Nhập Checksum Key cho Client ID mới.';
-    if (!values.currentPassword) next.currentPassword = 'Nhập mật khẩu đăng nhập để xác nhận.';
+      next.checksumKey = 'Vui lòng nhập Checksum Key cho Client ID mới.';
+    if (!values.currentPassword)
+      next.currentPassword = 'Vui lòng nhập mật khẩu đăng nhập để xác nhận.';
     if (mfa.data && !/^\d{6}$/.test(values.code.trim()))
-      next.code = 'Nhập mã 6 số trong ứng dụng xác thực.';
+      next.code = 'Vui lòng nhập mã 6 số trong ứng dụng xác thực.';
     setProblems(next);
     if (Object.keys(next).length) return;
     const bank = VIETNAM_BANKS.find((item) => item.bin === values.bankBin);

@@ -109,14 +109,14 @@ function instant(value: string, original?: string | null) {
 
 function validateEventDraft(draft: EventDraft, initial: EventFormInitial): Errors {
   const errors: Errors = {};
-  if (!draft.title.trim()) errors.title = 'Nhập tên sự kiện.';
+  if (!draft.title.trim()) errors.title = 'Vui lòng nhập tên sự kiện.';
   else if (draft.title.trim().length > 250) errors.title = 'Tên sự kiện tối đa 250 ký tự.';
   if (draft.description.trim().length > 10000) errors.description = 'Mô tả tối đa 10.000 ký tự.';
   if (draft.addressText.trim().length > 500) errors.addressText = 'Địa chỉ tối đa 500 ký tự.';
   const startsAt = instant(draft.startsAt, initial.startsAt);
   const endsAt = instant(draft.endsAt, initial.endsAt);
-  if (!startsAt) errors.startsAt = 'Chọn thời điểm bắt đầu.';
-  if (!endsAt) errors.endsAt = 'Chọn thời điểm kết thúc.';
+  if (!startsAt) errors.startsAt = 'Vui lòng chọn thời điểm bắt đầu.';
+  if (!endsAt) errors.endsAt = 'Vui lòng chọn thời điểm kết thúc.';
   else if (startsAt && !isBefore(startsAt, endsAt)) errors.endsAt = 'Kết thúc phải sau bắt đầu.';
   const opens = instant(draft.registrationOpensAt, initial.registrationOpensAt);
   const closes = instant(draft.registrationClosesAt, initial.registrationClosesAt);
@@ -146,9 +146,9 @@ function validateEventDraft(draft: EventDraft, initial: EventFormInitial): Error
       errors[`schedule${index}`] = 'Mô tả hoạt động tối đa 2.000 ký tự.';
     const itemStart = instant(item.startsAt, item.original?.startsAt);
     const itemEnd = instant(item.endsAt, item.original?.endsAt);
-    if (!item.title.trim()) errors[`schedule${index}`] = 'Nhập tiêu đề hoạt động.';
+    if (!item.title.trim()) errors[`schedule${index}`] = 'Vui lòng nhập tiêu đề hoạt động.';
     else if (!itemStart || !itemEnd)
-      errors[`schedule${index}`] = 'Chọn thời gian bắt đầu và kết thúc.';
+      errors[`schedule${index}`] = 'Vui lòng chọn thời gian bắt đầu và kết thúc.';
     else if (!isBefore(itemStart, itemEnd))
       errors[`schedule${index}`] = 'Kết thúc phải sau bắt đầu.';
     else if (
@@ -249,10 +249,10 @@ export function EventForm<T>({
     const found = validateEventDraft(draft, initial);
     if (lockTerms) {
       if (draft.eventFormat === 'ONLINE' && !draft.onlineUrl.trim())
-        found.onlineUrl = 'Nhập liên kết tham gia.';
+        found.onlineUrl = 'Vui lòng nhập liên kết tham gia.';
       if (draft.eventFormat === 'OFFLINE') {
-        if (!draft.venueName.trim()) found.venueName = 'Nhập tên địa điểm.';
-        if (!draft.addressText.trim()) found.addressText = 'Nhập địa chỉ.';
+        if (!draft.venueName.trim()) found.venueName = 'Vui lòng nhập tên địa điểm.';
+        if (!draft.addressText.trim()) found.addressText = 'Vui lòng nhập địa chỉ.';
       }
     }
     setErrors(found);

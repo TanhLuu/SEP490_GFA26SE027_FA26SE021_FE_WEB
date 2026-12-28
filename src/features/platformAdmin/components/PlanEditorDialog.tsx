@@ -58,9 +58,9 @@ export function PlanEditorDialog({
     const next: Record<string, string> = {};
     const price = Number(form.price);
     if (!form.name.trim() || form.name.trim().length > 150)
-      next.name = 'Nhập tên gói, tối đa 150 ký tự.';
+      next.name = 'Vui lòng nhập tên gói, tối đa 150 ký tự.';
     if (!form.price.trim() || !isSupportedPaymentAmount(price))
-      next.price = 'Giá phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
+      next.price = 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
     for (const quota of catalog.quotas) {
       if (
         quota.required &&

@@ -1,3 +1,4 @@
+import { changedMessage } from '@/core/errors';
 import { useCallback, useId, useState, type FormEvent } from 'react';
 import { ManagementWorkspace } from '@/shared/ui/ManagementWorkspace';
 import { ListPanel, ListToolbar } from '@/shared/ui/ListToolbar';
@@ -60,8 +61,7 @@ import { packageLabel, referenceLabel, useTenantCatalog } from '../model/useTena
 const PAGE_SIZE = 20;
 
 const NOTICE_ERRORS: CommunityErrorCopy = {
-  notFound: 'Thông báo không tồn tại hoặc thuộc hiệp hội khác.',
-  conflict: 'Thông báo vừa được cập nhật ở nơi khác. Dữ liệu mới nhất đã được tải lại.',
+  conflict: changedMessage('Thông báo'),
   forbidden: 'Bạn không có quyền gửi thông báo của hiệp hội.',
 };
 

@@ -39,8 +39,7 @@ const NOTICE_MESSAGES: Record<LoginNotice, string> = {
   password_reset: 'Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.',
   initial_password_changed:
     'Mật khẩu ban đầu đã được cập nhật. Vui lòng đăng nhập lại bằng mật khẩu mới.',
-  business_mobile_only:
-    'Tài khoản doanh nghiệp sử dụng ứng dụng BizConnect trên điện thoại. Tải ứng dụng rồi đăng nhập bằng tài khoản này.',
+  business_mobile_only: 'Tài khoản doanh nghiệp chỉ đăng nhập trên ứng dụng BizConnect.',
 };
 
 export function LoginPage() {

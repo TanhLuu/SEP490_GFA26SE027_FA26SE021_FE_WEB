@@ -289,7 +289,7 @@ export function SurveyDetailPage() {
               {timeToFix ? (
                 <Alert tone="warning">
                   {data.closesAt
-                    ? 'Đã quá giờ đóng khảo sát. Vui lòng cập nhật thời gian trước khi mở khảo sát.'
+                    ? 'Đã quá giờ đóng khảo sát. Vui lòng sửa thời gian trước khi mở khảo sát.'
                     : 'Khảo sát chưa có thời điểm đóng. Chỉnh sửa để bổ sung rồi mới mở được.'}
                 </Alert>
               ) : null}

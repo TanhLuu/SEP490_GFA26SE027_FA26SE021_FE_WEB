@@ -128,7 +128,7 @@ function ReceivedSupportDetail({ tenantId, requestId }: { tenantId: string; requ
       <Panel flush>
         <ErrorBlock
           error={request.error}
-          message={platformErrorMessage(request.error, { notFound: 'Không tìm thấy yêu cầu.' })}
+          message={platformErrorMessage(request.error)}
           onRetry={request.reload}
         />
       </Panel>

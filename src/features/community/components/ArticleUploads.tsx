@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { articleFileApi } from '../api/articleFileApi';
 import { getErrorMessage, normalizeError } from '@/core/errors';
 import { Alert, Button, Icon } from '@/shared/ui';
+import { fileSizeMessage, fileTypeMessage } from '@/shared/utils/fileMessages';
 
 export interface UploadedArticleFile {
   fileId: string;
@@ -44,16 +45,18 @@ export function ArticleUploads({
     const extension = file.name.split('.').at(-1)?.toLowerCase() ?? '';
     if (!extensions.includes(extension)) {
       setError(
-        imagesOnly
-          ? 'Chọn ảnh PNG, JPEG hoặc WebP.'
-          : documentsOnly
-            ? 'Chọn PDF, Word (.docx) hoặc Excel (.xlsx).'
-            : 'Chọn ảnh, PDF, Word (.docx) hoặc Excel (.xlsx).',
+        fileTypeMessage(
+          imagesOnly
+            ? 'PNG, JPEG hoặc WebP'
+            : documentsOnly
+              ? 'PDF, Word (.docx) hoặc Excel (.xlsx)'
+              : 'ảnh, PDF, Word (.docx) hoặc Excel (.xlsx)',
+        ),
       );
       return;
     }
     if (file.size > 10485760) {
-      setError('Mỗi tệp tối đa 10 MB.');
+      setError(fileSizeMessage('10 MB'));
       return;
     }
     inFlight.current = true;

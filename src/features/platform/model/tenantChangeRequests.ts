@@ -1,3 +1,5 @@
+import { changedMessage } from '@/core/errors';
+import { fileSizeMessage, fileTypeMessage, PROOF_FILE_TYPES } from '@/shared/utils/fileMessages';
 import { PHONE_INPUT_MAX_LENGTH } from '@/shared/validation/phone';
 
 /**
@@ -127,7 +129,7 @@ export const tenantChangeStatus: Record<
   { label: string; tone: 'neutral' | 'info' | 'warning' | 'success' | 'danger' }
 > = {
   AWAITING_TENANT: { label: 'Chờ hiệp hội hoàn thiện', tone: 'warning' },
-  SUBMITTED: { label: 'Chờ nền tảng duyệt', tone: 'info' },
+  SUBMITTED: { label: 'Đang chờ nền tảng duyệt', tone: 'info' },
   APPROVED: { label: 'Đã duyệt', tone: 'success' },
   REJECTED: { label: 'Bị từ chối', tone: 'danger' },
   CANCELLED: { label: 'Đã hủy', tone: 'neutral' },
@@ -140,26 +142,30 @@ export const isOpenTenantChange = (status: TenantChangeStatus) =>
 export const proposedFields = (request: TenantChangeRequest) =>
   tenantVerifiedFields.filter((field) => request[field.proposed] !== null);
 
+export const LEGAL_CHANGE_NEEDS_DOCUMENTS =
+  'Thay đổi tên pháp lý hoặc mã số thuế cần kèm giấy tờ chứng minh.';
+export const NOTHING_CHANGED =
+  'Chưa có thay đổi nào. Vui lòng sửa ít nhất một thông tin trước khi gửi.';
+
 /** Error codes returned by the service, in Vietnamese. */
 export const TENANT_CHANGE_ERRORS: Record<string, string> = {
   CHANGE_REQUEST_ALREADY_OPEN:
     'Hiệp hội đang có một yêu cầu thay đổi chưa xử lý xong. Hãy hoàn thiện hoặc hủy yêu cầu đó trước.',
-  LEGAL_CHANGE_DOCUMENT_REQUIRED:
-    'Đổi tên pháp lý hoặc mã số thuế cần đính kèm quyết định hoặc giấy tờ chứng minh trước khi gửi.',
+  LEGAL_CHANGE_DOCUMENT_REQUIRED: LEGAL_CHANGE_NEEDS_DOCUMENTS,
   TENANT_TAX_ID_INVALID:
     'Mã số thuế gồm 10 chữ số, hoặc 13 chữ số dạng 0123456787-001 với đơn vị phụ thuộc, và phải đúng chữ số kiểm tra.',
-  TENANT_TAX_ID_IN_USE: 'Mã số thuế đã thuộc một hiệp hội khác trên hệ thống.',
-  ATTACHMENT_INVALID: 'Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.',
+  TENANT_TAX_ID_IN_USE:
+    'Mã số thuế này đã có trên hệ thống. Vui lòng kiểm tra lại hoặc liên hệ hỗ trợ.',
+  ATTACHMENT_INVALID: `${fileTypeMessage(PROOF_FILE_TYPES)} ${fileSizeMessage('5 MB')}`,
   ATTACHMENT_LIMIT_REACHED:
     'Mỗi yêu cầu tối đa 5 tệp đính kèm. Xóa bớt tệp cũ (nền tảng vẫn xem được trong lịch sử) trước khi đính kèm thêm.',
-  CHANGE_REQUEST_EMPTY: 'Hãy đề nghị ít nhất một thông tin khác với giá trị hiện tại.',
+  CHANGE_REQUEST_EMPTY: NOTHING_CHANGED,
   CHANGE_REQUEST_REASON_REQUIRED: 'Vui lòng nhập lý do thay đổi.',
   CHANGE_REQUEST_NOT_EDITABLE: 'Yêu cầu đã gửi hoặc đã xử lý nên không sửa được nữa.',
-  INVALID_CHANGE_REQUEST_TRANSITION: 'Trạng thái yêu cầu đã thay đổi. Dữ liệu đã được tải lại.',
-  CONCURRENCY_CONFLICT: 'Yêu cầu vừa được cập nhật ở nơi khác. Dữ liệu đã được tải lại.',
-  DECISION_REASON_REQUIRED: 'Nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.',
+  INVALID_CHANGE_REQUEST_TRANSITION: changedMessage('Yêu cầu'),
+  DECISION_REASON_REQUIRED: 'Vui lòng nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.',
   DECISION_REASON_INVALID: 'Lý do tối đa 2.000 ký tự.',
-  DOCUMENT_TYPE_REQUIRED: 'Chọn loại giấy tờ cho tệp trước khi đính kèm.',
+  DOCUMENT_TYPE_REQUIRED: 'Vui lòng chọn loại giấy tờ cho tệp trước khi đính kèm.',
   DOCUMENT_TYPE_NOT_ACTIVE:
     'Loại giấy tờ này không còn dùng cho hiệp hội. Tải lại trang và chọn loại khác.',
 };

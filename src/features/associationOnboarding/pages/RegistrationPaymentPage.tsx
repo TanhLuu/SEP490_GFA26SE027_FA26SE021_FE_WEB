@@ -373,9 +373,7 @@ export function RegistrationPaymentPage() {
         <Panel flush>
           <ErrorBlock
             error={registration.error}
-            message={platformErrorMessage(registration.error, {
-              notFound: 'Không tìm thấy hiệp hội được cấp.',
-            })}
+            message={platformErrorMessage(registration.error)}
             onRetry={registration.reload}
           />
         </Panel>

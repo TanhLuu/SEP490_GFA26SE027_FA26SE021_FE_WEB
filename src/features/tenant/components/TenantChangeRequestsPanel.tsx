@@ -9,6 +9,7 @@ import {
 } from '@/features/platform';
 
 import { Alert, Button, ConfirmDialog, SelectField, StatusBadge } from '@/shared/ui';
+import { proofFileError } from '@/shared/utils/fileMessages';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 
 import { ACCEPTED, MAX_BYTES, MAX_FILES, typeOptions } from '../model/tenantChangeFiles';
@@ -41,8 +42,9 @@ export function OpenRequestCard({
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (!ACCEPTED.includes(file.type) || file.size > MAX_BYTES) {
-      setFileError('Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.');
+    const refused = proofFileError([file], ACCEPTED, MAX_BYTES);
+    if (refused) {
+      setFileError(refused);
       return;
     }
     setFileError(null);
@@ -59,7 +61,7 @@ export function OpenRequestCard({
         ? `Mỗi yêu cầu tối đa ${MAX_FILES} tệp. Xóa bớt một tệp trước khi đính kèm thêm.`
         : documentType
           ? null
-          : 'Chọn loại giấy tờ trước khi đính kèm tệp.';
+          : 'Vui lòng chọn loại giấy tờ trước khi đính kèm tệp.';
     setFileError(blocked);
     if (!blocked) fileInput.current?.click();
   }

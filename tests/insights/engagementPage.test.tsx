@@ -252,7 +252,7 @@ test('a narrative status failure retains the score and resumes the same job', as
   expect(detail.getByText(/trước đó 5/)).toBeVisible();
   await user.click(detail.getByRole('button', { name: 'AI phân tích' }));
   await waitFor(() =>
-    expect(detail.getByRole('alert')).toHaveTextContent('Chưa kết nối được nhà cung cấp AI.'),
+    expect(detail.getByRole('alert')).toHaveTextContent('Không kết nối được dịch vụ AI.'),
   );
   expect(api.queueNarrative).toHaveBeenCalledTimes(1);
   expect(api.narrativeJob).toHaveBeenCalledTimes(2);

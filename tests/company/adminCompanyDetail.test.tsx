@@ -88,7 +88,7 @@ test('WEB-COMPANY-011 [N] the company reverification request has the same layout
   expect(within(dialog).queryByRole('combobox')).toBeNull();
   expect(within(dialog).queryByRole('spinbutton')).toBeNull();
   await userEvent.click(within(dialog).getByRole('button', { name: 'Gửi yêu cầu' }));
-  expect(await within(dialog).findByText('Chọn từ 1 đến 10 loại giấy tờ.')).toBeTruthy();
+  expect(await within(dialog).findByText('Vui lòng chọn từ 1 đến 10 loại giấy tờ.')).toBeTruthy();
   await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
   expect(screen.queryByRole('dialog', { name: 'Yêu cầu doanh nghiệp xác minh lại' })).toBeNull();
 });

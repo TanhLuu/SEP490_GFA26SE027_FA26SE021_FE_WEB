@@ -6,7 +6,7 @@ import {
 } from '@/features/payment';
 import { Link } from 'react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { normalizeError } from '@/core/errors';
+import { changedMessage, normalizeError } from '@/core/errors';
 import {
   paymentAttemptFinished,
   billingApi,
@@ -199,7 +199,7 @@ export function TermPayment({
     setNotice({
       tone: 'danger',
       text: platformErrorMessage(error, {
-        conflict: 'Hóa đơn không còn ở trạng thái có thể thanh toán. Dữ liệu đã được tải lại.',
+        conflict: changedMessage('Hóa đơn'),
         forbidden: 'Tài khoản không có quyền thanh toán hóa đơn của hiệp hội này.',
       }),
     });

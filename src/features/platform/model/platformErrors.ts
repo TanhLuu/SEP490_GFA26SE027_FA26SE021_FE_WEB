@@ -1,4 +1,11 @@
-import { getErrorMessage, normalizeError, type AppError } from '@/core/errors';
+import {
+  type AppError,
+  changedMessage,
+  getErrorMessage,
+  normalizeError,
+  NOT_FOUND_MESSAGE,
+} from '@/core/errors';
+import { fileSizeMessage, fileTypeMessage } from '@/shared/utils/fileMessages';
 import { paymentLifecycleError } from './paymentErrors';
 import { LEGAL_ERRORS } from './legalVerification';
 import { TENANT_CHANGE_ERRORS } from './tenantChangeRequests';
@@ -21,8 +28,7 @@ export interface PlatformErrorContext {
 
 /** Suspending, closing, reopening and settling money of an association. */
 const LIFECYCLE_ERRORS: Record<string, string> = {
-  CONCURRENCY_CONFLICT:
-    'Dữ liệu vừa được cập nhật ở nơi khác. Dữ liệu mới nhất đã được tải lại, vui lòng kiểm tra rồi thử lại.',
+  CONCURRENCY_CONFLICT: changedMessage(),
   TENANT_CLOSING_BLOCKED:
     'Chưa thể đóng hiệp hội vì còn việc chưa xử lý xong. Danh sách cần xử lý đã được cập nhật.',
   TENANT_CLOSED:
@@ -39,19 +45,16 @@ const LIFECYCLE_ERRORS: Record<string, string> = {
     'Chưa thể hủy: hóa đơn đã thu tiền hoặc cổng thanh toán chưa xác nhận đóng giao dịch. Kiểm tra hóa đơn trước khi thử lại.',
   SUBSCRIPTION_PAYMENT_NOT_APPLICABLE:
     'Không ghi được khoản tiền vào gói vì kỳ gói đã hủy hoặc không còn khớp. Xử lý bên ngoài rồi đánh dấu đã xử lý.',
-  SETTLEMENT_NOTE_INVALID: 'Nhập ghi chú xử lý từ 5 đến 500 ký tự.',
+  SETTLEMENT_NOTE_INVALID: 'Vui lòng nhập ghi chú xử lý từ 5 đến 500 ký tự.',
 };
-
-const DEFAULT_CONFLICT =
-  'Thao tác không thực hiện được ở trạng thái hiện tại hoặc dữ liệu vừa thay đổi. Dữ liệu mới nhất đã được tải lại, vui lòng kiểm tra trước khi thao tác tiếp.';
 
 export function platformErrorMessage(error: unknown, context: PlatformErrorContext = {}): string {
   const appError: AppError = normalizeError(error);
   if (appError.code === 'BRANDING_IMAGE_SIZE_INVALID')
-    return 'Ảnh vượt dung lượng cho phép hoặc không có nội dung. Logo tối đa 2 MB, biểu tượng trang tối đa 512 KB.';
+    return fileSizeMessage('2 MB với logo, 512 KB với biểu tượng trang');
   if (appError.code === 'BRANDING_IMAGE_TYPE_INVALID')
-    return 'Ảnh không hợp lệ. Logo nhận PNG, JPEG hoặc WebP; biểu tượng trang nhận PNG hoặc ICO. Không hỗ trợ SVG.';
-  if (appError.code === 'BRANDING_VERSION_CONFLICT') return context.conflict ?? DEFAULT_CONFLICT;
+    return fileTypeMessage('PNG, JPEG hoặc WebP với logo, PNG hoặc ICO với biểu tượng trang');
+  if (appError.code === 'BRANDING_VERSION_CONFLICT') return context.conflict ?? changedMessage();
   if (appError.code === 'BRANDING_VERSION_REQUIRED')
     return 'Vui lòng tải lại nhận diện hiệp hội trước khi lưu ảnh.';
   if (appError.code === 'BRANDING_TENANT_NOT_ACTIVE')
@@ -78,11 +81,11 @@ export function platformErrorMessage(error: unknown, context: PlatformErrorConte
   const paymentMessage = paymentLifecycleError(appError);
   if (paymentMessage) return paymentMessage;
   if (appError.code === 'PLAN_PRICE_OUT_OF_RANGE') return getErrorMessage(appError);
-  if (appError.status === 409) return context.conflict ?? DEFAULT_CONFLICT;
+  if (appError.status === 409) return context.conflict ?? changedMessage();
   if (appError.status === 403) {
     return context.forbidden ?? 'Bạn không có quyền thực hiện thao tác này trong phạm vi hiện tại.';
   }
-  if (appError.status === 404) return context.notFound ?? 'Không tìm thấy dữ liệu yêu cầu.';
+  if (appError.status === 404) return context.notFound ?? NOT_FOUND_MESSAGE;
   if (appError.status === 503) {
     return (
       context.unavailable ??

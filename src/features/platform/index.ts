@@ -46,9 +46,15 @@ export {
   paymentAttemptFinished,
   safePaymentReturnPath,
 } from './model/paymentAttemptStore';
-export { paymentConfigurationError, paymentLifecycleError } from './model/paymentErrors';
+export {
+  paymentConfigurationError,
+  paymentLifecycleError,
+  payoutAccountMissing,
+} from './model/paymentErrors';
 export {
   isOpenTenantChange,
+  LEGAL_CHANGE_NEEDS_DOCUMENTS,
+  NOTHING_CHANGED,
   proposedFields,
   tenantChangeStatus,
   tenantVerifiedFields,

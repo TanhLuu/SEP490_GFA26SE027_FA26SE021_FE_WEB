@@ -1,4 +1,4 @@
-import { getErrorMessage, normalizeError } from '@/core/errors';
+import { getErrorMessage, normalizeError, NOT_FOUND_MESSAGE } from '@/core/errors';
 import type { StatusTone } from '@/shared/ui';
 import type { ExportJobStatus } from './contracts';
 
@@ -17,8 +17,7 @@ const CODE_MESSAGES: Record<string, string> = {
     'Bộ lọc không hợp lệ: khoảng ngày tối đa 366 ngày và ngày bắt đầu phải trước ngày kết thúc.',
   INVALID_CAPABILITY:
     'Cấu hình kiểm tra quyền lợi của hệ thống chưa khớp. Vui lòng liên hệ quản trị viên.',
-  PACKAGE_CAPABILITY_DISABLED:
-    'Gói hiệp hội chưa bao gồm chức năng này. Vui lòng kiểm tra quyền lợi của gói đang dùng.',
+  PACKAGE_CAPABILITY_DISABLED: 'Gói nền tảng chưa bao gồm chức năng này.',
   PLATFORM_CAPABILITY_UNAVAILABLE: 'Chưa kiểm tra được quyền lợi của gói. Vui lòng thử lại sau.',
   PLATFORM_CAPABILITY_INVALID: 'Kết quả kiểm tra quyền lợi chưa hợp lệ. Vui lòng thử lại sau.',
   INVALID_RISK_LEVEL: 'Mức rủi ro không hợp lệ.',
@@ -32,7 +31,7 @@ const CODE_MESSAGES: Record<string, string> = {
   IAM_DEPENDENCY_UNAVAILABLE: 'Không xác minh được quyền lúc này (dịch vụ định danh gián đoạn).',
   ENGAGEMENT_DATA_INSUFFICIENT:
     'Chưa đủ dữ liệu để phân tích. Vui lòng bổ sung dữ liệu rồi thử lại.',
-  AI_ANALYSIS_JOB_NOT_FOUND: 'Không tìm thấy yêu cầu phân tích của bạn trong hiệp hội này.',
+  AI_ANALYSIS_JOB_NOT_FOUND: NOT_FOUND_MESSAGE,
   AI_ANALYSIS_QUEUE_LIMIT: 'Bạn đang có nhiều yêu cầu phân tích. Vui lòng chờ kết quả trước.',
   AI_ANALYSIS_REQUEST_CONFLICT:
     'Yêu cầu phân tích đã thuộc một doanh nghiệp khác. Vui lòng tải lại trang.',
@@ -45,7 +44,7 @@ const CODE_MESSAGES: Record<string, string> = {
     'Mô hình AI phản hồi quá thời gian chờ. Vui lòng bấm lại để thử một lần mới.',
   AI_DEPENDENCY_TIMEOUT:
     'Dịch vụ AI chưa phản hồi kịp. Bấm lại để kiểm tra cùng yêu cầu, tránh tạo trùng.',
-  AI_PROVIDER_UNAVAILABLE: 'Chưa kết nối được nhà cung cấp AI. Vui lòng thử lại.',
+  AI_PROVIDER_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
   AI_PROVIDER_REJECTED: 'Nhà cung cấp AI từ chối yêu cầu. Vui lòng kiểm tra cấu hình mô hình.',
   AI_PROVIDER_CAPACITY_EXCEEDED: 'AI đang xử lý quá nhiều yêu cầu. Vui lòng thử lại sau.',
   AI_PROVIDER_INVALID_RESPONSE: 'AI trả kết quả chưa hợp lệ. Vui lòng thử lại.',
@@ -53,7 +52,7 @@ const CODE_MESSAGES: Record<string, string> = {
   AI_CONTEXT_PERSISTENCE_UNAVAILABLE:
     'Chưa đọc được dữ liệu tham chiếu của AI. Vui lòng thử lại sau.',
   AI_BUSY: 'Hệ thống AI đang bận, vui lòng thử lại sau.',
-  AI_RATE_LIMITED: 'Thao tác quá nhanh, vui lòng thử lại sau ít phút.',
+  AI_RATE_LIMITED: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
   AI_ANALYSIS_LIMIT_REACHED: 'Hiệp hội đã dùng hết lượt AI phân tích của tháng này.',
   AI_ENTITLEMENT_DENIED: 'Quyền sử dụng AI của hiệp hội chưa có hiệu lực. Vui lòng kiểm tra gói.',
   AI_DEPENDENCY_UNAVAILABLE:
@@ -63,8 +62,7 @@ const CODE_MESSAGES: Record<string, string> = {
   ENGAGEMENT_EVALUATION_TOO_SOON:
     'Vừa đánh giá xong. Mỗi lần đánh giá lại cách nhau ít nhất 10 phút.',
   ENGAGEMENT_NOT_EVALUATED: 'Hiệp hội chưa có lần đánh giá nào. Chọn “Đánh giá lại” trước.',
-  AI_CLASSIFIER_UNAVAILABLE:
-    'Chưa gọi được mô hình phân loại. Kết quả phân loại trước vẫn được giữ nguyên.',
+  AI_CLASSIFIER_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
   AI_ENGAGEMENT_MODEL_UNAVAILABLE:
     'Mô hình phân loại chưa sẵn sàng. Kết quả phân loại trước vẫn được giữ nguyên.',
   FORBIDDEN: 'Tài khoản không có quyền xem mục báo cáo này.',

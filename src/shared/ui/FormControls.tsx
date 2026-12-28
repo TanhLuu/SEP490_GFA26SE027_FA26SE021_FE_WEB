@@ -4,6 +4,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+import { useFieldMessage } from './useFieldMessage';
 
 const FRAME =
   'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs transition-all duration-150 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 hover:border-slate-300 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
@@ -62,7 +63,7 @@ export interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectEl
 
 export function SelectField({
   label,
-  error,
+  error: givenError,
   hint,
   options,
   placeholder,
@@ -70,6 +71,7 @@ export function SelectField({
   ...props
 }: SelectFieldProps) {
   const id = useId();
+  const { error, ...check } = useFieldMessage(label, givenError);
   return (
     <FieldShell id={id} label={label} required={required} error={error} hint={hint}>
       <select
@@ -78,6 +80,7 @@ export function SelectField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, error, hint)}
         className={`${FRAME} min-h-10 ${error ? 'border-rose-500 ring-rose-500/10' : 'border-slate-200 hover:border-slate-300'}`}
+        {...check}
         {...props}
       >
         {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
@@ -102,13 +105,14 @@ export interface TextAreaFieldProps extends Omit<
 
 export function TextAreaField({
   label,
-  error,
+  error: givenError,
   hint,
   required,
   rows = 4,
   ...props
 }: TextAreaFieldProps) {
   const id = useId();
+  const { error, ...check } = useFieldMessage(label, givenError);
   return (
     <FieldShell id={id} label={label} required={required} error={error} hint={hint}>
       <textarea
@@ -118,6 +122,7 @@ export function TextAreaField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, error, hint)}
         className={`${FRAME} py-2.5 ${error ? 'border-rose-500 ring-rose-500/10' : 'border-slate-200 hover:border-slate-300'}`}
+        {...check}
         {...props}
       />
     </FieldShell>
