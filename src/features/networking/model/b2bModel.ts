@@ -1,26 +1,29 @@
-import { getErrorMessage, normalizeError } from '@/core/errors';
+import { changedMessage, getErrorMessage, normalizeError, NOT_FOUND_MESSAGE } from '@/core/errors';
+import { fileSizeMessage, fileTypeMessage } from '@/shared/utils/fileMessages';
 
 const CODE_MESSAGES: Record<string, string> = {
-  MESSAGE_ATTACHMENT_TYPE_NOT_ALLOWED: 'Chỉ gửi ảnh PNG/JPEG/WebP, Word (.doc/.docx) hoặc PDF.',
+  MESSAGE_ATTACHMENT_TYPE_NOT_ALLOWED: fileTypeMessage(
+    'ảnh PNG, JPEG, WebP, Word (.doc, .docx) hoặc PDF',
+  ),
   MESSAGE_ATTACHMENT_CONTENT_INVALID:
     'Nội dung tệp không khớp định dạng hoặc tệp bị hỏng. Vui lòng chọn lại.',
-  MESSAGE_ATTACHMENT_TOO_LARGE: 'Mỗi tệp tối đa 10 MB.',
+  MESSAGE_ATTACHMENT_TOO_LARGE: fileSizeMessage('10 MB'),
   INVALID_MESSAGE_ATTACHMENTS: 'Mỗi tin nhắn đính kèm từ 1 đến 5 tệp.',
   MESSAGE_ATTACHMENT_STORAGE_UNAVAILABLE: 'Chưa thể truy cập tệp. Vui lòng thử lại sau.',
-  ATTACHMENT_NOT_FOUND: 'Tệp không còn tồn tại hoặc bạn không có quyền xem.',
+  ATTACHMENT_NOT_FOUND: NOT_FOUND_MESSAGE,
 
   ACTIVE_COMPANIES_REQUIRED: 'Cả hai doanh nghiệp phải đang hoạt động để kết nối.',
   CONNECTION_RETRY_COOLDOWN: 'Chưa thể kết nối trong thời gian chờ 15 phút. Vui lòng thử lại sau.',
   CONNECTION_BLOCKER_REQUIRED: 'Chỉ doanh nghiệp đã chặn mới được bỏ chặn.',
   CONNECTION_REQUESTER_REQUIRED: 'Chỉ bên gửi mới được rút lời mời đang chờ.',
-  MEETING_RESPONSE_WINDOW_ENDED: 'Lịch hẹn đã tới giờ bắt đầu và không còn nhận phản hồi.',
+  MEETING_RESPONSE_WINDOW_ENDED: 'Lịch hẹn không còn nhận phản hồi vì đã tới giờ bắt đầu.',
   ELIGIBLE_TENANT_MEMBERSHIP_REQUIRED:
     'Doanh nghiệp cần là hội viên đang hoạt động của hiệp hội này để dùng mạng lưới giao thương.',
   ACTIVE_COMPANY_PROJECTION_REQUIRED:
     'Doanh nghiệp chưa ở trạng thái hoạt động trên mạng lưới giao thương.',
-  NEED_VERSION_CONFLICT: 'Bài đăng vừa được cập nhật ở nơi khác. Dữ liệu mới nhất đã được tải lại.',
-  CONNECTION_VERSION_CONFLICT: 'Kết nối vừa thay đổi. Dữ liệu mới nhất đã được tải lại.',
-  MEETING_VERSION_CONFLICT: 'Lịch hẹn vừa thay đổi. Dữ liệu mới nhất đã được tải lại.',
+  NEED_VERSION_CONFLICT: changedMessage('Bài đăng'),
+  CONNECTION_VERSION_CONFLICT: changedMessage('Kết nối'),
+  MEETING_VERSION_CONFLICT: changedMessage('Lịch hẹn'),
   CONNECTION_STATE_CONFLICT: 'Trạng thái kết nối không cho phép thao tác này.',
   CONNECTION_RECIPIENT_REQUIRED: 'Chỉ doanh nghiệp nhận lời mời mới có thể chấp nhận hoặc từ chối.',
   CONNECTION_NOT_CONNECTED: 'Hai doanh nghiệp cần ở trạng thái đã kết nối.',
@@ -44,7 +47,7 @@ const CODE_MESSAGES: Record<string, string> = {
   INVALID_NEED_PRICE: 'Kiểm tra giá/ngân sách, khoảng giá và cách tính giá.',
   INVALID_NEED_QUANTITY: 'Số lượng phải lớn hơn 0, tối đa 3 số thập phân và phải có đơn vị tính.',
   NEED_DELIVERY_WINDOW_ELAPSED:
-    'Thời hạn giao hàng đã qua. Cập nhật thời gian trước khi công bố hoặc tiếp tục hiển thị bài.',
+    'Đã quá hạn giao hàng. Vui lòng sửa thời gian trước khi công bố bài đăng.',
   INVALID_NEED_DELIVERY_WINDOW: 'Thời gian kết thúc giao/triển khai phải từ ngày bắt đầu trở đi.',
   INVALID_NEED_SPECIFICATION: 'Quy cách sản phẩm tối đa 300 ký tự.',
   INVALID_NEED_MIN_ORDER:
@@ -62,40 +65,39 @@ const CODE_MESSAGES: Record<string, string> = {
   PRODUCT_CATEGORY_REQUIRED: 'Vui lòng chọn danh mục sản phẩm để lưu hoặc kích hoạt tin.',
   PRODUCT_CATEGORY_INVALID: 'Kiểm tra mã, tên, nhóm cha và thứ tự danh mục.',
   PRODUCT_CATEGORY_NOT_FOUND: 'Danh mục không còn tồn tại. Vui lòng chọn lại.',
-  PRODUCT_CATEGORY_NOT_LEAF: 'Hãy chọn danh mục con trong một nhóm.',
+  PRODUCT_CATEGORY_NOT_LEAF: 'Vui lòng chọn danh mục con trong một nhóm.',
   PRODUCT_CATEGORY_INACTIVE: 'Danh mục hoặc nhóm đã tắt. Vui lòng chọn danh mục khác.',
   PRODUCT_CATEGORY_IN_USE:
-    'Danh mục đang có tin sử dụng hoặc còn danh mục con. Bạn có thể tắt thay vì xóa.',
-  PRODUCT_CATEGORY_VERSION_CONFLICT: 'Danh mục vừa được thay đổi. Tải lại để tiếp tục.',
+    'Danh mục này đang được sử dụng nên chưa thể xóa hoặc chuyển nhóm. Vui lòng tắt danh mục thay vì xóa.',
+  PRODUCT_CATEGORY_VERSION_CONFLICT: changedMessage('Danh mục'),
   PRODUCT_CATEGORY_SAVE_CONFLICT: 'Mã hoặc tên danh mục trong cùng nhóm đã tồn tại.',
   MEASUREMENT_UNIT_NOT_FOUND: 'Đơn vị tính không còn tồn tại. Vui lòng chọn lại.',
   MEASUREMENT_UNIT_INACTIVE: 'Đơn vị tính đã ngừng sử dụng. Vui lòng chọn đơn vị khác.',
-  MEASUREMENT_UNIT_VERSION_CONFLICT: 'Đơn vị vừa được thay đổi. Tải lại để tiếp tục.',
+  MEASUREMENT_UNIT_VERSION_CONFLICT: changedMessage('Đơn vị tính'),
   MEASUREMENT_UNIT_SAVE_CONFLICT: 'Chưa lưu được đơn vị. Vui lòng thử lại.',
   MEASUREMENT_UNIT_IN_USE:
-    'Đơn vị đang được bài đăng hoặc quy đổi khác sử dụng nên không thể xóa. Hãy ngừng sử dụng thay thế.',
+    'Đơn vị tính này đang được sử dụng nên chưa thể xóa. Vui lòng ngừng sử dụng thay vì xóa.',
   MEASUREMENT_UNIT_CATALOG_UNAVAILABLE: 'Chưa tải được danh mục đơn vị tính. Vui lòng thử lại.',
   AI_MATCHING_NOT_CONFIGURED: 'Gợi ý đối tác bằng AI chưa được cấu hình trên hệ thống.',
   AI_MATCHING_UNAVAILABLE: 'Không kết nối được dịch vụ AI. Vui lòng thử lại sau.',
   AI_MATCHING_INDEXING_IN_PROGRESS:
     'Đang chuẩn bị dữ liệu bài đăng để ghép đối tác. Kết quả sẽ tự cập nhật khi hoàn tất.',
   AI_BUSY: 'Hệ thống AI đang bận, vui lòng thử lại sau.',
-  AI_RATE_LIMITED: 'Thao tác quá nhanh, vui lòng thử lại sau ít phút.',
+  AI_RATE_LIMITED: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
   AI_ANALYSIS_LIMIT_REACHED: 'Hiệp hội đã dùng hết lượt AI phân tích của tháng này.',
   AI_MATCHING_TIMEOUT: 'Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.',
   AI_MATCHING_INVALID_RESPONSE: 'Dịch vụ AI trả về kết quả không hợp lệ. Vui lòng thử lại.',
   MATCHING_NEED_NOT_EFFECTIVE: 'Chỉ gợi ý cho bài đăng đang hiển thị và còn hiệu lực.',
   MATCHING_NEED_TENANT_SCOPE_REQUIRED:
     'Bài đăng chưa được hiển thị trong hiệp hội này hoặc doanh nghiệp không còn là hội viên.',
-  MEMBERSHIP_BENEFIT_LIMIT_REACHED:
-    'Đã hết hạn mức của gói hội viên. Liên hệ hiệp hội để nâng cấp hoặc gia hạn.',
-  MEMBERSHIP_BENEFIT_NOT_INCLUDED: 'Gói hội viên chưa bao gồm quyền lợi này.',
+  MEMBERSHIP_BENEFIT_LIMIT_REACHED: 'Đã dùng hết hạn mức của gói hội viên.',
+  MEMBERSHIP_BENEFIT_NOT_INCLUDED: 'Gói hội viên chưa bao gồm chức năng này.',
   MEMBERSHIP_NOT_ACTIVE: 'Kỳ hội viên chưa có hiệu lực. Vui lòng mua hoặc gia hạn gói.',
   MEMBERSHIP_BENEFIT_UNAVAILABLE: 'Chưa kiểm tra được hạn mức. Vui lòng thử lại sau.',
-  MEMBERSHIP_BENEFIT_TENANT_REQUIRED: 'Chọn hiệp hội để áp dụng hạn mức.',
+  MEMBERSHIP_BENEFIT_TENANT_REQUIRED: 'Vui lòng chọn hiệp hội để áp dụng hạn mức.',
   B2B_PACKAGE_DISABLED: 'Gói dịch vụ của hiệp hội chưa bật giao thương B2B.',
   RECOMMENDATION_REFRESH_FAILED: 'Chưa cập nhật được gợi ý. Hệ thống sẽ tự thử lại.',
-  RECOMMENDED_COMPANY_NOT_FOUND: 'Không tìm thấy doanh nghiệp được gợi ý.',
+  RECOMMENDED_COMPANY_NOT_FOUND: NOT_FOUND_MESSAGE,
   INVALID_RECOMMENDED_COMPANY: 'Doanh nghiệp được chọn không hợp lệ.',
   CONNECTION_PAIR_ALREADY_PENDING: 'Đã có một yêu cầu kết nối đang chờ giữa hai doanh nghiệp.',
   INVALID_CONNECTION_TRANSITION: 'Trạng thái kết nối không cho phép thao tác này.',
@@ -122,7 +124,8 @@ const CODE_MESSAGES: Record<string, string> = {
   INVALID_MEETING_URL: 'Đường dẫn họp trực tuyến không hợp lệ.',
   BUSINESS_CARD_PROFILE_UNAVAILABLE:
     'Chưa tải được thông tin danh thiếp từ tài khoản. Vui lòng thử lại.',
-  BUSINESS_CARD_QR_NOT_FOUND: 'QR không hợp lệ hoặc doanh nghiệp hiện không khả dụng.',
+  BUSINESS_CARD_QR_NOT_FOUND:
+    'Mã QR không hợp lệ hoặc đã hết hạn. Vui lòng quét lại mã danh thiếp.',
 };
 
 export function b2bErrorMessage(
@@ -143,9 +146,9 @@ export function b2bErrorMessage(
     case 'forbidden':
       return copy.forbidden ?? 'Tài khoản không có quyền với mục này.';
     case 'not_found':
-      return copy.notFound ?? 'Không tìm thấy mục này hoặc mục không hiển thị với doanh nghiệp.';
+      return copy.notFound ?? NOT_FOUND_MESSAGE;
     case 'conflict':
-      return copy.conflict ?? 'Trạng thái vừa thay đổi. Vui lòng tải lại và thử lại.';
+      return copy.conflict ?? changedMessage();
     case 'validation':
       return copy.validation ?? 'Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.';
     default:

@@ -235,7 +235,7 @@ function ModelRow({
             tone="danger"
             label={
               serving
-                ? `${model.displayName} đang được dùng chung; chọn mô hình khác trước khi xóa`
+                ? `${model.displayName} đang được sử dụng nên chưa thể xóa. Vui lòng chọn mô hình khác thay thế.`
                 : `Xóa mô hình ${model.displayName}`
             }
             disabled={!writable || serving}

@@ -1,3 +1,4 @@
+import { changedMessage } from '@/core/errors';
 import { type StatusTone } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 
@@ -25,9 +26,9 @@ export const accountStatuses: Record<string, string> = {
 };
 
 export const statusErrors: Record<string, string> = {
-  CONCURRENCY_CONFLICT: 'Doanh nghiệp vừa được cập nhật. Tải lại trang rồi thử lại.',
-  INVALID_COMPANY_TRANSITION: 'Trạng thái doanh nghiệp đã thay đổi. Tải lại trang rồi thử lại.',
-  COMPANY_STATUS_REASON_REQUIRED: 'Cần nhập lý do (tối đa 500 ký tự).',
+  CONCURRENCY_CONFLICT: changedMessage('Doanh nghiệp'),
+  INVALID_COMPANY_TRANSITION: changedMessage('Doanh nghiệp'),
+  COMPANY_STATUS_REASON_REQUIRED: 'Vui lòng nhập lý do (tối đa 500 ký tự).',
   BILLING_UNAVAILABLE:
     'Chưa kiểm tra được hóa đơn đã thanh toán. Doanh nghiệp chưa được khôi phục, vui lòng thử lại.',
 };

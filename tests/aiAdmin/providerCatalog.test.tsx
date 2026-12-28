@@ -82,7 +82,7 @@ test('the model serving the shared pair is marked and cannot be deleted from the
   );
 
   expect(screen.getAllByText('Đang dùng chung')).toHaveLength(1);
-  expect(screen.getByRole('button', { name: /qwen đang được dùng chung/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /qwen đang được sử dụng nên chưa thể xóa/ })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Xóa mô hình old-chat' })).toBeEnabled();
   // Connection is checked for the server and the shared pair, not on every model row.
   expect(screen.getAllByRole('button', { name: 'Kiểm tra kết nối' })).toHaveLength(1);

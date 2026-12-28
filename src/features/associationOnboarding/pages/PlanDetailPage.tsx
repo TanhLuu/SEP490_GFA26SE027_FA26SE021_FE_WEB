@@ -71,9 +71,7 @@ export function PlanDetailPage() {
         <Panel flush>
           <ErrorBlock
             error={plan.error}
-            message={platformErrorMessage(plan.error, {
-              notFound: 'Gói dịch vụ không tồn tại hoặc không còn được cung cấp.',
-            })}
+            message={platformErrorMessage(plan.error)}
             onRetry={plan.reload}
           />
         </Panel>

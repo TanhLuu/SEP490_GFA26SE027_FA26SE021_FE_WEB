@@ -1,5 +1,5 @@
 import type { FormField } from '@/shared/ui/ManagementControls';
-import { getErrorMessage, type AppError } from '@/core/errors';
+import { type AppError, changedMessage, getErrorMessage, NOT_FOUND_MESSAGE } from '@/core/errors';
 import { hasControlCharacters } from '@/shared/validation/controlCharacters';
 interface EmailConfiguration {
   emailConfigurationId: string;
@@ -143,13 +143,12 @@ const messages: Record<string, string> = {
   EMAIL_TEMPLATE_INVALID: 'Nội dung mẫu email chưa hợp lệ.',
   IAM_IDENTITY_UNAVAILABLE:
     'Notification chưa xác minh được quyền qua IAM. Thử lại khi kết nối sẵn sàng.',
-  CONCURRENCY_CONFLICT:
-    'Cấu hình hoặc phiên bản đang hoạt động đã thay đổi. Vui lòng tải lại và thử lại.',
+  CONCURRENCY_CONFLICT: changedMessage('Cấu hình'),
   INVALID_REQUEST:
     'Thông tin cấu hình chưa hợp lệ. Vui lòng kiểm tra lại host, port, email hoặc xác thực.',
   EMAIL_CONFIGURATION_NOT_FOUND: 'Chưa có cấu hình email nào được lưu.',
-  EMAIL_TEMPLATE_NOT_FOUND: 'Không tìm thấy mẫu email được yêu cầu.',
-  EMAIL_TEMPLATE_VERSION_NOT_FOUND: 'Không tìm thấy phiên bản mẫu email được yêu cầu.',
+  EMAIL_TEMPLATE_NOT_FOUND: NOT_FOUND_MESSAGE,
+  EMAIL_TEMPLATE_VERSION_NOT_FOUND: NOT_FOUND_MESSAGE,
   CREDENTIAL_ENCRYPTION_UNAVAILABLE:
     'Dịch vụ mã hóa thông tin tạm thời không khả dụng. Vui lòng liên hệ quản trị viên.',
 };
@@ -160,16 +159,10 @@ export const notificationError = (e: AppError): string => {
     return 'Thông tin yêu cầu chưa hợp lệ. Vui lòng kiểm tra lại.';
   }
   if (e.status === 404) {
-    return 'Không tìm thấy tài nguyên yêu cầu.';
+    return NOT_FOUND_MESSAGE;
   }
   if (e.status === 409) {
-    return (
-      messages.CONCURRENCY_CONFLICT ??
-      'Cấu hình hoặc phiên bản đang hoạt động đã thay đổi. Vui lòng tải lại và thử lại.'
-    );
-  }
-  if (e.status === 429) {
-    return 'Thao tác quá nhanh hoặc vượt quá tần suất kiểm tra. Vui lòng thử lại sau ít phút.';
+    return changedMessage('Cấu hình');
   }
   if (e.status === 503) {
     return 'Dịch vụ tạm thời không khả dụng (kết nối IAM, mã hóa hoặc SMTP). Vui lòng thử lại sau.';

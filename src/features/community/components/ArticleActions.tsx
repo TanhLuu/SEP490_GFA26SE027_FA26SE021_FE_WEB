@@ -90,7 +90,7 @@ export function ArticleActions({
           danger: true,
         }
       : {
-          title: `Xóa vĩnh viễn “${article.title}”?`,
+          title: `Xóa bài viết “${article.title}”?`,
           description:
             'Bài viết, lượt đọc và lịch sử chỉnh sửa bị xóa hẳn. Hội viên mở thông báo hoặc liên kết cũ sẽ thấy bài không còn. Muốn chỉ ẩn bài, hãy dùng Lưu trữ. Không thể hoàn tác.',
           confirmLabel: 'Xóa vĩnh viễn',

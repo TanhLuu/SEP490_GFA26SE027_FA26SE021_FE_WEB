@@ -1,3 +1,4 @@
+import { changedMessage } from '@/core/errors';
 import { type CommunityErrorCopy } from './communityErrors';
 
 /** Why the last attempt to take the voter list failed (stable Backend codes). */
@@ -20,8 +21,7 @@ export const voterListFailure = (code: string | null | undefined) =>
 export const VOTING_ERRORS: CommunityErrorCopy = {
   forbidden:
     'Biểu quyết hiện không khả dụng cho hiệp hội: tính năng do Nền tảng bật theo gói, hoặc quyền của bạn vừa thay đổi.',
-  conflict:
-    'Phiên biểu quyết không còn ở trạng thái cho phép thao tác này (cấu hình bị khóa sau khi mở). Dữ liệu đã được tải lại.',
+  conflict: changedMessage('Phiên biểu quyết'),
   validation:
     'Phiên biểu quyết chưa hợp lệ: kiểm tra tiêu đề, thời gian (mở trước đóng), ngưỡng % và tối thiểu hai phương án để mở.',
 };

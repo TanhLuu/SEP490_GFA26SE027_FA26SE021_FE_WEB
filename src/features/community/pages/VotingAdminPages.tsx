@@ -222,12 +222,12 @@ export function VotingListPage() {
 
 /** Who hears about the cancellation: only the members on the voter list, which is taken when the session starts. */
 function cancelVotingNote(session: VotingDto): string {
-  if (session.status !== 'OPEN') return 'Phiên bị hủy không thể mở lại. Không thể hoàn tác.';
+  if (session.status !== 'OPEN') return 'Phiên sẽ bị hủy. Không thể hoàn tác.';
   if (session.eligibilitySnapshottedAt)
-    return 'Phiên bị hủy không thể mở lại. Phiếu đã bỏ vẫn được lưu nhưng kết quả không được công bố; hội viên đủ điều kiện sẽ nhận thông báo kèm lý do.';
+    return 'Phiếu đã bỏ vẫn được lưu nhưng kết quả không được công bố; hội viên đủ điều kiện sẽ nhận thông báo kèm lý do. Không thể hoàn tác.';
   if (session.phase === 'SCHEDULED')
-    return 'Phiên chưa bắt đầu nên hội viên chưa nhận thông báo mở phiên và cũng sẽ không nhận thông báo hủy. Phiên bị hủy không thể mở lại.';
-  return 'Phiên đã đến giờ nhưng chưa chốt xong danh sách cử tri nên chưa ai bỏ phiếu được. Nếu bạn hủy trước khi chốt xong, hội viên sẽ không nhận thông báo. Phiên bị hủy không thể mở lại.';
+    return 'Phiên chưa bắt đầu nên hội viên chưa nhận thông báo mở phiên và cũng sẽ không nhận thông báo hủy. Không thể hoàn tác.';
+  return 'Phiên đã đến giờ nhưng chưa chốt xong danh sách cử tri nên chưa ai bỏ phiếu được. Nếu bạn hủy trước khi chốt xong, hội viên sẽ không nhận thông báo. Không thể hoàn tác.';
 }
 
 export function VotingDetailPage() {
@@ -367,7 +367,7 @@ export function VotingDetailPage() {
               ) : null}
               {draftExpired(data.status, data.closesAt, now) ? (
                 <Alert tone="warning">
-                  Đã quá giờ đóng phiên. Vui lòng cập nhật thời gian trước khi mở biểu quyết.
+                  Đã quá giờ đóng phiên. Vui lòng sửa thời gian trước khi mở biểu quyết.
                 </Alert>
               ) : null}
               <DetailColumns

@@ -1,3 +1,4 @@
+import { NOT_FOUND_MESSAGE } from '@/core/errors';
 import { formatDate } from '@/shared/utils/formatDateTime';
 import { formatMoney } from '@/shared/utils/formatMoney';
 import type { StatusTone } from '@/shared/ui';
@@ -64,9 +65,9 @@ export const PROMOTION_ERRORS: Record<string, string> = {
   PROMOTION_DISCOUNT_EXCEEDS_PRICE:
     'Mức giảm phải nhỏ hơn giá gói để doanh nghiệp vẫn còn khoản phải trả.',
   PROMOTION_PURCHASE_KIND_REQUIRED:
-    'Chọn ít nhất một trường hợp áp dụng: mua gói mới hoặc gia hạn.',
+    'Vui lòng chọn ít nhất một trường hợp áp dụng: mua gói mới hoặc gia hạn.',
   INVALID_PROMOTION_LIMIT: 'Giới hạn lượt phải từ 1 trở lên, hoặc để trống nếu không giới hạn.',
-  INVALID_PROMOTION_NAME: 'Nhập tên khuyến mãi (tối đa 150 ký tự).',
+  INVALID_PROMOTION_NAME: 'Vui lòng nhập tên khuyến mãi (tối đa 150 ký tự).',
   INVALID_PROMOTION_PERIOD: 'Ngày kết thúc phải sau ngày bắt đầu và sau hôm nay.',
   PROMOTION_PERIOD_OVERLAP:
     'Gói này đã có khuyến mãi khác trong khoảng thời gian đó. Mỗi gói chỉ chạy một khuyến mãi tại một thời điểm.',
@@ -76,10 +77,10 @@ export const PROMOTION_ERRORS: Record<string, string> = {
   PROMOTION_ENDED: 'Khuyến mãi đã kết thúc.',
   PROMOTION_NOT_RUNNING: 'Khuyến mãi không còn đang áp dụng.',
   PROMOTION_ALREADY_STARTED: 'Khuyến mãi đã bắt đầu nên không xóa được; hãy kết thúc sớm.',
-  PROMOTION_NOT_FOUND: 'Không tìm thấy khuyến mãi.',
+  PROMOTION_NOT_FOUND: NOT_FOUND_MESSAGE,
   PROMOTION_PACKAGE_IMMUTABLE: 'Không đổi được gói của khuyến mãi.',
   PACKAGE_NOT_ACTIVE: 'Gói đã ngừng bán nên không tạo khuyến mãi được.',
-  PACKAGE_NOT_FOUND: 'Không tìm thấy gói.',
+  PACKAGE_NOT_FOUND: NOT_FOUND_MESSAGE,
 };
 
 /** "Giảm 20% (tối đa 300.000 đ)" or "Giảm 150.000 đ". */

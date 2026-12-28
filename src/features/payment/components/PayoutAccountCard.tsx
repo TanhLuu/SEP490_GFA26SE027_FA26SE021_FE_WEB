@@ -254,7 +254,7 @@ export function PayoutAccountCard({ tenantId }: { tenantId?: string }) {
                 },
                 admin
                   ? 'Đã lưu tài khoản nhận tiền.'
-                  : 'Đã gửi yêu cầu. BizConnect sẽ duyệt trước khi tài khoản mới nhận tiền.',
+                  : 'Đã gửi tài khoản nhận tiền cho nền tảng duyệt.',
               );
               if (result.status !== 'success') return false;
               setWebhook((result.value as PayoutSetup).webhookStatus ?? undefined);

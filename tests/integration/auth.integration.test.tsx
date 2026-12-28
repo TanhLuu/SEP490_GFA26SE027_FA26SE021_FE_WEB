@@ -107,7 +107,7 @@ test('WEB-INT-AUTH-009 a business account is signed out and told to use the mobi
   const current = session();
   mount(current);
   await login();
-  expect(await screen.findByText(/sử dụng ứng dụng BizConnect trên điện thoại/)).toBeVisible();
+  expect(await screen.findByText(/chỉ đăng nhập trên ứng dụng BizConnect/)).toBeVisible();
   expect(screen.getByRole('link', { name: 'Tải ứng dụng' })).toHaveAttribute(
     'href',
     '/download/BizConnect.apk',

@@ -1,4 +1,4 @@
-import { type AppError } from '@/core/errors';
+import { type AppError, NOT_FOUND_MESSAGE } from '@/core/errors';
 
 export interface CompanySuggestion {
   companyId: string;
@@ -14,7 +14,7 @@ const ERRORS: Record<string, string> = {
   INVALID_INVITATION_EXPIRY: 'Hạn phản hồi phải sau thời điểm hiện tại.',
   INVITATION_EXPIRY_TOO_LONG: 'Hạn phản hồi tối đa 30 ngày kể từ hôm nay.',
   INVITATION_EXPIRED: 'Lời mời đã hết hạn.',
-  INVITATION_NOT_FOUND: 'Không tìm thấy lời mời.',
+  INVITATION_NOT_FOUND: NOT_FOUND_MESSAGE,
   INVITATION_ALREADY_PENDING:
     'Doanh nghiệp đang có lời mời chưa phản hồi. Hủy lời mời đó nếu muốn mời lại.',
   INVALID_INVITATION_TRANSITION:

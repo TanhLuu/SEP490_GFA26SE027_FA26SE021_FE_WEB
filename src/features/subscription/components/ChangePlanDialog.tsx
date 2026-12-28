@@ -154,7 +154,7 @@ export function ChangePlanDialog({
       onCancel={onCancel}
       onConfirm={() => {
         if (target) onConfirm(target.versionId);
-        else setFieldError('Chọn gói muốn chuyển sang.');
+        else setFieldError('Vui lòng chọn gói muốn chuyển sang.');
       }}
     >
       {options.length === 0 ? (

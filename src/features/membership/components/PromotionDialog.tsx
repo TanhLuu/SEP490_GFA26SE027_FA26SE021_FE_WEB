@@ -104,14 +104,14 @@ function PromotionForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!packageId) return setError('Chọn gói.');
-    if (!name.trim()) return setError('Nhập tên khuyến mãi.');
-    if (!(amount > 0)) return setError('Nhập mức giảm lớn hơn 0.');
+    if (!packageId) return setError('Vui lòng chọn gói.');
+    if (!name.trim()) return setError('Vui lòng nhập tên khuyến mãi.');
+    if (!(amount > 0)) return setError('Vui lòng nhập mức giảm lớn hơn 0.');
     if (!locked && (preview === null || !isSupportedPaymentAmount(preview)))
       return setError('Giá sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng.');
     if (!newPurchase && !renewal)
       return setError(PROMOTION_ERRORS.PROMOTION_PURCHASE_KIND_REQUIRED);
-    if (!endsOn) return setError('Chọn ngày kết thúc.');
+    if (!endsOn) return setError('Vui lòng chọn ngày kết thúc.');
     if (endsOn < startsOn) return setError(PROMOTION_ERRORS.INVALID_PROMOTION_PERIOD);
     setError(
       await onSubmit(

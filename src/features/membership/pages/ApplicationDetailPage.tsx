@@ -242,8 +242,7 @@ export function ApplicationDetailPage() {
                 ) : null}
                 {expired ? (
                   <Alert tone="info">
-                    Hiệp hội chưa xét duyệt trong 30 ngày nên yêu cầu đã hết hạn. Doanh nghiệp có
-                    thể gửi yêu cầu mới.
+                    Yêu cầu gia nhập đã hết hạn. Doanh nghiệp có thể gửi yêu cầu gia nhập mới.
                   </Alert>
                 ) : null}
                 {decide ? (
@@ -291,7 +290,7 @@ export function ApplicationDetailPage() {
         <FormDialog
           open={rejecting}
           title="Từ chối gia nhập"
-          description="Nhập lý do để doanh nghiệp biết quyết định của hiệp hội."
+          description="Vui lòng nhập lý do để doanh nghiệp biết vì sao bị từ chối."
           onClose={() => setRejecting(false)}
           size="md"
         >

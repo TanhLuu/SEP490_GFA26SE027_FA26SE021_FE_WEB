@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, ConfirmDialog } from '@/shared/ui';
+import { fileCountMessage } from '@/shared/utils/fileMessages';
 import { limitsText, type KnowledgeLimits } from '../model/knowledgeContracts';
 import { fileProblem, uploadFailure } from '../model/knowledgeErrors';
 
@@ -55,6 +56,12 @@ export function KnowledgeBatchUpload({
   const done = count('done');
   const failed = count('failed');
 
+  const tooManyFiles = fileCountMessage(
+    remaining,
+    'mỗi hiệp hội',
+    `${limits.maxDocumentsPerTenant} tệp`,
+  );
+
   function select(files: FileList | null) {
     const next = Array.from(files ?? [], (file): UploadItem => {
       const reason = fileProblem(file, limits);
@@ -66,18 +73,18 @@ export function KnowledgeBatchUpload({
     });
     if (next.length === 0) return;
     const tooMany = next.filter((item) => item.status === 'queued').length > remaining;
-    setError(tooMany ? `Chỉ còn chỗ cho ${remaining} tài liệu. Hãy chọn ít tệp hơn.` : '');
+    setError(tooMany ? tooManyFiles : '');
     setItems(tooMany ? [] : next);
   }
 
   async function send() {
     if (request.current || blocked || !queued) return;
     if (items.some((item) => item.status === 'queued' && !item.title.trim())) {
-      setError('Nhập tên cho tất cả tài liệu.');
+      setError('Vui lòng nhập tên cho tất cả tài liệu.');
       return;
     }
     if (queued > remaining) {
-      setError(`Chỉ còn chỗ cho ${remaining} tài liệu. Hãy chọn lại tệp.`);
+      setError(tooManyFiles);
       return;
     }
     const controller = new AbortController();

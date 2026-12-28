@@ -60,7 +60,7 @@ export function DecisionForm({
   const typesError = !changed
     ? ''
     : types.length === 0
-      ? 'Chọn ít nhất 1 loại giấy tờ.'
+      ? 'Vui lòng chọn ít nhất 1 loại giấy tờ.'
       : types.length > MAX_REQUESTED_TYPES
         ? `Mỗi yêu cầu tối đa ${MAX_REQUESTED_TYPES} loại giấy tờ. Đang chọn ${types.length} loại, hãy bỏ bớt ${types.length - MAX_REQUESTED_TYPES} loại.`
         : '';
@@ -94,7 +94,9 @@ export function DecisionForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (reasonRequired && reason.trim().length < 5) {
-          setError('Cần nhập nội dung (ít nhất 5 ký tự). Doanh nghiệp sẽ đọc được nội dung này.');
+          setError(
+            'Vui lòng nhập nội dung (ít nhất 5 ký tự). Doanh nghiệp sẽ đọc được nội dung này.',
+          );
           return;
         }
         if (typesError || !consequence) return;
@@ -269,8 +271,8 @@ export function ReverificationDialog({
   }
   function submit() {
     if (types.length < 1 || types.length > MAX_REQUESTED_TYPES)
-      return setError(`Chọn từ 1 đến ${MAX_REQUESTED_TYPES} loại giấy tờ.`);
-    if (reason.trim().length < 10) return setError('Nhập lý do ít nhất 10 ký tự.');
+      return setError(`Vui lòng chọn từ 1 đến ${MAX_REQUESTED_TYPES} loại giấy tờ.`);
+    if (reason.trim().length < 10) return setError('Vui lòng nhập lý do ít nhất 10 ký tự.');
     setError('');
     void resource
       .mutate((context) =>

@@ -219,7 +219,11 @@ test('attachments reject images, accept PDF, and allow adding, editing and remov
   const user = userEvent.setup({ applyAccept: false });
   const input = screen.getByLabelText('Tải tài liệu');
   await user.upload(input, file());
-  expect(await screen.findByText('Chọn PDF, Word (.docx) hoặc Excel (.xlsx).')).toBeVisible();
+  expect(
+    await screen.findByText(
+      'Loại tệp này không dùng được. Chỉ nhận PDF, Word (.docx) hoặc Excel (.xlsx).',
+    ),
+  ).toBeVisible();
   expect(articleFileApi.upload).not.toHaveBeenCalled();
   vi.mocked(articleFileApi.upload).mockResolvedValueOnce({
     fileId: documentId,

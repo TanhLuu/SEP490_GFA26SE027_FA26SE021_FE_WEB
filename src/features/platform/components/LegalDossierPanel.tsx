@@ -17,6 +17,7 @@ import { issuableTaxId, TAX_ID_RULE } from '@/shared/validation/taxId';
 import { FilterTabs, ListPanel } from '@/shared/ui/ListToolbar';
 import { SideSheet } from '@/shared/ui/SideSheet';
 import { documentRequestStatus, documentRequestTerms } from '@/shared/utils/documentRequest';
+import { fileCountMessage, proofFileError } from '@/shared/utils/fileMessages';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { legalApi } from '../api/legalApi';
 import {
@@ -479,7 +480,7 @@ export function LegalDossierPanel({
   const taxError = !declaresTaxId
     ? undefined
     : !taxValue
-      ? 'Nhập mã số thuế của hiệp hội.'
+      ? 'Vui lòng nhập mã số thuế của hiệp hội.'
       : taxValue !== (view.taxId ?? '') && !issuableTaxId(taxValue)
         ? TAX_ID_RULE
         : undefined;
@@ -532,13 +533,18 @@ export function LegalDossierPanel({
     // Both limits apply: 5 files of this type and 20 files in the whole dossier. Only the files kept are checked.
     const room = roomFor(target.code);
     const files = picked.slice(0, room);
-    if (files.some((file) => !ACCEPTED.includes(file.type) || file.size > MAX_BYTES)) {
-      setFileError('Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.');
+    const refused = proofFileError(files, ACCEPTED, MAX_BYTES);
+    if (refused) {
+      setFileError(refused);
       return;
     }
     if (picked.length > room) {
       setFileError(
-        `Hồ sơ nhận tối đa ${MAX_DOCUMENTS} tệp, mỗi loại tối đa ${MAX_FILES_PER_TYPE} tệp; chỉ tải ${files.length} tệp đầu tiên.`,
+        fileCountMessage(
+          files.length,
+          'hồ sơ',
+          `${MAX_DOCUMENTS} tệp, mỗi loại tối đa ${MAX_FILES_PER_TYPE} tệp`,
+        ),
       );
     }
     let dossier: LegalDossierRef | null =
@@ -713,7 +719,7 @@ export function LegalDossierPanel({
             <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
               {missing.length > 0 ? (
                 <p className="text-caption text-fg-secondary">
-                  Còn thiếu: {missing.map((item) => item.name).join(', ')}
+                  Còn thiếu giấy tờ bắt buộc: {missing.map((item) => item.name).join(', ')}.
                 </p>
               ) : null}
               {ownOpen ? (
