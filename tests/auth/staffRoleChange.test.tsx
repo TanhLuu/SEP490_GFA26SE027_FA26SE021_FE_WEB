@@ -176,7 +176,7 @@ test('WEB-STAFF-04 a role still held by Staff shows its holders and cannot be st
   const detail = await screen.findByRole('dialog', { name: care.name });
   await userEvent.click(within(detail).getByRole('button', { name: 'Ngừng sử dụng vai trò' }));
   const confirm = await screen.findByRole('dialog', { name: 'Ngừng sử dụng vai trò' });
-  expect(within(confirm).getByText(/Còn 1 nhân sự đang giữ/)).toBeInTheDocument();
+  expect(within(confirm).getByText(/đổi vai trò cho 1 nhân sự đang giữ/)).toBeInTheDocument();
   const buttons = within(confirm).getAllByRole('button', { name: 'Ngừng sử dụng vai trò' });
   expect(buttons[buttons.length - 1]).toBeDisabled();
 });

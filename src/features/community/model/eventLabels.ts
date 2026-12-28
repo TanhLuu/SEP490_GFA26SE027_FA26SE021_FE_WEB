@@ -1,10 +1,10 @@
+import { changedMessage } from '@/core/errors';
 import { type CommunityErrorCopy } from './communityErrors';
 
 export const PAGE_SIZE = 20;
 
 export const EVENT_ERRORS: CommunityErrorCopy = {
-  conflict:
-    'Sự kiện vừa được cập nhật ở nơi khác hoặc trạng thái hiện tại không cho phép thao tác này. Dữ liệu mới nhất đã được tải lại.',
+  conflict: changedMessage('Sự kiện'),
   validation:
     'Thông tin sự kiện chưa hợp lệ: kiểm tra thời gian bắt đầu/kết thúc, khoảng đăng ký, sức chứa và liên kết trực tuyến.',
   forbidden:

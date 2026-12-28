@@ -80,9 +80,9 @@ export function mediaLimitError(fileCount: number, total: number) {
 
 export function validateDraft(draft: ArticleDraft): DraftErrors {
   const errors: DraftErrors = {};
-  if (!draft.title.trim()) errors.title = 'Nhập tiêu đề.';
+  if (!draft.title.trim()) errors.title = 'Vui lòng nhập tiêu đề.';
   else if (draft.title.length > 300) errors.title = 'Tiêu đề tối đa 300 ký tự.';
-  if (!draft.body.trim()) errors.body = 'Nhập nội dung bài viết.';
+  if (!draft.body.trim()) errors.body = 'Vui lòng nhập nội dung bài viết.';
   else if (draft.body.length > 1_000_000) errors.body = 'Nội dung tối đa 1.000.000 ký tự.';
   const media = keptMedia(draft);
   const limitError = mediaLimitError(countArticleFiles(media), media.length);

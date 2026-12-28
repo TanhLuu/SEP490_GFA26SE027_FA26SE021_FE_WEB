@@ -214,7 +214,7 @@ test.each(['replaced', 'withdrawn'] as const)(
 
     expect(
       await within(dialog).findByText(
-        'Ghi nhận hoàn phí đã thay đổi ở nơi khác. Vui lòng đóng cửa sổ và kiểm tra lại.',
+        'Ghi nhận hoàn phí đã thay đổi hoặc không còn phù hợp. Vui lòng xem lại thông tin mới nhất rồi thử lại.',
       ),
     ).toBeVisible();
     await waitFor(() => expect(api.feeRefunds).toHaveBeenCalledTimes(2));

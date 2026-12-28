@@ -1,3 +1,4 @@
+import { changedMessage } from '@/core/errors';
 import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/core/auth';
@@ -123,7 +124,7 @@ export function TenantFeatureSettingsPanel({
       {
         success: `Đã ${enabled ? 'bật' : 'tắt'} “${feature.name}” cho hiệp hội này.`,
         errors: {
-          conflict: 'Hiệp hội hoặc gói đã thay đổi. Vui lòng kiểm tra dữ liệu vừa tải lại.',
+          conflict: changedMessage('Hiệp hội hoặc gói'),
         },
       },
     );

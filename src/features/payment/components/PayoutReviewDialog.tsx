@@ -115,7 +115,7 @@ export function PayoutReviewDialog({
 
   async function decide(decision: 'approve' | 'reject') {
     if (decision === 'reject' && reason.trim().length < 3) {
-      setError('Nhập lý do từ chối (ít nhất 3 ký tự) để hiệp hội biết cần sửa gì.');
+      setError('Vui lòng nhập lý do để hiệp hội biết vì sao bị từ chối (ít nhất 3 ký tự).');
       return;
     }
     setBusy(true);

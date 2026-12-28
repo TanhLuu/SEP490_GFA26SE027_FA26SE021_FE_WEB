@@ -117,7 +117,7 @@ export function RegistrationQueuePage() {
                   }
                   description={
                     term
-                      ? 'Nhập đủ mã số thuế hoặc một phần tên doanh nghiệp.'
+                      ? 'Vui lòng nhập đủ mã số thuế hoặc một phần tên doanh nghiệp.'
                       : 'Không có hồ sơ đã gửi hoặc cần bổ sung theo bộ lọc hiện tại.'
                   }
                 />

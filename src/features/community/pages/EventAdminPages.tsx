@@ -217,7 +217,8 @@ function eventConfirmation(command: EventCommand, event: EventDto): string {
       return 'Hệ thống không có dữ liệu điểm danh của sự kiện này. Sau khi xác nhận, sự kiện chuyển sang đã kết thúc, phí đã thu được giữ nguyên và doanh nghiệp đã thanh toán được thông báo. Bạn chịu trách nhiệm về tính chính xác của xác nhận này. Nếu sự kiện không diễn ra, hãy hủy sự kiện rồi ghi nhận hoàn phí (hiệp hội tự chuyển khoản bên ngoài).';
     case 'cancel': {
       const message = 'Sự kiện và mọi đăng ký sẽ bị hủy. Người đã đăng ký sẽ nhận thông báo.';
-      return event.paymentRequired ? message + ' ' + PAID_EVENT_CANCEL_NOTE : message;
+      const note = event.paymentRequired ? ' ' + PAID_EVENT_CANCEL_NOTE : '';
+      return message + note + ' Không thể hoàn tác.';
     }
   }
 }
@@ -267,7 +268,7 @@ export function EventDetailPage() {
                   ? 'primary'
                   : 'outline',
             confirm: {
-              title: `${label}: “${data.title}”?`,
+              title: `${label} “${data.title}”?`,
               description: eventConfirmation(command, data),
               confirmLabel: label,
               danger: command === 'cancel',
@@ -335,13 +336,13 @@ export function EventDetailPage() {
               />
               {draftExpired(data.status, data.startsAt, now) && (
                 <Alert tone="warning">
-                  Đã quá giờ bắt đầu. Vui lòng cập nhật thời gian trước khi công bố sự kiện.
+                  Đã quá giờ bắt đầu. Vui lòng sửa thời gian trước khi công bố sự kiện.
                 </Alert>
               )}
               {draftExpired(data.status, data.registrationClosesAt, now) &&
                 !draftExpired(data.status, data.startsAt, now) && (
                   <Alert tone="warning">
-                    Đã hết hạn đăng ký. Hãy sửa giờ đóng đăng ký trước khi công bố.
+                    Đã quá hạn đăng ký. Vui lòng sửa thời gian trước khi công bố sự kiện.
                   </Alert>
                 )}
               {data.status === 'PUBLISHED' &&

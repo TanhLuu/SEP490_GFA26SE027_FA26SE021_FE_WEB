@@ -359,11 +359,11 @@ function EditForm({
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     if (!name.trim()) {
-      setInvalid('Nhập tên loại giấy tờ.');
+      setInvalid('Vui lòng nhập tên loại giấy tờ.');
       return;
     }
     if (status === 'ACTIVE' && !forBusiness && !forAssociation) {
-      setInvalid('Chọn hiện cho Doanh nghiệp, Hiệp hội hoặc cả hai.');
+      setInvalid('Vui lòng chọn hiện cho Doanh nghiệp, Hiệp hội hoặc cả hai.');
       return;
     }
     void onSave({

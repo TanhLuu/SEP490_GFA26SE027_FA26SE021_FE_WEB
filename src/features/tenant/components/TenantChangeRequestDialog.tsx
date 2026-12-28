@@ -1,5 +1,7 @@
 import { useState, type ChangeEvent } from 'react';
 import {
+  LEGAL_CHANGE_NEEDS_DOCUMENTS,
+  NOTHING_CHANGED,
   tenantVerifiedFields,
   type AssociationDocumentType,
   type TenantChangeInput,
@@ -16,6 +18,7 @@ import {
   TextAreaField,
   TextField,
 } from '@/shared/ui';
+import { fileCountMessage, proofFileError } from '@/shared/utils/fileMessages';
 import { normalizePhone, validatePhone } from '@/shared/validation/phone';
 import { issuableTaxId, TAX_ID_RULE } from '@/shared/validation/taxId';
 import { ACCEPTED, MAX_BYTES, MAX_FILES, typeOptions } from '../model/tenantChangeFiles';
@@ -41,7 +44,7 @@ function sentValue(values: DraftValues, key: FieldKey) {
 function validateDraft(values: DraftValues, current: Record<FieldKey, string | null>) {
   const errors: Partial<Record<FieldKey | 'reason' | 'form', string>> = {};
   const reason = values.reason.trim();
-  if (reason.length < 10) errors.reason = 'Vui lòng nêu lý do thay đổi (ít nhất 10 ký tự).';
+  if (reason.length < 10) errors.reason = 'Vui lòng nhập lý do thay đổi (ít nhất 10 ký tự).';
   else if (reason.length > 2000) errors.reason = 'Lý do tối đa 2.000 ký tự.';
   for (const field of tenantVerifiedFields) {
     const value = sentValue(values, field.key);
@@ -57,7 +60,7 @@ function validateDraft(values: DraftValues, current: Record<FieldKey, string | n
     const value = sentValue(values, field.key);
     return value !== '' && value !== (current[field.key] ?? '');
   });
-  if (!changed) errors.form = 'Hãy đề nghị ít nhất một thông tin khác với giá trị hiện tại.';
+  if (!changed) errors.form = NOTHING_CHANGED;
   return errors;
 }
 
@@ -105,10 +108,9 @@ export function ChangeRequestDialog({
   async function save(send: boolean) {
     const next = validateDraft(values, current);
     if (creating && send && legalChange && files.length === 0)
-      next.form =
-        'Đổi tên pháp lý hoặc mã số thuế cần đính kèm quyết định hoặc giấy tờ chứng minh trước khi gửi duyệt.';
+      next.form = LEGAL_CHANGE_NEEDS_DOCUMENTS;
     if (files.some((item) => !item.documentType))
-      next.form = 'Chọn loại giấy tờ cho từng tệp đính kèm.';
+      next.form = 'Vui lòng chọn loại giấy tờ cho từng tệp đính kèm.';
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
     if (await onSave(toInput(values), files, send)) onClose();
@@ -117,12 +119,14 @@ export function ChangeRequestDialog({
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const chosen = Array.from(event.target.files ?? []);
     event.target.value = '';
-    const valid = chosen.filter((file) => ACCEPTED.includes(file.type) && file.size <= MAX_BYTES);
+    const valid = chosen.filter(
+      (file) => ACCEPTED.includes(file.type) && file.size > 0 && file.size <= MAX_BYTES,
+    );
     const added = valid.slice(0, MAX_FILES - files.length);
     const refused = [
-      valid.length < chosen.length ? 'Chỉ nhận PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp.' : '',
+      proofFileError(chosen, ACCEPTED, MAX_BYTES),
       added.length < valid.length
-        ? `Mỗi yêu cầu tối đa ${MAX_FILES} tệp nên ${valid.length - added.length} tệp chưa được thêm.`
+        ? fileCountMessage(added.length, 'mỗi yêu cầu', `${MAX_FILES} tệp`)
         : '',
     ];
     setFileError(refused.filter(Boolean).join(' ') || null);

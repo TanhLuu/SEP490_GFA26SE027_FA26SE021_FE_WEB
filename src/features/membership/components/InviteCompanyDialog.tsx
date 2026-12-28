@@ -81,7 +81,7 @@ export function InviteForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!company) return setError('Chọn doanh nghiệp cần mời.');
+    if (!company) return setError('Vui lòng chọn doanh nghiệp cần mời.');
     if (!expiresOn || expiresOn < tomorrow || expiresOn > latest)
       return setError(
         `Hạn phản hồi phải từ ngày mai đến tối đa ${MAX_INVITATION_DAYS} ngày kể từ hôm nay.`,

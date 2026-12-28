@@ -74,7 +74,7 @@ function DecisionDialog({
     // Same rule as the service: a reason the association reads has at least 5 characters.
     const next =
       copy.reason && value.length < 5
-        ? 'Nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.'
+        ? 'Vui lòng nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.'
         : value.length > 2000
           ? 'Lý do tối đa 2.000 ký tự.'
           : undefined;

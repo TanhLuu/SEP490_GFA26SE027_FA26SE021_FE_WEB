@@ -94,7 +94,7 @@ function ReinstateForm({
       aria-label={submitLabel}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!roleId) return setError('Chọn vai trò.');
+        if (!roleId) return setError('Vui lòng chọn vai trò.');
         void onSubmit(roleId).then(setError);
       }}
     >
@@ -161,7 +161,7 @@ export function AddStaffDialog({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim() || !email.trim() || !roleId)
-      return setError('Nhập họ tên, email và chọn vai trò.');
+      return setError('Vui lòng nhập họ tên, email và chọn vai trò.');
     const invalidPhone = validatePhone(phone);
     if (invalidPhone) return setError(invalidPhone);
     const outcome = await action.run({
@@ -363,7 +363,7 @@ function EmailForm({
       aria-label="Sửa email"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!email.trim()) return setError('Nhập email mới.');
+        if (!email.trim()) return setError('Vui lòng nhập email mới.');
         void onSubmit(email.trim()).then(setError);
       }}
     >

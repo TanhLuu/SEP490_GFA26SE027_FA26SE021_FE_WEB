@@ -1,3 +1,4 @@
+import { changedMessage } from '@/core/errors';
 import { useState } from 'react';
 import { useSubmitAction } from '@/shared/hooks/useSubmitAction';
 import { Alert, Button, ConfirmDialog, SelectField, TextAreaField } from '@/shared/ui';
@@ -43,7 +44,7 @@ export function RevokeCheckIn({
     if (result.status === 'error') {
       setError(
         communityErrorMessage(result.error, {
-          conflict: 'Lượt điểm danh đã thay đổi hoặc đã hết giờ. Hãy tải lại danh sách.',
+          conflict: changedMessage('Lượt điểm danh'),
         }),
       );
     } else if (result.status === 'success') {

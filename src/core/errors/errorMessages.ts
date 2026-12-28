@@ -1,11 +1,19 @@
 import type { AppError, ErrorCategory } from './AppError';
 
+/** One wording for data another person changed first, or that no longer fits the action. */
+export function changedMessage(item = 'Dữ liệu'): string {
+  return `${item} đã thay đổi hoặc không còn phù hợp. Vui lòng xem lại thông tin mới nhất rồi thử lại.`;
+}
+
+/** One wording for data that does not exist or that the account may not see. */
+export const NOT_FOUND_MESSAGE = 'Không tìm thấy mục này hoặc bạn không có quyền xem.';
+
 const CATEGORY_MESSAGES: Record<ErrorCategory, string> = {
   validation: 'Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.',
-  unauthorized: 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
+  unauthorized: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   forbidden: 'Bạn không có quyền thực hiện thao tác này.',
-  not_found: 'Không tìm thấy dữ liệu yêu cầu.',
-  conflict: 'Dữ liệu đã thay đổi hoặc đã tồn tại. Vui lòng tải lại và thử lại.',
+  not_found: NOT_FOUND_MESSAGE,
+  conflict: changedMessage(),
   locked: 'Tài khoản đang tạm thời bị khóa. Vui lòng thử lại sau.',
   rate_limited: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
   network: 'Mất kết nối mạng. Vui lòng kiểm tra lại.',
@@ -18,7 +26,7 @@ export function getErrorMessage(error: AppError): string {
   if (error.code === 'PLAN_PRICE_OUT_OF_RANGE' || error.code === 'PACKAGE_PRICE_OUT_OF_RANGE')
     return 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
   if (error.code === 'PROMOTION_PRICE_OUT_OF_RANGE')
-    return 'Giá sau khuyến mãi phải từ 1.000 đến 50.000.000 đồng.';
+    return 'Giá sau khuyến mãi phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
   if (error.category === 'rate_limited' && error.retryAfterSeconds) {
     return `Bạn thao tác quá nhanh. Vui lòng thử lại sau ${error.retryAfterSeconds} giây.`;
   }

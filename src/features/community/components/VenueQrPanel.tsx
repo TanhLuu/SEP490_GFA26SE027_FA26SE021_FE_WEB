@@ -92,7 +92,6 @@ export function VenueQrButton({ tenantId, eventId }: { tenantId: string; eventId
             <Alert tone="danger">
               {communityErrorMessage(state.error, {
                 forbidden: 'Bạn không có quyền điểm danh cho sự kiện này.',
-                notFound: 'Không tìm thấy sự kiện.',
                 conflict:
                   'Chưa thể hiển thị mã: sự kiện chưa công bố, đã kết thúc hoặc điểm danh tại địa điểm chưa được cấu hình.',
               })}

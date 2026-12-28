@@ -1,3 +1,4 @@
+import { changedMessage } from '@/core/errors';
 import { useCallback } from 'react';
 import {
   ActionFeedbackAlert,
@@ -70,8 +71,7 @@ export function SubscriptionRenewalDialog({
         reloadOnSuccess: false,
         onSuccess: onPurchased,
         errors: {
-          conflict:
-            'Gói hoặc kỳ đăng ký đã thay đổi. Vui lòng kiểm tra lại giá và quyền lợi vừa được tải lại trước khi xác nhận.',
+          conflict: changedMessage('Gói hoặc kỳ đăng ký'),
         },
       },
     );

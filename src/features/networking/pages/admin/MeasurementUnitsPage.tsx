@@ -318,7 +318,7 @@ function UnitEditor({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!draft.name.trim() || draft.name.trim().length > 100) {
-      setError('Nhập tên đơn vị, tối đa 100 ký tự.');
+      setError('Vui lòng nhập tên đơn vị, tối đa 100 ký tự.');
       return;
     }
     if (

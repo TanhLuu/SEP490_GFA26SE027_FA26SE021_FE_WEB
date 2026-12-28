@@ -153,7 +153,7 @@ export function AdminLegalPanel({
     if (!decision || !current || !consequence) return;
     const rule = DECISIONS[decision];
     if (rule.reasonRequired && reason.trim().length < 5) {
-      setInvalid('Nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.');
+      setInvalid('Vui lòng nhập lý do ít nhất 5 ký tự để hiệp hội biết cần làm gì.');
       return;
     }
     const done = await action.execute(
@@ -174,8 +174,9 @@ export function AdminLegalPanel({
   }
 
   async function reverify() {
-    if (types.length < 1 || types.length > 10) return setInvalid('Chọn từ 1 đến 10 loại giấy tờ.');
-    if (requestReason.trim().length < 5) return setInvalid('Nhập lý do ít nhất 5 ký tự.');
+    if (types.length < 1 || types.length > 10)
+      return setInvalid('Vui lòng chọn từ 1 đến 10 loại giấy tờ.');
+    if (requestReason.trim().length < 5) return setInvalid('Vui lòng nhập lý do ít nhất 5 ký tự.');
     const done = await action.execute(
       () => legalApi.reverify(tenantId, { documentTypes: types, reason: requestReason.trim() }),
       { success: 'Đã gửi yêu cầu xác minh lại cho hiệp hội.' },

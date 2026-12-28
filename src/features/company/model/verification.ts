@@ -1,3 +1,4 @@
+import { changedMessage, NOT_FOUND_MESSAGE } from '@/core/errors';
 import type { StatusTone } from '@/shared/ui';
 import type { Row } from '@/shared/types/records';
 import { formatDate as formatCalendarDate, formatDateTime } from '@/shared/utils/formatDateTime';
@@ -21,7 +22,7 @@ export const caseLabel = (item: Row) =>
 
 export const statusLabels: Record<VerificationStatus, string> = {
   AWAITING_OWNER: 'Chờ doanh nghiệp bổ sung',
-  SUBMITTED: 'Đã nộp, chờ duyệt',
+  SUBMITTED: 'Đang chờ nền tảng duyệt',
   APPROVED: 'Đã duyệt',
   REJECTED: 'Không được duyệt',
   CANCELLED: 'Đã hủy',
@@ -94,10 +95,10 @@ export function publicSettingsChange(oldValue: string, newValue: string): string
 const verificationErrors: Record<string, string> = {
   VERIFICATION_CASE_ALREADY_OPEN: 'Doanh nghiệp đang có một hồ sơ cùng loại chưa xử lý xong.',
   VERIFICATION_CASE_NOT_EDITABLE: 'Hồ sơ đã được nộp hoặc đã đóng, không thể chỉnh sửa.',
-  VERIFICATION_CASE_NOT_FOUND: 'Không tìm thấy hồ sơ. Tải lại trang.',
-  INVALID_VERIFICATION_TRANSITION: 'Trạng thái hồ sơ vừa thay đổi. Tải lại trang rồi thử lại.',
-  CHANGE_REQUEST_EMPTY: 'Chưa có thông tin nào khác với hiện tại.',
-  CHANGE_REQUEST_REASON_REQUIRED: 'Nêu lý do thay đổi (từ 10 đến 2.000 ký tự).',
+  VERIFICATION_CASE_NOT_FOUND: NOT_FOUND_MESSAGE,
+  INVALID_VERIFICATION_TRANSITION: changedMessage('Hồ sơ'),
+  CHANGE_REQUEST_EMPTY: 'Chưa có thay đổi nào. Vui lòng sửa ít nhất một thông tin trước khi gửi.',
+  CHANGE_REQUEST_REASON_REQUIRED: 'Vui lòng nhập lý do thay đổi (từ 10 đến 2.000 ký tự).',
   LEGAL_CHANGE_DOCUMENT_REQUIRED:
     'Thay đổi tên pháp lý, mã số thuế hoặc ngày thành lập cần kèm giấy tờ chứng minh.',
   REQUESTED_DOCUMENTS_MISSING: 'Chưa nộp đủ các loại giấy tờ được yêu cầu.',
@@ -105,7 +106,8 @@ const verificationErrors: Record<string, string> = {
     'Hồ sơ giấy tờ không bắt buộc đã quá hạn nên không nhận nữa. Doanh nghiệp không bị tạm đình chỉ.',
   VERIFICATION_DOCUMENT_GROUPS_MIXED:
     'Mỗi yêu cầu chỉ gồm giấy tờ bắt buộc hoặc giấy tờ không bắt buộc. Danh mục có thể vừa thay đổi; hãy chọn lại.',
-  VERIFICATION_SUPPLEMENT_REQUIRED: 'Hãy bổ sung giấy tờ hoặc thông tin trước khi nộp lại.',
+  VERIFICATION_SUPPLEMENT_REQUIRED:
+    'Chưa có thay đổi nào. Vui lòng sửa thông tin hoặc giấy tờ trước khi gửi.',
   DOCUMENT_TYPE_FILE_LIMIT_REACHED:
     'Loại giấy tờ này đã đủ 5 tệp trong hồ sơ. Xóa bớt một tệp trước khi tải thêm.',
   DOCUMENT_TYPE_NOT_REQUESTED: 'Chỉ nộp các loại giấy tờ được yêu cầu.',
@@ -115,14 +117,14 @@ const verificationErrors: Record<string, string> = {
     'Hậu quả của thao tác vừa thay đổi nên chưa thực hiện. Hãy đọc lại nội dung mới rồi xác nhận lại.',
   VERIFICATION_CASE_SELF_SUBMITTED:
     'Đây là giấy tờ doanh nghiệp tự bổ sung: chỉ duyệt, yêu cầu bổ sung hoặc từ chối.',
-  VERIFICATION_REASON_REQUIRED: 'Cần nhập lý do (ít nhất 5 ký tự).',
+  VERIFICATION_REASON_REQUIRED: 'Vui lòng nhập lý do (ít nhất 5 ký tự).',
   VERIFICATION_DOCUMENT_TYPES_LIMIT:
     'Mỗi yêu cầu tối đa 10 loại giấy tờ, tính cả giấy tờ bắt buộc được giữ lại. Hãy chọn ít hơn.',
-  VERIFICATION_DOCUMENT_TYPES_INVALID: 'Chọn từ 1 đến 10 loại giấy tờ khác nhau.',
+  VERIFICATION_DOCUMENT_TYPES_INVALID: 'Vui lòng chọn từ 1 đến 10 loại giấy tờ.',
   INVALID_COMPANY_STATE: 'Trạng thái doanh nghiệp không cho phép thao tác này.',
-  INVALID_COMPANY_TRANSITION: 'Trạng thái doanh nghiệp vừa thay đổi. Tải lại trang rồi thử lại.',
+  INVALID_COMPANY_TRANSITION: changedMessage('Doanh nghiệp'),
   COMPANY_NOT_ACTIVE: 'Doanh nghiệp đang bị đình chỉ nên chưa thể gửi yêu cầu thay đổi.',
-  CONCURRENCY_CONFLICT: 'Hồ sơ vừa được cập nhật. Tải lại trang rồi thử lại.',
+  CONCURRENCY_CONFLICT: changedMessage('Hồ sơ'),
 };
 
 export function verificationFailureMessage(code?: string): string {

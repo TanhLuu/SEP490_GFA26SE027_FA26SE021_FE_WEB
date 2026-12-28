@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent } from 'react';
 import { Button } from '@/shared/ui';
 import { BrandImage } from '@/shared/ui/BrandImage';
+import { fileSizeMessage, fileTypeMessage } from '@/shared/utils/fileMessages';
 
 export function BrandingImageField({
   favicon,
@@ -27,11 +28,7 @@ export function BrandingImageField({
     event.currentTarget.value = '';
     if (!file) return;
     if (file.size === 0 || file.size > maximum) {
-      onInvalid(
-        favicon
-          ? 'Biểu tượng trang tối đa 512 KB và không được là tệp trống.'
-          : 'Logo tối đa 2 MB và không được là tệp trống.',
-      );
+      onInvalid(fileSizeMessage(favicon ? '512 KB' : '2 MB'));
       return;
     }
     const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
@@ -44,11 +41,7 @@ export function BrandingImageField({
       String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
       String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
     if (!(png || (favicon ? ico : jpeg || webp))) {
-      onInvalid(
-        favicon
-          ? 'Chọn ảnh PNG hoặc ICO. Không hỗ trợ SVG.'
-          : 'Chọn ảnh PNG, JPEG hoặc WebP. Không hỗ trợ SVG.',
-      );
+      onInvalid(fileTypeMessage(favicon ? 'PNG hoặc ICO' : 'PNG, JPEG hoặc WebP'));
       return;
     }
     onUpload(file);

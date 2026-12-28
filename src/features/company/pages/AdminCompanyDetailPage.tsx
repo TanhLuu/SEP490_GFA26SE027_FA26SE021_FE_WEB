@@ -7,7 +7,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { EntityName } from '@/features/directory';
 import { useResource } from '@/shared/hooks/useResource';
 import { row, rows, text, type Row } from '@/shared/types/records';
-import { BackLink, Alert, StatusBadge } from '@/shared/ui';
+import { BackLink, StatusBadge } from '@/shared/ui';
 import { DetailTabs } from '@/shared/ui/DetailTabs';
 import { InfoGroup } from '@/shared/ui/InfoGroup';
 import { LIST_SCROLL, LIST_TD, LIST_TH } from '@/shared/ui/ListToolbar';
@@ -135,11 +135,6 @@ export function AdminCompanyDetailPage() {
       feedback={
         <>
           <ResourceFeedback {...resource} />
-          {resource.error?.status === 404 ? (
-            <Alert tone="warning">
-              Doanh nghiệp không tồn tại hoặc chưa được duyệt vào hệ thống.
-            </Alert>
-          ) : null}
           {company && companyId ? (
             <CompanyStatusNote
               company={company}

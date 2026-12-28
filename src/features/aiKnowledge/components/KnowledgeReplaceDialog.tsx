@@ -32,9 +32,9 @@ export function KnowledgeReplaceDialog({
   async function submit() {
     if (busy || blocked) return;
     const problem = !title.trim()
-      ? 'Nhập tên tài liệu.'
+      ? 'Vui lòng nhập tên tài liệu.'
       : !file
-        ? 'Chọn tệp mới.'
+        ? 'Vui lòng chọn tệp mới.'
         : fileProblem(file, limits);
     setError(problem ?? '');
     if (problem || !file) return;
