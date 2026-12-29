@@ -1,4 +1,4 @@
-import { type AppError, NOT_FOUND_MESSAGE } from '@/core/errors';
+import { type AppError, getErrorMessage, NOT_FOUND_MESSAGE } from '@/core/errors';
 
 export interface CompanySuggestion {
   companyId: string;
@@ -26,7 +26,7 @@ const ERRORS: Record<string, string> = {
 };
 
 export const errorText = (error: AppError | undefined) =>
-  error ? (ERRORS[error.code ?? ''] ?? error.message) : undefined;
+  error ? (ERRORS[error.code ?? ''] ?? getErrorMessage(error)) : undefined;
 
 /** Invitations are answered within 30 days at most (the end of the 30th day, Vietnam time). */
 export const MAX_INVITATION_DAYS = 30;
