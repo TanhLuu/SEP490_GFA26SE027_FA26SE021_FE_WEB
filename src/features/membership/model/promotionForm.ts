@@ -1,4 +1,4 @@
-import { type AppError } from '@/core/errors';
+import { type AppError, getErrorMessage } from '@/core/errors';
 
 import { PROMOTION_ERRORS } from './promotionContracts';
 
@@ -10,7 +10,7 @@ export interface PackageOption {
 }
 
 export const errorText = (error: AppError | undefined) =>
-  error ? (PROMOTION_ERRORS[error.code ?? ''] ?? error.message) : undefined;
+  error ? (PROMOTION_ERRORS[error.code ?? ''] ?? getErrorMessage(error)) : undefined;
 
 /** Local yyyy-mm-dd of an instant, for date inputs. */
 export function day(value: string | Date): string {
