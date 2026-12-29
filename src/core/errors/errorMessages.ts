@@ -21,8 +21,16 @@ const CATEGORY_MESSAGES: Record<ErrorCategory, string> = {
   unexpected: 'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.',
 };
 
+/** The association itself is stopped: suspended, or its platform plan has expired. */
+const ASSOCIATION_STOPPED_CODES = new Set([
+  'TENANT_NOT_ACTIVE',
+  'PLATFORM_OPERATIONAL_ACCESS_DENIED',
+]);
+
 /** Generic, category-level message. Features may provide code-specific copy before falling back. */
 export function getErrorMessage(error: AppError): string {
+  if (error.code && ASSOCIATION_STOPPED_CODES.has(error.code))
+    return 'Hiệp hội đang tạm đình chỉ hoặc gói nền tảng đã hết hạn nên chưa làm được việc này.';
   if (error.code === 'PLAN_PRICE_OUT_OF_RANGE' || error.code === 'PACKAGE_PRICE_OUT_OF_RANGE')
     return 'Giá gói phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
   if (error.code === 'PROMOTION_PRICE_OUT_OF_RANGE')
