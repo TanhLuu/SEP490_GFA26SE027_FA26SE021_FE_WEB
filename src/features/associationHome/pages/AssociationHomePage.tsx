@@ -22,38 +22,24 @@ import {
 import { invoiceApi } from '@/features/payment';
 import { supportApi } from '@/features/support';
 import { useAsyncResource } from '@/shared/hooks/useAsyncResource';
+import { Alert, buttonClassName, ErrorBlock, Icon, LoadingBlock, StatusBadge } from '@/shared/ui';
 import {
-  Alert,
-  buttonClassName,
-  ChartCard,
-  StackedColumnChart,
-  StatTile,
-  type StatDelta,
-  DetailList,
-  ErrorBlock,
-  Icon,
-  LoadingBlock,
-  Panel,
-  StatusBadge,
-} from '@/shared/ui';
-import {
-  OverviewTimeline,
+  OverviewAgenda,
+  OverviewBoard,
+  OverviewFigure,
+  OverviewMoney,
+  OverviewTile,
   OverviewTodoList,
+  type FigureDelta,
   type OverviewDated,
   type OverviewTodo,
 } from '@/shared/ui/Overview';
-import { formatCompactMoney, formatMoney } from '@/shared/utils/formatMoney';
+import { formatMoney, formatVnd } from '@/shared/utils/formatMoney';
 import { formatDate, formatDateTime } from '@/shared/utils/formatDateTime';
 import { overviewToday } from '@/shared/utils/overviewToday';
 import { staffCanOpen, tenantPaths, useTenantHomeHref, useTenantId } from '@/features/tenant';
 
 const DAY = 86_400_000;
-const pad = (n: number) => String(n).padStart(2, '0');
-const clock = (value: string) => {
-  const at = new Date(value);
-  return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
-};
-
 function periodProgress(startsAt: string | null | undefined, endsAt: string | null | undefined) {
   const start = startsAt ? Date.parse(startsAt) : NaN;
   const end = endsAt ? Date.parse(endsAt) : NaN;
@@ -61,42 +47,63 @@ function periodProgress(startsAt: string | null | undefined, endsAt: string | nu
   return Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100));
 }
 
-function PeriodBar({ startsAt, endsAt }: { startsAt?: string | null; endsAt?: string | null }) {
-  const used = periodProgress(startsAt, endsAt);
-  if (used === null) return null;
-  const pct = Math.round(used);
+const RING = 2 * Math.PI * 42;
+
+/** Days left in the paid term; the ring empties as the term runs out. */
+function DaysRing({ days, left }: { days: number; left: number }) {
+  const ending = days <= 7;
   return (
-    <div className="mt-4 pt-3 border-t border-border/70 space-y-2">
-      <div className="flex items-center justify-between text-caption font-medium">
-        <span className="text-fg-secondary">Thời gian đã dùng trong kỳ</span>
-        <span className="font-semibold text-primary">{pct}%</span>
-      </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-border/60">
-        <div
-          className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
-          style={{ width: `${used}%` }}
+    <div className="relative h-24 w-24 shrink-0">
+      <svg aria-hidden="true" viewBox="0 0 96 96" className="h-full w-full -rotate-90">
+        <circle
+          cx="48"
+          cy="48"
+          r="42"
+          fill="none"
+          strokeWidth="8"
+          className="stroke-primary-subtle"
         />
-      </div>
+        <circle
+          cx="48"
+          cy="48"
+          r="42"
+          fill="none"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={`${(RING * left) / 100} ${RING}`}
+          className={ending ? 'stroke-danger' : 'stroke-primary'}
+        />
+      </svg>
+      <p className="absolute inset-0 grid content-center justify-items-center">
+        <strong
+          className={`text-h2 leading-7 font-semibold tabular-nums ${ending ? 'text-danger' : 'text-fg'}`}
+        >
+          {days}
+        </strong>
+        <span className="text-[11px] leading-4 text-fg-secondary">ngày</span>
+      </p>
     </div>
   );
 }
 
-/** The current platform term: status, price and how much of the period is used. */
-function TermPanel({ tenantId }: { tenantId: string }) {
+/** The platform plan of the association: how long it still runs, its status and price. */
+function PlanTile({ tenantId }: { tenantId: string }) {
+  const [now] = useState(() => Date.now());
   const loadCurrent = useCallback(
     (signal: AbortSignal) => platformApi.currentSubscription(tenantId, signal),
     [tenantId],
   );
   const current = useAsyncResource(loadCurrent);
   const noCurrent = current.status === 'error' && normalizeError(current.error).status === 404;
+  const plan = current.data;
+  const used = periodProgress(plan?.startsAt, plan?.endsAt);
+  const daysLeft = plan?.endsAt
+    ? Math.max(0, Math.ceil((Date.parse(plan.endsAt) - now) / DAY))
+    : null;
   return (
-    <Panel
-      title="Kỳ đăng ký hiện tại"
-      actions={
-        <Link to={tenantPaths.subscription} className={buttonClassName('outline')}>
-          Quản lý
-        </Link>
-      }
+    <OverviewTile
+      title="Gói nền tảng"
+      action={noCurrent ? undefined : { label: 'Quản lý gói', to: tenantPaths.subscription }}
     >
       {noCurrent ? (
         <Alert tone="warning">
@@ -105,40 +112,32 @@ function TermPanel({ tenantId }: { tenantId: string }) {
             Xem gói và đăng ký
           </Link>
         </Alert>
-      ) : current.status === 'error' && !current.data ? (
+      ) : current.status === 'error' && !plan ? (
         <ErrorBlock error={current.error} onRetry={current.reload} />
-      ) : !current.data ? (
+      ) : !plan ? (
         <LoadingBlock rows={1} />
       ) : (
-        <div>
-          <DetailList
-            items={[
-              { label: 'Gói', value: current.data.planVersion.planName ?? 'Gói nền tảng' },
-              {
-                label: 'Trạng thái',
-                value: (
-                  <StatusBadge
-                    {...subscriptionStatus(
-                      current.data.status,
-                      current.data.paymentVerified,
-                      current.data.operation,
-                    )}
-                    pulse
-                  />
-                ),
-              },
-              {
-                label: 'Giá',
-                value: `${formatMoney(current.data.planVersion.priceAmount) ?? ''} đ / ${billingPeriodUnit(current.data.planVersion.billingPeriod)}`,
-              },
-              { label: 'Bắt đầu', value: formatDate(current.data.startsAt) },
-              { label: 'Kết thúc', value: formatDate(current.data.endsAt) },
-            ]}
-          />
-          <PeriodBar startsAt={current.data.startsAt} endsAt={current.data.endsAt} />
+        <div className="flex items-center gap-5 text-body">
+          {daysLeft !== null && used !== null ? (
+            <DaysRing days={daysLeft} left={100 - used} />
+          ) : null}
+          <div className="min-w-0 space-y-1.5">
+            <p className="font-semibold text-fg">{plan.planVersion.planName ?? 'Gói nền tảng'}</p>
+            <StatusBadge
+              {...subscriptionStatus(plan.status, plan.paymentVerified, plan.operation)}
+            />
+            <p className="text-fg-secondary">
+              {plan.endsAt
+                ? `Đến hết ${formatDate(plan.endsAt)}`
+                : `Bắt đầu ${formatDate(plan.startsAt)}`}
+              <br />
+              {formatVnd(plan.planVersion.priceAmount)} /{' '}
+              {billingPeriodUnit(plan.planVersion.billingPeriod)}
+            </p>
+          </div>
         </div>
       )}
-    </Panel>
+    </OverviewTile>
   );
 }
 
@@ -157,7 +156,7 @@ interface BillingOverview {
 }
 
 /** Change of this month against the last one; null without a base to compare. */
-function monthChange(current: number, previous: number): StatDelta | null {
+function monthChange(current: number, previous: number): FigureDelta | null {
   if (previous <= 0) return null;
   const rounded = Math.round(((current - previous) / previous) * 100);
   return {
@@ -180,7 +179,7 @@ function AssociationOverview({
   tenantId: string;
   canOpen: (path: string) => boolean;
 }) {
-  // Fixed for the visit: the page groups dates against one moment.
+  // Fixed for the visit: every row counts from one moment.
   const [now] = useState(() => Date.now());
   const members = canOpen('/association/memberships');
   const events = canOpen('/association/community/events');
@@ -302,12 +301,6 @@ function AssociationOverview({
   const lastMonth = collected.at(-2) ?? 0;
 
   const eventRows = upcoming?.items ?? [];
-  const todayKey = new Date().toDateString();
-  const todayEvents = eventRows.filter((e) => new Date(e.startsAt).toDateString() === todayKey);
-  const weekEvents = eventRows.filter(
-    (e) =>
-      new Date(e.startsAt).toDateString() !== todayKey && Date.parse(e.startsAt) - now <= 7 * DAY,
-  );
   const waitlisted =
     upcoming === undefined
       ? undefined
@@ -335,7 +328,7 @@ function AssociationOverview({
         : 'Nền tảng đang chờ giấy tờ của hiệp hội',
       to: tenantPaths.legalDocuments,
       action: 'Nộp giấy tờ',
-      tone: 'urgent',
+      urgent: true,
     },
     {
       key: 'applications',
@@ -343,7 +336,7 @@ function AssociationOverview({
       title: 'Đơn gia nhập chờ duyệt',
       to: '/association/memberships?tab=applications',
       action: 'Duyệt đơn',
-      tone: 'urgent',
+      urgent: true,
     },
     {
       key: 'expiring',
@@ -352,7 +345,7 @@ function AssociationOverview({
       meta: 'Nhắc gia hạn trước khi quyền lợi bị khóa',
       to: expiringMembersPath,
       action: 'Xem hội viên',
-      tone: 'urgent',
+      urgent: true,
     },
     {
       key: 'support',
@@ -361,7 +354,6 @@ function AssociationOverview({
       meta: 'Chưa được giải quyết',
       to: `${tenantPaths.support}?tab=received`,
       action: 'Phản hồi',
-      tone: 'normal',
     },
     {
       key: 'waitlist',
@@ -370,7 +362,6 @@ function AssociationOverview({
       meta: 'Của các sự kiện sắp diễn ra',
       to: '/association/community/events',
       action: 'Xem sự kiện',
-      tone: 'normal',
     },
     {
       key: 'surveys',
@@ -378,7 +369,6 @@ function AssociationOverview({
       title: 'Khảo sát đóng trong 3 ngày tới',
       to: '/association/community/surveys',
       action: 'Xem khảo sát',
-      tone: 'calm',
     },
     {
       key: 'invoices',
@@ -387,29 +377,32 @@ function AssociationOverview({
       meta: unpaid[0]?.dueAt ? `Hạn ${formatDateTime(unpaid[0].dueAt)}` : undefined,
       to: tenantPaths.subscription,
       action: 'Thanh toán',
-      tone: 'calm',
     },
   ];
-  const waiting = todos.reduce(
-    (total, t) => total + (typeof t.count === 'number' ? t.count : 0),
-    0,
-  );
-
+  const eventPath = (id: string) => `/association/community/events/${encodeURIComponent(id)}`;
+  // Events are listed however far ahead they are; closings and dues only when they fall this week.
   const dated: OverviewDated[] = [
-    ...weekEvents.map((e) => ({
+    ...eventRows.map((e) => ({
       key: `event-${e.eventId}`,
       at: new Date(e.startsAt),
       withTime: true,
       title: e.title,
-      detail: `${e.registeredCount ?? 0}${e.capacity ? `/${e.capacity}` : ''} đã đăng ký${e.eventFormat === 'ONLINE' ? ' · Trực tuyến' : e.venueName ? ` · Trực tiếp · ${e.venueName}` : ' · Trực tiếp'}`,
-      to: `/association/community/events/${encodeURIComponent(e.eventId)}`,
+      detail: e.eventFormat === 'ONLINE' ? 'Trực tuyến' : (e.venueName ?? 'Trực tiếp'),
+      registered: { count: e.registeredCount ?? 0, places: e.capacity },
+      to: eventPath(e.eventId),
+      todayLinks: [
+        { label: 'Mở sự kiện và điểm danh', to: eventPath(e.eventId) },
+        { label: 'Danh sách đăng ký', to: `${eventPath(e.eventId)}/attendees` },
+      ],
     })),
     ...(surveys?.items ?? [])
       .filter((s) => s.closesAt && Date.parse(s.closesAt) - now <= 7 * DAY)
       .map((s) => ({
         key: `survey-${s.surveyId}`,
         at: new Date(s.closesAt ?? 0),
-        title: `Khảo sát đóng: ${s.title}`,
+        withTime: true,
+        title: s.title,
+        detail: 'Khảo sát đóng',
         to: `/association/community/surveys/${encodeURIComponent(s.surveyId)}`,
       })),
     ...(votes?.items ?? [])
@@ -417,7 +410,9 @@ function AssociationOverview({
       .map((v) => ({
         key: `vote-${v.votingSessionId}`,
         at: new Date(v.closesAt),
-        title: `Biểu quyết kết thúc: ${v.title}`,
+        withTime: true,
+        title: v.title,
+        detail: 'Biểu quyết kết thúc',
         to: `/association/community/voting/${encodeURIComponent(v.votingSessionId)}`,
       })),
     ...unpaid
@@ -432,156 +427,70 @@ function AssociationOverview({
       })),
   ];
 
+  const expiringCount = totalOf(expiring7);
+  const plan = canOpen(tenantPaths.subscription);
   return (
-    <>
-      <p className="-mt-2 text-body text-fg-secondary">
-        Hôm nay có {/* Events that could not be read are not reported as zero. */}
-        {upcoming ? (
-          <>
-            <strong className="text-fg">{todayEvents.length} sự kiện</strong> và{' '}
-          </>
-        ) : null}
-        <strong className={waiting > 0 ? 'text-warning' : 'text-fg'}>{waiting} việc</strong> cần bạn
-        xử lý.
-      </p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {members ? (
-          <StatTile
-            label="Hội viên đang hoạt động"
-            icon="members"
-            value={shown(totalOf(activeMembers), (v) => v.toLocaleString('vi-VN'))}
-            hint={
-              typeof totalOf(expiring7) === 'number' && (totalOf(expiring7) ?? 0) > 0
-                ? `${totalOf(expiring7)} hết hạn trong 7 ngày`
-                : 'Không ai sắp hết hạn'
-            }
-            to="/association/memberships"
-          />
-        ) : null}
-        {billing !== undefined ? (
-          <StatTile
-            label="Đã thu tháng này"
-            icon="payments"
-            value={shown(thisMonth, (v) => `${formatCompactMoney(v) ?? '0'} đ`)}
-            delta={billing ? monthChange(thisMonth ?? 0, lastMonth) : null}
-            hint={billing && lastMonth <= 0 ? 'Hội phí và phí sự kiện' : undefined}
-            to="/association/billing"
-          />
-        ) : null}
-        {events ? (
-          <StatTile
-            label="Sự kiện sắp tới"
-            icon="events"
-            value={shown(
-              upcoming === undefined ? undefined : upcoming === null ? null : eventRows.length,
-              (v) => v.toLocaleString('vi-VN'),
-            )}
-            hint={
-              upcoming === undefined
-                ? 'Chưa xem được'
-                : todayEvents.length
-                  ? `${todayEvents.length} sự kiện hôm nay`
-                  : 'Không có sự kiện hôm nay'
-            }
-            to="/association/community/events"
-          />
-        ) : null}
-      </div>
-      {billing !== undefined ? (
-        <ChartCard
-          title="Tiền hiệp hội đã thu"
-          subtitle="Hội phí và phí sự kiện đã thanh toán, chưa trừ khoản đã ghi nhận hoàn, 6 tháng gần nhất"
-          action={
-            <Link to="/association/billing" className="text-caption font-semibold text-primary">
-              Xem hóa đơn
-            </Link>
-          }
-        >
-          {billing ? (
-            <StackedColumnChart
+    <OverviewBoard
+      main={
+        <>
+          {billing !== undefined ? (
+            <OverviewMoney
+              title="Đã thu tháng này"
+              action={{ label: 'Xem hóa đơn', to: '/association/billing' }}
               caption="Tiền hiệp hội đã thu theo tháng"
+              note="Hội phí và phí sự kiện, chưa trừ khoản đã ghi nhận hoàn."
+              delta={monthChange(thisMonth ?? 0, lastMonth)}
               categories={months.map((m) => `T${m.month}/${String(m.year).slice(2)}`)}
               series={[{ key: 'collected', label: 'Đã thu', values: collected }]}
-              format={(value) => `${formatMoney(value) ?? '0'} đ`}
-              formatAxis={(value) => formatCompactMoney(value) ?? '0'}
+              format={formatVnd}
+              pending={billing ? undefined : 'Đang tải số tiền đã thu…'}
             />
-          ) : (
-            <LoadingBlock rows={3} />
-          )}
-        </ChartCard>
-      ) : null}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
+          ) : null}
+          <OverviewAgenda
+            title="Lịch sắp tới"
+            items={dated}
+            empty={
+              upcoming === null
+                ? 'Đang tải lịch…'
+                : events && upcoming === undefined
+                  ? 'Chưa xem được sự kiện.'
+                  : 'Chưa có sự kiện hay hạn nào sắp tới.'
+            }
+            action={
+              events ? { label: 'Tất cả sự kiện', to: '/association/community/events' } : undefined
+            }
+          />
+        </>
+      }
+      side={
+        <>
           <OverviewTodoList
             title="Việc cần làm"
-            description="Chỉ hiện những việc bạn có quyền xử lý."
             items={todos}
             empty="Không có việc nào đang chờ bạn."
           />
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          {events ? (
-            <section
-              aria-label="Sự kiện hôm nay"
-              className="rounded-xl border border-border bg-surface px-5 py-4 shadow-card"
+          {members ? (
+            <OverviewTile
+              title="Hội viên"
+              action={{ label: 'Xem hội viên', to: '/association/memberships' }}
             >
-              <h2 className="text-title text-fg">Hôm nay</h2>
-              {todayEvents.length === 0 ? (
-                <p className="mt-3 text-body text-fg-secondary">
-                  {upcoming === null
-                    ? 'Đang tải sự kiện…'
-                    : upcoming === undefined
-                      ? 'Chưa xem được sự kiện.'
-                      : 'Không có sự kiện nào hôm nay.'}
-                </p>
-              ) : (
-                todayEvents.map((e) => (
-                  <div
-                    key={e.eventId}
-                    className="mt-3 flex flex-col gap-2 rounded-lg border border-border p-3.5"
-                  >
-                    <span className="text-caption font-semibold text-primary">
-                      {clock(e.startsAt)} – {clock(e.endsAt)}
-                      {e.eventFormat === 'ONLINE'
-                        ? ' · Trực tuyến'
-                        : e.venueName
-                          ? ` · Trực tiếp · ${e.venueName}`
-                          : ' · Trực tiếp'}
-                    </span>
-                    <span className="text-body font-semibold text-fg">{e.title}</span>
-                    <span className="text-caption text-fg-secondary">
-                      {e.registeredCount ?? 0}
-                      {e.capacity ? `/${e.capacity}` : ''} đã đăng ký
-                      {e.waitlistedCount ? ` · ${e.waitlistedCount} đang chờ` : ''}
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      <Link
-                        to={`/association/community/events/${encodeURIComponent(e.eventId)}`}
-                        className={buttonClassName('primary')}
-                      >
-                        Mở sự kiện &amp; điểm danh
-                      </Link>
-                      <Link
-                        to={`/association/community/events/${encodeURIComponent(e.eventId)}/attendees`}
-                        className={buttonClassName('outline')}
-                      >
-                        Danh sách đăng ký
-                      </Link>
-                    </div>
-                  </div>
-                ))
-              )}
-            </section>
+              <OverviewFigure
+                value={shown(totalOf(activeMembers), (v) => v.toLocaleString('vi-VN'))}
+                unit="đang hoạt động"
+                hint={
+                  typeof expiringCount !== 'number'
+                    ? undefined
+                    : expiringCount > 0
+                      ? `${expiringCount} hội viên hết hạn trong 7 ngày tới`
+                      : 'Không ai hết hạn trong 7 ngày tới'
+                }
+              />
+            </OverviewTile>
           ) : null}
-          <OverviewTimeline
-            title="7 ngày tới"
-            items={dated}
-            empty="Không có mốc nào trong 7 ngày tới."
-          />
-          {canOpen(tenantPaths.subscription) ? <TermPanel tenantId={tenantId} /> : null}
-        </div>
-      </div>
-    </>
+          {plan ? <PlanTile tenantId={tenantId} /> : null}
+        </>
+      }
+    />
   );
 }
 
@@ -597,7 +506,7 @@ export function AssociationHomePage() {
       (accessContext.role === 'CUSTOM' && staffCanOpen(path, accessContext.permissions)));
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 pb-6">
+    <div className="mx-auto w-full max-w-[1280px] pb-6">
       <PageActionBar>
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
