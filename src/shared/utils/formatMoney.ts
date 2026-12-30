@@ -12,16 +12,16 @@ export function formatVnd(amount: number | null | undefined): string {
   return value === null ? '—' : `${value} đ`;
 }
 
-/** Short Vietnamese amount for chart axes and tiles: 950 nghìn, 12,5 tr, 1,2 tỷ. */
-export function formatCompactMoney(amount: number | null | undefined): string | null {
-  if (amount === null || amount === undefined || !Number.isFinite(amount)) return null;
-  const abs = Math.abs(amount);
-  const short = (value: number) =>
-    new Intl.NumberFormat('vi-VN', { maximumFractionDigits: Math.abs(value) < 100 ? 1 : 0 }).format(
-      value,
-    );
-  if (abs >= 1e9) return `${short(amount / 1e9)} tỷ`;
-  if (abs >= 1e6) return `${short(amount / 1e6)} tr`;
-  if (abs >= 1e3) return `${short(amount / 1e3)} nghìn`;
-  return short(amount);
+/** One unit for every column of a money chart, so the labels stay short and compare at a glance. */
+export function moneyScale(largest: number): { label: string; show: (amount: number) => string } {
+  const [divisor, label] =
+    largest >= 1e10
+      ? [1e9, 'tỷ đồng']
+      : largest >= 1e7
+        ? [1e6, 'triệu đồng']
+        : largest >= 1e3
+          ? [1e3, 'nghìn đồng']
+          : [1, 'đồng'];
+  const format = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+  return { label, show: (amount) => format.format(amount / divisor) };
 }
