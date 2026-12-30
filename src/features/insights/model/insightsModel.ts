@@ -37,7 +37,8 @@ const CODE_MESSAGES: Record<string, string> = {
     'Yêu cầu phân tích đã thuộc một doanh nghiệp khác. Vui lòng tải lại trang.',
   AI_NARRATIVE_FAILED: 'Không thể hoàn tất phân tích. Bạn có thể thử phân tích lại.',
   AI_NARRATIVE_INVALID_RESPONSE: 'Chưa nhận được kết quả phân tích hợp lệ. Vui lòng kiểm tra lại.',
-  AI_CONTEXT_NOT_FOUND: 'Chưa đủ dữ liệu tham chiếu để AI giải thích kết quả của hội viên này.',
+  // Kept for requests that failed before the analysis stopped looking up the company profile.
+  AI_CONTEXT_NOT_FOUND: 'Lần phân tích trước chưa hoàn tất. Vui lòng bấm “AI phân tích” lại.',
   AI_MODEL_NOT_CONFIGURED:
     'Gói hiệp hội chưa có mô hình Chat đang hoạt động. Vui lòng liên hệ quản trị viên.',
   AI_PROVIDER_TIMEOUT:
