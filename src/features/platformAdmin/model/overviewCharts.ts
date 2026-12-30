@@ -1,5 +1,5 @@
 import { financeApi } from '@/features/payment';
-import type { StatDelta } from '@/shared/ui';
+import type { FigureDelta } from '@/shared/ui/Overview';
 import { isoDay } from './overviewSources';
 
 export interface RevenueTrend {
@@ -42,12 +42,12 @@ export async function loadRevenueTrend(signal: AbortSignal): Promise<RevenueTren
   };
 }
 
-/** Change of this period against the previous one, for a tile; null without a base to compare. */
+/** Change of this period against the previous one, for a figure; null without a base to compare. */
 export function percentChange(
   current: number,
   previous: number,
   upIsGood = true,
-): StatDelta | null {
+): FigureDelta | null {
   if (previous <= 0) return null;
   const change = ((current - previous) / previous) * 100;
   const rounded = Math.round(change);

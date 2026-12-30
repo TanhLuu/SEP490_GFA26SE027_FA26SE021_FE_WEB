@@ -19,14 +19,14 @@ test('WEB-ADMIN-001 overview loads its queues once and never polls in the backgr
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { name: 'Tổng quan nền tảng' })).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Cần xử lý' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Việc cần xử lý' })).toBeVisible();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     const loaded = request.mock.calls.length;
     expect(loaded).toBeGreaterThan(0);
-    // Unreadable sources are left out: no tile, no system health box.
-    expect(screen.queryByRole('region', { name: 'Tình trạng hệ thống' })).not.toBeInTheDocument();
+    // Unreadable sources are left out: no figure, no system section.
+    expect(screen.queryByRole('region', { name: 'Hệ thống' })).not.toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(45000);
     });

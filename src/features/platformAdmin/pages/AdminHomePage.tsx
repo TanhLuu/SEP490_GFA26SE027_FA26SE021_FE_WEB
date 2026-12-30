@@ -1,5 +1,4 @@
-import { ChartCard, PageActionBar, StackedColumnChart, StatTile } from '@/shared/ui';
-import { Link } from 'react-router';
+import { PageActionBar } from '@/shared/ui';
 import { aiApi, engagementApi } from '@/features/aiAdmin';
 import { adminCompanyApi, registrationApi } from '@/features/company';
 import { notificationAdminApi, type ConfigurationState } from '@/features/notificationAdmin';
@@ -7,12 +6,16 @@ import { financeApi, payoutAccountApi } from '@/features/payment';
 import { legalApi, platformApi, tenantChangeApi } from '@/features/platform';
 import { supportApi } from '@/features/support';
 import {
-  OverviewTimeline,
+  OverviewAgenda,
+  OverviewBoard,
+  OverviewFigure,
+  OverviewMoney,
+  OverviewTile,
   OverviewTodoList,
   type OverviewDated,
   type OverviewTodo,
 } from '@/shared/ui/Overview';
-import { formatCompactMoney, formatVnd } from '@/shared/utils/formatMoney';
+import { formatVnd } from '@/shared/utils/formatMoney';
 import { shortInvoiceCode } from '@/shared/utils/invoiceCode';
 import { overviewToday } from '@/shared/utils/overviewToday';
 import { REVIEW_DAYS } from '@/shared/utils/reviewWait';
@@ -178,14 +181,14 @@ export function AdminHomePage() {
     (changeNames.length > 2 ? ` và ${changeNames.length - 2} hiệp hội khác` : '');
   const onlyChangeTenant = changeTenants.size === 1 ? [...changeTenants.keys()][0] : undefined;
 
-  /** A queue where something waited too long turns red and says how many; the queue shows those first. */
+  /** A queue where something waited too long is marked urgent and says how many; the queue shows those first. */
   const review = (late: number | null | undefined, meta?: string) =>
     late
       ? {
-          tone: 'urgent' as const,
+          urgent: true,
           meta: `${late} hồ sơ quá hạn duyệt (trên ${REVIEW_DAYS} ngày)${meta ? ` · ${meta}` : ''}`,
         }
-      : { tone: 'normal' as const, meta };
+      : { urgent: false, meta };
 
   const waitingWork: OverviewTodo[] = [
     {
@@ -198,7 +201,7 @@ export function AdminHomePage() {
           ? '/admin/companies?tab=verification'
           : platformPaths.legalVerifications,
       action: 'Xem danh sách',
-      tone: 'urgent',
+      urgent: true,
     },
     {
       key: 'support',
@@ -207,7 +210,7 @@ export function AdminHomePage() {
       meta: 'Hiệp hội và doanh nghiệp đang chờ phản hồi',
       to: platformPaths.support,
       action: 'Phản hồi',
-      tone: 'urgent',
+      urgent: true,
     },
     {
       key: 'registrations',
@@ -256,12 +259,11 @@ export function AdminHomePage() {
       meta: 'Hiệp hội chỉ nhận tiền vào tài khoản đã duyệt',
       to: platformPaths.payoutRequests,
       action: 'Đối chiếu',
-      tone: 'calm',
     },
   ];
   const todos = [
-    ...waitingWork.filter((todo) => todo.tone === 'urgent'),
-    ...waitingWork.filter((todo) => todo.tone !== 'urgent'),
+    ...waitingWork.filter((todo) => todo.urgent),
+    ...waitingWork.filter((todo) => !todo.urgent),
   ];
   const waiting = todos.reduce(
     (total, t) => total + (typeof t.count === 'number' ? t.count : 0),
@@ -345,141 +347,104 @@ export function AdminHomePage() {
   const lastMonth = revenue ? monthTotal(revenue.labels.length - 2) : null;
   const loadingValue = (value: number | null | undefined, show: (v: number) => string) =>
     value === undefined ? '—' : value === null ? '…' : show(value);
-  const money = (value: number) => `${formatCompactMoney(value) ?? '0'} đ`;
-  const healthIssues = health.filter((h) => !h.ok);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 pb-6">
+    <div className="mx-auto w-full max-w-[1280px] pb-6">
       <PageActionBar>
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-body text-fg-secondary first-letter:uppercase">{overviewToday()}</p>
             <h1 className="text-[24px] leading-8 font-semibold text-fg">Tổng quan nền tảng</h1>
-            <p className="mt-1 text-body text-fg-secondary">
-              {waiting > 0 ? (
-                <>
-                  Có <strong className="text-warning">{waiting} việc</strong> đang chờ bạn
-                  {typeof dueSoonCount === 'number' && dueSoonCount > 0
-                    ? `, trong đó ${dueSoonCount} việc đến hạn trong 3 ngày`
-                    : ''}
-                  .
-                </>
-              ) : (
-                'Số liệu chính, việc cần xử lý và những mốc sắp tới của nền tảng.'
-              )}
-            </p>
+            {waiting > 0 ? (
+              <p className="mt-1 text-body text-fg-secondary">
+                <strong className="font-semibold text-fg">{waiting} việc</strong> đang chờ bạn
+                {typeof dueSoonCount === 'number' && dueSoonCount > 0
+                  ? `, ${dueSoonCount} việc đến hạn trong 3 ngày`
+                  : ''}
+                .
+              </p>
+            ) : null}
           </div>
         </header>
       </PageActionBar>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatTile
-          label="Hiệp hội đang hoạt động"
-          icon="association"
-          value={loadingValue(
-            d.activeTenants === undefined
-              ? undefined
-              : d.activeTenants === null
-                ? null
-                : d.activeTenants.totalCount,
-            (v) => v.toLocaleString('vi-VN'),
-          )}
-          hint="Xem danh sách"
-          to={platformPaths.tenants}
-        />
-        <StatTile
-          label="Hiệp hội thu tháng này"
-          icon="payments"
-          value={loadingValue(revenue === undefined ? undefined : thisMonth, money)}
-          delta={
-            thisMonth !== null && lastMonth !== null ? percentChange(thisMonth, lastMonth) : null
-          }
-          hint={
-            thisMonth !== null && lastMonth !== null && lastMonth <= 0
-              ? 'Hội phí và phí sự kiện'
-              : undefined
-          }
-          to="/admin/finance/invoices?tab=associations"
-        />
-        <StatTile
-          label="Việc đang chờ bạn"
-          icon="bell"
-          value={waiting.toLocaleString('vi-VN')}
-          hint={
-            typeof dueSoonCount === 'number' && dueSoonCount > 0
-              ? `${dueSoonCount} việc đến hạn trong 3 ngày`
-              : 'Không có việc sắp đến hạn'
-          }
-        />
-      </div>
-
-      <ChartCard
-        title="Doanh thu của các hiệp hội"
-        subtitle="Tiền hội phí và phí sự kiện đã thu, chưa trừ khoản đã ghi nhận hoàn, 6 tháng gần nhất"
-        action={
-          <Link
-            to="/admin/finance/invoices?tab=associations"
-            className="text-caption font-semibold text-primary"
-          >
-            Chi tiết
-          </Link>
+      <OverviewBoard
+        main={
+          <>
+            <OverviewMoney
+              title="Các hiệp hội thu tháng này"
+              action={{ label: 'Chi tiết', to: '/admin/finance/invoices?tab=associations' }}
+              caption="Doanh thu của các hiệp hội theo tháng"
+              note="Tiền đã thu, chưa trừ khoản đã ghi nhận hoàn."
+              delta={percentChange(thisMonth ?? 0, lastMonth ?? 0)}
+              categories={revenue?.labels ?? []}
+              series={[
+                { key: 'membership', label: 'Hội phí', values: revenue?.membership ?? [] },
+                { key: 'events', label: 'Phí sự kiện', values: revenue?.events ?? [] },
+              ]}
+              format={formatVnd}
+              pending={
+                revenue
+                  ? undefined
+                  : revenue === null
+                    ? 'Đang tải doanh thu…'
+                    : 'Chưa đọc được số liệu doanh thu.'
+              }
+            />
+            <OverviewTodoList
+              wide
+              title="Việc cần xử lý"
+              items={todos}
+              empty="Không có việc nào đang chờ bạn."
+            />
+          </>
         }
-      >
-        {revenue ? (
-          <StackedColumnChart
-            caption="Doanh thu của các hiệp hội theo tháng"
-            categories={revenue.labels}
-            series={[
-              { key: 'membership', label: 'Hội phí', values: revenue.membership },
-              { key: 'events', label: 'Phí sự kiện', values: revenue.events },
-            ]}
-            format={formatVnd}
-            formatAxis={(value) => formatCompactMoney(value) ?? '0'}
-          />
-        ) : (
-          <p className="text-body text-fg-secondary">
-            {revenue === null ? 'Đang tải doanh thu…' : 'Chưa đọc được số liệu doanh thu.'}
-          </p>
-        )}
-      </ChartCard>
-
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
-          <OverviewTodoList
-            title="Cần xử lý"
-            description="Chỉ hiện việc đang chờ, sắp theo mức gấp; bấm để mở thẳng hàng chờ."
-            items={todos}
-            empty="Không có việc nào đang chờ bạn."
-          />
-        </div>
-        <OverviewTimeline
-          title="Hôm nay & 7 ngày tới"
-          items={dated}
-          empty="Không có hạn nào trong 7 ngày tới."
-        />
-      </div>
-
-      {health.length > 0 ? (
-        <section
-          aria-label="Tình trạng hệ thống"
-          className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border bg-surface px-5 py-3 text-caption"
-        >
-          <span className="font-semibold text-fg">
-            {healthIssues.length
-              ? `Hệ thống: ${healthIssues.length} mục cần kiểm tra`
-              : 'Hệ thống hoạt động bình thường'}
-          </span>
-          {health.map((h) => (
-            <span key={h.name} className="inline-flex items-center gap-1.5 text-fg-secondary">
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${h.ok ? 'bg-success' : 'bg-warning'}`}
+        side={
+          <>
+            <OverviewTile
+              title="Hiệp hội"
+              action={{ label: 'Xem danh sách hiệp hội', to: platformPaths.tenants }}
+            >
+              <OverviewFigure
+                value={loadingValue(
+                  d.activeTenants === undefined
+                    ? undefined
+                    : d.activeTenants === null
+                      ? null
+                      : d.activeTenants.totalCount,
+                  (v) => v.toLocaleString('vi-VN'),
+                )}
+                unit="đang hoạt động"
               />
-              {h.name}: <span className="font-semibold text-fg">{h.state}</span>
-            </span>
-          ))}
-        </section>
-      ) : null}
+            </OverviewTile>
+            <OverviewAgenda
+              title="Hạn sắp tới"
+              items={dated}
+              empty="Không có hạn nào trong 7 ngày tới."
+            />
+            {health.length > 0 ? (
+              <OverviewTile title="Hệ thống">
+                <ul className="space-y-3 text-body">
+                  {health.map((h) => (
+                    <li key={h.name} className="flex gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${h.ok ? 'bg-success' : 'bg-warning'}`}
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-medium text-fg">{h.name}</span>
+                        <span className={h.ok ? 'text-fg-secondary' : 'text-warning'}>
+                          {h.state}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </OverviewTile>
+            ) : null}
+          </>
+        }
+      />
     </div>
   );
 }
