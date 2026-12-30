@@ -44,12 +44,30 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   B2B_CONNECTIONS_MADE: 'Kết nối',
 };
 
-/** "3 → 1 ↓": thirty days before, then the last thirty days; null now means the activity did not apply. */
-export function activityTrend(current: number | null, previous: number | null): string {
+const ACTIVITY_WORDS: Record<string, [verb: string, noun: string]> = {
+  EVENTS_ATTENDED: ['Dự', 'sự kiện'],
+  COMMUNITY_PARTICIPATIONS: ['Tham gia', 'lượt'],
+  B2B_POSTS_PUBLISHED: ['Đăng', 'bài'],
+  B2B_CONNECTIONS_MADE: ['Có', 'kết nối mới'],
+};
+
+/** The last thirty days in words, e.g. "Dự 2 trong 9 sự kiện"; null means the activity did not apply. */
+export function activityHeadline(
+  code: string,
+  current: number | null,
+  opportunities?: number | null,
+): string {
   if (current === null) return 'Không áp dụng';
-  const before = previous ?? 0;
-  const arrow = current > before ? '↑' : current < before ? '↓' : '=';
-  return `${before} → ${current} ${arrow}`;
+  const [verb, noun] = ACTIVITY_WORDS[code] ?? ['', 'lượt'];
+  const count = opportunities ? `${current} trong ${opportunities}` : `${current}`;
+  return `${verb} ${count} ${noun}`.trim();
+}
+
+/** The last thirty days against the thirty days before. */
+export function activityChange(current: number, previous: number): string {
+  if (current > previous) return '↑ Tăng so với tháng trước';
+  if (current < previous) return '↓ Giảm so với tháng trước';
+  return 'Bằng tháng trước';
 }
 
 export const percent = (value: number | null | undefined) =>

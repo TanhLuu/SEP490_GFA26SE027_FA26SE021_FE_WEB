@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { notificationTarget } from '@/features/notification/model/notifications';
 import { EventForm } from '@/features/community/components/EventForm';
 
-function mount(feeAmount: number | null = null) {
+function mount(feeAmount: number | null = null, capacity: number | null = 50) {
   const submit = vi.fn().mockResolvedValue({});
   render(
     <EventForm
@@ -14,6 +14,7 @@ function mount(feeAmount: number | null = null) {
         endsAt: '2027-01-01T05:00:00Z',
         paymentRequired: true,
         feeAmount,
+        capacity,
       }}
       submitLabel="Lưu sự kiện"
       errorCopy={{}}
@@ -48,6 +49,24 @@ test('WEB-EVENT-003 [B] fee of exactly 1000 is saved with the event', async () =
   );
 });
 
+test('WEB-EVENT-009 [A] an event cannot be saved without a number of seats', async () => {
+  const submit = mount(150000, null);
+  const seats = screen.getByRole('textbox', { name: /Sức chứa/ });
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu sự kiện' }));
+  expect(screen.getByText('Vui lòng nhập sức chứa.')).toBeVisible();
+  await userEvent.type(seats, '0');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu sự kiện' }));
+  expect(screen.getByText('Sức chứa phải là số nguyên dương.')).toBeVisible();
+  expect(submit).not.toHaveBeenCalled();
+  await userEvent.clear(seats);
+  await userEvent.type(seats, '80');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu sự kiện' }));
+  expect(submit).toHaveBeenCalledWith(
+    expect.objectContaining({ capacity: 80 }),
+    expect.any(AbortSignal),
+  );
+});
+
 test('Editing a closed event preserves the original instants including fractions of a second', async () => {
   const submit = vi.fn().mockResolvedValue({});
   const times = {
@@ -58,7 +77,7 @@ test('Editing a closed event preserves the original instants including fractions
   };
   render(
     <EventForm
-      initial={{ title: 'Hội nghị', ...times }}
+      initial={{ title: 'Hội nghị', capacity: 50, ...times }}
       lockTimes
       lockRegistrationTimes
       submitLabel="Lưu sự kiện"
