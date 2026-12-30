@@ -27,7 +27,7 @@ export const eventDisplayStatus = (
 
 export const EVENT_VISIBILITY_LABELS: Record<EventVisibility, string> = {
   MEMBERS_ONLY: 'Chỉ hội viên',
-  PUBLIC: 'Công khai cho doanh nghiệp',
+  PUBLIC: 'Công khai',
 };
 
 const REGISTRATION_STATUS: Record<RegistrationStatus, StatusLabel> = {

@@ -29,6 +29,8 @@ import {
 } from '../model/contracts';
 import {
   ACTIVITY_LABELS,
+  activityChange,
+  activityHeadline,
   CLASSIFICATION_LABELS,
   SORT_LABELS,
   classificationLabel,
@@ -59,6 +61,49 @@ async function findMember(tenantId: string, companyId: string, signal: AbortSign
     const row = result.items.find((item) => item.companyId === companyId);
     if (row || page * LOOKUP_SIZE >= result.total) return row ?? null;
   }
+}
+
+/** One activity in the last thirty days, then its count in three periods from the oldest to the newest. */
+function ActivityCard({ activity }: { activity: EngagementFlag['activities'][number] }) {
+  const { code, current, previous, older, opportunities } = activity;
+  const tone =
+    current === null || previous === null || current === previous
+      ? 'text-fg-muted'
+      : current > previous
+        ? 'text-success'
+        : 'text-danger';
+  const periods = [
+    { label: '2 tháng trước', count: older },
+    { label: 'Tháng trước', count: previous },
+    { label: '30 ngày qua', count: current },
+  ].filter((period) => period.count != null);
+  return (
+    <div className="rounded-xl bg-subtle/60 px-3.5 py-3">
+      <p className="text-xs text-fg-secondary">{ACTIVITY_LABELS[code] ?? code}</p>
+      <p
+        className={
+          current === null
+            ? 'mt-1 text-sm text-fg-muted'
+            : 'mt-1 text-base font-semibold text-fg tabular-nums'
+        }
+      >
+        {activityHeadline(code, current, opportunities)}
+      </p>
+      {current !== null && previous !== null ? (
+        <>
+          <p className={`mt-0.5 text-xs ${tone}`}>{activityChange(current, previous)}</p>
+          <dl className="mt-2 flex flex-col gap-1 border-t border-border pt-2 text-xs">
+            {periods.map((period) => (
+              <div key={period.label} className="flex justify-between gap-2">
+                <dt className="text-fg-muted">{period.label}</dt>
+                <dd className="font-medium text-fg tabular-nums">{period.count}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : null}
+    </div>
+  );
 }
 
 /**
@@ -320,49 +365,9 @@ function MemberSheet({
           {flag?.activities.length ? (
             <SheetSection title="Hoạt động 30 ngày qua">
               <div className="grid grid-cols-2 gap-2.5">
-                {flag.activities.map((activity) => {
-                  const before = activity.previous ?? 0;
-                  const now = activity.current;
-                  return (
-                    <div key={activity.code} className="rounded-xl bg-subtle/60 px-3.5 py-3">
-                      <p className="text-xs text-fg-secondary">
-                        {ACTIVITY_LABELS[activity.code] ?? activity.code}
-                      </p>
-                      {now === null ? (
-                        <p className="mt-1 text-sm text-fg-muted">Không áp dụng</p>
-                      ) : (
-                        <p className="mt-1 flex flex-wrap items-baseline gap-2">
-                          <span className="text-lg font-semibold text-fg tabular-nums">
-                            {now}
-                            {activity.opportunities != null && activity.opportunities > 0
-                              ? `/${activity.opportunities} (${Math.round((now * 100) / activity.opportunities)}%)`
-                              : ''}
-                          </span>
-                          {activity.previous != null && (
-                            <span
-                              className={`text-xs tabular-nums ${
-                                now > before
-                                  ? 'text-success'
-                                  : now < before
-                                    ? 'text-danger'
-                                    : 'text-fg-muted'
-                              }`}
-                            >
-                              {now > before ? '↑' : now < before ? '↓' : '='} trước đó {before}
-                            </span>
-                          )}
-                        </p>
-                      )}
-                      {activity.older != null && activity.previous != null && now != null && (
-                        <p className="mt-1 text-xs text-fg-muted">
-                          3 kỳ 30 ngày, từ cũ đến mới
-                          <br />
-                          {activity.older} → {activity.previous} → {now} lượt
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
+                {flag.activities.map((activity) => (
+                  <ActivityCard key={activity.code} activity={activity} />
+                ))}
               </div>
             </SheetSection>
           ) : null}

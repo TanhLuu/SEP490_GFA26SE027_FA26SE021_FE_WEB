@@ -223,7 +223,7 @@ test('a 503 from reevaluation keeps the result visible and allows a subsequent r
 test('a narrative status failure retains the score and resumes the same job', async () => {
   const user = userEvent.setup();
   const quiet = member('quiet', 'Công ty Ít hoạt động', 'NEEDS_ATTENTION', 0.81);
-  quiet.flag.activities = [{ code: 'EVENTS_ATTENDED', current: 0, previous: 5 }];
+  quiet.flag.activities = [{ code: 'EVENTS_ATTENDED', current: 0, previous: 5, older: 7 }];
   const queued: EngagementNarrativeJob = {
     jobId: '00112233-4455-4677-8899-aabbccddeeff',
     tenantId: 'tenant-1',
@@ -249,7 +249,10 @@ test('a narrative status failure retains the score and resumes the same job', as
 
   expect(await detail.findByRole('alert')).toHaveTextContent('Dịch vụ báo cáo tạm thời gián đoạn.');
   expect(detail.getByText('81%')).toBeVisible();
-  expect(detail.getByText(/trước đó 5/)).toBeVisible();
+  expect(detail.getByText('Dự 0 sự kiện')).toBeVisible();
+  expect(detail.getByText('↓ Giảm so với tháng trước')).toBeVisible();
+  expect(detail.getByText('Tháng trước').nextSibling).toHaveTextContent('5');
+  expect(detail.getByText('2 tháng trước').nextSibling).toHaveTextContent('7');
   await user.click(detail.getByRole('button', { name: 'AI phân tích' }));
   await waitFor(() =>
     expect(detail.getByRole('alert')).toHaveTextContent('Không kết nối được dịch vụ AI.'),

@@ -47,7 +47,7 @@ export interface EventConfiguration {
   visibility: EventVisibility;
   paymentRequired: boolean;
   feeAmount: number | null;
-  capacity?: number | null;
+  capacity: number;
   registrationOpensAt?: string | null;
   registrationClosesAt?: string | null;
   description?: string | null;

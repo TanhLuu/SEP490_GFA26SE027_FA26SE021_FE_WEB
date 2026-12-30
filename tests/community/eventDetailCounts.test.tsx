@@ -78,7 +78,7 @@ test('event detail separates confirmed registrations, payment holds and waitlist
   expect(within(facts).getByText('5')).toBeVisible();
 });
 
-test('unlimited free event hides empty queues and payment holds', async () => {
+test('free event without a saved capacity hides empty queues and payment holds', async () => {
   api.get.mockResolvedValue(
     event({
       capacity: null,
@@ -90,7 +90,7 @@ test('unlimited free event hides empty queues and payment holds', async () => {
   );
   mount();
   const facts = await screen.findByRole('complementary', { name: 'Thông tin sự kiện' });
-  expect(within(facts).getByText('Không giới hạn')).toBeVisible();
+  expect(within(facts).getByText('Chưa đặt')).toBeVisible();
   expect(within(facts).getByRole('link', { name: '0 người' })).toBeVisible();
   expect(within(facts).queryByText('Giữ chỗ chờ thanh toán')).not.toBeInTheDocument();
   expect(within(facts).queryByText('Danh sách chờ')).not.toBeInTheDocument();

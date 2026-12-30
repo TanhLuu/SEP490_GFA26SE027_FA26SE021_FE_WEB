@@ -133,11 +133,9 @@ function validateEventDraft(draft: EventDraft, initial: EventFormInitial): Error
       Number(draft.feeAmount) > 50000000)
   )
     errors.feeAmount = 'Phí tham dự phải là số nguyên từ 1.000 đến 50.000.000 đồng.';
-  if (draft.capacity.trim()) {
-    const capacity = Number(draft.capacity);
-    if (!Number.isInteger(capacity) || capacity <= 0)
-      errors.capacity = 'Sức chứa phải là số nguyên dương (để trống nếu không giới hạn).';
-  }
+  if (!draft.capacity.trim()) errors.capacity = 'Vui lòng nhập sức chứa.';
+  else if (!/^[0-9]+$/.test(draft.capacity.trim()) || Number(draft.capacity) <= 0)
+    errors.capacity = 'Sức chứa phải là số nguyên dương.';
   if (draft.venueName.length > 200) errors.venueName = 'Tên địa điểm tối đa 200 ký tự.';
   if (draft.onlineUrl.trim() && !safeExternalUrl(draft.onlineUrl)?.startsWith('https://'))
     errors.onlineUrl = 'Liên kết trực tuyến phải là địa chỉ HTTPS hợp lệ.';
@@ -168,7 +166,7 @@ function configurationFrom(draft: EventDraft, initial: EventFormInitial): EventC
     visibility: draft.visibility,
     paymentRequired: draft.paymentRequired,
     feeAmount: draft.paymentRequired ? Number(draft.feeAmount) : null,
-    capacity: draft.capacity.trim() ? Number(draft.capacity) : null,
+    capacity: Number(draft.capacity),
     startsAt: instant(draft.startsAt, initial.startsAt) ?? '',
     endsAt: instant(draft.endsAt, initial.endsAt) ?? '',
     registrationOpensAt: instant(draft.registrationOpensAt, initial.registrationOpensAt),
@@ -529,23 +527,24 @@ export function EventForm<T>({
             <Panel title="Tham gia">
               <div className="flex flex-col gap-4">
                 <SelectField
-                  label="Đối tượng tham gia"
+                  label="Đối tượng hiển thị"
                   disabled={lockTerms}
                   value={draft.visibility}
                   options={visibilityOptions}
                   hint={
                     draft.visibility === 'PUBLIC'
-                      ? 'Sự kiện công khai hiện trên trang giới thiệu của hiệp hội.'
-                      : `Chỉ hội viên thấy. Chọn “${EVENT_VISIBILITY_LABELS.PUBLIC}” để hiện trên trang giới thiệu của hiệp hội.`
+                      ? 'Ai cũng xem được trên trang giới thiệu của hiệp hội, nhưng chỉ hội viên đang hoạt động mới đăng ký được.'
+                      : `Chỉ hội viên thấy và đăng ký. Chọn “${EVENT_VISIBILITY_LABELS.PUBLIC}” để hiện thêm trên trang giới thiệu của hiệp hội.`
                   }
                   onChange={(event) => set('visibility', event.target.value as EventVisibility)}
                 />
                 <TextField
                   label="Sức chứa (người)"
+                  required
                   inputMode="numeric"
                   value={draft.capacity}
                   error={errors.capacity}
-                  hint="Mỗi tài khoản đăng ký một người, một chỗ. Để trống nếu không giới hạn; đủ chỗ sẽ vào danh sách chờ theo thứ tự đăng ký."
+                  hint="Mỗi tài khoản đăng ký một người, một chỗ. Đủ chỗ sẽ vào danh sách chờ theo thứ tự đăng ký."
                   onChange={(event) => set('capacity', event.target.value)}
                 />
               </div>

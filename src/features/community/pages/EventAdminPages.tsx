@@ -169,7 +169,7 @@ export function EventListPage() {
                         ),
                     },
                     {
-                      header: 'Đối tượng & phí',
+                      header: 'Hiển thị & phí',
                       cell: (item) => (
                         <span className="text-fg-secondary">
                           {EVENT_VISIBILITY_LABELS[item.visibility]} ·{' '}
@@ -204,7 +204,7 @@ function eventConfirmation(command: EventCommand, event: EventDto): string {
     case 'publish': {
       const opens = formatDateTime(event.registrationOpensAt);
       const schedule = opens ? 'Đăng ký mở lúc ' + opens + '.' : 'Đăng ký mở ngay khi công bố.';
-      return schedule + ' Sau khi công bố, bạn không thể đổi hình thức, phí và đối tượng tham gia.';
+      return schedule + ' Sau khi công bố, bạn không thể đổi hình thức, phí và đối tượng hiển thị.';
     }
     case 'close':
       return (
@@ -448,8 +448,8 @@ function EventFacts({ event, attendeesTo }: { event: EventDto; attendeesTo?: str
             'Trước giờ bắt đầu'
           ),
         },
-        { label: 'Đối tượng', value: EVENT_VISIBILITY_LABELS[event.visibility] },
-        { label: 'Sức chứa', value: event.capacity ? `${event.capacity} chỗ` : 'Không giới hạn' },
+        { label: 'Đối tượng hiển thị', value: EVENT_VISIBILITY_LABELS[event.visibility] },
+        { label: 'Sức chứa', value: event.capacity ? `${event.capacity} chỗ` : 'Chưa đặt' },
         {
           label: 'Đã xác nhận',
           value:

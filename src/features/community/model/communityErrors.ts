@@ -64,7 +64,7 @@ export function communityErrorMessage(error: unknown, copy: CommunityErrorCopy =
     EVENT_LOCATION_LOCKED: 'Sự kiện đã bắt đầu nên không thể đổi địa điểm.',
     EVENT_CAPACITY_INVALID: 'Sức chứa phải là số nguyên dương.',
     EVENT_PUBLISHED_TERMS_LOCKED:
-      'Sự kiện đã công bố nên không đổi được phí hoặc đối tượng tham gia.',
+      'Sự kiện đã công bố nên không đổi được phí hoặc đối tượng hiển thị.',
     EVENT_STARTED_TIMES_LOCKED: 'Sự kiện đã bắt đầu nên không đổi được thời gian.',
     EVENT_REGISTRATION_TIMES_LOCKED:
       'Đăng ký đã đóng nên không đổi được giờ mở/đóng đăng ký. Các thông tin khác vẫn sửa được.',
