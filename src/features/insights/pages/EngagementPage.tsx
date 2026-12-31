@@ -113,19 +113,19 @@ function ActivityCard({ activity }: { activity: EngagementFlag['activities'][num
 function MemberRefresh({
   tenantId,
   companyId,
-  evaluated,
+  evaluatedAt,
   outdated,
   onUpdated,
 }: {
   tenantId: string;
   companyId: string;
-  evaluated: boolean;
+  evaluatedAt: string | null;
   /** The refreshed figures could not be read back, so the sheet still shows the earlier ones. */
   outdated: boolean;
   onUpdated: () => void;
 }) {
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [evaluatedOnOpen] = useState(evaluated);
+  const [evaluatedOnOpen] = useState(evaluatedAt != null);
   const { run: refresh, pending } = useSubmitAction((signal) =>
     insightsApi.refreshMemberEngagement(tenantId, companyId, signal),
   );
@@ -171,14 +171,26 @@ function MemberRefresh({
   const shown = outdated && !pending ? STALE_NOTICE : notice;
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-3">
-        <p className="text-xs text-fg-secondary">
-          Cập nhật hoạt động mới nhất của hội viên này. Không dùng AI.
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-fg-muted">
+          {evaluatedAt ? (
+            <>
+              Đánh giá lúc <When value={evaluatedAt} />
+            </>
+          ) : (
+            'Chưa có lần đánh giá nào.'
+          )}
         </p>
-        <Button variant="outline" loading={pending} onClick={() => void run()}>
-          <Icon name="refresh" className="h-4 w-4" />
+        <button
+          type="button"
+          disabled={pending}
+          aria-busy={pending || undefined}
+          onClick={() => void run()}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md py-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Icon name="refresh" className={`h-3.5 w-3.5 ${pending ? 'animate-spin' : ''}`} />
           Làm mới dữ liệu
-        </Button>
+        </button>
       </div>
       {shown ? <Alert tone={shown.tone}>{shown.text}</Alert> : null}
     </div>
@@ -263,27 +275,14 @@ function MemberSheet({
       title={item ? <EntityName kind="company" id={item.companyId} name={item.companyName} /> : ''}
       subtitle={item?.industries.length ? item.industries.join(', ') : undefined}
       footer={
-        item ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-fg-muted">
-              {flag ? (
-                <>
-                  Đánh giá lúc <When value={flag.evaluatedAt} />
-                </>
-              ) : (
-                'Chưa có lần đánh giá nào.'
-              )}
-            </p>
-            {item.membershipId ? (
-              <Link
-                className={buttonClassName('outline')}
-                to={`/association/memberships/${encodeURIComponent(item.membershipId)}`}
-              >
-                Mở hồ sơ hội viên
-                <Icon name="arrowRight" className="h-4 w-4" />
-              </Link>
-            ) : null}
-          </div>
+        item?.membershipId ? (
+          <Link
+            className={buttonClassName('outline')}
+            to={`/association/memberships/${encodeURIComponent(item.membershipId)}`}
+          >
+            Mở hồ sơ hội viên
+            <Icon name="arrowRight" className="h-4 w-4" />
+          </Link>
         ) : null
       }
     >
@@ -293,7 +292,7 @@ function MemberSheet({
             key={item.companyId}
             tenantId={tenantId}
             companyId={item.companyId}
-            evaluated={flag != null}
+            evaluatedAt={flag?.evaluatedAt ?? null}
             outdated={outdated}
             onUpdated={onUpdated}
           />
