@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '@/core/auth';
 import { Alert, Button, Icon } from '@/shared/ui';
-import { AiMarkdown } from '@/shared/ui/AiMarkdown';
 import type { EngagementDashboardRow } from '../model/contracts';
 import { useEngagementNarrative } from '../model/useEngagementNarrative';
 
@@ -58,7 +57,11 @@ function AssessmentAction({
   return (
     <div className="min-w-56 space-y-2 text-fg-secondary">
       {result?.source === 'AI' ? (
-        <AiMarkdown>{result.rationaleText}</AiMarkdown>
+        <ul className="list-disc space-y-1.5 pl-4 text-sm text-fg">
+          {(result.assessment?.suggestedActions ?? result.rationaleText.split('\n')).map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
       ) : (
         <p className="text-caption text-fg-muted">Chưa có gợi ý hỗ trợ.</p>
       )}
