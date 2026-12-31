@@ -1,10 +1,14 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AssociationMemberRecords } from '@/features/membership/components/MemberDetailSections';
 import { orderPackageTerms, packageTermView } from '@/features/membership/model/memberRecordCards';
 
 const now = Date.parse('2026-12-15T00:00:00Z');
+// The sections compare the terms with today, so today is fixed as well.
+beforeEach(() => vi.useFakeTimers({ now, toFake: ['Date'] }));
+afterEach(() => vi.useRealTimers());
+
 const term = (over: Record<string, unknown>) => ({
   packageName: 'Gói Vàng',
   status: 'PAID',
